@@ -315,6 +315,8 @@ class ProductApi(
             from memorive.research.task_projection import log_rows
             self._work_log.research_provider=lambda:log_rows(self._research)
             self._desk_assistant.start_deliveries()
+            if self._system_effects_enabled:
+                self._autostart_manager.renew()
         except Exception:
             self._service.close()
             self._single_instance.release()

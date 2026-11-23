@@ -310,6 +310,7 @@ print and write on the same hand-off.
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |
+| The program as it is registered to start with Windows | `WindowsAutostartManager.renew` in `product/desktop/application_behavior.py` | `test_program_entry.py` |
 
 ### For code that imports an earlier name
 

@@ -3,8 +3,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
-import sys
 from typing import Any
+
+from active_place import active_place
+from memorive.platform.program_entry import program_file
 
 
 _CLOSE_BEHAVIORS = frozenset({"ASK", "EXIT", "TRAY"})
@@ -60,7 +62,7 @@ class WindowsAutostartManager:
         registry: Any | None = None,
         platform_name: str | None = None,
     ) -> None:
-        self.executable = Path(executable or sys.executable).resolve()
+        self.executable = Path(executable or program_file()).resolve()
         self.platform_name = platform_name or os.name
         if registry is None and self.platform_name == "nt":
             import winreg
@@ -71,6 +73,22 @@ class WindowsAutostartManager:
     @property
     def command(self) -> str:
         return subprocess.list2cmdline([str(self.executable)])
+
+    def renew(self) -> None:
+        """COMPATIBILITY (兼容): earlier versions registered the file of one version, which no longer starts once
+        another is in use. A value that names a version of this installation becomes the command of now."""
+        if self.platform_name != "nt" or self.registry is None:
+            return
+        registry = self.registry
+        access = int(registry.KEY_QUERY_VALUE) | int(registry.KEY_SET_VALUE)
+        try:
+            with registry.OpenKey(registry.HKEY_CURRENT_USER, self.KEY_PATH, 0, access) as key:
+                current, _kind = registry.QueryValueEx(key, self.VALUE_NAME)
+                named = active_place(str(current).strip('"'))
+                if named.version is not None and named.program == self.executable.parent:
+                    registry.SetValueEx(key, self.VALUE_NAME, 0, registry.REG_SZ, self.command)
+        except OSError:
+            return  # not registered, or this computer does not let the program change it
 
     def apply(self, enabled: bool) -> dict[str, Any]:
         if not isinstance(enabled, bool):

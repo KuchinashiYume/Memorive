@@ -262,8 +262,8 @@
     },
     {
       "path": "product/desktop/application_behavior.py",
-      "sha256": "bece11e477586c1f4f8bb571583277adfb374a97064f615c2552bf72d472f508",
-      "bytes": 4367
+      "sha256": "bb5c98184ce19078ae761e0c60a3228a2283ee3888a4d936c8ef64bb4a164011",
+      "bytes": 5465
     },
     {
       "path": "product/desktop/assets/expression_packs/kaomoji/pack.json",
@@ -2217,8 +2217,8 @@
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
-      "sha256": "e985af5080bb91c7d7b19fb01e6e2e2699fad3434d0ae2a75166918e523f9adb",
-      "bytes": 41477
+      "sha256": "0b3ce932d8b2116bbcb8af0bcd562e6f7d92304cd967467c6d1b3637ba460648",
+      "bytes": 41572
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",

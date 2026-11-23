@@ -4,11 +4,13 @@ Setup puts an entry into the program folder that starts the version in use. The 
 working after an update (UPDATE_ACTIVE_VERSION_MISMATCH), and so did every agent configured with it.
 """
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from application_behavior import WindowsAutostartManager
 from memorive.desktop.api.research_memo import ResearchMemoMixin
 from memorive.platform.program_entry import program_command
 from memorive.research.workspace.developer_api import DeveloperAPI
@@ -63,3 +65,42 @@ def test_an_installation_without_the_entry_gives_the_file_of_the_version(install
 
 def test_run_from_source_gives_the_script():
     assert program_command("--memo-agent", Path("agent_entry.py")) == [sys.executable, "agent_entry.py"]
+
+
+class Registry:
+    """The one value of the Run key that Memorive writes."""
+    KEY_QUERY_VALUE = KEY_SET_VALUE = REG_SZ = 1
+    HKEY_CURRENT_USER = "user"
+
+    def __init__(self, value):
+        self.value = value
+
+    def OpenKey(self, *_):
+        return nullcontext("key")
+
+    def QueryValueEx(self, *_):
+        if self.value is None:
+            raise FileNotFoundError
+        return self.value, self.REG_SZ
+
+    def SetValueEx(self, _key, _name, _reserved, _kind, value):
+        self.value = value
+
+
+def renewed(value):
+    registry = Registry(value)
+    WindowsAutostartManager(registry=registry, platform_name="nt").renew()
+    return registry.value
+
+
+def test_starting_with_windows_survives_an_update(installed):
+    """It was registered with the file of one version: after an update every login showed its error."""
+    command = WindowsAutostartManager(registry=Registry(None), platform_name="nt").command
+    assert command.strip('"') == str(installed)
+    earlier = installed.parent / "versions/v0/app/Memorive.exe"
+    assert renewed(str(earlier)) == renewed(f'"{earlier}"') == command
+
+
+def test_only_this_installations_own_entry_is_renewed(installed, tmp_path):
+    for value in (None, str(installed), str(tmp_path / "Other/versions/v0/app/Memorive.exe"), "C:\Other\Memorive.exe"):
+        assert renewed(value) == value
