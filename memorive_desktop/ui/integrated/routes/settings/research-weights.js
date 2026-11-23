@@ -27,7 +27,8 @@
    codeError='',
    codeDirty=false,
    codeText='',
-   saving=false;
+   saving=false,
+   vectorTimer=0;
  const messages={WEIGHT_TOTAL_REQUIRED:'权重合计需要为 100%',WEIGHT_RANGE_INVALID:'权重超出允许范围',WEIGHT_RELEVANCE_RANGE_INVALID:'相关性权重合计需要在 60%–85% 之间',WEIGHT_SETTINGS_INVALID:'请检查配置中的字段与数值',WEIGHT_PROFILE_INVALID:'请使用已配置的模型',WEIGHT_RELEVANCE_REQUIRED:'请保留相关性权重',REVISION_CONFLICT:'设置已变化，请重新载入后修改'};
  const status=(msg,error=false)=>{
    const n=q('#memo-weights-status');
@@ -45,7 +46,7 @@
   for(const key of ['semantic_enabled','keep_counterevidence','rule_enrichment'])if(typeof c[key]!=='boolean')return false;
   for(const [key,min,max] of [['review_days',7,730],['interest_days',7,90],['interest_half_life',1,60]])if(!Number.isInteger(c[key])||c[key]<min||c[key]>max)return false;
   if(typeof c.interest_boost!=='number'||c.interest_boost<0||c.interest_boost>.2)return false;
-  for(const [key,options] of [['semantic_profile_ref',data.model_options],['embedding_profile_ref',data.embedding_options||[]]])if(c[key]!==null&&!options.some(o=>o.profile_ref===c[key]&&o.eligible))return false;
+  for(const [key,options] of [['words_profile_ref',[{profile_ref:'conversation',eligible:true},...data.model_options]],['semantic_profile_ref',data.model_options],['embedding_profile_ref',data.embedding_options||[]]])if(c[key]!==null&&!options.some(o=>o.profile_ref===c[key]&&o.eligible))return false;
   if(typeof c.rule_credential_env!=='string'||!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(c.rule_credential_env))return false;
   return true;
  };
@@ -128,6 +129,41 @@
   }});
   picker.render(options,draft[key]||'');
   pickers.push(picker);
+  return box;
+ }
+ // How many pieces of the project have a vector, and the button that makes the missing ones or stops making them.
+ // It shows the saved vector model; one just chosen counts after saving.
+ async function vectorState(action='status'){
+  const host=q('.memo-vector-state'),
+    project=scope||Memorive.chat?.inspect().project,
+    epoch=loadEpoch;
+  clearTimeout(vectorTimer);
+  if(!host||!project)return;
+  const state=await call('memo.vectors',{project,action});
+  if(epoch!==loadEpoch||!host.isConnected)return;
+  host.replaceChildren();
+  if(state.state==='OFF')return;
+  const name=data.projects.find(p=>p.id===project)?.name||project,
+    running=state.state==='RUNNING',
+    row=el('div',null,'desktop-settings-model-choice'),
+    dot=el('span',null,'status-dot'),
+    line=el('span',null,'desktop-settings-model-description');
+  line.textContent=name+' · '+(state.state==='UNAVAILABLE'?t('向量模型暂不可用'):t('已算')+' '+state.done+' / '+state.total+(state.state==='ERROR'?' · '+t('没有算完，可以再试'):''));
+  dot.classList.add(state.done<state.total?'yellow':'green');
+  row.append(dot,line);
+  host.append(row);
+  if(state.state!=='UNAVAILABLE'&&(running||state.done<state.total)){
+    const label=running?'停止':'开始计算',
+      button=el('button',label,'soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-settings-action desktop-action-'+(running?'cancel':'refresh'));
+    button.type='button';
+    button.setAttribute('aria-label',t(label));
+    button.dataset.desktopTip=t(label);
+    button.dataset.desktopPlacement='bottom';
+    button.onclick=()=>vectorState(running?'stop':'start').catch(error);
+    row.append(button);
+    if(!running&&state.profile_kind!=='LOCAL')host.append(el('span','开始后会把这个项目的文字发给所选的向量模型服务。','desktop-settings-model-description'));
+  }
+  if(running)vectorTimer=setTimeout(()=>{if(page.offsetParent)vectorState().catch(error);},1500);
  }
  function renderPresets(){
   const host=q('#memo-weight-presets');
@@ -176,10 +212,14 @@
   q('#memo-weight-interest-value').textContent=Math.round(draft.interest_boost*100)+'%';
   q('#memo-weight-enrichment').checked=draft.rule_enrichment;
   q('#memo-weight-metric-env').value=draft.rule_credential_env;
-  const models=q('#memo-weight-models');
+  const models=q('#memo-weight-models'),
+    offered=rows=>(rows||[]).map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}));
   models.replaceChildren();
-  modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...data.model_options.map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}))]);
-  modelControl(models,'embedding_profile_ref','向量模型',[{profileRef:'',model:'使用关键词检索',state:'green',note:''},...(data.embedding_options||[]).map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}))]);
+  modelControl(models,'words_profile_ref','写检索词的模型',[{profileRef:'conversation',model:'和对话用同一个',state:'green',note:''},{profileRef:'',model:'不写检索词',state:'green',note:''},...offered(data.model_options)]);
+  modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...offered(data.model_options)]);
+  const vectors=modelControl(models,'embedding_profile_ref','向量模型',[{profileRef:'',model:'不用向量',state:'green',note:''},...offered(data.embedding_options)]);
+  vectors.append(el('div',null,'memo-vector-state'));
+  vectorState();
   q('#memo-weight-editable').disabled=inherited();
   renderPresets();
   total();
