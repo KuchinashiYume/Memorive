@@ -34,7 +34,9 @@ class PaperIdRegistry:
 
     def ensure(self, paper_id: str, folder: Path) -> None:
         bound = self._data.get(paper_id)
-        if bound and Path(bound.get("folder", "")) != Path(folder):
+        # The registry lies beside the library it is about, so the folder's name says which folder it is; the
+        # recorded path is the one it had then (the whole data folder may have moved).
+        if bound and Path(bound.get("folder", "")).name != Path(folder).name:
             raise DocumentProcessingError(
                 f"paper_id 碰撞:'{paper_id}' 已绑定 {bound['folder']};新目标 {folder} 不同。"
                 "请人工消歧(如加 a/b 后缀)并经 registry 确认——不按导入顺序自动定。")

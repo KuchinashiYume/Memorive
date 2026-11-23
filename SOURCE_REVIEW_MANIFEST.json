@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "90b025ca3bacc3e36b1dbb31ab9b04cd25d1462af8f112fad2b802e89bb20822",
+      "sha256": "0280c5d388c280cf246af3d4722e2e4243cc9bab6656753e5f7fd41c51c7887e",
       "bytes": 276932
     },
     {
@@ -5026,8 +5026,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/registration.py",
-      "sha256": "0f1d1b3d4aa810d468590f18359583ea8f9aa9f31d5092e9a7c0eae59cd3d6e3",
-      "bytes": 2303
+      "sha256": "36cb4ecf2b47a0825ab42dc2aa546cd89554660eeb148b3180ed1074c0e1aebd",
+      "bytes": 2512
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/chinese_structure.py",
