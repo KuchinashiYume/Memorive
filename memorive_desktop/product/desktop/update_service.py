@@ -70,7 +70,7 @@ class UpdateService:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         if digest != helper_binding.get('helper_sha256'):
             raise ValueError('UPDATE_HELPER_IDENTITY_MISMATCH')
-        data, root = data_root(place), _owned_path(place.program)
+        data, root = _owned_path(data_root(place)), _owned_path(place.program)
         if not self.api._state_dir.resolve().is_relative_to(data):
             raise ValueError('UPDATE_EXPLICIT_INSTANCE_DATA_REQUIRED')
         return helper, root, data, place.app, place.version is None

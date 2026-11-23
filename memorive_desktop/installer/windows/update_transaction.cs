@@ -334,7 +334,7 @@ class UpdateEngine {
         }
     }
     public static State CommitInstallerUpgrade(string root,string data,string version,Manifest manifest,bool sandbox,string fault,Action<int,string> progress){
-        var previous=Engine.ReadState(root);string baseState=Path.Combine(data,"localappdata/Memorive/desktop-review/state");
+        var previous=Engine.ReadState(root);string baseState=Engine.StateFolder(data);
         string selection=Path.Combine(baseState,"private-profile-selection.json");
         string existingBinding=Path.Combine(root,"updates/binding.json");
         if(File.Exists(existingBinding)){

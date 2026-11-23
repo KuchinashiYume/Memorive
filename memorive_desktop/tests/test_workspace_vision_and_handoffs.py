@@ -160,6 +160,16 @@ def test_a_handoff_pack_names_the_hash_its_sources_had(ws, sourced):
         _validate(ws, stale)
 
 
+def test_a_handoff_exported_again_names_the_program_as_it_is_now(ws, sourced):
+    # transport.json names the program: after an update the same pack could not be exported again.
+    pack = ws.handoffs.create(sourced["id"], "What changed?")
+    transport = Path(ws.export_handoff(pack["id"])["path"]).with_name("transport.json")
+    now = transport.read_text(encoding="utf-8")
+    transport.write_text(now.replace("python", "python-before"), encoding="utf-8")
+    ws.export_handoff(pack["id"])
+    assert transport.read_text(encoding="utf-8") == now
+
+
 def test_a_handoff_pack_is_exported_as_files_once(ws, sourced):
     pack = ws.handoffs.create(sourced["id"], "What changed?")
     result = ws.export_handoff(pack["id"])

@@ -27,6 +27,7 @@ class ServiceProcessManager:
         *,
         test_fixture_mode: bool = False,
         service_revision: int = SERVICE_REVISION,
+        startup_log_folder: Path | None = None,
     ):
         self.source_root = source_root.resolve()
         self.profile_root = profile_root.resolve()
@@ -35,6 +36,7 @@ class ServiceProcessManager:
         if isinstance(service_revision, bool) or not isinstance(service_revision, int) or service_revision <= 0:
             raise ValueError("APPLICATION_SERVICE_REVISION_INVALID")
         self.service_revision = service_revision
+        self._startup_log_folder = startup_log_folder
         self.parent_pid = os.getpid()
         self._owner_lock_path = self.runtime_root / "service_owner.lock"
         self._owner_record_path = self.runtime_root / "service_owner_v1.json"
@@ -216,6 +218,8 @@ class ServiceProcessManager:
                 str(self.service_revision),
             ]
         )
+        if self._startup_log_folder is not None:
+            command.extend(["--startup-log-folder", str(self._startup_log_folder)])
         return command
 
     def _service_working_directory(self) -> Path:

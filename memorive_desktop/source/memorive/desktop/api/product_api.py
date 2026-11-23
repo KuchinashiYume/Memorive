@@ -83,6 +83,7 @@ class ProductApi(
         session_visible_ui_reader: Any | None = None,
         test_fixture_mode: bool = False,
         private_profile_selection: Mapping[str, Any] | None = None,
+        startup_log_folder: Path | None = None,
     ):
         requested_state_dir = state_dir.resolve()
         self._private_profile_selection: dict[str, Any] | None = None
@@ -165,6 +166,7 @@ class ProductApi(
             profile_root,
             self._state_dir / "service-runtime",
             test_fixture_mode=test_fixture_mode,
+            startup_log_folder=startup_log_folder,
         )
         self._closed = False
         try:
@@ -313,6 +315,8 @@ class ProductApi(
             from memorive.research.task_projection import log_rows
             self._work_log.research_provider=lambda:log_rows(self._research)
             self._desk_assistant.start_deliveries()
+            if self._system_effects_enabled:
+                self._autostart_manager.renew()
         except Exception:
             self._service.close()
             self._single_instance.release()

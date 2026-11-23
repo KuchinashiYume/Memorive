@@ -3,8 +3,9 @@
 Only the trusted desktop edits grants. Existing local integrations remain
 compatible; --client selects the restricted surface. No HTTP listener or keys.
 """
-import copy,json,re,sys,time
+import copy,json,re,time
 from pathlib import Path
+from memorive.platform.program_entry import program_command
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 
@@ -114,8 +115,7 @@ class DeveloperAPI:
         return c
     def config(self,client_id):
         c=self.client(client_id)
-        command=([sys.executable,'--memo-agent'] if getattr(sys,'frozen',False) else
-                 [sys.executable,str(Path(__file__).with_name('agent_entry.py'))])
+        command=program_command('--memo-agent',Path(__file__).with_name('agent_entry.py'))
         command+=['--workspace',str(self.store.root),'--client',client_id]
         return {'api_version':VERSION,'command':command,
             'mcp':{'mcpServers':{'memorive':{'command':command[0],'args':command[1:]+['--mcp']}}},

@@ -257,13 +257,13 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "006b21357857b5a569173931c1a1287b28187cc9e6572b3922a7019e04a11602",
-      "bytes": 384198
+      "sha256": "f4e5e7aa678fe34aa79eb524768c6ff283cbfa303e14522ba157565147c97b96",
+      "bytes": 384106
     },
     {
       "path": "product/desktop/application_behavior.py",
-      "sha256": "bece11e477586c1f4f8bb571583277adfb374a97064f615c2552bf72d472f508",
-      "bytes": 4367
+      "sha256": "bb5c98184ce19078ae761e0c60a3228a2283ee3888a4d936c8ef64bb4a164011",
+      "bytes": 5465
     },
     {
       "path": "product/desktop/assets/expression_packs/kaomoji/pack.json",
@@ -2047,8 +2047,8 @@
     },
     {
       "path": "product/desktop/product_identity.py",
-      "sha256": "2ecebdebe04b01ca863c24cd2d98ff85af45d7e4c35ea1082c1898f902d7fa21",
-      "bytes": 18142
+      "sha256": "27f1dbd3211a30db1a974eb15805ed3bf11b0bbcc6be0d2bbc653df186304b6d",
+      "bytes": 18400
     },
     {
       "path": "product/desktop/release_identity_binding.json",
@@ -2072,13 +2072,13 @@
     },
     {
       "path": "product/desktop/update_service.py",
-      "sha256": "fae83d7b751916fdd0ce690726f5a5b3b2921b1b52524ccb6deb854a44dd7dd6",
-      "bytes": 13491
+      "sha256": "23ea3375b525e2f6e523ddb8afdf9a2d225d33221ae727cf92bddab48377466c",
+      "bytes": 13504
     },
     {
       "path": "product/desktop/update_startup.py",
-      "sha256": "3d3f5c5b752e66c68d06c3f8f37f3c05ad8ecc03afec269e2be56a89f44cbd87",
-      "bytes": 7204
+      "sha256": "0ede10f2c6ba483d902adb43291de4ba4cd6a731d6ccc2460d5fb129ca56c95f",
+      "bytes": 8896
     },
     {
       "path": "product/desktop/window_chrome.py",
@@ -2217,18 +2217,18 @@
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
-      "sha256": "5ad55ec1b1443ca211a3060a75d82abfb20f9773f56169e62ed4f9610da3ec88",
-      "bytes": 41376
+      "sha256": "0b3ce932d8b2116bbcb8af0bcd562e6f7d92304cd967467c6d1b3637ba460648",
+      "bytes": 41572
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",
-      "sha256": "a29287eccf3d5feaba533fdbd1b338f1852ebbf35b494cb2d57290a91f9c4773",
-      "bytes": 8305
+      "sha256": "2e10f4f2ea2e08f576cfdd438e3e0030862309eeb70db80a214a7266fd4cad73",
+      "bytes": 8359
     },
     {
       "path": "source/memorive/desktop/api/service_process.py",
-      "sha256": "12271eae453ee55b2fa2c8d5d639a0cca95b2640f9dca0181c8c48a1a31f05f3",
-      "bytes": 20536
+      "sha256": "09f0fa068cc441820803577ee740d1031542bffacdd80ffaa0c791a10ea4c06b",
+      "bytes": 20775
     },
     {
       "path": "source/memorive/desktop/api/settings_page.py",
@@ -2517,8 +2517,8 @@
     },
     {
       "path": "source/memorive/desktop/service/service_main.py",
-      "sha256": "3598290af129b97b33c3e98cb2092bee92cf7c6b48ba80ec85c978fb3f6b5acb",
-      "bytes": 27787
+      "sha256": "2d4c2daea88f78c0f32d5d1c60cc73a280ebb494911649f8bb898c09a2fd1c6a",
+      "bytes": 28023
     },
     {
       "path": "source/memorive/desktop/service/single_instance.py",
@@ -5956,6 +5956,11 @@
       "bytes": 2417
     },
     {
+      "path": "source/memorive/platform/program_entry.py",
+      "sha256": "f0e9cb443252ae5847527b7157cdc78412efd4ce43afe7d58198d064529e54ff",
+      "bytes": 1199
+    },
+    {
       "path": "source/memorive/platform/progress.py",
       "sha256": "b94152e6f0008930b51c1e49daeb4eee409a236004c8b226f97baf5a17ad15d2",
       "bytes": 13480
@@ -6847,8 +6852,8 @@
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "4e5afafd48184d1ad407087a7536832ab225a5eff0e75e8bcf7766e853a1bbbe",
-      "bytes": 14926
+      "sha256": "f99f0e456beac0aeef3a4d7404230295d8ba6e4d705427fe6b29786564edb8a9",
+      "bytes": 14905
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
@@ -6902,13 +6907,13 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "6fd43dbafeb8cc27cb38bff0d97c1720806ba1ddff85da45a189ce62cb3b456c",
-      "bytes": 38513
+      "sha256": "20c45877855319650bc12d29d4e2841d41996a45cd36cddfda1866bcb4413dc8",
+      "bytes": 38678
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",
-      "sha256": "02f3847f08893ca349c74745965738310e49bfb2433761016b9743b36c648481",
-      "bytes": 18948
+      "sha256": "d5c53080d70b693a79bdee2b7ac2594bdfd273150fbf89b9640eeef1b1e5d087",
+      "bytes": 18833
     },
     {
       "path": "source/memorive/research/workspace/skill_contract.py",

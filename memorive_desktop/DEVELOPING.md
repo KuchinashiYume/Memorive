@@ -105,7 +105,7 @@ for older imports.
 | Imported chat sessions and refinement tasks | `memorive/sessions/archive`, `memorive/desktop/current_task/refinement_tasks.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
-| Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py` |
+| Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder` in `installer/windows/installation_cross_setup.cs` |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
 | Runtime log | `memorive/platform/logs` |
 
@@ -212,6 +212,8 @@ can ask again from the window.
 | When an excerpt counts as stale, and how often its files are hashed | `EvidenceIndex.read` and `checking_each_file_once` in `evidence.py`; the blocks are opened in `AnswerJob.run` and `AnswerVersions.validate_context` | `test_evidence_index.py`, `test_research_qa_flow.py` |
 | Which material a conversation draws on; files added in the window | `scope_ids`, `configure`, `attach` in `memorive/research/workspace/attachments.py` | `test_attachments.py`, `test_workspace_vision_and_handoffs.py` |
 | Agent settings; the folder prepared for a desktop agent app, with the memo-research Skill copied in | `memorive/research/workspace/agents.py`; its texts in `memorive/platform/language/handoff.py` | `test_research_workspace_inputs.py`, `test_workspace_vision_and_handoffs.py`, `test_memo_research_skill.py` |
+| The command with which agents, plugins and the Skill's scripts start Memorive | `program_command` in `memorive/platform/program_entry.py`; the entry it names: `StableLaunch` in `installer/windows/update_entry.cs` | `test_program_entry.py` |
+| Which processes hold the update lock of the user's data, and which version may open it | `product/desktop/update_startup.py`; those that need it alone: `update_transaction.cs` in `installer/windows` | `test_update_startup.py` |
 | Which processed papers can be added to a research project | `memorive/research/workspace/library_bridge.py` | `test_library_for_research.py` |
 | Connected apps: bringing papers in, outputs, note write-back, the companion's calls | `memorive/research/workspace/connections.py` | `test_connections.py` |
 | What a connected device is shown when its document is processed | `job_results` in `memorive/research/workspace/desktop_connections.py` | `test_library_for_research.py` |
@@ -312,6 +314,7 @@ print and write on the same hand-off.
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |
+| The program as it is registered to start with Windows | `WindowsAutostartManager.renew` in `product/desktop/application_behavior.py` | `test_program_entry.py` |
 
 ### For code that imports an earlier name
 

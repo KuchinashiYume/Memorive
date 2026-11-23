@@ -223,6 +223,9 @@ def test_settings_save_applies_live_application_behavior_effects(tmp_path: Path)
         def __init__(self) -> None:
             self.calls: list[bool] = []
 
+        def renew(self) -> None:
+            pass
+
         def apply(self, enabled: bool) -> dict[str, object]:
             self.calls.append(enabled)
             return {

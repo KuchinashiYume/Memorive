@@ -6,7 +6,9 @@ data folder and runs the real function in a process of its own.
 """
 from __future__ import annotations
 
+import ctypes
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,18 +27,27 @@ sys.argv = sys.argv[2:]
 import update_startup
 try:
     value = update_startup.acquire()
-    print(json.dumps({"active": value, "lock": update_startup._lease is not None}))
+    print(json.dumps({"active": value, "lock": update_startup._lease is not None}), flush=True)
 except Exception as error:
-    print(json.dumps({"error": str(error)}))
+    print(json.dumps({"error": str(error)}), flush=True)
+sys.stdin.read()
 """
 
 
-def start(executable, *arguments):
-    """What happens when this program starts with these arguments."""
-    done = subprocess.run([sys.executable, "-B", "-I", "-X", "utf8", "-c", CHILD, str(PRODUCT), str(executable),
-                           *map(str, arguments)], capture_output=True, text=True, encoding="utf-8", timeout=60)
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)
+def started(executable, *arguments, **variables):
+    """A process of this program that runs until its input ends. A virtual environment's python.exe runs the
+    real one as a child, which would go on when the process started here is ended."""
+    return subprocess.Popen([sys._base_executable, "-B", "-I", "-X", "utf8", "-c", CHILD, str(PRODUCT), str(executable),
+                             *map(str, arguments)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, encoding="utf-8", env=dict(os.environ, **variables))
+
+
+def start(executable, *arguments, **variables):
+    """What happens when this program starts with these arguments and environment variables."""
+    process = started(executable, *arguments, **variables)
+    output, errors = process.communicate(timeout=60)
+    assert process.returncode == 0, errors
+    return json.loads(output)
 
 
 def save(path, value):
@@ -87,7 +98,7 @@ def service(profile):
 
 def test_active_version_starts_in_every_layout(tmp_path):
     never_checked = Installation(tmp_path / "a", versions=["old"], active="old")
-    assert start(never_checked.program("old")) == {"active": None, "lock": False}
+    assert start(never_checked.program("old")) == {"active": None, "lock": True}
 
     bound = Installation(tmp_path / "b", versions=["old"], active="old").bind()
     assert start(bound.program("old")) == {"active": None, "lock": True}
@@ -120,15 +131,79 @@ def test_setup_can_check_a_new_version_over_the_installed_one(tmp_path, prepare)
 
 
 def test_service_of_the_users_profile_holds_the_update_lock(tmp_path):
-    installation = Installation(tmp_path, versions=["old"], active="old").bind()
-    done = start(installation.program("old"), *service(installation.state / "profile"))
-    assert done == {"active": None, "lock": True}
+    installation = Installation(tmp_path, versions=["old"], active="old")
+    for prepare in (lambda: None, installation.bind):
+        prepare()
+        done = start(installation.program("old"), *service(installation.state / "profile"))
+        assert done == {"active": None, "lock": True}
 
 
 def test_first_installation_has_nothing_to_check(tmp_path):
     installation = Installation(tmp_path, versions=["new"], active=None)
     probe = installation.root / "health/probe/state/profile"
     assert start(installation.program("new"), *service(probe)) == {"active": None, "lock": False}
+
+
+@pytest.mark.parametrize("prepare", [lambda installation: None, Installation.bind, Installation.update_once])
+def test_a_console_session_opens_none_of_the_users_data(tmp_path, prepare):
+    installation = Installation(tmp_path, versions=["old", "new"], active="old")
+    prepare(installation)
+    session = {"MEMORIVE_TEST_CONSOLE_DATA_ROOT": str(tmp_path / "session")}
+    assert start(installation.program("new"), **session) == {"active": None, "lock": False}
+    assert start(installation.program("new"), *service(tmp_path / "session/profile"), **session) == {
+        "active": None, "lock": False}
+
+
+def test_a_window_in_test_mode_opens_what_its_environment_says(tmp_path):
+    installation = Installation(tmp_path, versions=["old"], active="old")
+    for folder, lock in ((installation.root / "health/probe", False), (installation.data, True)):
+        assert start(installation.program("old"), "--desktop-test-mode",
+                     LOCALAPPDATA=str(folder / "localappdata")) == {"active": None, "lock": lock}
+
+
+def opened_alone(path):
+    """Open a file as the update helper opens the lock: 0 and the handle, or the Windows error."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    handle = kernel.CreateFileW(str(path), 0xC0000000, 0, None, 4, 0x80, None)
+    if handle == ctypes.c_void_p(-1).value:
+        return ctypes.get_last_error(), lambda: None
+    return 0, lambda: kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+@pytest.mark.parametrize("prepare", [lambda installation: None, Installation.bind])
+def test_maintenance_and_running_programs_keep_out_of_each_others_way(tmp_path, prepare):
+    installation = Installation(tmp_path, versions=["old"], active="old")
+    prepare(installation)
+    lock, program = installation.data / ".memorive-update.lock", installation.program("old")
+    window = started(program)
+    agent = started(program, "--memo-agent")
+    try:
+        assert [json.loads(process.stdout.readline())["lock"] for process in (window, agent)] == [True, True]
+        assert opened_alone(lock)[0] == 32
+        window.communicate()
+        assert opened_alone(lock)[0] == 32
+    finally:
+        for process in (window, agent):
+            process.kill()
+            process.wait()
+    error, close = opened_alone(lock)
+    assert error == 0  # released with the last process, also one that was ended
+    try:
+        assert start(program) == {"error": "UPDATE_MAINTENANCE_IN_PROGRESS"}
+    finally:
+        close()
+    assert start(program)["lock"]
+
+
+def test_only_a_shared_lock_means_maintenance(tmp_path):
+    """Everything else was called maintenance as well, and waiting did not help."""
+    missing = Installation(tmp_path / "a", versions=["old"], active="old")
+    missing.data.rename(tmp_path / "away")
+    assert "[WinError 3]" in start(missing.program("old"))["error"]
+    refused = Installation(tmp_path / "b", versions=["old"], active="old")
+    (refused.data / ".memorive-update.lock").mkdir()
+    assert "[WinError 5]" in start(refused.program("old"))["error"]
 
 
 class Portable:
@@ -162,18 +237,33 @@ def test_program_starts_when_its_first_binding_did_not_finish(tmp_path):
     later start without a window."""
     installation = Installation(tmp_path / "installed", versions=["old"], active="old")
     (installation.root / "updates").mkdir()
-    assert start(installation.program("old")) == {"active": None, "lock": False}
+    assert start(installation.program("old")) == {"active": None, "lock": True}
 
     portable = Portable(tmp_path / "portable/Memorive")
     (portable.managed / "updates").mkdir(parents=True)
-    assert start(portable.program) == {"active": None, "lock": False}
+    assert start(portable.program) == {"active": None, "lock": True}
+
+
+def test_a_portable_copy_has_no_data_before_its_first_start(tmp_path):
+    portable = Portable(tmp_path / "Memorive")
+    assert start(portable.program, *service(tmp_path / "elsewhere")) == {"active": None, "lock": False}
+    assert not portable.data.exists()
+    assert start(portable.program) == {"active": None, "lock": True}
+    assert (portable.data / ".memorive-update.lock").is_file()
+
+
+def test_a_portable_copy_starts_anew_when_its_data_was_removed(tmp_path):
+    portable = Portable(tmp_path / "Memorive").bind()
+    portable.data.rmdir()
+    assert start(portable.program) == {"active": None, "lock": True}
 
 
 def test_portable_copy_starts_after_its_folder_was_moved(tmp_path):
     portable = Portable(tmp_path / "before/Memorive").bind()
     assert start(portable.program) == {"active": None, "lock": True}
     portable.move(tmp_path / "after/Memorive")
-    assert start(portable.program) == {"active": None, "lock": False}
+    assert start(portable.program) == {"active": None, "lock": True}
+    assert (portable.folder / "sandbox_profile/.memorive-update.lock").is_file()
 
 
 @pytest.mark.parametrize("record", ["active-profile.json", "activation-gate.json"])
