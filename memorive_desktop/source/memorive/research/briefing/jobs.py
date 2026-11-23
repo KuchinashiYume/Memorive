@@ -128,7 +128,7 @@ class AIBriefing:
     def config(self):
         p=self.r.root/'ai_briefing_settings.json'
         value=read(p) if p.exists() else {'revision':0,'config':{}}
-        # Read-only migration of the early E7 shape; existing settings are preserved.
+        # COMPATIBILITY (兼容): settings saved before a field existed get its default; nothing is rewritten.
         return dict(value,config={**DEFAULT_CONFIG,**value['config']})
     def config_get(self):
         from memorive.research.reports.models import catalog
@@ -228,7 +228,8 @@ class AIBriefing:
         style=answer_styles.snapshot(pref['config']['answer_style'],preference_revision=pref['revision'])
         language=from_settings(self.r.host.service,current_user_text=focus,explicit_locale=output_locale)
         # A failure retry belongs to the old output, even after a UI language change.
-        # A fresh explicit generation snapshots the new setting. Legacy jobs were Chinese.
+        # A fresh explicit generation snapshots the new setting.
+        # COMPATIBILITY (兼容): jobs saved without a language were Chinese.
         if retry_from:
             old=read(self.r.run_path(retry_from)/'request.json')
             language=validate_language(old.get('language_context') or freeze_language())

@@ -4,7 +4,8 @@ from memorive.research.common import sha,CHANNELS
 def effective_directions(config):
     if config.get('directions'):
         return config['directions']
-    # Read-only legacy adapter: no settings rewrite, no channel as a direction ID.
+    # COMPATIBILITY (兼容): settings saved before directions existed hold a query per channel. Read only: no
+    # settings rewrite, no channel as a direction ID.
     rows={}
     for channel in CHANNELS:
         query=config['queries'][channel].strip() or (config['topic'].strip() if channel=='CORE' else '')

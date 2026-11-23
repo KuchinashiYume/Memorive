@@ -1,6 +1,6 @@
 """Build memo_bridge.exe, the C version of the memo-research Skill's scripts/memo_bridge.py.
 
-Compatibility code: integrations/skills/memo-research/c/bridge.h says why the program exists and
+COMPATIBILITY (兼容): integrations/skills/memo-research/c/bridge.h says why the program exists and
 who runs it. build_memorive.py calls build() for the packaged app, so the program ships as
 integrations/skills/memo-research/bin/memo_bridge.exe beside Memorive.exe (and is copied with the
 Skill into hand-off folders and the agents' skills folders); tests/test_skill_runners.py builds it

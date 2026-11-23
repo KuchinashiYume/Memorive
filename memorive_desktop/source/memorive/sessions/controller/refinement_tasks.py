@@ -1,4 +1,13 @@
-"""Refinement tasks: RefinementTasksMixin.
+"""Refinement of a conversation, one task at a time: RefinementTasksMixin of the sessions controller.
+
+The settings a refinement runs with (refinement_settings_v1.json in the sessions state folder),
+starting, running and cancelling a task, and the saved refinements of a conversation: one draft file
+per job, so earlier versions stay. The model is called through memorive/sessions/refinement; the
+task records are memorive/desktop/current_task/refinement_tasks.py (same name, another job: that
+module stores the tasks, this one runs them). refinement_queue.py decides when a task starts.
+
+COMPATIBILITY (兼容): _refinement_versions also reads the single file that versions before v2.00
+kept per conversation, and _legacy_local_profile_ref the local model reference they saved.
 """
 from __future__ import annotations
 

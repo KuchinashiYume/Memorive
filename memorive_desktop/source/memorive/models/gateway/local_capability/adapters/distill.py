@@ -1,4 +1,8 @@
-"""LOCAL_DISTILL adapter output validation."""
+"""The distillation role of the local capability broker: its adapter and the check of a reply.
+
+A reply gives facts, the source they come from and an uncertainty between 0 and 1. The caller
+supplies the function that runs the model (see adapters/__init__.py).
+"""
 
 from __future__ import annotations
 

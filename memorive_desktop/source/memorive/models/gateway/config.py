@@ -64,7 +64,8 @@ class GatewayConfig:
             if isinstance(relative_catalog, str) and relative_catalog
             else None
         )
-        self.pricing = raw.get("pricing") or {}      # read-only legacy compatibility
+        # COMPATIBILITY (兼容): the undated price list of earlier models.yaml files (price_for and its status).
+        self.pricing = raw.get("pricing") or {}
 
     def slot(self, task_type: str) -> SlotConfig:
         try:

@@ -12,6 +12,11 @@ confidence is low and the core fields wait for a check by another vendor. A bad 
 call raises DecisionError (auto_review retries, hands over after two failures, the card stays
 pending) and never counts as PASS. Each card costs exactly two calls; a subject without a value or
 a chunk is skipped as malformed, never sent empty.
+
+The two whole-card calls replaced, on 2026-07-13, a check field by field with a search for missed
+conflicts and follow-up questions (18 calls for a card). Its prompt files are kept in prompts/ and not
+read: r1_r9_cross_field_direct_v1.md, r1_r9_direct_seed_discovery_v1.md,
+r1_r9_direct_seed_card_expansion_v1.md and r1_r9_evidence_contract_recovery_v1.md.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import policy_first, source_first

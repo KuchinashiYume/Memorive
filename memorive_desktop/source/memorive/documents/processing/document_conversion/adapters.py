@@ -1,4 +1,12 @@
-"""Format-family adapters behind the single Intake facade."""
+"""Reading each document format into text with anchors (page, line, row, block, slide, sheet, frame).
+
+adapt_document picks the reader for the format that registry.py recognised; facade.py calls it.
+Plain text, CSV, HTML and the modern Office formats are read with the standard library, PDF with
+PyMuPDF, images frame by frame (frames only: no text recognition here).
+
+COMPATIBILITY (兼容): .doc, .ppt and .xls are first turned into .docx, .pptx and .xlsx by
+office_legacy_bridge.py with the Office installed on the computer.
+"""
 from __future__ import annotations
 
 import csv

@@ -1,4 +1,9 @@
-"""LOCAL_ANALYSIS adapter output validation."""
+"""The analysis role of the local capability broker: its adapter and the check of a reply.
+
+A reply holds a candidate analysis with citations, or says for which targets it abstains and why; an
+analysis without citations is refused. The caller supplies the function that runs the model (see
+adapters/__init__.py).
+"""
 
 from __future__ import annotations
 

@@ -1,5 +1,6 @@
 """The version-1 product envelope: building and checking envelopes and registry events. registry.py
-writes with it; schema_v2.py uses it to read version-1 envelopes.
+writes with it; COMPATIBILITY (兼容): schema_v2.py uses it to read version-1 envelopes
+(tests/modules/artifact_registry/test_registry_v1_read_compat.py).
 """
 
 from __future__ import annotations

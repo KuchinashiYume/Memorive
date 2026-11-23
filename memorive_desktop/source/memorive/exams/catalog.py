@@ -1,3 +1,22 @@
+"""The latest form of a saved exam score catalog, and the checks that read one.
+
+A catalog holds exam scores of earlier versions. project_cached_entry restates one saved score: the
+defects left after repair and the guards that contain them (evaluate_defect_lifecycle), and for
+embedding the aggregate evidence registry. build_quality_new_catalog makes a catalog from a
+WorkflowModelExamScoreCatalog-v9; validate_quality_new_catalog checks one and returns its entries.
+DEFAULT_WORKFLOW_MAPPING names the model nodes of the workflow, plan_exam_volume the calls a node's
+exam may make. No model is called and nothing is written here.
+
+COMPATIBILITY (兼容): reads catalogs saved by earlier versions. runner/catalog_validation.py calls
+validate_quality_new_catalog when WorkflowExams is given a catalog; the desktop gives none (a new
+installation has no inherited scores). The other functions are re-exported by
+memorive/desktop/settings and called by tests/test_phase2_new.py. A saved catalog carries
+policy_contract_sha256: change a policy value here, in retrieval_calibration.py or in
+assets/quality_new_output_limit_contract_v1.json, and it is refused.
+
+runner/catalog_validation.py reads the earlier catalog revisions 1 to 9; score_history.py keeps the
+scores of this computer.
+"""
 from __future__ import annotations
 
 from copy import deepcopy

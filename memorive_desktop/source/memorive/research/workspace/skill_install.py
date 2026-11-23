@@ -1,6 +1,6 @@
 """Installing the memo-research Skill shipped with Memorive into the agents' own skills folders.
 
-Compatibility code: the agents (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode,
+COMPATIBILITY (兼容): the agents (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode,
 DeepSeek Harness, CodeBuddy) read Skills from folders of their own; this module is how a Skill made
 for one format reaches all of them. Its callers are the settings page (Agent and connections, through
 the window methods memo_skill_targets, memo_skill_install, memo_skill_pick_folder and

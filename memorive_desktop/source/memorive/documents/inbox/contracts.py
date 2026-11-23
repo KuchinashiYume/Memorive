@@ -94,5 +94,5 @@ __all__ = [
     "utc_now",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'require_item_state']

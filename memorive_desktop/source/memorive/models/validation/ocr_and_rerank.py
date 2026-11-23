@@ -190,7 +190,7 @@ class _SpecializedModelExecutionMixin:
             "duration_ms": max(0, round((time.monotonic() - started) * 1000)),
             "external_network_calls": model_calls if profile_kind == "API" else 0,
             "provider_calls": model_calls if profile_kind == "API" else 0,
-            # ``external_model_calls`` is retained as the legacy physical-call
+            # COMPATIBILITY (兼容): ``external_model_calls`` is retained as the legacy physical-call
             # counter consumed by older Quality executors.  Successor budget
             # enforcement must use ``external_budget_calls`` so an unlimited
             # loopback/local run cannot consume an external-call allowance.

@@ -1,3 +1,15 @@
+"""What an embedding or reranker exam score says about the node's job: the limits, and the assessment.
+
+assess_embedding_role_adequacy judges first-stage recall (embedding/new_executor.py calls it);
+calibrate_reranker_series judges two separate reranker samples together (only
+tests/test_retrieval_exam_calibration.py calls it; reranker/language_bank_executor.py uses its
+limits). No model is called.
+
+The two policies (EMBEDDING_ROLE_ADEQUACY_POLICY, RERANKER_TWO_SLOT_POLICY) go into the policy hash
+of saved score catalogs (catalog.py): a changed value makes a catalog saved before unreadable.
+memorive/research/retrieval/retrieval_calibration/ has a similar name and no connection: it
+calibrates the candidates of a search before reranking.
+"""
 from __future__ import annotations
 
 import hashlib

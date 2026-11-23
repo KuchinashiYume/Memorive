@@ -1,5 +1,8 @@
 """Resumable bounded-byte projection of oversized legacy JSON objects.
 
+COMPATIBILITY (兼容): conversations of earlier versions are stored as one JSON text; conversation_lifecycle.py
+has this module project the large ones piece by piece.
+
 SQLite's incremental BLOB reader also supports TEXT columns. Source bytes are
 read in 64 KiB pieces, with UTF-8 and JSON token state persisted atomically with
 the projection pieces. No canonical body is modified. Publication rechecks the

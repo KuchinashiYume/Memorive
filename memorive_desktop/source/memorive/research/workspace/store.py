@@ -38,7 +38,8 @@ class Store:
                 self.put('project','default','default',{'name':'默认研究项目','vault':None,'index_epoch':0},db=db)
 
     def here(self,recorded):
-        """A path recorded inside this workspace, below the workspace's folder as it is now. Records keep absolute
+        """A path recorded inside this workspace, below the workspace's folder as it is now.
+        COMPATIBILITY (兼容): records keep absolute
         paths; when the data folder was moved as a whole (a restored backup, another drive) each file is at the same
         place below this folder. A path that is below this folder already, or has no folder of this folder's name,
         is returned as recorded. Callers still compare the file's hash."""
@@ -58,7 +59,8 @@ class Store:
 
     def moved_with(self,recorded,inside):
         """A path recorded outside this workspace but in the data folder that moved with it (a page layout in the
-        library). inside: a path the same record keeps inside the workspace, which shows where the workspace was.
+        library); COMPATIBILITY (兼容), see here().
+        inside: a path the same record keeps inside the workspace, which shows where the workspace was.
         The part the path shares with the old workspace folder is replaced by the matching part of the workspace's
         folder now. A path that still exists, or with nothing to go by, is returned as recorded."""
         path=Path(recorded)

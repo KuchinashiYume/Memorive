@@ -9,6 +9,9 @@ returned through a third-party relay, as proof of the provider-served backend.
 It does not activate routes, retry, fall back, write the runtime log, or read
 credential values for evidence.
 
+COMPATIBILITY (兼容): for callers that drive Claude Code through the execution core; keep it although
+nothing in the app calls it. tests/modules/model_gateway/test_claude_code_adapter.py runs it.
+
 What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
 normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
 Claude Code: its policy, manifest, behavior hash, request binding, invocation,

@@ -1,4 +1,8 @@
-"""Fail-closed exceptions for research opportunities."""
+"""The errors of the research opportunity pipeline (core.py) and its submission.
+
+memorive/documents/card_states/opportunity_submission.py raises CandidateRejected as well. The
+opportunities the window finds (facts.py, finder.py, runs.py) do not use them.
+"""
 
 
 class OpportunityAnalysisError(ValueError):

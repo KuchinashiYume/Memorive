@@ -63,6 +63,7 @@ NODE_BY_UI = {
     "human": "09_HUMAN_FINAL",
 }
 
+# COMPATIBILITY (兼容): the same for jobs whose saved workflow has no 02_CHUNK_EMBEDDING step.
 LEGACY_NODE_BY_UI = {
     "ingest": "01_DOCUMENT_INGEST",
     "card": "02_CARD_DISTILL",
@@ -1219,7 +1220,7 @@ class CurrentTaskProductController:
             "history_at": history_at.isoformat(timespec="microseconds").replace(
                 "+00:00", "Z"
             ),
-            # Compatibility alias for the task-view UI while the product now
+            # COMPATIBILITY (兼容): an alias for the task-view UI while the product now
             # names the destination explicitly as History Tasks.
             "removal_at": history_at.isoformat(timespec="microseconds").replace(
                 "+00:00", "Z"

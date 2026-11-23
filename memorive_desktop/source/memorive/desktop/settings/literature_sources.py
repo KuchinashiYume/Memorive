@@ -58,7 +58,8 @@ def load(root: Path):
         if len(set(providers))!=len(providers) or value['selected']!=_selected(value['slots']):
             raise ValueError('LITERATURE_SOURCE_SETTINGS_INVALID')
         return value
-    # Read-only migration preserves the user's enabled choices and revision.
+    # COMPATIBILITY (兼容): selections saved as v1 or v2. Read-only migration preserves the user's enabled
+    # choices and revision.
     expected={'schema_version','revision','selected'} | ({'slots'} if version=='LiteratureSourceSelection-v2' else set())
     if (version not in {'LiteratureSourceSelection-v1','LiteratureSourceSelection-v2'} or set(value)!=expected
         or not isinstance(value['selected'],list) or any(p not in SELECTABLE for p in value['selected'])

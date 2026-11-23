@@ -282,7 +282,8 @@ class SettingsController:
         if not path.exists():
             return {'schema_version':'ResearchPreferences-v1','revision':0,'config':defaults()}
         saved=read(path)
-        # Read-compatible migration; unrelated settings are not rewritten.
+        # COMPATIBILITY (兼容): settings an earlier version saved get the defaults they lack; unrelated
+        # settings are not rewritten.
         return sealed(dict(saved,config=dict(defaults(),**saved['config'])))
 
     def research_save(self, *, config, expected_revision):

@@ -70,6 +70,8 @@ STATE_PRESENTATION = {
     "COMPLETED": {"label": "已完成", "tone": "green", "icon": "check"},
 }
 
+# COMPATIBILITY (兼容): the steps of jobs started before embedding became a step of its own
+# (02_CHUNK_EMBEDDING); which list applies is read from the workflow saved with the job.
 LEGACY_FIXED_NODES = (
     {"node_id": "01_DOCUMENT_INGEST", "number": "01", "name": "文献导入", "purpose": "建立可追溯输入", "model": "系统解析", "optional": False, "model_change": True, "locked": False},
     {"node_id": "02_CARD_DISTILL", "number": "02", "name": "卡片提炼", "purpose": "形成结构化卡片", "model": "任务模型", "optional": False, "model_change": True, "locked": False},

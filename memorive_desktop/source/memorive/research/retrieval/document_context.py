@@ -18,8 +18,10 @@ def bind_document_card(card, paper_id, card_sha256):
     """Use the same immutable Card authority as candidate_retrieval.
 
     A parsed frontmatter object's reduced hash is a different authority from
-    the admitted Card file hash. Bind only absent legacy references; explicit
-    ownership assertions retain their own identity and conflict checks.
+    the admitted Card file hash.
+
+    COMPATIBILITY (兼容): cards written before ownership was recorded have no references; only those absent
+    ones are bound. Explicit ownership assertions retain their own identity and conflict checks.
     """
     declared = card.get('paper_id') or (card.get('source_anchor') or {}).get('paper_id')
     if declared != paper_id or not re.fullmatch(r'[0-9a-f]{64}', card_sha256):

@@ -33,6 +33,7 @@ from memorive.platform.language.source_preservation import language_display_name
 
 _PROMPT_ROOT = PROMPT_DIR / "verify"
 _PROMPT_PATHS = {
+    # COMPATIBILITY (兼容): calls that name no output language
     "legacy": _PROMPT_ROOT / "judgment_cross_source_v2.md",
     "source_language": _PROMPT_ROOT / "judgment_cross_source_v3.md",
 }
@@ -226,7 +227,7 @@ def _default_verifier_call(task_type: str, payload: dict) -> str:
 
 
 def _default_gpt_call(payload: dict) -> str:
-    """Compatibility wrapper for the original GPT judgment slot."""
+    """COMPATIBILITY (兼容): the original GPT judgment slot under its earlier name."""
     return _default_verifier_call("verify_judgment", payload)
 
 

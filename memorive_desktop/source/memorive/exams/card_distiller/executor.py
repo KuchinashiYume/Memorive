@@ -456,7 +456,7 @@ class QualityCardDistillerExamExecutor:
         self,
         target: Mapping[str, Any],
     ) -> tuple[dict[str, Any], int | None, str]:
-        """Legacy Card Distiller contract kept for the frozen executor."""
+        """COMPATIBILITY (兼容): the earlier output contract, kept for the frozen executor."""
 
         return deepcopy(dict(target)), MAX_OUTPUT_TOKENS, "EXPLICIT"
 
@@ -1050,6 +1050,7 @@ class QualityCardDistillerExamExecutor:
             ),
             transport_receipt,
         )
+        # COMPATIBILITY (兼容): this file's name in exam runs of earlier versions, written beside the new one.
         legacy_receipt = stage_root / "whole_exam_repair_transport_shards.json"
         if not legacy_receipt.exists():
             _write_json_create_only(legacy_receipt, transport_receipt)

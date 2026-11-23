@@ -1,5 +1,8 @@
 """Exact-font recovery for legacy scientific symbols in Layout Markdown.
 
+COMPATIBILITY (兼容): for papers whose PDF was made with those symbol fonts; pymupdf_engine.py calls it
+(tests/modules/document_processing/test_legacy_symbol_layout.py).
+
 Hard decisions use embedded font-program SHA-256, raw character code,
 texttrace Unicode / glyph id, and geometry. Context hints are audit-only and
 never participate in mapping, acceptance, or rejection.

@@ -662,7 +662,8 @@ class CoreVerticalWorker:
         else:
             frozen=intent_params.get('workflow_snapshot')
             if frozen is None:
-                # Legacy intents bind once; restart uses the facade's prior snapshots.
+                # COMPATIBILITY (兼容): a start saved without its workflow binds once; restart uses the facade's
+                # prior snapshots.
                 try:
                     prior=self.facade.lookup_start_by_idempotency_key(intent['idempotency_key'])
                 except ValueError:

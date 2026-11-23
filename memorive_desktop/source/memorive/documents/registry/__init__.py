@@ -103,7 +103,7 @@ __all__ = [
     "validate_readable_envelope",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.documents.registry.errors import ContractValidationError
 from memorive.documents.registry.analysis_compatibility import build_compatibility_assessment
 from memorive.documents.registry.analysis_products import artifact_ref

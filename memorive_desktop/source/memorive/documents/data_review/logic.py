@@ -488,6 +488,7 @@ def build_report(*,source_id,source_sha256,text,parts,responses,node,data_report
         limitations.append('GLOBAL_RELATION_CHECK_NOT_RUN')
     whole_source=len(local_parts)==1 and local_parts[0].get('mode')=='FULL_DOCUMENT'
     if not whole_source and len(local_parts)==1:
+        # COMPATIBILITY (兼容): one local pass that does not say it covered the whole document.
         limitations.append('LEGACY_LOCAL_PASS_NO_GLOBAL_COVERAGE_CONTRACT')
     unique={}
     for finding in findings:

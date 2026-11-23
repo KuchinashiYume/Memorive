@@ -8,6 +8,9 @@ never reads credential material, sends a real CLI prompt, activates a route,
 retries, falls back, or writes the runtime log.  Generated answer text is never identity
 evidence.
 
+COMPATIBILITY (兼容): for callers that drive CodeBuddy Code through the execution core; keep it although
+nothing in the app calls it. tests/modules/model_gateway/test_codebuddy_code_adapter.py runs it.
+
 What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
 normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
 CodeBuddy Code: its policy, manifest, behavior hash, invocation and output parsing.

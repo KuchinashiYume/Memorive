@@ -1,4 +1,8 @@
-"""Picked and dropped files and inbox items: InboxFilesMixin.
+"""Files the person picks or drops, and the inbox items they look at: InboxFilesMixin of ProductApi.
+
+The file dialogs for the inbox, for a comparison group and for a research conversation; staging
+dropped paths (links and junctions are refused); previewing, locating and opening an inbox item.
+Importing and the saved items are the inbox controller's (memorive/documents/inbox/controller.py).
 """
 from __future__ import annotations
 

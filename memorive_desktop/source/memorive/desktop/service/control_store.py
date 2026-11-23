@@ -133,7 +133,7 @@ class ControlStore:
 
     def _write_state(self, state: Mapping[str, Any], revision: int) -> dict[str, Any]:
         state = validate_state(state)
-        # updated_at and state_sha256 are kept for earlier versions, which require them
+        # COMPATIBILITY (兼容): updated_at and state_sha256 are kept for earlier versions, which require them
         envelope = {"schema_version": SCHEMA_VERSION, "revision": revision, "state": state,
                     "updated_at": datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z"),
                     "state_sha256": hashlib.sha256(canonical_json_bytes(state)).hexdigest().upper()}

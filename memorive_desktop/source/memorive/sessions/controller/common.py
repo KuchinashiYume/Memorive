@@ -358,7 +358,8 @@ def _legacy_inline_fragment(
     previous_assistant: str,
     next_assistant: str,
 ) -> bool:
-    """Conservatively identify a rich-text child mislabelled as a user turn.
+    """COMPATIBILITY (兼容): conservatively identify a rich-text child mislabelled as a user turn, in
+    conversations read from a page's accessibility tree (sessions/edge_visible_ui.py).
 
     Chromium UIA can expose headings, counters and bold spans as independent
     Text controls.  Geometry alone then makes a right-indented child look like

@@ -985,8 +985,9 @@ class LibraryProductController:
     def register_refinement_draft(self, draft: Mapping[str, Any]) -> dict[str, Any]:
         """Persist one private refinement draft as a reviewable Library product.
 
-        A v4 draft holds a conversation brief (sessions/refinement/brief.py); a v3 draft, made before v2.00, holds
-        one typed item per message. Both are registered and opened; only v4 drafts are made now.
+        A v4 draft holds a conversation brief (sessions/refinement/brief.py). COMPATIBILITY (兼容): a v3
+        draft, made before v2.00, holds one typed item per message. Both are registered and opened; only
+        v4 drafts are made now.
         """
 
         if not isinstance(draft, Mapping):

@@ -70,7 +70,7 @@ def visible_bounds(placement: AssistantWindowPlacement) -> tuple[int, int, int, 
         placement.width == _HOST_REFERENCE_WIDTH
         and placement.height == _HOST_REFERENCE_HEIGHT
     ):
-        # Compatibility for positions persisted by assistant-placement and earlier. The
+        # COMPATIBILITY (兼容): positions persisted by assistant-placement and earlier. The
         # legacy host was much larger than the artwork and its stored size was
         # expressed in logical pixels.
         left = round(_VISIBLE_REFERENCE_LEFT * dpi_scale)

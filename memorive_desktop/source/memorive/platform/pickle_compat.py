@@ -1,5 +1,7 @@
 """Reading pickles written by earlier versions after the classes they name have moved.
 
+COMPATIBILITY (兼容): entries of MOVED are never removed; a class that moves again gets a new one.
+
 A job folder keeps 06_context_pack.pkl (a ContextPack) and 07_analysis.pkl (an AnalysisResult),
 written by memorive/documents/workflow/executor.py, and an analysis revision keeps a pickled AnalysisResult
 (memorive/documents/card_review/analysis_revision.py). A pickle names each class by module path and class name, so

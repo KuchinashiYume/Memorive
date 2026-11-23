@@ -2,7 +2,8 @@
 
 Thread bodies remain canonical for messages, branches, citations and knowledge.
 Lifecycle changes never rewrite them. New projections commit with source writes;
-legacy projections are built later in bounded batches by the desktop scheduler.
+projections of conversations of earlier versions (COMPATIBILITY (兼容)) are built later in bounded batches by
+the desktop scheduler.
 """
 import json,time
 from datetime import datetime,timezone

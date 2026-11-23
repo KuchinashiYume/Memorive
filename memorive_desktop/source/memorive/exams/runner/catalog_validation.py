@@ -1,6 +1,9 @@
 """Reading a stored workflow exam score catalog: validate_workflow_exam_catalog takes a catalog of any
 revision (the current one, 8 and 9 through _validate_workflow_exam_catalog_v8, 1 to 7 itself) and returns
 its entries and historical entries. WorkflowExams loads its catalog through it.
+
+COMPATIBILITY (兼容): the catalogs are scores saved by earlier versions; the desktop supplies none today
+(tests/test_exam_catalog_revisions_4_to_7.py, tests/test_exam_catalog_revision9.py).
 """
 from __future__ import annotations
 

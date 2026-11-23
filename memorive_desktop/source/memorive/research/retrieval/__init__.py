@@ -87,7 +87,7 @@ __all__ = [
     "derive_facet_coverage_inputs",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.research.retrieval.coverage_artifacts import admit_chunk_snapshots
 from memorive.research.retrieval.coverage_artifacts import build_facet_definition_artifact
 from memorive.research.retrieval.coverage_artifacts import build_logical_span_artifact

@@ -1,4 +1,7 @@
-"""The errors of research reports."""
+"""The errors of research reports.
+
+Raised by the modules of this package; cli.py turns them into its error output.
+"""
 
 
 class ResearchReportsError(Exception):

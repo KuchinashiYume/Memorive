@@ -1,4 +1,10 @@
-"""Frozen report-window and section policy."""
+"""The time zone, the time windows and the section titles of research reports.
+
+A daily window is one day, a weekly one Monday to Monday, a monthly one a calendar month, all in
+Asia/Shanghai (validate_window). ZONE falls back to a fixed UTC+8 where Windows has no time zone
+database. Digests, schedules, the research runtime and research opportunities use it; the section
+titles are written into the digests.
+"""
 
 from __future__ import annotations
 

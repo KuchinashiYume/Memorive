@@ -7,6 +7,9 @@ frozen model catalog, access profile and entitlement snapshot.  Generated
 answer text is never identity evidence.  It does not retry, fall back from an
 expired subscription to a paid API key, activate a route, or write the runtime log.
 
+COMPATIBILITY (兼容): for callers that drive the Qwen CLI through the execution core; keep it although
+nothing in the app calls it. tests/modules/model_gateway/test_qwen_code_adapter.py runs it.
+
 What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
 normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
 Qwen Code: its policy, manifest, behavior hash, invocation and stream parsing.

@@ -43,7 +43,7 @@ __all__ = [
     "write_staged_bytes",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.documents.card_distillation.segmented_distill.assembly import assemble_card_candidate
 from memorive.documents.card_distillation.segmented_distill.assembly import build_analysis_lineage
 from memorive.documents.card_distillation.segmented_distill.assembly import build_assembly_manifest

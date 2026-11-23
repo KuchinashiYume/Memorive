@@ -1,4 +1,8 @@
-"""Markdown input passes through as it is."""
+"""The conversion engine for Markdown files: the text is taken as it is.
+
+Named "passthrough" in memorive/documents/processing/config.py, which chooses the engine by file
+type; registered when the engines package is imported.
+"""
 from __future__ import annotations
 
 from pathlib import Path

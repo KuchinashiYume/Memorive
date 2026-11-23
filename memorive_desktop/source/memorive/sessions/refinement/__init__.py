@@ -58,7 +58,7 @@ __all__ = [
     "validate_typed_refinement_item",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.sessions.refinement.batch import compare_replay
 from memorive.sessions.refinement.batch import make_batch_preview
 from memorive.sessions.refinement.batch import make_rollback_receipt

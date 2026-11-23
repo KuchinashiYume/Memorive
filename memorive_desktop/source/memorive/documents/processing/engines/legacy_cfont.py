@@ -5,6 +5,9 @@ Elsevier PDFs have no ToUnicode map, but their Type1 Encoding /Differences still
 glyph names; PyMuPDF 1.28's rawdict gives the font name, the PDF input code and the synthetic space
 marks together, so the text can be recovered exactly, without OCR or guessing from frequencies.
 
+COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (tests/test_legacy_cfont_names.py,
+tests/modules/document_processing/test_legacy_font_checks.py).
+
 Limits:
 - only the audited Adv* font names are accepted;
 - C32..C126 map to ASCII, and 16 special glyphs are listed explicitly;

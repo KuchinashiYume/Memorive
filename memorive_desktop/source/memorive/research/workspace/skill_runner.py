@@ -1,6 +1,6 @@
 """Running the memo-research Skill's scripts with the Python inside Memorive.exe.
 
-Compatibility code: an agent on a computer without Python runs the Skill's commands as
+COMPATIBILITY (兼容): an agent on a computer without Python runs the Skill's commands as
 "Memorive.exe --memo-bridge ..." (scripts/memo_bridge.py) or "Memorive.exe --memo-sources ..."
 (scripts/sources.py) instead of "python <skill>/scripts/...". The callers are agents following
 SKILL.md and the hand-off's START_HERE.md (transport.json "bridge"), not code in this repository;

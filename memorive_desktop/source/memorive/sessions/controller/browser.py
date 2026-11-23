@@ -285,6 +285,8 @@ class BrowserSessionsMixin:
             )
         return normalized
 
+    # COMPATIBILITY (兼容): the files of earlier extension versions (bundle V1 and V2, library V3), checked here
+    # and archived by _archive_batches_from_legacy_bundle.
     @classmethod
     def _validate_browser_bundle(cls, bundle: Any) -> dict[str, Any]:
         expected_legacy = {"schema_version", "source", "generated_at", "conversations"}
@@ -754,7 +756,7 @@ class BrowserSessionsMixin:
                 conversation["capture_method"] == "BROWSER_COMPANION_BACKGROUND_TAB_V3"
             )
             if not is_library_v3 and not self._legacy_deepseek_visible_ui_projection:
-                # Retain historical current-page files on disk for audit, but
+                # COMPATIBILITY (兼容): retain historical current-page files on disk for audit, but
                 # never reintroduce them into the formal session-filtering session list.
                 continue
             capture_status = str(conversation.get("capture_status") or "COMPLETE")

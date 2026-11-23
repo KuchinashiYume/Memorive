@@ -6920,7 +6920,8 @@ if __name__ == "__main__":
         from memorive.documents.processing.engines.isolated_pdf import main as native_pdf_main
         raise SystemExit(native_pdf_main([v for v in sys.argv[1:] if v != '--memo-native-pdf']))
     if '--memo-bridge' in sys.argv or '--memo-sources' in sys.argv:
-        # Compatibility: agents on a computer without Python run the memo-research Skill's scripts this way
+        # COMPATIBILITY (兼容): agents on a computer without Python run the memo-research Skill's scripts
+        # this way
         # (research/workspace/skill_runner.py says who calls it; DEVELOPING.md, "Compatibility code").
         root = resource_root()
         configure_resource_imports(root)

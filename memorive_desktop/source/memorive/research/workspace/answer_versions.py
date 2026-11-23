@@ -5,8 +5,10 @@ versions included. A question (role 'user') names the answer it follows in paren
 answer (role 'assistant') names its question in question_id. Answering again adds another answer
 with the same question_id, so one question can have several answers. thread['selected_answers']
 maps a question's parent to the answer shown, and visible() follows these choices from the start to
-give the conversation as the user sees it. Messages written before branches existed have neither
-field; normalize() records their parent as the message before them (legacy_message_parents).
+give the conversation as the user sees it.
+
+COMPATIBILITY (兼容): messages written before branches existed have neither field; normalize() records their
+parent as the message before them (legacy_message_parents).
 
 enqueue() is where a question becomes a job: it freezes everything the answer depends on (model,
 answer style, memories, material, research topic, the conversation path) and hands the job to the
@@ -97,7 +99,8 @@ def _select_path(thread, path):
 
 
 def retry_style_override(thread, answer):
-    """Recover legacy retry priority from its recorded origin, without editing it."""
+    """COMPATIBILITY (兼容): whether an answer was asked again with a chosen style, for retries saved
+    before that was kept, from the recorded retry_of chain and without editing it."""
     by_id = {m['id']: m for m in thread['messages']}
     copied = {m['copied_from_message_id']: m for m in thread['messages'] if m.get('copied_from_message_id')}
     original = answer['generation']['style']['style_id']
@@ -354,7 +357,7 @@ class AnswerVersions:
         normalize(thread)
         saved = job.get('parent_path')
         if saved is None:
-            return project(thread)  # already queued legacy jobs
+            return project(thread)  # COMPATIBILITY (兼容): a job queued by an earlier version
         current = {m['id']: m for m in thread['messages']}
         if any(m['id'] not in current or m['text'] != current[m['id']]['text']
                or m.get('answer_version', 1) != current[m['id']].get('answer_version', 1) for m in saved):

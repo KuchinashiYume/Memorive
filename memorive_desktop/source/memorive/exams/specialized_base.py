@@ -1,4 +1,9 @@
-"""The base class of the OCR and reranker exam executors.
+"""The base class of the OCR and reranker exam executors: _SpecializedExamBase.
+
+It checks that a run was authorised for its plan, counts the calls and tokens of the replies, and
+writes the result of a run that failed. ocr/v1_executor.py and reranker/text_executor.py derive from
+it; the other OCR and reranker executors derive from those. The card, analysis and embedding
+executors have their own base classes.
 """
 from __future__ import annotations
 

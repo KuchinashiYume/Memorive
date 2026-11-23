@@ -31,7 +31,7 @@ def manifestation(record):
     return 'source:'+str(ids.get('source_record_id') or record.get('source_record_id') or sha(record))
 
 def canonical_manifestation(value):
-    """Read old index keys compatibly without rewriting immutable history."""
+    """COMPATIBILITY (兼容): read index keys of earlier versions without rewriting immutable history."""
     token=str(value).strip()
     try:
         if token.lower().startswith('doi:'):

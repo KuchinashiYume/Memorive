@@ -1,4 +1,15 @@
-"""The analysis exam.
+"""The exam of the analysis node (analysis primary): QualityAnalysisExamExecutor.
+
+The service builds the executor at start and the settings page's node test runs it. One run answers
+one panel: forms A and B of the reference pack are sent in shards, scored, and their wrong cases
+asked again in up to two repair rounds; the panel's record stays in the run folder. A score is given
+once a cohort of panels is complete (three panels count); until then the run waits, and a later run
+reuses the panels already answered. The steps and what each keeps are on _AnalysisExamRun.
+
+The pack loader, protocol and scorer are modules of evaluation/, loaded by name (_quality); the pack
+itself is not in the repository. EXECUTOR_REF is the name saved scores are matched by; the
+executor_sha256 in a result only records which source wrote it. outcomes.py holds the rules for
+repairs, cohorts and failures; analysis_reviewer/ is the exam of the node that checks an analysis.
 """
 from __future__ import annotations
 

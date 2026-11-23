@@ -1,7 +1,9 @@
 """The research ranking policy the user sets: the weights and the interest settings (ResearchPolicy),
 and how the signals are combined (aggregate). Research Q&A (memorive/research/workspace/service.py),
-the research runtime's recent interests and research_ranking.py use it; policies saved by earlier
-versions are read as they are.
+the research runtime's recent interests and research_ranking.py use it.
+
+COMPATIBILITY (兼容): policies saved by earlier versions are read as they are
+(tests/test_saved_policy_checks.py).
 """
 import math,copy,re
 from datetime import datetime,timezone

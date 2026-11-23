@@ -1,4 +1,7 @@
-"""Display identity and verified profile selection; legacy data identities stay fixed."""
+"""Display identity and verified profile selection.
+
+COMPATIBILITY (兼容): the names under which earlier versions keep their data stay as they are.
+"""
 import hashlib,json,sys,os,re,shutil,uuid
 from datetime import datetime, timezone
 from pathlib import Path

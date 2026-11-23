@@ -1,4 +1,10 @@
-"""Explicit model-to-route bindings for leaderboard prices."""
+"""List prices of models on the leaderboard, from price_registry.json next to this file.
+
+The file names for a vendor and model which public price applies. A model without an entry has no
+price: names are never matched by similarity. The leaderboard (memorive/desktop/settings/
+leaderboard.py) and pricing.py read it; no network access. It is a reference price per million
+tokens; what a call cost is reckoned by memorive/models/gateway/accounting.
+"""
 from copy import deepcopy
 from functools import lru_cache
 import json

@@ -4,8 +4,8 @@ HttpResponse and ProcessResult are what a transport returns; HttpTransport and P
 the interfaces the runner calls, and tests pass fakes in their place. UrllibHttpTransport sends over
 urllib without following redirects, reads streamed chat replies and stops when the call is cancelled;
 BoundedSubprocessTransport runs a command-line tool without a shell and spools its output to disk.
-MAX_PROCESS_CAPTURE_BYTES and MAX_EMBEDDING_HTTP_BODY_BYTES are old names kept for compatibility;
-both are None, no size cap.
+COMPATIBILITY (兼容): MAX_PROCESS_CAPTURE_BYTES and MAX_EMBEDDING_HTTP_BODY_BYTES are old names kept for
+importers; both are None, no size cap.
 """
 from __future__ import annotations
 

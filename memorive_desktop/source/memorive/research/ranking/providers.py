@@ -194,7 +194,7 @@ def validate_provider_set(
 def validate_provider_score_set(
     records: Sequence[Mapping[str, Any]], candidate_id: str | None = None
 ) -> list[dict[str, Any]]:
-    """Compatibility alias for the frozen provider-set validator."""
+    """COMPATIBILITY (兼容): the earlier name of validate_provider_set."""
 
     return validate_provider_set(records, candidate_id=candidate_id)
 

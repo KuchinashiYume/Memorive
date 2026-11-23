@@ -31,7 +31,7 @@ def _report_reference_text(report_ref: Mapping[str, Any]) -> str:
 def build_ddl_decision(
     *, report_ref: Mapping[str, Any], decision_id: str
 ) -> dict[str, Any]:
-    """Preserve the legacy Intake decision projection during module migration."""
+    """COMPATIBILITY (兼容): the decision record in the shape the document intake first used."""
 
     _report_reference_text(report_ref)
     if not isinstance(decision_id, str) or not decision_id.strip():

@@ -1,5 +1,5 @@
-"""The append-only registry of product files (ArtifactRegistry, version 2); it still reads version-1
-registries. Knowledge feedback, research recommendations and the migration tools write and read
+"""The append-only registry of product files (ArtifactRegistry, version 2). COMPATIBILITY (兼容): it still reads
+version-1 registries. Knowledge feedback, research recommendations and the migration tools write and read
 through it.
 """
 
@@ -296,7 +296,7 @@ class ArtifactRegistry:
         new_path: Path | str,
         evidence_refs: list[str],
     ) -> str:
-        """Compatibility method name; persistence uses artifact_location_event."""
+        """COMPATIBILITY (兼容): the earlier method name; what is saved is an artifact_location_event."""
 
         return self.append_artifact_location_event(
             artifact_id,

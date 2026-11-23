@@ -1,4 +1,10 @@
-"""Segment shard validation and create-only completion ledger."""
+"""The replies of a segmented distillation: checking one segment's reply, and the record of finished ones.
+
+SegmentShardValidator checks a reply against the call it answers (paper, segment, chunk quotes and
+their positions). SegmentCompletionLedger keeps the accepted replies and every failed attempt in the
+task's folder, each written once; after an interruption resume_plan says which segments are left.
+memorive/documents/workflow/segmented_distill.py uses both; topology.py decides the segments.
+"""
 
 from __future__ import annotations
 

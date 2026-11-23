@@ -1,4 +1,11 @@
-"""Deterministic source manifests and segment topology."""
+"""Cutting a long document into segments: the source manifest and the segment plan.
+
+build_source_manifest records the paper's chunks, build_topology groups them into segments
+(splitting a chunk only between sentences, with its positions kept), and plan_bounded_segment_split
+halves a segment whose reply did not fit. The same input gives the same segments, so a resumed task
+finds its finished ones. memorive/documents/workflow/segmented_distill.py uses it; shards.py checks
+the replies.
+"""
 
 from __future__ import annotations
 
@@ -349,5 +356,5 @@ __all__ = [
     "segment_exact_set",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'plan_bounded_segment_split']

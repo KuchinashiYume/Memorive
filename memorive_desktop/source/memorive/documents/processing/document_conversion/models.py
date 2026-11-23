@@ -297,7 +297,7 @@ class ConversionResult:
 
     @property
     def pdf_path(self) -> Path | None:
-        """Read-only compatibility projection for existing PDF callers."""
+        """COMPATIBILITY (兼容): the original under the name PDF callers use."""
         return self.original_path if self.original_path.name.startswith("[PDF]") else None
 
 

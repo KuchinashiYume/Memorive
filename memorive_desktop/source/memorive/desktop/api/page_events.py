@@ -1,4 +1,9 @@
-"""Pushing changes to the page: PageEventsMixin.
+"""Pushing changes to the page: PageEventsMixin of ProductApi.
+
+A thread started with the window compares the jobs of the service with what the page was last told
+and sends a window event when they differ (_core_event_loop, core_event_poll); the refinement
+observers send theirs when a refinement changes. _sample_identifier recognises the synthetic rows of
+a demo profile. The events and the scripts that listen are in ui/README.md, "From Python to the page".
 """
 from __future__ import annotations
 

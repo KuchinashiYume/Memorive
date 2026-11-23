@@ -479,5 +479,5 @@ __all__ = [
     "validate_typed_refinement_item",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'deterministic_refine_graph', 'make_conflict_set', 'make_refinement_subject_binding', 'make_typed_refinement_item']

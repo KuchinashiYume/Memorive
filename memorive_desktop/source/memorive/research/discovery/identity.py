@@ -126,5 +126,5 @@ __all__ = [
     "verify_source_observation",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'normalize_identifier', 'initialization_candidate_base_projection']

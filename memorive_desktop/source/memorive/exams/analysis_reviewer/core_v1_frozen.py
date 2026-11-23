@@ -1,3 +1,15 @@
+"""The first scorer of the analysis reviewer exam, kept as it was.
+
+It audits a reply against its form (audit_response), scores a case and a form (score_case,
+score_form) and builds the directed repair request. core_v2.py calls these and changes some results;
+the executor and the tests use core_v2.py only.
+
+COMPATIBILITY (兼容): frozen, because core_v2.py is defined as this scorer plus named changes, and
+scores saved by earlier versions were given by it. Put a change of scoring into core_v2.py (or a new
+core), not here. SOURCE_CORE_V1_SHA256 in this package's __init__.py is the hash of the original
+file these functions were taken from; it is written into results as a record and does not match this
+file. Do not change either to make them agree.
+"""
 from __future__ import annotations
 
 import copy

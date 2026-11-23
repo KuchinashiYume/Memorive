@@ -1,4 +1,9 @@
-"""Deterministic, receipt-bearing local-reranker fallback."""
+"""What a calibrated search returns when the local reranker failed: the order from before reranking.
+
+apply_fallback gives back the snapshot taken before reranking, if it still matches the candidates,
+with a receipt naming the error; otherwise it returns nothing. A cloud model is never used instead.
+Tests call it; pre_rerank_snapshot.py takes and checks the snapshots.
+"""
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence

@@ -1,4 +1,13 @@
-"""Single guarded facade for Intake document conversion."""
+"""Converting one document and writing what came out: DocumentConversionFacade.
+
+convert_document recognises the format (registry.py), reads it (adapters.py), and writes the text,
+the structure bundle and a receipt under the allowed folder, as a candidate: nothing is chosen or
+published here. compare_candidates, diagnose_conversion and amend_conversion work on such candidates.
+
+Called by the command line (cli.py) and tests/modules/document_processing/test_document_conversion.py.
+The app does not use it: it converts with document_convert_convert.py and the engines in
+memorive/documents/processing/engines.
+"""
 from __future__ import annotations
 
 import hashlib

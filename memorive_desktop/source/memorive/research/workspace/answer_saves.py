@@ -86,7 +86,8 @@ class AnswerSaves:
 
     def _seed(self, thread, message, db=None):
         """The versions of an answer that was never saved here: its texts kept by claim revisions
-        ('answer_history', oldest first) and the current text. Not written; see ensure."""
+        ('answer_history', oldest first) and the current text. Not written; see ensure.
+        COMPATIBILITY (兼容): earlier versions kept only these texts; tests/test_answer_saves.py."""
         legacy = sorted((r for r in self.store.list('answer_history', thread['project'], db=db)
                          if r.get('thread_id') == thread['id'] and r.get('answer_id') == message['id']),
                         key=lambda r: r['message'].get('answer_version', 1))

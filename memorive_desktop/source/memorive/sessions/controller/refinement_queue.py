@@ -1,4 +1,10 @@
-"""The refinement queue: RefinementQueueMixin.
+"""The queue of conversations waiting for refinement: RefinementQueueMixin of the sessions controller.
+
+The queue's entries are inbox items (the inbox.* refinement calls of the service), so they survive a
+restart; one worker thread takes them in turn and refinement_tasks.py runs each. At start
+end_interrupted_refinements closes tasks that were running when the app ended: a task whose draft was
+already written ends as done, the others as interrupted. sync_refinement_queue schedules waiting
+conversations while automatic refinement is on.
 """
 from __future__ import annotations
 
@@ -276,7 +282,9 @@ class RefinementQueueMixin:
             job_id, error_code="SESSION_REFINEMENT_INTERRUPTED", model_calls=int(answered))
 
     def _written_refinement_draft(self, projection_id: str, job_id: str) -> dict[str, Any] | None:
-        """The draft this task wrote for its conversation, or None. A task the version before v2.00 ran wrote
+        """The draft this task wrote for its conversation, or None.
+
+        COMPATIBILITY (兼容): a task the version before v2.00 ran wrote
         <projection id>.json."""
         for path in (self._refinement_draft_path(projection_id, job_id), self._refinement_root / f"{projection_id}.json"):
             try:

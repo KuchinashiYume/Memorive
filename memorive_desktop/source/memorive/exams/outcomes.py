@@ -1,3 +1,15 @@
+"""How an exam ends, whether it can be scored, and what a saved score is reused under.
+
+The exam executors share these rules: classify_execution_outcome (did the call itself work),
+determine_scorability, the repair rounds and their penalty (build_repair_round,
+cumulative_category_repair_penalty), when a low score counts as a failure of the model
+(admit_quality_fail, the analysis cohort rules), terminal_disposition, and the identity a cached
+score is reused under (build_cache_binding, cache_reuse_status).
+
+Pure functions: no model call, no file. The revision names (the *_REVISION constants) and the
+category ids are written into results; keep them as they are, so saved scores stay readable.
+catalog.py restates the scores of saved catalogs; score_history.py stores this computer's scores.
+"""
 from __future__ import annotations
 
 from copy import deepcopy

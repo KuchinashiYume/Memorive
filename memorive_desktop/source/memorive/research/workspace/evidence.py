@@ -216,7 +216,8 @@ class EvidenceIndex:
             'source_content_hash': source_content_hash.lower() if source_content_hash else None,
             'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
         with self.store.tx() as db:
-            # The same text added again keeps the excerpts it was cut into before: saved answers cite them by id,
+            # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before:
+            # saved answers cite them by id,
             # and an earlier version may have cut it otherwise (before page markers were read, for one).
             old = self.store.get('artifact', identity, db=db)
             kept = old and old['content_hash'] == raw_hash and db.execute(
@@ -436,6 +437,8 @@ class EvidenceIndex:
         from memorive.research.ranking.research_ranking import search
         return search(self,query,project,limit,artifact_ids,policy_config,record)
 
+    # In use, in spite of the name: the claim check, answer coverage and agent hand-offs search with it,
+    # by words only and without the ranking policy of search().
     def legacy_lexical_search(self,query,project,limit=8,artifact_ids=None):
         if not isinstance(query,str) or not query.strip() or len(query)>8000:
             raise ValueError('QUERY_INVALID')

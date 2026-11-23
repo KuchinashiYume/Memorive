@@ -28,7 +28,7 @@ __all__ = [
     "PathBoundaryError",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.research.ranking.candidate_index import CandidateIndexError
 from memorive.research.ranking.candidate_index import build_candidate_index
 from memorive.research.ranking.candidate_index import validate_active_index_baseline

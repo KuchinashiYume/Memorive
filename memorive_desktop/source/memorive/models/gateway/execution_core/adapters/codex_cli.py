@@ -734,6 +734,7 @@ class CodexCliAdapter:
             input_tokens = usage.get("input_tokens")
             output_tokens = usage.get("output_tokens")
             reasoning_output_tokens = usage.get("reasoning_output_tokens")
+            # COMPATIBILITY (兼容): older Codex versions print reasoning_tokens.
             legacy_reasoning_tokens = usage.get("reasoning_tokens")
             if (
                 reasoning_output_tokens is not None

@@ -1,4 +1,7 @@
-"""Exact provider-declared compatibility IDs, scoped to the official endpoint."""
+"""The other names under which a provider's official API accepts a model, for that endpoint only.
+
+COMPATIBILITY (兼容): FLASH_ALIASES follows DeepSeek's documentation (SOURCE, VERIFIED_AT).
+"""
 from urllib.parse import urlsplit
 from collections.abc import Mapping
 SOURCE='https://api-docs.deepseek.com/zh-cn/quick_start/pricing/'

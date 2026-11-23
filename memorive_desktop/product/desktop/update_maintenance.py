@@ -183,7 +183,8 @@ def migrate(profile: Path, operation: Path) -> dict:
 
 
 def migrate_contents(profile: Path) -> dict:
-    """Only the isolated migration copy is writable in this function."""
+    """COMPATIBILITY (兼容): brings the data of an earlier version to this one. Only the isolated migration
+    copy is writable in this function."""
     from memorive.desktop.settings.store import SettingsStore
     from memorive.platform.folders import ProfileFolderManager
     folders = ProfileFolderManager(profile/'profile')

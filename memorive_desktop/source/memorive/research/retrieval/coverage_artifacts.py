@@ -1726,5 +1726,5 @@ __all__ = [
     "validate_verification_payload",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'admit_chunk_snapshots', 'build_facet_definition_artifact', 'build_logical_span_artifact', 'build_references_bias_policy', 'build_retrieval_coverage_assessment', 'build_source_role_assessment', 'build_source_role_policy', 'build_span_assembly_policy', 'build_verification_artifact_record', 'legacy_analysis_projection', 'pointer_from_payload', 'resolved_parent_link', 'validate_artifact_graph', 'validate_holdout_public_manifest']

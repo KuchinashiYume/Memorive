@@ -1,3 +1,16 @@
+"""The exam of the analysis reviewer node: sending it, scoring it and writing the evidence.
+
+The service builds QualityAnalysisReviewerExamSuccessorExecutor at start
+(memorive/desktop/service/service_main.py) and the settings page's node test runs it. It sends forms
+A and B of the local reference pack, scores the replies with core_v2.py, asks for up to two repair
+rounds of the wrong cases, and writes the run folder and the public result.
+
+The question pack is kept on this computer only (verify_analysis_reviewer_local_pack checks its
+manifest); without it the exam does not run. Answers in the pack never reach the model:
+_contains_forbidden_provider_key and _machine_feedback see to that. EXECUTOR_REF is the name saved
+scores are matched by; the executor_sha256 in a result only records which source wrote it.
+tiered.py runs shorter forms of this exam.
+"""
 from __future__ import annotations
 
 from copy import deepcopy

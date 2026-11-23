@@ -398,7 +398,8 @@ class LocalCliSessionsMixin:
         index = home / "session_index.jsonl"
         if not index.is_file():
             return []
-        # Codex names a session file rollout-<time>-<session id>.jsonl; older files end in _<session id>.
+        # COMPATIBILITY (兼容): Codex names a session file rollout-<time>-<session id>.jsonl; older files end in
+        # _<session id>.
         # Two files claiming one id: the one whose session_meta carries that id.
         candidates: dict[str, list[Path]] = {}
         for root in self._allowed_record_roots("codex"):

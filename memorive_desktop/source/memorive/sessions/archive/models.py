@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 
+# COMPATIBILITY (兼容): the first two names say what earlier versions of the browser extension captured;
+# archived conversations carry them.
 BROWSER_CAPTURE_SOURCE_LEGACY_V3 = (
     "BROWSER_COMPANION_VISIBLE_UI_LIBRARY_V3_LEGACY"
 )

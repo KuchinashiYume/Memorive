@@ -8,6 +8,6 @@ from memorive.platform.logs.records import log_accounting, log_reason
 
 __all__ = ["log", "log_error", "log_accounting", "log_reason"]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.platform.logs.reader import extract_module_logs
 __all__ = [*__all__, 'extract_module_logs']

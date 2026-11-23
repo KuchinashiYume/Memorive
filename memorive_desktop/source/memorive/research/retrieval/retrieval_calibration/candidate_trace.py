@@ -1,4 +1,9 @@
-"""Public-safe, Gold-free per-candidate ranking trace."""
+"""How one candidate came to its place in a calibrated search: build_trace and explain_result.
+
+A trace holds scores, ranks, the calibration applied and hashes, never an expected answer
+(_assert_gold_free). profile_compare.py builds traces and cli.py prints one; see the package's
+__init__.py for how the package is entered.
+"""
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence

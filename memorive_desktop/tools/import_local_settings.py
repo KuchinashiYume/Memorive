@@ -36,7 +36,7 @@ def prepare_import_directories(settings, source:Path, destination:Path):
   original=settings['directories'][role];path=Path(original)
   own_default=(source/'profile'/folder).resolve(strict=False)
   resolved=path.resolve(strict=False)
-  # Recognize only the exact old portable-profile default layout, and only if
+  # COMPATIBILITY (兼容): recognize only the exact old portable-profile default layout, and only if
   # it no longer exists. An existing external directory is never remapped.
   parts=[part.lower() for part in path.parts]
   legacy_default=(len(parts)>=5 and parts[-5:-3]==['state','private-profiles']

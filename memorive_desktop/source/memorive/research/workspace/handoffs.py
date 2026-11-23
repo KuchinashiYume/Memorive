@@ -102,6 +102,7 @@ class Handoffs:
         value=self.store.get('handoff',identity,db=db)
         if value is None:
             raise ValueError('HANDOFF_NOT_FOUND')
+        # COMPATIBILITY (兼容): hand-offs of earlier versions are refused with a reason, not read.
         if value.get('schema_version')!='MemoAgentHandoff-v3':
             raise ValueError('HANDOFF_LEGACY_RECREATE_REQUIRED')
         return value

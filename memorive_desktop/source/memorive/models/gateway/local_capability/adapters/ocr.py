@@ -1,4 +1,9 @@
-"""LOCAL_OCR adapter output validation."""
+"""The OCR role of the local capability broker: its adapter and the check of a reply.
+
+A reply gives the text, at least one anchor with its source, and diagnostics. The caller supplies the
+function that runs the model (see adapters/__init__.py). OCR of a document in the workflow is
+memorive/documents/processing/engines/model_gateway_ocr_engine.py.
+"""
 
 from __future__ import annotations
 

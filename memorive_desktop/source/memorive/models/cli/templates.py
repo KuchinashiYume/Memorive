@@ -276,14 +276,16 @@ def stable_configuration_identity(service,model=None):
 def verification_current(binding,service,model):
     """Does a saved verification belong to this configuration?
 
-    Earlier versions saved configuration_identity(); such a value counts while the program's files are the ones verified then."""
+    COMPATIBILITY (兼容): earlier versions saved configuration_identity(); such a value counts
+    while the program's files are the ones verified then."""
     saved=(binding or {}).get('configuration_sha256')
     return bool(saved) and (saved==stable_configuration_identity(service,model) or saved==configuration_identity(service,model))
 
 def configuration_identity(service,model=None):
     """stable_configuration_identity plus the sha256 of the program and of every file it starts.
 
-    Earlier versions saved this value with a verification, and the exam score cache is keyed by it."""
+    COMPATIBILITY (兼容): earlier versions saved this value with a verification, and the exam score
+    cache is keyed by it."""
     data=_configured(service,model)
     identities={}
     for key in ('executable','interpreter'):

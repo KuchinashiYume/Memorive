@@ -1,4 +1,10 @@
-"""Non-executing template management and reference protection."""
+"""Custom command-line models on the settings page: new, import, copy and export a template.
+
+prepare returns a draft and saves nothing. protect_references refuses a save that removes a model
+still used by the settings, the research workspace, a report workflow or a queued or running job;
+projection marks a model whose verification no longer matches its template. Nothing here runs a
+template: memorive/models/cli/templates.py defines them and template_execution.py runs them.
+"""
 from copy import deepcopy
 import json
 import sqlite3

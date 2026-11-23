@@ -1,4 +1,10 @@
-"""LOCAL_RETRIEVE adapter output validation."""
+"""The retrieval role of the local capability broker: its adapter and the check of a reply.
+
+A reply is either the search's own order (BASELINE_NO_RERANKER) or a list order given by the
+multimodal model, with a receipt; a dedicated local reranker is refused. The caller supplies the
+function that runs the model (see adapters/__init__.py). plan_isolated_generation names the folder a
+new retrieval index would go to, without creating it.
+"""
 
 from __future__ import annotations
 

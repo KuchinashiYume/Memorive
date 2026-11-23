@@ -1,4 +1,12 @@
-"""The sessions page state file: SessionStateMixin.
+"""The sessions page's saved state: SessionStateMixin of the sessions controller.
+
+Loading, checking, migrating and saving session_projection_v2.json in the sessions state folder, the
+fields the page gets of it, and the folders the sessions of command-line tools are looked for in
+(CODEX_HOME, CLAUDE_CONFIG_DIR, or their defaults in the user folder). The conversations themselves
+are kept by memorive/sessions/archive.
+
+COMPATIBILITY (兼容): _migrate_state takes over state files written by earlier versions. The file of
+the first version, with sample rows, is left untouched and not read.
 """
 from __future__ import annotations
 
@@ -146,7 +154,7 @@ class SessionStateMixin:
             temporary.replace(self.state_path)
         finally:
             # Only the unique temporary created by this call may be removed.
-            # A legacy fixed-name .next file is left untouched and cannot
+            # COMPATIBILITY (兼容): a fixed-name .next file of an earlier version is left untouched and cannot
             # block the durable state projection anymore.
             temporary.unlink(missing_ok=True)
         self._metrics["local_projection_writes"] += 1

@@ -203,7 +203,7 @@ class EdgeDeepSeekVisibleUIReader:
 
     @classmethod
     def _verified_deepseek_url(cls, window: Any, api: dict[str, Any]) -> str:
-        """Compatibility alias retained for the chat-archive DeepSeek contract."""
+        """COMPATIBILITY (兼容): the earlier name of _verified_provider_url (the DeepSeek capture)."""
         return cls._verified_provider_url(window, api)
 
     @staticmethod

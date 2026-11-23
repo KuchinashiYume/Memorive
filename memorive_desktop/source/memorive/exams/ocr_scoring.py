@@ -1,3 +1,13 @@
+"""Scoring of the current OCR page exam: which cases are sent, and how a page's text is judged.
+
+ocr/executor.py uses it. MAIN_CASE_IDS are the nine pages, STABILITY_CASE_ID the page asked twice
+more for repeatability. score_case_successor takes the score of the exam module
+(evaluation/ocr_page_exam.py, passed in as exam) and drops only failures that come from the layout of
+the reply: it compares after deterministic_postprocess_text, which removes an outer code fence, table
+rules and line-break tags and never adds or corrects text. score_balanced_sample combines the pages.
+
+The first form of the exam (ocr/v1_executor.py) scores with the exam module alone.
+"""
 from __future__ import annotations
 
 from collections import defaultdict

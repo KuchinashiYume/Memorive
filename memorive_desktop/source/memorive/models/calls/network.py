@@ -1,4 +1,11 @@
-"""Use the receiving computer's proxy and trusted TLS roots."""
+"""The proxy and the root certificates of API calls, and the error code of a failed connection.
+
+resolve_proxy gives the proxy for a URL: none, the system's (environment variables, then the Windows
+proxy settings, including an automatic configuration script), or one the person entered.
+tls_context uses the bundled roots together with the system's. memorive/models/validation/transport.py
+and runner.py and the settings' metadata requests use it. The agent name sent to a proxy script's
+server ("Memorive/1.01") is only a label.
+"""
 import ctypes
 from ctypes import wintypes as w
 import os

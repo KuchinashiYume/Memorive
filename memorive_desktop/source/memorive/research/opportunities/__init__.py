@@ -41,7 +41,7 @@ __all__ = [
     "typed_payload_hash",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.research.opportunities.canonical import content_hash_matches
 from memorive.research.opportunities.canonical import external_hash_is_valid
 from memorive.research.opportunities.canonical import with_content_hash

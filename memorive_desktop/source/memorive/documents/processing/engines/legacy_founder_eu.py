@@ -1,5 +1,8 @@
 """Recover audited embedded glyphs before the existing PDF converter.
 
+COMPATIBILITY (兼容): for papers whose PDF was made with such fonts; pymupdf_engine.py opens every PDF
+through open_text_pdf.
+
 Some legacy PDFs render correct Latin glyphs but map them to unrelated Han in
 ToUnicode. Bind recovery to the embedded font SHA, Identity CID/GID mapping and
 the observed old Unicode. Never replace Han strings in extracted paragraphs or

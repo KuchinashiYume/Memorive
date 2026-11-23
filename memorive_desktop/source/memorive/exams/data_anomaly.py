@@ -74,7 +74,8 @@ def score_answers(cases,answers,key):
 
 class DataAnomalyExamExecutor:
     native_coverage_plan=True
-    # The name this exam's scores are filed under. It used to be computed with a hash of this
+    # COMPATIBILITY (兼容): the name this exam's scores are filed under.
+    # It used to be computed with a hash of this
     # file's bytes, so any edit of the file hid the scores saved before; it is now fixed at the
     # value v1.02 to v1.03 wrote. Give it a new name when the questions, answer key, scoring,
     # prompt or answer format change, as the other exams do.

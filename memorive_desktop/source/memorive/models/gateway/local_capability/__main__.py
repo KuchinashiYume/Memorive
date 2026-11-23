@@ -1,4 +1,7 @@
-"""Safe, model-free Runtime diagnostic entry points."""
+"""python -m memorive.models.gateway.local_capability: prints the broker's status as JSON.
+
+For an operator; nothing in the app imports it. It starts no model and makes no request.
+"""
 
 from __future__ import annotations
 

@@ -227,5 +227,5 @@ def node_text(node: Mapping[str, Any]) -> str:
 
 __all__ = ["message_text", "node_text", "validate_normalized_graph"]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'build_normalized_graph']

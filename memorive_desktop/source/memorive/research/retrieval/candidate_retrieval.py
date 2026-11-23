@@ -13,7 +13,7 @@ A fixed number is recalled: one query (n_results=min(MAX_OVERFETCH, count)), the
 then require_verified, then the per-card limit, then up to target. Whether there are enough is
 judged on the final list, not on the raw active hits.
 Reranking can be plugged in after the active filter: the older score reranker (legacy_score) is
-kept for compatibility; multimodal_listwise asks a local multimodal model for the full order of
+kept (COMPATIBILITY (兼容)); multimodal_listwise asks a local multimodal model for the full order of
 candidate ids, with no made-up 0-1 scores and no threshold. Both are off by default. The local
 listwise ranking may see entrusted data; any failure falls back to distance order for the whole
 batch, never to a cloud model.
@@ -221,7 +221,8 @@ def _resolve_card(paper_id: str, lib_root: Path) -> Path | None:
 
 def resolve_chunk_metadata(paper_id: str, chunk_id: str, lib_root: Path,
                            cache: dict) -> dict:
-    """Best-effort fallback for legacy vectors; missing data stays explicit unknown."""
+    """COMPATIBILITY (兼容): the data of vectors stored without it, as far as the paper's folder has it; missing
+    data stays explicit unknown."""
     if paper_id not in cache:
         records: dict[str, dict] = {}
         folder = _resolve_paper_folder(paper_id, Path(lib_root))
@@ -314,7 +315,7 @@ def _field_for_chunk(paper_id: str, chunk_id: str, lib_root: Path, fm_cache: dic
 
 def _credibility_for_field(paper_id: str, field, fm_cache: dict):
     """The card review's credibility of the field, from the card's field_credibility; passed on only,
-    it changes no weight. None when field is None or an older card (v1 to v4) has no
+    it changes no weight. None when field is None or (COMPATIBILITY (兼容)) a card of shape v1 to v4 has no
     field_credibility. Uses the front matter cache _field_for_chunk filled."""
     if field is None:
         return None

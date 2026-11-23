@@ -1,5 +1,8 @@
 """Puts audited old-font glyphs back into PyMuPDF-Layout Markdown by their page coordinates.
 
+COMPATIBILITY (兼容): for papers whose PDF was made with the YMath fonts; pymupdf_engine.py calls it
+(tests/modules/document_processing/test_legacy_ymath_layout.py).
+
 Whether a character is valid is never decided by the author's name, its place in the text or a
 character allow list. Firm decisions use only the font program, the glyph id, the page coordinates
 and the Layout block it belongs to; the context classification only goes into the audit metadata.

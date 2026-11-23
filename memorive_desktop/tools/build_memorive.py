@@ -246,8 +246,8 @@ coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
                 raise ValueError('PACKAGED_RELEASE_UI_MISMATCH:'+row['path'])
         from package_companions import package
         receipt['companion_files'] = len(package(out/'dist/Memorive/integrations'))
-        # The memo-research Skill's console program for computers without Python (compatibility code,
-        # integrations/skills/memo-research/c/README.md); it ships in the Skill beside Memorive.exe.
+        # COMPATIBILITY (兼容): the memo-research Skill's console program for computers without Python
+        # (integrations/skills/memo-research/c/README.md); it ships in the Skill beside Memorive.exe.
         from build_skill_bridge import build as build_skill_bridge
         receipt['skill_bridge']=str(build_skill_bridge(out/'dist/Memorive/integrations/skills/memo-research/bin/memo_bridge.exe'))
         from package_notices import package as package_notices

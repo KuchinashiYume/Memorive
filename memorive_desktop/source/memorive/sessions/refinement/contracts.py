@@ -727,5 +727,5 @@ __all__ = [
     "validate_context_capsule",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'make_capture_attempt_receipt', 'make_export_snapshot', 'make_selection_receipt', 'make_source_access_envelope', 'payload_identity', 'validate_capture_attempt_receipt', 'validate_export_snapshot', 'validate_selection_receipt', 'validate_source_access_envelope']

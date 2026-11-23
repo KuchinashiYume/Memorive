@@ -603,7 +603,7 @@ class ExternalDataSources:
         return value
 
     def enable_weekly_updates(self):
-        """One-time migration of the former manual-only product default."""
+        """COMPATIBILITY (兼容): one-time migration of the former manual-only product default."""
         with self._write_lock():
             state = self._load()
             legacy_aa=next((row for row in state['sources'] if row['source_id']=='artificial-analysis'
@@ -639,6 +639,7 @@ class ExternalDataSources:
     def _source_identity(config):
         return canonical_sha256({k:v for k,v in config.items() if k not in {"refresh_mode", "ttl_days"}})
 
+    # COMPATIBILITY (兼容): earlier versions filed a source's data under these identities.
     def _legacy_identities(self, config):
         return {canonical_sha256(config), canonical_sha256({**config, "refresh_mode":"MANUAL"})}
 
@@ -753,7 +754,7 @@ class ExternalDataSources:
             if schedule.get("succeeded_at"):
                 times.append(schedule["succeeded_at"])
             elif "status" not in schedule and (self._last_refresh(config) or {}).get("status") == "PASS":
-                # Compatibility with old schedules, but never treat ERROR as PASS.
+                # COMPATIBILITY (兼容): schedules saved before they had a status, but never treat ERROR as PASS.
                 times.append(schedule["attempted_at"])
         cached = self._latest(config)
         if cached and config['format']=='OPENROUTER' and config['endpoint']=='https://openrouter.ai/api/v1/models':
@@ -1042,7 +1043,8 @@ class ExternalDataSources:
                     break
                 payload = json.loads(response.body.decode('utf-8-sig'))
                 pagination = payload.get('pagination')
-                if pagination is None and page == 1: break  # documented legacy API
+                # COMPATIBILITY (兼容): the source's older API answers on one page.
+                if pagination is None and page == 1: break
                 if not isinstance(pagination,dict):
                     raise ValueError('EXTERNAL_METADATA_PAGINATION_INVALID')
                 count = pagination.get('total_pages')

@@ -71,7 +71,7 @@ def engine_for(fmt: str, target: str = "sandbox") -> str:
         "jpeg": "model_gateway_ocr",
         "png": "model_gateway_ocr",
         "tiff": "model_gateway_ocr",
-        # Compatibility for already-materialized pre-Intake RawObject values. New
+        # COMPATIBILITY (兼容): RawObject values saved before the formats were told apart. New
         # ingest never emits this generic key.
         "image": "model_gateway_ocr",
     }

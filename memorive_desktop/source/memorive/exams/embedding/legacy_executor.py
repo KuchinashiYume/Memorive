@@ -1,4 +1,7 @@
 """QualityNewEmbeddingLegacyExamExecutor: the earlier form of the new embedding exam.
+
+COMPATIBILITY (兼容): kept because scores of earlier versions are filed under its EXECUTOR_REF. The
+service does not build it and no test runs it; new_executor.py is the exam in use.
 """
 from __future__ import annotations
 

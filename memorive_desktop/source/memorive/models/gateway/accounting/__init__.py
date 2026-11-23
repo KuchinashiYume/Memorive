@@ -28,7 +28,7 @@ __all__ = [
     "UsageObservation",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.models.gateway.accounting.reconciliation import DiscrepancyQueue
 from memorive.models.gateway.accounting.reconciliation import reconcile_observations
 __all__ = [*__all__, 'DiscrepancyQueue', 'reconcile_observations']

@@ -144,7 +144,8 @@ def _sha256(path: Path) -> str:
 
 
 def _anchor_projection(raw_md_text: str) -> list[dict]:
-    """Project legacy page markers and Intake typed markers without body copies."""
+    """The places of a RawMD: page markers (<!-- memorive:page:n -->) and the typed markers of
+    document_conversion, without copying the text."""
     from memorive.documents.processing.document_conversion.diagnostics import parse_source_marker
 
     anchors: list[dict] = [
@@ -184,6 +185,7 @@ def _frontmatter(paper_id, title, meta, report, engine_name, converted_at) -> st
         f"original_format: {meta.original_format}",
         "review_status: pending",                   # document processing never makes anything active; the card states do
         f"convert_engine: {engine_name}",
+        # a name saved in files; it is the conversion in use
         "converter_profile_id: legacy_document_convert_compat_v1",
         f"source_sha256: {report.source_sha256}",
         f"convert_receipt_id: {receipt_id}",
@@ -206,7 +208,8 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
     engine_name = engine or engine_for(fmt, target)
     source_sha256 = _sha256(raw.path)
     # Desktop jobs bind their selected OCR model through the existing MODEL_GATEWAY scope.
-    # Legacy callers retain their explicit readiness switch; no global route is changed.
+    # COMPATIBILITY (兼容): callers without a gateway of their own keep the readiness switch; no global route
+    # is changed.
     from memorive.models.gateway.gateway import current_gateway
     ocr_ready = OCR_VIA_MODEL_GATEWAY_READY or bool(getattr(current_gateway(), 'page_ocr_ready', False))
 

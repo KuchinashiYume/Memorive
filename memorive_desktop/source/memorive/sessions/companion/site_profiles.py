@@ -5,7 +5,7 @@ writes the extension's site_profiles.js with the same hosts and address check.
 
 BUILTINS, GENERIC, default_sites, normalize_sites, active_sites, profile_hash and saved_site_settings read the
 site list of the site sync of earlier versions, so the files that sync wrote still import
-(memorive/sessions/archive/importers.py). Compatibility code; keep.
+(memorive/sessions/archive/importers.py). COMPATIBILITY (兼容); keep.
 """
 from __future__ import annotations
 from copy import deepcopy

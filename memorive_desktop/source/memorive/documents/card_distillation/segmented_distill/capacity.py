@@ -14,6 +14,7 @@ from memorive.documents.card_distillation.segmented_distill.topology import _sen
 
 
 class CapacityRoute(str, Enum):
+    # In use, in spite of the name: a paper that fits is distilled in one piece. Saved in receipts.
     LEGACY_SINGLE_PASS = "LEGACY_SINGLE_PASS"
     SEGMENTED_LONG_DOCUMENT = "SEGMENTED_LONG_DOCUMENT"
     BLOCKED_ROUTE_UNCERTAIN = "BLOCKED_ROUTE_UNCERTAIN"

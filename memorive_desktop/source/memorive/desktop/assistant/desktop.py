@@ -150,6 +150,8 @@ class AssistantDesktop:
         self.move_count = 0
         # deliveries and delivery_session are set by start_deliveries.
         self.presentation_receipt_path = ui_root / "assistant_presentation_receipt_v1.json"
+        # COMPATIBILITY (兼容): earlier versions kept the assistant's preferences in the v2 or v1 file; they are
+        # taken over once, when there is no v3 file, and the shortcuts they named get a program path.
         legacy_assistant_preferences_path = ui_root / "assistant_preferences_v1.json"
         legacy_assistant_preferences_v2_path = ui_root / "assistant_preferences_v2.json"
         self.preferences_path = ui_root / "assistant_preferences_v3.json"
@@ -941,7 +943,7 @@ class AssistantDesktop:
             x = stored.x
             y = stored.y
             if stored.width == 224 and stored.height == 244:
-                # One-time migration from the assistant-placement transparent host. The
+                # COMPATIBILITY (兼容): one-time migration from the assistant-placement transparent host. The
                 # old persisted x/y referred to the 224x244 form; translate
                 # them to its visible pet origin before removing that host.
                 legacy_left, legacy_top, _, _ = self.visible_bounds(stored)

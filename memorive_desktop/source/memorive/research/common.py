@@ -65,7 +65,7 @@ def validate_config(value):
         raise ValueError('RESEARCH_MATCHING_PREFERENCE_INVALID')
     if any(type(value[k]) is not bool for k in ('passive_enabled','push_enabled')):
         raise ValueError('RESEARCH_PREFERENCE_INVALID')
-    # Retain hours on disk for compatibility; the UI edits days, including fractions.
+    # COMPATIBILITY (兼容): the interval stays in hours on disk; the UI edits days, including fractions.
     if type(value['interval_hours']) not in (int,float) or not __import__('math').isfinite(value['interval_hours']) or value['interval_hours'] < 1:
         raise ValueError('RESEARCH_INTERVAL_INVALID')
     if not isinstance(value['queries'],dict) or set(value['queries'])!=set(CHANNELS):
@@ -108,7 +108,9 @@ def validate_config(value):
     return json.loads(encoded(value))
 
 def validate_config_edit(value, previous):
-    """Constrain edited UI preferences, without invalidating frozen/legacy runs."""
+    """Constrain edited UI preferences, without invalidating frozen runs.
+
+    COMPATIBILITY (兼容): runs saved with other values stay readable."""
     accepted=validate_config(value)
     for key,minimum,maximum,unit in (('count',1,100,1),('interval_hours',24,365*24,24)):
         current=accepted[key]

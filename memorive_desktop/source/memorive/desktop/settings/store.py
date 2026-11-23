@@ -57,7 +57,7 @@ _ENVELOPE_FIELDS = frozenset(
     {"schema_version", "revision", "template_id", "updated_at", "settings", "settings_sha256"}
 )
 
-# Files written by earlier releases, keyed by the "schema_version" at the top of
+# COMPATIBILITY (兼容): files written by earlier releases, keyed by the "schema_version" at the top of
 # the file: file version, receipt version, whether missing preferences and the
 # external library provider are filled in, and the receipt fields of that step.
 _OLD_FILES = {

@@ -117,7 +117,7 @@ class ResearchMemoMixin:
         return base/'integrations'
 
     # Installing the memo-research Skill into the agents' own skills folders (settings, Agent and connections).
-    # Compatibility code: research/workspace/skill_install.py says which agents and why.
+    # COMPATIBILITY (兼容): research/workspace/skill_install.py says which agents and why.
     def _skill_targets(self):
         from memorive.research.workspace.skill_install import SkillTargets
         return SkillTargets(self._integrations_root()/'skills'/'memo-research',self._memo.store.root,Path.home())

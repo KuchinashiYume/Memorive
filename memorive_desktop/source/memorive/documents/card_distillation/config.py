@@ -11,6 +11,7 @@ CORE_JSON_RECOVERY_PROMPT_MODULE = "distill_core_json_recovery"
 CORE_ANCHOR_REPAIR_PROMPT_MODULE = "distill_anchor_repair"
 
 # The schema version of the cards written.
+# COMPATIBILITY (兼容): cards of every earlier shape stay readable; the readers go by shape, not by number.
 # v3 (2026-07-08): each key_data entry carries a verbatim quote from the source, checked as a substring
 #   during distillation.
 # v4 (2026-07-08): by_field becomes a list of anchors [{chunk_id, quote, section_page}, ...] (v2 and v3
@@ -36,14 +37,14 @@ CARD_SCHEMA_VERSION = 6
 # 8192 by default: a whole card (7 fields in the source's language, not translated) plus the reasoning;
 # 4096 was seen to cut the JSON short. Raise it for long papers if needed.
 CARD_CREATE_MAX_TOKENS = int(os.environ.get("MEMORIVE_EVIDENCE_EXTRACTION_CARD_CREATE_MAX_TOKENS") or 8192)
-DISTILL_MAX_TOKENS = CARD_CREATE_MAX_TOKENS  # compatibility alias
+DISTILL_MAX_TOKENS = CARD_CREATE_MAX_TOKENS  # COMPATIBILITY (兼容): the earlier name
 
 # Retry limit after a cut: when the first reply is cut (finish_reason=length) it is retried once with
 # this limit, and never more (cost, loops). Still cut: CardParseError. Set by environment variable.
 CARD_CREATE_MAX_TOKENS_RETRY = int(
     os.environ.get("MEMORIVE_EVIDENCE_EXTRACTION_CARD_CREATE_MAX_TOKENS_RETRY") or 16384
 )
-DISTILL_MAX_TOKENS_RETRY = CARD_CREATE_MAX_TOKENS_RETRY  # compatibility alias
+DISTILL_MAX_TOKENS_RETRY = CARD_CREATE_MAX_TOKENS_RETRY  # COMPATIBILITY (兼容): the earlier name
 
 # Whole-Card regeneration is a distinct request and accounting category.  The
 # current atomic closure forbids this route, but the budget remains explicit so

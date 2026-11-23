@@ -1,4 +1,16 @@
-"""Additive Core claim-evidence sidecar and binding validator."""
+"""Tying each claim of a card to the sentences of the paper that support it.
+
+build_claim_evidence_view makes a separate record per card (the card itself is not changed): facts,
+claims, links, evidence, chunks. A quote counts as support only when its numbers, sample or control
+group, and phase agree with the claim (_scope_compatibility). validate_claim_evidence_review checks
+such a record, repair_evidence_occurrence replaces one quote, apply_fact_verdicts and
+render_reviewed_field apply a review.
+
+Research Q&A's claim check (memorive/research/workspace/answer_evidence.py) makes a record of the same
+shape itself and uses validate_claim_evidence_review and two helpers from here; the tests in
+tests/modules/evidence_review/ call the other functions. The check of a card's fields against the
+paper that runs in the workflow is transcription.py (through grade_and_admit in grading.py).
+"""
 from __future__ import annotations
 
 import hashlib

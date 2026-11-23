@@ -28,7 +28,7 @@ __all__ = [
     "StableLocatorResolver",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.desktop.service.adapters import FakeFacadeAdapter
 from memorive.desktop.service.adapters import REQUIRED_FACADE_METHODS
 from memorive.desktop.service.watch import EventCursorReconciler

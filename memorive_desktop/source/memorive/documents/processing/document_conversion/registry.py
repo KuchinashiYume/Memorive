@@ -1,4 +1,9 @@
-"""Exact 14-format registry and read-only identity probe."""
+"""The fourteen document formats Memorive converts, and recognising a file's real format.
+
+probe_document looks at the content (signature, zip or OLE container, text encoding) and compares it
+with the extension; it only reads. facade.py, adapters.py and cli.py use it. The anchor kind of a
+format says how a place in it is named (page, line, row, ...).
+"""
 from __future__ import annotations
 
 import hashlib

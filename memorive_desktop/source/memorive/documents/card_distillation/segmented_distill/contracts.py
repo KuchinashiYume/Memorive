@@ -179,5 +179,5 @@ __all__ = [
     "text",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'dispatch_artifact_validation', 'validate_field_candidate']

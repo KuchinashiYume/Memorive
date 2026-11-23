@@ -31,6 +31,8 @@ class SessionListingMixin:
         visible_rows: dict[str, list[dict[str, Any]]] = {}
         visible_statuses: dict[str, dict[str, Any]] = {}
         for provider_id in _VISIBLE_UI_PROFILES:
+            # COMPATIBILITY (兼容): reading the open page is retired; only the environment variable
+            # MEMORIVE_ENABLE_RETIRED_CURRENT_PAGE_SNAPSHOTS=1 switches it on (desktop/api/product_api.py).
             if self._legacy_deepseek_visible_ui_projection:
                 rows, status = self._scan_visible_ui(provider_id)
             else:

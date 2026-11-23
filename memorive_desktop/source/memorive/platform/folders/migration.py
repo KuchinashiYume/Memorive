@@ -1,5 +1,10 @@
 """ensure_legacy_core_projection: copies the files of an older folder layout, after checking them,
 into the current one-folder-per-paper layout.
+
+COMPATIBILITY (兼容): for jobs of earlier versions, whose products lie in one folder per step (analysis, card,
+context, document, review, verification). The originals stay where they are.
+In use as well: memorive/documents/library/core_products.py calls it for every job, and for a job of
+this version (one with a core-folder-manifest) it only checks the files and returns their places.
 """
 from __future__ import annotations
 

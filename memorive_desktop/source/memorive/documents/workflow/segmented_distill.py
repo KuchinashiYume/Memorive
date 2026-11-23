@@ -1,5 +1,8 @@
 """CoreSegmentedDistiller: card distillation of a long paper in segments, chosen by the model's
 capacity, and the merge of the segments' facts.
+
+legacy_distill is the distiller of one piece (card_distillation.distill), in use in spite of the name:
+for a paper that fits in one piece, and for each segment.
 """
 from __future__ import annotations
 

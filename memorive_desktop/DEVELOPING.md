@@ -243,24 +243,76 @@ kept and shipped; this list says how each one is entered.
 | Shadow ranking modules in `memorive/research/ranking/`: `aggregation.py`, `providers.py`, `candidate_union.py`, `counterevidence.py`, `field_search.py`, `semantic_field_profiles.py`, `semantic_field_search.py`, `semantic_shadow_contracts.py`, `source_snapshot.py`, `structural_candidate.py`, `retrieval_calibration_block_role_calibration.py` | Direct import only: neither the app nor the command line above reaches them. The tests import them. | |
 | Knowledge feedback contracts: `memorive/research/knowledge_feedback/contracts.py`, `eligibility.py`, `lineage.py`, `penalty.py`, with `memorive/documents/card_states/knowledge_submission.py`, `derived_knowledge_artifact.py` and `memorive/documents/registry/knowledge_feedback_adapter.py` | `memorive/documents/card_states` and the artifact registry import `contracts.py` and `eligibility.py`; `lineage.py` and `penalty.py` have no caller outside the package; the submission and preview modules are called by the artifact registry or only by tests. None of them writes a card, the registry or an index. | Saving an answer as knowledge in the window goes through `memorive/research/knowledge_feedback/research_ingest.py`, not through these. |
 | Research opportunity pipeline: `memorive/research/opportunities/core.py`, `memorive/documents/card_states/opportunity_submission.py`, `memorive/documents/card_review/opportunity_verification.py` | Component API. | Research Q&A uses `memorive/research/opportunities/research_opportunities.py` and the eight comparison concepts `CONCEPT_ORDER`, which producer and verifier share from `memorive/research/opportunities/canonical.py`. The opportunities the window finds come from `facts.py`, `finder.py` and `runs.py` in the same package, not from this pipeline. |
-| Document conversion command line | `python -m memorive.documents.processing.document_conversion.cli` with probe, verify-structure or convert | Calls the same conversion facade as the app. |
+| Document conversion command line | `python -m memorive.documents.processing.document_conversion.cli` with probe, verify-structure or convert | The way to `DocumentConversionFacade`, with `test_document_conversion.py`. The app converts with `document_convert_convert.py` and the engines in `memorive/documents/processing/engines/` instead. |
 | Local model components: the packages `memorive/models/gateway/local_capability/`, `local_embedding/` and `model_api_relay/` | Component API: the broker's `execute()` in `local_capability/broker.py`, `LocalEmbeddingSeam.execute()` in `local_embedding/seam.py`, `SafeRelayClient.invoke()` in `model_api_relay/client.py`. Each needs its configuration from the caller and is off by default. | `python -m memorive.models.gateway.local_capability` prints status and diagnostics only. |
 | Evidence review orchestration, `memorive/documents/card_review/review_orchestration/` | Its operator (`operator.py`): `create_or_get_job`, `pause`, `resume`, `cancel`, and `dispatch_once` with an execute function the caller supplies. | |
 
+## Marks in the code
+
+Two kinds of code look like mistakes or leftovers and are neither. Each place says so in a comment or
+at the top of its module, in words a search finds:
+
+| Mark | What it says |
+| --- | --- |
+| `COMPATIBILITY (兼容):` | Works with something outside this version: another program, data written by an earlier version, or code that imports an earlier name. A search of the repository finds no caller, or nothing that still writes the data. That is no reason to remove it. |
+| `EASTER EGG (彩蛋), intentional:` | Odd on purpose, such as the garbled face after five clicks (`product/desktop/app.py`, `product/desktop/assistant_native_motion.py`, `ui/integrated/shared/decorations.js`). Not an encoding bug. |
+
+After the mark comes what it serves, how it is entered, and the test that keeps it, if there is one.
+New code that reads an old path, file or field gets the mark when it is written. Some names say
+`legacy` and are in use (`CapacityRoute.LEGACY_SINGLE_PASS`, `legacy_distill`,
+`EvidenceIndex.legacy_lexical_search`, the download folders `legacy_roots`); a comment there says so.
+The Skill's C sources and `skill-install.js` say "Compatibility code" instead.
+
 ## Compatibility code
 
-Code that lets Memorive work with programs outside this repository. Its callers are those programs,
-so a search of the repository finds none: a cleanup must not take that for unused code. Each piece
-says so at its top, and a test calls it.
+Search for `COMPATIBILITY (兼容)`; the tables name the main places. "No test" means that a change can
+break it unseen: try it by hand.
+
+### For programs outside this repository
 
 | Code | What it is for | Who calls it | Test that keeps it |
 | --- | --- | --- | --- |
 | `memorive/research/workspace/skill_install.py` and the Skill rows in settings (`ui/integrated/routes/settings/skill-install.js`) | Installs the memo-research Skill into the skills folders of Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, DeepSeek Harness and CodeBuddy, or into a folder the person picks. `AGENTS` says where each agent keeps Skills and when that was checked; `PROJECT_FOLDERS` is where a hand-off folder (`agents.py`) puts its copies. | The person, in settings (Agent and connections, integration config and plugins); the agents read the installed copy. | `tests/test_skill_install.py`, `tests/test_memo_research_skill.py` |
 | `memorive/research/workspace/skill_runner.py` and the `--memo-bridge` / `--memo-sources` options of `product/desktop/app.py` | Runs the Skill's `scripts/memo_bridge.py` or `scripts/sources.py` with Memorive's own Python, on a computer without Python. | Agents following `SKILL.md` and a hand-off's `START_HERE.md` (the "bridge" command of `transport.json`). | `tests/test_skill_runners.py` |
 | `integrations/skills/memo-research/c/`, built into `bin/memo_bridge.exe` by `tools/build_skill_bridge.py` (called by `tools/build_memorive.py`) | The C version of `memo_bridge.py`: the same commands, output and files, as a console program. | Agents following `SKILL.md` (`<skill>/bin/memo_bridge.exe`). | `tests/test_skill_runners.py` (builds it with Visual Studio's C compiler) |
+| `memorive/models/gateway/execution_core/adapters/`: `claude_code.py`, `codebuddy_code.py`, `gemini_cli.py`, `github_copilot_cli.py`, `kimi_code.py`, `qwen_code.py` | Driving these command-line agents as models through the execution core. | Component API; see "Code the window does not start". | `tests/modules/model_gateway/test_<name>_adapter.py` |
+| `memorive/models/gateway/model_api_relay/` | API endpoints and relays other than the providers' own. | Component API. | `test_model_api_relay.py` |
+| `memorive/models/gateway/local_embedding/`, `local_reranker/`, `local_multimodal_ranker/` | Embedding, reranking and ordering with a model on this computer. | Component API; the calibration command line; the rank mode `multimodal_listwise`. | `test_local_seam.py`, `test_local_reranker_*.py`, `test_local_multimodal_ranker.py` |
+| `memorive/models/gateway/vision_qualification/` | The image interfaces of Claude, OpenAI and command-line models. | Component API. | `test_vision_qualification.py` |
+| `memorive/models/gateway/reviewer_batch.py` | Anthropic's batch interface. | Component API. | `test_reviewer_execution_safety.py` |
+| `memorive/models/provider_aliases.py` | The other names under which a provider's official API accepts a model. | Model identity checks, the leaderboard. | `test_cache_metrics.py` |
+| `memorive/documents/processing/document_conversion/office_legacy_bridge.py` | .doc, .ppt and .xls files, with the installed Office. | The document conversion command line; the inbox takes no such file. | No test (it needs Office) |
+| `memorive/documents/processing/engines/legacy_*.py` | PDFs made with old fonts whose text layer is wrong. | `pymupdf_engine.py` | `tests/modules/document_processing/test_legacy_*.py`, `tests/test_legacy_cfont_names.py` |
+| `memorive/sessions/controller/local_cli.py`, the Codex usage fields in `adapters/codex_cli.py` | Session files and event streams of older Codex versions. | The sessions page; Codex requests. | `test_codex_cli_adapter.py` |
 
 When `memo_bridge.py` or `drafts.py` changes, change the C version too: the test compares what both
 print and write on the same hand-off.
+
+### For data written by earlier versions
+
+| Data | Read by | Test that keeps it |
+| --- | --- | --- |
+| Settings v1 to v5; preferences, literature sources and external sources of earlier shapes; saved verifications | `memorive/desktop/settings/`: `store.py` (`_OLD_FILES`), `controller.py`, `literature_sources.py`, `external_sources.py`, `leaderboard.py`, `verification_state.py`; `memorive/models/cli/templates.py` | `test_workflow_embedding_split.py`, `test_real_local_product_successor.py`, `test_source_keys_and_refinement_files.py` |
+| Messages, control state and desk assistant files (some fields are kept so that an earlier version can still read them) | `memorive/desktop/messages/`, `memorive/desktop/service/control_store.py`, `memorive/desktop/assistant/` | No test for the assistant's v1 and v2 preferences |
+| Jobs from before embedding was a step of its own | `memorive/desktop/current_task/contracts.py`, `product_controller.py` | No test |
+| Job pickles that name classes by their earlier places | `memorive/platform/pickle_compat.py` | `characterize/test_old_job_pickles.py` |
+| Jobs with one folder per step | `memorive/platform/folders/migration.py` | `test_dashboard.py` in part |
+| Cards of shape v1 to v5, fact ids of earlier cards, cards without an owner | `memorive/documents/card_distillation/config.py` (the shapes), `fact_identity_evidence_extraction_fact_identity.py`, `memorive/research/retrieval/ownership.py`, `document_context.py`, `candidate_retrieval.py` | The card and retrieval tests; none for the fact ids |
+| Registry version 1, run ledger rows of version 1, lock files with a process id | `memorive/documents/registry/`, `memorive/platform/ledger/` | `test_registry_v1_read_compat.py` |
+| Data reviews without a language, refinement drafts v3 and the single draft file of before v2.00 | `memorive/documents/data_review/store.py`, `memorive/documents/library/refinement_markdown.py`, `memorive/sessions/controller/refinement_tasks.py` | `test_refinement_versions.py`, `test_refinement_restart.py` |
+| Files of earlier browser extensions and of the site sync; the sessions page state | `memorive/sessions/controller/browser.py`, `state.py`, `memorive/sessions/companion/site_profiles.py`, `memorive/sessions/archive/` | `test_browser_companion_setup.py`, `test_archive_and_settings_regressions.py` |
+| Research conversations of before answer branches and answer versions, absolute paths of a data folder that moved, excerpts cut by an earlier version | `memorive/research/workspace/`: `answer_versions.py`, `answer_saves.py`, `conversation_*.py`, `store.py` (`here`, `moved_with`), `evidence.py` | `test_answer_saves.py`, `test_evidence_index.py` |
+| Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
+| Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
+| The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |
+
+### For code that imports an earlier name
+
+`memorive/desktop/settings/cache_session.py` and `cache_workspace.py`,
+`memorive/documents/workflow/analysis_omission.py` and `analysis_revision.py`, and
+`memorive/research/knowledge_feedback/canonical.py` forward to where the code is now. The blocks
+"names this package offered before" and "names this module exported before" at the end of a package
+or module do the same for single names.
 
 ## Reading library files from other packages
 

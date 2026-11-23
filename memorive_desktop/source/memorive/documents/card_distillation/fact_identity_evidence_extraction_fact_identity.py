@@ -1,5 +1,8 @@
 """The identity of each fact in a card (fingerprints, a sidecar file, merging sidecars, reading older
 fact ids). Nothing imports it.
+
+COMPATIBILITY (兼容): adapt_legacy_facts reads the fact ids of earlier cards; assert_no_legacy_fact_id keeps
+them out of new records.
 """
 
 from __future__ import annotations

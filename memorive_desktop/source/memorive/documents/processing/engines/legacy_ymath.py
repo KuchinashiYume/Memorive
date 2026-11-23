@@ -5,6 +5,9 @@ SHA-256, the rawdict input character and the texttrace glyph id must all match; 
 refused. The recovery rebuilds Markdown with page markers in memory only; it does not change the
 source PDF or call OCR. pymupdf_engine.py, legacy_symbol_layout.py and legacy_ymath_layout.py use
 it.
+
+COMPATIBILITY (兼容): for papers whose PDF was made with those fonts
+(tests/modules/document_processing/test_legacy_ymath.py).
 """
 from __future__ import annotations
 

@@ -103,7 +103,8 @@ def source_quality(record, preset):
 def effective_preferences(preferences, sources):
     """Project enabled scoring slots without rewriting saved user choices."""
     result = deepcopy(preferences)
-    result["preset"] = "general"  # Retired UI setting; keep the legacy field readable.
+    # COMPATIBILITY (兼容): a setting the page no longer has; saved preferences still carry it.
+    result["preset"] = "general"
     active = [s["id"] for s in sources if s.get("enabled", True)
               and s["format"] not in {"ECB_FX_XML", "OPENROUTER"}]
     weights = {key: preferences["weights"].get(key, 0) for key in active}

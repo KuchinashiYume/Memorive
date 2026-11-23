@@ -2,6 +2,9 @@
 planning and receipts (SafeRelayClient). Off by default; nothing in the app calls it (see
 DEVELOPING.md).
 
+COMPATIBILITY (兼容): for API endpoints and relays other than the providers' own; keep it although nothing in
+the app calls it. tests/modules/model_gateway/test_model_api_relay.py runs it.
+
 It does not mutate ``models.yaml`` or activate a production route.
 """
 

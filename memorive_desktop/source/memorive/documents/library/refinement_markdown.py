@@ -68,7 +68,7 @@ def render(draft, digest, edits=None):
             language='zh-CN' if re.search(r'[\u3400-\u9fff]', draft['brief']['overview']) else 'en-US'
         return _render_brief(draft, digest, title, lambda cn, en: select_label(language, cn, en), edits or {})
     if language is None:
-        # Reproduce the legacy template for existing drafts without rewriting them.
+        # COMPATIBILITY (兼容): reproduce the template of v3 drafts (before v2.00) without rewriting them.
         language='zh-CN' if re.search(r'[\u3400-\u9fff]', ''.join(item.get('candidate_text','') for item in draft['items'])) else 'en-US'
     from memorive.platform.language.refinement import enum as render_enum
     enum_label=render_enum if draft.get("language_context") else lambda lang,value:value

@@ -1,4 +1,7 @@
-"""The desk assistant's window calls: AssistantCallsMixin.
+"""The desk assistant's window calls: AssistantCallsMixin of ProductApi.
+
+Each method passes its arguments on to AssistantDesktop (memorive/desktop/assistant), which holds
+the assistant's state, placement, shortcuts and deliveries.
 """
 from __future__ import annotations
 

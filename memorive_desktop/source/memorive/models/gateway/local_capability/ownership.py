@@ -1,4 +1,8 @@
-"""Analysis-bound, cloud-ineligible ownership routing."""
+"""Which material a local model may see, by who owns it (self, entrusted, unknown, mixed).
+
+Mixed material counts as its strictest part. A route is given only when the role's profile allows
+that owner, and never to a cloud model. broker.py asks before every run.
+"""
 
 from __future__ import annotations
 

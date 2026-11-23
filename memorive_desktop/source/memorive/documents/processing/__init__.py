@@ -2,7 +2,7 @@
 
 pipeline.py (run_document_processing, embed_from_chunks) is what the workflow (memorive/documents/workflow)
 calls for one paper. It chains the steps: convert (document_convert_convert with
-document_conversion/), clean (document_clean_clean), chunk (document_chunk_chunk), embed
+the engines in engines/), clean (document_clean_clean), chunk (document_chunk_chunk), embed
 (document_embed_embed) and ingest (document_ingest_ingest); research recommendations also call the
 step modules directly. A paper's file and folder names come from memorive/platform/naming.py, its
 paper id registry from registration.py here.
@@ -36,7 +36,7 @@ __all__ = [
     "PipelineResult",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.documents.processing.pipeline import re_embed_from_rawmd
 from memorive.documents.processing.pipeline import resume_after_note_review
 from memorive.documents.processing.pipeline import run_pipeline

@@ -203,7 +203,7 @@ def build_envelope(
 
 
 def validate_envelope(envelope: Mapping[str, Any]) -> None:
-    """Validate a writable v2 Envelope; legacy validation is read-only."""
+    """Validate a writable v2 Envelope (v1: validate_readable_envelope)."""
 
     if not isinstance(envelope, Mapping):
         raise EnvelopeValidationError("envelope must be an object")
@@ -372,7 +372,7 @@ def content_hash_value(envelope: Mapping[str, Any]) -> str:
 
 
 def validate_event(event: Mapping[str, Any]) -> None:
-    """Validate v2 events and historical v1 events for read compatibility."""
+    """Validate v2 events and (COMPATIBILITY (兼容)) the v1 events of earlier registries."""
 
     version = event.get("event_schema_version") if isinstance(event, Mapping) else None
     if version == LEGACY_EVENT_SCHEMA_VERSION:

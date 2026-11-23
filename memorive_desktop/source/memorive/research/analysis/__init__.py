@@ -55,7 +55,7 @@ __all__ = [
     "LABEL_SOURCE_INCONSISTENCIES",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.research.analysis.cost_query import cost_summary
 from memorive.research.analysis.retrieval_quality_research_analysis_quality_artifacts import AnalysisQualityValidationError
 from memorive.research.analysis.retrieval_quality_research_analysis_quality_artifacts import build_analysis_quality_assessment

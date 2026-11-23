@@ -297,6 +297,7 @@ class KernelWriterLock:
     def acquire(self) -> "KernelWriterLock":
         self.kernel.acquire()
         try:
+            # COMPATIBILITY (兼容): an earlier version wrote its process id into the lock file.
             if self.kernel.preexisting_bytes not in {b"", LOCK_SENTINEL}:
                 raise ConcurrentWriterError("BLOCKED_UNKNOWN_LEGACY: PID-only lock marker requires controlled recovery")
             previous_raw = read_lease_bytes(self.root)

@@ -26,7 +26,7 @@ and knowledge admission are optional separate operations. Do not reveal internal
 def transport(workspace):
     """transport.json of a hand-off. command: Memo's local command (the Skill's scripts append --call
     <method>). bridge: the Skill's memo_bridge.py run by Memorive itself, for a computer without Python
-    (compatibility, see skill_runner.py); the hand-off's START_HERE.md gives it as a command line."""
+    (COMPATIBILITY (兼容), see skill_runner.py); the hand-off's START_HERE.md gives it as a command line."""
     frozen = getattr(sys, 'frozen', False)
     command = ([sys.executable, '--memo-agent'] if frozen else
                [sys.executable, str(Path(__file__).with_name('agent_entry.py'))])

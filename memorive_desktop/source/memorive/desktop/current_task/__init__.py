@@ -44,6 +44,6 @@ __all__ = [
     "build_core_execution_snapshot",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.desktop.current_task.events import WatchRecoveryController
 __all__ = [*__all__, 'WatchRecoveryController']

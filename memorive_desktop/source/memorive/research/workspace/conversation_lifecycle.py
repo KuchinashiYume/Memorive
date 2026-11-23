@@ -186,6 +186,7 @@ class ConversationLifecycle:
         value['matching_answer_ids']=[identity for identity,body in answers if any(term in body.casefold() for term in terms)]
 
     def _legacy_page(self,db,terms,archived,limit,project,key):
+        # COMPATIBILITY (兼容): until the index of earlier conversations is built.
         # The transition uses existing objects ordering and a bounded scan, not
         # an all-body startup rebuild. Its cursor stays in this ordering even
         # if background indexing completes between pages.

@@ -67,7 +67,7 @@ class StructureDesktop:
         destination=Path(context.run_root)/'structure-candidate'
         attempt_id=getattr(context,'attempt_id',None)
         # The production CoreExecutionContext already owns attempt identity.
-        # Legacy saved entries/fixtures also bind their run directory.
+        # COMPATIBILITY (兼容): entries saved without it also bind their run directory.
         attempt_key=digest(canonical([attempt_id,str(Path(context.run_root).resolve())]))
         entry={'job_id':context.job_id,'title':context.source_name,'source_path':str(source),'rawmd_path':str(raw),
                'source_sha256':file_sha(source),'rawmd_sha256':file_sha(raw),'bundle_path':str(destination),

@@ -52,7 +52,7 @@ class BrowserCompanionDesktop:
     def saved_site_settings(self) -> dict[str, Any] | None:
         """The site list the site sync of earlier versions saved, or None: the sessions controller checks the
         custom-site files that sync wrote against it on import (site_profiles.saved_site_settings).
-        Compatibility reader for those files; keep."""
+        COMPATIBILITY (兼容): reads those files; keep."""
         from memorive.sessions.companion.site_profiles import saved_site_settings
         return saved_site_settings(self.profile_path("BROWSER_COMPANION"))
 
@@ -595,6 +595,7 @@ class BrowserCompanionDesktop:
                     path_io = windows_io_path(path)
                     if path_io.is_dir() and not (getattr(path_io.stat(),"st_file_attributes",0) & 0x400):
                         candidates.append(path)
+        # In use, in spite of the name: the download folders the browser extension's recordings land in.
         legacy_roots: list[Path] = []
         configured = os.environ.get("MEMORIVE_BROWSER_SESSION_IMPORT_DIR")
         if configured:

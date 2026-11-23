@@ -22,7 +22,8 @@ def desktop_intro(pack, name, model, history, sources, warnings, skill=None, bri
           'The Skill’s memo_bridge.py runs the local Memorive command in transport.json, which reads and writes Memorive data outside this folder. If the application’s sandbox blocks it, ask the user to approve running that command outside the sandbox; do not write to Memorive any other way.',
           'Skill の memo_bridge.py は transport.json にある Memorive のローカルコマンドを実行し、このフォルダーの外にある Memorive のデータを読み書きします。アプリのサンドボックスが止めた場合は、サンドボックス外での実行をユーザーに承認してもらってください。ほかの方法で Memorive に書き込まないでください。'),'']
     if skill is not None and bridge:
-        # Compatibility: a computer without Python (research/workspace/skill_runner.py, the Skill's c/ folder).
+        # COMPATIBILITY (兼容): a computer without Python (research/workspace/skill_runner.py, the Skill's
+        # c/ folder).
         command=' '.join('"'+part+'"' if ' ' in part else part for part in bridge)
         bundled.append(t(
             '这台电脑没有 Python 时，把 SKILL.md 命令里的 python <skill>/scripts/memo_bridge.py 换成下面任一种，其余照旧：\n'

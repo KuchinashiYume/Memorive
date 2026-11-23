@@ -134,6 +134,7 @@ class PriceCatalog:
         return PriceResolution("RESOLVED", chosen, (), self.content_sha256)
 
     def profile_ref_for_model(self, returned_model: str) -> tuple[str, str] | None:
+        # COMPATIBILITY (兼容): the price profile of a call that names none, by its model's name.
         mapping = self.raw.get("legacy_model_to_price_profile") or {}
         value = mapping.get(returned_model)
         if not isinstance(value, dict):

@@ -29,7 +29,7 @@ def cli_identity(settings, service, model):
 def adopt_saved_verifications(store):
     """Rewrite verifications that an earlier version saved, and return how many.
 
-    Earlier versions bound a verification to the sha256 of the tool's files. While those
+    COMPATIBILITY (兼容): earlier versions bound a verification to the sha256 of the tool's files. While those
     files are still the ones verified, the value is replaced by the current form, which
     does not depend on them; the tool can then update itself without losing it.
     """

@@ -1,4 +1,9 @@
-"""Read-only status, preflight and diagnosis helpers."""
+"""Status, preflight and diagnosis of the local capability broker; nothing is run or changed.
+
+local_status lists each role's model, qualification and whether it is switched on, local_preflight
+says what is still missing before a model may run, and local_diagnose explains a receipt. Component
+API of memorive/models/gateway/local_capability; the tests call it.
+"""
 
 from __future__ import annotations
 

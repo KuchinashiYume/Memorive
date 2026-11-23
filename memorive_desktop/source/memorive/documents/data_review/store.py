@@ -222,7 +222,7 @@ def render(report):
         return render_source_report(report)
     return render_legacy(report)
 
-def render_legacy(report):
+def render_legacy(report):  # COMPATIBILITY (兼容): reports saved without a language
     heading='数据分析摘要' if report['kind']=='DATA' else '逻辑分析报告'
     colors={'GREEN':'已检查范围未见重要疑点','YELLOW':'存在需要澄清的疑点','RED':'存在重要疑点，建议优先复核',None:'核查受限；没有风险色结论'}
     lines=[f'# {heading}','',colors[report.get('color')],f'状态：{report["status"]}',f'报告：{report["report_id"]}',

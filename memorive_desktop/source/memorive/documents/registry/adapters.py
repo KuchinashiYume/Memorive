@@ -87,7 +87,10 @@ def find_fixture_files(folder: Path | str) -> dict[str, Path]:
 
 
 class P1LegacyAdapter:
-    """Adapt one authoritative CORE six-file chain without rewriting it."""
+    """Adapt one authoritative CORE six-file chain without rewriting it.
+
+    COMPATIBILITY (兼容): products of earlier versions, registered as they are (legacy_import in the
+    envelope)."""
 
     def __init__(
         self,

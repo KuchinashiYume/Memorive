@@ -93,7 +93,7 @@ class MessageStore:
 
     def _write(self, state: Mapping[str, Any], revision: int) -> dict[str, Any]:
         accepted = self._validate_state(state)
-        # updated_at and state_sha256 are kept for earlier versions, which require them
+        # COMPATIBILITY (兼容): updated_at and state_sha256 are kept for earlier versions, which require them
         envelope = {"schema_version": STORE_SCHEMA_VERSION, "revision": revision, "updated_at": utc_now(),
                     "state": accepted, "state_sha256": _state_sha(accepted)}
         self.write_json(self.path, envelope)

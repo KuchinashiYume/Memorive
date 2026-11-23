@@ -1,4 +1,8 @@
-"""legacy_env_name_reference: refers to an environment variable by name, without reading it."""
+"""legacy_env_name_reference: refers to an environment variable by name, without reading it.
+
+COMPATIBILITY (兼容): for configurations that name an environment variable instead of a stored
+credential. Part of the offline configuration package; its tests call it, the app does not.
+"""
 from __future__ import annotations
 
 import re

@@ -94,7 +94,7 @@ class ResearchWorkspace:
         self.saves = AnswerSaves(self)
         self.language_settings_get = language_settings_get or (lambda: dict(revision=0, settings=dict(preferences=dict(language='zh-CN'))))
         self.user_preferences_get = user_preferences_get or (lambda: dict(revision=0, config=dict(answer_style='professional')))
-        # Legacy answer trees are normalized on individual reads and persisted
+        # COMPATIBILITY (兼容): answer trees of earlier versions are normalized on reads and persisted
         # with their next actual content edit, never by a startup body scan.
         self._developer = None
         self.interrupted_during_model_call = []  # filled by _recover_after_restart

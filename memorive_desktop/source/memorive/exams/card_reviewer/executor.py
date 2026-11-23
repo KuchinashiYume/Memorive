@@ -215,7 +215,7 @@ class QualityCardReviewerExamExecutor:
         self,
         target: Mapping[str, Any],
     ) -> tuple[dict[str, Any], int | None, str]:
-        """Legacy executor policy; the successor overrides this per channel."""
+        """COMPATIBILITY (兼容): the earlier executor's policy; the successor overrides this per channel."""
 
         return deepcopy(dict(target)), MAX_OUTPUT_TOKENS, "EXPLICIT"
 

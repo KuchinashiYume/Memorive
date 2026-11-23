@@ -1,4 +1,9 @@
-"""The main window and the app's lifetime: WindowMixin.
+"""The main window and the app's lifetime: WindowMixin of ProductApi.
+
+Attaching the window, minimising and closing it (the close question and its answer), leaving the app
+and the end of a Windows session, and the saved window state. Panel sizes and the control state are
+kept by the control store (memorive/desktop/service/control_store.py); product/desktop/app.py and
+the page's window frame call these methods.
 """
 from __future__ import annotations
 

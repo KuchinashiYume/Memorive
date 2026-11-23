@@ -1,4 +1,9 @@
-"""The settings page's desktop actions: SettingsPageMixin.
+"""The settings page's window calls that the desktop answers itself: SettingsPageMixin of ProductApi.
+
+The test console connection, choosing folders, the external library test, importing and exporting
+settings and command-line templates, the model dashboard, readiness and network checks, the support
+bundle, the log folder and the temporary cache. The methods the window may call are named in
+common.py. Saved settings, model profiles and exams are the service's (memorive/desktop/settings).
 """
 from __future__ import annotations
 

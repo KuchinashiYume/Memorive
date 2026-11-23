@@ -285,7 +285,8 @@ class MessagesProductController:
         return f"{node_label}失败：{problem}。{next_action}。"
 
     def _migrate_public_failure_copy(self) -> None:
-        """Repair already-projected r8 rows without changing their audit identity."""
+        """COMPATIBILITY (兼容): rewrite failure messages an earlier version saved with internal names in their
+        text, without changing their audit identity."""
 
         forbidden = re.compile(
             r"(?:PHASE\d*|Core|DesktopB\d+|FINISH_REASON(?:_LENGTH|=length)|\bM\d+_FAILED\b)",
@@ -323,7 +324,7 @@ class MessagesProductController:
         rows = self._core_job_provider()
         if not isinstance(rows, list):
             raise MessageActionError("MESSAGES_Core_PROVIDER_RESULT_INVALID")
-        # Recover from old versions too: use durable lineage and successful
+        # COMPATIBILITY (兼容): also for messages of old versions: use durable lineage and successful
         # execution, never titles or merely the creation of a retry request.
         by_id = {row["job_id"]: row for row in rows if isinstance(row, Mapping) and row.get("job_id")}
         resolved = {}

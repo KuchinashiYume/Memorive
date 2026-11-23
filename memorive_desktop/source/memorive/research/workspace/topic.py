@@ -108,8 +108,8 @@ class Topic:
     def _withheld(self,entries,thread,db,cache):
         """Follow recorded inputs so an assistant cannot revive a removed quote.
 
-        Older answers lack history IDs. Conservatively keep their subsequent
-        legacy answer chain out of context; original conversations stay intact.
+        COMPATIBILITY (兼容): older answers lack history IDs. Conservatively keep their subsequent answer chain
+        out of context; original conversations stay intact.
         """
         anchors={e['id']:(e['anchor'].get('thread_id'),e['anchor'].get('message_id')) for e in entries}
         blocked={anchors[e['id']] for e in entries if e['state'] in {'paused','rejected','deleted'}}

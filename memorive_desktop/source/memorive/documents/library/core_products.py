@@ -279,6 +279,8 @@ class CoreProducts:
                     }
                 )
 
+            # COMPATIBILITY (兼容): jobs of earlier versions kept their products in one folder per step;
+            # memorive/platform/folders/migration.py projects them into a paper folder.
             legacy_stage_directories = {
                 "analysis", "card", "context", "document", "review", "verification"
             }

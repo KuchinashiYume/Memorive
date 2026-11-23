@@ -1,4 +1,8 @@
-"""LOCAL_VERIFY adapter output validation."""
+"""The verification role of the local capability broker: its adapter and the check of a reply.
+
+A reply gives findings with a severity, a verdict, and whether it only checked the structure. The
+caller supplies the function that runs the model (see adapters/__init__.py).
+"""
 
 from __future__ import annotations
 

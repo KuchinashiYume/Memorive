@@ -15,7 +15,7 @@ from memorive.platform.ledger.errors import SchemaValidationError
 from datetime import datetime
 
 SCHEMA_VERSION = "2.0"
-LEGACY_SCHEMA_VERSION = "1.0"
+LEGACY_SCHEMA_VERSION = "1.0"  # COMPATIBILITY (兼容): rows of earlier versions; read, never appended
 SUPPORTED_SCHEMA_VERSIONS = (LEGACY_SCHEMA_VERSION, SCHEMA_VERSION)
 RECORD_TYPES = ("ledger_record", "run_terminal_event")
 LEDGER_TYPES = ("attempt", "paper_outcome", "publication")

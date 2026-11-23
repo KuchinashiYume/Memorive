@@ -12,6 +12,6 @@ from memorive.research.reports.digest import GENERATOR_VERSION, build_digest
 
 __all__ = ["GENERATOR_VERSION", "build_digest"]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.research.reports.source import load_source_snapshot
 __all__ = [*__all__, 'load_source_snapshot']

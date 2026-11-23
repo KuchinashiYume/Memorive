@@ -1,4 +1,8 @@
-"""Text and Office files to Markdown (markitdown, light)."""
+"""The conversion engine for text, CSV, HTML and Office files, with the markitdown package.
+
+Named "markitdown" in memorive/documents/processing/config.py, which chooses the engine by file
+type; registered when the engines package is imported. The package is loaded when an engine runs.
+"""
 from __future__ import annotations
 
 from memorive.documents.processing.engines.base import ConvertEngine

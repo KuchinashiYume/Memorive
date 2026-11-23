@@ -2,6 +2,10 @@
 everything derived from it: assertions, snapshots, amendments and propagation receipts. Retrieval,
 research analysis, card review and old job files (platform/pickle_compat.py) use it.
 
+COMPATIBILITY (兼容): cards, context packs and analyses made before ownership was recorded have the status
+legacy_missing (types.py); LegacyAdapterResult and compare_legacy take them in. A caller's own value
+is only compared with the record, never taken as the owner.
+
 This module owns no route, database, registry, or production migration.  It
 turns one authoritative ownership assertion into immutable, hash-bound
 derived snapshots.  Missing, malformed, conflicting, stale, and legacy-only
@@ -940,5 +944,5 @@ __all__ = [
     "block_contributor",
 ]
 
-# Names this module exported before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this module exported before, kept for code that imports them here.
 __all__ = [*__all__, 'render_snapshot_frontmatter', 'parse_snapshot_frontmatter']

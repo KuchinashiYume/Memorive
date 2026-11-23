@@ -1,4 +1,10 @@
-"""Local multimodal model as a generative listwise ranking capability."""
+"""A local multimodal model as a ranker: it returns the candidate ids in order, not scores.
+
+COMPATIBILITY (兼容): for a multimodal model in a local Ollama. adapter.py sends the request to the local
+address only, contracts.py holds the request and the checks of the reply. Used by
+memorive/research/retrieval/candidate_retrieval.py when the rank mode is multimodal_listwise (off by
+default); tests/modules/model_gateway/test_local_multimodal_ranker.py keeps it.
+"""
 
 from memorive.models.gateway.local_multimodal_ranker.adapter import LocalMultimodalRankerAdapter, LocalMultimodalRankerOutcome
 from memorive.models.gateway.local_multimodal_ranker.contracts import (

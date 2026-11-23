@@ -43,8 +43,8 @@ from memorive.documents.card_review.ownership_binding import (
     build_ownership_review_task,
 )
 
-# The production default is the user-approved single repair round.  Keep the
-# former two-whole-card implementation under an explicit legacy name only.
+# The production default is the user-approved single repair round.
+# COMPATIBILITY (兼容): the former two-whole-card implementation is kept under an explicit legacy name only.
 grade_and_admit = repair_and_admit
 
 __all__ = [
@@ -88,7 +88,7 @@ __all__ = [
     "AtomicRepairContractError",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.documents.card_review.mechanical import mechanical_check
 from memorive.documents.card_review.report import read_report
 from memorive.documents.card_review.transcription import make_evidence_review_source

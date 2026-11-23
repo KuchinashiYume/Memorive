@@ -59,7 +59,7 @@ __all__ = [
     "DecisionContractError",
 ]
 
-# Names the package offered before; restored with the code behind them.
+# COMPATIBILITY (兼容): names this package offered before, kept for code that imports them here.
 from memorive.documents.card_states.machine import manual_approve
 from memorive.documents.card_states.machine import manual_reject
 from memorive.documents.card_states.errors import AdmissionBlocked

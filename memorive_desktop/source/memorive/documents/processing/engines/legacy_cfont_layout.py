@@ -1,5 +1,8 @@
 """Layout-preserving recovery for one audited legacy C<number> PDF family.
 
+COMPATIBILITY (兼容): for papers whose PDF was made with those fonts; pymupdf_engine.py calls it
+(tests/modules/document_processing/test_legacy_cfont_layout.py).
+
 Hard decisions use only embedded font-program hashes, the PDF Encoding map,
 raw character codes, texttrace glyph ids, origins, and Layout geometry.  Text
 context is counted for audit hints only and never admits, rejects, or maps a
