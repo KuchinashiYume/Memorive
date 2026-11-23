@@ -8,7 +8,10 @@
    text always shows in the current language. Text without a key is still translated from its Chinese wording
    by shared/app.js. dateTime(raw) shows a stored time (ISO text) as local time, 2026/01/05 18:20:00, the one
    format the page uses for a full time. Publishes Memorive.i18n; shared/frame/messages.js and the route scripts
-   use it. */
+   use it.
+   Some code goes by what a message says (decorations.js: which messages the desk assistant shows a face for). It
+   asks chinese(shown) and compares the Chinese wording; every function that translates tells it with
+   note(shown, chinese). */
 (() => {
   'use strict';
   const LANGUAGES = Object.freeze(['zh-CN', 'en-US', 'ja-JP']);
@@ -25,21 +28,34 @@
   const SELECTOR = ['[data-i18n]', ...Object.keys(ATTRIBUTES).map((name) => `[data-i18n-${name}]`)].join(',');
   const messages = new Map();
 
+  // Shown message -> its Chinese wording, the latest ones translated.
+  const wordings = new Map();
+  const note = (shown, chinese) => {
+    if (shown !== chinese) {
+      wordings.delete(shown);
+      wordings.set(shown, chinese);
+      if (wordings.size > 4000) wordings.delete(wordings.keys().next().value);
+    }
+    return shown;
+  };
+  const chinese = (shown) => wordings.get(shown) ?? shown;
+
   const define = (table) => {
     Object.entries(table).forEach(([key, row]) => messages.set(key, row));
   };
 
   const language = () => LANGUAGES.includes(document.documentElement.lang) ? document.documentElement.lang : 'zh-CN';
 
+  const worded = (row, values, lang) => row[Math.max(0, LANGUAGES.indexOf(lang))].replace(/\{(\w+)\}/g, (whole, name) => {
+    if (!values || !(name in values)) return whole;
+    const value = values[name];
+    return value && typeof value === 'object' ? text(value.key, value.values, lang) : String(value);
+  });
   const text = (key, values = {}, lang = language()) => {
     const row = messages.get(key);
     if (!row) return key;
-    const message = row[Math.max(0, LANGUAGES.indexOf(lang))];
-    return message.replace(/\{(\w+)\}/g, (whole, name) => {
-      if (!values || !(name in values)) return whole;
-      const value = values[name];
-      return value && typeof value === 'object' ? text(value.key, value.values, lang) : String(value);
-    });
+    const shown = worded(row, values, lang);
+    return lang === 'zh-CN' ? shown : note(shown, worded(row, values, 'zh-CN'));
   };
 
   // The data attributes that hold the key and the values of the text (attribute null) or of one attribute.
@@ -107,5 +123,5 @@
     return Number.isNaN(parsed.getTime()) ? (raw || '—') : fullTime.format(parsed);
   };
 
-  Memorive.i18n = Object.freeze({ LANGUAGES, define, text, set, render, keyed, language, dateTime });
+  Memorive.i18n = Object.freeze({ LANGUAGES, define, text, set, render, keyed, language, dateTime, note, chinese });
 })();

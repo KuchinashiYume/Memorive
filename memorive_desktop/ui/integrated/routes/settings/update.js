@@ -37,7 +37,10 @@
   };
   // The window's language, as every other part of the page uses (the language switch in settings sets it at once).
   const language=()=>Memorive.i18n.language();
-  const text=key=>(words[key]||words.failure)[{'en-US':1,'ja-JP':2}[language()]||0];
+  const text=key=>{
+    const row=words[key]||words.failure;
+    return Memorive.i18n.note(row[{'en-US':1,'ja-JP':2}[language()]||0],row[0]);
+  };
   // Reuse the existing settings list. No nested padded form stack.
   const section=panel, template=document.createElement('template');
   template.innerHTML='<div class="switch-row"><span class="switch-copy"><strong data-update-text="automatic"></strong><span data-update-text="autoHelp"></span></span><button class="switch" type="button" role="switch" aria-checked="true" data-update-action="preference"></button></div><div class="desktop-settings-control-row"><span><strong data-update-text="title"></strong><small data-update-status role="status" aria-live="polite"></small><small data-update-size hidden></small></span><button class="soft-button" type="button" data-update-action="check" data-update-text="check"></button></div><div class="desktop-settings-action-grid" data-update-buttons hidden></div><progress data-update-progress hidden></progress><small data-update-reason hidden></small><p class="desktop-settings-help" data-update-notes hidden></p><details class="desktop-settings-control-row" data-about-advanced hidden><summary data-update-text="details"></summary><pre data-update-diagnostics></pre></details>';

@@ -392,8 +392,25 @@
     return Boolean(element.matches('.toast, [role="alert"], [role="status"]'));
   };
 
+  // What a surface says in Chinese, whatever language it shows it in: the signals go by the wording.
+  const wordingOf = (surface) => {
+    const words = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT), parts = [];
+    while (words.nextNode()) {
+      const raw = words.currentNode.nodeValue, shown = raw.trim();
+      parts.push(shown ? raw.replace(shown, () => Memorive.i18n.chinese(shown)) : raw);
+    }
+    return parts.join('').replace(/\s+/g, ' ').trim();
+  };
+
   const isEmptyMessageNotice = (copy) => /^(?:(?:当前|目前)(?:筛选范围内|范围内|范围)?[：:]?\s*)?(?:暂无|没有|无)(?:新的?|未读|待处理|普通|错误|报错|异常|可处理的|可查看的|\s)*消息[。.!！]?$/.test(copy)
     || /^(?:0|零)\s*(?:条|个)\s*(?:错误|报错|异常)?消息[。.!！]?$/.test(copy);
+
+  // The signal a message gives the desk assistant, by its Chinese wording; null for most messages.
+  const signalKind = (copy) => {
+    if (!copy || isEmptyMessageNotice(copy.replace(/关闭$/, '').trim())) return null;
+    if (/(报错|失败|异常|错误)/.test(copy)) return 'ERROR_MESSAGE';
+    return /(保存成功|已保存)/.test(copy) && !/(未保存|已恢复)/.test(copy) ? 'SAVE_SUCCESS' : null;
+  };
 
   const inspectSignalSurface = (element) => {
     if (!(element instanceof HTMLElement)) return;
@@ -401,7 +418,7 @@
       ? element
       : element.closest?.('.desktop-messages-card[data-tone="red"]');
     if (redCard) {
-      if (!isVisible(redCard) || isEmptyMessageNotice(redCard.textContent.trim())) return;
+      if (!isVisible(redCard) || isEmptyMessageNotice(wordingOf(redCard))) return;
       const messageId = redCard.dataset.messageId;
       if (messageId && seenErrorMessages.has(messageId)) return;
       if (messageId) {
@@ -418,13 +435,8 @@
       ? element
       : element.closest?.('.toast, [role="alert"], [role="status"]');
     if (!visibleSignalSurface(surface)) return;
-    const copy = surface.textContent.replace(/\s+/g, ' ').trim();
-    if (!copy || isEmptyMessageNotice(copy.replace(/关闭$/, '').trim())) return;
-    if (/(报错|失败|异常|错误)/.test(copy)) {
-      void signalAssistant('ERROR_MESSAGE', { copy, source: 'visible-error-surface' });
-    } else if (/(保存成功|已保存)/.test(copy) && !/(未保存|已恢复)/.test(copy)) {
-      void signalAssistant('SAVE_SUCCESS', { copy, source: 'visible-save-surface' });
-    }
+    const copy = wordingOf(surface), kind = signalKind(copy);
+    if (kind) void signalAssistant(kind, { copy });
   };
 
   const initialize = () => {
@@ -479,6 +491,7 @@
     trackCall,
     encodingFrames,
     garbled,
+    signalKind,
     inspectLoading:()=>[...loadingStates].map(([target,state])=>({target:target.id||target.className,pending:state.count,
       visible:Boolean(state.overlay&&isVisible(state.overlay)),animating:Boolean(state.frameTimer),loaded:state.loaded})),
     notifySaveSuccess: (detail) => signalAssistant('SAVE_SUCCESS', detail),

@@ -48,7 +48,10 @@
     const v=document.documentElement.lang||'zh';
     return v.startsWith('en')?1:v.startsWith('ja')?2:0;
   };
-  const t=k=>(words[k]||[k,k,k])[lang()];
+  const t=k=>{
+    const row=words[k]||[k,k,k];
+    return Memorive.i18n.note(row[lang()],row[0]);
+  };
   const node=(tag,txt,cls)=>{
     const e=document.createElement(tag);
     if(txt!==undefined)e.textContent=txt;

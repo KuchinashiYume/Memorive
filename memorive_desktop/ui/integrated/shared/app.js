@@ -133,7 +133,7 @@ Memorive.productName="Memorive";
     } else if (!source || (!translatedValues.has(current) && current !== source && !['en-US','ja-JP'].some(lang=>translated(source,lang)===current))) {
       return;
     }
-    const desired = translated(source, language);
+    const desired = i18n.note(translated(source, language), source);
     const next = `${match[1]}${desired}${match[3]}`;
     if (raw !== next) node.nodeValue = next;
   };
@@ -678,7 +678,7 @@ Memorive.productName="Memorive";
       i18n_source_count: translatableSources.size,
     }),
     probeAll,
-    translate: source => translated(source, currentPreferences.language),
+    translate: source => i18n.note(translated(source, currentPreferences.language), source),
   });
 
   activate('home');

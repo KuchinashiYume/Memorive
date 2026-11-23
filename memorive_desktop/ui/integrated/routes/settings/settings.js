@@ -278,11 +278,9 @@
   const uiText = (key, fallback, params = {}) => {
     const language = settingsLanguage();
     const compact = COPY_SETTINGS[key];
-    let value = compact ? compact[language === 'en-US' ? 1 : language === 'ja-JP' ? 2 : 0] : (SETTINGS_TRANSLATIONS[language]?.[key] || fallback);
-    for (const [name, replacement] of Object.entries(params)) {
-      value = value.replaceAll(`{${name}}`, String(replacement));
-    }
-    return value;
+    const filled = (value) => Object.entries(params).reduce((text, [name, replacement]) => text.replaceAll(`{${name}}`, String(replacement)), value);
+    const value = compact ? compact[language === 'en-US' ? 1 : language === 'ja-JP' ? 2 : 0] : (SETTINGS_TRANSLATIONS[language]?.[key] || fallback);
+    return Memorive.i18n.note(filled(value), filled(compact ? compact[0] : fallback));
   };
   const setText = (selector, key, fallback) => {
     const element = q(selector);
