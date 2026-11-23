@@ -35,15 +35,18 @@ class ReviewService:
         self.structure=StructureDesktop(worker.places.jobs)
         for job in self.store.jobs():
             if job['logic_state']=='SENDING':
-                saved=Path(job.get('response_path',''))
-                expected=(self.worker.places.job(job['job_id'])/'logic_responses').resolve()
-                recovered=saved.is_file() and saved.resolve().parent==expected
+                recovered=(self.worker.places.job(job['job_id'])/'logic_responses'/Path(job.get('response_path','')).name).is_file()
                 self.store.update(job['job_id'],'SAVED_RESPONSE_RECOVERED' if recovered else 'PROCESS_INTERRUPTED',
                     {'logic_state':'QUEUED' if recovered else 'UNCERTAIN',
                      'reason_code':'RESUMING_SAVED_RESPONSE' if recovered else 'LOGIC_OUTCOME_UNCERTAIN_NO_AUTOMATIC_REPLAY'})
             elif job['logic_state']=='RUNNING':
                 self.store.update(job['job_id'],'RESUME_SAVED_SEGMENTS',{'logic_state':'QUEUED'})
         self.reconcile_terminal_owners()
+
+    def raw_path(self,job_id):
+        """The text a review works on, as prepare_raw saved it. Its place is that of the job now: the recorded
+        raw_path is the one it had then."""
+        return self.worker.places.job(job_id)/'review_input.md'
 
     def reconcile_terminal_owners(self):
         """Stop orphaned pending work; retain reports and uncertain call outcomes."""
@@ -98,7 +101,7 @@ class ReviewService:
         sha=digest(text.encode('utf-8'))
         if state.get('raw_sha256') and state['raw_sha256']!=sha:
             raise ValueError('REVIEW_RAW_VERSION_CHANGED_REQUIRES_NEW_JOB')
-        saved=context.run_root/'review_input.md'
+        saved=self.raw_path(context.job_id)
         atomic(saved,text.encode('utf-8'))
         changes={'raw_path':str(saved),'raw_sha256':sha,'raw_artifact_sha256':digest(raw),'language_context':source_language_context(text),'source_language_evidence':source_language_evidence(text)}
         if state['logic_selected'] and state['logic_state']=='WAITING_INPUT':
@@ -135,7 +138,7 @@ class ReviewService:
             if saved.exists():
                 report=json.loads(saved.read_text(encoding='utf-8'))
             else:
-                text=Path(state['raw_path']).read_bytes().decode('utf-8')
+                text=self.raw_path(context.job_id).read_bytes().decode('utf-8')
                 rules=state['config'].get('literature_review',{}).get('data_bindings',[])
                 key=digest({'raw':state['raw_sha256'],'rules':rules,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION})
                 report=self.store.cache(key)
@@ -196,7 +199,7 @@ class ReviewService:
         if state.get('card_assist_key')==receipt_key:
             return
         checks={c['rule_id']:c for c in old['checks']}
-        raw=Path(state['raw_path']).read_bytes().decode('utf-8')
+        raw=self.raw_path(context.job_id).read_bytes().decode('utf-8')
         records=[]
         attempts=[]
         anchor_raw=raw.replace('\r\n','\n').replace('\r','\n')
@@ -277,7 +280,7 @@ class ReviewService:
         if not state or not state['mainline_complete']:
             return None
         receipt=state['mainline_receipt']
-        return CoreExecutionResult(tuple(CoreArtifact(**{**a,'path':Path(a['path'])}) for a in receipt['artifacts']),receipt['metrics'])
+        return CoreExecutionResult(tuple(CoreArtifact(**{**a,'path':self.worker.places.product_now(job_id,a['path'])}) for a in receipt['artifacts']),receipt['metrics'])
     def context(self,job_id):
         from memorive.documents.workflow.contracts import CoreExecutionContext
         job=self.worker.facade.get_job(job_id)
@@ -303,7 +306,7 @@ class ReviewService:
                     report=json.loads(report_path.read_text(encoding='utf-8'))
                 else:
                     node=cloud_profile(state['config']['nodes'][LOGIC_NODE])
-                    text=Path(state['raw_path']).read_bytes().decode('utf-8')
+                    text=self.raw_path(job_id).read_bytes().decode('utf-8')
                     if digest(text.encode('utf-8'))!=state['raw_sha256']:
                         raise ValueError('LOGIC_SOURCE_HASH_MISMATCH')
                     self.store.update(job_id,'LOGIC_STARTED',{'logic_state':'RUNNING'})

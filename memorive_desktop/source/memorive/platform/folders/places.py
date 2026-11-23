@@ -42,6 +42,16 @@ class MaterialPlaces:
     def products(self, job_id: str) -> Path:
         return self.job(job_id) / "artifacts"
 
+    def product_now(self, job_id: str, recorded: str) -> Path:
+        """A product recorded by its absolute path, below the products as they are now.
+        COMPATIBILITY (兼容): receipts of the main workflow keep absolute paths; after the data folder moved
+        the file is at the same place below the job's products. Whoever uses it compares its hash."""
+        parts = Path(recorded).parts
+        for i in range(len(parts) - 1, 0, -1):
+            if parts[i - 1:i + 1] == (job_id, self.products(job_id).name):
+                return self.products(job_id).joinpath(*parts[i + 1:])
+        return Path(recorded)
+
     def product_file(self, job_id: str, locator: str) -> Path | None:
         """The file a locator names, which may be missing; None if it is no locator of this job or leads
         out of its products."""

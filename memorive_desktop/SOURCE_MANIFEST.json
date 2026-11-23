@@ -3192,8 +3192,8 @@
     },
     {
       "path": "source/memorive/documents/data_review/service.py",
-      "sha256": "90d9892d78c42cd3a964e0d023f7a38cb683ff163ee779b0b2a87aeaddf9e3c7",
-      "bytes": 32062
+      "sha256": "7587d56213d7f432148018f5743d7b89141b0eae2e67a51bfc53c4051d37dde3",
+      "bytes": 32256
     },
     {
       "path": "source/memorive/documents/data_review/store.py",
@@ -5677,8 +5677,8 @@
     },
     {
       "path": "source/memorive/platform/folders/places.py",
-      "sha256": "aabb343d630dff51323bf6ecdde74aaa07fb8e00e45f9011aaf7974e7f826f95",
-      "bytes": 2349
+      "sha256": "35a8c4a36e204af3c6af36cc9e972973d205a4243f58359f3714e0b182caf19d",
+      "bytes": 2973
     },
     {
       "path": "source/memorive/platform/folders/policy.py",
