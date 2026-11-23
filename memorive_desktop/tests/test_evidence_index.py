@@ -299,6 +299,7 @@ def test_a_recorded_path_goes_to_the_place_that_exists(tmp_path):
         inner = opened.store.root / "sub" / "workspace"
         inner.mkdir(parents=True)
         (inner / "a.md").write_text("x", encoding="utf-8")
-        assert opened.store.here(Path("D:/old/workspace/sub/workspace/a.md")) == inner / "a.md"
+        recorded = {"kind": "library", "path": "D:/old/workspace/sub/workspace/a.md"}
+        assert opened.index.files.path(recorded) == inner / "a.md"
     finally:
         opened.close()

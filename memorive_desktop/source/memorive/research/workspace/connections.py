@@ -17,7 +17,7 @@ from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
-from memorive.research.workspace.evidence import safe_path
+from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace.bibliography import parse
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}

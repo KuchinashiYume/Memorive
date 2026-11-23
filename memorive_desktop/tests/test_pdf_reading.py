@@ -169,7 +169,7 @@ def test_pages_without_enough_words_are_shown_to_the_vision_model(workspace, pdf
 
     workspace.vision = vision
     for path in (pdfs.scan, pdfs.figure):
-        artifact = {"id": "art_1", "path": str(path)}
+        artifact = {"id": "art_1", "kind": "attachment", "path": str(path)}
         with pytest.raises(ValueError, match="seen"):
             workspace.attachments._pages(artifact, "profile", "job")
     assert shown == [("image/png", (833, 1179))] * 2

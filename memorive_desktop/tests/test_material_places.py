@@ -155,3 +155,29 @@ def test_a_retry_refuses_a_card_outside_the_products(worker, jobs, locator, erro
 def test_a_retry_needs_the_card_file(worker, jobs):
     with pytest.raises(FileNotFoundError):
         retry_with(worker, jobs, MISSING)
+
+
+# ── the files of research material ──────────────────────────────────────────────────────────────────
+
+def test_the_files_of_research_material_are_found_where_they_are_now(tmp_path):
+    """A record keeps absolute paths; the workspace may have moved, a project's own folder stays where it is."""
+    from memorive.research.workspace.material_files import MaterialFiles
+    workspace = tmp_path / "now" / "workspace"
+    (workspace / "attachments").mkdir(parents=True)
+    (workspace / "attachments" / "note.md").write_bytes(b"note")
+    (tmp_path / "outside.md").write_bytes(b"outside")
+    files = MaterialFiles(SimpleNamespace(root=workspace))
+    before = tmp_path / "before" / "workspace"
+    attachment = {"kind": "attachment", "path": str(before / "attachments/note.md"), "root": str(before / "attachments")}
+    assert files.path(attachment) == files.document(attachment) == workspace / "attachments/note.md"
+    assert (files.folder(attachment), files.original(attachment), files.extraction(attachment)) == (
+        workspace / "attachments", None, None)
+    own = {"kind": "source", "path": str(before / "note.md"), "root": str(before)}
+    assert (files.path(own), files.folder(own)) == (before / "note.md", before)
+    with pytest.raises(ValueError, match="SOURCE_ROOT_UNAVAILABLE"):
+        files.document(own)
+    with pytest.raises(ValueError, match="EVIDENCE_OUTSIDE_WORKSPACE"):
+        files.document({"kind": "attachment", "path": str(tmp_path / "outside.md"), "root": str(tmp_path)})
+    assert files.folder({"kind": "derived", "path": str(workspace / "note.md")}) == workspace
+    with pytest.raises(ValueError, match="EVIDENCE_STALE"):
+        files.extraction(dict(attachment, extraction_path=str(workspace / "gone.pages.json")))

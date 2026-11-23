@@ -1,5 +1,5 @@
 """A library root chosen through a folder link (Windows junction), as research evidence reads it
-(memorive.research.workspace.evidence.safe_path and the library index).
+(memorive.research.workspace.material_files.safe_path and the library index).
 
 A file named through the same link as its root is read from the real folder; a file outside the
 root and a link inside it are still refused.
@@ -12,7 +12,7 @@ import subprocess
 
 import pytest
 
-from memorive.research.workspace.evidence import safe_path
+from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace.service import ResearchWorkspace
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="folder junctions are a Windows feature")

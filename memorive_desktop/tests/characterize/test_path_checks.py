@@ -1,6 +1,6 @@
 """Which file paths the research evidence reader and the inbox import accept.
 
-Pins today's behaviour of memorive.research.workspace.evidence.safe_path and
+Pins today's behaviour of memorive.research.workspace.material_files.safe_path and
 memorive.documents.inbox.path_policy.PathSecurityPolicy.inspect, including folder junctions, before
 any change to how links are handled. The folder layout is built in tmp_path; two junctions
 point one folder inside and one outside the allowed root (Windows only: mklink /J needs no
@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from memorive.documents.inbox.path_policy import PathSecurityPolicy
-from memorive.research.workspace.evidence import safe_path
+from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace.skill_bridge import load_bundle
 from memorive.research.workspace.store import digest
 from tests.characterize.golden import check, outcome

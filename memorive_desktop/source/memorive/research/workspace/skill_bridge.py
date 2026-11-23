@@ -6,7 +6,7 @@ from pathlib import Path
 from memorive.platform.pdf import open_pdf
 
 from memorive.research.workspace.store import digest, now, packed, uid
-from memorive.research.workspace.evidence import safe_path
+from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace import answer_coverage, answer_versions
 
 

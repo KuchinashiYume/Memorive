@@ -9,8 +9,8 @@ versions it replaces.
 Draft states: review_pending -> active or rejected; active -> retracted.
 """
 from contextlib import nullcontext
-from pathlib import Path
 
+from memorive.research.workspace.material_files import MaterialFiles
 from memorive.research.workspace.store import digest, now, uid
 
 DERIVED_TYPES = {'synthesis', 'concept', 'annotation'}
@@ -212,7 +212,7 @@ class ResearchFeedback:
         if source['kind'] == 'derived':
             parent_id = source['id']
         else:
-            raw = (Path if source['kind'] == 'source' else self.store.here)(source['path']).read_bytes()
+            raw = MaterialFiles(self.store).path(source).read_bytes()
             if digest(raw) != ref['content_hash']:
                 raise ValueError('EVIDENCE_STALE')
             parent_id = 'art_' + digest([ref['artifact_id'], ref['content_hash']])[:32]

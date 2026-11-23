@@ -16,18 +16,17 @@ is hashed once, however many of its excerpts are read; outside it every read che
 Answering gathers evidence inside one such block and checks the evidence again in a new block
 before saving, so a file changed while the model was answering is still noticed.
 
-safe_path() decides which files may be read at all: only below the given root, not through links,
-not inside private folders (.git, .obsidian, node_modules ...).
+Where those files are now, and which files may be read at all, is in material_files.py.
 """
-import collections, contextlib, contextvars, math, os, re, stat
+import collections, contextlib, contextvars, math, os, re
 from pathlib import Path
 from urllib.parse import quote
+from memorive.research.workspace.material_files import DENY_DIRS,MaterialFiles,safe_path
 from memorive.research.workspace.store import digest,packed,now
 from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
 from memorive.documents.processing.document_chunk_chunk import PAGE_MARKER
 
-DENY_DIRS={'.git','.obsidian','.codex','.claude','node_modules','__pycache__','.venv','venv'}
 EXTENSIONS={'.md','.txt','.json','.pdf'}
 LAYERS={'original','cleaned','card','analysis','unknown'}
 EXCERPT_CHARS=1800  # an excerpt ends with the first line that brings it to this many characters
@@ -57,35 +56,6 @@ def source_document_hash(artifact):
         if match:
             value=match.group(1)
     return value.lower() if isinstance(value,str) and re.fullmatch(r'[a-fA-F0-9]{64}',value) else None
-def safe_path(root,path):
-    chosen=Path(root).absolute()
-    root=chosen.resolve(strict=False)
-    path=Path(path)
-    if not windows_io_path(root).is_dir():
-        raise ValueError('SOURCE_ROOT_UNAVAILABLE')
-    # A root the user chose through a folder link (a junction such as G:\Library -> D:\Papers) is
-    # compared as resolved; a file named through the same link is placed by its parts below it.
-    try:
-        rel=path.absolute().relative_to(root)
-    except ValueError:
-        try:
-            rel=path.absolute().relative_to(chosen)
-        except ValueError:
-            raise ValueError('SOURCE_OUTSIDE_VAULT') from None
-    cur=root
-    for part in rel.parts:
-        if part.startswith('.') or part in DENY_DIRS:
-            raise ValueError('SOURCE_PRIVATE_DIRECTORY')
-        # The member itself, not where it points: only the levels above it, already checked, are resolved.
-        cur_io=windows_io_path(cur)/part
-        cur/=part
-        info=cur_io.lstat()
-        if stat.S_ISLNK(info.st_mode) or getattr(info,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0x400):
-            raise ValueError('SOURCE_LINK_REJECTED')
-    resolved=path.resolve(strict=False)
-    if not resolved.is_relative_to(root) or not windows_io_path(resolved).is_file():
-        raise ValueError('SOURCE_OUTSIDE_VAULT')
-    return resolved
 
 def tokens(text):
     words=re.findall(r'[a-z0-9_]{2,}|[㐀-鿿]+',text.lower())
@@ -200,7 +170,7 @@ def page_layout(folder):
 
 
 class EvidenceIndex:
-    def __init__(self,store):self.store=store;self.rank_model=None;self.embed_model=None;self.profile_identity=None
+    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.embed_model=None;self.profile_identity=None
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
                          material_layer='unknown', source_content_hash=None, structure_bundle=None):
@@ -258,9 +228,8 @@ class EvidenceIndex:
     def _snapshot(self, raw, raw_hash, suffix):
         """The workspace's copy of a library file, named by its content's hash. A copy already on disk
         (the same content was added before) must still hold that content."""
-        folder = self.store.root / 'library_snapshots'
-        windows_io_path(folder).mkdir(exist_ok=True)
-        snapshot = folder / (raw_hash + suffix)
+        snapshot = self.files.snapshot(raw_hash, suffix)
+        windows_io_path(snapshot.parent).mkdir(exist_ok=True)
         snapshot_io = windows_io_path(snapshot)
         if snapshot_io.exists():
             if digest(snapshot_io.read_bytes()) != raw_hash:
@@ -373,7 +342,7 @@ class EvidenceIndex:
         structure_refs = self._places_in_page_layout(artifact, row['text'])
         return {'id':evidence_id,'artifact_id':artifact['id'],'title':artifact['title']+(' · '+field['field_label'] if field else ''),'text':row['text'],'card_field':field,
             'content_hash':artifact['content_hash'],'chunk_hash':row['hash'],
-            'path':artifact['path'] if artifact['kind'] == 'source' else str(self.store.here(artifact['path'])),
+            'path':str(self.files.path(artifact)),
             'line_start':row['line_start'],'line_end':row['line_end'],'page':row['page'],'kind':artifact['kind'],'project':project,
             'document_id':binding.get('document_id',artifact.get('document_id',artifact['id'])),'source_uri':uri,'source_binding':binding,
             'material_layer':material_layer(artifact),'source_content_hash':source_document_hash(artifact),**review,
@@ -391,39 +360,26 @@ class EvidenceIndex:
                 original = safe_path(connection['root'], document['path'])
                 if not file_unchanged(original, document['file_hash']):
                     raise ValueError('EVIDENCE_STALE')
-        # A file of the project's own folder stays where it was; everything else is inside the workspace, which may
-        # have moved with the data folder.
-        here = Path if artifact['kind'] == 'source' else self.store.here
-        if artifact['kind'] in {'source', 'library'}:
-            path = safe_path(here(artifact['root']), here(artifact['path']))
-        else:  # made inside the workspace: a derived note, an attachment ...
-            path = here(artifact['path']).resolve(strict=False)
-            if not path.is_relative_to(self.store.root) or not windows_io_path(path).is_file():
-                raise ValueError('EVIDENCE_OUTSIDE_WORKSPACE')
-            # A derived note holds only while the excerpts it was made from hold.
+        path = self.files.document(artifact)
+        # A derived note holds only while the excerpts it was made from hold.
+        if artifact['kind'] not in {'source', 'library'}:
             for parent in artifact.get('parents', []):
                 self.read(parent['id'], project, expected_hash=parent['content_hash'], db=db, seen=seen)
         if not file_unchanged(path, artifact['content_hash']):
             raise ValueError('EVIDENCE_STALE')
-        if artifact.get('source_original_path'):
-            original = safe_path(here(artifact['root']), here(artifact['source_original_path']))
-            if not file_unchanged(original, artifact['source_content_hash']):
-                raise ValueError('EVIDENCE_STALE')
-        if artifact.get('extraction_path'):
-            extraction = here(artifact['extraction_path']).resolve(strict=False)
-            if (not extraction.is_relative_to(self.store.root) or not windows_io_path(extraction).is_file()
-                    or not file_unchanged(extraction, artifact['extraction_hash'])):
-                raise ValueError('EVIDENCE_STALE')
+        original = self.files.original(artifact)
+        if original and not file_unchanged(original, artifact['source_content_hash']):
+            raise ValueError('EVIDENCE_STALE')
+        extraction = self.files.extraction(artifact)
+        if extraction and not file_unchanged(extraction, artifact['extraction_hash']):
+            raise ValueError('EVIDENCE_STALE')
 
     def _places_in_page_layout(self, artifact, text):
         """Where in the page layout this excerpt's text occurs exactly once (at most 16 places)."""
         link = artifact.get('structure_binding')
         if not link:
             return []
-        # The layout is in the library, which moves with the data folder; artifact['root'] is inside the workspace.
-        moved = lambda recorded: self.store.moved_with(recorded, artifact['root'])
-        folder = safe_path(moved(link['root']), moved(Path(link['path']) / 'bundle.json')).parent
-        structure = page_layout(folder)
+        structure = page_layout(self.files.page_layout(artifact))
         if structure['structure_id'] != link['structure_id']:
             raise ValueError('EVIDENCE_STRUCTURE_STALE')
         places = []

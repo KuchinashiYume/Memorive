@@ -14,6 +14,7 @@ import io,json,stat,threading
 from pathlib import Path
 from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
+from memorive.research.workspace.material_files import MaterialFiles
 from memorive.research.workspace.store import digest,uid,now,packed
 
 METHODS=frozenset({'memo.attach_files','memo.attachment_status','memo.thread_configure','memo.material_preview','memo.material_remove'})
@@ -49,7 +50,8 @@ class Attachments:
     def __init__(self, workspace):
         self.w = workspace
         self.store = workspace.store
-        self.root = self.store.root / 'attachments'
+        self.files = MaterialFiles(self.store)
+        self.root = self.files.attachments
         windows_io_path(self.root).mkdir(exist_ok=True)
         self._locks = {}
         self._locks_guard = threading.Lock()
@@ -250,7 +252,7 @@ class Attachments:
     def _pages(self, artifact, profile_ref, job_id):
         """The file's text by page. Pictures, and PDF pages without a text layer, are read by the
         vision model of the conversation; each call's receipt is kept."""
-        path = self.store.here(artifact['path'])
+        path = self.files.path(artifact)
         raw = windows_io_path(path).read_bytes()
         suffix = path.suffix.lower()
         receipts = []
