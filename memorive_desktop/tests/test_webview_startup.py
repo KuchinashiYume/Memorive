@@ -110,7 +110,7 @@ def test_startup_source_does_not_hardcode_a_machine_username() -> None:
 
 
 def test_native_screen_capture_stages_through_short_temp_path() -> None:
-    source = (ROOT / "product" / "desktop" / "app.py").read_text(
+    source = (ROOT / "product" / "desktop" / "self_check" / "assistant_probes.py").read_text(
         encoding="utf-8"
     )
     capture_source = source.split("def capture_screen_rectangle", 1)[1].split(
@@ -124,12 +124,12 @@ def test_native_screen_capture_stages_through_short_temp_path() -> None:
 
 
 def test_transparency_probe_reads_long_evidence_paths_via_memory_stream() -> None:
-    source = (ROOT / "product" / "desktop" / "app.py").read_text(
+    source = (ROOT / "product" / "desktop" / "self_check" / "assistant_probes.py").read_text(
         encoding="utf-8"
     )
     probe_source = source.split(
         "def inspect_assistant_desktop_transparency", 1
-    )[1].split("def bring_product_window_to_front", 1)[0]
+    )[1]
 
     assert "Bitmap(str(" not in probe_source
     assert "MemoryStream(Array[Byte](path.read_bytes()))" in probe_source

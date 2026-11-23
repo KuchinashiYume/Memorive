@@ -23,6 +23,11 @@
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
+      "source": "memorive_desktop/product/desktop/self_check/main_window.js",
+      "destination": "self_check/main_window.js",
+      "sha256": "23f01500c883e336536d72844a68ec2373026e12583aa8c6a66e047c9d723b85"
+    },
+    {
       "source": "memorive_desktop/product/desktop/pdf_runtime.js",
       "destination": "pdf_runtime.js",
       "sha256": "d878b4e329d8c3d2f7a132fd7b26bdd447e7bdeb00adb21facc05c4ee0db30ba"

@@ -22,6 +22,6 @@ def test_pet_drag_uses_pointer_capture_and_a_cursor_tracking_timer() -> None:
     assert '"x": int(form.Left)' in drag
     assert '"y": int(form.Top)' in drag
     assert "ClientSize.Width) / 224.0" not in drag
-    assert "invoke_assistant_physical_drag" in _read(DESKTOP_ROOT / "app.py")
+    assert "invoke_assistant_physical_drag" in _read(DESKTOP_ROOT / "self_check" / "assistant_probes.py")
 
 

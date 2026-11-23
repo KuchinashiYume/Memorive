@@ -144,10 +144,8 @@ def test_assistant_move_uses_the_native_ui_thread_when_a_form_is_attached() -> N
 
 
 def test_transparency_probe_accounts_for_a_changing_underlay_without_accepting_a_box() -> None:
-    app = (DESKTOP_ROOT / "app.py").read_text(encoding="utf-8")
-    probe = app.split("def inspect_assistant_desktop_transparency", 1)[1].split(
-        "def bring_product_window_to_front", 1
-    )[0]
+    probes = (DESKTOP_ROOT / "self_check" / "assistant_probes.py").read_text(encoding="utf-8")
+    probe = probes.split("def inspect_assistant_desktop_transparency", 1)[1]
     assert "0.82 if corner_dynamic_underlay_pixels else 0.90" in probe
     assert "minimum_corner_exact_ratio = 0.75" in probe
     assert "corner_exact_ratio >= minimum_corner_exact_ratio" in probe
