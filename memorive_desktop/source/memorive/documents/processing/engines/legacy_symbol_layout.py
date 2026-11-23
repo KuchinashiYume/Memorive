@@ -17,32 +17,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from memorive.documents.processing.engines.legacy_font_tables import (
+    SYMBOL_FONT_SHA256 as _AUDITED_FONT_SHA256, SYMBOL_GLYPHS as _GLYPH_RULES)
 from memorive.documents.processing.engines.legacy_ymath import _trace_by_origin
 from memorive.documents.processing.engines.legacy_ymath_layout import _structure_signature, _serialize_markdown
 
 
 _AUDITED_PYMUPDF4LLM_VERSION = "1.28.2"
 _PAGE_MARKER_RE = re.compile(r"<!-- memorive:page:(\d+) -->")
-_AUDITED_FONT_SHA256 = {
-    "AdvPSSym": (
-        "f481dab1d75d93885ef23b2ff52d60482ee201b7a5f99108321bea1fc587ed12"
-    ),
-    "AdvP4C4E74": (
-        "d8b89eb316dbfe23514a728d71679382b6c4d83741b1e9e59d6e33e4e1eac69e"
-    ),
-    "AdvMacMthSy": (
-        "96623c54e51874464b5909b6f527c4007591bf0516f75941b25ddd2d3afa105c"
-    ),
-}
-_GLYPH_RULES = {
-    # Bonakdarpour2011: /C211 copyright glyph.
-    (_AUDITED_FONT_SHA256["AdvPSSym"], 1, 0xFFFD, 1): "©",
-    # Bonakdarpour2011: /C14 degree and /C2 multiplication glyphs.
-    (_AUDITED_FONT_SHA256["AdvP4C4E74"], 2, 0xFFFD, 5): "°",
-    (_AUDITED_FONT_SHA256["AdvP4C4E74"], 3, 0xFFFD, 6): "×",
-    # Laspidou2002: /C0 mathematical minus glyph.
-    (_AUDITED_FONT_SHA256["AdvMacMthSy"], 1, 0xFFFD, 1): "−",
-}
 
 
 class LegacySymbolLayoutRecoveryError(ValueError):

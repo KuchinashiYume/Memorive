@@ -3447,8 +3447,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_cfont.py",
-      "sha256": "a7595f158b7f5fbcc755c6b3b42589bd425fc110c596fe8ee7a7322b429a9b53",
-      "bytes": 16445
+      "sha256": "1e0118884f570512661461bfa8f931b10318642aee9675cfb9c36840da20c31a",
+      "bytes": 15578
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_cfont_layout.py",
@@ -3456,19 +3456,24 @@
       "bytes": 19188
     },
     {
+      "path": "source/memorive/documents/processing/engines/legacy_font_tables.py",
+      "sha256": "3b63cc08880455b67f7b5483014efad90736ff2c64b75018e3962f6186b15d29",
+      "bytes": 20416
+    },
+    {
       "path": "source/memorive/documents/processing/engines/legacy_founder_eu.py",
-      "sha256": "37cac191d2dbf8fa551c11699fbffcfcb986db5d0b1bb943873356a17a73cd1f",
-      "bytes": 24675
+      "sha256": "96302313ef10b0756710f75b6f885fe09d77588e5b8b96354a629c50b144ecb2",
+      "bytes": 8571
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_pua_ligatures.py",
-      "sha256": "c3c84d7add476d5479654ebbcf5355e62e90e76c80d83446958894c83d884438",
-      "bytes": 3550
+      "sha256": "1a37b6957b4db7d8fc8fed072564829eb2e236ecf95f6e40f05a5d718696be0a",
+      "bytes": 2975
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_symbol_layout.py",
-      "sha256": "4087ed1ca05e0ad90c8c8f0762643b5e989ee6979adb6273447e5f0c1c4d6a9c",
-      "bytes": 17207
+      "sha256": "20a76d75633708a4df05affc2baab2c7d04f98a099edf689b7b06bb8845f37d9",
+      "bytes": 16576
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_type1_audit.py",
@@ -3477,8 +3482,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_ymath.py",
-      "sha256": "2b38238ceaa57607d9a1fbf88970a2327ece763204b9c82f51804907d893c70d",
-      "bytes": 18505
+      "sha256": "c3bb9ccae29fdb13edc8e03634cf71c8d90ba495586ea9b62057dce23d064eb4",
+      "bytes": 17932
     },
     {
       "path": "source/memorive/documents/processing/engines/legacy_ymath_layout.py",

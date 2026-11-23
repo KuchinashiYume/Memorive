@@ -25,6 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from memorive.documents.processing.engines.legacy_font_tables import C_FONT_SHA256 as _FONT_SHA256
+
 
 _PAGE_MARKER = "<!-- memorive:page:{page} -->"
 _ENCODING_REF_RE = re.compile(r"/Encoding\s+(\d+)\s+\d+\s+R")
@@ -32,19 +34,6 @@ _DIFFERENCES_RE = re.compile(r"/Differences\s*\[(.*?)\]", re.DOTALL)
 _GLYPH_TOKEN_RE = re.compile(r"/[^\s\[\]<>/]+|\d+")
 _GLYPH_NAME_RE = re.compile(r"^C(\d+)(?:\._)?$")
 
-_FONT_SHA256 = {
-    "AdvPSTim": "a0683a3d382c554699af41efa1dc5e01127618df8eb21e49cbd3e5c4d457b6f8",
-    "AdvPSTim-I": "fd6afaf6ee5d31da769b690b6f3ad684c0dd4b22380f8104b2b9bce5e26fd59b",
-    "AdvPSTim-B": "06e62d731dafea9e91c87467b736d824982649e20131bf9bf1ec3495c3ca10e3",
-    "AdvPSSym": "45904106fcf60e1ef6da753757363853dfec8e030647c98cf6d8707bf999cd3a",
-    "AdvP4C4E74": "9fe93b93981d3a0cf287dfb705a4637dc2743438d1d0550e8b9420ae62388c88",
-    "AdvP4C4E51": "8ec34025c74e4c7155927cb1495c59873c458c374fd8bd1b38d1cd07d06c0771",
-    "AdvPSMP1": "1f2a96dd06b9fb29b0cd8cd67bc95d9343f2d9c2f7cb963eaa7bc8565f8d7f9f",
-    "AdvPSMP10": "c2da00745993c0c997cd68421f571bde6f8f5ea53a0376cab5bfa0dd1fd6e606",
-    "AdvSPSMI": "c69597b4c0b5993836564def6fef5633319fab2782743750d444f0ec8b3fd388",
-    "AdvPSMPi6": "9cb4a527f6fc7b2a60b103d43157158de677780e8d17ebe33a3571ad37a1aa67",
-    "AdvPSMSAM10": "ee07fdf7eaab6024b3b845ab4d313c09fcb682aa8477ec6251e692bdc8273396",
-}
 _AUDITED_FONT_NAMES = frozenset(_FONT_SHA256)
 _ENCODING_MAP_SHA256 = (
     "06781b61e297988e7fe89205d371ec787d98973da2a8055fca235ceb995a57b6"
