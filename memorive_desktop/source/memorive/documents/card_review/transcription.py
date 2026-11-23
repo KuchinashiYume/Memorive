@@ -14,9 +14,11 @@ pending) and never counts as PASS. Each card costs exactly two calls; a subject 
 a chunk is skipped as malformed, never sent empty.
 
 The two whole-card calls replaced, on 2026-07-13, a check field by field with a search for missed
-conflicts and follow-up questions (18 calls for a card). Its prompt files are kept in prompts/ and not
-read: r1_r9_cross_field_direct_v1.md, r1_r9_direct_seed_discovery_v1.md,
-r1_r9_direct_seed_card_expansion_v1.md and r1_r9_evidence_contract_recovery_v1.md.
+conflicts and follow-up questions (18 calls for a card): the first review looks at every field and
+across fields (r1_r9_transcription_batch_v1.md), the final one scans them all again for what was missed
+or wrongly reported (r1_r9_transcription_batch_review_v1.md), and a malformed reply is asked again by
+_run_batch_stage_with_one_contract_retry. Versions up to v1.03 still carry the old code and its prompts,
+without a caller.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import policy_first, source_first

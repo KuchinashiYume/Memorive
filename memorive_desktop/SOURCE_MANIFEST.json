@@ -3087,8 +3087,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",
-      "sha256": "00518c943bdad6536b80716697379f4829d350f9ad149cf499fd0b1d4ff36a6a",
-      "bytes": 64340
+      "sha256": "85f0631eb3725465d89ad41d6c81f160af068ae09fd98097533bffbd5b2aaa49",
+      "bytes": 64511
     },
     {
       "path": "source/memorive/documents/card_states/__init__.py",
@@ -5324,26 +5324,6 @@
       "path": "source/memorive/models/gateway/prompts/verify/judgment_cross_source_v3.md",
       "sha256": "8163e3cc11bc9363ab6b5793b09a36e8ba3866697f31117e1e8e0b2d1ae72fb8",
       "bytes": 1498
-    },
-    {
-      "path": "source/memorive/models/gateway/prompts/verify/r1_r9_cross_field_direct_v1.md",
-      "sha256": "e75b89774ef63e869fd25d428c098fc60b43ed83866af116db3b772032244d34",
-      "bytes": 2533
-    },
-    {
-      "path": "source/memorive/models/gateway/prompts/verify/r1_r9_direct_seed_card_expansion_v1.md",
-      "sha256": "6d1b06855cbdf639356b6e4478eaa48441cb3eaddfc6ba46711eedd54cb953d6",
-      "bytes": 2227
-    },
-    {
-      "path": "source/memorive/models/gateway/prompts/verify/r1_r9_direct_seed_discovery_v1.md",
-      "sha256": "ce29a618ca2b9083e55636ce3a56de54c6440784af50f6c2df77f9b0e57246f5",
-      "bytes": 2079
-    },
-    {
-      "path": "source/memorive/models/gateway/prompts/verify/r1_r9_evidence_contract_recovery_v1.md",
-      "sha256": "1e6b2d96924f5945a851a19bde0d61b2c15bc581eebcf69d82c0055fa57885be",
-      "bytes": 1872
     },
     {
       "path": "source/memorive/models/gateway/prompts/verify/r1_r9_transcription_batch_review_v1.md",

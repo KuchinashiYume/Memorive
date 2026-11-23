@@ -4006,8 +4006,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b1afda0289ef57820106c14397529f10110945cdd147639435f438389403259a",
-      "bytes": 277084
+      "sha256": "f14c33f598e43447aca424a5a4cf2cc4e0ce0be65ce30acf405180b14469f535",
+      "bytes": 276201
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -6595,26 +6595,6 @@
       "bytes": 1498
     },
     {
-      "path": "memorive_desktop/source/memorive/models/gateway/prompts/verify/r1_r9_cross_field_direct_v1.md",
-      "sha256": "e75b89774ef63e869fd25d428c098fc60b43ed83866af116db3b772032244d34",
-      "bytes": 2533
-    },
-    {
-      "path": "memorive_desktop/source/memorive/models/gateway/prompts/verify/r1_r9_direct_seed_card_expansion_v1.md",
-      "sha256": "6d1b06855cbdf639356b6e4478eaa48441cb3eaddfc6ba46711eedd54cb953d6",
-      "bytes": 2227
-    },
-    {
-      "path": "memorive_desktop/source/memorive/models/gateway/prompts/verify/r1_r9_direct_seed_discovery_v1.md",
-      "sha256": "ce29a618ca2b9083e55636ce3a56de54c6440784af50f6c2df77f9b0e57246f5",
-      "bytes": 2079
-    },
-    {
-      "path": "memorive_desktop/source/memorive/models/gateway/prompts/verify/r1_r9_evidence_contract_recovery_v1.md",
-      "sha256": "1e6b2d96924f5945a851a19bde0d61b2c15bc581eebcf69d82c0055fa57885be",
-      "bytes": 1872
-    },
-    {
       "path": "memorive_desktop/source/memorive/models/gateway/prompts/verify/r1_r9_transcription_batch_review_v1.md",
       "sha256": "fe4adbc0d068fadc4319c715d74fa6ac5901e13dda36046d79555496bf15f38c",
       "bytes": 2555
@@ -7846,8 +7826,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/transcription.py",
-      "sha256": "00518c943bdad6536b80716697379f4829d350f9ad149cf499fd0b1d4ff36a6a",
-      "bytes": 64340
+      "sha256": "85f0631eb3725465d89ad41d6c81f160af068ae09fd98097533bffbd5b2aaa49",
+      "bytes": 64511
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/decision_adapter.py",
