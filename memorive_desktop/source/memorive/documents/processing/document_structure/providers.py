@@ -1,25 +1,23 @@
 """Native PDF coordinates and externally supplied Marker 2 chunk candidates."""
 from __future__ import annotations
 
-from importlib.metadata import version
 from pathlib import Path
 import re
 
 from memorive.documents.processing.document_structure.contract import (ENVELOPE, MAX_BLOCKS, MAX_HTML_CHARS, MAX_PAGES, bbox,
                        canonical, digest, fail, hash_value, polygon, read_json, rectangle)
 from memorive.documents.processing.document_structure.html_data import plain_text, tables
+from memorive.platform.pdf import engine_version, open_pdf
 
 
 def _pdf(path: Path):
-    import pymupdf
-
     if path.stat().st_size > 512 * 1024 * 1024:
         fail("STRUCTURE_INPUT_TOO_LARGE", "PDF exceeds the E10-A 512 MiB input limit")
-    document = pymupdf.open(path)
-    if not document.is_pdf or document.needs_pass:
+    document = open_pdf(path)
+    if not document.is_pdf or document.locked:
         document.close()
         fail("STRUCTURE_PDF_UNAVAILABLE", "Structure requires an unencrypted PDF")
-    if not 1 <= len(document) <= MAX_PAGES:
+    if not 1 <= document.page_count <= MAX_PAGES:
         document.close()
         fail("STRUCTURE_PAGES_INVALID", "PDF page count is outside 1..2000")
     return document
@@ -28,28 +26,29 @@ def _pdf(path: Path):
 def native_pdf(source: Path) -> dict:
     blocks, pages, empty = [], [], []
     with _pdf(source) as document:
-        for index, page in enumerate(document):
-            # get_text coordinates are unrotated. page.rect is rotated.
-            bounds = bbox(list(page.rect * page.derotation_matrix))
+        for index in range(document.page_count):
+            # Text positions are those of the page without its rotation.
+            page = document.box(index + 1)
+            bounds = bbox(list(page.unrotated))
             pages.append({"page_index": index, "physical_page": index + 1,
                           "bbox": bounds, "rotation": page.rotation,
                           "coordinate_system": "pymupdf_unrotated_page_points"})
             count = 0
-            for item in page.get_text("blocks", sort=True):
-                if item[6] != 0 or not item[4].strip():
+            for number, position, text in document.text_blocks(index + 1):
+                if not text.strip():
                     continue
-                box = bbox(list(item[:4]), enclosing=bounds)
-                blocks.append({"upstream_id": f"/page/{index}/NativeText/{item[5]}",
+                box = bbox(list(position), enclosing=bounds)
+                blocks.append({"upstream_id": f"/page/{index}/NativeText/{number}",
                                "page_index": index, "block_type": "Text",
                                "bbox": box, "polygon": rectangle(box),
-                               "text": item[4], "html": None, "tables": [],
+                               "text": text, "html": None, "tables": [],
                                "section_hierarchy": {}, "image_count": 0})
                 count += 1
             if not count:
                 empty.append(index + 1)
     if len(blocks) > MAX_BLOCKS:
         fail("STRUCTURE_BLOCKS_INVALID", "Too many native blocks")
-    return {"engine": "pymupdf_native_structure", "engine_version": version("PyMuPDF"),
+    return {"engine": "pymupdf_native_structure", "engine_version": engine_version(),
             "config": {"sort": True, "ocr": False, "role": "auxiliary_source_index"},
             "provenance": "LOCAL_NATIVE_EXTRACTION",
             "pages": pages, "blocks": blocks,

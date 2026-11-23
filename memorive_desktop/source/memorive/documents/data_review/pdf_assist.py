@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import time
 from memorive.documents.data_review.engine import digest,extract
+from memorive.platform.pdf import open_pdf
 
 def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=2,max_seconds=5):
     required=('rule_id','parameter','card_omission_id','reason','pages','label','source_sha256')
@@ -29,8 +30,7 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
     matches=[]
     read=[]
     try:
-        import pymupdf
-        with pymupdf.open(path) as pdf:
+        with open_pdf(path) as pdf:
             from memorive.platform.progress import scope
             with scope('PDF_ASSIST', sorted(set(pages))) as node_units:
                 for page in sorted(set(pages)):
@@ -39,7 +39,7 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
                         raise TimeoutError('PDF_LOCAL_TIME_BUDGET_EXCEEDED')
                     if page>pdf.page_count:
                         raise ValueError('PDF_PAGE_OUT_OF_RANGE')
-                    text=pdf[page-1].get_text()
+                    text=pdf.text(page)
                     read.append(page)
                     if time.monotonic()-start>max_seconds:
                         raise TimeoutError('PDF_LOCAL_TIME_BUDGET_EXCEEDED')

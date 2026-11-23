@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from memorive.platform.logs import log, log_error
+from memorive.platform.pdf import open_pdf
 from memorive.models.gateway import ocr
 from memorive.models.gateway.errors import OcrOwnershipBlocked
 
@@ -147,17 +148,13 @@ class _PdfRenderer:
     """Open the PDF once and render candidate pages as needed, instead of opening it for every page."""
 
     def __init__(self, path: Path):
-        import pymupdf
-
-        self._document = pymupdf.open(path)
+        self._document = open_pdf(path)
 
     def __call__(self, path: Path, page_number: int) -> bytes:
         del path
-        if page_number < 1 or page_number > len(self._document):
-            raise IndexError(f"PDF 页码越界: {page_number}/{len(self._document)}")
-        page = self._document.load_page(page_number - 1)
-        pixmap = page.get_pixmap(dpi=OCR_PAGE_RENDER_DPI, alpha=False)
-        return pixmap.tobytes("png")
+        if page_number < 1 or page_number > self._document.page_count:
+            raise IndexError(f"PDF 页码越界: {page_number}/{self._document.page_count}")
+        return self._document.png(page_number, dpi=OCR_PAGE_RENDER_DPI)
 
     def close(self) -> None:
         self._document.close()

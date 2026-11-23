@@ -5,6 +5,29 @@ import json
 import os
 import sys
 
+# One page that says "Memorive offline health". Made up here; never a distributed PDF or a user's document.
+HEALTH_PDF = (
+    b'%PDF-1.4\n'
+    b'1 0 obj<</Type/Catalog/Pages 2 0 R>> endobj\n'
+    b'2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>> endobj\n'
+    b'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj\n'
+    b'4 0 obj<</Length 54>>stream\n'
+    b'BT /F1 12 Tf 36 150 Td (Memorive offline health) Tj ET\n'
+    b'endstream endobj\n'
+    b'5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\n'
+    b'xref\n'
+    b'0 6\n'
+    b'0000000000 65535 f \n'
+    b'0000000009 00000 n \n'
+    b'0000000053 00000 n \n'
+    b'0000000103 00000 n \n'
+    b'0000000214 00000 n \n'
+    b'0000000314 00000 n \n'
+    b'trailer<</Size 6/Root 1 0 R>>\n'
+    b'startxref\n'
+    b'376\n'
+    b'%%EOF\n')
+
 LISTS = {'current_task.list': 'tasks', 'messages.list': 'rows',
          'sessions.list': 'rows', 'library.list_artifacts': 'rows',
          'work_log.list_entries': 'rows'}
@@ -56,16 +79,11 @@ def main(root):
     api = None
     result = {'status':'FAIL', 'kind':'EMPTY_OFFLINE_RUNTIME', 'release_version':json.loads((root/'release_identity_binding.json').read_text('utf8'))['release_version']}
     try:
-        # Generated here from generic text; never a distributed PDF or user's document.
-        import pymupdf
-        doc = pymupdf.open()
-        page=doc.new_page()
-        page.insert_text((36,36),'Memorive offline health')
+        from memorive.platform.pdf import open_pdf
         pdf = probe/'synthetic-health.pdf'
-        doc.save(str(pdf))
-        doc.close()
-        with pymupdf.open(str(pdf)) as check:
-            result['pdf_runtime_ok'] = 'Memorive offline health' in check[0].get_text()
+        pdf.write_bytes(HEALTH_PDF)
+        with open_pdf(pdf) as check:
+            result['pdf_runtime_ok'] = 'Memorive offline health' in check.text(1)
         roots={k:probe/'session-sources'/k for k in ('codex_home','claude_home')}
         for p in roots.values():
             p.mkdir(parents=True)

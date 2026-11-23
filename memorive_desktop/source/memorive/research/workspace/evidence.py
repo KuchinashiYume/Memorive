@@ -23,6 +23,7 @@ import collections, contextlib, contextvars, math, os, re, stat
 from pathlib import Path
 from urllib.parse import quote
 from memorive.research.workspace.store import digest,packed,now
+from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
 from memorive.documents.processing.document_chunk_chunk import PAGE_MARKER
 
@@ -112,9 +113,8 @@ def source_pages(path, raw):
 
 def _pdf_pages(raw):
     try:
-        import pymupdf
-        with pymupdf.open(stream=raw, filetype='pdf') as doc:
-            return [(page.number + 1, page.get_text()) for page in doc]
+        with open_pdf(raw) as pdf:
+            return [(page, pdf.text(page)) for page in range(1, pdf.page_count + 1)]
     except ImportError:
         import pypdf, io
         doc = pypdf.PdfReader(io.BytesIO(raw))

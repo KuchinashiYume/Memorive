@@ -8,7 +8,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import struct
+from pathlib import Path
 from types import SimpleNamespace
 
 import pymupdf
@@ -20,6 +22,7 @@ from memorive.documents.processing.document_conversion.models import DocumentCon
 from memorive.documents.processing.document_structure import bundle, marker_runtime, providers
 from memorive.documents.processing.native_section_alignment import build_native_section_index
 from memorive.documents.processing.ocr_page_rescue import _PdfRenderer
+from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
 from memorive.research.discovery.work_index import own_file_metadata
 from memorive.research.workspace import evidence, skill_bridge
@@ -285,3 +288,37 @@ def test_page_text_stands_in_when_the_converter_returns_none(pdfs, monkeypatch):
     assert [line for line in payload.text.splitlines() if line] == [
         "<!-- memorive:page:1 -->", "Growth of strain K12.",
         "<!-- memorive:page:2 -->", "Second page.", "With two lines."]
+
+
+# ── one way in ──────────────────────────────────────────────────────────────────────────────────────
+
+def test_the_installers_check_reads_its_own_page(tmp_path):
+    from install_health import HEALTH_PDF
+    path = tmp_path / "health.pdf"
+    path.write_bytes(HEALTH_PDF)
+    with open_pdf(path) as pdf:
+        assert pdf.page_count == 1 and "Memorive offline health" in pdf.text(1)
+
+
+def test_a_pdf_is_opened_from_a_path_or_from_bytes(pdfs):
+    for source in (pdfs.plain, str(pdfs.plain), pdfs.plain.read_bytes()):
+        with open_pdf(source) as pdf:
+            assert (pdf.page_count, pdf.is_pdf, pdf.locked) == (2, True, False)
+            assert [pdf.text(1), pdf.has_pictures(1)] == ["Growth of strain K12.\n", False]
+    with open_pdf(pdfs.locked) as pdf:
+        assert pdf.locked
+    with open_pdf(pdfs.rotated) as pdf:
+        box = pdf.box(1)
+        assert (box.width, box.height, box.rotation, box.unrotated) == (500, 300, 90, (0, 0, 300, 500))
+    with open_pdf(pdfs.figure) as pdf:
+        assert pdf.has_pictures(1) and pdf.text_lines(1) == [(1, ["Fig. 1"])]
+        assert size_of(pdf.png(1, dpi=72)) == (595, 842) == size_of(pdf.png(1))
+
+
+def test_only_the_reader_and_the_conversion_engines_import_the_pdf_library():
+    """A part that only reads a PDF goes through memorive.platform.pdf, so that the library can be changed there."""
+    desktop = Path(__file__).resolve().parents[1]
+    engines = desktop / "source/memorive/documents/processing/engines"
+    importing = {path for folder in ("source", "product") for path in (desktop / folder).rglob("*.py")
+                 if re.search(r"^\s*(import|from) (pymupdf|fitz)", path.read_text(encoding="utf-8"), re.M)}
+    assert {path for path in importing if path.parent != engines} == {desktop / "source/memorive/platform/pdf/reader.py"}

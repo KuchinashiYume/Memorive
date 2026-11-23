@@ -5,6 +5,7 @@ import base64, json, os, re, shutil, uuid
 from memorive.documents.processing.document_structure.contract import canonical,digest,file_sha,read_json,structure_id,validate_structure,fail
 from memorive.documents.processing.document_structure.service import write_structure
 from memorive.documents.processing.document_structure.office import OFFICE_SCHEMA,office_structure
+from memorive.platform.pdf import open_pdf
 
 BUNDLE='MemoriveStructureBundle-v1'
 def _json(path,value):
@@ -36,16 +37,15 @@ def normalize_config(value,*,verify_runtime=True):
 
 def _calibrate(value,source):
     """PDFium/Marker page space to displayed PDF points; only compatible extents."""
-    import pymupdf
-    with pymupdf.open(source) as doc:
+    with open_pdf(source) as doc:
         for page in value['pages']:
-            native=doc[page['page_index']]
+            native=doc.box(page['page_index']+1)
             box=page['bbox']
             w=box[2]-box[0]
             h=box[3]-box[1]
-            ratio=native.rect.width/native.rect.height
+            ratio=native.width/native.height
             supported=abs(w/h-ratio)<max(.002,ratio*.002)
-            page['pdf_display_bbox']=list(native.rect)
+            page['pdf_display_bbox']=list(native.shown)
             page['pdf_rotation']=native.rotation
             page['overlay_status']='CALIBRATED_DISPLAY_POINTS' if supported else 'PAGE_ONLY'
             for block in value['blocks']:
@@ -54,8 +54,8 @@ def _calibrate(value,source):
                 block_supported=supported and block.get('coordinate_status')!='PAGE_ONLY_OUTSIDE_PAGE'
                 if block_supported:
                     a,b,c,d=block['bbox']
-                    block['pdf_display_bbox']=[(a-box[0])*native.rect.width/w,(b-box[1])*native.rect.height/h,
-                                               (c-box[0])*native.rect.width/w,(d-box[1])*native.rect.height/h]
+                    block['pdf_display_bbox']=[(a-box[0])*native.width/w,(b-box[1])*native.height/h,
+                                               (c-box[0])*native.width/w,(d-box[1])*native.height/h]
                 else:
                     block.pop('pdf_display_bbox',None)
                 block['source_location']={'kind':'pdf','physical_page':page['physical_page'],
@@ -284,20 +284,20 @@ def preview(folder,block_id):
     result={'structure_id':value['structure_id'],'block_id':block_id,'source_sha256':value['source_sha256'],
             'source_location':locator,'text':block['text'],'tables':block['tables']}
     if locator.get('kind')=='pdf':
-        import pymupdf
         source_bytes=members[receipt['source_file']].read_bytes()
         if digest(source_bytes)!=_sha(receipt['binding']['source_sha256']):
             raise ValueError('STRUCTURE_BUNDLE_STALE:PREVIEW_SOURCE')
-        with pymupdf.open(stream=source_bytes,filetype='pdf') as doc:
-            page=doc[locator['physical_page']-1]
+        with open_pdf(source_bytes) as doc:
+            number=locator['physical_page']
+            page=doc.box(number)
             # The original page is rendered. Overlay is data separately, never drawn into the source.
-            pix=page.get_pixmap(matrix=pymupdf.Matrix(min(1.5,1200/page.rect.width),min(1.5,1200/page.rect.width)),alpha=False)
-            result['page_image']='data:image/png;base64,'+base64.b64encode(pix.tobytes('png')).decode('ascii')
-            result['page_width']=page.rect.width
-            result['page_height']=page.rect.height
+            image=doc.png(number,scale=min(1.5,1200/page.width))
+            result['page_image']='data:image/png;base64,'+base64.b64encode(image).decode('ascii')
+            result['page_width']=page.width
+            result['page_height']=page.height
             box=locator.get('bbox')
             if box and locator['coordinate_system']=='pdf_unrotated_points':
-                box=list(pymupdf.Rect(box)*page.rotation_matrix)
+                box=doc.shown_box(number,box)
             result['overlay_bbox']=box
     return result
 

@@ -12,6 +12,7 @@ answer (JSON with a memo-* schema) is handed to the skill bridge instead.
 """
 import io,json,stat,threading
 from pathlib import Path
+from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.store import digest,uid,now,packed
 
@@ -271,17 +272,15 @@ class Attachments:
             return result['text']
 
         if suffix == '.pdf':
-            import pymupdf
-            with pymupdf.open(stream=raw, filetype='pdf') as doc:
-                if doc.needs_pass:
+            with open_pdf(raw) as pdf:
+                if pdf.locked:
                     raise ValueError('ATTACHMENT_PASSWORD_REQUIRED')
                 pages = []
-                for page in doc:
-                    text = page.get_text()
-                    if not text.strip() or (len(text.strip()) < 32 and page.get_images()):
-                        pixels = page.get_pixmap(matrix=pymupdf.Matrix(1.4, 1.4), alpha=False)
-                        text = vision(pixels.tobytes('png'), 'image/png', page.number + 1)
-                    pages.append((page.number + 1, text))
+                for page in range(1, pdf.page_count + 1):
+                    text = pdf.text(page)
+                    if not text.strip() or (len(text.strip()) < 32 and pdf.has_pictures(page)):
+                        text = vision(pdf.png(page, scale=1.4), 'image/png', page)
+                    pages.append((page, text))
                 return pages, receipts
         if suffix in IMAGES:
             from PIL import Image, ImageOps

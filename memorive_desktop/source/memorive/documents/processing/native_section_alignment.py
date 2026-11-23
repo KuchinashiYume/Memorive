@@ -12,6 +12,7 @@ import unicodedata
 from pathlib import Path
 
 from memorive.documents.processing.chinese_structure import heading
+from memorive.platform.pdf import open_pdf
 
 _HAN = re.compile(r'[\u3400-\u9fff]')
 _NUM = re.compile(r'^(\d+(?:\.\d+)*)\s+(.+)$')
@@ -52,30 +53,23 @@ def build_native_section_index(folder, source_sha256):
     pdf = matches[0]
     if hashlib.sha256(pdf.read_bytes()).hexdigest().upper() != source_sha256.upper():
         raise ValueError('CHINESE_SECTION_SOURCE_HASH_MISMATCH')
-    import pymupdf
     index, headings, stack, previous_number = {}, [], [], None
     reference_started = False
-    with pymupdf.open(pdf) as document:
-        for page_number, page in enumerate(document, 1):
+    with open_pdf(pdf) as document:
+        for page_number in range(1, document.page_count + 1):
             letters, labels = [], []
             all_letters, all_labels = [], []
             formula_letters, formula_labels = [], []
-            blocks = page.get_text('dict')['blocks']
+            blocks = document.text_lines(page_number)
             reference_start = 0 if reference_started else None
             reference_last = None
-            for bi, block in enumerate(blocks):
-                if block.get('type') != 0:
-                    continue
-                lines = [''.join(s['text'] for s in line['spans']) for line in block['lines']]
+            for bi, lines in blocks:
                 if any(heading(line) == ('参考文献', None) for line in lines):
                     reference_started = True
                     reference_start = bi + 1
                 if reference_started and any(_REFERENCE_ENTRY.match(line) for line in lines):
                     reference_last = bi
-            for block_index, block in enumerate(blocks):
-                if block.get('type') != 0:
-                    continue
-                lines = [''.join(s['text'] for s in line['spans']) for line in block['lines']]
+            for block_index, lines in blocks:
                 in_bibliography = (reference_start is not None and reference_last is not None
                                    and reference_start <= block_index <= reference_last)
                 for li, line in enumerate(lines):

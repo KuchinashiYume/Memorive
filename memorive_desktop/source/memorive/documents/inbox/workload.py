@@ -6,6 +6,7 @@ import re
 import struct
 import zipfile
 
+from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
 
 
@@ -22,10 +23,8 @@ def workload_projection(path: Path, extension: str, size: int) -> dict[str, obje
     label = "属性"
     if extension == ".pdf":
         try:
-            import pymupdf
-
-            with pymupdf.open(windows_io_path(path)) as document:
-                value = len(document) or "—"
+            with open_pdf(path) as document:
+                value = document.page_count or "—"
         except ImportError:
             try:
                 value = len(re.findall(rb"/Type\s*/Page\b", windows_io_path(path).read_bytes())) or "—"

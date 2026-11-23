@@ -36,6 +36,7 @@ from memorive.documents.processing.document_conversion.models import (
 )
 from memorive.documents.processing.document_conversion.office_legacy_bridge import convert_legacy_to_ooxml
 from memorive.documents.processing.document_conversion.registry import probe_document
+from memorive.platform.pdf import open_pdf
 
 
 def _version(distribution: str, default: str = "stdlib") -> str:
@@ -272,14 +273,12 @@ def _pdf_adapter(probe: DocumentProbe) -> AdapterPayload:
         # pymupdf4llm can classify a short single-line synthetic page wholly
         # as header/footer. One frozen, local fallback reads native page text;
         # it retains physical page anchors and never invokes OCR.
-        import pymupdf
-
         parts: list[str] = []
-        with pymupdf.open(probe.path) as document:
-            for ordinal, page in enumerate(document, start=1):
+        with open_pdf(probe.path) as document:
+            for ordinal in range(1, document.page_count + 1):
                 parts.extend((
                     f"<!-- memorive:page:{ordinal} -->",
-                    page.get_text("text", sort=True).rstrip(),
+                    document.text_sorted(ordinal).rstrip(),
                 ))
         fallback_text = "\n\n".join(parts).strip() + "\n"
         anchors = [

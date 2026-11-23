@@ -9,6 +9,7 @@ import json, re, sqlite3, threading
 from memorive.research.common import sha, now
 from memorive.research.discovery.relations import identity_keys, record_identifiers, canonical_doi, normalize_arxiv_id, ConnectorError
 from memorive.research.discovery.metadata import plain
+from memorive.platform.pdf import open_pdf
 
 INACTIVE = {'TRASHED','DELETED','DEDUPLICATED'}
 
@@ -62,16 +63,15 @@ def own_file_metadata(path):
     if Path(path).suffix.casefold()!='.pdf':
         return result
     try:
-        import pymupdf
         from defusedxml import ElementTree
-        with pymupdf.open(path) as doc:
-            metadata=doc.metadata or {}
+        with open_pdf(path) as doc:
+            metadata=doc.metadata()
             result['title']=plain(metadata.get('title'))
             values=[]
             for key,value in metadata.items():
                 if key.casefold() in {'doi','prism:doi'}:
                     values.append(value)
-            xml=doc.get_xml_metadata()
+            xml=doc.xmp()
             if xml and len(xml)<200000:
                 tree=ElementTree.fromstring(xml)
                 for node in tree.iter():

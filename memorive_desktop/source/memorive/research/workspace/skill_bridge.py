@@ -3,6 +3,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from memorive.platform.pdf import open_pdf
 
 from memorive.research.workspace.store import digest, now, packed, uid
 from memorive.research.workspace.evidence import safe_path
@@ -95,10 +96,9 @@ def load_bundle(manifest):
         if suffix != '.pdf' and len(pages) != 1:
             raise ValueError('SKILL_PAGE_INVALID')
         if suffix == '.pdf':
-            import pymupdf
             try:
-                with pymupdf.open(stream=files['original'][1], filetype='pdf') as document:
-                    page_count = len(document)
+                with open_pdf(files['original'][1]) as document:
+                    page_count = document.page_count
             except (RuntimeError, ValueError) as error:
                 raise ValueError('SKILL_ORIGINAL_PDF_INVALID') from error
             if page_count != len(pages):

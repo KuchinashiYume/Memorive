@@ -16,6 +16,7 @@
   errors.py         the application's error types
   error_envelope.py the payload that reports an application error
   credentials.py    secrets in Windows Credential Manager, by reference
+  pdf/              reading PDF files: page counts, text, positions, page pictures
   folders/          the folders of a user profile, their migration, and the roles of product folders
   logs/             the runtime log
   language/         which language new content is written in

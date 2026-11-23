@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import hashlib, json, os, queue, subprocess, sys, threading, time, uuid
+from memorive.platform.pdf import open_pdf
 
 def worker_resource(name):
     base=Path(getattr(sys,'_MEIPASS',Path(__file__).parents[4]))/'source/memorive/documents/processing/document_structure' if getattr(sys,'frozen',False) else Path(__file__).parent
@@ -131,9 +132,8 @@ class MarkerSession:
         if source.stat().st_size>512*1024*1024:
             raise ValueError('MARKER_INPUT_TOO_LARGE')
         if source.suffix.lower()=='.pdf':
-            import pymupdf
-            with pymupdf.open(source) as doc:
-                if not 1<=len(doc)<=2000 or doc.needs_pass:
+            with open_pdf(source) as doc:
+                if not 1<=doc.page_count<=2000 or doc.locked:
                     raise ValueError('MARKER_PDF_UNSUPPORTED')
         request_id=uuid.uuid4().hex
         payload={'request_id':request_id,'source':str(source),'source_sha256':file_sha(source),'destination':str(destination)}
