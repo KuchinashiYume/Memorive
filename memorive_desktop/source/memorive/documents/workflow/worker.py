@@ -335,6 +335,13 @@ class CoreVerticalWorker:
         successor_stage = run_root / "core_stages"
         required: list[str] = []
         resume_index = node_ids.index(resume_from)
+        if resume_index == 0:
+            # Pages whose OCR succeeded are paid for. The model bridge uses a page again only for the same
+            # source, picture, prompt and model, so a retry with another model reads all of them.
+            for page in (self.run_root / predecessor_job_id / 'model_calls/ocr_pages').glob('*.json'):
+                kept = run_root / 'model_calls/ocr_pages' / page.name
+                if not kept.exists():
+                    _atomic_json(kept, json.loads(page.read_text(encoding='utf-8')))
         if resume_index > node_ids.index('03_CARD_DISTILL'):
             predecessor = self.facade.get_job(predecessor_job_id)
             admitted = resume_index > node_ids.index('05_CARD_ADMISSION')
