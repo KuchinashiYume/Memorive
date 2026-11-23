@@ -53,13 +53,18 @@ def read_pages(job_folder, model, model_name="stand-in"):
 
 
 @pytest.fixture
+def jobs(tmp_path):
+    return tmp_path / "profile" / "core_jobs"
+
+
+@pytest.fixture
 def worker(tmp_path):
     return CoreVerticalWorker(facade=None, inbox=None, profile_root=tmp_path / "profile",
                               workflow_snapshot_provider=dict, executor=None)
 
 
-def prepare_retry(worker, job_id, predecessor, resume_from=INGEST):
-    folder = worker.run_root / job_id
+def prepare_retry(worker, jobs, job_id, predecessor, resume_from=INGEST):
+    folder = jobs / job_id
     definition = {"nodes": [{"node_id": node} for node in DATA_REVIEW_NODE_IDS]}
     job = {"snapshots": {"workflow_definition": {"content": definition}},
            "request": {"core_retry": {"resume_from_node_id": resume_from, "predecessor_job_id": predecessor},
@@ -68,40 +73,40 @@ def prepare_retry(worker, job_id, predecessor, resume_from=INGEST):
     return folder
 
 
-def test_a_retry_asks_only_for_the_page_that_failed(worker):
+def test_a_retry_asks_only_for_the_page_that_failed(worker, jobs):
     first = Model(3)
-    assert sorted(read_pages(worker.run_root / "job-1", first)) == [1, 2, 4, 5]
+    assert sorted(read_pages(jobs / "job-1", first)) == [1, 2, 4, 5]
     second = Model()
-    done = read_pages(prepare_retry(worker, "job-2", "job-1"), second)
+    done = read_pages(prepare_retry(worker, jobs, "job-2", "job-1"), second)
     assert second.pages == [3]
     assert done == {page: f"Page {page}. {TEXT}" for page in range(1, 6)}
 
 
-def test_pages_are_kept_over_several_retries(worker):
-    read_pages(worker.run_root / "job-1", Model(3, 5))
-    read_pages(prepare_retry(worker, "job-2", "job-1"), Model(5))
+def test_pages_are_kept_over_several_retries(worker, jobs):
+    read_pages(jobs / "job-1", Model(3, 5))
+    read_pages(prepare_retry(worker, jobs, "job-2", "job-1"), Model(5))
     third = Model()
-    read_pages(prepare_retry(worker, "job-3", "job-2"), third)
+    read_pages(prepare_retry(worker, jobs, "job-3", "job-2"), third)
     assert third.pages == [5]
 
 
-def test_another_model_reads_every_page(worker):
-    read_pages(worker.run_root / "job-1", Model(3))
+def test_another_model_reads_every_page(worker, jobs):
+    read_pages(jobs / "job-1", Model(3))
     second = Model()
-    read_pages(prepare_retry(worker, "job-2", "job-1"), second, model_name="another")
+    read_pages(prepare_retry(worker, jobs, "job-2", "job-1"), second, model_name="another")
     assert second.pages == [1, 2, 3, 4, 5]
 
 
-def test_taking_the_retry_up_again_keeps_its_own_results(worker):
+def test_taking_the_retry_up_again_keeps_its_own_results(worker, jobs):
     """A restart prepares the same job again."""
-    read_pages(worker.run_root / "job-1", Model(3))
-    folder = prepare_retry(worker, "job-2", "job-1")
+    read_pages(jobs / "job-1", Model(3))
+    folder = prepare_retry(worker, jobs, "job-2", "job-1")
     read_pages(folder, Model())
-    prepare_retry(worker, "job-2", "job-1")
+    prepare_retry(worker, jobs, "job-2", "job-1")
     again = Model()
     assert len(read_pages(folder, again)) == 5 and again.pages == []
 
 
-def test_a_retry_of_a_job_without_page_ocr_prepares_as_before(worker):
-    (worker.run_root / "job-1").mkdir()
-    assert not (prepare_retry(worker, "job-2", "job-1") / "model_calls").exists()
+def test_a_retry_of_a_job_without_page_ocr_prepares_as_before(worker, jobs):
+    (jobs / "job-1").mkdir()
+    assert not (prepare_retry(worker, jobs, "job-2", "job-1") / "model_calls").exists()
