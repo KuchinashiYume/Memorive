@@ -6,7 +6,7 @@ from pathlib import Path
 
 from memorive.desktop.assistant import DesktopAssistantController, SafeShortcutRegistry, project_assistant_state
 from memorive.desktop.assistant.models import AssistantPresentation, AssistantWindowPlacement
-from memorive.desktop.assistant.placement import PYWEBVIEW_WINDOW_SPEC, WorkArea, clamp_placement, restore_default_placement, visible_bounds
+from memorive.desktop.assistant.placement import WorkArea, clamp_placement, restore_default_placement, visible_bounds
 from memorive.desktop.assistant.shortcuts import FIXED_INTERNAL_ACTION_IDS
 from memorive.desktop.service.control_store import ControlStore
 
@@ -125,12 +125,6 @@ class PlacementTests(unittest.TestCase):
             "DISPLAY1", 0, 0, width=224, height=244, dpi_percent=150
         )
         self.assertEqual(visible_bounds(value), (154, 148, 135, 135))
-
-    def test_window_spec_is_safe(self):
-        self.assertTrue(PYWEBVIEW_WINDOW_SPEC["transparent"])
-        self.assertTrue(PYWEBVIEW_WINDOW_SPEC["on_top"])
-        self.assertFalse(PYWEBVIEW_WINDOW_SPEC["external_urls_allowed"])
-        self.assertEqual(PYWEBVIEW_WINDOW_SPEC["taskbar_visibility"], "HIDDEN_NATIVE_ADAPTER_REQUIRED")
 
 
 class ShortcutTests(unittest.TestCase):

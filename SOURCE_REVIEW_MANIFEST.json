@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "2b85d02516250f2f145b9197f0deee6719fe7b371f076842e666cab43fda1f17",
+      "sha256": "0569e12e44057bd58282161fc75d8a73d445696cbc447f0b04d8b7e80e869a9a",
       "bytes": 280010
     },
     {
@@ -8886,8 +8886,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/assistant/placement.py",
-      "sha256": "c86ecb6a6b88ecb9bfb738617852abc6e82a0d90f12dcdc35a2caed9492fcad6",
-      "bytes": 6562
+      "sha256": "ece0f4311c54d5960568831444c0b09057cf3d44bd2c65e28e524fe66b7b6aa4",
+      "bytes": 6169
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/assistant/projection.py",

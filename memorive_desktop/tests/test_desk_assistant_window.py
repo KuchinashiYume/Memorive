@@ -178,6 +178,15 @@ def test_a_click_opens_memorive_and_a_drag_moves_and_keeps_the_place(with_pet) -
     with_pet(work)
 
 
+def test_it_is_a_borderless_window_above_the_others_and_not_in_the_taskbar(with_pet) -> None:
+    def work(pet, api) -> None:
+        assert str(pet.form.FormBorderStyle) == "None" and pet.form.TopMost and not pet.form.ShowInTaskbar
+        assert pet.form.AllowTransparency and pet.surface.updates > 0  # drawn with soft edges, not cut out by a colour
+        assert not pet.visible  # whoever starts it decides that
+
+    with_pet(work)
+
+
 def test_it_is_placed_at_the_size_of_its_monitor(with_pet) -> None:
     def work(pet, api) -> None:
         assert pet.move(-200, 40, 135, 135) == (-200, 40, 135, 135)
