@@ -94,8 +94,8 @@ def acquire():
         data = _own_data(place)
     if data is None or _opens_other_data(data):
         return None
-    if binding is None and place.version is None:
-        data.mkdir(parents=True, exist_ok=True)  # the first start of a portable copy
+    if place.version is None:
+        data.mkdir(parents=True, exist_ok=True)  # a portable copy's first start, or one whose data was removed
     release = _share_lock(data)
     try:
         active = None if binding is None else _activated(place, binding, data, profile)

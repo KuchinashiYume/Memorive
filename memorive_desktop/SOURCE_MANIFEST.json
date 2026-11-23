@@ -2077,8 +2077,8 @@
     },
     {
       "path": "product/desktop/update_startup.py",
-      "sha256": "4f13d1a0d7845ba283a44d5cbd3a217fe4e484d71e94ce9f3e12fde8aaac9436",
-      "bytes": 8890
+      "sha256": "0ede10f2c6ba483d902adb43291de4ba4cd6a731d6ccc2460d5fb129ca56c95f",
+      "bytes": 8896
     },
     {
       "path": "product/desktop/window_chrome.py",

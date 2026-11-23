@@ -2791,8 +2791,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_startup.py",
-      "sha256": "4f13d1a0d7845ba283a44d5cbd3a217fe4e484d71e94ce9f3e12fde8aaac9436",
-      "bytes": 8890
+      "sha256": "0ede10f2c6ba483d902adb43291de4ba4cd6a731d6ccc2460d5fb129ca56c95f",
+      "bytes": 8896
     },
     {
       "path": "memorive_desktop/product/desktop/window_chrome.py",
@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9fe01b3f61818b9934f88eed76d07c730c98d01ae63c8ddceccbb6d7730cc8a2",
+      "sha256": "63767b42d1b3bd0d0d53d7cb30b606fde664ee37502f835825e81c1627e5ad97",
       "bytes": 277284
     },
     {

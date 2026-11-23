@@ -252,6 +252,12 @@ def test_a_portable_copy_has_no_data_before_its_first_start(tmp_path):
     assert (portable.data / ".memorive-update.lock").is_file()
 
 
+def test_a_portable_copy_starts_anew_when_its_data_was_removed(tmp_path):
+    portable = Portable(tmp_path / "Memorive").bind()
+    portable.data.rmdir()
+    assert start(portable.program) == {"active": None, "lock": True}
+
+
 def test_portable_copy_starts_after_its_folder_was_moved(tmp_path):
     portable = Portable(tmp_path / "before/Memorive").bind()
     assert start(portable.program) == {"active": None, "lock": True}
