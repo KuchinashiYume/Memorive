@@ -238,7 +238,7 @@ sealed class UpdateAssistantWindow:Form {
         if(File.Exists(Path.Combine(chosen,"current.json"))){var installed=Engine.ReadState(chosen);program=chosen;data=installed.data_root;source=Path.Combine(installed.version,"app");portable=false;}
         else {UpdateProtocol.Require(File.Exists(Path.Combine(chosen,"Memorive.exe")),"UPDATE_MAIN_APPLICATION_REQUIRED");program=chosen+".managed";data=Path.Combine(chosen,"sandbox_profile");source=chosen;portable=true;}
         if(File.Exists(Path.Combine(program,"updates/binding.json"))){LoadBound(program);return;}
-        string state=Path.Combine(data,"localappdata/Memorive/desktop-review/state"),selection=Path.Combine(state,"private-profile-selection.json");
+        string state=Engine.StateFolder(data),selection=Path.Combine(state,"private-profile-selection.json");
         if(File.Exists(selection)){var selected=Engine.Load<Dictionary<string,object>>(selection);var identity=Engine.Load<Dictionary<string,object>>(Path.Combine(source,"_internal/release_identity_binding.json"));UpdateProtocol.Require(Convert.ToString(selected["package_id"])==Convert.ToString(identity["package_id"]),"UPDATE_LEGACY_PROFILE_SELECTION_INVALID");state=Engine.RootPath(Convert.ToString(selected["state_root"]));}
         bool sandbox=program.StartsWith(Engine.TestRoot+"\\",StringComparison.OrdinalIgnoreCase);
         UpdateEngine.Bind(program,data,state,source,portable,sandbox,InstallerLocale.Current);LoadBound(program);

@@ -35,7 +35,7 @@ static class InstallerLocale {
                 }
             }
             if(selected==null&&File.Exists(Path.Combine(root,"current.json"))){
-                var current=Engine.ReadState(root);string state=Path.Combine(current.data_root,"localappdata/Memorive/desktop-review/state");
+                var current=Engine.ReadState(root);string state=Engine.StateFolder(current.data_root);
                 string selection=Path.Combine(state,"private-profile-selection.json");
                 if(File.Exists(selection)){
                     var previous=Engine.Load<Dictionary<string,object>>(selection);

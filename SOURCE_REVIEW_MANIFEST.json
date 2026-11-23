@@ -4011,7 +4011,7 @@
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "611448f63247e38ac72c8fff0e6e7f8797bb4993b77b94eaa0bdb1637a669897",
+      "sha256": "93b44e2bd1a9004678ad94fccb9ffc7bfff5d8d572daa531fc58e0688ec4d752",
       "bytes": 3735
     },
     {
@@ -4041,8 +4041,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installation_cross_setup.cs",
-      "sha256": "c4c8bb774dd20759c02c7fd7a6fa94908264d176e2ef62f9491f346acd821dac",
-      "bytes": 44287
+      "sha256": "7dba8539c82c29067828972a1317dd7f1a69848ead75e17738784c4935293cd9",
+      "bytes": 44579
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
@@ -4051,8 +4051,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installer_locale.cs",
-      "sha256": "485e7efbbfdf7e1db9029899b406136d991647bdeb8a495f43e473afd9cb4732",
-      "bytes": 13715
+      "sha256": "560ff95cca337614d9da33a02c6b7fa58b4e232142253908206c6b0acd360224",
+      "bytes": 13676
     },
     {
       "path": "memorive_desktop/installer/windows/lifecycle.cs",
@@ -4086,8 +4086,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/update_entry.cs",
-      "sha256": "0019283132e5bf8fdceeaccf2d7e1af31a15e157e5f638ce8aafd061277b92dd",
-      "bytes": 32502
+      "sha256": "36739e0513e7e361d9533fcad6b02679637e835cfa0ada5e8f3306ffa427dbda",
+      "bytes": 32463
     },
     {
       "path": "memorive_desktop/installer/windows/update_protocol.cs",
@@ -4096,8 +4096,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/update_transaction.cs",
-      "sha256": "d2fac282874b6da8e25c25de144d73225f9baa6d5858990ba8b5fc673f88462e",
-      "bytes": 46794
+      "sha256": "f18e050ea9b6c017bdea87a0e16ad47f7507db5cefaca488e0a23f18d2d8af86",
+      "bytes": 46755
     },
     {
       "path": "memorive_desktop/installer/windows/update_trust.json",
@@ -4986,8 +4986,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "5bb36dc137fc11b8a9fa1fc9fb9e68a0ce4e09f1be1f607e59cca48125fa0218",
-      "bytes": 42364
+      "sha256": "4bb718979098d02ff7c6098e08dde6e0152c3c829f32a39fe332032a31451052",
+      "bytes": 42483
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
