@@ -17,7 +17,7 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
     pages=gap['pages']
     if not isinstance(pages,list) or not pages or len(set(pages))>max_pages or any(type(p)!=int or p<1 for p in pages):
         return {'status':'UNRESOLVED','reason':'LOCAL_PAGE_BUDGET_OR_LOCATOR_INVALID'}
-    key=digest({'kind':'RawPDFAssist-v3','source_sha256':source_sha256,'gap':gap,'max_pages':max_pages})
+    key=digest({'kind':'RawPDFAssist-v4','source_sha256':source_sha256,'gap':gap,'max_pages':max_pages})
     saved=cache(key)
     if saved:
         return {**saved,'cache_reused':True}
@@ -69,6 +69,10 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
         result={'status':'RESOLVED' if len(matches)==1 else 'UNRESOLVED','reason':'ONE_EXPLICIT_LABEL' if len(matches)==1 else 'NO_UNIQUE_LABEL_IN_READ_PAGES',
                 'records':matches if len(matches)==1 else [],'candidate_count':len(matches),'pages_read':read,'source_sha256':source_sha256,
                 'gap':gap,'card_written':False,'external_model_calls':0,'whole_document_absence_claim':False}
+    except OSError as error:
+        # Out of time, or the file out of reach just now: not saved, so a later run looks again.
+        return {'status':'UNRESOLVED','reason':type(error).__name__,'retryable':True,'pages_read':read,
+                'source_sha256':source_sha256,'card_written':False,'external_model_calls':0}
     except Exception as error:
         from memorive.models.calls.ledger import ExecutionControlSignal
         if isinstance(error,ExecutionControlSignal):

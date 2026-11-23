@@ -256,7 +256,9 @@ class ReviewService:
         report['report_id']='data-'+digest(report)[:32]
         report['report_sha256']=digest(report)
         self.store.publish(context.job_id,report,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
-        self.store.update(context.job_id,'CARD_GAP_ASSISTED',{'card_assist_key':receipt_key})
+        # A search that ran out of time is done again when the job runs again.
+        if not any(attempt['result'].get('retryable') for attempt in attempts):
+            self.store.update(context.job_id,'CARD_GAP_ASSISTED',{'card_assist_key':receipt_key})
     def blocks_main_claim(self,job_id):
         state=self.store.get(job_id)
         return bool(state and state['mainline_complete'] and state['logic_state'] not in FINISHED and self.worker.facade.get_job(job_id)['control_state'] not in {'CANCELLED','FAILED'})
