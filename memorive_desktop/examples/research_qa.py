@@ -8,11 +8,11 @@ model:
 1. A research workspace (memorive.research.workspace.ResearchWorkspace) is made in a new folder.
 2. A synthetic paper is added as material. The evidence index cuts it into numbered excerpts.
    The conversation is set to use the stand-in model and that paper.
-3. A question is asked about that paper. The workspace queues a job, selects excerpts, builds the
-   prompt and calls the model function it was given.
-4. The model here is ExampleModel: it reads the excerpt ids from the prompt and answers with the
-   first one. In the app the model function is wired in memorive/research/workspace/desktop.py
-   and runs the configured model through the settings service.
+3. A question is asked about that paper. The workspace queues a job, asks the model for search words,
+   selects excerpts, builds the prompt and calls the model function it was given.
+4. The model here is ExampleModel: it has one set of search words, reads the excerpt ids from the prompt
+   and answers with the first one. In the app the model function is wired in
+   memorive/research/workspace/desktop.py and runs the configured model through the settings service.
 5. The workspace checks that the answer cites only excerpts it was shown, saves it in the
    conversation and marks the job COMPLETE.
 
@@ -55,8 +55,13 @@ class ExampleModel:
 
     def __init__(self) -> None:
         self.calls: list[dict] = []
+        self.word_requests: list[str] = []
 
     def __call__(self, *, profile_ref, prompt, job_id, response_schema):
+        if "words" in response_schema["properties"]:  # search_words.py asks for search words before the material is searched
+            self.word_requests.append(prompt)
+            return {"response": {"words": ["growth", "temperature", "37 C"]}, "model_name": PROFILE["model_name"],
+                    "execution_receipt": {"status": "PASS", "token_usage": {"input_tokens": len(prompt) // 3}}}
         excerpts = list(dict.fromkeys(EXCERPT_ID.findall(prompt)))
         self.calls.append({"profile_ref": profile_ref, "job_id": job_id, "excerpts": excerpts})
         answer = {"answer": "Growth at 37 C was twice the growth at 25 C.", "citations": excerpts[:1],
@@ -113,6 +118,7 @@ def run(folder: Path) -> dict:
             "answer": answer and answer["text"],
             "citations": [{"excerpt": c["id"], "title": c["title"], "text": c["text"]}
                           for c in (answer or {}).get("citations", [])],
+            "search_words": (answer or {}).get("search_words"),
             "excerpts_shown_to_model": model.calls[0]["excerpts"] if model.calls else [],
             "workspace_folder": str(folder / "workspace"),
         }

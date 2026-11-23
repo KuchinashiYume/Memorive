@@ -40,7 +40,7 @@ def constraint_candidate(ref):
 def document_key(ref):
     return ('source',ref['source_content_hash'].lower()) if ref.get('source_content_hash') else ('document',ref.get('document_id',ref['artifact_id']))
 
-def pack_order(refs,question=None):
+def pack_order(refs,question=None,words=()):
     """Protect an observed constraint candidate and source diversity, stably.
 
     A negative word is a selection hint, never a contradiction verdict.
@@ -50,9 +50,9 @@ def pack_order(refs,question=None):
         # Query relevance precedes generic negative words and PDF page headers.
         # Preserve one relevant hit and one constraint per document, then fill
         # round-robin. Loaded-but-trimmed ranges remain in the coverage record.
-        terms=set(tokens(question))
+        terms=set(tokens(' '.join([question,*words])))
         vocab={r['id']:set(tokens(r['text'])) for r in refs}
-        frequency=collections.Counter(t for words in vocab.values() for t in words & terms)
+        frequency=collections.Counter(t for found in vocab.values() for t in found & terms)
         ranked=sorted(refs,key=lambda r:-sum(math.log(1+len(refs)/(1+frequency[t])) for t in vocab[r['id']] & terms))
         groups={}
         for r in ranked:
@@ -113,20 +113,6 @@ def pack_order(refs,question=None):
             out.append(r)
             seen.add(r['id'])
     return out
-
-def local_candidates(index,scope_ids,initial,coverage_plan):
-    """One bounded local pass per facet, strictly in the selected materials."""
-    if not scope_ids:
-        return list(initial)
-    refs=list(initial)
-    seen={r['id'] for r in refs}
-    for f in coverage_plan['facets']:
-        result=index.legacy_lexical_search(f['query'],coverage_plan['project'],limit=6,artifact_ids=scope_ids)
-        for r in result['results']:
-            if r['id'] not in seen and len(refs)<36:
-                refs.append(dict(r,selection='selected_scope_facet',facet_hint=f['id']))
-                seen.add(r['id'])
-    return refs
 
 def _facet_matches(facets,refs):
     specs=[FacetSpec(f['id'],f['query'],True) for f in facets]
@@ -211,7 +197,7 @@ def snapshot(store,coverage_plan,retrieved,read,retained,*,recorded=True):
         groups.append(merged)
     duplicate_groups=[sorted(g['ids']) for g in groups if len(g['ids'])>1]
     value={'schema_version':'MemoAnswerCoverage-v1','scope_ids':scope_ids,'explicit_scope':scope_ids is not None and bool(scope_ids),'plan':coverage_plan,
-        'scope_notice':('范围固定为本次选中的 '+str(len(source_ids))+' 份材料；未扩展到全库或外部来源。') if scope_ids is not None else '本次为项目检索；没有完整来源分母，不能声称全库或领域已覆盖。',
+        'scope_notice':('范围固定为本次选中的 '+str(len(source_ids))+' 份材料；未扩展到全库或外部来源。') if scope_ids is not None else '本次检索整个项目'+('的 '+str(coverage_plan['material_count'])+' 份材料' if coverage_plan.get('material_count') else '')+'，下面只列出检索到的；不能声称全库或领域已覆盖。',
         'sources':sources,'facets':facets,'retained_ids':sorted(retained_ids),
         'trimmed_count':len({r['id'] for r in read}-retained_ids),'duplicate_groups':duplicate_groups,
         'independence_notice':('检测到 '+str(len(duplicate_groups))+' 组相同内容或同一文献的产物，不能重复计为独立证据。' if duplicate_groups else '')+'其余来源的数据集独立性尚未核查；不同文献数量不等于独立实证数量。',

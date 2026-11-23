@@ -1,6 +1,8 @@
-"""Budget-aware selection of intact, already-authorized research excerpts.
+"""Budget-aware selection of already-authorized research excerpts.
 
-Section, outcome and qualification signals are lexical hints, never judgments
+compose() fits what the search found and the pages of the documents read in full into the room there is: the first
+found excerpts whole and of each other one the part the question was found in, then intact excerpts of those documents
+(select), then whole excerpts in place of parts. Section, outcome and qualification signals are lexical hints, never judgments
 of scientific relevance, contradiction, independence or sufficiency. No model,
 translation, source expansion, text rewriting or citation repair happens here.
 """
@@ -11,7 +13,7 @@ import unicodedata
 from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
 
-REVISION = 'source-result-constraint-design-budget-v3'
+REVISION = 'found-parts-then-source-result-constraint-design-budget-v4'
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
     r'(results?(?:\s+and\s+discussion)?|discussion|conclusions?|'
@@ -29,6 +31,7 @@ QUALIFICATION = re.compile(r'\b(?:no\s+(?:statistically\s+)?significant|'
     r'did\s+not|cannot|could\s+not|uncertain\w*|limitations?|'
     r'not\s+(?:prove|establish|demonstrate)|limited\s+(?:to|by)|'
     r'no\s+difference)\b|不显著|未达显著|未能|不能证明|不确定|局限|仅限', re.I)
+WHOLE_FIRST = 4  # with real papers the answer often stands next to the part found
 GENERIC_CONTRAST = re.compile(r'\b(?:however|except|contrary|footnote)\b|然而|但是|脚注', re.I)
 TITLE_STOPWORDS = frozenset('a an the of in on at to for from with within and or by as is are study studies'.split())
 METHOD_QUESTION = re.compile(r'\b(?:methods?|protocols?|procedures?|sampling|sample size|'
@@ -48,7 +51,7 @@ def _scoring_text(text):
     text = re.sub(r'(?<=\w)[-\u00ad]\s*\n\s*(?=\w)', '', text)
     return re.sub(r'\s+', ' ', text.replace('\u00ad', ''))
 
-def signals(refs, question):
+def signals(refs, question, words=()):
     """Return bounded selection hints with section state confined to one source."""
     groups = collections.defaultdict(list)
     for ref in refs:
@@ -87,9 +90,9 @@ def signals(refs, question):
             if headings:
                 section = headings[-1]
             sections[ref['id']] = 'results' if result_here else section
-    terms = set(tokens(question))
+    terms = set(tokens(' '.join([question, *words])))
     vocab = {r['id']:set(tokens(r['text'])) for r in refs}
-    frequency = collections.Counter(t for words in vocab.values() for t in words & terms)
+    frequency = collections.Counter(t for found in vocab.values() for t in found & terms)
     lexical = {r['id']:sum(math.log(1+len(refs)/(1+frequency[t])) for t in vocab[r['id']] & terms) for r in refs}
     method_focus = bool(METHOD_QUESTION.search(question) and not OUTCOME_QUESTION.search(question))
     out = {}
@@ -143,7 +146,58 @@ def signals(refs, question):
             out[ref['id']] = dict(primary=primary,focus=focus,constraint=constraint,section=section,design=design)
     return out
 
-def select(refs, question, fits):
+def part_of(ref):
+    """The parts of an excerpt its question was found in (the search's 'matched'), widened to whole lines or
+    sentences; the whole text when that is nearly all of it."""
+    text, spans = ref['text'], []
+    for start, end in ref.get('matched') or [[0, len(ref['text'])]]:
+        before = max(text.rfind('\n', max(0, start - 120), start), text.rfind('. ', max(0, start - 120), start) + 1,
+                     text.rfind('。', max(0, start - 120), start))
+        start = start if before < 0 or start == 0 else before + 1
+        ends = [i + 1 for i in (text.find(mark, max(0, end - 1), end + 120) for mark in ('\n', '. ', '。')) if i >= 0]
+        end = min(ends, default=end)
+        if spans and start <= spans[-1][1]:
+            spans[-1][1] = end
+        else:
+            spans.append([start, end])
+    if sum(b - a for a, b in spans) > .8 * len(text):
+        return text
+    before, after = text[:spans[0][0]].strip(), text[spans[-1][1]:].strip()
+    return ('… ' if before else '') + ' … '.join(text[a:b].strip() for a, b in spans) + (' …' if after else '')
+
+
+def compose(found, read, question, words, room, cost):
+    """[(excerpt, the text of it that is shown)] within room characters. found: the search's results, best first.
+    read: excerpts of documents that are read in full; they get half of the room. cost(ref, text): its characters."""
+    shown, used = {}, 0
+
+    def admit(ref, text, limit):
+        nonlocal used
+        more = cost(ref, text) - (cost(*shown[ref['id']]) if ref['id'] in shown else 0)
+        if used + more > limit:
+            return False
+        shown[ref['id']] = (ref, text)
+        used += more
+        return True
+
+    limit = room // 2 if read else room
+    for n, ref in enumerate(found):
+        if n >= WHOLE_FIRST or not admit(ref, ref['text'], limit):
+            admit(ref, part_of(ref), limit)
+    taken = used
+    chosen = select(read, question, lambda refs: taken + sum(cost(r, r['text']) for r in refs) <= room, words) if read else []
+    for ref in chosen:
+        admit(ref, ref['text'], room)
+    for ref in found:
+        if ref['id'] not in shown:
+            admit(ref, part_of(ref), room)
+    for ref in found:
+        if ref['id'] in shown:
+            admit(ref, ref['text'], room)
+    return [shown[r['id']] for r in found + chosen if r['id'] in shown]
+
+
+def select(refs, question, fits, words=()):
     """Admit complete refs using the caller's exact serialized context cost.
 
     Try one useful member per source before extras. An oversized candidate
@@ -153,8 +207,8 @@ def select(refs, question, fits):
     Remaining evidence uses page diversity. This is deliberately a bounded
     heuristic; missing coverage remains visible in the normal record.
     """
-    ordered = pack_order(refs,question)
-    hints = signals(ordered,question)
+    ordered = pack_order(refs,question,words)
+    hints = signals(ordered,question,words)
     groups = _by_source(ordered, hints)
     chosen=[]
     seen=set()

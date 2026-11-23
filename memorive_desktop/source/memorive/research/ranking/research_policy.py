@@ -21,12 +21,15 @@ PRESETS=[
     {'id':'compare','label':'跨篇比较','description':'关注不同表述之间的联系','weights':[40,30,10,10,5,5]},
     {'id':'reuse','label':'积累复用','description':'增加已标记资料的参考作用','weights':[35,25,20,10,7,3]},
 ]
-DEFAULT={'weights':WEIGHTS,'penalties':PENALTIES,'semantic_profile_ref':None,'embedding_profile_ref':None,'semantic_enabled':True,
+DEFAULT={'weights':WEIGHTS,'penalties':PENALTIES,'words_profile_ref':'conversation','semantic_profile_ref':None,'embedding_profile_ref':None,'semantic_enabled':True,
          'review_days':180,'interest_days':30,'interest_half_life':7,'interest_boost':.08,'keep_counterevidence':True,'rule_enrichment':True,'rule_credential_env':'OPENALEX_API_KEY'}
+
+# Settings added since the first version; a configuration saved without one has this value.
+ADDED_LATER={key:DEFAULT[key] for key in ('rule_enrichment','rule_credential_env','words_profile_ref')}
 
 def validate(config,*,enforce_limits=True):
     if isinstance(config,dict):
-        config={'rule_enrichment':True,'rule_credential_env':'OPENALEX_API_KEY',**config}
+        config={**ADDED_LATER,**config}
     if not isinstance(config,dict) or set(config)!=set(DEFAULT):
         raise ValueError('WEIGHT_SETTINGS_INVALID')
     if not isinstance(config['weights'],dict) or not isinstance(config['penalties'],dict) or set(config['weights'])!=set(WEIGHTS) or set(config['penalties'])!=set(PENALTIES):
@@ -43,7 +46,7 @@ def validate(config,*,enforce_limits=True):
         raise ValueError('WEIGHT_RELEVANCE_RANGE_INVALID')
     if any(not number(v) or not 0<=v<=1 for v in config['penalties'].values()):
         raise ValueError('WEIGHT_PENALTY_INVALID')
-    for key in ('embedding_profile_ref','semantic_profile_ref'):
+    for key in ('words_profile_ref','embedding_profile_ref','semantic_profile_ref'):
         if config[key] is not None and (not isinstance(config[key],str) or not 1<=len(config[key])<=500):
             raise ValueError('WEIGHT_PROFILE_INVALID')
     for key in ('semantic_enabled','keep_counterevidence','rule_enrichment'):
@@ -90,9 +93,7 @@ class ResearchPolicy:
             global_row=self.store.get('weight_policy','global',db=db)
             local=self.store.get('weight_policy',project,db=db) if project else None
             row=local if local and not local.get('inherit') else global_row
-            config=copy.deepcopy((row or {}).get('config',DEFAULT))
-            config.setdefault('rule_enrichment',True)
-            config.setdefault('rule_credential_env','OPENALEX_API_KEY')
+            config={**ADDED_LATER,**copy.deepcopy((row or {}).get('config',DEFAULT))}
             return {'config':config,'revision':(local if project else global_row or {}).get('revision',0) if (local if project else global_row) else 0,
                     'global_revision':(global_row or {}).get('revision',0),'project':project,'inherited':bool(project and (not local or local.get('inherit'))),
                     'policy_hash':digest(config),'defaults':copy.deepcopy(DEFAULT),'limits':copy.deepcopy(WEIGHT_LIMITS),
