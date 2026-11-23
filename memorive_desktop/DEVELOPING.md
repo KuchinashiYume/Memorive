@@ -28,8 +28,8 @@ start" below).
   (`memorive/research/analysis`, `memorive/research/retrieval`) → the library (`memorive/documents/library`) shows the results. The
   current-task page lists the jobs (`CurrentTaskProductController.core_job_rows`); the library gets
   a row for each delivered file from `memorive/documents/library/core_products.py`.
-- **Research Q&A**: the window (`memo.*`) → `memorive/research/workspace` chooses excerpts and builds
-  the request → the settings service runs the model (`memorive/models/execution`,
+- **Research Q&A**: the window (`memo.*`) → `memorive/research/workspace` has a chat model write search
+  words, finds excerpts (`memorive/research/ranking`), chooses among them and builds the request → the settings service runs the model (`memorive/models/execution`,
   `memorive/models/validation/runner.py`) → the workspace saves the answer, its citations and any
   knowledge draft (`memorive/research/knowledge_feedback/research_ingest.py`).
 - **Sessions**: imported or captured conversations (`memorive/sessions`: `controller.py`, `archive/`,
@@ -102,6 +102,7 @@ for older imports.
 | Imported files and processing jobs | `memorive/documents/inbox`, `memorive/documents/workflow`, `memorive/platform/jobs` (job stores) |
 | A paper's product files: RawMD, CleanMD, chunks, cards, analyses | `memorive/documents/processing`, `memorive/documents/card_distillation`, `memorive/documents/card_states` (review state in the card); read through `memorive/documents/library` |
 | Research conversations, answers, knowledge drafts | `memorive/research/workspace` (its own SQLite store) |
+| The vectors of a research project's excerpts, when the user chose a vector model; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to that store) |
 | Imported chat sessions and refinement tasks | `memorive/sessions/archive`, `memorive/desktop/current_task/refinement_tasks.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
@@ -145,11 +146,12 @@ python .\memorive_desktop\examples\research_qa.py
 ```
 
 The example makes a research workspace in a new temporary folder, adds a synthetic paper, asks one
-question with a stand-in model and prints the job status, the answer, its citations and the
-excerpts the model was shown. No real data folder and no network is used. Read
+question with a stand-in model and prints the job status, the answer, its citations, the search words
+and the excerpts the model was shown. No real data folder and no network is used. Read
 `examples/research_qa.py` from the top: it follows the steps below in order.
 `tests/test_research_qa_example.py` runs it, and `tests/test_research_qa_flow.py` uses the same paper
-to cover every way a question can end.
+to cover every way a question can end. `tests/test_research_qa_search.py` covers what a question is
+answered from.
 
 ## Trying document processing
 
@@ -172,6 +174,7 @@ into a new temporary folder; no real data folder and no network is used.
 | `ResearchWorkspace.call` dispatches the method; `ask()` passes the question on. | `memorive/research/workspace/service.py` |
 | `AnswerVersions.enqueue` checks the request, freezes the model choice, answer style, memories and research topic in a `QUEUED` job, and hands the job to the worker pool. Answering again (`memo.answer_retry`) goes through `AnswerVersions.retry` to the same place. | `memorive/research/workspace/answer_versions.py` |
 | The worker runs `answer_job()`: `AnswerJob.start`, `gather_evidence`, `build_request`, `ask_model`, `check_answer`, `save_answer`; any error goes to `record_failure`. The module docstring lists what each step does. | `memorive/research/workspace/answering.py` |
+| `gather_evidence`: a chat model writes search words; `search` finds excerpts by words and, if the user chose a vector model, by vectors; of at most 32 documents (or of those a conversation names itself) the pages are candidates too; `compose` fits them into the request. | `memorive/research/workspace/search_words.py`, `memorive/research/ranking/research_ranking.py`, `word_search.py`, `piece_vectors.py`, `memorive/research/workspace/context_selection.py` |
 | The model function freezes the chosen model profile (`settings.research_chat_freeze`) and runs it (`settings.research_chat_execute`). | `memorive/research/workspace/desktop.py` |
 | The settings service runs the call: the snapshot is sent once, temporary failures are tried again, the call is counted. | `memorive/desktop/settings/controller.py`, `memorive/models/execution/` |
 | The request itself is sent by the model validation runner. | `memorive/models/validation/runner.py` (`execute_structured_chat`) |
@@ -186,8 +189,8 @@ returns, `save_answer` discards the answer and keeps the call's usage on the job
 (`note_model_snapshot`, called by the model function in `desktop.py`). Once the desktop has wired
 the workspace, `finish_answers_received_before_restart` asks the settings service for the result
 it kept under that snapshot (`settings.research_chat_result`). If there is one, the job is answered
-again through the normal steps with that result in place of the model call: the excerpts are
-searched again, nothing is sent. Without a kept result the job stays `INTERRUPTED`, and the user
+again through the normal steps with that result in place of the model call: the answer
+is saved from the evidence kept with the call (`sent_request`), nothing is sent. Without a kept result the job stays `INTERRUPTED`, and the user
 can ask again from the window.
 
 ## Where to change what
@@ -199,7 +202,10 @@ can ask again from the window.
 | Which model profiles research may choose | `profile_options` in `memorive/research/reports/models.py`; the desktop supplies its data in `catalog()`, the window-less process in `memorive/research/workspace/headless_models.py` | `test_research_model_catalog.py` |
 | The instructions the model is given | `CHAT_RULES` in `memorive/models/gateway/research_prompt_cache.py`; for an agent job `instructions()` in `memorive/research/opportunities/research_opportunities.py`; `AnswerJob.build_request` chooses between them | `test_research_qa_flow.py` |
 | The answer format the model must return | `ANSWER_SCHEMA` in `memorive/research/workspace/desktop.py`; `AnswerJob.build_request` ties it to the excerpt ids | `test_research_qa_flow.py` |
-| Which excerpts go into the prompt | `AnswerJob.gather_evidence` and `AnswerJob.model_context` in `answering.py`; `context_selection.py` | `test_research_qa_flow.py` |
+| The search words a chat model writes for a question, and which model writes them | `memorive/research/workspace/search_words.py`; `AnswerJob.search_words` | `test_research_qa_search.py` |
+| How excerpts are found and ordered: words, rare words, vectors, the user's weights, how much of one document | `search` in `memorive/research/ranking/research_ranking.py`; how text is cut into words and pieces in `word_search.py`; the weights in `research_policy.py` | `test_research_search.py`, `test_word_search.py` |
+| When vectors are made, what identifies them, where they are kept | `memorive/research/ranking/piece_vectors.py`; wired in `ResearchWorkspace.__init__` | `test_piece_vectors.py`, `test_research_search.py` |
+| Which excerpts go into the prompt, and how much of each | `AnswerJob.gather_evidence` and `AnswerJob.model_context` in `answering.py`; `compose` in `context_selection.py` | `test_research_qa_search.py`, `test_context_selection.py` |
 | How an answer is checked (text present, only shown excerpts cited) | `AnswerJob.check_answer` | `test_research_qa_flow.py` |
 | A question no excerpt was found for: what the answer says is missing, the [AI] background, no value from memory | `memorive/research/workspace/no_material.py`; `AnswerJob.build_request` and `ask_model` switch to it | `test_research_qa_no_material.py` |
 | What a new conversation searches (the whole project; the user can narrow it) | `ResearchWorkspace.thread_create` in `service.py`; `scope_ids` in `attachments.py` | `test_research_qa_no_material.py`, `test_attachments.py` |
