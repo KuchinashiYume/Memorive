@@ -113,7 +113,7 @@ def test_a_review_step_may_use_the_model_it_checks(
 
 
 def test_repeated_idle_projection_preserves_the_existing_blink_deadline() -> None:
-    app = (DESKTOP_ROOT / "app.py").read_text(encoding="utf-8")
+    app = (DESKTOP_ROOT / "desk_assistant" / "window.py").read_text(encoding="utf-8")
     assert "preserve_existing=True" in app
     scheduler = app.split("def schedule_auto_blink", 1)[1].split(
         "def finish_motion", 1

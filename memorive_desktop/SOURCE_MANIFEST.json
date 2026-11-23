@@ -257,8 +257,13 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "f4e5e7aa678fe34aa79eb524768c6ff283cbfa303e14522ba157565147c97b96",
-      "bytes": 384106
+      "sha256": "2b3d3017af11bc63e3386f17dac55882acb286d1de2383079aa705cda91b514d",
+      "bytes": 280573
+    },
+    {
+      "path": "product/desktop/app_files.py",
+      "sha256": "8d9065d9866f5f087d45668288cac192f192b1e027110d63bff6c1557bea66ea",
+      "bytes": 1671
     },
     {
       "path": "product/desktop/application_behavior.py",
@@ -434,6 +439,16 @@
       "path": "product/desktop/console_permission.py",
       "sha256": "c6ff8c33e1ae52c17b9e334c0c534eafafafa830e362dc717dec45e66eb98a97",
       "bytes": 1268
+    },
+    {
+      "path": "product/desktop/desk_assistant/__init__.py",
+      "sha256": "4eb7a895f32c47ea3cd1b53eef6e65230de2c80237fddbb235540f2e56931568",
+      "bytes": 265
+    },
+    {
+      "path": "product/desktop/desk_assistant/window.py",
+      "sha256": "077c3586a4e3ed0d25e911410f4b09e09b06e9eafedc55cb32270c8600bdf556",
+      "bytes": 72431
     },
     {
       "path": "product/desktop/help/en-US/assets/api-route.svg",
@@ -2011,6 +2026,11 @@
       "bytes": 1241144
     },
     {
+      "path": "product/desktop/inbox_drop.py",
+      "sha256": "02a1d5f05d8618fd6b3a3c541ea62c075c7037571c490fb24f241976cdbf70f1",
+      "bytes": 6240
+    },
+    {
       "path": "product/desktop/install_health.py",
       "sha256": "e4996a93133faa1c4a1d07428d8f3a5cc52c6d515675efd31685431202cb0025",
       "bytes": 5465
@@ -2019,6 +2039,11 @@
       "path": "product/desktop/integrated_agent.py",
       "sha256": "2a6e5bee6e87a4bcea151a2e60e44b1d612c936dd23e2c012a3ca3ed9bc7306f",
       "bytes": 1753
+    },
+    {
+      "path": "product/desktop/main_window.py",
+      "sha256": "6bdb2d66b3dff4e68e0b435ce4d7112a5a8e543aec273beaa70cd2d7a22aa734",
+      "bytes": 11850
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",
@@ -2041,6 +2066,11 @@
       "bytes": 1248
     },
     {
+      "path": "product/desktop/page_calls.py",
+      "sha256": "2c483ad3b8d5443e17885506e05677652585e95edb6830898c64a0a59ff96df9",
+      "bytes": 623
+    },
+    {
       "path": "product/desktop/pdf_runtime.js",
       "sha256": "d878b4e329d8c3d2f7a132fd7b26bdd447e7bdeb00adb21facc05c4ee0db30ba",
       "bytes": 1674671
@@ -2054,6 +2084,11 @@
       "path": "product/desktop/release_identity_binding.json",
       "sha256": "9e951a13b318cc91e75009c28224569e80f2154c49002a71c14f61af522661f9",
       "bytes": 1364
+    },
+    {
+      "path": "product/desktop/running_instance.py",
+      "sha256": "59989caaac923e9221eadb11b2a798fea5a28d597fbe6cf7cc16ff4db28354a3",
+      "bytes": 7797
     },
     {
       "path": "product/desktop/startup_notice.py",
@@ -2079,6 +2114,11 @@
       "path": "product/desktop/update_startup.py",
       "sha256": "0ede10f2c6ba483d902adb43291de4ba4cd6a731d6ccc2460d5fb129ca56c95f",
       "bytes": 8896
+    },
+    {
+      "path": "product/desktop/webview_startup.py",
+      "sha256": "484f7798dcb040a6fe815aea29a5a4417b3ad7eadd6d57666020d84f19e7091c",
+      "bytes": 6238
     },
     {
       "path": "product/desktop/window_chrome.py",

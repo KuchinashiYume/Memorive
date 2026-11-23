@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import sys
 import urllib.error
@@ -122,17 +121,12 @@ def test_console_webview_profile_stays_in_data_root(
     desktop = ROOT / "product" / "desktop"
     if str(desktop) not in sys.path:
         sys.path.insert(0, str(desktop))
-    specification = importlib.util.spec_from_file_location(
-        "desktop_app_console_test", desktop / "app.py"
-    )
-    assert specification is not None and specification.loader is not None
-    module = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(module)
+    import webview_startup
     state = tmp_path / "state"
     state.mkdir()
     monkeypatch.setenv("MEMORIVE_TEST_CONSOLE_DATA_ROOT", str(tmp_path))
     monkeypatch.delenv("MEMORIVE_WEBVIEW2_STORAGE_PATH", raising=False)
-    selection = module.webview_storage_selection(state)
+    selection = webview_startup.webview_storage_selection(state)
     assert Path(selection["storage_path"]).resolve() == (
         tmp_path / "webview2"
     ).resolve()

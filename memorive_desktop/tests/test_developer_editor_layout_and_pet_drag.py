@@ -13,8 +13,8 @@ def _read(path: Path) -> str:
 
 
 def test_pet_drag_uses_pointer_capture_and_a_cursor_tracking_timer() -> None:
-    app = _read(DESKTOP_ROOT / "app.py")
-    drag = app.split("def on_mouse_down", 1)[1].split("picture.ContextMenuStrip", 1)[0]
+    window = _read(DESKTOP_ROOT / "desk_assistant" / "window.py")
+    drag = window.split("def on_mouse_down", 1)[1].split("picture.ContextMenuStrip", 1)[0]
     assert "drag_timer" in drag
     assert "picture.Capture = True" in drag
     assert "picture.Capture = False" in drag
@@ -22,6 +22,6 @@ def test_pet_drag_uses_pointer_capture_and_a_cursor_tracking_timer() -> None:
     assert '"x": int(form.Left)' in drag
     assert '"y": int(form.Top)' in drag
     assert "ClientSize.Width) / 224.0" not in drag
-    assert "invoke_assistant_physical_drag" in app
+    assert "invoke_assistant_physical_drag" in _read(DESKTOP_ROOT / "app.py")
 
 

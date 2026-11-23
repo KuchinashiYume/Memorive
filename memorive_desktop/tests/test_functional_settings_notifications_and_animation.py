@@ -292,7 +292,7 @@ def test_product_notification_test_calls_attached_windows_presenter(tmp_path: Pa
 
 
 def test_part11_blink_is_scheduled_on_visible_native_overlay() -> None:
-    app = (DESKTOP_ROOT / "app.py").read_text(encoding="utf-8")
+    app = (DESKTOP_ROOT / "desk_assistant" / "window.py").read_text(encoding="utf-8")
     reveal_block = app.split("form.Invoke(Action(configure))", 1)[1].split(
         "def apply_assistant_native_presentation", 1
     )[0]
