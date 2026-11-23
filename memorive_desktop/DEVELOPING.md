@@ -211,6 +211,7 @@ can ask again from the window.
 | Which material a conversation draws on; files added in the window | `scope_ids`, `configure`, `attach` in `memorive/research/workspace/attachments.py` | `test_attachments.py`, `test_workspace_vision_and_handoffs.py` |
 | Agent settings; the folder prepared for a desktop agent app, with the memo-research Skill copied in | `memorive/research/workspace/agents.py`; its texts in `memorive/platform/language/handoff.py` | `test_research_workspace_inputs.py`, `test_workspace_vision_and_handoffs.py`, `test_memo_research_skill.py` |
 | The command with which agents, plugins and the Skill's scripts start Memorive | `program_command` in `memorive/platform/program_entry.py`; the entry it names: `StableLaunch` in `installer/windows/update_entry.cs` | `test_program_entry.py` |
+| Which processes hold the update lock of the user's data, and which version may open it | `product/desktop/update_startup.py`; those that need it alone: `update_transaction.cs` in `installer/windows` | `test_update_startup.py` |
 | Which processed papers can be added to a research project | `memorive/research/workspace/library_bridge.py` | `test_library_for_research.py` |
 | Connected apps: bringing papers in, outputs, note write-back, the companion's calls | `memorive/research/workspace/connections.py` | `test_connections.py` |
 | What a connected device is shown when its document is processed | `job_results` in `memorive/research/workspace/desktop_connections.py` | `test_library_for_research.py` |

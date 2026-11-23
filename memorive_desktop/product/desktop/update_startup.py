@@ -1,112 +1,154 @@
-"""Bind an activated update to its existing profile before any user writes."""
+"""Hold the update lock of the data a process opens, and bind an activated update to its profile, before any
+user writes."""
 from __future__ import annotations
 import atexit
 import ctypes
 from ctypes import wintypes
+import functools
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 _lease = None
 _active = None
 
 
-def _bound(home, program):
+def _bound(place):
     """Whether the update records say which data this program opens. Until an update was activated they
     do not: a first binding may have stopped before binding.json was written, and a portable copy moved
     together with its records still has the binding of its old place. Such a program starts on its own
     data, as if it had never looked for updates."""
     from product_identity import _binding_json, _same_path
-    if any((home/name).exists() for name in ('active-profile.json', 'activation-gate.json')):
+    if any((place.updates/name).exists() for name in ('active-profile.json', 'activation-gate.json')):
         return True
-    binding = home/'binding.json'
-    return binding.exists() and _same_path(_binding_json(binding).get('program_root'), program)
+    binding = place.updates/'binding.json'
+    return binding.exists() and _same_path(_binding_json(binding).get('program_root'), place.program)
 
 
-def _serves_other_data(data):
-    """Whether this is a background service of a profile outside the installation's data folder: the one
-    Setup starts to check a new version before activating it, or a console session's. It opens none of the
-    user's data, so it needs neither the update lock nor to be the active version."""
-    if '--desktop-service-mode' not in sys.argv:
-        return False
-    profile = sys.argv[sys.argv.index('--profile-root') + 1]
-    return not Path(profile).resolve().is_relative_to(data)
-
-
-def acquire():
-    global _lease, _active
-    if _lease is not None or not getattr(sys, 'frozen', False):
-        return _active
-    from active_place import active_place
-    from product_identity import _owned_path, _binding_json, _same_path, BINDING, INSTALL_OWNER
-    place = active_place(_owned_path(sys.executable))
-    version, program, home = place.version, place.program, place.updates
-    if not home.exists() or not _bound(home, program):
-        return None
-    binding = _binding_json(home/'binding.json')
+def _bound_data(place, binding):
+    """The data an update binding names and the profile in it."""
+    from product_identity import _owned_path, _same_path
     data = _owned_path(binding.get('data_root'))
     profile = _owned_path(binding.get('state_root'))
-    if binding.get('schema') != 'MemoriveUpdateBinding-v1' or not _same_path(binding.get('program_root'), program) or not profile.is_relative_to(data):
+    if binding.get('schema') != 'MemoriveUpdateBinding-v1' or not _same_path(binding.get('program_root'), place.program) or not profile.is_relative_to(data):
         raise ValueError('UPDATE_STARTUP_BINDING_INVALID')
-    if _serves_other_data(data):
+    return data, profile
+
+
+def _own_data(place):
+    """The data of a program without update records; None while Setup checks a first version, which has none."""
+    from product_identity import data_root, profile_namespace
+    if place.version is not None and not (place.program/'current.json').exists():
         return None
+    return data_root(place, profile_namespace())
+
+
+def _opens_other_data(data):
+    """Whether this process opens other data than the program's own: a console session's, or the made-up data
+    with which Setup checks a new version before activating it. It opens none of the user's data, so it needs
+    neither the update lock nor to be the active version."""
+    if os.environ.get('MEMORIVE_TEST_CONSOLE_DATA_ROOT'):
+        return True
+    if '--desktop-service-mode' in sys.argv:
+        opened = sys.argv[sys.argv.index('--profile-root') + 1]
+    elif '--desktop-test-mode' in sys.argv:
+        opened = os.environ['LOCALAPPDATA']
+    else:
+        return False
+    return not Path(opened).resolve().is_relative_to(data.resolve())
+
+
+def _share_lock(data):
+    """Open the lock file; returns what closes it again. Shared read handles coexist: the window, the background
+    service and agents hold one each. The update helper and Setup need the file for themselves."""
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
     kernel.CreateFileW.restype = wintypes.HANDLE
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    # Shared read handles coexist across app/service/agent processes. The
-    # maintenance helper requires an exclusive read/write handle on this file.
-    lock = kernel.CreateFileW(str(data/'.memorive-update.lock'), 0x80000000, 1, None, 4, 0x80, None)
+    path = os.path.abspath(data/'.memorive-update.lock')
+    lock = kernel.CreateFileW('\\\\?\\' + path, 0x80000000, 1, None, 4, 0x80, None)
     if lock == wintypes.HANDLE(-1).value:
-        raise RuntimeError('UPDATE_MAINTENANCE_IN_PROGRESS')
-    try:
-        if (home/'activation-gate.json').exists():
-            raise RuntimeError('UPDATE_RECOVERY_REQUIRED')
-        owner = _binding_json(program/'install-owner.json')
-        if owner.get('owner') != INSTALL_OWNER or not _same_path(owner.get('root'), program):
-            raise ValueError('UPDATE_INSTALL_OWNER_INVALID')
-        if not (home/'active-profile.json').exists():
-            # Binding/checking an existing installation does not activate a new
-            # profile. Keep the shared lease but preserve its original selector.
-            if not _same_path(binding.get('source_app'), place.app):
-                raise ValueError('UPDATE_SOURCE_BINDING_MISMATCH')
-            _lease = lock
-            atexit.register(kernel.CloseHandle, lock)
-            return None
-        active = _binding_json(home/'active-profile.json')
-        current = _binding_json(program/'current.json')
-        if owner.get('owner') != INSTALL_OWNER or active.get('schema') != 'MemoriveActiveUpdateProfile-v1':
-            raise ValueError('UPDATE_ACTIVE_PROFILE_INVALID')
-        for record in (current, active):
-            if record.get('package_id') != BINDING['package_id'] or not _same_path(record.get('version'), version) or not _same_path(record.get('data_root'), data):
-                raise ValueError('UPDATE_ACTIVE_VERSION_MISMATCH')
-        if not _same_path(active.get('state_root'), profile):
-            raise ValueError('UPDATE_ACTIVE_PROFILE_MISMATCH')
-        import re
-        operation_id = active.get('operation_id', '')
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}', operation_id):
-            raise ValueError('UPDATE_OPERATION_INVALID')
-        operation = _owned_path(home/operation_id)
-        plan = _binding_json(operation/'transaction.json')
-        if plan.get('stage') != 'COMPLETE' or plan.get('target_package_id') != BINDING['package_id']:
-            raise RuntimeError('UPDATE_RECOVERY_REQUIRED')
-        # O_EXCL makes this a monotonic latch. Never rewrite it on later starts.
-        try:
-            with (operation/'writes-opened.json').open('x', encoding='utf8') as stream:
-                json.dump(dict(schema='MemoriveUpdateWrites-v1', package_id=BINDING['package_id'], pid=os.getpid()), stream)
-                stream.flush()
-                os.fsync(stream.fileno())
-        except FileExistsError:
-            pass
-        _active = dict(status='READY', selection_mode='VERIFIED_UPDATE_CONTINUATION',
-                       package_id=BINDING['package_id'], state_root=str(profile), program_root=str(program), data_root=str(data))
-        _lease = lock
-        atexit.register(kernel.CloseHandle, lock)
+        error = ctypes.get_last_error()
+        if error == 32:  # open in a process that does not share it
+            raise RuntimeError('UPDATE_MAINTENANCE_IN_PROGRESS')
+        raise OSError(None, ctypes.FormatError(error).strip(), path, error)
+    return functools.partial(kernel.CloseHandle, lock)
+
+
+def acquire():
+    """Hold the lock of the data this process opens for as long as it runs. Returns the profile an activated
+    update selected, None for the program's own; a program that is not the active version stops here."""
+    global _lease, _active
+    if _lease is not None or not getattr(sys, 'frozen', False):
         return _active
+    from active_place import active_place
+    from product_identity import _owned_path, _binding_json
+    place = active_place(_owned_path(sys.executable))
+    binding = profile = None
+    if place.updates.exists() and _bound(place):
+        binding = _binding_json(place.updates/'binding.json')
+        data, profile = _bound_data(place, binding)
+    else:
+        data = _own_data(place)
+    if data is None or _opens_other_data(data):
+        return None
+    if binding is None and place.version is None:
+        data.mkdir(parents=True, exist_ok=True)  # the first start of a portable copy
+    release = _share_lock(data)
+    try:
+        active = None if binding is None else _activated(place, binding, data, profile)
     except BaseException:
-        kernel.CloseHandle(lock)
+        release()
         raise
+    _lease, _active = release, active
+    atexit.register(release)
+    return active
+
+
+def _activated(place, binding, data, profile):
+    """The profile an activated update selected, None if there was no update yet; stops a program that is not
+    the active version."""
+    from product_identity import _owned_path, _binding_json, _same_path, BINDING, INSTALL_OWNER
+    version, program, home = place.version, place.program, place.updates
+    if (home/'activation-gate.json').exists():
+        raise RuntimeError('UPDATE_RECOVERY_REQUIRED')
+    owner = _binding_json(program/'install-owner.json')
+    if owner.get('owner') != INSTALL_OWNER or not _same_path(owner.get('root'), program):
+        raise ValueError('UPDATE_INSTALL_OWNER_INVALID')
+    if not (home/'active-profile.json').exists():
+        # Binding/checking an existing installation does not activate a new
+        # profile. Keep the shared lease but preserve its original selector.
+        if not _same_path(binding.get('source_app'), place.app):
+            raise ValueError('UPDATE_SOURCE_BINDING_MISMATCH')
+        return None
+    active = _binding_json(home/'active-profile.json')
+    current = _binding_json(program/'current.json')
+    if active.get('schema') != 'MemoriveActiveUpdateProfile-v1':
+        raise ValueError('UPDATE_ACTIVE_PROFILE_INVALID')
+    for record in (current, active):
+        if record.get('package_id') != BINDING['package_id'] or not _same_path(record.get('version'), version) or not _same_path(record.get('data_root'), data):
+            raise ValueError('UPDATE_ACTIVE_VERSION_MISMATCH')
+    if not _same_path(active.get('state_root'), profile):
+        raise ValueError('UPDATE_ACTIVE_PROFILE_MISMATCH')
+    operation_id = active.get('operation_id', '')
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}', operation_id):
+        raise ValueError('UPDATE_OPERATION_INVALID')
+    operation = _owned_path(home/operation_id)
+    plan = _binding_json(operation/'transaction.json')
+    if plan.get('stage') != 'COMPLETE' or plan.get('target_package_id') != BINDING['package_id']:
+        raise RuntimeError('UPDATE_RECOVERY_REQUIRED')
+    # O_EXCL makes this a monotonic latch. Never rewrite it on later starts.
+    try:
+        with (operation/'writes-opened.json').open('x', encoding='utf8') as stream:
+            json.dump(dict(schema='MemoriveUpdateWrites-v1', package_id=BINDING['package_id'], pid=os.getpid()), stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except FileExistsError:
+        pass
+    return dict(status='READY', selection_mode='VERIFIED_UPDATE_CONTINUATION',
+                package_id=BINDING['package_id'], state_root=str(profile), program_root=str(program), data_root=str(data))
 
 
 def profile_selection():

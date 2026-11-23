@@ -308,11 +308,16 @@ def _clear_inherited_runtime_paths(environ):
         'MEMORIVE_EVIDENCE_REVIEW_JUDGMENT_DEBT_DIR','MEMORIVE_KNOWLEDGE_ADMISSION_LOG_DIR','MEMORIVE_RETRIEVAL_RERANK_ENABLED','MEMORIVE_DOCUMENT_PROCESSING_OCR_VIA_MODEL_GATEWAY_READY'):
         environ.pop(name,None)
 
-def data_root(place):
-    """The data of an installation or a portable copy; not that of a private test build."""
+def profile_namespace():
+    """The name of a private test build's own profile in a portable folder; None for every other build."""
+    private_hash=BINDING.get('private_test_capsule_sha256')
+    return private_hash[:16] if private_hash else None
+
+def data_root(place,namespace=None):
+    """The data of an installation, which its current.json names, or of a portable copy."""
     if place.version is None:
-        return _owned_path(portable_data(place.app))
-    return _owned_path(_binding_json(place.program/'current.json')['data_root'])
+        return portable_data(place.app,namespace)
+    return Path(_binding_json(place.program/'current.json')['data_root'])
 
 def sandbox_environment(executable,environ,profile_namespace=None):
     """Keep portable data adjacent; isolate hash-bound private test profiles."""

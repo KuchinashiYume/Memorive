@@ -33,7 +33,7 @@ from assistant_native_motion import (
 )
 
 from active_place import desktop_folder
-from product_identity import BRAND, BINDING, sandbox_environment, select_private_test_state
+from product_identity import BRAND, BINDING, profile_namespace, sandbox_environment, select_private_test_state
 
 SERVICE_MODE_ARG = "--desktop-service-mode"
 WEBVIEW2_STORAGE_PATH_BUDGET = 96
@@ -6419,9 +6419,7 @@ def main() -> int:
     profile_selection_receipt = None
     if frozen:
         if not args.desktop_test_mode and console_launch is None and BINDING['channel']=='SANDBOX_TEST_ONLY_UNSIGNED':
-            private_test_hash=BINDING.get('private_test_capsule_sha256')
-            profile_namespace=private_test_hash[:16] if private_test_hash else None
-            product_profile_root = sandbox_environment(sys.executable,os.environ,profile_namespace)
+            product_profile_root = sandbox_environment(sys.executable,os.environ,profile_namespace())
         local_app_data = os.environ.get("LOCALAPPDATA")
         if not local_app_data:
             raise RuntimeError("LOCALAPPDATA is required for the standalone Memorive profile")

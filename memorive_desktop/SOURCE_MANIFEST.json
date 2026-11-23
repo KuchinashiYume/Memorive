@@ -257,8 +257,8 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "3aa7ac6a1d1e7c946f37705543e352ce69a500fa9946778901863dc60732317e",
-      "bytes": 384244
+      "sha256": "f4e5e7aa678fe34aa79eb524768c6ff283cbfa303e14522ba157565147c97b96",
+      "bytes": 384106
     },
     {
       "path": "product/desktop/application_behavior.py",
@@ -2047,8 +2047,8 @@
     },
     {
       "path": "product/desktop/product_identity.py",
-      "sha256": "2ecebdebe04b01ca863c24cd2d98ff85af45d7e4c35ea1082c1898f902d7fa21",
-      "bytes": 18142
+      "sha256": "27f1dbd3211a30db1a974eb15805ed3bf11b0bbcc6be0d2bbc653df186304b6d",
+      "bytes": 18400
     },
     {
       "path": "product/desktop/release_identity_binding.json",
@@ -2072,13 +2072,13 @@
     },
     {
       "path": "product/desktop/update_service.py",
-      "sha256": "fae83d7b751916fdd0ce690726f5a5b3b2921b1b52524ccb6deb854a44dd7dd6",
-      "bytes": 13491
+      "sha256": "23ea3375b525e2f6e523ddb8afdf9a2d225d33221ae727cf92bddab48377466c",
+      "bytes": 13504
     },
     {
       "path": "product/desktop/update_startup.py",
-      "sha256": "3d3f5c5b752e66c68d06c3f8f37f3c05ad8ecc03afec269e2be56a89f44cbd87",
-      "bytes": 7204
+      "sha256": "4f13d1a0d7845ba283a44d5cbd3a217fe4e484d71e94ce9f3e12fde8aaac9436",
+      "bytes": 8890
     },
     {
       "path": "product/desktop/window_chrome.py",
