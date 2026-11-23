@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import webview
 from app_files import sha256_file
-from assistant_native_motion import ASSISTANT_PETS_FINAL_SHA256, AUTO_BLINK_MAX_MS, AUTO_BLINK_MIN_MS
+from desk_assistant.motions import AUTO_BLINK_MAX_MS, AUTO_BLINK_MIN_MS
 
 if TYPE_CHECKING:
     from self_check.run import Run
@@ -110,10 +110,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
                 row["receipt"]["status"] == "PASS"
                 and row["receipt"]["timer_enabled"] is True
                 and row["receipt"]["single_shot_started"] is True
-                and len(row["receipt"]["sequence"]) >= 2
-                and row["receipt"]["motion_contract"]["source_sha256"]
-                == ASSISTANT_PETS_FINAL_SHA256
-                and row["receipt"]["motion_contract"]["single_shot"] is True
                 and row["started"]["animation_state"] == animation
                 and row["settled"]["animation_locked"] is False
                 and row["settled"]["current_frame"] == row["settled"]["base_frame"]

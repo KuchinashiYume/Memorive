@@ -406,16 +406,6 @@
       "bytes": 354
     },
     {
-      "path": "product/desktop/assistant_alpha.py",
-      "sha256": "a9f6625923c733b93b0ae9b2c83d5109277d86446716d0bb159471dc20c4f3b2",
-      "bytes": 7110
-    },
-    {
-      "path": "product/desktop/assistant_native_motion.py",
-      "sha256": "a3ca6835b9b4c93cdbff9576469685deabb3a350795aa9d070b4b60b182d65a7",
-      "bytes": 14938
-    },
-    {
       "path": "product/desktop/brand_profile.json",
       "sha256": "989ded15c96014bf0317dfe086cb314af5d9e5414e22a9b9ff9f975cc7fda954",
       "bytes": 658
@@ -432,8 +422,8 @@
     },
     {
       "path": "product/desktop/console_expressions.py",
-      "sha256": "2c012a788242075e072687699f25d9bc86dff45b9e0352ad476781df616d69d6",
-      "bytes": 11764
+      "sha256": "360aca61985c949611e2548b6c6d18e3ed852651190e0aa813db7a3011c4b27b",
+      "bytes": 11107
     },
     {
       "path": "product/desktop/console_permission.py",
@@ -451,14 +441,59 @@
       "bytes": 265
     },
     {
+      "path": "product/desktop/desk_assistant/actions.py",
+      "sha256": "36fe48a1c60c1da9afaa6086d9f1efda28c14f60a12fabd83890d82f1866ac3a",
+      "bytes": 2170
+    },
+    {
+      "path": "product/desktop/desk_assistant/drawing.py",
+      "sha256": "88b21ec77c177ece48c74bf252e72a2549c3525668124c49fe7c36032ca48f2b",
+      "bytes": 7896
+    },
+    {
+      "path": "product/desktop/desk_assistant/face_texts.py",
+      "sha256": "11472942ce85f7a74f66eceed891b3ba63ffbd0995e2ae7314fb210ffd6f96ba",
+      "bytes": 3559
+    },
+    {
+      "path": "product/desktop/desk_assistant/faces.py",
+      "sha256": "282ae762292fcc108583e0487829b3998b392b3cc3d991031b1dae9bb9bb1ca0",
+      "bytes": 8587
+    },
+    {
+      "path": "product/desktop/desk_assistant/menu.py",
+      "sha256": "9c1ec5df0e79e0f4e5a3bab3b740ff2f736f4dfa1f7d73ee5d3c2ab4f9b0adf8",
+      "bytes": 4315
+    },
+    {
+      "path": "product/desktop/desk_assistant/motions.py",
+      "sha256": "a1a9f660ece1f09832b3de594d724f5a6b595ffd6b26e46e8a0ab71f9894c872",
+      "bytes": 7278
+    },
+    {
+      "path": "product/desktop/desk_assistant/player.py",
+      "sha256": "03ab4bac2b236213fc1fa43b8b16d0afb249db228126a0f4811b242f4aa9bd4a",
+      "bytes": 14752
+    },
+    {
+      "path": "product/desktop/desk_assistant/presenter.py",
+      "sha256": "191592fc8fce38f41aabeb289899cf62404b443d739a9a103618db495aa0c4a1",
+      "bytes": 4367
+    },
+    {
       "path": "product/desktop/desk_assistant/start.py",
-      "sha256": "3c294748f451f3adb1185a9621d8177c635b2cffcb9300df146676ae58241ce4",
-      "bytes": 5793
+      "sha256": "67b16c1733b7becb4ba91fad1bbce74d68c3f72a51f36e9e5be79bca0859734e",
+      "bytes": 6475
+    },
+    {
+      "path": "product/desktop/desk_assistant/surface.py",
+      "sha256": "2b909045652d1401a42aad31b1050f1d5913fea7871864b2c1f29baeca798433",
+      "bytes": 6313
     },
     {
       "path": "product/desktop/desk_assistant/window.py",
-      "sha256": "077c3586a4e3ed0d25e911410f4b09e09b06e9eafedc55cb32270c8600bdf556",
-      "bytes": 72431
+      "sha256": "8347691ce638e443c5af1056b14356e1f731cdc1d0182435399dc74389deed4a",
+      "bytes": 11933
     },
     {
       "path": "product/desktop/help/en-US/assets/api-route.svg",
@@ -2107,13 +2142,13 @@
     },
     {
       "path": "product/desktop/self_check/assistant_probes.py",
-      "sha256": "6e04b052e81ae7e0967fae40c8c7b9a8f02e8ff866f43af6fbbc335f732ad803",
-      "bytes": 45736
+      "sha256": "58137e4ec63d00f13048210a6963801b6c1f4d6d56c162cc142c056d54009ebd",
+      "bytes": 43001
     },
     {
       "path": "product/desktop/self_check/checks.py",
-      "sha256": "db08a55170c4211fe00154f1b71c0ac5eec9eed5b92dfad909db0d8ee1ff87fb",
-      "bytes": 63973
+      "sha256": "95920e86a7f8da585885608bfe120b7db26f55a755dac354c581c53c5247f164",
+      "bytes": 63687
     },
     {
       "path": "product/desktop/self_check/main_window.js",
@@ -2127,8 +2162,8 @@
     },
     {
       "path": "product/desktop/self_check/steps_desk_assistant.py",
-      "sha256": "af6b0d9cf1c7cd61d9fe664e825ea0cf758ac18311828d669a52c8d17e8b2291",
-      "bytes": 24867
+      "sha256": "42907b7ea79f1b3c21ea8a5a3a561903171f565ab6fe6b69a297fcf34c7fce10",
+      "bytes": 24544
     },
     {
       "path": "product/desktop/self_check/steps_inbox.py",

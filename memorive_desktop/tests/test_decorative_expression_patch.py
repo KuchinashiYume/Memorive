@@ -10,15 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "product" / "desktop"
 
 
-def test_native_pet_adds_frames_without_changing_motion_contract() -> None:
-    source = (DESKTOP / "desk_assistant" / "window.py").read_text(encoding="utf-8")
-    assert "assistant_looks" in source
-    assert '"save-success"' in source
-    assert '"error"' in source
-    assert "LOCAL_UI_SAVE_SUCCESS" in source
-    assert "sample.done" in source
+def test_the_saved_and_the_failed_face_show_for_the_time_of_success_and_error() -> None:
     sys.path.insert(0, str(DESKTOP))
-    from assistant_native_motion import MOTION_DURATIONS_MS, sample_motion
+    from desk_assistant.motions import MOTION_DURATIONS_MS, sample_motion
 
     assert MOTION_DURATIONS_MS["SUCCESS"] == 1400
     assert MOTION_DURATIONS_MS["ERROR"] == 900

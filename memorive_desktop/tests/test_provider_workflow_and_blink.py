@@ -112,20 +112,6 @@ def test_a_review_step_may_use_the_model_it_checks(
     assert _node(validate_settings(settings), reviewer)["profile_ref"] == "provider-a-primary"
 
 
-def test_repeated_idle_projection_preserves_the_existing_blink_deadline() -> None:
-    app = (DESKTOP_ROOT / "desk_assistant" / "window.py").read_text(encoding="utf-8")
-    assert "preserve_existing=True" in app
-    scheduler = app.split("def schedule_auto_blink", 1)[1].split(
-        "def finish_motion", 1
-    )[0]
-    assert "auto_blink_timer.Enabled" in scheduler
-    assert 'state["auto_blink_preserved_count"]' in scheduler
-    repeated = app.split("elif not bool(overlay.get(\"animation_locked\")):", 1)[1].split(
-        "holder.update", 1
-    )[0]
-    assert "preserve_existing=True" in repeated
-
-
 def test_assistant_move_uses_the_native_ui_thread_when_a_form_is_attached() -> None:
     runtime = (DESKTOP_ROOT.parents[1] / "source" / "memorive" / "desktop" / "assistant" / "desktop.py").read_text(encoding="utf-8")
     mover = runtime.split("def _move_window_native", 1)[1].split(

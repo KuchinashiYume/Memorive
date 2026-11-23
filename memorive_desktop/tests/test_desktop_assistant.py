@@ -30,7 +30,7 @@ class ProjectionTests(unittest.TestCase):
     def test_no_job_is_idle(self):
         value = project_assistant_state(service_health=HEALTH, jobs=[])
         # The durable projection is static while idle. Cosmetic blinking is
-        # scheduled independently by assistant_native_motion.
+        # scheduled independently by desk_assistant/player.py.
         self.assertEqual((value.display_state, value.attention_state, value.animation_state), ("IDLE", "NONE", "STATIC"))
 
     def test_running_job(self):

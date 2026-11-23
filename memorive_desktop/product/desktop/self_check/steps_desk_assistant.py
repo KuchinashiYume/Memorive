@@ -7,7 +7,8 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any
 
-from desk_assistant.window import apply_assistant_native_presentation, configure_assistant_native
+from desk_assistant.presenter import Presenter
+from desk_assistant.start import pet_of
 from page_calls import evaluate_promise
 from self_check.assistant_probes import (
     capture_screen_rectangle,
@@ -28,11 +29,10 @@ if TYPE_CHECKING:
 
 def desk_assistant_appears(run: Run) -> None:
     """The desk assistant is set up and answers a click."""
-    configure_assistant_native(
-        run.assistant_window,
-        run.api,
-        reveal=True,
-    )
+    pet = pet_of(run.assistant_window)
+    run.present = Presenter(run.api, pet)
+    run.assistant_window.show()
+    pet.on_ui(pet.player.schedule_blink)
     time.sleep(0.25)
     run.assistant_projection = evaluate_promise(
         run.window,
@@ -71,9 +71,7 @@ def desk_assistant_motions(run: Run) -> None:
         ("ERROR", "ERROR", "MESSAGE_NEEDS_ATTENTION"),
     ):
         motion_before = inspect_assistant_native_interaction(run.assistant_window)
-        motion_receipt = apply_assistant_native_presentation(
-            run.assistant_window,
-            {
+        motion_receipt = run.present({
                 "animation_state": animation,
                 "attention_state": attention,
                 "reason_code": reason,
@@ -117,8 +115,7 @@ def desk_assistant_blinks(run: Run) -> None:
     """The blink, what keeps its time, and what does not wait behind it."""
     assistant_blink_refresh_before = inspect_assistant_native_interaction(run.assistant_window)
     assistant_blink_refresh_receipts = [
-        apply_assistant_native_presentation(
-            run.assistant_window, run.assistant_projection["presentation"]
+        run.present(run.assistant_projection["presentation"]
         )
         for _ in range(2)
     ]
@@ -130,9 +127,7 @@ def desk_assistant_blinks(run: Run) -> None:
     }
     assistant_blink_scheduled = inspect_assistant_native_interaction(run.assistant_window)
     assistant_blink_trigger = invoke_assistant_native_auto_blink(run.assistant_window)
-    assistant_blink_working_receipt = apply_assistant_native_presentation(
-        run.assistant_window,
-        {
+    assistant_blink_working_receipt = run.present({
             "animation_state": "WORKING",
             "attention_state": "INFO",
             "reason_code": "JOB_RUNNING",
@@ -290,9 +285,7 @@ def drag_under_many_deliveries(run: Run) -> None:
     completion_stress_before = inspect_assistant_native_interaction(
         run.assistant_window
     )
-    completion_stress_receipts = [apply_assistant_native_presentation(
-        run.assistant_window,
-        {
+    completion_stress_receipts = [run.present({
             "animation_state": "SUCCESS",
             "attention_state": "SUCCESS",
             "reason_code": "JOB_TERMINAL_SUCCESS",
@@ -308,9 +301,7 @@ def drag_under_many_deliveries(run: Run) -> None:
             delivery_id = f"presentation-stress-native-stress-{index:03d}"
             try:
                 completion_stress_receipts.append(
-                    apply_assistant_native_presentation(
-                        run.assistant_window,
-                        {
+                    run.present({
                             "animation_state": "SUCCESS",
                             "attention_state": "SUCCESS",
                             "reason_code": "JOB_TERMINAL_SUCCESS",

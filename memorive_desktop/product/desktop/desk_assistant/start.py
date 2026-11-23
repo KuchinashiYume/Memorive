@@ -5,15 +5,23 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from desk_assistant.window import _ASSISTANT_NATIVE_OVERLAYS, apply_assistant_native_presentation, configure_assistant_native
 from main_window import bring_product_window_to_front
 from product_identity import BRAND
 from webview_startup import log_webview_startup_event
 
 if TYPE_CHECKING:
     import webview
+    from desk_assistant.window import PetWindow
     from memorive.desktop.api import ProductApi
     from memorive.desktop.test_console import ConsoleBridge
+
+
+_PETS: dict[int, PetWindow] = {}
+
+
+def pet_of(window: webview.Window) -> PetWindow:
+    """What was built into the desk assistant's pywebview window."""
+    return _PETS[int(window.native.Handle.ToInt64())]
 
 
 def create_assistant_window(api: ProductApi, page: Path) -> webview.Window:
@@ -55,15 +63,30 @@ def create_assistant_window(api: ProductApi, page: Path) -> webview.Window:
 def assistant_loaded(window: webview.Window, assistant_window: webview.Window, api: ProductApi,
                      console_bridge: ConsoleBridge | None, test_mode: bool) -> None:
     log_webview_startup_event("assistant_window_loaded")
-    configure_assistant_native(
-        assistant_window, api,
-        reveal=False,
-    )
+    from System import Action
+    from System.Drawing import Color
+
+    from desk_assistant.presenter import Presenter
+    from desk_assistant.window import PetWindow
+
+    form = assistant_window.native
+
+    def build() -> None:
+        # The WebView is only a pywebview bootstrap carrier. Leaving its child
+        # HWND below a moving transparent WinForms surface forces two native
+        # composition trees to repaint each other and can expose a white host
+        # rectangle or stall the main WebView.
+        form.webview.DefaultBackgroundColor = Color.Transparent
+        form.webview.Visible = False
+        form.webview.Enabled = False
+        _PETS[int(form.Handle.ToInt64())] = PetWindow(api, form)
+
+    form.Invoke(Action(build))
+    pet = pet_of(assistant_window)
     log_webview_startup_event("assistant_native_configured")
     if console_bridge is not None:
         from console_expressions import ConsoleExpressionRenderer
-        console_bridge._expressions.bind(ConsoleExpressionRenderer(
-            window, assistant_window, api, _ASSISTANT_NATIVE_OVERLAYS))
+        console_bridge._expressions.bind(ConsoleExpressionRenderer(window, assistant_window, api, pet))
     initial_native_placement = api.assistant_initial_placement()
     api.assistant_move_window({
         "x": int(initial_native_placement["x"]),
@@ -72,11 +95,7 @@ def assistant_loaded(window: webview.Window, assistant_window: webview.Window, a
     })
     log_webview_startup_event("assistant_native_placed")
     try:
-        api.attach_assistant_presenter(
-            lambda presentation: apply_assistant_native_presentation(
-                assistant_window, presentation
-            )
-        )
+        api.attach_assistant_presenter(Presenter(api, pet))
     except RuntimeError as error:
         if str(error) != "ASSISTANT_PRESENTER_ALREADY_ATTACHED":
             raise

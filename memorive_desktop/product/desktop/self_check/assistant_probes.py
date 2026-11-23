@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app_files import sha256_file
-from desk_assistant.window import _ASSISTANT_NATIVE_OVERLAYS
+from desk_assistant.start import pet_of
+from desk_assistant.window import PICTURES_KEPT
 from webview_startup import _windows_short_existing_path
 
 if TYPE_CHECKING:
@@ -59,11 +60,8 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
         user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
         user32.GetWindowLongW.restype = ctypes.c_long
         form_handle = int(form.Handle.ToInt64())
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(form_handle)
-        picture = overlay.get("picture") if overlay else None
-        menu = overlay.get("menu") if overlay else None
-        if picture is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
+        pet = pet_of(window)
+        picture, menu, player = pet.picture, pet.menu.strip, pet.player
         # The final renderer is the native PictureBox, not the clipped legacy
         # HTML anchor. Probe its real centre so hit testing follows the same
         # surface the user clicks and drags.
@@ -126,7 +124,7 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
             "webview_child_enabled": bool(form.webview.Enabled),
             "extended_style": extended_style,
             "layered_window": bool(extended_style & 0x00080000),
-            "per_pixel_alpha": bool(overlay and overlay.get("alpha_surface") and overlay["alpha_surface"].updates > 0),
+            "per_pixel_alpha": pet.surface.updates > 0,
             "no_activate_window": bool(extended_style & 0x08000000),
             "pet_hit_point_screen": {"x": point.x, "y": point.y},
             "client_to_css_scale": {"x": scale_x, "y": scale_y},
@@ -174,30 +172,30 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
                 and str(picture.ContextMenuStrip.Name) == str(menu.Name)
             ),
             "native_context_menu_auto_close": bool(menu.AutoClose) if menu is not None else False,
-            "native_animation_state": overlay.get("animation_state") if overlay else None,
-            "native_current_frame": overlay.get("current_frame") if overlay else None,
-            "current_frame_sha256": overlay.get("current_frame_sha256") if overlay else None,
-            "frame_sha256s": dict(overlay.get("frame_sha256s") or {}) if overlay else {},
-            "native_animation_timer_enabled": bool(overlay["animation_timer"].Enabled) if overlay else False,
-            "native_animation_frame_interval_ms": int(overlay["animation_timer"].Interval) if overlay else 0,
-            "native_animation_locked": bool(overlay.get("animation_locked")) if overlay else False,
-            "native_base_frame": overlay.get("base_frame") if overlay else None,
-            "native_interaction_animation_count": int(overlay.get("interaction_animation_count", 0)) if overlay else 0,
-            "native_animation_completed_count": int(overlay.get("animation_completed_count", 0)) if overlay else 0,
-            "native_auto_blink_count": int(overlay.get("auto_blink_count", 0)) if overlay else 0,
-            "native_auto_blink_due_ms": overlay.get("auto_blink_due_ms") if overlay else None,
-            "native_auto_blink_preserved_count": int(overlay.get("auto_blink_preserved_count", 0)) if overlay else 0,
-            "native_drag_active": bool(overlay.get("drag")) if overlay else False,
-            "native_drag_timer_enabled": bool(overlay["drag_timer"].Enabled) if overlay else False,
-            "native_drag_move_count": int(overlay.get("drag_move_count", 0)) if overlay else 0,
-            "native_last_drag_target": dict(overlay.get("last_drag_target") or {}) if overlay else {},
-            "native_presentation_apply_count": int(overlay.get("presentation_apply_count", 0)) if overlay else 0,
-            "native_presentation_reason_code": overlay.get("presentation_reason_code") if overlay else None,
-            "native_render_cache_count": len(overlay.get("render_cache") or {}) if overlay else 0,
-            "native_render_cache_limit": int(overlay.get("render_cache_limit", 0)) if overlay else 0,
-            "native_terminal_animation_started_count": int(overlay.get("terminal_animation_started_count", 0)) if overlay else 0,
-            "native_coalesced_terminal_count": int(overlay.get("coalesced_terminal_count", 0)) if overlay else 0,
-            "native_interrupted_presentation_count": int(overlay.get("interrupted_presentation_count", 0)) if overlay else 0,
+            "native_animation_state": player.motion,
+            "native_current_frame": player.frame,
+            "current_frame_sha256": pet.faces.sha256(player.key),
+            "frame_sha256s": pet.faces.sha256s(),
+            "native_animation_timer_enabled": bool(pet.ticks.Enabled),
+            "native_animation_frame_interval_ms": int(pet.ticks.Interval),
+            "native_animation_locked": player.playing,
+            "native_base_frame": player.base_frame,
+            "native_interaction_animation_count": player.counts["interactions"],
+            "native_animation_completed_count": player.counts["completed"],
+            "native_auto_blink_count": player.counts["blinks"],
+            "native_auto_blink_due_ms": player.blink_due,
+            "native_auto_blink_preserved_count": player.counts["blinks kept"],
+            "native_drag_active": pet.drag is not None,
+            "native_drag_timer_enabled": bool(pet.drag_timer.Enabled),
+            "native_drag_move_count": pet.drag_moves,
+            "native_last_drag_target": dict(pet.drag_target or {}),
+            "native_presentation_apply_count": player.counts["presented"],
+            "native_presentation_reason_code": player.reason_code,
+            "native_render_cache_count": len(pet.pictures),
+            "native_render_cache_limit": PICTURES_KEPT,
+            "native_terminal_animation_started_count": player.counts["successes"],
+            "native_coalesced_terminal_count": player.counts["coalesced"],
+            "native_interrupted_presentation_count": player.counts["interrupted"],
         })
 
     form.Invoke(Action(inspect))
@@ -238,12 +236,8 @@ def open_assistant_native_menu(window: webview.Window) -> dict[str, Any]:
     holder: dict[str, Any] = {}
 
     def show_and_inspect() -> None:
-        form_handle = int(form.Handle.ToInt64())
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(form_handle)
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
-        picture = overlay["picture"]
-        menu = overlay["menu"]
+        pet = pet_of(window)
+        picture, menu = pet.picture, pet.menu.strip
         menu.Show(picture, Point(max(1, picture.Width // 2), max(1, picture.Height // 2)))
         menu.Update()
         bounds = menu.Bounds
@@ -289,9 +283,9 @@ def open_assistant_native_menu(window: webview.Window) -> dict[str, Any]:
             "visible_action_count": sum(bool(item.Visible) for item in action_items),
             "visible_actions": [str(item.Tag) for item in action_items if item.Visible],
             "visible_labels": [str(item.Text) for item in action_items if item.Visible],
-            "menu_open_count": int(overlay["menu_open_count"]),
-            "menu_close_count": int(overlay["menu_close_count"]),
-            "menu_close_reasons": list(overlay["menu_close_reasons"]),
+            "menu_open_count": pet.menu.opened,
+            "menu_close_count": pet.menu.closed,
+            "menu_close_reasons": list(pet.menu.close_reasons),
         })
 
     form.Invoke(Action(show_and_inspect))
@@ -315,18 +309,15 @@ def close_assistant_native_menu(window: webview.Window, reason: str) -> dict[str
     holder: dict[str, Any] = {}
 
     def close_and_inspect() -> None:
-        form_handle = int(form.Handle.ToInt64())
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(form_handle)
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
-        menu = overlay["menu"]
+        pet = pet_of(window)
+        menu = pet.menu.strip
         menu.Close(reasons[reason])
         holder.update({
             "reason_requested": reason,
             "closed": not bool(menu.Visible),
-            "menu_open_count": int(overlay["menu_open_count"]),
-            "menu_close_count": int(overlay["menu_close_count"]),
-            "menu_close_reasons": list(overlay["menu_close_reasons"]),
+            "menu_open_count": pet.menu.opened,
+            "menu_close_count": pet.menu.closed,
+            "menu_close_reasons": list(pet.menu.close_reasons),
         })
 
     form.Invoke(Action(close_and_inspect))
@@ -342,16 +333,14 @@ def inspect_assistant_native_interaction(window: webview.Window) -> dict[str, An
     holder: dict[str, Any] = {}
 
     def inspect() -> None:
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(int(form.Handle.ToInt64()))
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
-        picture = overlay["picture"]
+        pet = pet_of(window)
+        picture, player, actions = pet.picture, pet.player, pet.actions
         holder.update({
-            "primary_activation_count": int(overlay["primary_activation_count"]),
-            "last_primary_status": overlay["last_primary_status"],
-            "last_primary_receipt": overlay["last_primary_receipt"],
-            "last_action": overlay["last_action"],
-            "last_action_status": overlay["last_action_status"],
+            "primary_activation_count": actions.opened,
+            "last_primary_status": (actions.last_opened or {}).get("status"),
+            "last_primary_receipt": actions.last_opened,
+            "last_action": actions.last,
+            "last_action_status": actions.last_status,
             "form_left": int(form.Left),
             "form_top": int(form.Top),
             "picture_left": int(picture.Left),
@@ -364,32 +353,32 @@ def inspect_assistant_native_interaction(window: webview.Window) -> dict[str, An
                 "right": int(form.Left) + int(picture.Left) + int(picture.Width),
                 "bottom": int(form.Top) + int(picture.Top) + int(picture.Height),
             },
-            "drag_active": bool(overlay.get("drag")),
-            "drag_timer_enabled": bool(overlay["drag_timer"].Enabled),
-            "drag_move_count": int(overlay.get("drag_move_count", 0)),
-            "last_drag_target": dict(overlay.get("last_drag_target") or {}),
+            "drag_active": pet.drag is not None,
+            "drag_timer_enabled": bool(pet.drag_timer.Enabled),
+            "drag_move_count": pet.drag_moves,
+            "last_drag_target": dict(pet.drag_target or {}),
             "picture_handle": int(picture.Handle.ToInt64()),
             "picture_visible": bool(picture.Visible),
             "picture_enabled": bool(picture.Enabled),
-            "animation_state": overlay["animation_state"],
-            "current_frame": overlay["current_frame"],
-            "current_frame_sha256": overlay["current_frame_sha256"],
-            "frame_sha256s": dict(overlay["frame_sha256s"]),
-            "base_frame": overlay["base_frame"],
-            "animation_locked": bool(overlay.get("animation_locked")),
-            "interaction_animation_count": int(overlay.get("interaction_animation_count", 0)),
-            "animation_completed_count": int(overlay.get("animation_completed_count", 0)),
-            "auto_blink_count": int(overlay.get("auto_blink_count", 0)),
-            "auto_blink_due_ms": overlay.get("auto_blink_due_ms"),
-            "auto_blink_timer_enabled": bool(overlay["auto_blink_timer"].Enabled),
-            "auto_blink_preserved_count": int(overlay.get("auto_blink_preserved_count", 0)),
-            "presentation_apply_count": int(overlay["presentation_apply_count"]),
-            "render_cache_count": len(overlay.get("render_cache") or {}),
-            "render_cache_limit": int(overlay.get("render_cache_limit", 0)),
-            "terminal_animation_started_count": int(overlay.get("terminal_animation_started_count", 0)),
-            "coalesced_terminal_count": int(overlay.get("coalesced_terminal_count", 0)),
-            "interrupted_presentation_count": int(overlay.get("interrupted_presentation_count", 0)),
-            "receipt_record_error_count": int(overlay.get("receipt_record_error_count", 0)),
+            "animation_state": player.motion,
+            "current_frame": player.frame,
+            "current_frame_sha256": pet.faces.sha256(player.key),
+            "frame_sha256s": pet.faces.sha256s(),
+            "base_frame": player.base_frame,
+            "animation_locked": player.playing,
+            "interaction_animation_count": player.counts["interactions"],
+            "animation_completed_count": player.counts["completed"],
+            "auto_blink_count": player.counts["blinks"],
+            "auto_blink_due_ms": player.blink_due,
+            "auto_blink_timer_enabled": bool(pet.blink_timer.Enabled),
+            "auto_blink_preserved_count": player.counts["blinks kept"],
+            "presentation_apply_count": player.counts["presented"],
+            "render_cache_count": len(pet.pictures),
+            "render_cache_limit": PICTURES_KEPT,
+            "terminal_animation_started_count": player.counts["successes"],
+            "coalesced_terminal_count": player.counts["coalesced"],
+            "interrupted_presentation_count": player.counts["interrupted"],
+            "receipt_record_error_count": pet.receipts.errors,
         })
 
     form.Invoke(Action(inspect))
@@ -406,20 +395,19 @@ def invoke_assistant_native_auto_blink(window: webview.Window) -> dict[str, Any]
     holder: dict[str, Any] = {}
 
     def invoke() -> None:
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(int(form.Handle.ToInt64()))
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
-        before_count = int(overlay.get("auto_blink_count", 0))
-        due_before = overlay.get("auto_blink_due_ms")
-        overlay["auto_blink_tick_handler"](None, None)
+        pet = pet_of(window)
+        player = pet.player
+        before_count = player.counts["blinks"]
+        due_before = player.blink_due
+        pet.on_blink(None, None)
         holder.update({
             "due_before_ms": due_before,
             "auto_blink_count_before": before_count,
-            "auto_blink_count_after": int(overlay.get("auto_blink_count", 0)),
-            "animation_state": overlay.get("animation_state"),
-            "animation_locked": bool(overlay.get("animation_locked")),
-            "current_frame": overlay.get("current_frame"),
-            "current_frame_sha256": overlay.get("current_frame_sha256"),
+            "auto_blink_count_after": player.counts["blinks"],
+            "animation_state": player.motion,
+            "animation_locked": player.playing,
+            "current_frame": player.frame,
+            "current_frame_sha256": pet.faces.sha256(player.key),
         })
 
     form.Invoke(Action(invoke))
@@ -498,15 +486,12 @@ def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str,
     from System.Drawing import Point
 
     def locate() -> None:
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(int(form.Handle.ToInt64()))
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
+        picture = pet_of(window).picture
         form.TopMost = True
         form.Enabled = True
         form.Show()
         form.BringToFront()
         form.Activate()
-        picture = overlay["picture"]
         picture.Visible = True
         picture.Enabled = True
         picture.BringToFront()
@@ -662,14 +647,11 @@ def invoke_assistant_physical_drag(
     target: dict[str, int] = {}
 
     def locate() -> None:
-        overlay = _ASSISTANT_NATIVE_OVERLAYS.get(int(form.Handle.ToInt64()))
-        if overlay is None:
-            raise RuntimeError("ASSISTANT_NATIVE_OVERLAY_NOT_READY")
+        picture = pet_of(window).picture
         form.TopMost = True
         form.Enabled = True
         form.Show()
         form.BringToFront()
-        picture = overlay["picture"]
         picture.Visible = True
         picture.Enabled = True
         picture.BringToFront()

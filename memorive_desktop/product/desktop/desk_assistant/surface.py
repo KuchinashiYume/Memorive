@@ -1,22 +1,10 @@
-"""Read bitmap alpha without per-pixel Python/CLR crossings. Never modify pixels."""
+"""The desk assistant's picture on the desktop, with soft edges: UpdateLayeredWindow with per-pixel alpha.
+
+A colour key would flatten the half-transparent edge against its matte and leave a light fringe.
+"""
 import ctypes
 
-def bitmap_alpha_rows(bitmap):
-    from System.Drawing import Rectangle
-    from System.Drawing.Imaging import ImageLockMode,PixelFormat
-    width,height=int(bitmap.Width),int(bitmap.Height)
-    if width<1 or height<1 or bitmap.PixelFormat!=PixelFormat.Format32bppArgb:
-        raise ValueError('ASSISTANT_ALPHA_FORMAT_INVALID')
-    bits=bitmap.LockBits(Rectangle(0,0,width,height),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb)
-    try:
-        stride=int(bits.Stride)
-        address=int(bits.Scan0.ToInt64())
-        if not address or abs(stride)<width*4 or int(bits.Width)!=width or int(bits.Height)!=height:
-            raise ValueError('ASSISTANT_ALPHA_BUFFER_INVALID')
-        # Scan0 is the first logical row; retain the signed stride for bottom-up storage.
-        return tuple(ctypes.string_at(address+y*stride,width*4)[3::4] for y in range(height))
-    finally:
-        bitmap.UnlockBits(bits)
+
 def pet_canvas_bounds(client_width: int, client_height: int) -> tuple[int, int, int]:
     """One centred square for both the sprite and its native input mask."""
     width, height = max(1, int(client_width)), max(1, int(client_height))

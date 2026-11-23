@@ -1,5 +1,5 @@
 """The kaomoji faces change through one of three fixed encoding animations, and five quick clicks show a face
-garbled (an easter egg). The desk assistant (product/desktop/assistant_native_motion.py) and the main window
+garbled (an easter egg). The desk assistant (product/desktop/desk_assistant/face_texts.py) and the main window
 (ui/integrated/shared/decorations.js) each carry the encodings; these tests keep the two the same.
 """
 from __future__ import annotations
@@ -16,17 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "product" / "desktop"
 sys.path.insert(0, str(DESKTOP))
 
-from assistant_native_motion import (  # noqa: E402
+from desk_assistant.face_texts import (  # noqa: E402
     ENCODING_FRAMES,
     ENCODING_ORDER,
     ENCODINGS,
     GARBLED_HOLD_FRAMES,
-    _TRANSFORM_KEYFRAMES,
     encoding_frames,
     face_change_texts,
     garbled,
-    sample_motion,
 )
+from desk_assistant.motions import sample_motion  # noqa: E402
 
 FACES = ["(>ω-)", "(・ω・)", "(-ω-)", "(・ω<)☆", "(・ω・)？", "(>ω<)ゞ", "(^ω^)✧", "(*≧ω≦)✓", "(×ω×)",
          "(´・ω・`)", "Ciallo～(∠・ω< )⌒☆"]
@@ -72,8 +71,7 @@ def test_the_easter_egg_shows_the_face_garbled_then_decodes_it() -> None:
 
 
 def test_the_interaction_nods_without_tilting() -> None:
-    assert all(keyframe[3] == 0 for keyframe in _TRANSFORM_KEYFRAMES["INTERACTION"])
-    assert all(sample_motion("INTERACTION", ms).rotation_degrees == 0 for ms in range(0, 1100, 50))
+    assert all(sample_motion("INTERACTION", ms).pose.rotation_degrees == 0 for ms in range(0, 1100, 10))
 
 
 NODE_HARNESS = r"""
