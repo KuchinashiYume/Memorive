@@ -12,6 +12,16 @@ _lease = None
 _active = None
 
 
+def _serves_other_data(data):
+    """Whether this is a background service of a profile outside the installation's data folder: the one
+    Setup starts to check a new version before activating it, or a console session's. It opens none of the
+    user's data, so it needs neither the update lock nor to be the active version."""
+    if '--desktop-service-mode' not in sys.argv:
+        return False
+    profile = sys.argv[sys.argv.index('--profile-root') + 1]
+    return not Path(profile).resolve().is_relative_to(data)
+
+
 def acquire():
     global _lease, _active
     if _lease is not None or not getattr(sys, 'frozen', False):
@@ -30,6 +40,8 @@ def acquire():
     profile = _owned_path(binding.get('state_root'))
     if binding.get('schema') != 'MemoriveUpdateBinding-v1' or not _same_path(binding.get('program_root'), program) or not profile.is_relative_to(data):
         raise ValueError('UPDATE_STARTUP_BINDING_INVALID')
+    if _serves_other_data(data):
+        return None
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
     kernel.CreateFileW.restype = wintypes.HANDLE
