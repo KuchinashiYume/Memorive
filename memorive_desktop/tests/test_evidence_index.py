@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.service import ResearchWorkspace
 from memorive.research.workspace.store import digest
 
@@ -262,7 +263,10 @@ def test_an_excerpt_is_read_after_the_data_folder_moved(tmp_path):
         moved.close()
 
 
-def test_a_paper_with_a_page_layout_is_read_after_the_data_folder_moved(tmp_path):
+@pytest.mark.parametrize("recorded", [Path, windows_io_path], ids=["plain path", "long path"])
+def test_a_paper_with_a_page_layout_is_read_after_the_data_folder_moved(tmp_path, recorded):
+    # The library gives its folders in the long Windows form, which shares no part with the plain path of the
+    # workspace: such a layout was not found after a move.
     # The layout is in the library, outside the workspace but in the same data folder. Its recorded path used
     # to be looked up as it was, so every excerpt of such a paper failed after the data folder moved.
     import pymupdf
@@ -278,15 +282,29 @@ def test_a_paper_with_a_page_layout_is_read_after_the_data_folder_moved(tmp_path
     build_bundle(pdf, rawmd, library / "structure", {"mode": "native"})
     opened = ResearchWorkspace(tmp_path / "old" / "workspace", catalog=lambda: [])
     material = opened.index.add_library_file(
-        "default", path=rawmd, root=library, external_id="paper", expected_hash=sha256(rawmd.read_bytes()),
-        title="Paper", material_layer="original", source_content_hash=sha256(pdf.read_bytes()),
-        structure_bundle=library / "structure")
+        "default", path=recorded(rawmd), root=recorded(library), external_id="paper",
+        expected_hash=sha256(rawmd.read_bytes()), title="Paper", material_layer="original",
+        source_content_hash=sha256(pdf.read_bytes()), structure_bundle=recorded(library / "structure"))
     [first] = excerpts(opened, material["id"])
     places = opened.index.read(first["id"], "default").get("structure_refs")  # the read looks the layout up
     opened.close()
     moved = _move(tmp_path)
     try:
         assert moved.index.read(first["id"], "default").get("structure_refs") == places
+    finally:
+        moved.close()
+
+
+def test_the_fields_of_a_card_are_read_after_the_data_folder_moved(tmp_path):
+    # They were read at the recorded path: a card whose fields were not indexed yet dropped out of the search.
+    from memorive.research.ranking.research_fields import ensure_fields
+    opened = ResearchWorkspace(tmp_path / "old" / "workspace", catalog=lambda: [])
+    card = add_paper(opened, tmp_path / "library", name="k12.card.json", text='{"schema_version": 5}')
+    opened.close()
+    moved = _move(tmp_path)
+    try:
+        found = ensure_fields(moved.index, {card["id"]: moved.store.get("artifact", card["id"])})
+        assert (found["rejected"], found["warnings"]) == ([], [])
     finally:
         moved.close()
 

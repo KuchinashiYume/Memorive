@@ -12,7 +12,7 @@ not inside private folders (.git, .obsidian, node_modules ...).
 import stat
 from pathlib import Path
 
-from memorive.platform.windows_paths import windows_io_path
+from memorive.platform.windows_paths import plain_path, windows_io_path
 
 DENY_DIRS = {'.git', '.obsidian', '.codex', '.claude', 'node_modules', '__pycache__', '.venv', 'venv'}
 
@@ -138,9 +138,9 @@ class MaterialFiles:
         inside: a path the same record keeps inside the workspace, which shows where the workspace was.
         The part the path shares with the old workspace folder is replaced by the matching part of the workspace's
         folder now. A path that still exists, or with nothing to go by, is returned as recorded."""
-        path = Path(recorded)
+        path = plain_path(recorded)  # the library gives its folders in the long Windows form
         old = self._old_workspace(inside)
-        if path.exists() or old is None or old == self.workspace:
+        if windows_io_path(path).exists() or old is None or old == self.workspace:
             return path
         shared = 0
         while shared < min(len(old.parts), len(path.parts)) and old.parts[shared] == path.parts[shared]:

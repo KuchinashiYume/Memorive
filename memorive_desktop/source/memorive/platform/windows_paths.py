@@ -3,7 +3,8 @@
 windows_io_path gives the extended-length (long path) form of a resolved path on Windows and the
 resolved path elsewhere. Document titles end up in folder and file names, so a path under a normal
 profile can exceed MAX_PATH; file I/O on such paths goes through this. Used across the app: the
-folder policy, the inbox, research, sessions, settings and the desktop service.
+folder policy, the inbox, research, sessions, settings and the desktop service. plain_path takes the long
+form off again, to compare a path with one that does not have it.
 """
 import os
 from pathlib import Path
@@ -27,3 +28,13 @@ def windows_io_path(path: Path | str) -> Path:
     if rendered.startswith(os.sep * 2):
         return Path(prefix + "UNC" + os.sep + rendered[2:])
     return Path(prefix + rendered)
+
+
+def plain_path(path: Path | str) -> Path:
+    """The path without Windows' extended prefix."""
+    rendered = str(path)
+    prefix = os.sep * 2 + "?" + os.sep
+    if os.name != "nt" or not rendered.startswith(prefix):
+        return Path(path)
+    rest = rendered[len(prefix):]
+    return Path(os.sep * 2 + rest[4:]) if rest.startswith("UNC" + os.sep) else Path(rest)

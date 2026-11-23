@@ -5952,8 +5952,8 @@
     },
     {
       "path": "source/memorive/platform/windows_paths.py",
-      "sha256": "49376374f345d9043d3556747709f5a27bb8cdff072f55b4979df809ccc03805",
-      "bytes": 1303
+      "sha256": "a368a4177bf437784d98dc47121c485acf0ce7245ec2192ab9a10d489504c984",
+      "bytes": 1776
     },
     {
       "path": "source/memorive/research/__init__.py",
@@ -6332,8 +6332,8 @@
     },
     {
       "path": "source/memorive/research/ranking/research_fields.py",
-      "sha256": "a285c547c6f37ae85bc5563549e4a15ae16161aaec9c70cbbd89ef5140f3307c",
-      "bytes": 7161
+      "sha256": "eba4f0a478d5fd7e1475a8c47704e65452f96556ebe19ffa430ab4595eeb42c5",
+      "bytes": 7243
     },
     {
       "path": "source/memorive/research/ranking/research_interests.py",
@@ -6832,8 +6832,8 @@
     },
     {
       "path": "source/memorive/research/workspace/material_files.py",
-      "sha256": "b152783bcbb29583451421b73b4ed185926f618afd1bf71aee2b38c75cd843c1",
-      "bytes": 7620
+      "sha256": "64cc0f36bce4f4e08949a9fde94f6cf7aef1690a9cc927a5bec3453046075260",
+      "bytes": 7713
     },
     {
       "path": "source/memorive/research/workspace/model_receipts.py",

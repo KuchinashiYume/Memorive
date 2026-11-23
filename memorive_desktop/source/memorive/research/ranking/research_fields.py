@@ -7,6 +7,7 @@ qualification.
 """
 import json,re
 from pathlib import Path
+from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.store import digest,now
 from memorive.research.ranking.field_registry import expand_card_fields,get_field_registry
 from memorive.research.ranking.query_dimensions import build_query_dimension_profile
@@ -41,7 +42,7 @@ def ensure_fields(index,artifacts):
                 if not first:
                     continue
                 index.read(first['id'],a['project'],db=db)
-            raw=Path(a['path']).read_bytes()
+            raw=windows_io_path(index.files.path(a)).read_bytes()
             if digest(raw)!=a['content_hash']:
                 raise ValueError('EVIDENCE_STALE')
             card=json.loads(raw)
