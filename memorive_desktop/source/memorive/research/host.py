@@ -22,7 +22,7 @@ class ResearchHost:
     local_models: Any
     """The local models controller, for the model profiles reports and the AI briefing may use."""
     profile_path: Callable[[str], Path]
-    """The folder of a profile area: 'WORKSPACE', 'INBOX', 'Core_JOBS'."""
+    """The folder of a profile area: 'WORKSPACE', 'INBOX', and what MaterialPlaces asks for."""
     desktop_call: Callable[[str, dict], Any]
     """ProductApi.call, for methods another area answers (work_log.list_entries)."""
     open_target: Callable[[dict], Any]

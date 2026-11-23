@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from memorive.documents.data_review.service import ReviewService
+from memorive.platform.folders import MaterialPlaces
 from memorive.documents.workflow.contracts import LOGIC_NODE
 
 
@@ -91,10 +92,10 @@ def _setup(tmp_path, text, runner):
            "snapshots": {"workflow_definition": {"content": {}}, "workflow_config": {"content": config}}}
     facade = SimpleNamespace(get_job=lambda _: job, store=SimpleNamespace(read_job=lambda _: job),
                              record_node_progress=lambda *_: None)
-    worker = SimpleNamespace(run_root=root, facade=facade, inbox=SimpleNamespace(store=SimpleNamespace(read_item=lambda _: item)),
+    worker = SimpleNamespace(places=MaterialPlaces(lambda _: root), facade=facade, inbox=SimpleNamespace(store=SimpleNamespace(read_item=lambda _: item)),
                              source_path=lambda _: source, execution_checkpoint=lambda _: None,
                              execution_interrupt=lambda _: False, bind_artifact=lambda _c, artifact: bound.append(artifact))
-    context = SimpleNamespace(job_id="review-1", item_id="item-1", run_root=job_root, workflow_config=config,
+    context = SimpleNamespace(job_id="review-1", item_id="item-1", run_root=job_root, artifact_root=job_root / "artifacts", workflow_config=config,
                               source_name=source.name, source_sha256=sha256(source.read_bytes()).hexdigest().upper())
     return ReviewService(worker, runner), context, source, bound
 

@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 import json
+from memorive.platform.folders import MaterialPlaces, product_relative
 from memorive.research.common import sha,sealed,read
 from memorive.research.discovery.relations import record_identifiers
 
@@ -50,6 +51,7 @@ def backfill(runtime):
     else:
         runtime.work_index.set_cursor('inbox_coverage',{'status':'COMPLETE','records':0})
     index=runtime.work_index
+    places=MaterialPlaces(runtime.host.profile_path)
     history_backfill(runtime)
     jobs=runtime.host.service.call('list_jobs',{}).get('jobs',[])
     processed=0
@@ -72,15 +74,10 @@ def backfill(runtime):
             'content_sha256':data.get('content_sha256') or job.get('source_sha256'),
             'identity_evidence':'LEGACY_STRUCTURED_JOB_INPUT','source_job_id':jid}
         # Read only exact metadata JSON bindings, one bounded file at a time.
-        base=(runtime.host.profile_path('Core_JOBS')/jid/'artifacts').resolve()
         for binding in job.get('artifact_bindings',[]):
             locator=str(binding.get('locator',''))
-            prefix='core-artifact:'+jid+':'
-            if not locator.startswith(prefix):
-                continue
-            rel=locator[len(prefix):]
-            path=(base/rel).resolve()
-            if not path.is_relative_to(base) or path.suffix.lower()!='.json' or 'card' not in rel.lower():
+            path=places.product_file(jid,locator)
+            if path is None or path.suffix.lower()!='.json' or 'card' not in product_relative(jid,locator).lower():
                 continue
             if not path.is_file() or path.stat().st_size>2000000:
                 continue

@@ -11,6 +11,7 @@ import pytest
 
 from memorive.documents.data_review import pdf_assist
 from memorive.documents.data_review.service import ReviewService
+from memorive.platform.folders import MaterialPlaces
 
 pymupdf = pytest.importorskip("pymupdf")
 CARD = """---
@@ -75,9 +76,9 @@ def test_a_job_looks_again_when_its_search_ran_out_of_time(tmp_path, monkeypatch
     raw.write_bytes(b"Results. 25 percent of the cells were stained.")
     card.write_bytes(CARD.encode("utf-8"))
     config = {"nodes": {}, "literature_review": {"logic_selected": False, "data_bindings": [RULE]}}
-    worker = SimpleNamespace(run_root=root.parent, execution_checkpoint=lambda _: None, bind_artifact=lambda *_: None)
-    context = SimpleNamespace(job_id="review-1", item_id="item-1", run_root=root, workflow_config=config, source_path=source,
-                              source_name=source.name, source_sha256=gap(source)["source_sha256"])
+    worker = SimpleNamespace(places=MaterialPlaces(lambda _: root.parent), execution_checkpoint=lambda _: None, bind_artifact=lambda *_: None)
+    context = SimpleNamespace(job_id="review-1", item_id="item-1", run_root=root, artifact_root=root / "artifacts", workflow_config=config,
+                              source_path=source, source_name=source.name, source_sha256=gap(source)["source_sha256"])
     service = ReviewService(worker, None)
     service.prepare_raw(context, raw)
     service.data(context)

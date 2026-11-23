@@ -19,7 +19,7 @@ import time
 from typing import Any, Callable, Mapping, Protocol
 import uuid
 
-from memorive.platform.folders import ProfileFolderManager
+from memorive.platform.folders import MaterialPlaces, ProfileFolderManager, product_locator
 
 from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
@@ -151,8 +151,8 @@ class CoreVerticalWorker:
         self.executor = executor
         self.task_control_store = task_control_store
         self._stop_event = None
-        self.run_root = ProfileFolderManager(self.profile_root).path_for("Core_JOBS")
-        self.run_root.mkdir(parents=True, exist_ok=True)
+        self.places = MaterialPlaces(ProfileFolderManager(self.profile_root).path_for)
+        self.places.jobs.mkdir(parents=True, exist_ok=True)
         self.review_service = None
 
     def execution_interrupt(self, job_id: str) -> None:
@@ -195,7 +195,7 @@ class CoreVerticalWorker:
             if isinstance(retry, Mapping):
                 controls.update_rollback(str(retry['rollback_request_id']),
                                          status='CANCELLED', successor_job_id=job_id)
-        _atomic_json(self.run_root / job_id / 'worker_cancelled_receipt.json', receipt)
+        _atomic_json(self.places.job(job_id) / 'worker_cancelled_receipt.json', receipt)
         return receipt
 
     def _reconcile_rollback_lifecycle(self):
@@ -233,7 +233,7 @@ class CoreVerticalWorker:
             node_ids=node_ids_for(predecessor["snapshots"]["workflow_definition"]["content"])
             resume_from = str(request["resume_from_node_id"])
             predecessor_checkpoint = _CheckpointStore(
-                self.run_root / predecessor_job_id, node_ids
+                self.places.job(predecessor_job_id), node_ids
             ).load()
             completed = tuple(predecessor_checkpoint["completed_node_ids"])
             # A failed node is necessarily absent from the completed prefix.
@@ -331,14 +331,14 @@ class CoreVerticalWorker:
             checkpoint.initialize_prefix(prefix)
         resume_completed = observed or prefix
         predecessor_job_id = str(retry.get("predecessor_job_id") or "")
-        predecessor_stage = self.run_root / predecessor_job_id / "core_stages"
+        predecessor_stage = self.places.job(predecessor_job_id) / "core_stages"
         successor_stage = run_root / "core_stages"
         required: list[str] = []
         resume_index = node_ids.index(resume_from)
         if resume_index == 0:
             # Pages whose OCR succeeded are paid for. The model bridge uses a page again only for the same
             # source, picture, prompt and model, so a retry with another model reads all of them.
-            for page in (self.run_root / predecessor_job_id / 'model_calls/ocr_pages').glob('*.json'):
+            for page in (self.places.job(predecessor_job_id) / 'model_calls/ocr_pages').glob('*.json'):
                 kept = run_root / 'model_calls/ocr_pages' / page.name
                 if not kept.exists():
                     _atomic_json(kept, json.loads(page.read_text(encoding='utf-8')))
@@ -360,14 +360,10 @@ class CoreVerticalWorker:
                 card_bindings = [b for b in predecessor.get('artifact_bindings', []) if b.get('artifact_id') == 'core-card']
                 if len(card_bindings) == 1:
                     binding = card_bindings[0]
-                    prefix_locator = 'core-artifact:'+predecessor_job_id+':'
-                    locator = str(binding.get('locator') or '')
-                    if not locator.startswith(prefix_locator):
+                    source = self.places.product_file(predecessor_job_id, str(binding.get('locator') or ''))
+                    if source is None:
                         raise ValueError('Core_ROLLBACK_CARD_LOCATOR_INVALID')
-                    artifact_root = (self.run_root / predecessor_job_id / 'artifacts').resolve()
-                    source = (artifact_root / locator[len(prefix_locator):]).resolve(strict=True)
-                    if not source.is_relative_to(artifact_root):
-                        raise ValueError('Core_ROLLBACK_CARD_LOCATOR_INVALID')
+                    source = source.resolve(strict=True)
                     expected_hash = str(binding['sha256']).upper()
                 elif predecessor['control_state'] == 'FAILED':
                     failed_seed = predecessor_stage / '04_card_revision/card_input.snapshot'
@@ -532,7 +528,7 @@ class CoreVerticalWorker:
         if observed != artifact.sha256.upper() or not _SHA256.fullmatch(observed):
             raise ValueError("Core_ARTIFACT_HASH_MISMATCH")
         relative = path.relative_to(root).as_posix()
-        locator = f"core-artifact:{context.job_id}:{relative}"
+        locator = product_locator(context.job_id, relative)
         for attempt in range(12):
             job=self.facade.get_job(context.job_id)
             existing={row['artifact_id']:row for row in job.get('artifact_bindings',[])}
@@ -594,7 +590,7 @@ class CoreVerticalWorker:
                        'error_type':type(error).__name__, 'reason_code':'Core_DISPATCH_FAILED',
                        'updated_at':utc_now(), 'production_ingestion_performed':False}
             self.inbox.store.update_intent(intent['idempotency_key'], 'FAILED', receipt)
-            _atomic_json(self.run_root / ('dispatch_failure_'+str(intent['intent_id'])+'.json'), receipt)
+            _atomic_json(self.places.jobs / ('dispatch_failure_'+str(intent['intent_id'])+'.json'), receipt)
             bound = self.inbox.store.read_item(item['item_id']).get('job_id')
             if bound:
                 self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+type(error).__name__)
@@ -701,8 +697,8 @@ class CoreVerticalWorker:
         elif job["control_state"] not in {"RUNNING", "PAUSED", "CANCELLED"}:
             raise ValueError(f"Core_JOB_NOT_RUNNABLE:{job['control_state']}")
 
-        run_root = self.run_root / job_id
-        artifact_root = run_root / "artifacts"
+        run_root = self.places.job(job_id)
+        artifact_root = self.places.products(job_id)
         artifact_root.mkdir(parents=True, exist_ok=True)
         definition=job['snapshots']['workflow_definition']['content']
         node_ids=node_ids_for(definition)
@@ -956,7 +952,7 @@ class CoreVerticalWorker:
                         # unrelated queued work remains schedulable.
                         pass
                     except Exception as error:
-                        _atomic_json(self.run_root / ('scheduler_failure_'+uuid.uuid4().hex+'.json'),
+                        _atomic_json(self.places.jobs / ('scheduler_failure_'+uuid.uuid4().hex+'.json'),
                                      {'error_type':type(error).__name__, 'updated_at':utc_now(),
                                       'reason_code':'Core_SCHEDULER_ITERATION_FAILED'})
                 if len(active) < CORE_WORKER_CAPACITY:

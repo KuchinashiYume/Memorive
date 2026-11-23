@@ -13,6 +13,7 @@ import threading
 from typing import Any, Mapping
 from application_behavior import WindowsAutostartManager
 from network_diagnostics import run_network_diagnostic
+from memorive.platform.folders import MaterialPlaces
 from memorive.platform.json_files import lenient_sha256 as _sha256_json, write_json_indented
 from memorive.platform.windows_paths import windows_io_path
 from memorive.desktop.api.common import (
@@ -178,7 +179,7 @@ class ProductApi(
                 local_model_registry=self._local_models,
                 leaderboard_provider=lambda: self._service.call("settings.leaderboard_get", {}),
                 exam_root=self._profile_path("MODEL_VALIDATION"),
-                core_root=self._profile_path("Core_JOBS"),
+                core_root=MaterialPlaces(self._profile_path).jobs,
             )
             refinement_module = importlib.import_module(
                 "memorive.sessions.refinement.model_channel"
@@ -213,6 +214,7 @@ class ProductApi(
                 core_task_control_root=self._profile_path(
                     "Core_TASK_CONTROLS"
                 ),
+                job_places=MaterialPlaces(self._profile_path),
             )
             messages_module = importlib.import_module("memorive.desktop.messages.product_controller")
             self._messages = messages_module.MessagesProductController(

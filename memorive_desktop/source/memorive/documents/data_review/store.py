@@ -117,7 +117,7 @@ class ReviewStore:
                 db.execute('INSERT OR IGNORE INTO review_cache VALUES(?,?)',(key,packed(value)))
             row=db.execute('SELECT payload FROM review_cache WHERE cache_key=?',(key,)).fetchone()
         return json.loads(row['payload']) if row else None
-    def publish(self,job_id,report,*,binder):
+    def publish(self,job_id,report,*,products,binder):
         from memorive.documents.workflow.contracts import CoreArtifact
         value=deepcopy(report)
         report_id=value['report_id']
@@ -126,7 +126,7 @@ class ReviewStore:
             raise ValueError('REVIEW_REPORT_ID_INVALID')
         if value.get('report_sha256')!=digest({k:v for k,v in value.items() if k!='report_sha256'}):
             raise ValueError('REVIEW_REPORT_HASH_INVALID')
-        root=self.root/job_id/'artifacts'
+        root=Path(products)
         root.mkdir(parents=True,exist_ok=True)
         state=self.get(job_id)
         if state.get('source_name'):

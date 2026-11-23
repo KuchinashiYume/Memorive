@@ -17,6 +17,8 @@ import re
 import stat
 from typing import Any, Callable, Mapping
 
+from memorive.platform.folders import MaterialPlaces, product_relative
+
 
 class CoreProducts:
     """The library rows of document jobs. service is the settings service; profile_path resolves a
@@ -27,6 +29,7 @@ class CoreProducts:
                  write_json_file: Callable[[Path, dict], None], is_reparse_point: Callable[[Path], bool]):
         self.service = service
         self.profile_path = profile_path
+        self.places = MaterialPlaces(profile_path)
         self.state_dir = state_dir
         self.write_json_file = write_json_file
         self.is_reparse_point = is_reparse_point
@@ -161,11 +164,7 @@ class CoreProducts:
             review_only = core_job.get('review_only') is True
             review_prefixes = ('core-data-review-', 'core-logic-review-')
             job = self.service.call("get_job", {"job_id": job_id})
-            artifact_root = (
-                self.profile_path("Core_JOBS")
-                / job_id
-                / "artifacts"
-            ).resolve(strict=False)
+            artifact_root = self.places.products(job_id).resolve(strict=False)
             root = artifact_root.resolve(strict=True)
             resolved_input = (
                 job.get("snapshots", {})
@@ -244,11 +243,10 @@ class CoreProducts:
                 source_artifact_id = str(binding.get("artifact_id") or "")
                 if review_only and not source_artifact_id.startswith(review_prefixes) and source_artifact_id != 'core-source-document':
                     continue
-                locator = str(binding.get("locator") or "")
-                prefix = f"core-artifact:{job_id}:"
-                if not locator.startswith(prefix):
+                relative = product_relative(job_id, str(binding.get("locator") or ""))
+                if relative is None:
                     raise RuntimeError("Core_LIBRARY_ARTIFACT_LOCATOR_INVALID")
-                relative = locator[len(prefix) :].replace("\\", "/")
+                relative = relative.replace("\\", "/")
                 parts = relative.split("/")
                 if (
                     not relative
@@ -293,7 +291,7 @@ class CoreProducts:
                 )
             ):
                 summary: dict[str, Any] = {}
-                summary_path = artifact_root.parent / "core_execution_summary.json"
+                summary_path = self.places.job(job_id) / "core_execution_summary.json"
                 if summary_path.is_file() and not summary_path.is_symlink():
                     try:
                         parsed = json.loads(summary_path.read_text(encoding="utf-8"))
@@ -409,7 +407,7 @@ class CoreProducts:
                     if source_artifact_id.startswith(prefix):
                         artifact_kind=kind
                         from memorive.documents.data_review.store import ReviewStore
-                        reviews=ReviewStore(self.profile_path('Core_JOBS'))
+                        reviews=ReviewStore(self.places.jobs)
                         report_id=source_artifact_id[len(prefix):]
                         try:
                             report=reviews.report(report_id)

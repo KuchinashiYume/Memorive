@@ -20,7 +20,7 @@ import uuid
 
 from memorive.platform.jobs.durable_store import DurableJobStore
 from memorive.desktop.service.facade import ApplicationFacade
-from memorive.platform.folders import ProfileFolderManager
+from memorive.platform.folders import MaterialPlaces, ProfileFolderManager
 from memorive.platform.windows_paths import windows_io_path
 from memorive.exams.resources import exam_package
 
@@ -501,7 +501,7 @@ async def run(
     inbox_controller.recover()
 
     from memorive.documents.processing.document_structure.desktop import StructureDesktop
-    structure_controller=StructureDesktop(folders.path_for('Core_JOBS'))
+    structure_controller=StructureDesktop(MaterialPlaces(folders.path_for).jobs)
 
     def core_workflow_snapshot() -> Mapping[str, object]:
         state = settings_controller.get_state()

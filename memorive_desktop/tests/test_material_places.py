@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +18,7 @@ import pytest
 from memorive.documents.library.core_products import CoreProducts
 from memorive.documents.workflow.contracts import CoreArtifact, Core_NODE_IDS
 from memorive.documents.workflow.worker import CoreVerticalWorker, _CheckpointStore
+from memorive.platform.folders import MaterialPlaces, ProfileFolderManager
 from memorive.research.discovery import indexing
 from memorive.research.discovery.work_index import WorkIndex
 
@@ -46,6 +48,23 @@ def jobs(tmp_path):
 def worker(tmp_path):
     return CoreVerticalWorker(facade=None, inbox=None, profile_root=tmp_path / "profile",
                               workflow_snapshot_provider=dict, executor=None)
+
+
+def test_every_job_has_a_folder_and_its_products_lie_in_it(tmp_path, jobs):
+    places = MaterialPlaces(ProfileFolderManager(tmp_path / "profile").path_for)
+    assert places.job(JOB).samefile(jobs / JOB) and places.products(JOB).samefile(jobs / JOB / "artifacts")
+    assert places.product_file(JOB, GOOD).read_bytes() == CARD
+    assert not places.product_file(JOB, MISSING).exists()
+    assert [places.product_file(JOB, locator) for locator in (OTHER_JOB, OUTSIDE, "paper/card.json")] == [None] * 3
+
+
+def test_only_places_py_knows_where_the_files_of_a_job_lie():
+    """Another place to keep products in, such as a library on another disk, is added there."""
+    source = Path(__file__).resolve().parents[1] / "source" / "memorive"
+    layout = re.compile(r"""["']core_jobs["']|\(\s*["']Core_JOBS["']|["']core-artifact:|["']artifacts["']\s*\)?\.resolve|/ ?["']artifacts["']""")
+    knowing = {path.relative_to(source).as_posix() for path in source.rglob("*.py")
+               if path.parts[len(source.parts)] != "exams" and layout.search(path.read_text(encoding="utf-8"))}
+    assert knowing == {"platform/folders/places.py"}
 
 
 def test_the_worker_names_a_product_by_its_place_below_the_products(worker, jobs):

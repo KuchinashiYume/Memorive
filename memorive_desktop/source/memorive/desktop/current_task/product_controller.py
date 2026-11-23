@@ -23,6 +23,7 @@ from memorive.desktop.current_task.session import CurrentTaskSession
 from memorive.desktop.current_task.workflow_mapping import build_core_execution_snapshot
 from memorive.documents.workflow.task_controls import TaskControlStore
 from memorive.desktop.service.client import RemoteCallError
+from memorive.platform.folders import MaterialPlaces
 
 
 CURRENT_TASK_METHODS = frozenset({
@@ -228,6 +229,7 @@ class CurrentTaskProductController:
         task_lifecycle_root: Path | None = None,
         now_provider: Callable[[], datetime] | None = None,
         core_task_control_root: Path | None = None,
+        job_places: MaterialPlaces | None = None,
     ):
         self.adapter = _ApplicationServiceAdapter(service)
         self.projector = CurrentTaskProjector(self.adapter)
@@ -244,11 +246,7 @@ class CurrentTaskProductController:
             if core_task_control_root is not None
             else None
         )
-        self._core_run_root = (
-            Path(core_task_control_root).resolve().parent / "core_jobs"
-            if core_task_control_root is not None
-            else None
-        )
+        self._job_places = job_places
         self._local_model_registry = local_model_registry
         self._settings_provider = settings_provider
         self._include_synthetic_projection = bool(include_synthetic_projection)
@@ -573,11 +571,11 @@ class CurrentTaskProductController:
 
     def _project(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
         result=self.projector.project(job_id,**kwargs)
-        if self._core_run_root is None:
+        if self._job_places is None:
             return result
         if not hasattr(self,'_retry_receipt_cache'):
             self._retry_receipt_cache={}
-        counters=retry_counters(self._core_run_root,job_id,self._retry_receipt_cache)
+        counters=retry_counters(self._job_places.jobs,job_id,self._retry_receipt_cache)
         conflict=self._recovery_conflict(job_id)
         result['recovery_request']=conflict
         job = self.adapter.call('get_job', {'job_id': job_id})
@@ -589,9 +587,9 @@ class CurrentTaskProductController:
         control_state = job.get('control_state')
         started = controls.started_node_ids(job_id) if controls else ()
         result['pause_node_id'] = point
-        if (self._core_run_root/'literature_review.sqlite3').is_file():
+        if (self._job_places.jobs/'literature_review.sqlite3').is_file():
             from memorive.documents.data_review.store import ReviewStore
-            review=ReviewStore(self._core_run_root).public(job_id)
+            review=ReviewStore(self._job_places.jobs).public(job_id)
             if review:
                 from memorive.platform.progress import project as node_progress_projection, is_live
                 review['node_progress']=node_progress_projection(job.get('node_progress',{}),'E2_LOGIC_REVIEW',
@@ -661,14 +659,14 @@ class CurrentTaskProductController:
                     raise
 
     def _core_context_pack_summary(self, job_id: str) -> dict[str, Any] | None:
-        if self._core_run_root is None or not re.fullmatch(
+        if self._job_places is None or not re.fullmatch(
             r"[A-Za-z0-9][A-Za-z0-9._:-]{0,191}", job_id
         ):
             return None
-        candidate = (self._core_run_root / job_id / "core_execution_summary.json").resolve(
+        expected_parent = self._job_places.job(job_id).resolve(strict=False)
+        candidate = (self._job_places.job(job_id) / "core_execution_summary.json").resolve(
             strict=False
         )
-        expected_parent = (self._core_run_root / job_id).resolve(strict=False)
         if candidate.parent != expected_parent or not candidate.is_file():
             return None
         try:

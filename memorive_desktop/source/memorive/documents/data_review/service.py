@@ -29,14 +29,14 @@ class ReviewService:
     def __init__(self,worker,validation_runner):
         self.worker=worker
         self.runner=validation_runner
-        self.store=ReviewStore(worker.run_root)
+        self.store=ReviewStore(worker.places.jobs)
         self.lock=threading.RLock()
         self.active=set()
-        self.structure=StructureDesktop(worker.run_root)
+        self.structure=StructureDesktop(worker.places.jobs)
         for job in self.store.jobs():
             if job['logic_state']=='SENDING':
                 saved=Path(job.get('response_path',''))
-                expected=(self.worker.run_root/job['job_id']/'logic_responses').resolve()
+                expected=(self.worker.places.job(job['job_id'])/'logic_responses').resolve()
                 recovered=saved.is_file() and saved.resolve().parent==expected
                 self.store.update(job['job_id'],'SAVED_RESPONSE_RECOVERED' if recovered else 'PROCESS_INTERRUPTED',
                     {'logic_state':'QUEUED' if recovered else 'UNCERTAIN',
@@ -153,7 +153,7 @@ class ReviewService:
                 report['report_id']='data-'+digest(report)[:32]
                 report['report_sha256']=digest({k:v for k,v in report.items() if k!='report_sha256'})
                 atomic(saved,report)
-            return self.store.publish(context.job_id,report,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
+            return self.store.publish(context.job_id,report,products=context.artifact_root,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
         except ExecutionControlSignal:
             raise
         except Exception as error:
@@ -255,7 +255,7 @@ class ReviewService:
         report.pop('report_id',None)
         report['report_id']='data-'+digest(report)[:32]
         report['report_sha256']=digest(report)
-        self.store.publish(context.job_id,report,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
+        self.store.publish(context.job_id,report,products=context.artifact_root,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
         # A search that ran out of time is done again when the job runs again.
         if not any(attempt['result'].get('retryable') for attempt in attempts):
             self.store.update(context.job_id,'CARD_GAP_ASSISTED',{'card_assist_key':receipt_key})
@@ -283,8 +283,8 @@ class ReviewService:
         job=self.worker.facade.get_job(job_id)
         state=self.store.get(job_id)
         item=self.worker.inbox.store.read_item(state['item_id'])
-        root=self.worker.run_root/job_id
-        return CoreExecutionContext(job_id,job['attempt_id'],state['item_id'],self.worker.source_path(item),item['source_name'],state['source_sha256'],root,root/'artifacts',
+        places=self.worker.places
+        return CoreExecutionContext(job_id,job['attempt_id'],state['item_id'],self.worker.source_path(item),item['source_name'],state['source_sha256'],places.job(job_id),places.products(job_id),
             job['snapshots']['workflow_definition']['content'],job['snapshots']['workflow_config']['content'])
     @scheduled('LITERATURE',pipeline=True)
     def run_claimed(self,job_id):
@@ -391,7 +391,7 @@ class ReviewService:
                     atomic(report_path,report)
                 self.store.update(job_id,'REPORT_SAVED',{'logic_state':'PUBLISHING'})
                 execution_checkpoint()
-                self.store.publish(job_id,report,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
+                self.store.publish(job_id,report,products=context.artifact_root,binder=lambda artifact:self.worker.bind_artifact(context,artifact))
                 return self.store.public(job_id)
         except ExecutionControlSignal as signal:
             state=self.store.get(job_id)

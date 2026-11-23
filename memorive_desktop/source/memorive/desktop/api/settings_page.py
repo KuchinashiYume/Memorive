@@ -17,6 +17,7 @@ import shutil
 import subprocess
 from typing import Any, Mapping
 from memorive.platform.clock import utc_now as _utc_now
+from memorive.platform.folders import MaterialPlaces
 from memorive.platform.windows_paths import windows_io_path
 
 
@@ -284,7 +285,7 @@ class SettingsPageMixin:
             module = importlib.import_module("memorive.desktop.settings.model_dashboard")
             exam_root = self._profile_path("MODEL_VALIDATION")
             if request["view"] == "billing":
-                data = module.billing_projection(exam_root, self._profile_path("Core_JOBS"))
+                data = module.billing_projection(exam_root, MaterialPlaces(self._profile_path).jobs)
             else:
                 projection = self._service.call("settings.get_state", {})
                 history_module = importlib.import_module("memorive.exams.score_history")
