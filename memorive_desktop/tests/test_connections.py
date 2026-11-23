@@ -100,6 +100,15 @@ def test_a_pdf_replaced_by_one_without_text_is_not_brought_in(workspace, tmp_pat
     assert job["status"] == "ERROR" and job["steps"][0]["error"] == "PREVIEW_SOURCE_CHANGED"
 
 
+def test_a_damaged_pdf_does_not_stop_the_papers_after_it(workspace, vault):
+    (vault / "damaged.pdf").write_bytes(b"this is not a PDF")
+    connection = workspace.connections.save("default", "Papers", "folder", str(vault))
+    _preview, job = bring_in(workspace, connection, "damaged.pdf", "k12.md")
+    assert job["status"] == "PARTIAL"
+    assert sorted((step["status"], step["error"]) for step in job["steps"]) == [
+        ("COMPLETE", None), ("ERROR", "SOURCE_PDF_UNREADABLE")]
+
+
 def test_a_plugin_that_brings_in_a_pdf_reads_one_json_answer(workspace, tmp_path):
     """The Obsidian and Zotero plugins and the developer SDK start the agent entry and read everything it
     prints as one JSON value. Opening a PDF once printed a warning before it: the paper was in, and the

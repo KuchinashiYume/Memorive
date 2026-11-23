@@ -90,32 +90,47 @@ def tokens(text):
     words=re.findall(r'[a-z0-9_]{2,}|[㐀-鿿]+',text.lower())
     return [p for w in words for p in ([w] if not re.match('[㐀-鿿]',w) else ([w] if len(w)==1 else [w[i:i+2] for i in range(len(w)-1)]))]
 
-def read_document(path):
-    path_io=windows_io_path(path)
-    if path_io.stat().st_size>24*1024*1024:
+def source_bytes(path):
+    path_io = windows_io_path(path)
+    if path_io.stat().st_size > 24 * 1024 * 1024:
         raise ValueError('SOURCE_TOO_LARGE')
-    raw=path_io.read_bytes()
-    if path.suffix.lower()=='.pdf':
-        try:
-            import pymupdf
-            with pymupdf.open(stream=raw,filetype='pdf') as doc:
-                pages=[(p.number+1,p.get_text()) for p in doc]
-        except ImportError:
-            import pypdf,io
-            doc=pypdf.PdfReader(io.BytesIO(raw))
-            pages=[(i+1,p.extract_text() or '') for i,p in enumerate(doc.pages)]
-        if not any(t.strip() for _,t in pages):
-            raise ValueError('SOURCE_REQUIRES_EXISTING_OCR')
-    else:
-        pages=[(None,raw.decode('utf-8-sig'))]
-    return raw,pages
+    return path_io.read_bytes()
+
+
+def source_pages(path, raw):
+    """The text of a document page by page: (page, text), a file read as text being one page without a number."""
+    if path.suffix.lower() != '.pdf':
+        return [(None, raw.decode('utf-8-sig'))]
+    try:
+        pages = _pdf_pages(raw)
+    except Exception as error:  # the PDF libraries raise errors of their own for a damaged file
+        raise ValueError('SOURCE_PDF_UNREADABLE') from error
+    if not any(text.strip() for _, text in pages):
+        raise ValueError('SOURCE_REQUIRES_EXISTING_OCR')
+    return pages
+
+
+def _pdf_pages(raw):
+    try:
+        import pymupdf
+        with pymupdf.open(stream=raw, filetype='pdf') as doc:
+            return [(page.number + 1, page.get_text()) for page in doc]
+    except ImportError:
+        import pypdf, io
+        doc = pypdf.PdfReader(io.BytesIO(raw))
+        return [(i + 1, page.extract_text() or '') for i, page in enumerate(doc.pages)]
+
+
+def read_document(path):
+    raw = source_bytes(path)
+    return raw, source_pages(path, raw)
 
 
 def excerpts_of(identity, project, raw, pages):
     """Cut a document into excerpts of whole lines, page by page. Each is a row of the chunks table:
     (excerpt id, artifact id, project, text, first line, last line, page, hash of the text).
 
-    A file read as text is one page without a number (read_document); in it a page marker line ends
+    A file read as text is one page without a number (source_pages); in it a page marker line ends
     the excerpt before it, sets the page of the lines after it and stays out of the excerpt text."""
     document_hash = digest(raw)
     rows = []
@@ -257,15 +272,23 @@ class EvidenceIndex:
 
     def refresh(self, project):
         """Index the project folder's notes again: new and changed files are read, files no longer
-        there become unavailable. Settings files and private folders are never read."""
+        there become unavailable. Settings files and private folders are never read. A file or folder
+        that cannot be read just now (in use, out of reach) keeps what was read from it before, and is
+        listed under failures."""
         scope = self.store.get('project', project)
         if not scope:
             raise ValueError('PROJECT_NOT_FOUND')
         if not scope.get('vault'):
             raise ValueError('VAULT_REQUIRED')
         root = Path(scope['vault']).resolve(strict=True)
-        failures, indexed, seen = [], [], set()
-        for parent, dirs, files in os.walk(root, followlinks=False):
+        failures, indexed, seen, unlisted = [], [], set(), []
+
+        def not_listed(error):
+            folder = Path(error.filename or root)
+            unlisted.append(folder)
+            failures.append({'name': folder.name, 'code': str(error)[:100]})
+
+        for parent, dirs, files in os.walk(root, followlinks=False, onerror=not_listed):
             dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in DENY_DIRS and not Path(parent, d).is_symlink())
             for name in sorted(files):
                 path = Path(parent, name)
@@ -276,14 +299,19 @@ class EvidenceIndex:
                     continue
                 try:
                     path = safe_path(root, path)
-                    raw, pages = read_document(path)
                     identity = 'art_' + digest([project, str(path.relative_to(root)).casefold()])[:32]
-                    seen.add(identity)
+                    try:
+                        raw = source_bytes(path)
+                    except OSError:
+                        seen.add(identity)
+                        raise
                     old = self.store.get('artifact', identity)
                     if old and old['content_hash'] == digest(raw) and old['state'] == 'active':
+                        seen.add(identity)
                         indexed.append(identity)
                         continue
-                    rows = excerpts_of(identity, project, raw, pages)
+                    rows = excerpts_of(identity, project, raw, source_pages(path, raw))
+                    seen.add(identity)
                     artifact = {'project': project, 'title': path.stem, 'path': str(path), 'root': str(root),
                                 'content_hash': digest(raw), 'state': 'active', 'kind': 'source', 'indexed_at': now(),
                                 'chunks': len(rows)}
@@ -295,7 +323,8 @@ class EvidenceIndex:
                     failures.append({'name': name, 'code': str(exc)[:100]})
         with self.store.tx() as db:
             for item in self.store.list('artifact', project, db=db):
-                if item['kind'] == 'source' and item['id'] not in seen:
+                if (item['kind'] == 'source' and item['id'] not in seen
+                        and not any(Path(item['path']).is_relative_to(folder) for folder in unlisted)):
                     self.store.put('artifact', item['id'], project, dict(item, state='unavailable'), db=db)
             # Version and source deletion invalidate query caches and derived knowledge on every refresh.
             scope = self.store.get('project', project, db=db)

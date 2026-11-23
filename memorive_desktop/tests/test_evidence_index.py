@@ -7,9 +7,12 @@ in a temporary folder.
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
+import os
 import re
 import shutil
+from ctypes import wintypes
 from pathlib import Path
 
 import pytest
@@ -145,6 +148,95 @@ def test_a_project_folder_is_indexed_without_private_folders_or_settings(workspa
     workspace.index.refresh(project)
     [row] = excerpts(workspace, sources["k12"]["id"])
     assert workspace.index.read(row["id"], project)["text"] == "edited"
+
+
+@pytest.fixture
+def indexed_vault(workspace, tmp_path):
+    """A project folder with two notes, each in a folder of its own, indexed once."""
+    vault = tmp_path / "vault"
+    for name in ("near", "far"):
+        (vault / name).mkdir(parents=True)
+        (vault / name / f"{name}.md").write_bytes(f"{name} as first read".encode("utf-8"))
+    project = workspace.project_save("Vault", vault=str(vault))["id"]
+    assert workspace.index.refresh(project)["status"] == "PASS"
+    return project, vault
+
+
+def cited(workspace, project, title):
+    [artifact] = [a for a in workspace.store.list("artifact", project) if a["title"] == title]
+    return excerpts(workspace, artifact["id"])[0]["id"]
+
+
+def test_a_damaged_pdf_does_not_stop_the_folder_from_being_indexed(workspace, indexed_vault):
+    # The PDF library's own error is no ValueError: it used to end the refresh at the first damaged file.
+    project, vault = indexed_vault
+    (vault / "damaged.pdf").write_bytes(b"this is not a PDF")
+    (vault / "near" / "near.md").write_bytes(b"near, edited")
+    result = workspace.index.refresh(project)
+    assert (result["status"], result["indexed"]) == ("PARTIAL", 2)
+    assert result["failures"] == [{"name": "damaged.pdf", "code": "SOURCE_PDF_UNREADABLE"}]
+    assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edited"
+
+
+def test_a_folder_that_cannot_be_listed_now_keeps_its_material(workspace, indexed_vault, monkeypatch):
+    # A network folder may be out of reach for a moment. The walk passed over it without a word, its material
+    # was marked unavailable and the refresh reported success.
+    project, vault = indexed_vault
+    far = cited(workspace, project, "far")
+    (vault / "near" / "near.md").write_bytes(b"near, edited")
+    listing = os.scandir
+
+    def refuse(path="."):
+        if Path(path).name == "far":
+            raise PermissionError(13, "out of reach", str(path))
+        return listing(path)
+
+    monkeypatch.setattr(os, "scandir", refuse)
+    result = workspace.index.refresh(project)
+    assert (result["status"], result["indexed"], [f["name"] for f in result["failures"]]) == ("PARTIAL", 1, ["far"])
+    monkeypatch.undo()
+    assert workspace.index.read(far, project)["text"] == "far as first read"
+    assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edited"
+    assert workspace.index.refresh(project)["status"] == "PASS"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="holds a file the way a Windows program does")
+def test_a_file_another_program_holds_keeps_its_material(workspace, indexed_vault):
+    project, vault = indexed_vault
+    far = cited(workspace, project, "far")
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    held = kernel.CreateFileW(str(vault / "far" / "far.md"), 0x80000000, 0, None, 3, 0, None)
+    try:
+        result = workspace.index.refresh(project)
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(held))
+    assert (result["status"], result["indexed"], [f["name"] for f in result["failures"]]) == ("PARTIAL", 1, ["far.md"])
+    assert workspace.index.read(far, project)["text"] == "far as first read"
+
+
+def test_a_deleted_file_still_becomes_unavailable(workspace, indexed_vault):
+    project, vault = indexed_vault
+    far = cited(workspace, project, "far")
+    shutil.rmtree(vault / "far")
+    assert workspace.index.refresh(project)["status"] == "PASS"
+    with pytest.raises(ValueError, match="EVIDENCE_INACTIVE"):
+        workspace.index.read(far, project)
+
+
+def test_an_unchanged_pdf_is_not_read_page_by_page_again(workspace, tmp_path, monkeypatch):
+    from memorive.research.workspace import evidence
+    pymupdf = pytest.importorskip("pymupdf")
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    document = pymupdf.open()
+    document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
+    document.save(str(vault / "k12.pdf"))
+    project = workspace.project_save("Vault", vault=str(vault))["id"]
+    assert workspace.index.refresh(project)["status"] == "PASS"
+    monkeypatch.setattr(evidence, "source_pages", lambda path, raw: pytest.fail("read again"))
+    result = workspace.index.refresh(project)
+    assert (result["status"], result["indexed"]) == ("PASS", 1)
 
 
 def _move(tmp_path):
