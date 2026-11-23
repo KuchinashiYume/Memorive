@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import sys
 
+from memorive.platform.program_entry import program_file
+
 
 class ResearchMemoMixin:
     """The research workspace's desktop actions: picking the vault and materials, opening
@@ -148,7 +150,7 @@ class ResearchMemoMixin:
     def memo_agent_config(self):
         self.call('memo.capabilities',{})
         base=self._integrations_root().parent
-        helper=Path(sys.executable) if getattr(sys,'frozen',False) else base/'Memorive.exe'
+        helper=program_file() if getattr(sys,'frozen',False) else base/'Memorive.exe'
         args=['--memo-agent','--workspace',str(self._memo.store.root),'--mcp']
         if not helper.exists():
             helper=Path(sys.executable)

@@ -360,7 +360,7 @@ static class Program {
     }catch(Exception ex){
         if(result!=null)Engine.Save(result,new{status="FAIL",error=ex.Message,details=ex.ToString()});
         else if(args.Contains("--json"))using(var output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false))){output.WriteLine(Engine.Json.Serialize(new{schema="MemoriveUpdateIPC-v1",status="FAIL",error=ex is UpdateError?ex.Message:"UPDATE_OPERATION_FAILED",diagnostic_type=ex.GetType().Name}));}
-        else if(args.Any(x=>x.StartsWith("--memo-agent",StringComparison.Ordinal)))using(var output=new StreamWriter(Console.OpenStandardError(),new UTF8Encoding(false))){output.WriteLine(ex is UpdateError?ex.Message:"UPDATE_LAUNCH_FAILED");}
+        else if(args.Any(x=>x.StartsWith("--memo-",StringComparison.Ordinal)))using(var output=new StreamWriter(Console.OpenStandardError(),new UTF8Encoding(false))){output.WriteLine(ex is UpdateError?ex.Message:"UPDATE_LAUNCH_FAILED");}
         else NativeNoticeWindow.Run("error.generic",ex,args);return 1;}}
     static string Get(string[] a,string key){int i=Array.IndexOf(a,key);return i>=0&&i+1<a.Length?a[i+1]:null;}
 }

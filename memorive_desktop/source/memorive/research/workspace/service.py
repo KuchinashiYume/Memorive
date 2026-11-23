@@ -475,13 +475,15 @@ class ResearchWorkspace:
             text += ('\n\nUse the memo-research skill: python <skill>/scripts/memo_bridge.py read handoff.json, draft with '
                      '[E3: "quote"] marks, then answer handoff.json --draft <draft> --return. Without the skill, the local '
                      'transport command is in transport.json; append --call <method> and send JSON on stdin.\n')
-            for name, data in [('handoff.json', packed(value)), ('START_HERE.md', text), ('transport.json', packed(transport(self)))]:
+            for name, data in [('handoff.json', packed(value)), ('START_HERE.md', text)]:
                 path = root / name
                 # Exported before: the files on disk must still be this pack.
                 if path.exists() and path.read_text(encoding='utf-8') != data:
                     raise ValueError('HANDOFF_EXPORT_CONFLICT')
                 if not path.exists():
                     path.write_text(data, encoding='utf-8')
+            # How Memorive is started, not part of the pack: it may have changed since (an update, another folder).
+            (root / 'transport.json').write_text(packed(transport(self)), encoding='utf-8')
         return {'status': 'EXPORTED', 'path': str(root / 'START_HERE.md'), 'external_transmission': False}
 
     def submit_draft(self, project, title, claim, scope, limitations, evidence_ids, handoff_id=None, handoff_hash=None, request_id=None):

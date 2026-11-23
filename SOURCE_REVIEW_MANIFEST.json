@@ -4006,12 +4006,12 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a8c617e8ac77f23fbb7f52b07a2916a60a65603e8756147c067b71d6269a97f1",
-      "bytes": 277103
+      "sha256": "eca97547a42e8af89f9130b9c4807832caf9c9951ae3426e73df393c21edeef2",
+      "bytes": 277284
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "93b44e2bd1a9004678ad94fccb9ffc7bfff5d8d572daa531fc58e0688ec4d752",
+      "sha256": "54d908c3eb0f556fb2b4da35c8d0bc95f0cac2333df5e3089edafb85e1df248a",
       "bytes": 3735
     },
     {
@@ -4041,8 +4041,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installation_cross_setup.cs",
-      "sha256": "7dba8539c82c29067828972a1317dd7f1a69848ead75e17738784c4935293cd9",
-      "bytes": 44579
+      "sha256": "f4c58c93b40b3f041ece4dd84c6e3c0ac5bf6a6e9fa94573f291f918e461685f",
+      "bytes": 44574
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
@@ -4986,8 +4986,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "4bb718979098d02ff7c6098e08dde6e0152c3c829f32a39fe332032a31451052",
-      "bytes": 42483
+      "sha256": "83af9cad05c47f2ab0afcc11da7b3f892a963ecede2f6f440129296f44b50b25",
+      "bytes": 42726
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
@@ -8841,8 +8841,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/developer_api.py",
-      "sha256": "4e5afafd48184d1ad407087a7536832ab225a5eff0e75e8bcf7766e853a1bbbe",
-      "bytes": 14926
+      "sha256": "f99f0e456beac0aeef3a4d7404230295d8ba6e4d705427fe6b29786564edb8a9",
+      "bytes": 14905
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/developer_protocol.py",
@@ -8886,13 +8886,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/service.py",
-      "sha256": "6fd43dbafeb8cc27cb38bff0d97c1720806ba1ddff85da45a189ce62cb3b456c",
-      "bytes": 38513
+      "sha256": "20c45877855319650bc12d29d4e2841d41996a45cd36cddfda1866bcb4413dc8",
+      "bytes": 38678
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_bridge.py",
-      "sha256": "02f3847f08893ca349c74745965738310e49bfb2433761016b9743b36c648481",
-      "bytes": 18948
+      "sha256": "d5c53080d70b693a79bdee2b7ac2594bdfd273150fbf89b9640eeef1b1e5d087",
+      "bytes": 18833
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_contract.py",
@@ -9926,8 +9926,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/api/research_memo.py",
-      "sha256": "a29287eccf3d5feaba533fdbd1b338f1852ebbf35b494cb2d57290a91f9c4773",
-      "bytes": 8305
+      "sha256": "2e10f4f2ea2e08f576cfdd438e3e0030862309eeb70db80a214a7266fd4cad73",
+      "bytes": 8359
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/api/service_process.py",
@@ -10303,6 +10303,11 @@
       "path": "memorive_desktop/source/memorive/platform/pdf/reader.py",
       "sha256": "d2e09097f676a9c17938f94293c7bfc334e358c101c231c24dca1faf471cb8a4",
       "bytes": 4819
+    },
+    {
+      "path": "memorive_desktop/source/memorive/platform/program_entry.py",
+      "sha256": "f0e9cb443252ae5847527b7157cdc78412efd4ce43afe7d58198d064529e54ff",
+      "bytes": 1199
     }
   ]
 }
