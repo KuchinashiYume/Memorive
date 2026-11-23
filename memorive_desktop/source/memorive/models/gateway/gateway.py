@@ -31,7 +31,7 @@ CANONICAL_EMBED_MODEL = "bge-m3"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def _canonical_embed_model(raw: str) -> str:
+def canonical_embed_model(raw: str) -> str:
     """The embedding model's name without provider prefix or tag (BAAI/bge-m3 and bge-m3:latest both
     become bge-m3), so cloud and local bge-m3 count as the same model when the library is checked for
     one embedding model."""
@@ -169,7 +169,7 @@ class ModelGateway:
             lambda: self._dispatch_with_region_receipt(task_type, slot, region_receipt, {"input": inputs}, capability="embed"))
         raw_id = result.get("model") or slot.model_id
         result["provider_model_id"] = raw_id                   # as the API returned it (BAAI/bge-m3 or bge-m3:latest)
-        result["embedding_model"] = _canonical_embed_model(raw_id)   # cloud and local both bge-m3
+        result["embedding_model"] = canonical_embed_model(raw_id)   # cloud and local both bge-m3
         # The count is checked before the cost record: N inputs must give N vectors. Otherwise the error
         # is logged and EmbedResultInvalid raised, and no success is recorded.
         n_in, n_out = len(inputs), len(result.get("embeddings") or [])

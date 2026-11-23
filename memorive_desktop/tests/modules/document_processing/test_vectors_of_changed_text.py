@@ -31,7 +31,7 @@ class Model:
             raise RuntimeError("the model service is away")
         self.texts.extend(texts)
         digest = hashlib.sha256(texts[0].encode("utf-8")).digest()
-        return {"embeddings": [[(b + 1) / 256 for b in digest]], "provider_model_id": "made-up",
+        return {"embeddings": [[(b + 1) / 256 for b in digest]], "provider_model_id": "BAAI/bge-m3",
                 "embedding_model": embed_step.CANON_EMBED_MODEL}
 
 

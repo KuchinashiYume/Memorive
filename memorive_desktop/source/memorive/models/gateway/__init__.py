@@ -14,10 +14,10 @@ command-line agent adapters in execution_core/adapters/. Tests call most of them
 how the component APIs are entered.
 """
 from memorive.models.gateway.gateway import (
-    CANONICAL_EMBED_MODEL, ModelGateway, call, embed, healthcheck, ocr,
+    CANONICAL_EMBED_MODEL, ModelGateway, call, canonical_embed_model, embed, healthcheck, ocr,
     region_preflight, rerank,
 )
 __all__ = [
     "call", "embed", "rerank", "ocr", "healthcheck", "region_preflight",
-    "ModelGateway", "CANONICAL_EMBED_MODEL",
+    "ModelGateway", "CANONICAL_EMBED_MODEL", "canonical_embed_model",
 ]

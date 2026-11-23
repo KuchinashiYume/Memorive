@@ -3,16 +3,19 @@
 Before writing: every chunk needs an id, a paper id and text, ids are unique, the collection holds
 no vectors from another embedding model or vector type, and none of the ids already exist. After
 writing: every id reads back with this run's id, model and vector type; otherwise the run's rows
-are deleted again. The collection here is a small in-memory stand-in with the calls these
+are deleted again. A chunk's checkpoint is kept only for a vector bge-m3 made. The collection here is a small in-memory stand-in with the calls these
 checks make.
 """
 from __future__ import annotations
+
+import json
 
 import pytest
 
 from memorive.documents.processing import document_embed_embed as embed
 from memorive.documents.processing.errors import (DocumentProcessingError, VectorDuplicateError, VectorModelConflictError,
                                         VectorWriteVerifyError)
+from memorive.models.gateway import canonical_embed_model
 
 MODEL, VTYPE = embed.CANON_EMBED_MODEL, embed.VECTOR_TYPE
 
@@ -27,8 +30,9 @@ class _Collection:
     def count(self):
         return len(self.rows)
 
-    def get(self, ids=None, include=None):
+    def get(self, ids=None, include=None, where=None):
         keys = [k for k in (ids if ids is not None else self.rows) if k in self.rows]
+        keys = [k for k in keys if all(self.rows[k].get(field) == value for field, value in (where or {}).items())]
         if self.short_read:
             keys = keys[:-1]
         return {"ids": keys, "metadatas": [self.rows[k] for k in keys]}
@@ -153,3 +157,49 @@ def test_a_failed_write_removes_this_runs_rows_only(col, metadatas):
     with pytest.raises(VectorWriteVerifyError):
         _write(col, metadatas)
     assert col.deleted == ["run-1"] and set(col.rows) == {"other"}
+
+
+# The model that answers
+
+def _paper(tmp_path, monkeypatch, answers):
+    """A paper of three chunks, embedded by a stand-in gateway that answers as the models named in answers."""
+    chunks = tmp_path / "P1 [Chunks].jsonl"
+    chunks.write_text("\n".join(json.dumps(dict(r, data_ownership="self")) for r in _records()), encoding="utf-8")
+    col, asked = _Collection(), []
+
+    def gateway(slot, texts):
+        asked.append(texts[0])
+        model = answers[len(asked) - 1]
+        return {"embeddings": [[1.0, 2.0]], "provider_model_id": model, "embedding_model": canonical_embed_model(model)}
+
+    monkeypatch.setattr(embed, "model_gateway_embed", gateway)
+    monkeypatch.setattr(embed, "_open_collection", lambda target: (col, "chunks"))
+    monkeypatch.setattr(embed, "ensure_chroma_writable", lambda target: None)
+    monkeypatch.setattr(embed, "chroma_dir", lambda target: tmp_path / "chroma")
+    monkeypatch.setattr(embed, "write_embedding_checkpoint", lambda *a, **k: None)
+    return chunks, col, asked
+
+
+def _checkpoints(tmp_path):
+    return sorted(p for p in (tmp_path / "embedding-spool").rglob("*.json") if p.name != "manifest.json")
+
+
+def test_another_models_vector_is_refused_before_its_checkpoint_is_written(tmp_path, monkeypatch):
+    chunks, col, asked = _paper(tmp_path, monkeypatch, ["BAAI/bge-m3", "text-embedding-3-small"] + ["bge-m3:latest"] * 3)
+    with pytest.raises(VectorModelConflictError):
+        embed.embed(chunks)
+    assert col.rows == {} and asked == ["text 0", "text 1"]
+    assert len(_checkpoints(tmp_path)) == 1
+    # Trying again with bge-m3 keeps the good chunk and asks for the other two only.
+    assert embed.embed(chunks)["reused_checkpoint_count"] == 1
+    assert asked[2:] == ["text 1", "text 2"] and {m["provider_model_id"] for m in col.rows.values()} == {"BAAI/bge-m3|bge-m3:latest"}
+
+
+def test_a_checkpoint_an_earlier_version_wrote_for_another_model_is_not_used(tmp_path, monkeypatch):
+    chunks, col, asked = _paper(tmp_path, monkeypatch, ["bge-m3"] * 2 + ["text-embedding-3-small"] + ["bge-m3"] * 2)
+    with pytest.raises(VectorModelConflictError):
+        embed.embed(chunks)
+    row = json.loads(_checkpoints(tmp_path)[0].read_text(encoding="utf-8"))
+    _checkpoints(tmp_path)[0].write_text(json.dumps(dict(row, provider_model_id="text-embedding-3-small", vector=[9.0])), encoding="utf-8")
+    assert embed.embed(chunks)["reused_checkpoint_count"] == 1
+    assert asked[3:] == ["text 0", "text 2"] and set(col.rows) == {"P1-c0", "P1-c1", "P1-c2"}
