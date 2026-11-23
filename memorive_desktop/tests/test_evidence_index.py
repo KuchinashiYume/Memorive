@@ -107,6 +107,21 @@ def test_adding_an_unchanged_file_again_keeps_the_excerpts_answers_cite(workspac
     assert [row["id"] for row in excerpts(workspace, again["id"])] == [old["id"]] and again["chunks"] == 1
     assert workspace.index.read(old["id"], "default")["text"] == old["text"]
 
+
+def test_an_unchanged_file_added_again_is_not_read_again(workspace, tmp_path, monkeypatch):
+    """A library of a later version may not read a PDF the earlier one read; its excerpts stay all the same."""
+    from memorive.research.workspace import evidence
+    material = add_paper(workspace, tmp_path / "library")
+    before = [row["id"] for row in excerpts(workspace, material["id"])]
+
+    def unreadable(path, raw):
+        raise ValueError("SOURCE_PDF_UNREADABLE")
+
+    monkeypatch.setattr(evidence, "source_pages", unreadable)
+    again = add_paper(workspace, tmp_path / "library")
+    assert [row["id"] for row in excerpts(workspace, again["id"])] == before and again["chunks"] == len(before)
+
+
 def test_an_excerpt_of_a_changed_file_is_not_read(workspace, tmp_path):
     material = add_paper(workspace, tmp_path / "library")
     first = excerpts(workspace, material["id"])[0]
