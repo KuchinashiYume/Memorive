@@ -15,7 +15,9 @@ The steps:
       address is enforced by the gateway's Ollama adapter.
   (4) The collection must not hold another embedding_model or vector_type (a different model
       means re-embedding the library); an incomplete read-back stops the paper as well.
-  (5) No chunk_id may already be in the collection (vectors are only added).
+  (5) No chunk_id may already be in the collection (vectors are only added). One case replaces: the
+      paper was converted again and its stored vectors belong to the text before that. They are removed
+      right before the write, when all new vectors are made and saved.
   (6) All vectors are made in memory first, chunk by chunk, and checked; any failure before the
       write leaves nothing written. The write goes in batches of at most 5000 (Chroma's limit) and is
       checked after; a failure while writing deletes this run's vectors by embedding_run_id, so nothing
@@ -259,6 +261,24 @@ def _check_duplicates(col, chunk_ids, paper_id):
             f"[{paper_id}] {len(existing)} 个 chunk_id 已存在;只增不改,勿重复写。")
 
 
+def _outdated_ids(col, recs, paper_id) -> list:
+    """The ids stored for this paper when their texts are not the paper's chunks as they are now."""
+    stored = col.get(where={"paper_id": paper_id}, include=["documents"])
+    texts = dict(zip(stored.get("ids") or [], stored.get("documents") or []))
+    return [] if texts == {r["chunk_id"]: r["text"] for r in recs} else list(texts)
+
+
+def _remove_outdated(col, outdated, paper_id):
+    """Remove a paper's vectors of an earlier conversion. Adding over a leftover id would be ignored silently
+    and keep the old text, so nothing may be left. After an interruption here the next run writes the saved
+    vectors without asking the model again."""
+    col.delete(where={"paper_id": paper_id})
+    left = col.get(where={"paper_id": paper_id}).get("ids") or []
+    log("M1e", "旧文字的向量已移除", data={"paper_id": paper_id, "removed": len(outdated) - len(left)})
+    if left:
+        raise VectorWriteVerifyError(f"[{paper_id}] 旧文字的向量还剩 {len(left)} 条；未写入新向量。")
+
+
 def _verify_written(col, chunk_ids, run_id, paper_id):
     """After the write: the count read back and this run's run_id, model and vector_type must all match."""
     got = col.get(ids=chunk_ids, include=["metadatas"])
@@ -358,7 +378,9 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
         raise VectorWriteVerifyError(str(exc)) from exc
     col, col_name = _open_collection(target)
     _check_rebuild_conflict(col, col_name, paper_id)
-    _check_duplicates(col, chunk_ids, paper_id)
+    outdated = _outdated_ids(col, recs, paper_id)
+    if not outdated:
+        _check_duplicates(col, chunk_ids, paper_id)
 
     # (6) Each chunk's model result is saved as it comes; Chroma still gets the whole paper at once.
     # After a crash of the process or the local service, the run continues from the last saved chunk
@@ -454,6 +476,8 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
         for r in recs
     ]
 
+    if outdated:
+        _remove_outdated(col, outdated, paper_id)
     _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_id)
     try:
         write_embedding_checkpoint(

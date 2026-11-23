@@ -299,6 +299,7 @@ print and write on the same hand-off.
 | Jobs from before embedding was a step of its own | `memorive/desktop/current_task/contracts.py`, `product_controller.py` | No test |
 | Job pickles that name classes by their earlier places | `memorive/platform/pickle_compat.py` | `characterize/test_old_job_pickles.py` |
 | Jobs with one folder per step | `memorive/platform/folders/migration.py` | `test_dashboard.py` in part |
+| Markers of finished embedding that were recovered from chunk ids alone | `memorive/documents/processing/chroma_durability.py` | `test_vectors_of_changed_text.py` |
 | Cards of shape v1 to v5, fact ids of earlier cards, cards without an owner | `memorive/documents/card_distillation/config.py` (the shapes), `fact_identity_evidence_extraction_fact_identity.py`, `memorive/research/retrieval/ownership.py`, `document_context.py`, `candidate_retrieval.py` | The card and retrieval tests; none for the fact ids |
 | Registry version 1, run ledger rows of version 1, lock files with a process id | `memorive/documents/registry/`, `memorive/platform/ledger/` | `test_registry_v1_read_compat.py` |
 | Data reviews without a language, refinement drafts v3 and the single draft file of before v2.00 | `memorive/documents/data_review/store.py`, `memorive/documents/library/refinement_markdown.py`, `memorive/sessions/controller/refinement_tasks.py` | `test_refinement_versions.py`, `test_refinement_restart.py` |

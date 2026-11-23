@@ -527,7 +527,7 @@ class CorePipelineExecutor:
         if folder is None:
             return False
         try:
-            rows, _mapping = self._load_chunks(folder, paper_id)
+            rows, texts = self._load_chunks(folder, paper_id)
             self._one(folder, "[CleanMD]", ".md")
             chunks_path = self._one(folder, "[Chunks]", ".jsonl")
             from memorive.documents.processing.chroma_durability import (
@@ -547,10 +547,11 @@ class CorePipelineExecutor:
             client = chromadb.PersistentClient(path=str(self.chroma_dir))
             try:
                 collection = client.get_collection(COLLECTION["sandbox"])
-                vector_ids = list(collection.get(where={"paper_id": paper_id}).get("ids") or [])
+                stored = collection.get(where={"paper_id": paper_id}, include=["documents"])
             finally:
                 client.close()
-            return len(vector_ids) == len(rows) and set(vector_ids) == {row["chunk_id"] for row in rows}
+            # Ids are sequence numbers; after another conversion they are the same over other text.
+            return dict(zip(stored["ids"], stored["documents"])) == texts
         except Exception:
             return False
 

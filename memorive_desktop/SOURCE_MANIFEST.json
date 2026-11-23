@@ -3287,8 +3287,8 @@
     },
     {
       "path": "source/memorive/documents/processing/chroma_durability.py",
-      "sha256": "f4371b0c29ff4da7baec20b5d7a3eefe7584775da72fcff95d7f2e418b1d7cba",
-      "bytes": 12845
+      "sha256": "c23eb6abc800d58aee7cb1dabee041742ee2185387917c693d555220f3c58bd3",
+      "bytes": 14340
     },
     {
       "path": "source/memorive/documents/processing/config.py",
@@ -3357,8 +3357,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_embed_embed.py",
-      "sha256": "8fa4c31c428f66909854e098a8c071f19fcbdf04cda1a7cda635e13d48d49e25",
-      "bytes": 26689
+      "sha256": "60b7be3c91d4d825b068807ce6936450f35e94f2efeee037553e08b578146937",
+      "bytes": 28110
     },
     {
       "path": "source/memorive/documents/processing/document_ingest_ingest.py",
@@ -3777,8 +3777,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/executor.py",
-      "sha256": "3fd37ddfdade94f8fd1e0045bc0a932d6b2878891578683b2a2428f29b09e274",
-      "bytes": 74242
+      "sha256": "8197ba0f09a4c6e61ac29219b2f43780aed1b41543b8a75deee6d86846a5e1b1",
+      "bytes": 74305
     },
     {
       "path": "source/memorive/documents/workflow/model_bridge.py",
