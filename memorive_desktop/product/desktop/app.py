@@ -6653,6 +6653,7 @@ def main() -> int:
             session_visible_ui_reader={} if console_launch is not None else None,
             test_fixture_mode=args.desktop_test_mode,
             private_profile_selection=profile_selection_receipt,
+            startup_log_folder=evidence_dir,
         )
         if private_test_receipt:
             from private_test_bootstrap import verify_models

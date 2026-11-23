@@ -461,6 +461,7 @@ async def run(
     *,
     parent_pid: int,
     service_revision: int,
+    startup_log_folder: Path | None = None,
 ) -> int:
     if not _parent_process_alive(parent_pid):
         raise RuntimeError("APPLICATION_SERVICE_PARENT_NOT_LIVE")
@@ -613,7 +614,7 @@ async def run(
                     log_path=core_worker.executor.ops_root / "runtime_log" / "log.txt",
                     launch_folder=endpoint_file.parent,
                     running_launch=endpoint_file.name.removesuffix(".endpoint.json"),
-                    startup_log_folder=profile_root.parent.parent / "evidence",
+                    startup_log_folder=startup_log_folder,
                 )
             except (OSError, KeyError, TypeError, ValueError):
                 pass  # housekeeping only; the next pass tries again
@@ -662,6 +663,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--endpoint-file", type=Path, required=True)
     parser.add_argument("--parent-pid", type=int, required=True)
     parser.add_argument("--service-revision", type=int, required=True)
+    parser.add_argument("--startup-log-folder", type=Path, help="where the window writes its start-up logs; they are kept as long as the settings say")
     arguments = parser.parse_args(argv)
     return asyncio.run(
         run(
@@ -669,6 +671,7 @@ def main(argv: list[str] | None = None) -> int:
             arguments.endpoint_file.resolve(),
             parent_pid=arguments.parent_pid,
             service_revision=arguments.service_revision,
+            startup_log_folder=arguments.startup_log_folder,
         )
     )
 
