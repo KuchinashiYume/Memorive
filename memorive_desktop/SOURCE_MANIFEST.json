@@ -2257,8 +2257,8 @@
     },
     {
       "path": "source/memorive/desktop/api/assistant.py",
-      "sha256": "14ebb5ac549c80706e936b2b4441447a487d41a461fbcecc128c24442cadc74c",
-      "bytes": 2310
+      "sha256": "614a542a7cbbd5516e2a908c74865315619b473baa50c1ebc922b17e816db117",
+      "bytes": 2352
     },
     {
       "path": "source/memorive/desktop/api/browser_companion.py",
@@ -2272,8 +2272,8 @@
     },
     {
       "path": "source/memorive/desktop/api/expression_packs.py",
-      "sha256": "71f6b5fad2164855abfcfd85dfe69ceab436a6a2df0735d41b23f11890ab73d4",
-      "bytes": 5064
+      "sha256": "3d9c8936f7a4697fb588862f58b9108863519a96cf8ad7ab6cf19695a227a2f2",
+      "bytes": 5072
     },
     {
       "path": "source/memorive/desktop/api/inbox_files.py",
@@ -2287,8 +2287,8 @@
     },
     {
       "path": "source/memorive/desktop/api/notifications.py",
-      "sha256": "d70c0d5f4854fce818b1bafaff502f3fabdb6def3c181d4bef56e5e705efc033",
-      "bytes": 6168
+      "sha256": "f9bbd9880ea434ebeec21c9ae25acde4e6f6b55d948bc1480da33dd18dc264c7",
+      "bytes": 6176
     },
     {
       "path": "source/memorive/desktop/api/page_events.py",
@@ -2317,8 +2317,8 @@
     },
     {
       "path": "source/memorive/desktop/api/window.py",
-      "sha256": "30c3815eae759caa9fcb1aabd0721c66c1fec25ebba6f157aac12efb16bfbf22",
-      "bytes": 11284
+      "sha256": "cac488d73bc2d6bf37785ec40e5d81d2291f98cf572bb9c0c4aa0d75ff6fa0b9",
+      "bytes": 11310
     },
     {
       "path": "source/memorive/desktop/assistant/__init__.py",
@@ -2337,8 +2337,8 @@
     },
     {
       "path": "source/memorive/desktop/assistant/desktop.py",
-      "sha256": "083977e7ba66da192487b8671d48aa75af93a12569b51d21b56c14042e13f9d2",
-      "bytes": 72279
+      "sha256": "d4705bfacda86705611b5c47044bf511582b539241e00ee29a0265e8e2e32b2e",
+      "bytes": 72333
     },
     {
       "path": "source/memorive/desktop/assistant/models.py",
@@ -2687,8 +2687,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/expression_packs.py",
-      "sha256": "62abcca1760af403e1cedbc52066d97e21b35b90140bba6ac9446cbc1b19149e",
-      "bytes": 16252
+      "sha256": "0ae953823c084cfabd3389851d9368d6da278e7a8b60ab993a54665c9f5ff8cc",
+      "bytes": 16267
     },
     {
       "path": "source/memorive/desktop/settings/external_sources.py",

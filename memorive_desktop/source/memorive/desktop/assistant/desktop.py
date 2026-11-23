@@ -1,7 +1,7 @@
 """The desk assistant's desktop side: its window, its preferences and shortcuts, and the notices it
-shows. AssistantDesktop holds them; ProductApi (memorive/desktop/api/) builds it at start; api/assistant.py keeps the names the
-window, app.py and the research runtime call (assistant_bootstrap, assistant_move_window ...) as
-forwarders to it.
+shows. AssistantDesktop holds them; ProductApi (memorive/desktop/api/) builds it at start;
+api/assistant.py keeps the names that its window (product/desktop/desk_assistant), the main window's
+page and the research runtime call (assistant_bootstrap, assistant_move_window ...) as forwarders to it.
 
   preferences   load_preferences, preference_get, preference_save; the file is
                 assistant_preferences_v3.json in the profile's UI state, upgraded from v1 and v2

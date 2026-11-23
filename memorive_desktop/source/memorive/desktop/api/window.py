@@ -2,8 +2,8 @@
 
 Attaching the window, minimising and closing it (the close question and its answer), leaving the app
 and the end of a Windows session, and the saved window state. Panel sizes and the control state are
-kept by the control store (memorive/desktop/service/control_store.py); product/desktop/app.py and
-the page's window frame call these methods.
+kept by the control store (memorive/desktop/service/control_store.py); product/desktop/main_window.py,
+window_chrome.py and the page's window frame call these methods.
 """
 from __future__ import annotations
 
