@@ -146,18 +146,46 @@ def signals(refs, question, words=()):
             out[ref['id']] = dict(primary=primary,focus=focus,constraint=constraint,section=section,design=design)
     return out
 
+WIDEN = 120  # how far a part is widened to the line or sentence it stands in
+_ENDS = re.compile(r'\n|(?<=[.!?])\s|(?<=[。！？])')
+
+
+def _gap(text, at):
+    """Whether a part may begin or end here: not inside a number or a word. Chinese and kana have no spaces; between
+    two of them, or beside one, nothing is cut in two."""
+    return text[at - 1].isspace() or text[at].isspace() or any('\u3040' <= c <= '\u30ff' or '\u3400' <= c <= '\u9fff' for c in text[at - 1:at + 1])
+
+
+def _begin(text, at):
+    """Where a part that starts at this place begins: after the line or sentence before, else at a gap."""
+    ends = [m.end() for m in _ENDS.finditer(text, max(0, at - WIDEN), at)]
+    if ends or at <= WIDEN:
+        return ends[-1] if ends else 0
+    while at > 0 and not _gap(text, at):
+        at -= 1
+    return at
+
+
+def _finish(text, at):
+    """Where a part that stops at this place ends: with its line or sentence, else at a gap."""
+    if at >= len(text) or text[at - 1] == '\n':
+        return at
+    found = _ENDS.search(text, at, min(len(text), at + WIDEN))
+    if found or len(text) - at <= WIDEN:
+        return found.start() if found else len(text)
+    while at < len(text) and not _gap(text, at):
+        at += 1
+    return at
+
+
 def part_of(ref):
     """The parts of an excerpt its question was found in (the search's 'matched'), widened to whole lines or
     sentences; the whole text when that is nearly all of it."""
     text, spans = ref['text'], []
     for start, end in ref.get('matched') or [[0, len(ref['text'])]]:
-        before = max(text.rfind('\n', max(0, start - 120), start), text.rfind('. ', max(0, start - 120), start) + 1,
-                     text.rfind('。', max(0, start - 120), start))
-        start = start if before < 0 or start == 0 else before + 1
-        ends = [i + 1 for i in (text.find(mark, max(0, end - 1), end + 120) for mark in ('\n', '. ', '。')) if i >= 0]
-        end = min(ends, default=end)
+        start, end = _begin(text, start), _finish(text, end)
         if spans and start <= spans[-1][1]:
-            spans[-1][1] = end
+            spans[-1][1] = max(end, spans[-1][1])
         else:
             spans.append([start, end])
     if sum(b - a for a, b in spans) > .8 * len(text):

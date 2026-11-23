@@ -14,6 +14,7 @@ from memorive.research.ranking.piece_vectors import PieceVectors, space_of
 
 LOCAL = {"profile_ref": "local:bge", "profile_kind": "LOCAL", "model_name": "bge-m3:latest", "display_name": "bge-m3", "eligible": True}
 CLOUD = {"profile_ref": "api:bge", "profile_kind": "API", "model_name": "BAAI/bge-m3", "display_name": "bge-m3 (cloud)", "eligible": True}
+OTHER_CLOUD = dict(CLOUD, profile_ref="api:other", model_name="other-embedding")
 
 
 class Embedding:
@@ -121,6 +122,63 @@ def test_a_cloud_model_begins_only_when_the_user_presses_start(tmp_path):
     setting.texts.append("new")
     assert setting.vectors.request("p") is False  # new material waits for the user as well
     setting.vectors.close()
+
+
+class Choice:
+    """A user who changes the vector model while the first run is held up."""
+
+    def __init__(self, root, model):
+        self.model, self.sent, self.go = model, [], threading.Event()
+        self.vectors = PieceVectors(root, embed=self.embed, model_of=lambda ref: {m["profile_ref"]: m for m in (LOCAL, CLOUD, OTHER_CLOUD)}.get(ref),
+                                    pieces_of=lambda project: [f"{project} text {n}" for n in range(70)], profile_of=lambda project: self.model["profile_ref"])
+
+    def embed(self, *, profile_ref, inputs, job_id):
+        self.sent.append(profile_ref)
+        assert self.go.wait(30)
+        return {"status": "PASS", "embeddings": [[.1, .2]] * len(inputs), "execution_receipt": {"status": "PASS", "behavior_sha256": "b"}}
+
+    def finish(self):
+        while not self.sent:
+            time.sleep(.02)
+        self.go.set()
+        self.vectors.thread and self.vectors.thread.join(30)
+        self.vectors.close()
+
+
+@pytest.mark.parametrize("waiting", ["another project", "the same project"])
+def test_what_waits_behind_a_local_run_is_not_sent_to_a_cloud_model_chosen_meanwhile(tmp_path, waiting):
+    choice = Choice(tmp_path, LOCAL)
+    choice.vectors.request("a")
+    while not choice.sent:
+        time.sleep(.02)
+    choice.vectors.request("b" if waiting == "another project" else "a")  # by itself, behind the run
+    choice.model = CLOUD  # chosen, not started
+    assert [choice.vectors.request(p) for p in "ab"] == [False, False]
+    choice.finish()
+    assert set(choice.sent) == {LOCAL["profile_ref"]}
+
+
+def test_a_cloud_model_the_user_started_does_not_start_another_one(tmp_path):
+    choice = Choice(tmp_path, CLOUD)
+    choice.vectors.request("a", by_user=True)
+    while not choice.sent:
+        time.sleep(.02)
+    choice.vectors.request("b", by_user=True)
+    choice.model = OTHER_CLOUD
+    choice.finish()
+    assert set(choice.sent) == {CLOUD["profile_ref"]}
+
+
+def test_the_start_of_the_user_counts_when_something_waited_already(tmp_path):
+    choice = Choice(tmp_path, LOCAL)
+    choice.vectors.request("a")
+    while not choice.sent:
+        time.sleep(.02)
+    choice.vectors.request("b")
+    choice.model = CLOUD
+    assert choice.vectors.request("b", by_user=True)
+    choice.finish()
+    assert set(choice.sent) == {LOCAL["profile_ref"], CLOUD["profile_ref"]}
 
 
 def test_once_stopped_it_begins_again_only_when_the_user_says_so(setting, tmp_path):

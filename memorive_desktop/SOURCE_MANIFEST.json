@@ -6372,8 +6372,8 @@
     },
     {
       "path": "source/memorive/research/ranking/piece_vectors.py",
-      "sha256": "056743d48cbf81dea26dfa2ec93b14c35a75b26a9236e4780568ddccd34061b7",
-      "bytes": 12631
+      "sha256": "bc43cf70b3317738dc0ffa092a2aeb2f614372184471e1dcd2ce2269cb35e20d",
+      "bytes": 12980
     },
     {
       "path": "source/memorive/research/ranking/providers.py",
@@ -6827,8 +6827,8 @@
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
-      "sha256": "d864c1148514243f6628180b12c3537c3b875168996e20bd9c363e63628ded7e",
-      "bytes": 17370
+      "sha256": "0027124a97f4163234964c633d5310fb17245ca063b2218476788b3cd03f146c",
+      "bytes": 18318
     },
     {
       "path": "source/memorive/research/workspace/conversation_backfill.py",

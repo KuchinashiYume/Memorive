@@ -52,7 +52,7 @@ class PieceVectors:
         self.progress = {}              # project: {'state','done','total','error'} of the run now or last
         self.stop_requested = set()
         self.thread = None
-        self.waiting = {}               # project: whether the user asked for it
+        self.waiting = {}               # project: (the vector model it was asked for with, whether the user asked)
         self.closed = False
 
     @contextmanager
@@ -139,7 +139,7 @@ class PieceVectors:
             elif model['profile_kind'] != 'LOCAL' or db.execute('SELECT 1 FROM stopped WHERE project=?', (project,)).fetchone():
                 return False
         with self.lock:
-            self.waiting[project] = self.waiting.get(project, False) or by_user
+            self.waiting[project] = (profile, by_user or self.waiting.get(project) == (profile, True))
             self.stop_requested.discard(project)
             if self.thread is None or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self._work, name='memo-piece-vectors', daemon=True)
@@ -186,18 +186,22 @@ class PieceVectors:
                     self.thread = None
                     return
                 project = next(iter(self.waiting))
-                self.waiting.pop(project)
+                profile, by_user = self.waiting.pop(project)
                 self.progress[project] = {'state': 'RUNNING', 'done': 0, 'total': 0}
             try:
-                state, error = self._run(project), None
+                state, error = self._run(project, profile, by_user), None
             except Exception as exc:  # noqa: BLE001 - shown on the page; the next request tries again
                 state, error = 'ERROR', str(exc)[:120]
             self.progress[project] = dict(self.progress[project], state=state, error=error)
 
-    def _run(self, project):
+    def _run(self, project, profile, by_user):
         import numpy as np
-        profile = self.profile_of(project)
-        space = space_of(self._model(profile)['model_name'])
+        if self.profile_of(project) != profile:
+            return 'IDLE'  # while this waited the user chose another model, which may be a cloud one not started yet
+        model = self._model(profile)
+        if model['profile_kind'] != 'LOCAL' and not by_user:
+            return 'IDLE'
+        space = space_of(model['model_name'])
         texts = {key_of(t): t for t in self.pieces_of(project)}
         with self._db() as db:
             there = {r[0] for r in db.execute('SELECT key FROM vectors WHERE project=? AND space=?', (project, space))}

@@ -7,6 +7,10 @@ The budget is a number of excerpts or of characters, as the caller's fits() deci
 """
 from __future__ import annotations
 
+import re
+
+import pytest
+
 from memorive.research.workspace.context_selection import compose, part_of, select
 
 QUESTION = "How much did the yield increase?"
@@ -86,6 +90,38 @@ def test_parts_that_meet_are_joined_and_distant_ones_are_marked():
     end = SENTENCES.rindex("Filler")
     text = part_of(found("f", SENTENCES, (0, 10), (12, 30), (end, end + 5)))
     assert text == "First sentence here. The yield rose by 30 percent in May. … Filler text follows."
+
+
+def test_a_part_keeps_the_first_character_of_the_text():
+    text = "15 kPa was held by the film of the sample " + "for an hour and then for another " * 40
+    assert part_of(found("f", text, (450, 1050)))[:2] == "… "
+    assert part_of(found("f", text, (90, 700))).startswith("15 kPa was held")
+
+
+NO_ENDS = {
+    "words": "rose by 99% to 1.11 ± 0.06 and 0.80 of 33.4 mL per 1,250 cells in L192F or QR-7714 at 10−4 mol " * 12,
+    "Chinese": "膜通量达到33.4%而温度为35.5度样品共1250个其中0.80的部分在99%以上" * 30,
+    "one long run": "ACGT0.80ACGT33.4" * 80,
+}
+
+
+@pytest.mark.parametrize("text", NO_ENDS.values(), ids=NO_ENDS)
+def test_a_part_never_cuts_a_number_or_a_word_in_two(text):
+    # No line or sentence ends within reach: the part begins and ends at a gap.
+    number = re.compile(r"\d[\d.,]*\d%?|\d%?")
+    whole = set(text.split()) if " " in text else set(number.findall(text))
+    for start in range(130, 330):
+        for end in (start + 260, start + 305):
+            part = part_of(found("f", text, (start, end))).removeprefix("… ").removesuffix(" …")
+            assert set(part.split() if " " in text else number.findall(part)) <= whole, (start, end)
+
+
+def test_a_part_ends_with_its_sentence_or_line():
+    text = "One. " + "a b c " * 60 + "x. The end is here. " + "d e f " * 60 + "\nNext line 12.5 kPa\n" + "g h i " * 60
+    at = text.index("The end")
+    assert part_of(found("f", text, (at + 4, at + 9))).startswith("… ") and "The end is here." in part_of(found("f", text, (at + 4, at + 9)))
+    line = text.index("Next line")
+    assert part_of(found("f", text, (line + 5, line + 9))) == "… Next line 12.5 kPa …"
 
 
 def test_an_excerpt_found_nearly_whole_is_shown_whole():
