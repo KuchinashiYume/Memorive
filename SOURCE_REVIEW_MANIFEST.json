@@ -991,8 +991,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/manifest.json",
-      "sha256": "71c83ee5bbbc7f60b393c4f2f90e4ca59c7e42d74fd51dbf9659bef834d087ee",
-      "bytes": 2892
+      "sha256": "ae55997f18b7667a7acadaa80d844f64d410eb465951b992ce1f4ae4d97b2c9d",
+      "bytes": 1206
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
@@ -1025,11 +1025,6 @@
       "bytes": 342
     },
     {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/sprite.svg",
-      "sha256": "93b7ffb02dece85449ca2bcd50cf061852851b8a10843a060572630de7ac1c25",
-      "bytes": 1986
-    },
-    {
       "path": "memorive_desktop/product/desktop/assets/illustrations/success.svg",
       "sha256": "5218d6d9159744731928014a0acbb398eb738663040909fbea448cb6288bad87",
       "bytes": 351
@@ -1043,56 +1038,6 @@
       "path": "memorive_desktop/product/desktop/assets/illustrations/writing.svg",
       "sha256": "89c8a9923028ac5a7f8d70fad458e3082babd92f005835f9229cdce445b565d4",
       "bytes": 346
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/互动logo.svg",
-      "sha256": "4a6d803471f56f1e23832d539b909b6b05868ebf45cf3f989501ac4eeb22ba3b",
-      "bytes": 354
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/完成logo.svg",
-      "sha256": "7436196841c084e5dfcfc5aa1cbd3b80f1d6bd94c389daab5da6ba3520b77eb4",
-      "bytes": 349
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/常驻logo.svg",
-      "sha256": "47946b8ae3f678083d916fa780721502c7045e257662d7286597e6fda011920e",
-      "bytes": 349
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/报错logo.svg",
-      "sha256": "97af39a7c3b687b9d8233b41ce25f097e76cd5b8878edf67bd46407cda4ac324",
-      "bytes": 348
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/施工logo.svg",
-      "sha256": "5a2987c8141289a9e8cdec3d5fffb1d90432fb34646001adc13db6315f97e155",
-      "bytes": 355
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/无文件logo.svg",
-      "sha256": "fa2986dcf5387934175fe39e26ce25fa3e2b5dd692315c7eeddaa216b23d95e5",
-      "bytes": 356
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/疑问logo.svg",
-      "sha256": "be42286da88c792be3dcbaf66737c8d5cc7acee1cf3692ed16bd7ebd570e6f64",
-      "bytes": 353
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/眨眼logo01.svg",
-      "sha256": "0e9d2223afda838bc5c4b17c916fb304ef592a90e2aa47cd9437cab525f49d2f",
-      "bytes": 352
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/眨眼logo02.svg",
-      "sha256": "4631371e6ecc9fce7f3fb69d16c3a2a128485bfdd16fee05223978ef4907aa40",
-      "bytes": 348
-    },
-    {
-      "path": "memorive_desktop/product/desktop/assets/illustrations/确认logo.svg",
-      "sha256": "cafc9e9b65cd85ef743af0c306009c4dbfc34cdd510419634aace2d4fb9b9a54",
-      "bytes": 354
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.png",
@@ -3986,13 +3931,13 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "14828c9b9af8a5f7c4518d10224cc9e203af11e39c59d6ab2ee4dba61544de0f",
-      "bytes": 135178
+      "sha256": "98abecf4d6a9a2d7da46078533f00714b44ab4e398a9611a4938c777d81fa6d2",
+      "bytes": 134663
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a19c03919b8fa38189ecfa0d32a1064d0ff8d753717cc40bee7ad085d11383ca",
-      "bytes": 282104
+      "sha256": "0f925e9b7b13b59c4022498d02da7cb52ce47912eb3572fe0d68532a7b5b6469",
+      "bytes": 280010
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",

@@ -1298,11 +1298,6 @@
       "sha256": "e14b5bae634c8152c438d29ca59afe00a20e4cc3dfb403c462000a7152a5e9d0"
     },
     {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/manifest.json",
-      "destination": "assets/illustrations/manifest.json",
-      "sha256": "71c83ee5bbbc7f60b393c4f2f90e4ca59c7e42d74fd51dbf9659bef834d087ee"
-    },
-    {
       "source": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.svg",
       "destination": "assets/illustrations/memorive-symbol.svg",
       "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7"
@@ -1333,39 +1328,34 @@
       "sha256": "88775782e50f77c4d9c45e322e2d403a4822ff0cb7f1019e5ebe7655d71dda5a"
     },
     {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/sprite.svg",
-      "destination": "assets/illustrations/sprite.svg",
-      "sha256": "93b7ffb02dece85449ca2bcd50cf061852851b8a10843a060572630de7ac1c25"
+      "source": "memorive_desktop/product/desktop/assets/illustrations/empty.svg",
+      "destination": "assets/illustrations/empty.svg",
+      "sha256": "bd58c58431d8a270ac9a4df5dd63bb4ec4ab95d1cc9ffa84c1486e96b5f48d20"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/injury.svg",
+      "destination": "assets/illustrations/injury.svg",
+      "sha256": "684c49de9ea927cbd0fd844d2e88f94593255adf8d1b38f0bf81b8925fe7ad71"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/question.svg",
+      "destination": "assets/illustrations/question.svg",
+      "sha256": "36d7b1ec50bb9cdebfc5a747ca1f3e0d6f098ead722072db1ec7a33671ab21bd"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/success.svg",
+      "destination": "assets/illustrations/success.svg",
+      "sha256": "5218d6d9159744731928014a0acbb398eb738663040909fbea448cb6288bad87"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/wink.svg",
+      "destination": "assets/illustrations/wink.svg",
+      "sha256": "d3958cf93fa6dd27d93be6414bc6931be1a68e1d10c273970058ba59b46c9dfa"
     },
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/writing.svg",
       "destination": "assets/illustrations/writing.svg",
       "sha256": "89c8a9923028ac5a7f8d70fad458e3082babd92f005835f9229cdce445b565d4"
-    },
-    {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/writing.svg",
-      "destination": "assets/illustrations/完成logo.svg",
-      "sha256": "89c8a9923028ac5a7f8d70fad458e3082babd92f005835f9229cdce445b565d4"
-    },
-    {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/one_eye.svg",
-      "destination": "assets/illustrations/常驻logo.svg",
-      "sha256": "b8f7e55907ad787736c992075b0caa2e286e9bda8b0b43d2058d1892f1ece9c8"
-    },
-    {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/shovel.svg",
-      "destination": "assets/illustrations/施工logo.svg",
-      "sha256": "bfc4b2f7b1902e63d1b14b2101b338e5a75ea088359dbf6ef4c6a0a900bc393d"
-    },
-    {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/neutral.svg",
-      "destination": "assets/illustrations/眨眼logo01.svg",
-      "sha256": "d3590da372ced578dd759381039fda99b6f9fd85b63b05dce98503814fe3e489"
-    },
-    {
-      "source": "memorive_desktop/product/desktop/assets/illustrations/sleepy.svg",
-      "destination": "assets/illustrations/眨眼logo02.svg",
-      "sha256": "88775782e50f77c4d9c45e322e2d403a4822ff0cb7f1019e5ebe7655d71dda5a"
     },
     {
       "source": "memorive_desktop/contracts/extensions/DesktopExpressionConsoleContract-v1.json",

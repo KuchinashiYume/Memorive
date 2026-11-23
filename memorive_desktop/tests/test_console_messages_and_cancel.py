@@ -28,6 +28,13 @@ def api(tmp_path, monkeypatch):
     instance.close()
 
 
+def test_the_pictures_the_test_console_shows_are_packaged():
+    from memorive.desktop.test_console.expressions import LABELS
+    packaged = {row['destination']: ROOT.parent / row['source'] for row in json.loads((ROOT / 'BUILD_RESOURCES.json').read_text(encoding='utf8'))['files']}
+    for name in LABELS:
+        assert packaged['assets/illustrations/' + name + '.svg'].is_file()
+
+
 def test_delivery_is_retained_until_ack(tmp_path):
     from memorive.desktop.assistant.delivery import AssistantDeliveryQueue
     queue = AssistantDeliveryQueue(tmp_path / 'delivery.json')

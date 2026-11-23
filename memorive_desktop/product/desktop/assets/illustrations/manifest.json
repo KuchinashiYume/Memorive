@@ -5,127 +5,54 @@
   "color": "#60B2C0",
   "assets": [
     {
-      "name": "常驻logo",
-      "svg": "常驻logo.svg",
-      "kaomoji": "(>ω-)"
-    },
-    {
-      "name": "眨眼logo01",
-      "svg": "眨眼logo01.svg",
-      "kaomoji": "(・ω・)"
-    },
-    {
-      "name": "眨眼logo02",
-      "svg": "眨眼logo02.svg",
-      "kaomoji": "(-ω-)"
-    },
-    {
-      "name": "互动logo",
-      "svg": "互动logo.svg",
-      "kaomoji": "(・ω<)☆"
-    },
-    {
-      "name": "疑问logo",
-      "svg": "疑问logo.svg",
-      "kaomoji": "(・ω・)？"
-    },
-    {
-      "name": "施工logo",
-      "svg": "施工logo.svg",
-      "kaomoji": "(>ω<)ゞ"
-    },
-    {
-      "name": "完成logo",
-      "svg": "完成logo.svg",
-      "kaomoji": "(^ω^)✧"
-    },
-    {
-      "name": "确认logo",
-      "svg": "确认logo.svg",
-      "kaomoji": "(*≧ω≦)✓"
-    },
-    {
-      "name": "报错logo",
-      "svg": "报错logo.svg",
-      "kaomoji": "(×ω×)"
-    },
-    {
-      "name": "无文件logo",
-      "svg": "无文件logo.svg",
-      "kaomoji": "(´・ω・`)"
-    },
-    {
       "name": "neutral",
       "svg": "neutral.svg",
-      "kaomoji": "(・ω・)",
-      "same_as": "眨眼logo01"
+      "kaomoji": "(・ω・)"
     },
     {
       "name": "sleepy",
       "svg": "sleepy.svg",
-      "kaomoji": "(-ω-)",
-      "same_as": "眨眼logo02"
+      "kaomoji": "(-ω-)"
     },
     {
       "name": "one_eye",
       "svg": "one_eye.svg",
-      "kaomoji": "(>ω-)",
-      "same_as": "常驻logo"
+      "kaomoji": "(>ω-)"
     },
     {
       "name": "wink",
       "svg": "wink.svg",
-      "kaomoji": "(・ω<)☆",
-      "same_as": "互动logo"
+      "kaomoji": "(・ω<)☆"
     },
     {
       "name": "question",
       "svg": "question.svg",
-      "kaomoji": "(・ω・)？",
-      "same_as": "疑问logo"
+      "kaomoji": "(・ω・)？"
     },
     {
       "name": "shovel",
       "svg": "shovel.svg",
-      "kaomoji": "(>ω<)ゞ",
-      "same_as": "施工logo"
+      "kaomoji": "(>ω<)ゞ"
     },
     {
       "name": "writing",
       "svg": "writing.svg",
-      "kaomoji": "(^ω^)✧",
-      "same_as": "完成logo"
+      "kaomoji": "(^ω^)✧"
     },
     {
       "name": "success",
       "svg": "success.svg",
-      "kaomoji": "(*≧ω≦)✓",
-      "same_as": "确认logo"
+      "kaomoji": "(*≧ω≦)✓"
     },
     {
       "name": "injury",
       "svg": "injury.svg",
-      "kaomoji": "(×ω×)",
-      "same_as": "报错logo"
+      "kaomoji": "(×ω×)"
     },
     {
       "name": "empty",
       "svg": "empty.svg",
-      "kaomoji": "(´・ω・`)",
-      "same_as": "无文件logo"
-    },
-    {
-      "name": "sprite",
-      "svg": "sprite.svg",
-      "frames": [
-        "常驻logo",
-        "眨眼logo01",
-        "眨眼logo02",
-        "互动logo",
-        "施工logo",
-        "完成logo"
-      ],
-      "layout": "3 x 2, white cards"
+      "kaomoji": "(´・ω・`)"
     }
   ]
 }
