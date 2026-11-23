@@ -94,7 +94,7 @@ def desk_assistant(run: Run) -> dict[str, bool]:
     """The desk assistant."""
     return {
         "assistant_window_attached": run.status["assistant_window_attached"] is True,
-        "assistant_runtime_ready": run.assistant_inspect["ready"] is True,
+        "assistant_runtime_ready": run.desk_assistant.ready.is_set(),
         "assistant_real_track_idle": (
             run.assistant_projection["source_track"] == "REAL_LOCAL_SERVICE"
             and run.assistant_projection["presentation"]["reason_code"] == "NO_ACTIVE_REAL_JOB"
@@ -102,7 +102,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
         "assistant_sample_not_consumed": (
             run.assistant_projection["sample_job_consumed"] is False
             and run.assistant_projection["sample_success_used_as_real_success"] is False
-            and run.assistant_inspect["sample_job_consumed"] is False
         ),
         "assistant_native_job_and_message_animations": (
             set(run.assistant_native_animation_matrix) == {"WORKING", "ATTENTION", "SUCCESS", "ERROR"}
@@ -187,11 +186,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
         "assistant_pet_only_transparent_surface": (
             run.assistant_placement["width"] == 90
             and run.assistant_placement["height"] == 90
-            and run.assistant_inspect["visible_debug_chrome_count"] == 0
-            and run.assistant_inspect["pet_only_default"] is True
-            and run.assistant_inspect["transparent_surface_exact"] is True
-            and 0.95 <= run.assistant_inspect["pet_sprite_opacity"] <= 0.97
-            and run.assistant_native["transparent_requested"] is True
             and run.assistant_native["form_border_style"] == "None"
             and run.assistant_native["show_in_taskbar"] is False
             and run.assistant_native["topmost"] is True
@@ -201,9 +195,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
             and run.assistant_native["back_color_argb"] == -986896
             and run.assistant_native["transparency_key_is_empty"] is True
             and run.assistant_native["per_pixel_alpha"] is True
-            and run.assistant_native["webview_background_alpha"] == 0
-            and run.assistant_native["webview_child_visible"] is False
-            and run.assistant_native["webview_child_enabled"] is False
             and run.assistant_native["layered_window"] is True
             and run.assistant_native["no_activate_window"] is False
             and run.assistant_native["native_pet_overlay_ready"] is True
@@ -248,9 +239,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
             and run.assistant_context_menu["native"]["escape_dismiss"]["closed"] is True
             and "AppClicked" in run.assistant_context_menu["native"]["outside_dismiss"]["menu_close_reasons"]
             and "Keyboard" in run.assistant_context_menu["native"]["escape_dismiss"]["menu_close_reasons"]
-            and run.assistant_context_menu["html_fallback"]["disabled"] is True
-            and run.assistant_context_menu["html_fallback"]["reason"]
-                == "HIDDEN_BOOTSTRAP_WEBVIEW_NO_VISUAL_AUTHORITY"
             and run.assistant_menu_screenshot["bytes"] > 2000
         ),
         "assistant_navigation_logo_left_show_right_hide_contract": (
@@ -282,7 +270,6 @@ def desk_assistant(run: Run) -> dict[str, bool]:
                 )
             )
             and run.assistant_reopened_native["visible"] is True
-            and run.assistant_reopened_inspect["visible"] is True
         ),
     }
 

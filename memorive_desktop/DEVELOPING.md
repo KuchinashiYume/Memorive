@@ -8,7 +8,7 @@ for a given change. Building the installer is described in [BUILDING.md](BUILDIN
 | Folder | What it holds |
 | --- | --- |
 | `source/` | The Python code of the desktop app, one package per area under `memorive/` (`desktop`, `documents`, `research`, `sessions`, `models`, `exams`, `platform`). `memorive/desktop/api/` holds `ProductApi`, which receives every call from the window and passes it to the package that owns it; `product_api.py` has the class and `call`, the other files of that folder each hold one group of its window calls. |
-| `ui/` | The sources of the window's two pages. `tools/build_pages.py` builds `product/desktop/bundle_integrated.html` and `bundle_assistant.html` from them; see `ui/README.md`. |
+| `ui/` | The sources of the window's page. `tools/build_pages.py` builds `product/desktop/bundle_integrated.html` from them; see `ui/README.md`. |
 | `tests/` | The tests. Run them with `tests/run_tests.py` (below). |
 | `examples/` | Small programs that run one feature without the window. |
 | `tools/` | Build, manifest and release tools. |
@@ -259,7 +259,7 @@ at the top of its module, in words a search finds:
 | Mark | What it says |
 | --- | --- |
 | `COMPATIBILITY (兼容):` | Works with something outside this version: another program, data written by an earlier version, or code that imports an earlier name. A search of the repository finds no caller, or nothing that still writes the data. That is no reason to remove it. |
-| `EASTER EGG (彩蛋), intentional:` | Odd on purpose, such as the garbled face after five clicks (`product/desktop/app.py`, `product/desktop/assistant_native_motion.py`, `ui/integrated/shared/decorations.js`). Not an encoding bug. |
+| `EASTER EGG (彩蛋), intentional:` | Odd on purpose, such as the garbled face after five clicks (`product/desktop/desk_assistant/player.py` and `face_texts.py`, `ui/integrated/shared/decorations.js`). Not an encoding bug. |
 
 After the mark comes what it serves, how it is entered, and the test that keeps it, if there is one.
 New code that reads an old path, file or field gets the mark when it is written. Some names say

@@ -8,7 +8,6 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from desk_assistant.presenter import Presenter
-from desk_assistant.start import pet_of
 from page_calls import evaluate_promise
 from self_check.assistant_probes import (
     capture_screen_rectangle,
@@ -29,10 +28,9 @@ if TYPE_CHECKING:
 
 def desk_assistant_appears(run: Run) -> None:
     """The desk assistant is set up and answers a click."""
-    pet = pet_of(run.assistant_window)
-    run.present = Presenter(run.api, pet)
-    run.assistant_window.show()
-    pet.on_ui(pet.player.schedule_blink)
+    run.present = Presenter(run.api, run.pet)
+    run.pet.set_visible(True)
+    run.pet.on_ui(run.pet.player.schedule_blink)
     time.sleep(0.25)
     run.assistant_projection = evaluate_promise(
         run.window,
@@ -43,22 +41,17 @@ def desk_assistant_appears(run: Run) -> None:
         "window.pywebview.api.assistant_shortcut({action_id:'RESTORE_DEFAULT_PLACEMENT'})",
     )
     run.assistant_placement = run.api.assistant_initial_placement()
-    run.assistant_inspect = run.assistant_window.evaluate_js(
-        "window.__Desktop_ASSISTANT_RUNTIME__.inspect()"
-    )
-    run.assistant_native = inspect_assistant_native(run.assistant_window, run.assistant_inspect)
+    run.assistant_native = inspect_assistant_native(run.pet)
     try:
         run.assistant_initial_physical_click = invoke_assistant_physical_primary_click(
-            run.assistant_window
+            run.pet
         )
     except Exception as error:
         raise RuntimeError(
             "ASSISTANT_INITIAL_POINTER_PROBE_FAILED:"
             + json.dumps(run.assistant_native, ensure_ascii=False, default=str)
         ) from error
-    run.assistant_window.evaluate_js(
-        "window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled(false)"
-    )
+    run.desk_assistant.refresh.enabled = False
 
 
 def desk_assistant_motions(run: Run) -> None:
@@ -70,7 +63,7 @@ def desk_assistant_motions(run: Run) -> None:
         ("SUCCESS", "SUCCESS", "JOB_TERMINAL_SUCCESS"),
         ("ERROR", "ERROR", "MESSAGE_NEEDS_ATTENTION"),
     ):
-        motion_before = inspect_assistant_native_interaction(run.assistant_window)
+        motion_before = inspect_assistant_native_interaction(run.pet)
         motion_receipt = run.present({
                 "animation_state": animation,
                 "attention_state": attention,
@@ -78,12 +71,12 @@ def desk_assistant_motions(run: Run) -> None:
                 "reduced_motion": False,
             },
         )
-        motion_started = inspect_assistant_native_interaction(run.assistant_window)
+        motion_started = inspect_assistant_native_interaction(run.pet)
         motion_deadline = time.monotonic() + 3.5
         motion_settled = motion_started
         while motion_settled["animation_locked"] and time.monotonic() < motion_deadline:
             time.sleep(0.05)
-            motion_settled = inspect_assistant_native_interaction(run.assistant_window)
+            motion_settled = inspect_assistant_native_interaction(run.pet)
         if motion_settled["animation_locked"]:
             raise RuntimeError(f"ASSISTANT_NATIVE_{animation}_DID_NOT_SETTLE")
         run.assistant_native_animation_matrix[animation] = {
@@ -92,41 +85,39 @@ def desk_assistant_motions(run: Run) -> None:
             "started": motion_started,
             "settled": motion_settled,
         }
-    run.assistant_window.evaluate_js(
-        "window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled(true)"
-    )
+    run.desk_assistant.refresh.enabled = True
     run.assistant_projection = evaluate_promise(
         run.window,
         "window.pywebview.api.assistant_bootstrap({reduced_motion:false})",
     )
     assistant_bootstrap_deadline = time.monotonic() + 4.0
-    run.assistant_native_after_matrix = inspect_assistant_native_interaction(run.assistant_window)
+    run.assistant_native_after_matrix = inspect_assistant_native_interaction(run.pet)
     while (
         run.assistant_native_after_matrix["animation_locked"]
         and time.monotonic() < assistant_bootstrap_deadline
     ):
         time.sleep(0.05)
-        run.assistant_native_after_matrix = inspect_assistant_native_interaction(run.assistant_window)
+        run.assistant_native_after_matrix = inspect_assistant_native_interaction(run.pet)
     if run.assistant_native_after_matrix["animation_locked"]:
         raise RuntimeError("ASSISTANT_NATIVE_BOOTSTRAP_DID_NOT_SETTLE")
 
 
 def desk_assistant_blinks(run: Run) -> None:
     """The blink, what keeps its time, and what does not wait behind it."""
-    assistant_blink_refresh_before = inspect_assistant_native_interaction(run.assistant_window)
+    assistant_blink_refresh_before = inspect_assistant_native_interaction(run.pet)
     assistant_blink_refresh_receipts = [
         run.present(run.assistant_projection["presentation"]
         )
         for _ in range(2)
     ]
-    assistant_blink_refresh_after = inspect_assistant_native_interaction(run.assistant_window)
+    assistant_blink_refresh_after = inspect_assistant_native_interaction(run.pet)
     run.assistant_blink_refresh_preservation = {
         "before": assistant_blink_refresh_before,
         "receipts": assistant_blink_refresh_receipts,
         "after": assistant_blink_refresh_after,
     }
-    assistant_blink_scheduled = inspect_assistant_native_interaction(run.assistant_window)
-    assistant_blink_trigger = invoke_assistant_native_auto_blink(run.assistant_window)
+    assistant_blink_scheduled = inspect_assistant_native_interaction(run.pet)
+    assistant_blink_trigger = invoke_assistant_native_auto_blink(run.pet)
     assistant_blink_working_receipt = run.present({
             "animation_state": "WORKING",
             "attention_state": "INFO",
@@ -135,15 +126,13 @@ def desk_assistant_blinks(run: Run) -> None:
         },
     )
     assistant_blink_after_working_projection = inspect_assistant_native_interaction(
-        run.assistant_window
+        run.pet
     )
-    # assistant_pets.html keeps the first closed-eye frame from 1200 to
-    # 1650 ms. Sample the middle of that interval so the evidence proves
-    # an actually rendered closed frame instead of only a state label.
+    # The eyes are closed from 1200 to 1650 ms; look in the middle of it.
     time.sleep(1.38)
-    assistant_blink_closed = inspect_assistant_native_interaction(run.assistant_window)
+    assistant_blink_closed = inspect_assistant_native_interaction(run.pet)
     assistant_blink_closed_screenshot = capture_screen_rectangle(
-        inspect_assistant_visibility(run.assistant_window),
+        inspect_assistant_visibility(run.pet),
         run.evidence_dir / f"pywebview_assistant_blink_closed_{run.phase}.png",
     )
     assistant_blink_deadline = time.monotonic() + 3.0
@@ -153,12 +142,12 @@ def desk_assistant_blinks(run: Run) -> None:
         and time.monotonic() < assistant_blink_deadline
     ):
         time.sleep(0.05)
-        assistant_blink_settled = inspect_assistant_native_interaction(run.assistant_window)
+        assistant_blink_settled = inspect_assistant_native_interaction(run.pet)
     if assistant_blink_settled["animation_locked"]:
         raise RuntimeError("ASSISTANT_NATIVE_AUTO_BLINK_DID_NOT_SETTLE")
     time.sleep(1.0)
     assistant_blink_post_settle = inspect_assistant_native_interaction(
-        run.assistant_window
+        run.pet
     )
     run.assistant_native_blink = {
         "scheduled": assistant_blink_scheduled,
@@ -171,32 +160,23 @@ def desk_assistant_blinks(run: Run) -> None:
         "closed_screenshot": assistant_blink_closed_screenshot,
     }
     run.assistant_after_blink_physical_click = invoke_assistant_physical_primary_click(
-        run.assistant_window
+        run.pet
     )
 
 
 def desk_assistant_menu(run: Run) -> None:
     """The menu opens and is dismissed by a click outside and by Escape."""
-    # The WebView is now a hidden bootstrap carrier and deliberately has no
-    # visual or pointer authority. Exercising its requestAnimationFrame
-    # menu path would wait on a throttled hidden renderer and would test a
-    # surface the user cannot reach. The native ContextMenuStrip below is
-    # the sole product menu and receives the full interaction test.
-    assistant_html_context_menu = {
-        "disabled": True,
-        "reason": "HIDDEN_BOOTSTRAP_WEBVIEW_NO_VISUAL_AUTHORITY",
-    }
-    assistant_native_menu_open = open_assistant_native_menu(run.assistant_window)
+    assistant_native_menu_open = open_assistant_native_menu(run.pet)
     run.assistant_menu_screenshot = capture_screen_rectangle(
         assistant_native_menu_open["bounds"],
         run.evidence_dir / f"native_assistant_menu_{run.phase}.png",
     )
     assistant_native_menu_outside = close_assistant_native_menu(
-        run.assistant_window, "outside-pointer"
+        run.pet, "outside-pointer"
     )
-    assistant_native_menu_reopen = open_assistant_native_menu(run.assistant_window)
+    assistant_native_menu_reopen = open_assistant_native_menu(run.pet)
     assistant_native_menu_escape = close_assistant_native_menu(
-        run.assistant_window, "escape"
+        run.pet, "escape"
     )
     run.assistant_context_menu = {
         "native": {
@@ -205,10 +185,9 @@ def desk_assistant_menu(run: Run) -> None:
             "reopen": assistant_native_menu_reopen,
             "escape_dismiss": assistant_native_menu_escape,
         },
-        "html_fallback": assistant_html_context_menu,
     }
     run.assistant_after_menu_physical_click = invoke_assistant_physical_primary_click(
-        run.assistant_window
+        run.pet
     )
 
 
@@ -216,7 +195,7 @@ def drag_across_the_desktop(run: Run) -> None:
     """The desk assistant is dragged from one corner of the desktop to the other."""
     # Exercise both opposite pet-window edges through the real pointer
     # path. Work-area coordinates are physical pixels while the 90x90
-    # pywebview size is logical, so each monitor's own DPI participates.
+    # size of the window is logical, so each monitor's own DPI participates.
     run.primary_assistant_area = next(
         (area for area in run.api._desk_assistant.areas if area.primary),
         run.api._desk_assistant.areas[0],
@@ -250,14 +229,14 @@ def drag_across_the_desktop(run: Run) -> None:
     top_left_form_x = run.primary_assistant_area.left - visible_left
     top_left_form_y = run.primary_assistant_area.top - visible_top
     run.native_pet_drag_top_left = invoke_assistant_physical_drag(
-        run.assistant_window,
+        run.pet,
         dx=top_left_form_x - run.center_form_x,
         dy=top_left_form_y - run.center_form_y,
     )
     bottom_right_form_x = run.primary_assistant_area.right - visible_left - run.visible_width
     bottom_right_form_y = run.primary_assistant_area.bottom - visible_top - run.visible_height
     run.native_pet_drag = invoke_assistant_physical_drag(
-        run.assistant_window,
+        run.pet,
         dx=bottom_right_form_x - top_left_form_x,
         dy=bottom_right_form_y - top_left_form_y,
     )
@@ -283,7 +262,7 @@ def drag_under_many_deliveries(run: Run) -> None:
     # own the pet immediately, duplicate completion motions must not start,
     # and both the main HWND and the transparent corners must stay healthy.
     completion_stress_before = inspect_assistant_native_interaction(
-        run.assistant_window
+        run.pet
     )
     completion_stress_receipts = [run.present({
             "animation_state": "SUCCESS",
@@ -324,12 +303,12 @@ def drag_under_many_deliveries(run: Run) -> None:
     terminal_flood.start()
     main_form = run.window.native
     pet_before_main_drag = inspect_assistant_native_interaction(
-        run.assistant_window
+        run.pet
     )
     target_pet_left = int(main_form.Left) + min(220, max(40, int(main_form.Width) // 5))
     target_pet_top = int(main_form.Top) + min(180, max(40, int(main_form.Height) // 5))
     completion_stress_drag = invoke_assistant_physical_drag(
-        run.assistant_window,
+        run.pet,
         dx=target_pet_left - int(pet_before_main_drag["form_left"]),
         dy=target_pet_top - int(pet_before_main_drag["form_top"]),
     )
@@ -338,7 +317,7 @@ def drag_under_many_deliveries(run: Run) -> None:
         raise RuntimeError("ASSISTANT_TERMINAL_STRESS_THREAD_DID_NOT_SETTLE")
     time.sleep(0.3)
     completion_stress_after = inspect_assistant_native_interaction(
-        run.assistant_window
+        run.pet
     )
     response_value = ctypes.c_size_t()
     main_hwnd = int(main_form.Handle.ToInt64())
@@ -368,7 +347,7 @@ def drag_under_many_deliveries(run: Run) -> None:
         run.evidence_dir / f"presentation-stress_pet_over_main_stress_{run.phase}.png",
     )
     completion_stress_transparency = inspect_assistant_desktop_transparency(
-        run.assistant_window,
+        run.pet,
         run.evidence_dir,
         f"{run.phase}-presentation-stress-stress",
     )
@@ -403,7 +382,7 @@ def click_keeps_the_page(run: Run) -> None:
             };
           })()
         """)
-    native_pet_click = invoke_assistant_physical_primary_click(run.assistant_window)
+    native_pet_click = invoke_assistant_physical_primary_click(run.pet)
     pet_state_after = run.window.evaluate_js(r"""
           (() => {
             const root = document.querySelector('[data-desktop-route="inbox"] #desktop-inbox-preview');
@@ -428,7 +407,7 @@ def click_keeps_the_page(run: Run) -> None:
 def desk_assistant_hides_and_returns(run: Run) -> None:
     """The desk assistant is hidden and shown again from the logo."""
     run.assistant_desktop_transparency = inspect_assistant_desktop_transparency(
-        run.assistant_window, run.evidence_dir, run.phase
+        run.pet, run.evidence_dir, run.phase
     )
     run.assistant_restore_after_transparency = evaluate_promise(
         run.window,
@@ -439,7 +418,7 @@ def desk_assistant_hides_and_returns(run: Run) -> None:
         "window.pywebview.api.assistant_shortcut({action_id:'HIDE_DESKTOP_ASSISTANT'})",
     )
     time.sleep(0.2)
-    run.assistant_hidden_native = inspect_assistant_visibility(run.assistant_window)
+    run.assistant_hidden_native = inspect_assistant_visibility(run.pet)
     run.assistant_logo_toggle = evaluate_promise(run.window, r"""
           (async () => {
             const app = window.Memorive?.app;
@@ -499,15 +478,9 @@ def desk_assistant_hides_and_returns(run: Run) -> None:
           })()
         """)
     time.sleep(0.2)
-    run.assistant_reopened_native = inspect_assistant_visibility(run.assistant_window)
-    run.assistant_reopened_inspect = run.assistant_window.evaluate_js(
-        "window.__Desktop_ASSISTANT_RUNTIME__.inspect()"
-    )
+    run.assistant_reopened_native = inspect_assistant_visibility(run.pet)
     run.inspect = run.window.evaluate_js("(() => { const root=document.querySelector('#desktop-worklog-preview'); return {root:Boolean(root),pageRootCount:document.querySelectorAll('.desktop-route-surface > .desktop-page-root').length,productWindow:Boolean(document.getElementById('desktop-window')),navCount:document.querySelectorAll('#desktop-shell .desktop-nav-item').length,workLogCardCount:root?root.querySelectorAll('.desktop-worklog-card').length:0,iframeCount:document.querySelectorAll('iframe').length,previewControlCount:document.querySelectorAll('.viz-controls,.desktop-preview-controls').length,bridge:window.Memorive?.productBridge.inspect(),workLogBridge:window.Memorive?.workLogBridge.inspect(),integrated:window.Memorive?.app.inspect()}; })()")
     assistant_screenshot_path = run.evidence_dir / f"pywebview_assistant_{run.phase}.png"
-    # The WebView child is intentionally disabled after native bootstrap.
-    # Capture the actual shaped WinForms host instead of waiting on the
-    # hidden WebView2 CapturePreviewAsync pipeline.
     run.assistant_screenshot = capture_screen_rectangle(
         {
             "left": run.assistant_reopened_native["left"],
@@ -517,4 +490,4 @@ def desk_assistant_hides_and_returns(run: Run) -> None:
         },
         assistant_screenshot_path,
     )
-    run.assistant_window.hide()
+    run.pet.set_visible(False)

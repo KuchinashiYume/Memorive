@@ -1,11 +1,6 @@
-# Window pages
+# Window page
 
-The desktop window shows two pages. Both are generated from this folder:
-
-| Folder | Page |
-| --- | --- |
-| `integrated/` | `product/desktop/bundle_integrated.html`, the main window |
-| `assistant/` | `product/desktop/bundle_assistant.html`, the floating assistant |
+The main window shows one page, `product/desktop/bundle_integrated.html`. It is generated from `integrated/`. (The desk assistant has no page: `product/desktop/desk_assistant` draws it.)
 
 Edit the files here, then run from the repository root:
 
@@ -14,7 +9,7 @@ python .\memorive_desktop\tools\build_pages.py
 python .\memorive_desktop\tools\sync_manifests.py
 ```
 
-Do not edit the two pages themselves: the build stops when a page differs from its sources.
+Do not edit the page itself: the build stops when it differs from its sources.
 
 ## How `integrated/` is laid out
 
@@ -26,7 +21,7 @@ Do not edit the two pages themselves: the build stops when a page differs from i
 
 The chat route's section also carries parts of the shared window (the right panel and the bottom accounting panel), because the page has always been laid out that way.
 
-Files are copied byte for byte, so keep each file's line endings: CRLF in `integrated/`, LF in `assistant/`.
+Files are copied byte for byte, so keep each file's line endings: CRLF.
 
 Every source file starts with a comment that says what it is for and who uses it. Read it before you change a file.
 
@@ -144,8 +139,7 @@ Python runs JavaScript in the page with `evaluate_js`. It uses these names, so k
 | `Memorive.app`: `activate(route)`, `inspect()`, `applyPreferences(preferences)` | `shared/app.js` | `memorive/desktop/api/notifications.py` and `product_api.py`, `memorive/desktop/assistant/desktop.py`, `memorive/documents/data_review/health.py` |
 | `Memorive.inboxBridge`, `Memorive.currentTaskBridge`, `Memorive.messagesBridge`, `Memorive.libraryBridge`, `Memorive.workLogBridge`: `refresh()` | `routes/<route>/bridge.js` | `memorive/desktop/api/page_events.py`, after a session refinement changes |
 | `Memorive.windowChrome.requestClose(askAlways)` | `shared/window-chrome.js` | `product/desktop/window_chrome.py`, when the window is closed |
-| `Memorive.inboxBridge.reportNativeDropFailure(reason)`, `Memorive.chat.importFiles(paths)` and `Memorive.chat.reportImportFailure(reason)`, and the elements `#desktop-inbox-preview` and `#desktop-chat-preview` that take dropped files | `routes/inbox/bridge.js`, `routes/chat/workspace.js` | `product/desktop/app.py` (`attach_inbox_drop_handler`), when files are dropped on the window |
-| `__Desktop_ASSISTANT_RUNTIME__`: `applyPresentation(...)`, `inspect()`, `setAutoRefreshEnabled(on)` | `assistant/runtime-bridge.js` | `memorive/desktop/assistant/desktop.py`, `product/desktop/console_expressions.py` |
+| `Memorive.inboxBridge.reportNativeDropFailure(reason)`, `Memorive.chat.importFiles(paths)` and `Memorive.chat.reportImportFailure(reason)`, and the elements `#desktop-inbox-preview` and `#desktop-chat-preview` that take dropped files | `routes/inbox/bridge.js`, `routes/chat/workspace.js` | `product/desktop/inbox_drop.py` (`attach_inbox_drop_handler`), when files are dropped on the window |
 | `Memorive.frames.settings.root` | `shared/window-frame.js` | `memorive/desktop/assistant/desktop.py`, to open a settings category |
 | `Memorive.review` and the bridges above | `shared/review.js` and the bridges | `memorive/documents/data_review/health.py`, the window's health check |
 
@@ -158,7 +152,7 @@ Python also sends two events to the page:
 
 and reads a few things straight from the page: the `[data-console-expression]` elements and the `desktop-hide-expressions` class (`product/desktop/console_expressions.py`), the settings category buttons (`[data-category="..."]`, `assistant/desktop.py`) and the data-review step of the workflow list (`#settings-flow-list [data-step="data-review"]`, `data_review/health.py`).
 
-`product/desktop/app.py` has a self-test that calls many more of the page's methods (`inspect()` of every bridge, the settings bridge's `call`, `refresh`, `developerDocument` and others, `Memorive.chat.importFiles`). Run the full test suite after renaming anything a bridge publishes.
+`product/desktop/self_check` (`app.py --desktop-test-mode`) calls many more of the page's methods (`inspect()` of every bridge, the settings bridge's `call`, `refresh`, `developerDocument` and others, `Memorive.chat.importFiles`). Run the full test suite after renaming anything a bridge publishes.
 
 ### Between the page's scripts
 

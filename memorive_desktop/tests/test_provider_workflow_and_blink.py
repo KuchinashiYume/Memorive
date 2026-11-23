@@ -112,23 +112,6 @@ def test_a_review_step_may_use_the_model_it_checks(
     assert _node(validate_settings(settings), reviewer)["profile_ref"] == "provider-a-primary"
 
 
-def test_assistant_move_uses_the_native_ui_thread_when_a_form_is_attached() -> None:
-    runtime = (DESKTOP_ROOT.parents[1] / "source" / "memorive" / "desktop" / "assistant" / "desktop.py").read_text(encoding="utf-8")
-    mover = runtime.split("def _move_window_native", 1)[1].split(
-        "def move_window", 1
-    )[0]
-    assert "native.Invoke(Action(apply_move))" in mover
-    assert "native.Left = x" in mover
-    assert "native.Top = y" in mover
-    public_move = runtime.split("def move_window", 1)[1].split(
-        "def shortcut", 1
-    )[0]
-    assert "self._move_window_native(" in public_move
-    assert "native_width=visible_width" in public_move
-    assert "native_height=visible_height" in public_move
-    assert "self.window.move(" not in public_move
-
-
 def test_transparency_probe_accounts_for_a_changing_underlay_without_accepting_a_box() -> None:
     probes = (DESKTOP_ROOT / "self_check" / "assistant_probes.py").read_text(encoding="utf-8")
     probe = probes.split("def inspect_assistant_desktop_transparency", 1)[1]

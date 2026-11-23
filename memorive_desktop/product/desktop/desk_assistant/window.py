@@ -1,7 +1,8 @@
 """The desk assistant's window: a small borderless window the shape of the face, which can be clicked, dragged and
 right-clicked. What it shows is player.py's business.
 
-Everything here runs on the window's thread; on_ui brings a call there.
+It lives on the main window's thread. The methods of the first part may be called from any thread, the rest is called
+by the window itself.
 """
 from __future__ import annotations
 
@@ -14,17 +15,21 @@ clr.AddReference("System.Drawing")
 clr.AddReference("System.Windows.Forms")
 from System import Action  # noqa: E402
 from System.Drawing import Color, Point, Rectangle, Region, Size  # noqa: E402
-from System.Windows.Forms import Cursor, Cursors, MouseButtons, PictureBox, PictureBoxSizeMode, Timer  # noqa: E402
+from System.Windows.Forms import (  # noqa: E402
+    AutoScaleMode, CloseReason, Cursor, Cursors, Form, FormBorderStyle, FormStartPosition, MouseButtons, PictureBox,
+    PictureBoxSizeMode, Timer,
+)
 
 from app_files import resource_root  # noqa: E402
 from desk_assistant import drawing  # noqa: E402
-from desk_assistant.actions import OPEN_MAIN, Actions  # noqa: E402
+from desk_assistant.actions import HIDE, OPEN_MAIN, Actions  # noqa: E402
 from desk_assistant.faces import Faces, input_rows  # noqa: E402
 from desk_assistant.menu import PetMenu  # noqa: E402
 from desk_assistant.motions import TICK_MS, Pose  # noqa: E402
 from desk_assistant.player import Player  # noqa: E402
 from desk_assistant.presenter import Receipts  # noqa: E402
 from desk_assistant.surface import LayeredPetSurface, pet_canvas_bounds  # noqa: E402
+from product_identity import BRAND  # noqa: E402
 
 if TYPE_CHECKING:
     from memorive.desktop.api import ProductApi
@@ -42,17 +47,10 @@ class Drag:
 
 
 class PetWindow:
-    def __init__(self, api: ProductApi, form: Any) -> None:
+    def __init__(self, api: ProductApi, icon: Any = None) -> None:
         self.api = api
-        self.form = form
-        # Keep antialiased edge coverage through desktop composition. A colour
-        # key flattens partial alpha against its matte and creates light fringes.
-        form.AllowTransparency = True
-        form.BackColor = Color.FromArgb(240, 240, 240)
-        form.TransparencyKey = Color.Empty
-        form.Opacity = 1.0
-        form.ShowInTaskbar = False
-        form.TopMost = True
+        self._leaving = False
+        self.form = form = self._borderless(icon)
         self.surface = LayeredPetSurface(form)
         self.shown: tuple[Any, ...] | None = None  # the step and the pose on the screen
         self.image: Any = None  # its picture
@@ -77,12 +75,72 @@ class PetWindow:
 
         form.ClientSizeChanged += lambda _sender, _event: self.place()
         form.VisibleChanged += self._on_visible_changed
+        form.FormClosing += self._on_closing
         form.Disposed += self._on_disposed
         form.Controls.Add(self.picture)
         self.place()
         self.player.show("idle")
         self._sync_look_timer()
         api.attach_expression_pack_listener(lambda: form.BeginInvoke(Action(self.reload_faces)))
+
+    # --- from any thread
+
+    def on_ui(self, work: Callable[[], Any]) -> Any:
+        """Run work on the window's thread and return what it returned."""
+        answer: list[Any] = []
+        self.form.Invoke(Action(lambda: answer.append(work())))
+        return answer[0]
+
+    def is_visible(self) -> bool:
+        return self.on_ui(lambda: self.visible)
+
+    def set_visible(self, visible: bool) -> bool:
+        """Returns whether it is visible now."""
+        def apply() -> bool:
+            if visible:
+                self.form.Show()
+                self.form.TopMost = True
+                self.form.BringToFront()
+            else:
+                self.form.Hide()
+            return self.visible
+        return self.on_ui(apply)
+
+    def move(self, x: int, y: int, width: int, height: int) -> tuple[int, int, int, int]:
+        """Returns where it is now; in pixels of the desktop."""
+        def apply() -> tuple[int, int, int, int]:
+            self.form.SetBounds(x, y, width, height)
+            self.form.TopMost = True
+            self.form.BringToFront()
+            return int(self.form.Left), int(self.form.Top), int(self.form.Width), int(self.form.Height)
+        return self.on_ui(apply)
+
+    def destroy(self) -> None:
+        """The program ends."""
+        self._leaving = True
+        self.form.Invoke(Action(self.form.Close))
+
+    # --- what it is made of
+
+    def _borderless(self, icon: Any) -> Any:
+        form = Form()
+        form.Text = BRAND + " 桌面助手"
+        if icon is not None:
+            form.Icon = icon
+        form.FormBorderStyle = getattr(FormBorderStyle, "None")
+        form.AutoScaleMode = getattr(AutoScaleMode, "None")  # its size follows the monitor it is placed on (move)
+        form.StartPosition = FormStartPosition.Manual
+        form.Size = Size(90, 90)
+        form.ShowInTaskbar = False
+        form.TopMost = True
+        # Keep antialiased edge coverage through desktop composition. A colour
+        # key flattens partial alpha against its matte and creates light fringes.
+        form.AllowTransparency = True
+        form.BackColor = Color.FromArgb(240, 240, 240)
+        form.TransparencyKey = Color.Empty
+        form.Opacity = 1.0
+        form.Handle.ToInt64()  # create it now: calls from other threads need it
+        return form
 
     def _timer(self, interval: int, on_tick: Callable[[Any, Any], None]) -> Any:
         timer = Timer()
@@ -106,12 +164,6 @@ class PetWindow:
         picture.MouseCaptureChanged += self._on_capture_changed
         picture.ContextMenuStrip = self.menu.strip
         return picture
-
-    def on_ui(self, work: Callable[[], Any]) -> Any:
-        """Run work on the window's thread and return what it returned."""
-        answer: list[Any] = []
-        self.form.Invoke(Action(lambda: answer.append(work())))
-        return answer[0]
 
     # --- the player's screen
 
@@ -287,6 +339,12 @@ class PetWindow:
             self.drag = None
             self.picture.Capture = False
             self.player.stop()
+
+    def _on_closing(self, _sender: Any, event: Any) -> None:
+        """Alt+F4 hides it, as its menu does; only the end of the program closes it."""
+        if event.CloseReason == CloseReason.UserClosing and not self._leaving:
+            event.Cancel = True
+            self.actions.run(HIDE)
 
     def _on_disposed(self, _sender: Any, _event: Any) -> None:
         for timer in (self.ticks, self.blink_timer, self.look_timer, self.drag_timer):

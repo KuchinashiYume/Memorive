@@ -136,7 +136,7 @@ def main():
         copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])
     copy_checked(REPO/resources['icon']['path'],stage/'Memorive.ico',resources['icon']['sha256'])
     release_views=stamp_release_views(stage,release['display_version'])
-    ui_policy=[check_inline_script_policy(stage/'product/desktop'/name) for name in ('bundle_integrated.html','bundle_assistant.html')]
+    ui_policy=[check_inline_script_policy(stage/'product/desktop/bundle_integrated.html')]
     write_json(out/'ui-script-policy.json',ui_policy)
     # The private deliverable imports a private capsule during ordinary startup.
     # Only the public build staging copy receives this bounded clean-start guard.

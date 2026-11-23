@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app_files import configure_resource_imports, resource_root, write_json_exclusive
-from desk_assistant.start import assistant_loaded, create_assistant_window
+from desk_assistant.start import DeskAssistant
 from inbox_drop import attach_inbox_drop_handler, new_drop_runtime
 from main_window import configure_main_window_behavior, create_main_window
 from product_identity import BRAND, BINDING
@@ -74,9 +74,8 @@ def main() -> int:
     if console_launch is not None:
         console_start.use_session_home(console_launch)
     bundle = root / "bundle_integrated.html"
-    assistant_bundle = root / "bundle_assistant.html"
-    if not bundle.is_file() or not assistant_bundle.is_file():
-        raise FileNotFoundError(bundle if not bundle.is_file() else assistant_bundle)
+    if not bundle.is_file():
+        raise FileNotFoundError(bundle)
     if args.memo_automated_acceptance:
         if not frozen or console_launch is not None or args.desktop_test_mode:
             raise RuntimeError("AUTOMATED_ACCEPTANCE_REQUIRES_INSTALLED_PRIVATE_BUILD")
@@ -130,7 +129,7 @@ def main() -> int:
     try:
         if webview_start is None:
             webview_start = WebviewStart(places.evidence_dir, webview_storage_selection(places.state_dir))
-        return run_windows(args, places, api, webview_start, console_bridge, bundle, assistant_bundle, test_pdf)
+        return run_windows(args, places, api, webview_start, console_bridge, bundle, test_pdf)
     except Exception as error:
         if webview_start is not None:
             webview_start.failed(error)
@@ -220,8 +219,7 @@ def show_running_program(places: Places) -> int:
 
 
 def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webview_start: WebviewStart,
-                console_bridge: ConsoleBridge | None, bundle: Path, assistant_bundle: Path,
-                test_pdf: Path | None) -> int:
+                console_bridge: ConsoleBridge | None, bundle: Path, test_pdf: Path | None) -> int:
     """Show the windows; returns when they are closed."""
     import webview
 
@@ -231,7 +229,8 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
         phase=args.desktop_phase,
     )
     window = create_main_window(api, bundle, on_top=bool(args.desktop_test_mode))
-    assistant_window = create_assistant_window(api, assistant_bundle)
+    desk_assistant = DeskAssistant(api, window, console_bridge, test_mode=args.desktop_test_mode)
+    window.events.before_show += desk_assistant.start
     drop_runtime = new_drop_runtime()
 
     def on_product_loaded() -> None:
@@ -245,19 +244,15 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
         )
         log_webview_startup_event("product_native_behavior_configured")
 
-    def on_assistant_loaded() -> None:
-        assistant_loaded(window, assistant_window, api, console_bridge, args.desktop_test_mode)
-
     window.events.loaded += on_product_loaded
-    assistant_window.events.loaded += on_assistant_loaded
     if args.desktop_test_mode:
         log_webview_startup_event("webview_start_enter", test_mode=True)
         from self_check.run import Requests, run_test
         result: dict[str, Any] = {}
         webview.start(
             func=run_test,
-            args=(window, assistant_window, api, places.evidence_dir, bundle, assistant_bundle,
-                  test_pdf, args.desktop_phase, result, Requests(window, assistant_window),
+            args=(window, desk_assistant, api, places.evidence_dir, bundle,
+                  test_pdf, args.desktop_phase, result, Requests(window),
                   drop_runtime, webview_start.diagnostics),
             gui="edgechromium", debug=False, http_server=False, private_mode=True,
             storage_path=str(webview_start.folder),

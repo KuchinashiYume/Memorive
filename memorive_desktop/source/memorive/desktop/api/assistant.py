@@ -31,6 +31,9 @@ class AssistantCallsMixin:
     def assistant_launch_target(self, request: dict[str, Any]) -> dict[str, Any]:
         return self._desk_assistant.launch_target(request)
 
+    def assistant_shortcut_entries(self) -> list[dict[str, str]]:
+        return self._desk_assistant.load_preferences()["shortcut_entries"]
+
     def assistant_target_status(self, request: dict[str, Any]) -> dict[str, Any]:
         return self._desk_assistant.target_status(request)
 
@@ -39,9 +42,6 @@ class AssistantCallsMixin:
 
     def record_assistant_presentation_receipt(self, request: dict[str, Any]) -> dict[str, Any]:
         return self._desk_assistant.record_presentation_receipt(request)
-
-    def assistant_ack_delivery(self, request):
-        return self._desk_assistant.ack_delivery(request)
 
     def attach_assistant_window(self, window: Any) -> None:
         return self._desk_assistant.attach_window(window)

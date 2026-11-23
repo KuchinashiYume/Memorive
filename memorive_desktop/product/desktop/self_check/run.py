@@ -15,6 +15,8 @@ from self_check.window_probes import browser_version
 
 if TYPE_CHECKING:
     import webview
+    from desk_assistant.start import DeskAssistant
+    from desk_assistant.window import PetWindow
     from memorive.desktop.api import ProductApi
 
 
@@ -38,17 +40,20 @@ class Requests:
 class Run:
     """One run: what it was started with. A step adds what later steps, the checks and the receipt use."""
     window: webview.Window
-    assistant_window: webview.Window
+    desk_assistant: DeskAssistant
     api: ProductApi
     evidence_dir: Path
     bundle: Path
-    assistant_bundle: Path
     test_pdf: Path
     phase: str
     remote_requests: list[dict[str, str]]
     loopback_requests: list[dict[str, str]]
     drop_runtime: dict[str, Any]
     startup_diagnostics: dict[str, Any]
+
+    @property
+    def pet(self) -> PetWindow:
+        return self.desk_assistant.pet
 
 
 STEPS = (
@@ -72,14 +77,14 @@ STEPS = (
 )
 
 
-def run_test(window: webview.Window, assistant_window: webview.Window, api: ProductApi,
-             evidence_dir: Path, bundle: Path, assistant_bundle: Path,
+def run_test(window: webview.Window, desk_assistant: DeskAssistant, api: ProductApi,
+             evidence_dir: Path, bundle: Path,
              test_pdf: Path, phase: str, result: dict[str, Any],
              requests: Requests,
              drop_runtime: dict[str, Any],
              startup_diagnostics: dict[str, Any]) -> None:
     receipt_path = evidence_dir / f"pywebview_product_{phase}.json"
-    run = Run(window, assistant_window, api, evidence_dir, bundle, assistant_bundle, test_pdf, phase,
+    run = Run(window, desk_assistant, api, evidence_dir, bundle, test_pdf, phase,
               requests.remote, requests.loopback, drop_runtime, startup_diagnostics)
     try:
         for step in STEPS:
@@ -117,7 +122,7 @@ def run_test(window: webview.Window, assistant_window: webview.Window, api: Prod
             write_json_exclusive(receipt_path, failure)
     finally:
         try:
-            assistant_window.destroy()
+            desk_assistant.pet.destroy()
         except Exception:
             result.setdefault("assistant_destroy_error", traceback.format_exc())
         try:
@@ -134,16 +139,10 @@ def receipt_of(run: Run) -> dict[str, Any]:
         "webview_startup": run.startup_diagnostics,
         "versions": {"python": sys.version, "pywebview": "6.2.1", "webview2": browser_version(run.window)},
         "bundle": {"path": str(run.bundle), "bytes": run.bundle.stat().st_size, "sha256": sha256_file(run.bundle)},
-        "assistant_bundle": {
-            "path": str(run.assistant_bundle),
-            "bytes": run.assistant_bundle.stat().st_size,
-            "sha256": sha256_file(run.assistant_bundle),
-        },
         "assistant": {
             "projection": run.assistant_projection,
             "restore": run.assistant_restore,
             "placement": run.assistant_placement,
-            "inspect": run.assistant_inspect,
             "native_window": run.assistant_native,
             "initial_pointer_activation": run.assistant_initial_physical_click,
             "native_animation_matrix": run.assistant_native_animation_matrix,
@@ -164,7 +163,6 @@ def receipt_of(run: Run) -> dict[str, Any]:
             "hidden_native_window": run.assistant_hidden_native,
             "logo_toggle": run.assistant_logo_toggle,
             "reopened_native_window": run.assistant_reopened_native,
-            "reopened_inspect": run.assistant_reopened_inspect,
             "pointer_activation": run.pet_focus,
             "screenshot": run.assistant_screenshot,
         },

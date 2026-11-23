@@ -20,7 +20,7 @@
   // A face changes into the next one through an encoding animation: for a few frames the new face shows with its
   // characters not yet decoded replaced by the glyphs of an encoding, decoded in that encoding's order. There are
   // three fixed encodings, taken in encodingOrder, a fixed order that looks random. The desk assistant plays the same
-  // three (product/desktop/assistant_native_motion.py, ENCODINGS); change both together.
+  // three (product/desktop/desk_assistant/face_texts.py, ENCODINGS); change both together.
   // EASTER EGG (彩蛋), intentional: the glyphs look like garbled text (锟斤拷, 烫, 屯 are the classic mojibake) on
   // purpose. They show for a few frames while a face changes; they are not an encoding bug, do not "fix" them.
   const encodings = Object.freeze([

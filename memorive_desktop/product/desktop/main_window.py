@@ -51,10 +51,8 @@ def bring_product_window_to_front(window: webview.Window) -> None:
         form.BringToFront()
         form.Activate()
 
-    # ``loaded`` handlers for the product and assistant WebViews can overlap.
-    # A synchronous cross-form Invoke here creates a lock-order cycle with a
-    # concurrent assistant presentation. Queue focus restoration on the UI
-    # loop and return immediately so terminal-event delivery cannot deadlock.
+    # Queued, not waited for: the caller may hold what a call on the window's
+    # thread waits for.
     form.BeginInvoke(Action(activate))
 
 

@@ -14,15 +14,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app_files import sha256_file
-from desk_assistant.start import pet_of
 from desk_assistant.window import PICTURES_KEPT
 from webview_startup import _windows_short_existing_path
 
 if TYPE_CHECKING:
-    import webview
+    from desk_assistant.window import PetWindow
 
 
-def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) -> dict[str, Any]:
+def inspect_assistant_native(pet: PetWindow) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
@@ -39,17 +38,10 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
             ("bottom", wintypes.LONG),
         ]
 
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def inspect() -> None:
-        viewport = pet_probe.get("viewport_size_css") or {}
-        viewport_width = float(viewport.get("width") or 0)
-        viewport_height = float(viewport.get("height") or 0)
-        if viewport_width <= 0 or viewport_height <= 0:
-            raise RuntimeError("ASSISTANT_VIEWPORT_PROBE_INVALID")
-        scale_x = float(form.ClientSize.Width) / viewport_width
-        scale_y = float(form.ClientSize.Height) / viewport_height
         user32 = ctypes.windll.user32
         user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(Point)]
         user32.ClientToScreen.restype = wintypes.BOOL
@@ -60,11 +52,7 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
         user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
         user32.GetWindowLongW.restype = ctypes.c_long
         form_handle = int(form.Handle.ToInt64())
-        pet = pet_of(window)
         picture, menu, player = pet.picture, pet.menu.strip, pet.player
-        # The final renderer is the native PictureBox, not the clipped legacy
-        # HTML anchor. Probe its real centre so hit testing follows the same
-        # surface the user clicks and drags.
         point = Point(
             int(picture.Left) + max(1, int(picture.Width) // 2),
             int(picture.Top) + max(1, int(picture.Height) // 2),
@@ -100,7 +88,6 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
                 gdi32.DeleteObject(native_region)
         extended_style = int(user32.GetWindowLongW(form_handle, -20))
         holder.update({
-            "transparent_requested": bool(window.transparent),
             "form_border_style": str(form.FormBorderStyle),
             "show_in_taskbar": bool(form.ShowInTaskbar),
             "topmost": bool(form.TopMost),
@@ -118,16 +105,11 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
                 "g": int(form.TransparencyKey.G),
                 "b": int(form.TransparencyKey.B),
             },
-            "webview_background_argb": int(form.webview.DefaultBackgroundColor.ToArgb()),
-            "webview_background_alpha": int(form.webview.DefaultBackgroundColor.A),
-            "webview_child_visible": bool(form.webview.Visible),
-            "webview_child_enabled": bool(form.webview.Enabled),
             "extended_style": extended_style,
             "layered_window": bool(extended_style & 0x00080000),
             "per_pixel_alpha": pet.surface.updates > 0,
             "no_activate_window": bool(extended_style & 0x08000000),
             "pet_hit_point_screen": {"x": point.x, "y": point.y},
-            "client_to_css_scale": {"x": scale_x, "y": scale_y},
             "hit_window_handle": int(hit_window or 0),
             "hit_root_handle": int(hit_root or 0),
             "form_handle": form_handle,
@@ -202,12 +184,12 @@ def inspect_assistant_native(window: webview.Window, pet_probe: dict[str, Any]) 
     return holder
 
 
-def inspect_assistant_visibility(window: webview.Window) -> dict[str, Any]:
+def inspect_assistant_visibility(pet: PetWindow) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
 
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def inspect() -> None:
@@ -224,7 +206,7 @@ def inspect_assistant_visibility(window: webview.Window) -> dict[str, Any]:
     return holder
 
 
-def open_assistant_native_menu(window: webview.Window) -> dict[str, Any]:
+def open_assistant_native_menu(pet: PetWindow) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
@@ -232,11 +214,10 @@ def open_assistant_native_menu(window: webview.Window) -> dict[str, Any]:
     from System.Drawing import Point, Rectangle, Size
     from System.Windows.Forms import Screen, ToolStripItemPlacement
 
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def show_and_inspect() -> None:
-        pet = pet_of(window)
         picture, menu = pet.picture, pet.menu.strip
         menu.Show(picture, Point(max(1, picture.Width // 2), max(1, picture.Height // 2)))
         menu.Update()
@@ -292,7 +273,7 @@ def open_assistant_native_menu(window: webview.Window) -> dict[str, Any]:
     return holder
 
 
-def close_assistant_native_menu(window: webview.Window, reason: str) -> dict[str, Any]:
+def close_assistant_native_menu(pet: PetWindow, reason: str) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
@@ -305,11 +286,10 @@ def close_assistant_native_menu(window: webview.Window, reason: str) -> dict[str
     }
     if reason not in reasons:
         raise ValueError("ASSISTANT_NATIVE_MENU_CLOSE_REASON_INVALID")
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def close_and_inspect() -> None:
-        pet = pet_of(window)
         menu = pet.menu.strip
         menu.Close(reasons[reason])
         holder.update({
@@ -324,16 +304,15 @@ def close_assistant_native_menu(window: webview.Window, reason: str) -> dict[str
     return holder
 
 
-def inspect_assistant_native_interaction(window: webview.Window) -> dict[str, Any]:
+def inspect_assistant_native_interaction(pet: PetWindow) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
 
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def inspect() -> None:
-        pet = pet_of(window)
         picture, player, actions = pet.picture, pet.player, pet.actions
         holder.update({
             "primary_activation_count": actions.opened,
@@ -385,17 +364,16 @@ def inspect_assistant_native_interaction(window: webview.Window) -> dict[str, An
     return holder
 
 
-def invoke_assistant_native_auto_blink(window: webview.Window) -> dict[str, Any]:
+def invoke_assistant_native_auto_blink(pet: PetWindow) -> dict[str, Any]:
     """Exercise the exact WinForms timer callback without waiting up to 18 seconds."""
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
 
-    form = window.native
+    form = pet.form
     holder: dict[str, Any] = {}
 
     def invoke() -> None:
-        pet = pet_of(window)
         player = pet.player
         before_count = player.counts["blinks"]
         due_before = player.blink_due
@@ -418,14 +396,14 @@ def invoke_assistant_native_auto_blink(window: webview.Window) -> dict[str, Any]
     }
 
 
-def invoke_assistant_native_primary_click(window: webview.Window) -> dict[str, Any]:
+def invoke_assistant_native_primary_click(pet: PetWindow) -> dict[str, Any]:
     from ctypes import wintypes
 
     ready_deadline = time.monotonic() + 4.0
-    before = inspect_assistant_native_interaction(window)
+    before = inspect_assistant_native_interaction(pet)
     while before["animation_locked"] and time.monotonic() < ready_deadline:
         time.sleep(0.05)
-        before = inspect_assistant_native_interaction(window)
+        before = inspect_assistant_native_interaction(pet)
     if before["animation_locked"]:
         raise RuntimeError("ASSISTANT_NATIVE_PRIMARY_CLICK_LOCKED")
     handle = int(before["picture_handle"])
@@ -439,7 +417,7 @@ def invoke_assistant_native_primary_click(window: webview.Window) -> dict[str, A
     user32.SendMessageW(handle, 0x0202, 0x0000, coordinate)  # WM_LBUTTONUP
     deadline = time.monotonic() + 5.0
     while time.monotonic() < deadline:
-        after = inspect_assistant_native_interaction(window)
+        after = inspect_assistant_native_interaction(pet)
         if (
             after["primary_activation_count"] == before["primary_activation_count"] + 1
             and after["interaction_animation_count"] == before["interaction_animation_count"] + 1
@@ -449,7 +427,7 @@ def invoke_assistant_native_primary_click(window: webview.Window) -> dict[str, A
     raise RuntimeError("ASSISTANT_NATIVE_PRIMARY_CLICK_TIMEOUT")
 
 
-def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str, Any]:
+def invoke_assistant_physical_primary_click(pet: PetWindow) -> dict[str, Any]:
     """Exercise the real pointer path; unlike SendMessage this hits Windows input routing."""
     from ctypes import wintypes
 
@@ -471,13 +449,13 @@ def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str,
         _fields_ = [("x", wintypes.LONG), ("y", wintypes.LONG)]
 
     ready_deadline = time.monotonic() + 4.0
-    before = inspect_assistant_native_interaction(window)
+    before = inspect_assistant_native_interaction(pet)
     while before["animation_locked"] and time.monotonic() < ready_deadline:
         time.sleep(0.05)
-        before = inspect_assistant_native_interaction(window)
+        before = inspect_assistant_native_interaction(pet)
     if before["animation_locked"]:
         raise RuntimeError("ASSISTANT_PHYSICAL_PRIMARY_CLICK_LOCKED")
-    form = window.native
+    form = pet.form
     target: dict[str, int] = {}
 
     import clr
@@ -486,7 +464,7 @@ def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str,
     from System.Drawing import Point
 
     def locate() -> None:
-        picture = pet_of(window).picture
+        picture = pet.picture
         form.TopMost = True
         form.Enabled = True
         form.Show()
@@ -592,16 +570,16 @@ def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str,
             raise RuntimeError("ASSISTANT_SEND_INPUT_INCOMPLETE")
         deadline = time.monotonic() + 5.0
         while time.monotonic() < deadline:
-            after = inspect_assistant_native_interaction(window)
+            after = inspect_assistant_native_interaction(pet)
             if (
                 after["primary_activation_count"] == before["primary_activation_count"] + 1
                 and after["interaction_animation_count"] == before["interaction_animation_count"] + 1
             ):
                 settle_deadline = time.monotonic() + 3.0
-                settled = inspect_assistant_native_interaction(window)
+                settled = inspect_assistant_native_interaction(pet)
                 while settled["animation_locked"] and time.monotonic() < settle_deadline:
                     time.sleep(0.05)
-                    settled = inspect_assistant_native_interaction(window)
+                    settled = inspect_assistant_native_interaction(pet)
                 if settled["animation_locked"]:
                     raise RuntimeError("ASSISTANT_PHYSICAL_INTERACTION_DID_NOT_SETTLE")
                 return {
@@ -619,7 +597,7 @@ def invoke_assistant_physical_primary_click(window: webview.Window) -> dict[str,
 
 
 def invoke_assistant_physical_drag(
-    window: webview.Window, dx: int = -120, dy: int = -80
+    pet: PetWindow, dx: int = -120, dy: int = -80
 ) -> dict[str, Any]:
     """Drag the native pet through the real Windows pointer route."""
     from ctypes import wintypes
@@ -643,11 +621,11 @@ def invoke_assistant_physical_drag(
     from System import Action
     from System.Drawing import Point
 
-    form = window.native
+    form = pet.form
     target: dict[str, int] = {}
 
     def locate() -> None:
-        picture = pet_of(window).picture
+        picture = pet.picture
         form.TopMost = True
         form.Enabled = True
         form.Show()
@@ -666,7 +644,7 @@ def invoke_assistant_physical_drag(
         })
 
     form.Invoke(Action(locate))
-    before = inspect_assistant_native_interaction(window)
+    before = inspect_assistant_native_interaction(pet)
     user32 = ctypes.windll.user32
     user32.WindowFromPoint.argtypes = [wintypes.POINT]
     user32.WindowFromPoint.restype = wintypes.HWND
@@ -711,10 +689,10 @@ def invoke_assistant_physical_drag(
         # Do not race queued WinForms invokes. The movement begins only after
         # the production MouseDown handler has acquired drag ownership.
         down_deadline = time.monotonic() + 2.5
-        down_state = inspect_assistant_native_interaction(window)
+        down_state = inspect_assistant_native_interaction(pet)
         while not down_state["drag_active"] and time.monotonic() < down_deadline:
             time.sleep(0.025)
-            down_state = inspect_assistant_native_interaction(window)
+            down_state = inspect_assistant_native_interaction(pet)
         if not down_state["drag_active"]:
             raise RuntimeError("ASSISTANT_DRAG_MOUSE_DOWN_NOT_CAPTURED")
         steps = 12
@@ -728,10 +706,10 @@ def invoke_assistant_physical_drag(
             raise RuntimeError("ASSISTANT_DRAG_MOUSE_UP_FAILED")
         released = True
         deadline = time.monotonic() + 5.0
-        after = inspect_assistant_native_interaction(window)
+        after = inspect_assistant_native_interaction(pet)
         while (after["drag_active"] or after["drag_timer_enabled"]) and time.monotonic() < deadline:
             time.sleep(0.05)
-            after = inspect_assistant_native_interaction(window)
+            after = inspect_assistant_native_interaction(pet)
         actual_dx = int(after["form_left"]) - int(before["form_left"])
         actual_dy = int(after["form_top"]) - int(before["form_top"])
         follows_pointer = abs(actual_dx - int(dx)) <= 5 and abs(actual_dy - int(dy)) <= 5
@@ -799,7 +777,7 @@ def capture_screen_rectangle(bounds: dict[str, int], destination: Path) -> dict[
 
 
 def inspect_assistant_desktop_transparency(
-    window: webview.Window, evidence_dir: Path, phase: str
+    pet: PetWindow, evidence_dir: Path, phase: str
 ) -> dict[str, Any]:
     import clr
     clr.AddReference("System.Drawing")
@@ -808,8 +786,8 @@ def inspect_assistant_desktop_transparency(
     from System.Drawing import Bitmap
     from System.IO import MemoryStream
 
-    form = window.native
-    bounds = inspect_assistant_visibility(window)
+    form = pet.form
+    bounds = inspect_assistant_visibility(pet)
 
     def reveal() -> None:
         form.Show()

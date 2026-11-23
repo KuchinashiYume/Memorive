@@ -9,8 +9,8 @@ import time
 import uuid
 
 class ConsoleExpressionRenderer:
-    def __init__(self,window,assistant,api,pet):
-        self.window,self.assistant,self.api,self.pet=window,assistant,api,pet
+    def __init__(self,window,pet,api,refresh):
+        self.window,self.pet,self.api,self.refresh=window,pet,api,refresh
         if not getattr(api,'_console_bridge',None) or api._system_effects_enabled:
             raise ValueError('EXPRESSION_CONSOLE_SESSION_REQUIRED')
     def _ui(self,fn):
@@ -86,14 +86,8 @@ class ConsoleExpressionRenderer:
             prefs=self.api.call('assistant.preference_get',{})['preferences']
             if not prefs.get('enabled',True):
                 raise ValueError('EXPRESSION_ASSISTANT_DISABLED')
-            runtime=self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__?.inspect()')
-            # The native overlay may be ready before the web business bootstrap.
-            # Only the timer API is needed here; actual native readiness is
-            # checked on the UI thread below, not inferred from a web data flag.
-            if not runtime or type(runtime.get('auto_refresh_enabled')) is not bool:
-                raise ValueError('EXPRESSION_RENDERER_NOT_READY')
-            lease['refresh']=runtime['auto_refresh_enabled']
-            self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled(false)')
+            lease['refresh']=self.refresh.enabled
+            self.refresh.enabled=False
             lease['refresh_paused']=True
             def start():
                 player=self.pet.player
@@ -168,9 +162,9 @@ class ConsoleExpressionRenderer:
             try:
                 restored=bool(self._ui(restore)) and restored
             finally:
-                if lease.get('refresh_paused'):
-                    self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled('+json.dumps(lease['refresh'])+')')
-                    lease['refresh_paused']=False
-        if lease.get('refresh_paused'):
-            self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled('+json.dumps(lease['refresh'])+')')
+                self._resume_refresh(lease)
+        self._resume_refresh(lease)
         return restored
+    def _resume_refresh(self,lease):
+        if lease.pop('refresh_paused',False):
+            self.refresh.enabled=lease['refresh']

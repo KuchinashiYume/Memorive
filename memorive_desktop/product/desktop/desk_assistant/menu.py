@@ -72,9 +72,12 @@ class PetMenu:
             self._actions.open_shortcut(target)
 
     def refresh(self) -> None:
-        """The shortcuts as they are in the settings now; a place that is not there any more is greyed out."""
+        """The shortcuts as they are in the settings now; a place that is not there any more is greyed out.
+
+        Reads the preferences directly: api.call lets one call in at a time, and this is the window's thread, which
+        must not wait for a long one, nor for one that waits for this thread."""
         try:
-            entries = self._api.call("assistant.preference_get", {})["preferences"]["shortcut_entries"]
+            entries = self._api.assistant_shortcut_entries()
         except Exception:
             entries = []
         shown = 0

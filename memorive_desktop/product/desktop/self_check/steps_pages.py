@@ -18,7 +18,7 @@ PAGE_SCRIPT = Path(__file__).with_name("main_window.js")
 
 
 def windows_are_loaded(run: Run) -> None:
-    """The two windows are loaded and the main window takes dropped files."""
+    """The main window is loaded and takes dropped files, the desk assistant is set up."""
     if not run.window.events.loaded.wait(30):
         log_webview_startup_event(
             "product_window_loaded_timeout",
@@ -32,12 +32,12 @@ def windows_are_loaded(run: Run) -> None:
             "native inbox drop handler did not attach: "
             + str(run.drop_runtime.get("attach_error") or "unknown")
         )
-    if not run.assistant_window.events.loaded.wait(30):
+    if not run.desk_assistant.ready.wait(30):
         log_webview_startup_event(
-            "assistant_window_loaded_timeout",
+            "assistant_window_ready_timeout",
             timeout_seconds=30,
         )
-        raise TimeoutError("assistant WebView2 loaded event timed out")
+        raise TimeoutError("the desk assistant's window was not set up")
 
 
 def pages_bootstrap(run: Run) -> None:

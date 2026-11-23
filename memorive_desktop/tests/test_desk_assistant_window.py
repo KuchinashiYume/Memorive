@@ -31,9 +31,8 @@ class Api:
         self.receipts: list[dict[str, Any]] = []
         self.claims: list[dict[str, Any]] = []
 
-    def call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        assert method == "assistant.preference_get"
-        return {"preferences": {"enabled": True, "shortcut_entries": self.shortcuts}}
+    def assistant_shortcut_entries(self) -> list[dict[str, str]]:
+        return self.shortcuts
 
     def assistant_target_status(self, request: dict[str, Any]) -> dict[str, Any]:
         return self.desktop.target_status(request)
@@ -75,9 +74,7 @@ class AtOnce:
 @pytest.fixture
 def with_pet(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     """Run a function with a window of its own, on a thread of the kind Windows Forms wants."""
-    from System.Drawing import Point, Size
     from System.Threading import ApartmentState, Thread, ThreadStart
-    from System.Windows.Forms import Form, FormBorderStyle, FormStartPosition
     from desk_assistant import actions
     from desk_assistant.window import PetWindow
     monkeypatch.setattr(actions, "threading", AtOnce)
@@ -87,18 +84,13 @@ def with_pet(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
 
         def inside() -> None:
             try:
-                form = Form()
-                form.FormBorderStyle = getattr(FormBorderStyle, "None")
-                form.StartPosition = FormStartPosition.Manual
-                form.Size = Size(90, 90)
-                form.Location = Point(300, 300)
-                form.Handle.ToInt64()
                 api = Api(list(shortcuts))
-                pet = PetWindow(api, form)
+                pet = PetWindow(api)
                 try:
+                    assert pet.move(300, 300, 90, 90) == (300, 300, 90, 90)
                     work(pet, api)
                 finally:
-                    form.Dispose()
+                    pet.form.Dispose()
             except BaseException as error:  # handed to the test's thread
                 errors.append(error)
 
@@ -186,6 +178,24 @@ def test_a_click_opens_memorive_and_a_drag_moves_and_keeps_the_place(with_pet) -
     with_pet(work)
 
 
+def test_it_is_placed_at_the_size_of_its_monitor(with_pet) -> None:
+    def work(pet, api) -> None:
+        assert pet.move(-200, 40, 135, 135) == (-200, 40, 135, 135)
+        assert (pet.form.ClientSize.Width, pet.picture.Width) == (135, 135)
+
+    with_pet(work)
+
+
+def test_closing_it_hides_it_and_the_end_of_the_program_closes_it(with_pet) -> None:
+    def work(pet, api) -> None:
+        pet.form.Close()  # Alt+F4
+        assert not pet.form.IsDisposed and api.actions == ["HIDE_DESKTOP_ASSISTANT"]
+        pet.destroy()
+        assert pet.form.IsDisposed
+
+    with_pet(work)
+
+
 def test_a_drag_that_loses_the_mouse_ends_where_it_is(with_pet) -> None:
     def work(pet, api) -> None:
         pet.on_mouse_down(*press(pet))
@@ -247,3 +257,36 @@ def test_another_pack_in_settings_changes_the_face_that_shows(with_pet) -> None:
         assert pet.faces.text(pet.player.frame) == "\\(^o^)/"
 
     with_pet(work)
+
+
+def test_the_program_is_asked_every_few_seconds_also_after_it_failed(monkeypatch: pytest.MonkeyPatch) -> None:
+    from desk_assistant import start
+    monkeypatch.setattr(start, "REFRESH_SECONDS", 0.01)
+    asked, again = [], threading.Event()
+
+    def bootstrap(request: dict[str, Any]) -> dict[str, Any]:
+        asked.append(request)
+        if len(asked) == 1:
+            raise ConnectionError("the service is starting")
+        if len(asked) == 4:
+            again.set()
+        return {"native_presentation_status": "APPLIED"}
+
+    refresh = start.Refresh(SimpleNamespace(assistant_bootstrap=bootstrap))
+    refresh.start()
+    assert again.wait(5)
+    refresh.stop()
+    assert asked[:4] == [{}] * 4
+
+
+def test_the_refresh_can_be_paused(monkeypatch: pytest.MonkeyPatch) -> None:
+    from desk_assistant import start
+    monkeypatch.setattr(start, "REFRESH_SECONDS", 0.01)
+    asked = []
+    refresh = start.Refresh(SimpleNamespace(assistant_bootstrap=lambda request: asked.append(request) or {"native_presentation_status": "APPLIED"}))
+    refresh.enabled = False
+    refresh.start()
+    assert not threading.Event().wait(0.1) and asked == []
+    refresh.enabled = True
+    assert not threading.Event().wait(0.2) and asked
+    refresh.stop()

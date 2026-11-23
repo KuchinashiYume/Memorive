@@ -28,13 +28,6 @@ def api(tmp_path, monkeypatch):
     instance.close()
 
 
-def test_message_frame_and_error_motion_are_explicit():
-    html = (ROOT / 'product/desktop/bundle_assistant.html').read_text(encoding='utf8')
-    assert "MESSAGE: 'interaction'" in html
-    assert 'assistant_ack_delivery' in html
-    assert 'error-shake' in html
-
-
 def test_delivery_is_retained_until_ack(tmp_path):
     from memorive.desktop.assistant.delivery import AssistantDeliveryQueue
     queue = AssistantDeliveryQueue(tmp_path / 'delivery.json')
@@ -130,7 +123,9 @@ def test_actual_message_poll_holds_until_render_ack(api):
         assert delivery=='message:'+message['message_id']
         for _ in range(3):
             assert api.assistant_bootstrap({})['presentation']['delivery_id']==delivery
-        api.assistant_ack_delivery({'delivery_id':delivery})
+        # The desk assistant's window reports that its motion played to the end.
+        api.record_assistant_presentation_receipt({key:first['presentation'].get(key) for key in ('locator','reason_code','animation_state','delivery_id')}
+            | {'event':'COMPLETED','reduced_motion':False,'deduplicated':False,'single_shot_started':True})
         assert api.assistant_bootstrap({})['presentation']['animation_state']=='STATIC'
 
 

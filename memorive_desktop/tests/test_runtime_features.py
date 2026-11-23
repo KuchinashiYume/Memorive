@@ -50,34 +50,28 @@ def test_assistant_understands_real_job_control_state() -> None:
     assert value.animation_state == "WORKING"
 
 
-def test_showing_hidden_assistant_resynchronizes_html_presentation(
-    tmp_path: Path,
-) -> None:
+def test_a_hidden_assistant_is_shown_again_with_what_it_is_to_show(tmp_path: Path) -> None:
     class AssistantWindowProbe:
-        def __init__(self) -> None:
-            self.visible = True
-            self.scripts: list[str] = []
+        visible = True
 
-        def show(self) -> None:
-            self.visible = True
+        def is_visible(self) -> bool:
+            return self.visible
 
-        def hide(self) -> None:
-            self.visible = False
-
-        def evaluate_js(self, script: str) -> None:
-            self.scripts.append(script)
+        def set_visible(self, visible: bool) -> bool:
+            self.visible = visible
+            return visible
 
     api = _make_api(tmp_path / "state")
     assistant = AssistantWindowProbe()
     try:
         api.attach_assistant_window(assistant)
-        api.assistant_shortcut({"action_id": "HIDE_DESKTOP_ASSISTANT"})
+        hidden = api.assistant_shortcut({"action_id": "HIDE_DESKTOP_ASSISTANT"})
+        assert assistant.visible is False
+        assert hidden["presentation"]["presentation"]["display_state"] == "HIDDEN"
         shown = api.assistant_shortcut({"action_id": "SHOW_DESKTOP_ASSISTANT"})
         assert assistant.visible is True
+        assert shown["presentation"]["presentation"]["display_state"] == "IDLE"
         assert shown["presentation"]["presentation"]["reason_code"] == "NO_ACTIVE_REAL_JOB"
-        assert len(assistant.scripts) == 1
-        assert "__Desktop_ASSISTANT_RUNTIME__?.applyPresentation(" in assistant.scripts[0]
-        assert '"display_state":"IDLE"' in assistant.scripts[0]
     finally:
         api.close()
 
