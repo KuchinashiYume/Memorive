@@ -2842,8 +2842,8 @@
     },
     {
       "path": "source/memorive/documents/card_distillation/segmented_distill/publish.py",
-      "sha256": "9ff610b1caccd492dff7956a692e790c62c6a0e35febbe8e13b3a409ad5ef119",
-      "bytes": 2967
+      "sha256": "cb5ed33d7bbc04a25684e66f86bd13bd1677f2cf5651122f9454706d890cf119",
+      "bytes": 3041
     },
     {
       "path": "source/memorive/documents/card_distillation/segmented_distill/shards.py",
@@ -5492,8 +5492,8 @@
     },
     {
       "path": "source/memorive/models/gateway/reviewer_batch.py",
-      "sha256": "8432708cb89123b5aedf483e1baaaed5d904be9eb78b16ba4eca22d64223c15e",
-      "bytes": 7729
+      "sha256": "4cdef3929530535910b1345d2ea7ab1e0bba840ec1a15bb75fd887c2f4206637",
+      "bytes": 7695
     },
     {
       "path": "source/memorive/models/gateway/reviewer_binding.py",

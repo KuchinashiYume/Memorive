@@ -1,9 +1,10 @@
 """Publishing a card file in one step, never over an existing one.
 
 The bytes are written to a staging file next to the target and then linked to the target's name
-(a hard link), so a reader sees the whole card or none. card_distillation/card.py publishes every
-card through publish_bytes_no_clobber. The target folder needs a file system with hard links (NTFS);
-elsewhere publishing fails with ATOMIC_NO_CLOBBER_PRIMITIVE_UNAVAILABLE.
+(a hard link), so a reader sees the whole card or none. card_distillation/card.py publishes a new card
+through publish_bytes_no_clobber (an explicit overwrite replaces the file there instead). The target
+folder needs a file system with hard links, such as NTFS; on exFAT publishing a new card fails with
+ATOMIC_NO_CLOBBER_PRIMITIVE_UNAVAILABLE.
 """
 
 from __future__ import annotations

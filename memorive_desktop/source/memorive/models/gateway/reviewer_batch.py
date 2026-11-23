@@ -2,7 +2,7 @@
 
 COMPATIBILITY (兼容): for a provider's batch interface. Component API: nothing in the app calls it, and
 it keeps nothing on disk. tests/modules/model_gateway/test_reviewer_execution_safety.py runs it. The
-app's own card reviews go through the model gateway one call at a time.
+app's own card reviews do not use it.
 """
 from __future__ import annotations
 
