@@ -6,8 +6,9 @@ as a whole once every page has been read:
 - Fonts in our audited tables (old_font_tables.py), known by the SHA-256 of the embedded program. The table says what a code
   shows, also where the PDF's own map is wrong (a range dash mapped to "e").
 - Fonts without a map. PDFium then hands out the font's own code and reports a map error. Read as Latin-1
-  that is a wrong character with nothing to show for it (a plus-minus sign read as 6). TeX's symbol fonts
-  follow TeX's encodings; a font whose codes read as language in Adobe StandardEncoding follows that.
+  that is a wrong character with nothing to show for it (a plus-minus sign read as 6). A text font follows
+  Adobe StandardEncoding if its codes give letters as often there as European languages have them. A font's
+  name says nothing: PDFs deal out the codes of TeX's symbol fonts anew and keep the name.
 - Everything else of that kind, and private-use characters of unknown fonts, becomes U+FFFD, so that the
   page OCR and the damage checks see it. A wrong letter would be worse than a gap.
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 import collections
 import ctypes
 import hashlib
+import math
 import re
 
 import pypdfium2.raw as c
@@ -30,19 +32,8 @@ _HAN = re.compile(r'[㐀-鿿]')
 _FOUNDER_EU_NAME = re.compile(r'EU-[A-Z0-9]+')
 _AUDITED_NAMES = frozenset(TYPE1_NAMES) | set(SYMBOL_FONT_SHA256) | set(C_FONT_SHA256) | set(YMATH_FONT_SHA256)
 
-# TeX's encodings of its symbol and letter fonts (public tables), for PDFs whose TeX fonts have no text map.
-_LETTERS = {n: chr(n) for n in (*range(65, 91), *range(97, 123))}
-_TEX = {
-    'CMSY': {0: '−', 1: '·', 2: '×', 3: '∗', 4: '÷', 5: '⋄', 6: '±', 7: '∓', 8: '⊕', 14: '∘', 15: '•', 17: '≡', 18: '⊆',
-             19: '⊇', 20: '≤', 21: '≥', 24: '∼', 25: '≈', 28: '≪', 29: '≫'},
-    'CMMI': {11: 'α', 12: 'β', 13: 'γ', 14: 'δ', 15: 'ϵ', 16: 'ζ', 17: 'η', 18: 'θ', 19: 'ι', 20: 'κ', 21: 'λ', 22: 'μ',
-             23: 'ν', 24: 'ξ', 25: 'π', 26: 'ρ', 27: 'σ', 28: 'τ', 29: 'υ', 30: 'ϕ', 31: 'χ', **_LETTERS},
-    'CMEX': {0: '(', 1: ')', 2: '[', 3: ']', 4: '⌊', 5: '⌋', 6: '⌈', 7: '⌉', 8: '{', 9: '}', 10: '⟨', 11: '⟩', 12: '|',
-             16: '(', 17: ')', 18: '(', 19: ')', 20: '[', 21: ']', 26: '{', 27: '}', 28: '⟨', 29: '⟩'},
-}
-_TEX_NAME = re.compile(r'(CMSY|CMMI|CMEX)\d')
-
-# Adobe StandardEncoding above ASCII, the encoding of Type 1 text fonts from before text maps.
+# Adobe StandardEncoding above ASCII, the encoding of Type 1 text fonts from before text maps. All 702 codes of
+# the text fonts in the audited tables agree with it.
 _STANDARD = {
     0xA1: '¡', 0xA2: '¢', 0xA3: '£', 0xA4: '⁄', 0xA5: '¥', 0xA6: 'ƒ', 0xA7: '§', 0xA8: '¤', 0xA9: "'", 0xAA: '“',
     0xAB: '«', 0xAC: '‹', 0xAD: '›', 0xAE: 'fi', 0xAF: 'fl', 0xB1: '–', 0xB2: '†', 0xB3: '‡', 0xB4: '·', 0xB6: '¶',
@@ -50,6 +41,14 @@ _STANDARD = {
     0xE3: 'ª', 0xE8: 'Ł', 0xE9: 'Ø', 0xEA: 'Œ', 0xEB: 'º', 0xF1: 'æ', 0xF5: 'ı', 0xF8: 'ł', 0xF9: 'ø', 0xFA: 'œ',
     0xFB: 'ß', 0xC1: '\u0300', 0xC2: '\u0301', 0xC3: '\u0302', 0xC4: '\u0303', 0xC5: '\u0304', 0xC6: '\u0306', 0xC7: '\u0307', 0xC8: '\u0308', 0xCA: '\u030a',
     0xCB: '\u0327', 0xCD: '\u030b', 0xCE: '\u0328', 0xCF: '\u030c'}
+
+# How often each letter stands in a text, in percent: the mean of English, German and French.
+_LETTER_SHARE = dict(zip('abcdefghijklmnopqrstuvwxyz', (
+    7.4, 1.4, 3.1, 4.4, 14.6, 1.7, 2.0, 3.8, 7.0, .3, .7, 4.3, 2.6, 7.9, 5.3, 1.7, .5, 6.6, 7.1, 7.5, 4.4, 1.2, 1.5, .2,
+    .7, .5)))
+# How alike a font's letters must be (see _likeness). Of pieces of 26 papers with the letters dealt out anew, 1 in
+# 5,000 passed .87 with 200 letters or more, and 1 in 240 passed .80 with fewer.
+_LIKE_ALONE, _LIKE_BESIDE = .87, .80
 
 
 def font_program(font) -> bytes:
@@ -136,34 +135,30 @@ class Glyphs:
 
     def decide(self) -> None:
         """Set the text of every character that was kept: after the whole document, or page by page."""
-        self._language |= {font for font in self._fonts.values() if _reads_as_language(font.waiting)}
+        self._language |= {font for font in self._fonts.values() if _reads_as_language(font.waiting, beside=False)}
         for font in self._fonts.values():
             if not font.waiting:
                 continue
-            meaning = self._meaning(font, self._language)
+            exact = _audited(font.digest, {code for _, _, code, _ in font.waiting})
+            meaning = exact or self._meaning(font)
+            if exact:
+                self.exact.add(font.name)
             for page, char, code, unmapped in font.waiting:
-                text = meaning.get(code, UNKNOWN if _needs_deciding(code, unmapped) else chr(code))
+                undecided = _needs_deciding(code, unmapped)
+                text = meaning.get(code, UNKNOWN) if undecided or exact else chr(code)
                 char.text = _LIGATURES.get(text, text)
                 self.recovered += text not in (UNKNOWN, chr(code))
                 if _FOUNDER_EU_NAME.fullmatch(font.name) and _HAN.match(char.text):
                     self.conflicts[page][font.name] += 1
             font.waiting = []
 
-    def _meaning(self, font, language) -> dict:
-        """What the codes of a font show; empty when nothing is known about it."""
-        used = {code for _, _, code, _ in font.waiting}
-        exact = _audited(font.digest, used)
-        if exact:
-            self.exact.add(font.name)
-            return exact
+    def _meaning(self, font) -> dict:
+        """What the codes of a font outside the tables show; empty when nothing is known about it."""
         if not any(_needs_deciding(code, unmapped) for _, _, code, unmapped in font.waiting):
             return {}
-        tex = _TEX_NAME.match(font.name)
-        if tex:
-            return _TEX[tex.group(1)]
-        if font in language or (language and _could_be_text(used)):
+        if font in self._language or (self._language and _reads_as_language(font.waiting, beside=True)):
             self.assumed.add(font.name)
-            return {code: _STANDARD.get(code, chr(code)) for code in used if code >= 32}
+            return {**{code: chr(code) for code in range(32, 127)}, **_STANDARD}
         self.unknown.add(font.name)
         return {}
 
@@ -193,19 +188,22 @@ def _audited(digest: str, used: set) -> dict:
     return {}
 
 
-def _could_be_text(used: set) -> bool:
-    """Many codes, mostly letters: a text font, not one of symbols."""
-    return sum(1 for code in used if code in _LETTERS) >= 14
-
-
-def _reads_as_language(waiting: list) -> bool:
-    """Whether a font's codes, read in StandardEncoding, have the letters of a European language. A font whose
-    codes were dealt out anew would have them at random, and reading it so would give wrong words."""
-    used = {code for _, _, code, _ in waiting}
-    letters = [chr(code).lower() for _, _, code, unmapped in waiting if unmapped and code in _LETTERS]
-    if not _could_be_text(used) or len(letters) < 200:
+def _reads_as_language(waiting: list, *, beside: bool) -> bool:
+    """Whether a font's codes, read in StandardEncoding, are text of a European language. A font whose codes
+    were dealt out anew would give wrong words. beside: another font of the document is such text, so that
+    a short one, of headings or of a caption, is judged by the letters it has."""
+    letters = collections.Counter(chr(code) for _, _, code, unmapped in waiting
+                                  if unmapped and code < 127 and chr(code).isalpha())
+    count = sum(letters.values())
+    if len(letters) < 14 or (count < 200 and not beside):
         return False
-    share = collections.Counter(letters)
-    vowels = sum(share[x] for x in 'aeiou') / len(letters)
-    common = sum(share[x] for x in 'etaoinsr') / len(letters)
-    return .28 <= vowels <= .52 and common >= .45
+    return _likeness(letters) >= (_LIKE_BESIDE if count < 200 else _LIKE_ALONE)
+
+
+def _likeness(letters) -> float:
+    """How alike the shares of the letters are to those of European languages: the cosine, at most 1."""
+    share = collections.Counter()
+    for letter, count in letters.items():
+        share[letter.lower()] += count
+    product = sum(share[x] * usual for x, usual in _LETTER_SHARE.items())
+    return product / math.sqrt(sum(n * n for n in share.values()) * sum(n * n for n in _LETTER_SHARE.values()))

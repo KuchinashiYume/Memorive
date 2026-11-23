@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "283dec1294d0e30b3372d615f340cc008dba11853c3a73a3f13fd8dfe1420e7d",
+      "sha256": "58dc60e7cbad65580a6e704eb9d142caad1e458bb1225ed573fe590d79619597",
       "bytes": 278822
     },
     {
@@ -10306,8 +10306,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/pdf/glyphs.py",
-      "sha256": "77969edce50fb56f08ef68b38e53a000e09232e953ad74ecf2da921b2cf0999f",
-      "bytes": 10651
+      "sha256": "7c6394a115597f2de6812861343cb84ce6fd31255f2a65858d7dfbd126e593b2",
+      "bytes": 10649
     },
     {
       "path": "memorive_desktop/source/memorive/platform/pdf/native.py",

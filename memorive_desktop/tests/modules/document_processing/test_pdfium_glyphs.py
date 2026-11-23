@@ -100,24 +100,63 @@ def test_a_font_that_reads_as_language_follows_standard_encoding(tmp_path):
     assert document.glyphs.assumed == {'AdvText'}
 
 
-def test_a_font_whose_codes_were_dealt_out_anew_is_not_read_as_words(tmp_path):
+def test_codes_standard_encoding_does_not_define_are_gaps(tmp_path):
     pdf = MadePdf()
-    letters = 'qwxzjkvbpygufmcdlhrsnoitae'
-    deal = dict(zip('abcdefghijklmnopqrstuvwxyz', letters))
-    codes = [ord(deal.get(ch, ch)) for ch in ENGLISH * 2]
-    set_paragraph(pdf.page(), unmapped(pdf, 'AdvText', [*range(97, 123), 32]), codes)
+    font = unmapped(pdf, 'AdvText', [*range(97, 123), 0x80, 0xB0, 0xD5, 0xE4])
+    set_paragraph(pdf.page(), font, [ord(ch) for ch in ENGLISH] + [0x80, 0xB0, 0xD5, 0xE4, 32])
     document = convert(pdf, tmp_path)
-    assert document.glyphs.unknown == {'AdvText'} and not document.glyphs.assumed
-    assert not any(ch.isalpha() for ch in document.markdown[0])
+    assert 'the contact angle' in document.markdown[0] and document.pages[0].unknown_glyphs == 4
 
 
-def test_tex_symbol_fonts_follow_tex(tmp_path):
+def test_a_mapped_character_of_such_a_font_stays_what_the_map_says(tmp_path):
+    """Its number is a Unicode one already: read as a code of StandardEncoding, an A with an acute is an accent."""
+    pdf = MadePdf()
+    name = sorted(tables.TYPE1_NAMES)[0]                # all characters of these fonts wait for the decision
+    font = pdf.font(name, names={**{code: f'C{code}' for code in (*range(97, 123), 0xC1)}, 32: 'space'}, text_map={0xC1: 'Á'})
+    set_paragraph(pdf.page(), font, [ord(ch) for ch in ENGLISH] + [0xC1, 32])
+    document = convert(pdf, tmp_path)
+    assert document.glyphs.assumed == {name} and document.markdown[0].endswith('Á')
+
+
+SCRAMBLED = str.maketrans('abcdefghijklmnopqrstuvwxyz', 'qwxzjkvbpygufmcdlhrsnoitae')
+
+
+@pytest.mark.parametrize('beside_an_ordinary_one', [False, True])
+def test_a_font_whose_codes_were_dealt_out_anew_is_not_read_as_words(tmp_path, beside_an_ordinary_one):
+    pdf = MadePdf()
+    if beside_an_ordinary_one:
+        set_paragraph(pdf.page(), unmapped(pdf, 'AdvText', range(97, 123)), ENGLISH.encode())
+    set_paragraph(pdf.page(), unmapped(pdf, 'AdvOther', range(97, 123)), (ENGLISH * 2).translate(SCRAMBLED).encode())
+    document = convert(pdf, tmp_path)
+    assert document.glyphs.unknown == {'AdvOther'} and document.glyphs.assumed == ({'AdvText'} if beside_an_ordinary_one else set())
+    assert not any(ch.isalpha() for ch in document.markdown[-1])
+
+
+def test_few_letters_are_read_beside_text_and_a_symbol_font_of_as_many_codes_is_not(tmp_path):
+    """Headings and captions have too few letters to be judged alone."""
+    pdf = MadePdf()
+    caption = 'the number of species in the hotspots of the globe'
+    page = pdf.page()
+    page.text(72, 780, caption.encode(), 11, unmapped(pdf, 'AdvCaption', range(97, 123)))
+    page.text(72, 760, b'abcdefghijklmnop', 11, unmapped(pdf, 'AdvPi', range(97, 123)))
+    alone = convert(pdf, tmp_path)
+    assert alone.glyphs.unknown == {'AdvCaption', 'AdvPi'}
+    set_paragraph(pdf.page(), unmapped(pdf, 'AdvText', range(97, 123)), ENGLISH.encode())
+    document = convert(pdf, tmp_path)
+    assert document.glyphs.assumed == {'AdvText', 'AdvCaption'} and document.glyphs.unknown == {'AdvPi'}
+    assert caption in document.markdown[0]
+
+
+@pytest.mark.parametrize('name', ['CMSY7', 'CMEX10', 'CMMI10'])
+def test_the_name_of_a_tex_font_says_nothing_about_its_codes(tmp_path, name):
+    """Programs that make PDFs deal out the codes anew, from 2 on, and keep the name: code 2 of CMSY7 was the
+    ring of a copyright sign, where TeX has the multiplication sign."""
     pdf = MadePdf()
     page = pdf.page()
-    page.text(72, 700, 'The value was 88', 11)
-    page.text(160, 700, glyphs(6), 11, unmapped(pdf, 'CMSY10', [6]))
-    page.text(174, 700, '1.5 of all.', 11)
-    assert '±' in convert(pdf, tmp_path).markdown[0]
+    page.text(72, 700, 'It was 88', 11)
+    page.text(130, 700, glyphs(2, 3, 14), 11, unmapped(pdf, name, [2, 3, 14]))
+    document = convert(pdf, tmp_path)
+    assert document.pages[0].unknown_glyphs == 3 and document.glyphs.unknown == {name}
 
 
 # ---- fonts of the audited tables

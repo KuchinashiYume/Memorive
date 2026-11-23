@@ -5927,8 +5927,8 @@
     },
     {
       "path": "source/memorive/platform/pdf/glyphs.py",
-      "sha256": "77969edce50fb56f08ef68b38e53a000e09232e953ad74ecf2da921b2cf0999f",
-      "bytes": 10651
+      "sha256": "7c6394a115597f2de6812861343cb84ce6fd31255f2a65858d7dfbd126e593b2",
+      "bytes": 10649
     },
     {
       "path": "source/memorive/platform/pdf/native.py",
