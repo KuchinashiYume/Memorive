@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 import product_identity
+from active_place import active_place
 from update_service import UpdateService
 
 OWNER = product_identity.INSTALL_OWNER
@@ -128,3 +130,15 @@ def test_the_update_service_finds_the_portable_copy(portable, update_context):
 def test_the_update_service_serves_only_data_of_this_program(portable, update_context, tmp_path):
     with pytest.raises(ValueError, match="UPDATE_EXPLICIT_INSTANCE_DATA_REQUIRED"):
         update_context(portable.exe, tmp_path / "elsewhere")
+
+
+def test_a_portable_copy_may_lie_directly_on_a_drive():
+    # Its folder has no name to put the update records beside; asking for them stopped the start.
+    assert active_place("D:/Memorive.exe").program == Path("D:/.managed")
+
+
+def test_only_active_place_knows_the_layout():
+    layout = re.compile(r"""sandbox_profile|\.managed['"]|desktop-review['"/]""")
+    desktop = Path(product_identity.__file__).parent
+    assert [module.name for module in sorted(desktop.glob("*.py"))
+            if layout.search(module.read_text(encoding="utf-8"))] == ["active_place.py"]

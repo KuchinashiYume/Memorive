@@ -61,26 +61,19 @@ class UpdateService:
     def _context(self):
         if not getattr(sys, 'frozen', False):
             raise ValueError('UPDATE_PACKAGED_APPLICATION_REQUIRED')
-        from product_identity import _owned_path, _binding_json
-        exe = _owned_path(sys.executable)
+        from active_place import active_place
+        from product_identity import _owned_path, _binding_json, data_root
+        place = active_place(_owned_path(sys.executable))
         helper = _owned_path(Path(getattr(sys, '_MEIPASS'))/'update/Memorive.Update.exe')
         helper_binding = _binding_json(helper.parent/'helper-identity.json')
         with helper.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         if digest != helper_binding.get('helper_sha256'):
             raise ValueError('UPDATE_HELPER_IDENTITY_MISMATCH')
-        if exe.parent.name == 'app' and exe.parent.parent.parent.name == 'versions':
-            root = exe.parent.parent.parent.parent
-            current = _binding_json(root/'current.json')
-            data = _owned_path(current['data_root'])
-            portable = False
-        else:
-            data = _owned_path(exe.parent/'sandbox_profile')
-            root = _owned_path(exe.parent.with_name(exe.parent.name+'.managed'))
-            portable = True
+        data, root = data_root(place), _owned_path(place.program)
         if not self.api._state_dir.resolve().is_relative_to(data):
             raise ValueError('UPDATE_EXPLICIT_INSTANCE_DATA_REQUIRED')
-        return helper, root, data, exe.parent, portable
+        return helper, root, data, place.app, place.version is None
 
     def _preferences(self):
         settings_path = self.api._state_dir/'profile/settings/settings.json'

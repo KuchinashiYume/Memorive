@@ -32,6 +32,7 @@ from assistant_native_motion import (
     should_suppress_presentation_during_auto_blink,
 )
 
+from active_place import desktop_folder
 from product_identity import BRAND, BINDING, sandbox_environment, select_private_test_state
 
 SERVICE_MODE_ARG = "--desktop-service-mode"
@@ -6427,7 +6428,7 @@ def main() -> int:
         data_root = (
             console_launch.data_root
             if console_launch is not None
-            else (Path(local_app_data) / "Memorive" / "desktop-review").resolve()
+            else desktop_folder(local_app_data).resolve()
         )
         run_root = (args.desktop_run_root or data_root).resolve()
         state_dir = (args.desktop_state_dir or (data_root / "state")).resolve()

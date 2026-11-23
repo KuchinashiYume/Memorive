@@ -38,13 +38,10 @@ def acquire():
     global _lease, _active
     if _lease is not None or not getattr(sys, 'frozen', False):
         return _active
+    from active_place import active_place
     from product_identity import _owned_path, _binding_json, _same_path, BINDING, INSTALL_OWNER
-    executable = _owned_path(sys.executable)
-    version = executable.parent.parent
-    program = version.parent.parent
-    if version.parent.name != 'versions':
-        program = executable.parent.with_name(executable.parent.name+'.managed')
-    home = program/'updates'
+    place = active_place(_owned_path(sys.executable))
+    version, program, home = place.version, place.program, place.updates
     if not home.exists() or not _bound(home, program):
         return None
     binding = _binding_json(home/'binding.json')
@@ -72,7 +69,7 @@ def acquire():
         if not (home/'active-profile.json').exists():
             # Binding/checking an existing installation does not activate a new
             # profile. Keep the shared lease but preserve its original selector.
-            if not _same_path(binding.get('source_app'), executable.parent):
+            if not _same_path(binding.get('source_app'), place.app):
                 raise ValueError('UPDATE_SOURCE_BINDING_MISMATCH')
             _lease = lock
             atexit.register(kernel.CloseHandle, lock)

@@ -6,6 +6,8 @@ import hashlib,json,sys,os,re,shutil,uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from active_place import active_place,portable_data
+
 ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 def load():
     binding=json.loads((ROOT/'release_identity_binding.json').read_text(encoding='utf-8'))
@@ -225,12 +227,11 @@ def _restore_webview_cache_owner(webview,data):
 
 def installed_environment(executable,environ):
     """Consume the existing installer ownership contract, also on direct launch."""
-    original=Path(executable)
-    if original.parent.name.lower()!='app' or original.parent.parent.parent.name.lower()!='versions':
+    if active_place(executable).version is None:
         return None
-    exe=_owned_path(original)
-    version=exe.parent.parent
-    program=version.parent.parent
+    exe=_owned_path(executable)
+    place=active_place(exe)
+    version,program=place.version,place.program
     owner=_binding_json(program/'install-owner.json')
     current=_binding_json(program/'current.json')
     state=_binding_json(version/'version-state.json')
@@ -307,6 +308,12 @@ def _clear_inherited_runtime_paths(environ):
         'MEMORIVE_EVIDENCE_REVIEW_JUDGMENT_DEBT_DIR','MEMORIVE_KNOWLEDGE_ADMISSION_LOG_DIR','MEMORIVE_RETRIEVAL_RERANK_ENABLED','MEMORIVE_DOCUMENT_PROCESSING_OCR_VIA_MODEL_GATEWAY_READY'):
         environ.pop(name,None)
 
+def data_root(place):
+    """The data of an installation or a portable copy; not that of a private test build."""
+    if place.version is None:
+        return _owned_path(portable_data(place.app))
+    return _owned_path(_binding_json(place.program/'current.json')['data_root'])
+
 def sandbox_environment(executable,environ,profile_namespace=None):
     """Keep portable data adjacent; isolate hash-bound private test profiles."""
     installed=installed_environment(executable,environ)
@@ -316,12 +323,11 @@ def sandbox_environment(executable,environ,profile_namespace=None):
             if not isinstance(private_hash,str) or profile_namespace!=private_hash[:16]:
                 raise ValueError('PRIVATE_TEST_INSTALL_PROFILE_NAMESPACE_MISMATCH')
         return installed
-    base=Path(executable).resolve().parent/'sandbox_profile'
     if profile_namespace is not None:
         if (not isinstance(profile_namespace,str) or len(profile_namespace)!=16
             or any(character not in '0123456789abcdef' for character in profile_namespace)):
             raise ValueError('SANDBOX_PROFILE_NAMESPACE_INVALID')
-        base=base.with_name(base.name+'_'+profile_namespace)
+    base=portable_data(Path(executable).resolve().parent,profile_namespace)
     original_temp=Path(environ.get('TEMP') or environ.get('TMP') or str(base/'temp'))
     for name,child in {'APPDATA':'appdata','LOCALAPPDATA':'localappdata','TEMP':'temp','TMP':'temp',
         'MEMORIVE_WORKSPACE_ROOT':'workspace'}.items():

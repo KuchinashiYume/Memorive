@@ -105,6 +105,7 @@ for older imports.
 | Imported chat sessions and refinement tasks | `memorive/sessions/archive`, `memorive/desktop/current_task/refinement_tasks.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
+| Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py` |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
 | Runtime log | `memorive/platform/logs` |
 
@@ -303,6 +304,7 @@ print and write on the same hand-off.
 | Data reviews without a language, refinement drafts v3 and the single draft file of before v2.00 | `memorive/documents/data_review/store.py`, `memorive/documents/library/refinement_markdown.py`, `memorive/sessions/controller/refinement_tasks.py` | `test_refinement_versions.py`, `test_refinement_restart.py` |
 | Files of earlier browser extensions and of the site sync; the sessions page state | `memorive/sessions/controller/browser.py`, `state.py`, `memorive/sessions/companion/site_profiles.py`, `memorive/sessions/archive/` | `test_browser_companion_setup.py`, `test_archive_and_settings_regressions.py` |
 | Research conversations of before answer branches and answer versions, absolute paths of a data folder that moved, excerpts cut by an earlier version | `memorive/research/workspace/`: `answer_versions.py`, `answer_saves.py`, `conversation_*.py`, `material_files.py`, `evidence.py` | `test_answer_saves.py`, `test_evidence_index.py` |
+| Receipts of a document job that keep absolute paths of a data folder that moved | `memorive/platform/folders/places.py` (`product_now`) | `test_data_review_moved.py` |
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |

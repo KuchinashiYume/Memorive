@@ -5,6 +5,8 @@ import json
 import os
 import sys
 
+from active_place import desktop_folder
+
 # One page that says "Memorive offline health". Made up here; never a distributed PDF or a user's document.
 HEALTH_PDF = (
     b'%PDF-1.4\n'
@@ -72,7 +74,8 @@ def main(root):
         raise RuntimeError('INSTALL_HEALTH_EXE_MISMATCH')
     if Path(os.environ['LOCALAPPDATA']).resolve() != probe/'localappdata':
         raise RuntimeError('INSTALL_HEALTH_ENVIRONMENT_INVALID')
-    state = probe/'localappdata/Memorive/desktop-review/state'
+    desktop = desktop_folder(probe/'localappdata')
+    state = desktop/'state'
     if state.exists():
         raise RuntimeError('INSTALL_HEALTH_REQUIRES_FRESH_STATE')
     from memorive.desktop.api import ProductApi
@@ -97,7 +100,7 @@ def main(root):
     finally:
         if api is not None:
             api.close()
-        out=probe/'localappdata/Memorive/desktop-review/evidence'
+        out=desktop/'evidence'
         out.mkdir(parents=True,exist_ok=True)
         (out/'v101_health.json').write_text(json.dumps(result,indent=2),encoding='utf8')
     return 0 if result['status']=='PASS' else 1
