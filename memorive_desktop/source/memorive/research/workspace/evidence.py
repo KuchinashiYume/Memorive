@@ -84,6 +84,8 @@ def source_pages(path, raw):
 def _pdf_pages(raw):
     try:
         with open_pdf(raw) as pdf:
+            if pdf.locked:
+                raise ValueError('PDF_PASSWORD_REQUIRED')
             return [(page, pdf.text(page)) for page in range(1, pdf.page_count + 1)]
     except ImportError:
         import pypdf, io

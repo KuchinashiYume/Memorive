@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pytest
 
-from memorive.documents.processing.engines import legacy_font_tables as tables
-from memorive.documents.processing.engines.pdfium import glyphs as glyphs_module
+from memorive.platform.pdf import old_font_tables as tables
+from memorive.platform.pdf import glyphs as glyphs_module
 from memorive.documents.processing.engines.pdfium import read_markdown
 from tests.modules.document_processing.made_pdf import MadePdf
 

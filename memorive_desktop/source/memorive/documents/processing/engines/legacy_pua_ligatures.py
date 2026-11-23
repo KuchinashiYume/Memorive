@@ -8,7 +8,7 @@ import hashlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from memorive.documents.processing.engines.legacy_font_tables import PUA_LIGATURES as _RULES
+from memorive.platform.pdf.old_font_tables import PUA_LIGATURES as _RULES
 
 @dataclass(frozen=True)
 class PuaLigatureRecovery:

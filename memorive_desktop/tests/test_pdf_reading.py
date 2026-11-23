@@ -101,8 +101,8 @@ def test_the_inbox_counts_the_pages_of_a_pdf(pdfs, tmp_path):
     def pages(path):
         return workload_projection(path, ".pdf", 1)["value"]
 
-    assert [pages(pdfs.plain), pages(pdfs.locked), pages(pdfs.scan)] == [2, 2, 1]
-    assert [pages(pdfs.damaged), pages(pdfs.empty), pages(tmp_path / "missing.pdf")] == ["—", "—", "—"]
+    assert [pages(pdfs.plain), pages(pdfs.scan)] == [2, 1]
+    assert [pages(pdfs.locked), pages(pdfs.damaged), pages(pdfs.empty), pages(tmp_path / "missing.pdf")] == ["—"] * 4
     deep = tmp_path.joinpath(*["a folder with a long name"] * 10, "plain.pdf")
     windows_io_path(deep.parent).mkdir(parents=True)
     windows_io_path(deep).write_bytes(pdfs.plain.read_bytes())
@@ -280,11 +280,9 @@ def test_marker_is_not_started_for_a_locked_pdf(pdfs, tmp_path):
         session.convert(pdfs.locked, tmp_path / "out")
 
 
-def test_page_text_stands_in_when_the_converter_returns_none(pdfs, monkeypatch):
-    from memorive.documents.processing.engines.pymupdf_engine import PymupdfLightEngine
-    monkeypatch.setattr(PymupdfLightEngine, "convert", lambda self, raw: ("", SimpleNamespace(warnings=[])))
+def test_the_conversion_component_keeps_a_page_of_one_short_line(pdfs):
     payload = adapters._pdf_adapter(SimpleNamespace(path=pdfs.plain))
-    assert payload.selection_status == "fallback_selected"
+    assert payload.engine == "pypdfium2_native_v1"
     assert [line for line in payload.text.splitlines() if line] == [
         "<!-- memorive:page:1 -->", "Growth of strain K12.",
         "<!-- memorive:page:2 -->", "Second page.", "With two lines."]
@@ -303,10 +301,12 @@ def test_the_installers_check_reads_its_own_page(tmp_path):
 def test_a_pdf_is_opened_from_a_path_or_from_bytes(pdfs):
     for source in (pdfs.plain, str(pdfs.plain), pdfs.plain.read_bytes()):
         with open_pdf(source) as pdf:
-            assert (pdf.page_count, pdf.is_pdf, pdf.locked) == (2, True, False)
+            assert (pdf.page_count, pdf.locked) == (2, False)
             assert [pdf.text(1), pdf.has_pictures(1)] == ["Growth of strain K12.\n", False]
     with open_pdf(pdfs.locked) as pdf:
-        assert pdf.locked
+        assert (pdf.locked, pdf.page_count, pdf.metadata()) == (True, 0, {})
+        with pytest.raises(ValueError, match="PASSWORD"):
+            pdf.text(1)
     with open_pdf(pdfs.rotated) as pdf:
         box = pdf.box(1)
         assert (box.width, box.height, box.rotation, box.unrotated) == (500, 300, 90, (0, 0, 300, 500))
@@ -315,10 +315,12 @@ def test_a_pdf_is_opened_from_a_path_or_from_bytes(pdfs):
         assert size_of(pdf.png(1, dpi=72)) == (595, 842) == size_of(pdf.png(1))
 
 
-def test_only_the_reader_and_the_conversion_engines_import_the_pdf_library():
-    """A part that only reads a PDF goes through memorive.platform.pdf, so that the library can be changed there."""
+@pytest.mark.parametrize("library, folder", [
+    ("pypdfium2", "platform/pdf"), ("pymupdf|pymupdf4llm|fitz", "documents/processing/engines")])
+def test_a_pdf_library_is_imported_in_one_folder_only(library, folder):
+    """A part that only reads a PDF goes through memorive.platform.pdf; PyMuPDF serves papers in some old fonts."""
     desktop = Path(__file__).resolve().parents[1]
-    engines = desktop / "source/memorive/documents/processing/engines"
-    importing = {path for folder in ("source", "product") for path in (desktop / folder).rglob("*.py")
-                 if re.search(r"^\s*(import|from) (pymupdf|fitz)", path.read_text(encoding="utf-8"), re.M)}
-    assert {path for path in importing if path.parent != engines} == {desktop / "source/memorive/platform/pdf/reader.py"}
+    importing = {path.parent.relative_to(desktop / "source/memorive").as_posix()
+                 for part in ("source", "product") for path in (desktop / part).rglob("*.py")
+                 if re.search(rf"^\s*(import|from) ({library})\b", path.read_text(encoding="utf-8"), re.M)}
+    assert importing == {folder}

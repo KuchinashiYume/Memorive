@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from memorive.documents.processing.engines.legacy_font_tables import C_FONT_SHA256 as _FONT_SHA256
+from memorive.platform.pdf.old_font_tables import C_FONT_SHA256 as _FONT_SHA256
 
 
 _PAGE_MARKER = "<!-- memorive:page:{page} -->"

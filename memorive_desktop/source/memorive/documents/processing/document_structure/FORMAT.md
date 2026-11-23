@@ -42,7 +42,7 @@ byte-for-byte as a JSON string; text is a convenience projection and may omit
 typographic distinctions such as superscript styling. It must not replace HTML
 or the original source for numeric verification.
 
-Native coordinates are PyMuPDF unrotated page points, accompanied by rotation.
+Native coordinates are unrotated page points, accompanied by rotation.
 Marker coordinates retain its declared page frame; PDF overlays need separate
 calibration. A source-bound ID is stable only for identical provider output and
 configuration. It is not a cross-version entity ID.

@@ -14,7 +14,7 @@ def _pdf(path: Path):
     if path.stat().st_size > 512 * 1024 * 1024:
         fail("STRUCTURE_INPUT_TOO_LARGE", "PDF exceeds the E10-A 512 MiB input limit")
     document = open_pdf(path)
-    if not document.is_pdf or document.locked:
+    if document.locked:
         document.close()
         fail("STRUCTURE_PDF_UNAVAILABLE", "Structure requires an unencrypted PDF")
     if not 1 <= document.page_count <= MAX_PAGES:
@@ -32,7 +32,7 @@ def native_pdf(source: Path) -> dict:
             bounds = bbox(list(page.unrotated))
             pages.append({"page_index": index, "physical_page": index + 1,
                           "bbox": bounds, "rotation": page.rotation,
-                          "coordinate_system": "pymupdf_unrotated_page_points"})
+                          "coordinate_system": "unrotated_page_points"})
             count = 0
             for number, position, text in document.text_blocks(index + 1):
                 if not text.strip():
@@ -48,7 +48,7 @@ def native_pdf(source: Path) -> dict:
                 empty.append(index + 1)
     if len(blocks) > MAX_BLOCKS:
         fail("STRUCTURE_BLOCKS_INVALID", "Too many native blocks")
-    return {"engine": "pymupdf_native_structure", "engine_version": engine_version(),
+    return {"engine": "pdfium_native_structure", "engine_version": engine_version(),
             "config": {"sort": True, "ocr": False, "role": "auxiliary_source_index"},
             "provenance": "LOCAL_NATIVE_EXTRACTION",
             "pages": pages, "blocks": blocks,

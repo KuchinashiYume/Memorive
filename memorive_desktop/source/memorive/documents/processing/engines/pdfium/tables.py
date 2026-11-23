@@ -9,7 +9,7 @@ import collections
 import re
 import statistics
 
-from memorive.documents.processing.engines.pdfium.reading import SOFT_HYPHEN
+from memorive.platform.pdf.characters import SOFT_HYPHEN
 
 CAPTION = re.compile(r'^(?:fig(?:ure|\.)?|table|tab(?:elle|\.)|abb(?:ildung|\.)|scheme|box|图|表|図)\s*(?:\d|[IVX]+\b)', re.I)
 _NUMERIC = re.compile(r'^[<>~≈±+\-−–(]*\d[\d.,×x/%±*†‡()−–\-+]*[a-zA-Z%°†‡*]{0,4}$|^[-–−]$|^n\.?[da]\.?$')

@@ -207,7 +207,7 @@ can ask again from the window.
 | Where a message about a research run leads; research runs on the current-task page | `memorive/research/routes.py` | `test_research_discovery_feedback.py` |
 | What is saved with an answer, answer versions | `AnswerJob.save_answer`, `answer_versions.py` | `test_research_qa_flow.py`, `test_workspace_answer_context.py` |
 | How a PDF becomes Markdown: the order of the lines, headings, paragraphs, tables, exponents | `memorive/documents/processing/engines/pdfium/` (its docstring lists the steps); `pdfium_engine.py` next to it says which pages go to the page OCR and which papers to PyMuPDF | `modules/document_processing/test_pdfium_layout.py`, `test_pdfium_engine.py` |
-| What a glyph without a text map becomes; a table of an old font | `engines/pdfium/glyphs.py`, `legacy_font_tables.py` | `modules/document_processing/test_pdfium_glyphs.py` |
+| What a glyph without a text map becomes; a table of an old font | `memorive/platform/pdf/glyphs.py`, `old_font_tables.py` | `modules/document_processing/test_pdfium_glyphs.py` |
 | How a document becomes numbered, searchable excerpts | `excerpts_of` and `EvidenceIndex` in `memorive/research/workspace/evidence.py` | `test_evidence_index.py`, `test_research_qa_flow.py` |
 | When an excerpt counts as stale, and how often its files are hashed | `EvidenceIndex.read` and `checking_each_file_once` in `evidence.py`; the blocks are opened in `AnswerJob.run` and `AnswerVersions.validate_context` | `test_evidence_index.py`, `test_research_qa_flow.py` |
 | Which material a conversation draws on; files added in the window | `scope_ids`, `configure`, `attach` in `memorive/research/workspace/attachments.py` | `test_attachments.py`, `test_workspace_vision_and_handoffs.py` |
@@ -286,7 +286,8 @@ break it unseen: try it by hand.
 | `memorive/models/gateway/reviewer_batch.py` | Anthropic's batch interface. | Component API. | `test_reviewer_execution_safety.py` |
 | `memorive/models/provider_aliases.py` | The other names under which a provider's official API accepts a model. | Model identity checks, the leaderboard. | `test_cache_metrics.py` |
 | `memorive/documents/processing/document_conversion/office_legacy_bridge.py` | .doc, .ppt and .xls files, with the installed Office. | The document conversion command line; the inbox takes no such file. | No test (it needs Office) |
-| `memorive/documents/processing/engines/legacy_*.py` | PDFs made with old fonts whose text layer is wrong. `legacy_font_tables.py` and `legacy_type1_audit.py` are data. | The data: `pdfium/glyphs.py`. The rest, for fonts that need the PDF's own encoding: `pymupdf_engine.py` | `tests/modules/document_processing/test_legacy_*.py`, `tests/test_legacy_cfont_names.py` |
+| `memorive/platform/pdf/old_font_tables.py`, `old_type1_tables.py` (data) | PDFs made with old fonts whose text layer is wrong. | `glyphs.py` there and the modules of the next row | `tests/modules/document_processing/test_pdfium_glyphs.py`, `tests/test_legacy_cfont_names.py` |
+| `memorive/documents/processing/engines/legacy_*.py` | The same PDFs, through PyMuPDF; needed for fonts that depend on the PDF's own encoding. | `pymupdf_engine.py` | `tests/modules/document_processing/test_legacy_*.py` |
 | `memorive/sessions/controller/local_cli.py`, the Codex usage fields in `adapters/codex_cli.py` | Session files and event streams of older Codex versions. | The sessions page; Codex requests. | `test_codex_cli_adapter.py` |
 
 When `memo_bridge.py` or `drafts.py` changes, change the C version too: the test compares what both

@@ -3,7 +3,7 @@
 PDFium gives a character's Unicode when the PDF says it. Three kinds of fonts need more, and each is decided
 as a whole once every page has been read:
 
-- Fonts in our audited tables, known by the SHA-256 of the embedded program. The table says what a code
+- Fonts in our audited tables (old_font_tables.py), known by the SHA-256 of the embedded program. The table says what a code
   shows, also where the PDF's own map is wrong (a range dash mapped to "e").
 - Fonts without a map. PDFium then hands out the font's own code and reports a map error. Read as Latin-1
   that is a wrong character with nothing to show for it (a plus-minus sign read as 6). TeX's symbol fonts
@@ -20,7 +20,7 @@ import re
 
 import pypdfium2.raw as c
 
-from memorive.documents.processing.engines.legacy_font_tables import (
+from memorive.platform.pdf.old_font_tables import (
     C_FONT_SHA256, FOUNDER_EU_GLYPHS, PUA_LIGATURES, SYMBOL_FONT_SHA256, SYMBOL_GLYPHS, TYPE1_NAMES, TYPE1_RULES,
     YMATH_FONT_SHA256)
 
@@ -102,6 +102,7 @@ class Glyphs:
         self.page_number = 0
         self._handles = {}
         self._fonts = {}
+        self._language = set()       # fonts that read as language
         self.exact, self.assumed, self.unknown = set(), set(), set()
         self.recovered = 0
         self.conflicts = collections.defaultdict(collections.Counter)   # page: {Founder EU font: Han characters}
@@ -134,10 +135,12 @@ class Glyphs:
         self._fonts[key].waiting.append((self.page_number, char, code, unmapped))
 
     def decide(self) -> None:
-        """Set the text of every character that was kept."""
-        language = {font for font in self._fonts.values() if _reads_as_language(font.waiting)}
+        """Set the text of every character that was kept: after the whole document, or page by page."""
+        self._language |= {font for font in self._fonts.values() if _reads_as_language(font.waiting)}
         for font in self._fonts.values():
-            meaning = self._meaning(font, language)
+            if not font.waiting:
+                continue
+            meaning = self._meaning(font, self._language)
             for page, char, code, unmapped in font.waiting:
                 text = meaning.get(code, UNKNOWN if _needs_deciding(code, unmapped) else chr(code))
                 char.text = _LIGATURES.get(text, text)
@@ -165,7 +168,7 @@ class Glyphs:
         return {}
 
     def old_font_family(self) -> str | None:
-        """Fonts whose characters PDFium alone cannot give (legacy_font_tables.py): their name, or None."""
+        """Fonts whose characters PDFium alone cannot give (old_font_tables.py): their name, or None."""
         digests = {digest for _, digest in self._fonts}
         if digests >= set(C_FONT_SHA256.values()):
             return 'C-number fonts'

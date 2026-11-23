@@ -17,7 +17,7 @@ from collections import Counter
 import hashlib
 import re
 
-from memorive.documents.processing.engines.legacy_font_tables import (
+from memorive.platform.pdf.old_font_tables import (
     FOUNDER_EU_GLYPHS as FONT_GLYPHS, TYPE1_NAMES as _TYPE1_NAMES, TYPE1_RULES as _TYPE1_RULES)
 
 

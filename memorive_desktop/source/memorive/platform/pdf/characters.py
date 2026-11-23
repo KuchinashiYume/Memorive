@@ -13,16 +13,15 @@ import re
 import statistics
 from dataclasses import dataclass, field
 
-import pypdfium2 as pdfium
 import pypdfium2.raw as c
 
-from memorive.documents.processing.engines.pdfium.glyphs import Glyphs, UNKNOWN
+from memorive.platform.pdf.glyphs import Glyphs, UNKNOWN
+from memorive.platform.pdf.native import LOCK, REOPEN_AFTER, open_document
 
 SOFT_HYPHEN = '\u00ad'      # a hyphen at the end of a line, where the word goes on
 _SPACE, _LINE_END, _HYPHEN_END = object(), object(), object()
 _BOLD = re.compile(r'bold|cmbx|black|heavy|demi|nimbus\w*-medi|[-.]bi?$', re.I)
 _INVISIBLE = 3         # the text render mode of a hidden OCR layer
-_REOPEN_AFTER = 8      # PDFium frees the pictures of scanned pages only with the document
 
 
 @dataclass(slots=True)
@@ -60,10 +59,11 @@ class Word:
 
 
 class Line:
-    __slots__ = ('words', 'x0', 'x1', 'size', 'base', 'bold')
+    __slots__ = ('words', 'x0', 'x1', 'size', 'base', 'bold', 'place')
 
-    def __init__(self, words):
+    def __init__(self, words, place=0):
         self.words = words
+        self.place = place          # where it comes among everything the page draws
         self.measure()
 
     def measure(self):
@@ -80,6 +80,10 @@ class Line:
     def text(self):
         return ' '.join(w.text for w in self.words)
 
+    @property
+    def plain(self):
+        return self.text.replace(SOFT_HYPHEN, '-')
+
 
 @dataclass
 class Page:
@@ -87,6 +91,8 @@ class Page:
     width: float = 0
     height: float = 0
     turned: bool = False                             # the text ran sideways
+    angle: int = 0                                   # the way it ran
+    bounds: tuple = (0, 0, 0, 0)                     # left, bottom, right, top of the page in the file's own measure
     lines: list = field(default_factory=list)
     asides: list = field(default_factory=list)       # lines running another way: axis labels, a stamp in the margin
     rules: list = field(default_factory=list)        # thin horizontal lines: (y, x0, x1)
@@ -96,23 +102,26 @@ class Page:
     hidden: int = 0                                  # characters of an invisible layer
     image_share: float = 0                           # the largest image, as a share of the page
     inked_blanks: dict = field(default_factory=dict)  # font: shapes drawn where the PDF says "space"
+    picture_places: list = field(default_factory=list)  # where the images come among everything the page draws
 
 
 def read_pages(path) -> tuple[list[Page], Glyphs]:
     """Every page with its lines, and the fonts the text is written in."""
     glyphs = Glyphs()
     pages = []
-    document = pdfium.PdfDocument(path)
-    try:
-        for index in range(len(document)):
-            if index and index % _REOPEN_AFTER == 0:
-                document.close()
-                document = pdfium.PdfDocument(path)
-                glyphs.opened()
-            glyphs.page_number = index + 1
-            pages.append(_read_page(document[index], index + 1, glyphs))
-    finally:
-        document.close()
+    with LOCK:
+        document = open_document(path)
+        try:
+            for index in range(len(document)):
+                if index and index % REOPEN_AFTER == 0:
+                    document.close()
+                    document = open_document(path)
+                    glyphs.opened()
+                raw_page = document[index]
+                pages.append(read_page(raw_page, index + 1, glyphs))
+                raw_page.close()
+        finally:
+            document.close()
     glyphs.decide()
     for page in pages:
         page.unknown_glyphs = sum(w.text.count(UNKNOWN) for line in (*page.lines, *page.asides) for w in line.words)
@@ -120,19 +129,20 @@ def read_pages(path) -> tuple[list[Page], Glyphs]:
     return pages, glyphs
 
 
-def _read_page(raw_page, number, glyphs) -> Page:
-    page = Page(number)
-    box = raw_page.get_bbox()
+def read_page(raw_page, number, glyphs) -> Page:
+    """One open page; needs the lock. The text of some characters is set by glyphs.decide()."""
+    glyphs.page_number = number
+    page = Page(number, bounds=raw_page.get_bbox())
     textpage = raw_page.get_textpage()
-    items, styles = _items(textpage, glyphs, page)
+    items = _items(textpage, glyphs, page, _places(raw_page, page))
     angles = collections.Counter(style.angle for _, style, _ in items if style is not None)
     angle = angles.most_common(1)[0][0] if angles else 0
     page.turned = angle in (90, 180, 270)
-    turn, page.width, page.height = _turned(box, angle if page.turned else 0)
+    page.angle = angle if page.turned else 0
+    turn, page.width, page.height = _turned(page.bounds, page.angle)
     _fill_lines(page, items, angle, turn)
     textpage.close()
     _read_drawings(raw_page, page, turn)
-    raw_page.close()
     return page
 
 
@@ -141,13 +151,14 @@ def _read_page(raw_page, number, glyphs) -> Page:
 class _Style:
     """What the characters of one text object share."""
 
-    __slots__ = ('handle', 'size', 'angle', 'bold', 'hidden')
+    __slots__ = ('handle', 'size', 'angle', 'bold', 'hidden', 'place')
 
-    def __init__(self, handle, size, angle, bold, hidden):
+    def __init__(self, handle, size, angle, bold, hidden, place):
         self.handle, self.size, self.angle, self.bold, self.hidden = handle, size, angle, bold, hidden
+        self.place = place
 
 
-def _items(textpage, glyphs, page):
+def _items(textpage, glyphs, page, places):
     """The page's characters in PDFium's order as (Char or a gap, style, (x, y) of the origin)."""
     raw = textpage.raw
     styles, items = {}, []
@@ -160,7 +171,7 @@ def _items(textpage, glyphs, page):
             continue
         generated = c.FPDFText_IsGenerated(raw, i) == 1
         text_object = c.FPDFText_GetTextObject(raw, i)
-        style = _style(raw, i, text_object, styles, glyphs) if text_object else None
+        style = _style(raw, i, text_object, styles, glyphs, places) if text_object else None
         unmapped = c.FPDFText_HasUnicodeMapError(raw, i) == 1
         if 0xD800 <= code <= 0xDBFF:           # the first half of a character beyond the basic plane
             high = code
@@ -190,10 +201,10 @@ def _items(textpage, glyphs, page):
         items.append((char, style, (ox.value, oy.value)))
         if soft:
             items.append((_HYPHEN_END, None, None))
-    return items, styles
+    return items
 
 
-def _style(raw, i, text_object, styles, glyphs):
+def _style(raw, i, text_object, styles, glyphs, places):
     address = ctypes.cast(text_object, ctypes.c_void_p).value
     known = styles.get(address)
     if known is None:
@@ -206,8 +217,33 @@ def _style(raw, i, text_object, styles, glyphs):
         if min(abs(degrees - angle), 360 - abs(degrees - angle)) > 12:
             angle = -1                         # slanted: a watermark, a label along a line
         known = styles[address] = _Style(handle, max(size, .1), angle, bool(handle and _BOLD.search(handle.name)),
-                                         c.FPDFTextObj_GetTextRenderMode(text_object) == _INVISIBLE)
+                                         c.FPDFTextObj_GetTextRenderMode(text_object) == _INVISIBLE, places.get(address, 0))
     return known
+
+
+def _places(raw_page, page):
+    """{text object: its place among everything the page draws}; the images' places go to the page."""
+    places = {}
+
+    def visit(obj, depth):
+        kind = c.FPDFPageObj_GetType(obj)
+        if kind == c.FPDF_PAGEOBJ_TEXT:
+            places[ctypes.cast(obj, ctypes.c_void_p).value] = len(places) + len(page.picture_places)
+        elif kind == c.FPDF_PAGEOBJ_IMAGE:
+            page.picture_places.append(len(places) + len(page.picture_places))
+        elif kind == c.FPDF_PAGEOBJ_FORM and depth < 4:
+            for index in range(c.FPDFFormObj_CountObjects(obj)):
+                visit(c.FPDFFormObj_GetObject(obj, index), depth + 1)
+
+    for index in range(c.FPDFPage_CountObjects(raw_page.raw)):
+        visit(c.FPDFPage_GetObject(raw_page.raw, index), 0)
+    return places
+
+
+def has_pictures(raw_page) -> bool:
+    page = Page(0)
+    _places(raw_page, page)
+    return bool(page.picture_places)
 
 
 def _turned(box, angle):
@@ -227,7 +263,7 @@ def _turned(box, angle):
 
 def _fill_lines(page, items, angle, turn):
     words, chars = [], []
-    direction = angle
+    direction, place = angle, 0
     hyphen = None           # the last character, when it was a hyphen at the end of a line
 
     def end_word():
@@ -238,7 +274,7 @@ def _fill_lines(page, items, angle, turn):
     def end_line():
         end_word()
         if words:
-            (page.lines if direction == angle else page.asides).append(Line(list(words)))
+            (page.lines if direction == angle else page.asides).append(Line(list(words), place))
             words.clear()
 
     for char, style, origin in items:
@@ -260,6 +296,8 @@ def _fill_lines(page, items, angle, turn):
             if hyphen is not None and (char.x0 < hyphen.x0 or abs(char.base - hyphen.base) > .5 * char.size):
                 end_line()
             hyphen = None
+            if not words and not chars:
+                place = style.place
             chars.append(char)
     end_line()
 
@@ -297,6 +335,44 @@ def _glue(line):
         else:
             words.append(word)
     line.words = words
+
+
+# ---- blocks ----------------------------------------------------------------
+
+@dataclass
+class Block:
+    number: int          # among the text and the images of the page, in the order they are drawn
+    box: tuple           # left, top, right, bottom on the unrotated page, from its upper left corner
+    lines: list
+
+
+def text_blocks(page) -> list[Block]:
+    """The lines of a page in blocks: those that stand under each other at the distance of a paragraph."""
+    groups = []
+    for line in _join_split_lines(page.lines, page.turned):
+        last = groups[-1][-1] if groups else None
+        step = last.base - line.base if last else 0
+        if last and 0 < step < 1.7 * max(last.size, line.size) and line.x0 < last.x1 and line.x1 > last.x0:
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    groups += [[line] for line in page.asides]
+    groups.sort(key=lambda group: group[0].place)
+    return [Block(k + sum(place < group[0].place for place in page.picture_places), _box_on_page(group, page), group)
+            for k, group in enumerate(groups)]
+
+
+def _box_on_page(group, page):
+    x0, x1 = min(line.x0 for line in group), max(line.x1 for line in group)
+    y0, y1 = min(line.base - .25 * line.size for line in group), max(line.base + line.size for line in group)
+    if group[0] in page.asides:             # its words were not turned upright for reading; the box of its letters is
+        y0, y1 = min(w.y0 for line in group for w in line.words), max(w.y1 for line in group for w in line.words)
+    left, bottom, right, top = page.bounds
+    corners = {0: ((x0, y0), (x1, y1)), 90: ((right - left - y0, x0), (right - left - y1, x1)),
+               180: ((right - left - x0, top - bottom - y0), (right - left - x1, top - bottom - y1)),
+               270: ((y0, top - bottom - x0), (y1, top - bottom - x1))}[page.angle]
+    xs, ys = [p[0] for p in corners], [top - bottom - p[1] for p in corners]
+    return (min(xs), min(ys), max(xs), max(ys))
 
 
 # ---- what is drawn ---------------------------------------------------------

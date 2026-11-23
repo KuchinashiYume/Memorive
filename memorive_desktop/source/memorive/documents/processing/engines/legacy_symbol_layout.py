@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from memorive.documents.processing.engines.legacy_font_tables import (
+from memorive.platform.pdf.old_font_tables import (
     SYMBOL_FONT_SHA256 as _AUDITED_FONT_SHA256, SYMBOL_GLYPHS as _GLYPH_RULES)
 from memorive.documents.processing.engines.legacy_ymath import _trace_by_origin
 from memorive.documents.processing.engines.legacy_ymath_layout import _structure_signature, _serialize_markdown

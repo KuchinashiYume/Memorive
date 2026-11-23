@@ -10,7 +10,7 @@ import collections
 import re
 import statistics
 
-from memorive.documents.processing.engines.pdfium.reading import SOFT_HYPHEN
+from memorive.platform.pdf.characters import SOFT_HYPHEN
 from memorive.documents.processing.engines.pdfium.tables import CAPTION, find_tables, table_markdown
 
 _NUMBERED = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+(?=[^\W\d_])')

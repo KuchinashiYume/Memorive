@@ -10,8 +10,8 @@ import memorive.models.gateway.gateway as gateway_module
 from memorive.documents.processing import config, document_convert_convert
 from memorive.documents.processing.document_conversion import DocumentConversionFacade
 from memorive.documents.processing.engines import get_engine, pdfium_engine, pymupdf_engine, registered
-from memorive.documents.processing.engines.legacy_font_tables import C_FONT_SHA256, YMATH_FONT_SHA256
-from memorive.documents.processing.engines.pdfium.glyphs import Glyphs
+from memorive.platform.pdf.old_font_tables import C_FONT_SHA256, YMATH_FONT_SHA256
+from memorive.platform.pdf.glyphs import Glyphs
 from memorive.documents.processing.types import ConvertReport, IngestMeta, RawObject
 from tests.modules.document_processing.made_pdf import BOLD, MadePdf
 

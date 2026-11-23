@@ -5,7 +5,7 @@ and says which pages may be wrong: an invisible OCR layer under a scan, characte
 drawn where the PDF says "space". Those pages go to the page OCR (ocr_page_rescue.py).
 
 Two kinds of papers go to PyMuPDF instead, when it is installed: papers in the old fonts whose characters need
-the PDF's own encoding (legacy_font_tables.py), and files PDFium cannot open. Without PyMuPDF the first kind
+the PDF's own encoding (old_font_tables.py), and files PDFium cannot open. Without PyMuPDF the first kind
 has U+FFFD in place of those characters, and the second is refused.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ import importlib.util
 from memorive.documents.processing.engines import register
 from memorive.documents.processing.engines.base import ConvertEngine
 from memorive.documents.processing.types import ConvertReport, RawObject
+from memorive.platform.pdf import PdfUnreadable
 
 # Above this share of unknown characters a page is read by the page OCR; below it the gaps stay in the text.
 _UNKNOWN_SHARE = .20
@@ -34,11 +35,10 @@ class PdfiumEngine(ConvertEngine):
         return self.convert_in_process(raw)
 
     def convert_in_process(self, raw: RawObject) -> tuple[str, ConvertReport]:
-        import pypdfium2                     # loaded when used
-        from memorive.documents.processing.engines.pdfium import read_markdown
+        from memorive.documents.processing.engines.pdfium import read_markdown     # loads PDFium
         try:
             document = read_markdown(raw.path)
-        except pypdfium2.PdfiumError as error:
+        except PdfUnreadable as error:
             if not _pymupdf_installed():
                 raise
             return _through_pymupdf(raw, f"PDFium 打不开这个文件（{error}），改用 PyMuPDF 转换")

@@ -1,13 +1,13 @@
 """What the glyphs of audited old fonts show, found by the SHA-256 of the embedded font program. Data only.
 
-Both PDF engines use these tables: pdfium/glyphs.py by itself, the legacy_* modules next to this one through
-PyMuPDF. The largest table, of old Type 1 symbol fonts, is in legacy_type1_audit.py; TYPE1_NAMES and
+Both PDF engines use these tables: glyphs.py by itself, the legacy_* modules of
+memorive/documents/processing/engines through PyMuPDF. The largest table, of old Type 1 symbol fonts, is in old_type1_tables.py; TYPE1_NAMES and
 TYPE1_RULES below include it. An unknown font program is in no table and is never guessed from its name.
 
 COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (test_legacy_cfont_names.py,
 tests/modules/document_processing/test_pdfium_glyphs.py and the test_legacy_* files there).
 """
-from memorive.documents.processing.engines.legacy_type1_audit import AUDITED_TYPE1_NAMES, AUDITED_TYPE1_RULES
+from memorive.platform.pdf.old_type1_tables import AUDITED_TYPE1_NAMES, AUDITED_TYPE1_RULES
 
 # Founder EU fonts whose own map shows Latin letters and digits as unrelated Han: glyph id: (Unicode the PDF
 # gives, character shown). All glyphs of these programs were looked at one by one.
