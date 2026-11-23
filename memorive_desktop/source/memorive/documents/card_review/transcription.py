@@ -10,13 +10,14 @@ It calls the model through the gateway, checks distilled cards only, and never l
 distilling model check itself: when the card's distill_model and the verify slot share a vendor,
 confidence is low and the core fields wait for a check by another vendor. A bad reply or a failed
 call raises DecisionError (auto_review retries, hands over after two failures, the card stays
-pending) and never counts as PASS. Each card costs exactly two calls; a subject without a value or
-a chunk is skipped as malformed, never sent empty.
+pending) and never counts as PASS. A card costs two calls, none when there is nothing to check, and six
+at the most: each of the two asks again at most twice when its reply is malformed. A subject without a
+value or a chunk is skipped as malformed, never sent empty.
 
 The two whole-card calls replaced, on 2026-07-13, a check field by field with a search for missed
 conflicts and follow-up questions (18 calls for a card): the first review looks at every field and
 across fields (r1_r9_transcription_batch_v1.md), the final one scans them all again for what was missed
-or wrongly reported (r1_r9_transcription_batch_review_v1.md), and a malformed reply is asked again by
+or wrongly reported (r1_r9_transcription_batch_review_v1.md), and the old retry is now
 _run_batch_stage_with_one_contract_retry. Versions up to v1.03 still carry the old code and its prompts,
 without a caller.
 """
