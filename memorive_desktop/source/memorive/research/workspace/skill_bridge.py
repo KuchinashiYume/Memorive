@@ -95,9 +95,9 @@ def load_bundle(manifest):
         if suffix != '.pdf' and len(pages) != 1:
             raise ValueError('SKILL_PAGE_INVALID')
         if suffix == '.pdf':
-            import fitz
+            import pymupdf
             try:
-                with fitz.open(stream=files['original'][1], filetype='pdf') as document:
+                with pymupdf.open(stream=files['original'][1], filetype='pdf') as document:
                     page_count = len(document)
             except (RuntimeError, ValueError) as error:
                 raise ValueError('SKILL_ORIGINAL_PDF_INVALID') from error

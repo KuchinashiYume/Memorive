@@ -271,15 +271,15 @@ class Attachments:
             return result['text']
 
         if suffix == '.pdf':
-            import fitz
-            with fitz.open(stream=raw, filetype='pdf') as doc:
+            import pymupdf
+            with pymupdf.open(stream=raw, filetype='pdf') as doc:
                 if doc.needs_pass:
                     raise ValueError('ATTACHMENT_PASSWORD_REQUIRED')
                 pages = []
                 for page in doc:
                     text = page.get_text()
                     if not text.strip() or (len(text.strip()) < 32 and page.get_images()):
-                        pixels = page.get_pixmap(matrix=fitz.Matrix(1.4, 1.4), alpha=False)
+                        pixels = page.get_pixmap(matrix=pymupdf.Matrix(1.4, 1.4), alpha=False)
                         text = vision(pixels.tobytes('png'), 'image/png', page.number + 1)
                     pages.append((page.number + 1, text))
                 return pages, receipts

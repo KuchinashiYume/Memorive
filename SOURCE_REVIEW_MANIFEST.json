@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "29fcad01a1270e4ac68802de6795de74f66dafa491b7cb966ccc274b95fbd353",
+      "sha256": "4a65a79db1808e4f21433adc4b662d22224271d0fd6c3fe055adede54f5e503c",
       "bytes": 276201
     },
     {
@@ -4981,8 +4981,8 @@
     },
     {
       "path": "memorive_desktop/examples/document_processing.py",
-      "sha256": "652a670c94de4ceeb7b804e2c41301f7d588ab5fa8e0436dece96545dd9886ca",
-      "bytes": 8080
+      "sha256": "2a2b74bdb4903b17c9cfc87f01219e79a9f1a4927714feedc22dd6d076011a06",
+      "bytes": 8089
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
@@ -7246,8 +7246,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/ocr_page_rescue.py",
-      "sha256": "28c83b6efcda46f74fa0764191f7cbb5c2e1c6ba278e36a6034880b515c335bc",
-      "bytes": 13381
+      "sha256": "6b3509da737462d77980472b018dce08b4671fe94b0377d57c636fee8fa253cb",
+      "bytes": 13387
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/ocr_qualification/__init__.py",
@@ -7931,8 +7931,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/pdf_assist.py",
-      "sha256": "456dec7e679f1c1fca6350e3c3f79a5e8577377aa0f193c931010fc9b5b4577e",
-      "bytes": 5121
+      "sha256": "378e46ad341c5788c5e2486748d84200c6ad74d58c367a33f94c7a956585aedc",
+      "bytes": 5127
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/service.py",
@@ -8786,8 +8786,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/attachments.py",
-      "sha256": "379f98da3b8b10c9087b61fdc5b7c1c6c62b9f5d6dfc998e725ac6ee09d64bec",
-      "bytes": 20225
+      "sha256": "59e1cc2194a9d6d796665e948878408f7c3d5c4c7773f0c0ecad5df2248c09d2",
+      "bytes": 20234
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/bibliography.py",
@@ -8846,8 +8846,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/evidence.py",
-      "sha256": "2e5b5d2a510025f19f16660b5e163647bc0d895a31b3504977b762fb4d884e7d",
-      "bytes": 27822
+      "sha256": "75b59a28280a57244d073b8e0e79a928852662aeaaa09de815f2b1c370fd22db",
+      "bytes": 27828
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/handoffs.py",
@@ -8886,8 +8886,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_bridge.py",
-      "sha256": "422cda069e9bdf2288ae2c218da06e1d30e7bdcc04d3e3945172860711121775",
-      "bytes": 18941
+      "sha256": "7e95a6b234b5beb5e8da7eeb2a6e0251180dcef8fb09bc7612fcf82b6e64f836",
+      "bytes": 18947
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_contract.py",

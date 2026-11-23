@@ -147,9 +147,9 @@ class _PdfRenderer:
     """Open the PDF once and render candidate pages as needed, instead of opening it for every page."""
 
     def __init__(self, path: Path):
-        import fitz
+        import pymupdf
 
-        self._document = fitz.open(path)
+        self._document = pymupdf.open(path)
 
     def __call__(self, path: Path, page_number: int) -> bytes:
         del path

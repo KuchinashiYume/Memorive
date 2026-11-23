@@ -5,12 +5,17 @@ Everything runs in a temporary folder with plain markdown papers.
 from __future__ import annotations
 
 import hashlib
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from memorive.research.workspace.service import ResearchWorkspace
 
+SOURCE = Path(__file__).resolve().parents[1] / "source"
 PAPER = "# Growth of K12\n\n" + "\n".join(f"Line {n}: growth doubled at 37 C." for n in range(1, 30))
 
 
@@ -80,19 +85,43 @@ def test_a_paper_brought_in_before_is_not_reused_once_its_file_changed(workspace
 
 
 def test_a_pdf_replaced_by_one_without_text_is_not_brought_in(workspace, tmp_path):
-    fitz = pytest.importorskip("fitz")
+    pymupdf = pytest.importorskip("pymupdf")
     folder = tmp_path / "pdfs"
     folder.mkdir()
-    document = fitz.open()
+    document = pymupdf.open()
     document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
     document.save(str(folder / "k12.pdf"))
     connection = workspace.connections.save("default", "Papers", "folder", str(folder))
     preview = workspace.connections.preview(connection["id"], paths=["k12.pdf"])
-    blank = fitz.open()
+    blank = pymupdf.open()
     blank.new_page()
     (folder / "k12.pdf").write_bytes(blank.tobytes())  # same name, no text layer
     job = workspace.connections.commit(preview["id"], preview["preview_hash"])
     assert job["status"] == "ERROR" and job["steps"][0]["error"] == "PREVIEW_SOURCE_CHANGED"
+
+
+def test_a_plugin_that_brings_in_a_pdf_reads_one_json_answer(workspace, tmp_path):
+    """The Obsidian and Zotero plugins and the developer SDK start the agent entry and read everything it
+    prints as one JSON value. Opening a PDF once printed a warning before it: the paper was in, and the
+    plugin reported a failure."""
+    pymupdf = pytest.importorskip("pymupdf")
+    folder = tmp_path / "pdfs"
+    folder.mkdir()
+    document = pymupdf.open()
+    document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
+    document.save(str(folder / "k12.pdf"))
+    connection = workspace.connections.save("default", "Papers", "folder", str(folder))
+    preview = workspace.connections.preview(connection["id"], paths=["k12.pdf"])
+    done = subprocess.run(
+        [sys.executable, "-B", "-m", "memorive.research.workspace.agent_entry",
+         "--workspace", str(workspace.store.root), "--connector-call", "connector.commit"],
+        input=json.dumps({"connection_id": connection["id"], "preview_id": preview["id"],
+                          "preview_hash": preview["preview_hash"]}),
+        env=dict(os.environ, PYTHONPATH=str(SOURCE)), capture_output=True, encoding="utf-8", timeout=100)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["status"] == "COMPLETE"
+    [brought_in] = workspace.store.list("connector_document", "default")
+    assert brought_in["state"] == "active"
 
 
 def test_outputs_and_a_changed_file(workspace, vault):

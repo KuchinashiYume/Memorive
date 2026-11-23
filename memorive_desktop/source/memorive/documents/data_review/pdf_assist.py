@@ -29,8 +29,8 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
     matches=[]
     read=[]
     try:
-        import fitz
-        with fitz.open(path) as pdf:
+        import pymupdf
+        with pymupdf.open(path) as pdf:
             from memorive.platform.progress import scope
             with scope('PDF_ASSIST', sorted(set(pages))) as node_units:
                 for page in sorted(set(pages)):

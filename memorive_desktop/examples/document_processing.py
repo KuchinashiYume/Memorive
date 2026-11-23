@@ -94,14 +94,14 @@ class ExampleGateway:
 
 
 def write_pdf(path: Path) -> None:
-    import fitz  # PyMuPDF, part of the app's dependencies
+    import pymupdf  # PyMuPDF, part of the app's dependencies
 
-    document = fitz.open()
+    document = pymupdf.open()
     page = document.new_page()
     y = 72
     for index, paragraph in enumerate(PARAGRAPHS):
         size = 16 if index == 0 else 11
-        page.insert_textbox(fitz.Rect(72, y, 523, y + 60), paragraph, fontsize=size)
+        page.insert_textbox(pymupdf.Rect(72, y, 523, y + 60), paragraph, fontsize=size)
         y += 70 if index == 0 else 60
     document.save(path)
 

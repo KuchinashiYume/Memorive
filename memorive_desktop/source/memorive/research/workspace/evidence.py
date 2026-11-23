@@ -97,8 +97,8 @@ def read_document(path):
     raw=path_io.read_bytes()
     if path.suffix.lower()=='.pdf':
         try:
-            import fitz
-            with fitz.open(stream=raw,filetype='pdf') as doc:
+            import pymupdf
+            with pymupdf.open(stream=raw,filetype='pdf') as doc:
                 pages=[(p.number+1,p.get_text()) for p in doc]
         except ImportError:
             import pypdf,io
