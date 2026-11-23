@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import traceback
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -15,6 +16,22 @@ from self_check.window_probes import browser_version
 if TYPE_CHECKING:
     import webview
     from memorive.desktop.api import ProductApi
+
+
+class Requests:
+    """What the pages ask the network for, from the moment the windows exist."""
+
+    def __init__(self, *windows: webview.Window) -> None:
+        self.remote: list[dict[str, str]] = []
+        self.loopback: list[dict[str, str]] = []
+        for window in windows:
+            window.events.request_sent += self._sent
+
+    def _sent(self, request) -> None:
+        parsed = urllib.parse.urlparse(request.url)
+        if parsed.scheme.lower() in {"http", "https", "ws", "wss"}:
+            local = (parsed.hostname or "").lower() in {"127.0.0.1", "localhost", "::1"}
+            (self.loopback if local else self.remote).append({"url": request.url, "method": request.method})
 
 
 @dataclass
@@ -58,13 +75,12 @@ STEPS = (
 def run_test(window: webview.Window, assistant_window: webview.Window, api: ProductApi,
              evidence_dir: Path, bundle: Path, assistant_bundle: Path,
              test_pdf: Path, phase: str, result: dict[str, Any],
-             remote_requests: list[dict[str, str]],
-             loopback_requests: list[dict[str, str]],
+             requests: Requests,
              drop_runtime: dict[str, Any],
              startup_diagnostics: dict[str, Any]) -> None:
     receipt_path = evidence_dir / f"pywebview_product_{phase}.json"
     run = Run(window, assistant_window, api, evidence_dir, bundle, assistant_bundle, test_pdf, phase,
-              remote_requests, loopback_requests, drop_runtime, startup_diagnostics)
+              requests.remote, requests.loopback, drop_runtime, startup_diagnostics)
     try:
         for step in STEPS:
             step(run)

@@ -159,3 +159,22 @@ def log_webview_startup_event(event: str, **details: Any) -> None:
         event,
         json.dumps(details, ensure_ascii=False, sort_keys=True),
     )
+
+
+class WebviewStart:
+    """One start's WebView2 profile folder and log."""
+
+    def __init__(self, evidence_dir: Path, storage: dict[str, Any]) -> None:
+        self.folder = Path(storage["storage_path"])
+        self._handler, log_path = install_webview_diagnostics(evidence_dir, storage)
+        self.diagnostics = {"storage": storage, "log_path": str(log_path)}
+
+    def failed(self, error: Exception) -> None:
+        logging.getLogger("memorive.webview_startup").exception(
+            "desktop_startup_exception type=%s message=%s",
+            type(error).__name__,
+            str(error),
+        )
+
+    def close(self) -> None:
+        remove_webview_diagnostics(self._handler)

@@ -257,8 +257,8 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "19849eaade0df96dee8aaf6c4437b4546eaf17d6a14858c0ae171eb621ee1810",
-      "bytes": 31604
+      "sha256": "3651d614850da1aa8ff2839f48fd3ce069dd11ab9559f76820eb88bbf270690e",
+      "bytes": 15157
     },
     {
       "path": "product/desktop/app_files.py",
@@ -441,9 +441,19 @@
       "bytes": 1268
     },
     {
+      "path": "product/desktop/console_start.py",
+      "sha256": "68924798ae78aa9d9deaff39f8af1ac6f6198cce3fd16f19fd142b70d246b6d7",
+      "bytes": 2964
+    },
+    {
       "path": "product/desktop/desk_assistant/__init__.py",
       "sha256": "4eb7a895f32c47ea3cd1b53eef6e65230de2c80237fddbb235540f2e56931568",
       "bytes": 265
+    },
+    {
+      "path": "product/desktop/desk_assistant/start.py",
+      "sha256": "3c294748f451f3adb1185a9621d8177c635b2cffcb9300df146676ae58241ce4",
+      "bytes": 5793
     },
     {
       "path": "product/desktop/desk_assistant/window.py",
@@ -2027,8 +2037,8 @@
     },
     {
       "path": "product/desktop/inbox_drop.py",
-      "sha256": "02a1d5f05d8618fd6b3a3c541ea62c075c7037571c490fb24f241976cdbf70f1",
-      "bytes": 6240
+      "sha256": "aea18dee4116ffdda380c2a7b951967558be41abff40eefddb460434e2c07da3",
+      "bytes": 6734
     },
     {
       "path": "product/desktop/install_health.py",
@@ -2042,8 +2052,8 @@
     },
     {
       "path": "product/desktop/main_window.py",
-      "sha256": "6bdb2d66b3dff4e68e0b435ce4d7112a5a8e543aec273beaa70cd2d7a22aa734",
-      "bytes": 11850
+      "sha256": "275e83b76b7fd753df4572637d6edf348dfdbc8ded5662deb385da775a0b9c89",
+      "bytes": 12810
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",
@@ -2112,8 +2122,8 @@
     },
     {
       "path": "product/desktop/self_check/run.py",
-      "sha256": "17544710217422e5cd8412aba1e2c7a477626c763230d6d038bbd244784188bb",
-      "bytes": 9143
+      "sha256": "f9fd3b80144a57fdc36909158f17474a8a4a04bd40ec10cb7dc640de701c50cc",
+      "bytes": 9801
     },
     {
       "path": "product/desktop/self_check/steps_desk_assistant.py",
@@ -2139,6 +2149,11 @@
       "path": "product/desktop/self_check/window_probes.py",
       "sha256": "345ea117865ad35b472337ae39b98ccead9949faed9eea9edbaccc1e7c74350a",
       "bytes": 13845
+    },
+    {
+      "path": "product/desktop/start_options.py",
+      "sha256": "235a2707286a084c32ae88df4f0b3490b9d2a5c9a33adc8816557da634c90d49",
+      "bytes": 8572
     },
     {
       "path": "product/desktop/startup_notice.py",
@@ -2167,8 +2182,8 @@
     },
     {
       "path": "product/desktop/webview_startup.py",
-      "sha256": "484f7798dcb040a6fe815aea29a5a4417b3ad7eadd6d57666020d84f19e7091c",
-      "bytes": 6238
+      "sha256": "fbfb08b43944792f3fed4ae342c81127203c54b4f913bcbff7f09b3ddedd5bc5",
+      "bytes": 6946
     },
     {
       "path": "product/desktop/window_chrome.py",

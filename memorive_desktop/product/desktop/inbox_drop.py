@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +16,23 @@ from page_calls import evaluate_promise
 if TYPE_CHECKING:
     import webview
     from memorive.desktop.api import ProductApi
+
+
+def new_drop_runtime() -> dict[str, Any]:
+    """Whether the handler is attached, and what the last drops came to."""
+    return {
+        "ready": threading.Event(),
+        "lock": threading.Lock(),
+        "attached": False,
+        "attach_error": None,
+        "attempt_count": 0,
+        "success_count": 0,
+        "failure_count": 0,
+        "last_receipt": None,
+        "last_error": None,
+        "element": None,
+        "callback": None,
+    }
 
 
 def extract_inbox_drop_paths(event: Any) -> list[str]:

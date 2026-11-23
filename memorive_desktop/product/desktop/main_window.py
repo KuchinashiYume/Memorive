@@ -1,9 +1,10 @@
-"""The main window as a Windows window: the tray icon and its menu, Windows notifications, what closing does, and
-files that must not replace the page.
+"""The main window: creating it, and what it is as a Windows window: the tray icon and its menu, Windows notifications,
+what closing does, and files that must not replace the page.
 """
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from product_identity import BRAND
@@ -13,6 +14,26 @@ if TYPE_CHECKING:
     from memorive.desktop.api import ProductApi
 
 _MAIN_WINDOW_BEHAVIORS: dict[int, dict[str, Any]] = {}
+
+
+def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.Window:
+    import webview
+    from window_chrome import MainWindowChrome
+
+    # Serve the immutable local bundles through pywebview's loopback-only
+    # resource server. WebView2 NavigateToString has a 2 MiB ceiling; the
+    # bundled PDF renderer intentionally makes the integrated document larger.
+    window = webview.create_window(
+        BRAND, url=str(page.resolve()), js_api=api, width=1440, height=900, resizable=True,
+        hidden=False, focus=True, on_top=on_top, text_select=True,
+        zoomable=False, background_color="#F7F5F1",
+    )
+    if window is None:
+        raise RuntimeError("pywebview window creation cancelled")
+    api.attach_window(window)
+    api._main_chrome = MainWindowChrome(window, api)
+    window.events.before_show += api._main_chrome.install
+    return window
 
 
 def bring_product_window_to_front(window: webview.Window) -> None:
