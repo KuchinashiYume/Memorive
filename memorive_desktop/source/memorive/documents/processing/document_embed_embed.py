@@ -53,7 +53,8 @@ from memorive.documents.processing.config import COLLECTION, chroma_dir
 from memorive.documents.processing.errors import (EmbedLocalNotReadyError, DocumentProcessingError, OwnershipMissingError,
                      OwnershipRouteError, VectorDuplicateError,
                      VectorModelConflictError, VectorWriteVerifyError)
-from memorive.documents.processing.chroma_durability import ensure_chroma_writable, write_embedding_checkpoint
+from memorive.documents.processing.chroma_durability import (
+    drop_embedding_checkpoint, ensure_chroma_writable, write_embedding_checkpoint)
 
 VECTOR_TYPE = "chunk"                   # chunk vectors only; card field vectors are not made here
 _SLOT = {"self": "embed_cloud", "entrusted": "embed_local"}    # ownership -> gateway slot
@@ -477,6 +478,7 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     ]
 
     if outdated:
+        drop_embedding_checkpoint(p, target=target, paper_id=paper_id)
         _remove_outdated(col, outdated, paper_id)
     _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_id)
     try:

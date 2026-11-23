@@ -266,6 +266,12 @@ def write_embedding_checkpoint(
     return embedding_checkpoint_status(path, target=target)
 
 
+def drop_embedding_checkpoint(chunks_path: Path | str, *, target: str, paper_id: str) -> None:
+    """Take back the marker of these chunks before the paper's vectors are removed: it may be left from when the
+    paper had this text before, and with no vectors stored it would count."""
+    _checkpoint_path(Path(chunks_path), target, paper_id).unlink(missing_ok=True)
+
+
 def ensure_chroma_writable(target: str = "sandbox") -> dict[str, Any]:
     """Quarantine a restart-unsafe store before any Chroma client is built."""
     store = chroma_dir(target).resolve(strict=False)

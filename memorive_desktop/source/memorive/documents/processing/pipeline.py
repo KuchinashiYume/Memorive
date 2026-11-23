@@ -4,7 +4,8 @@ Two entry points, both used by the workflow executor:
   - run_document_processing(...): ingest, convert, clean, chunk; stops at the written Chunks file.
   - embed_from_chunks(...): embedding of a written Chunks file.
 
-A rerun never overwrites: embedding refuses a chunk_id already stored (VectorDuplicateError).
+A rerun of the same text never overwrites: embedding refuses its chunks (VectorDuplicateError). A paper
+converted again, to other text, gets new vectors in place of the earlier ones.
 DocumentProcessingError and GatewayError become a result with status="failed"; other exceptions
 are raised.
 """
@@ -19,6 +20,7 @@ from memorive.documents.front_matter import split_front_matter
 from memorive.platform.logs import log, log_error
 from memorive.models.gateway.errors import GatewayError
 
+from memorive.documents.processing.chroma_durability import drop_embedding_checkpoint
 from memorive.documents.processing.config import COLLECTION, chroma_dir
 from memorive.documents.processing.errors import DocumentProcessingError
 from memorive.documents.processing.document_ingest_ingest import ingest
@@ -132,7 +134,7 @@ def _run_tail(rawmd_path, target, paper_id, doc_type, *, finished_event="pipelin
     except (DocumentProcessingError, GatewayError) as exc:
         hint = ""
         if isinstance(exc, VectorDuplicateError):    # a duplicate: point to re_embed; the normal path never deletes
-            hint = " 若要改后重嵌,请走 re_embed_from_rawmd(rawmd_path, target=...)(唯一允许清旧向量的入口)。"
+            hint = " 文字没有变,向量已在库里;要强制重嵌,请走 re_embed_from_rawmd(rawmd_path, target=...)。"
         return _failed(stage, paper_id, doc_type, target, exc, extra_hint=hint,
                        rawmd_path=str(rawmd_path),
                        cleanmd_path=str(cleanp) if cleanp else None,
@@ -376,8 +378,8 @@ def resume_after_note_review(rawmd_path, *, target: str = "sandbox") -> Pipeline
 
 
 def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResult:
-    """Re-embed one paper, the only way vectors are deleted: write a snapshot, delete, embed again; if
-    the embedding fails or the delete leaves vectors behind, the snapshot restores the state before.
+    """Re-embed one paper, also over the same text: write a snapshot, delete, embed again; if the
+    embedding fails or the delete leaves vectors behind, the snapshot restores the state before.
     The collection is opened only after paper_id has been checked (_read_frontmatter), so paper_id=None
     never reaches col.delete or get. Embedding assumes one writer: do not re-embed or run the pipeline
     for the same paper_id at the same time; several processes would need a lock here."""
@@ -424,6 +426,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
     # 4) Delete the old vectors and confirm none are left (embedding over a leftover id would be
     #    ignored silently and mix old and new); deleted_count records the real number.
     if old_count:
+        drop_embedding_checkpoint(chunksp, target=target, paper_id=paper_id)
         col.delete(where={"paper_id": paper_id})
     remaining_after = len(col.get(where={"paper_id": paper_id}).get("ids") or [])
     deleted = old_count - remaining_after

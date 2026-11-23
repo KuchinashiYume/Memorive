@@ -149,6 +149,45 @@ def test_an_interruption_between_removing_and_writing_costs_no_second_payment(pa
     assert paper.model.texts == [] and paper.complete()
 
 
+def test_after_an_interruption_the_marker_of_the_same_text_from_before_does_not_count(paper, monkeypatch):
+    """The text went back to what it had been: its marker of then, with no vectors stored, said it was done."""
+    for texts in (("one", "two"), ("new one", "new two")):
+        paper.set_texts(*texts)
+        paper.embed()
+    paper.set_texts("one", "two")
+
+    def stop(*_args, **_kwargs):
+        raise SystemExit("power loss")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(embed_step, "_write_atomic", stop)
+        with pytest.raises(SystemExit):
+            paper.embed()
+    assert paper.stored() == {} and not paper.complete() and paper.status() == "MISSING"
+    paper.model = Model()
+    paper.embed()
+    assert paper.model.texts == [] and paper.complete()
+
+
+def test_after_an_interruption_in_the_middle_of_writing_the_rest_is_written_unpaid(paper, monkeypatch):
+    paper.set_texts("one", "two")
+    paper.embed()
+    paper.set_texts("new one", "new two", "three")
+
+    def half(col, chunk_ids, vectors, metadatas, documents, *_rest):
+        col.add(ids=chunk_ids[:1], embeddings=vectors[:1], metadatas=metadatas[:1], documents=documents[:1])
+        raise SystemExit("power loss")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(embed_step, "_write_atomic", half)
+        with pytest.raises(SystemExit):
+            paper.embed()
+    assert not paper.complete()
+    paper.model = Model()
+    paper.embed()
+    assert paper.model.texts == [] and paper.complete()
+
+
 def test_a_removal_that_leaves_vectors_behind_stops_before_writing(paper, monkeypatch):
     paper.set_texts("one", "two")
     paper.embed()
