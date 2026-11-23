@@ -5947,8 +5947,8 @@
     },
     {
       "path": "source/memorive/platform/pdf/reader.py",
-      "sha256": "83dd4aefc4ae202ef0b3f087b2a4d80cd55d482f42b5596fd8d2c0a5a25e2dec",
-      "bytes": 8764
+      "sha256": "e8d641562c701449bc1dc12a58ee0140433dd130ed2fa4824808baf680f1e883",
+      "bytes": 9227
     },
     {
       "path": "source/memorive/platform/pickle_compat.py",

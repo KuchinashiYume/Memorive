@@ -4,6 +4,7 @@ test_pdf_reading.py has what each part of the app reads; here are the things the
 """
 from __future__ import annotations
 
+import hashlib
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 
@@ -127,6 +128,49 @@ def test_the_catalog_may_lie_in_an_object_stream():
     packed = stream(5, b'/Type/ObjStm/N 1/First 4', b'1 0 <</Type/Catalog/Metadata 9 0 R/Pages 2 0 R>>', packed=True)
     data = b'%PDF-1.7\n' + packed + stream(9, b'/Type/Metadata/Subtype/XML', META, packed=True)
     assert '10.1234/made' in _xmp(data)
+
+
+def rc4(key, data):
+    box, j, out = list(range(256)), 0, bytearray()
+    for i in range(256):
+        j = (j + box[i] + key[i % len(key)]) % 256
+        box[i], box[j] = box[j], box[i]
+    i = j = 0
+    for byte in data:
+        i = (i + 1) % 256
+        j = (j + box[i]) % 256
+        box[i], box[j] = box[j], box[i]
+        out.append(byte ^ box[(box[i] + box[j]) % 256])
+    return bytes(out)
+
+
+def encrypted(password):
+    """One empty page and META, encrypted with the standard handler (40 bit); the password is the reader's."""
+    pad = bytes.fromhex('28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A')
+    ident, rights, user = b'0123456789abcdef', (-4).to_bytes(4, 'little', signed=True), (password + pad)[:32]
+    owner = rc4(hashlib.md5((b'owner' + pad)[:32]).digest()[:5], user)
+    key = hashlib.md5(user + owner + rights + ident).digest()[:5]
+    meta = rc4(hashlib.md5(key + b'\x04\0\0' + b'\0\0').digest()[:10], META)
+    objects = [b'1 0 obj\n<</Type/Catalog/Pages 2 0 R/Metadata 4 0 R>>\nendobj\n',
+               b'2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n',
+               b'3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>\nendobj\n',
+               stream(4, b'/Type/Metadata/Subtype/XML', meta),
+               b'5 0 obj\n<</Filter/Standard/V 1/R 2/P -4/O<%s>/U<%s>>>\nendobj\n'
+               % (owner.hex().encode(), rc4(key, pad).hex().encode())]
+    data, places = b'%PDF-1.4\n', []
+    for text in objects:
+        places.append(len(data))
+        data += text
+    table = b'xref\n0 6\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % place for place in places)
+    trailer = b'trailer\n<</Size 6/Root 1 0 R/Encrypt 5 0 R/ID[<%s><%s>]>>\n' % ((ident.hex().encode(),) * 2)
+    return data + table + trailer + b'startxref\n%d\n%%%%EOF\n' % len(data)
+
+
+def test_the_xmp_of_a_file_that_is_encrypted_and_needs_no_password():
+    with open_pdf(encrypted(b'')) as pdf:
+        assert (pdf.locked, pdf.page_count) == (False, 1) and pdf.xmp() == META.decode()
+    with open_pdf(encrypted(b'secret')) as pdf:
+        assert pdf.locked and pdf.xmp() == ''
 
 
 def test_no_xmp_and_a_broken_one_are_empty():

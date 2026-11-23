@@ -92,7 +92,16 @@ class PdfReader:
         return {name[0].lower() + name[1:]: value for name, value in found.items()}
 
     def xmp(self) -> str:
-        """The XMP metadata (XML text), empty if there is none."""
+        """The XMP metadata (XML text), empty if there is none or if the file is locked."""
+        if self._document is None:
+            return ""
+        from pypdfium2 import raw
+        with LOCK:
+            if raw.FPDF_GetSecurityHandlerRevision(self._document) >= 0:
+                # Encrypted, though it opens without a password: PDFium writes a copy in the clear.
+                copy = io.BytesIO()
+                self._document.save(copy, flags=raw.FPDF_REMOVE_SECURITY)
+                return _xmp(copy.getvalue())
         return _xmp(self._source if isinstance(self._source, bytes) else windows_io_path(self._source).read_bytes())
 
     # ── the text of a page ──
