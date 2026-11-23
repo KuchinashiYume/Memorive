@@ -29,6 +29,16 @@ def require_snapshot_id(value):
         raise ValueError('REPORT_PROFILE_SNAPSHOT_INVALID')
 
 
+def least_thinking(kind, service, model):
+    """The model of a profile with as little thinking as it allows. A local chat model is never sent with thinking."""
+    if kind == 'API':  # the lowest of the model's steps (request_options.py); off where it can be off
+        own = {k: v for k, v in model.items() if k not in ('reasoning_effort', 'thinking_budget_tokens', 'adaptive_thinking')}
+        return dict(own, tier='economy', thinking=False)
+    if kind == 'CLI' and service.get('adapter_id') in ('codex_cli', 'claude_code'):
+        return dict(model, thinking_mode='low')
+    return model
+
+
 class ReportProfileExecution:
     """Freeze a model profile chosen in Settings and send one request for it.
 
@@ -51,12 +61,15 @@ class ReportProfileExecution:
         self.root = store.profile_root / self.directory_name
         self.lock = threading.RLock()
 
-    def freeze(self, *, run_id, period, profile_ref):
-        """Copy the chosen profile into <snapshot id>.json; later changes in Settings do not affect the run."""
+    def freeze(self, *, run_id, period, profile_ref, light=False):
+        """Copy the chosen profile into <snapshot id>.json; later changes in Settings do not affect the run.
+        light: a small helper request, sent with as little thinking as the model allows."""
         if not isinstance(run_id, str) or not re.fullmatch(r'research-[a-f0-9]{24}', run_id) or period not in self.periods:
             raise ValueError('REPORT_PROFILE_REQUEST_INVALID')
         current = self.store.load(recover_corruption=False)
         kind, service, model = self._profile(current['settings'], profile_ref)
+        if light:
+            model = least_thinking(kind, service, model)
         binding = {'run_id': run_id, 'period': period, 'profile_ref': profile_ref, 'profile_kind': kind,
                    'service': copy.deepcopy(service), 'model': copy.deepcopy(model),
                    'settings_revision': current['revision'], 'settings_sha256': current['settings_sha256']}
@@ -168,8 +181,8 @@ class ResearchChatExecution(ReportProfileExecution):
     directory_name = 'research_chat_profiles'
     output_tokens = None
 
-    def freeze(self, *, run_id, profile_ref):
-        return super().freeze(run_id=run_id, period='chat', profile_ref=profile_ref)
+    def freeze(self, *, run_id, profile_ref, light=False):
+        return super().freeze(run_id=run_id, period='chat', profile_ref=profile_ref, light=light)
 
     def _execute_model(self, binding, snapshot_id, prompt, response_schema, output_tokens):
         attempts = []
@@ -241,7 +254,9 @@ class ResearchEmbeddingExecution(ReportProfileExecution):
                 purpose='research_retrieval', timeout_seconds=600))
         scan_sensitive(result)
         result['snapshot_id'] = snapshot_id
-        return self._finish(snapshot_id, result)
+        # What is kept counts the call; the vectors are the caller's to keep (a project's are many times larger).
+        self._finish(snapshot_id, {k: v for k, v in result.items() if k not in ('embeddings', 'vectors')})
+        return result
 
 
 class AIBriefingExecution(ReportProfileExecution):

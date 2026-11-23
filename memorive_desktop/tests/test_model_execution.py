@@ -9,6 +9,7 @@ computer.
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 
 import pytest
@@ -146,13 +147,40 @@ def test_a_cancelled_ai_briefing_is_not_sent(tmp_path):
 
 
 def test_retrieval_embeddings_use_an_embedding_profile(tmp_path):
-    runner = Runner({"status": "PASS", "vectors": [[0.0, 1.0]]})
+    runner = Runner({"status": "PASS", "embeddings": [[0.0, 1.0]], "execution_receipt": {"status": "PASS"}})
     controller = make_controller(tmp_path, runner)
     frozen = controller.research_embedding_freeze(run_id=RUN_ID, profile_ref="local:embed")
     result = controller.research_embedding_execute(snapshot_id=frozen["snapshot_id"], inputs=["growth at 37 C"])
     [(kind, request)] = runner.calls
     assert kind == "embeddings" and request["inputs"] == ["growth at 37 C"] and request["purpose"] == "research_retrieval"
-    assert result["snapshot_id"] == frozen["snapshot_id"]
+    assert result["snapshot_id"] == frozen["snapshot_id"] and result["embeddings"] == [[0.0, 1.0]]
+    # The file that counts the call does not hold the vectors: a project has thousands of them.
+    kept = json.loads((tmp_path / "profile" / "research_embedding_profiles" / (frozen["snapshot_id"] + ".result.json")).read_text(encoding="utf-8"))
+    assert kept["execution_receipt"] == {"status": "PASS"} and "embeddings" not in kept
+
+
+@pytest.mark.parametrize("kind, service, model, changed", [
+    ("API", {"provider": "DeepSeek"}, {"model_name": "m", "tier": "maximum", "thinking": True, "reasoning_effort": "max", "thinking_budget_tokens": 9000},
+     {"model_name": "m", "tier": "economy", "thinking": False}),
+    ("CLI", {"adapter_id": "codex_cli"}, {"model_name": "m", "thinking_mode": "high"}, {"model_name": "m", "thinking_mode": "low"}),
+    ("CLI", {"adapter_id": "claude_code"}, {"model_name": "m", "thinking_mode": ""}, {"model_name": "m", "thinking_mode": "low"}),
+    ("CLI", {"adapter_id": "command_template"}, {"model_name": "m", "thinking_mode": "deep"}, {"model_name": "m", "thinking_mode": "deep"}),
+    ("LOCAL", {}, {"model_name": "m"}, {"model_name": "m"}),
+])
+def test_a_small_helper_request_is_sent_with_the_least_thinking(kind, service, model, changed):
+    from memorive.models.execution.runs import least_thinking
+    before = dict(model)
+    assert least_thinking(kind, service, model) == changed and model == before
+
+
+def test_a_light_request_is_another_snapshot_of_the_same_profile(tmp_path):
+    runner = Runner()
+    controller = make_controller(tmp_path, runner)
+    full = controller.research_chat_freeze(run_id=RUN_ID, profile_ref="local:chat")
+    light = controller.research_chat_freeze(run_id="research-" + "b" * 24, profile_ref="local:chat", light=True)
+    assert light["snapshot_id"] != full["snapshot_id"] and light["model_name"] == full["model_name"]
+    controller.research_chat_execute(snapshot_id=light["snapshot_id"], prompt="Words?", response_schema=SCHEMA)
+    assert runner.calls[0][1]["model"]["model_name"] == "local-chat"
 
 
 def test_a_picture_is_transcribed_with_the_chat_profile(tmp_path):

@@ -167,7 +167,7 @@ def page_layout(folder):
 
 
 class EvidenceIndex:
-    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.embed_model=None;self.profile_identity=None
+    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.vectors=None;self.profile_identity=None
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
                          material_layer='unknown', source_content_hash=None, structure_bundle=None):
@@ -417,9 +417,9 @@ class EvidenceIndex:
                 unavailable[artifact['id']]={'content_hash':artifact['content_hash'],'reason':'SOURCE_UNAVAILABLE'}
         return unavailable
 
-    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True):
+    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None):
         from memorive.research.ranking.research_ranking import search
-        return search(self,query,project,limit,artifact_ids,policy_config,record)
+        return search(self,query,project,limit,artifact_ids,policy_config,record,words,per_document)
 
     # In use, in spite of the name: the claim check, answer coverage and agent hand-offs search with it,
     # by words only and without the ranking policy of search().

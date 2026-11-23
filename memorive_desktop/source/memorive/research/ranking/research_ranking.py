@@ -1,22 +1,71 @@
-"""One source-bound ranker for desktop questions and all Memo tool consumers."""
-import collections,math,re,copy
+"""One source-bound ranker for desktop questions and all Memo tool consumers.
+
+search() finds excerpts in up to three ways and joins them by rank (word_search.fused): the words of the question and
+those a chat model wrote for it (research/workspace/search_words.py), the question's numbers, codes and other rare
+words, and, when the user chose a vector model, the vectors of the excerpts' pieces (piece_vectors.py). The joined
+rank is the "Similarity" signal; the user's weights (research_policy.py) and an optional semantic model order the rest.
+"""
+import collections,copy,math
 from memorive.research.workspace.store import digest,now,packed
+from memorive.research.ranking import word_search
 from memorive.research.ranking.research_policy import ResearchPolicy
 
 SEMANTIC_SCHEMA={'type':'object','properties':{'scores':{'type':'array','items':{'type':'object','properties':{
     'id':{'type':'string'},'score':{'type':'number'},'counterevidence':{'type':'boolean'},'facet':{'type':'string'}},
     'required':['id','score','counterevidence','facet'],'additionalProperties':False}}},'required':['scores'],'additionalProperties':False}
 
-def cosine(a,b):
-    if len(a)!=len(b) or not a:
-        raise ValueError('EMBEDDING_DIMENSION_MISMATCH')
-    if any(type(v) not in (int,float) or not math.isfinite(v) for v in a+b):
-        raise ValueError('EMBEDDING_INVALID')
-    denominator=math.sqrt(sum(x*x for x in a)*sum(x*x for x in b))
-    return max(0,min(1,sum(x*y for x,y in zip(a,b))/denominator)) if denominator else 0
+def material(index,project,selected=None):
+    """What a search looks through: the artifacts whose file is unchanged, their excerpts (of a card, its fields), the
+    cards' fields by excerpt id, the state of the field index, and how many artifacts were left out as changed.
+    selected: only these artifacts; without it, everything of the project but temporary conversations' files."""
+    from memorive.research.ranking.research_fields import ensure_fields
+    with index.store.read() as db:
+        chosen={a['id']:a for a in index.store.list('artifact',project,db=db) if a['state']=='active' and (selected is None or a['id'] in selected) and (not a.get('temporary_thread') or selected is not None and a['id'] in selected)}
+        first={r['artifact_id']:r['id'] for r in db.execute('SELECT id,artifact_id,MIN(rowid) FROM chunks WHERE project=? GROUP BY artifact_id',(project,))}
+        artifacts={}
+        stale=0
+        for aid,a in chosen.items():
+            if aid not in first:
+                continue
+            try:
+                index.read(first[aid],project,db=db)
+                artifacts[aid]=a
+            except (OSError,ValueError):
+                stale+=1
+    field_index=ensure_fields(index,artifacts)
+    for aid in field_index['rejected']:
+        artifacts.pop(aid,None)
+    with index.store.read() as db:
+        fields={f['id']:f for f in index.store.list('research_field',project,db=db) if f['artifact_id'] in artifacts and f['content_hash']==artifacts[f['artifact_id']]['content_hash']}
+        field_ids={fid for aid in field_index['counts'] for fid in (index.store.get('research_field_index',aid,db=db) or {}).get('field_ids',[])}
+        chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if r['artifact_id'] in artifacts and (r['id'] in field_ids if r['artifact_id'] in field_index['counts'] else not r['id'].startswith('evf_'))]
+    return artifacts,chunks,fields,field_index,stale
 
-def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True):
-    from memorive.research.workspace.evidence import tokens
+def piece_texts(index,project):
+    """The texts of all pieces of a project, as search() passes them to the vectors (piece_vectors.py)."""
+    artifacts,chunks,_,_,_=material(index,project)
+    return [word_search.piece_text(artifacts[c['artifact_id']]['title'],c['text'],p) for c in chunks for p in word_search.pieces(c['text'])]
+
+def spread(rows,limit,per_document):
+    """The first rows, but of one document at most per_document, and a passage once (a paper's original and its
+    cleaned text say the same), while other rows are there to take the place."""
+    from memorive.research.workspace.answer_coverage import document_key
+    taken,later,of_document=[],[],collections.defaultdict(list)
+    for row in rows:
+        said=word_search.words(' '.join(row['text'][a:b] for a,b in row['matched']))
+        mine=set(zip(said,said[1:],said[2:],said[3:]))  # runs of four words: the same sentences, not the same subject
+        others=of_document[document_key(row)]
+        if len(others)>=per_document or any(len(mine&o)>.6*min(len(mine),len(o)) for o in others):
+            later.append(row)
+        else:
+            others.append(mine)
+            taken.append(row)
+    return (taken+later)[:limit]
+
+def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None):
+    """The excerpts that fit a question best. words: the search words a chat model wrote for it. per_document: at most
+    so many of one document while others have some (spread). Each result carries 'matched', the parts of its text the
+    question was found in."""
     if not isinstance(query,str) or not query.strip() or len(query)>8000:
         raise ValueError('QUERY_INVALID')
     if artifact_ids is not None and (not isinstance(artifact_ids,list) or any(not isinstance(i,str) for i in artifact_ids)):
@@ -27,30 +76,8 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
     policy_hash=digest(config)
     selected=None if artifact_ids is None else set(artifact_ids)
     limit=max(1,min(int(limit),24))
-    terms=set(tokens(query))
-    with index.store.tx() as db:
-        artifacts={a['id']:a for a in index.store.list('artifact',project,db=db) if a['state']=='active' and (selected is None or a['id'] in selected) and (not a.get('temporary_thread') or selected is not None and a['id'] in selected)}
-        chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if r['artifact_id'] in artifacts]
-    fresh_artifacts={}
-    stale_at_start=0
-    for aid,a in artifacts.items():
-        first=next((c for c in chunks if c['artifact_id']==aid),None)
-        if not first:
-            continue
-        try:
-            index.read(first['id'],project)
-            fresh_artifacts[aid]=a
-        except (OSError,ValueError):
-            stale_at_start+=1
-    artifacts=fresh_artifacts
-    from memorive.research.ranking.research_fields import ensure_fields,dimension_profile,field_semantics
-    field_index=ensure_fields(index,artifacts)
-    for aid in field_index['rejected']:
-        artifacts.pop(aid,None)
-    with index.store.tx() as db:
-        fields={f['id']:f for f in index.store.list('research_field',project,db=db) if f['artifact_id'] in artifacts and f['content_hash']==artifacts[f['artifact_id']]['content_hash']}
-        field_ids={fid for aid in field_index['counts'] for fid in (index.store.get('research_field_index',aid,db=db) or {}).get('field_ids',[])}
-        chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if r['artifact_id'] in artifacts and (r['id'] in field_ids if r['artifact_id'] in field_index['counts'] else not r['id'].startswith('evf_'))]
+    from memorive.research.ranking.research_fields import dimension_profile,field_semantics
+    artifacts,chunks,fields,field_index,stale_at_start=material(index,project,selected)
     dimensions=dimension_profile(query,fields)
     rule_warnings=list(field_index['warnings'])
     if record and artifacts and config['weights'].get('Rule',0)>0 and getattr(index,'refresh_rule_metadata',None):
@@ -58,24 +85,17 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             index.refresh_rule_metadata(list(artifacts),config)
         except Exception:
             rule_warnings.append({'component':'Rule','code':'METADATA_UNAVAILABLE','fallback':'unknown'})
-    counts=[collections.Counter(tokens(c['text'])) for c in chunks]
-    n=len(chunks)
-    avg=sum(sum(c.values()) for c in counts)/max(n,1)
-    frequency={w:sum(w in words for words in counts) for w in terms}
-    lexical={}
-    for c,words in zip(chunks,counts):
-        length=sum(words.values())
-        raw=sum(math.log(1+(n-frequency[w]+.5)/(frequency[w]+.5))*words[w]*2.2/(words[w]+1.2*(.25+.75*length/max(avg,1))) for w in terms if words[w])
-        lexical[c['id']]=raw/(raw+1) if raw else 0
-    by_lex=sorted(chunks,key=lambda c:(-lexical[c['id']],c['id']))
+    warnings=rule_warnings
+    receipts=[]
+    relevance,matched,engine,vector_coverage=_find(index,query,project,words,config.get('embedding_profile_ref'),artifacts,chunks,warnings,receipts)
     candidates=[]
     seen=set()
     def add(row):
         if row['id'] not in seen:
             seen.add(row['id'])
             candidates.append(row)
-    for c in by_lex[:48]:
-        if lexical[c['id']]>0:
+    for c in sorted(chunks,key=lambda c:(-relevance[c['id']],c['id']))[:64]:
+        if relevance[c['id']]>0:
             add(c)
     # Cover explicitly supplied sources and the first excerpt of every document,
     # so a Chinese question can reach English evidence even without word overlap.
@@ -86,50 +106,7 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
         for c in rows[:2 if selected is not None else 1]:
             add(c)
     candidates=candidates[:96]
-    vectors={}
     semantic={}
-    warnings=rule_warnings
-    receipts=[]
-    engine='lexical_fallback'
-    if config.get('embedding_profile_ref') and candidates:
-        try:
-            profile=config['embedding_profile_ref']
-            identity=index.profile_identity(profile) if index.profile_identity else profile
-            if not identity:
-                raise ValueError('EMBEDDING_PROFILE_UNAVAILABLE')
-            texts=[query]+[c['text'] for c in chunks]
-            keys=[digest(['embedding-v2',identity,text]) for text in texts]
-            cached=[index.store.get('research_vector',k) for k in keys]
-            missing=[i for i,row in enumerate(cached) if row is None]
-            if missing:
-                if not index.embed_model:
-                    raise ValueError('EMBEDDING_NOT_CACHED')
-                # Every active chunk can enter dense retrieval, including late sections.
-                for offset in range(0,len(missing),128):
-                    batch=missing[offset:offset+128]
-                    result=index.embed_model(profile_ref=profile,inputs=[texts[i] for i in batch],job_id='research-'+digest([keys,offset,now()])[:24])
-                    receipt=result.get('execution_receipt') or {}
-                    if result.get('status')!='PASS' or receipt.get('status')!='PASS' or not receipt.get('behavior_sha256'):
-                        raise ValueError('EMBEDDING_RECEIPT_REQUIRED')
-                    values=result.get('embeddings',result.get('vectors'))
-                    if not isinstance(values,list) or len(values)!=len(batch):
-                        raise ValueError('EMBEDDING_RESULT_INVALID')
-                    receipts.append(receipt)
-                    for i,vector in zip(batch,values):
-                        if not isinstance(vector,list):
-                            raise ValueError('EMBEDDING_RESULT_INVALID')
-                        cosine(vector,vector)
-                        cached[i]=index.store.put('research_vector',keys[i],project,{'vector':vector,'profile_ref':profile,'receipt':receipt})
-            vectors={c['id']:cosine(cached[0]['vector'],cached[i+1]['vector']) for i,c in enumerate(chunks)}
-            engine='dense_and_lexical'
-            for c in sorted(chunks,key=lambda c:(-vectors[c['id']],c['id']))[:48]:
-                add(c)
-            candidates.sort(key=lambda c:(-max(vectors.get(c['id'],0),lexical[c['id']]),c['id']))
-            candidates=candidates[:96]
-        except Exception as exc:
-            if getattr(exc,'execution_receipt',None):
-                receipts.append(exc.execution_receipt)
-            warnings.append({'component':'Similarity','code':str(exc)[:120],'fallback':'lexical'})
     profile=config.get('semantic_profile_ref')
     if config.get('semantic_enabled') and profile and candidates:
         identity=index.profile_identity(profile) if index.profile_identity else profile
@@ -174,24 +151,24 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
     stale=stale_at_start
     with index.store.tx() as db:
         for c in candidates:
-            relevance=vectors.get(c['id'],lexical[c['id']])
             sem=semantic.get(c['id'])
-            if relevance<=0 and (sem is None or sem['score']<=0):
+            if relevance[c['id']]<=0 and (sem is None or sem['score']<=0):
                 continue
             try:
                 ref=index.read(c['id'],project,db=db)
                 a=artifacts[c['artifact_id']]
-                report=policy.signals(a,relevance,sem['score'] if sem else None,config,db)
+                report=policy.signals(a,relevance[c['id']],sem['score'] if sem else None,config,db)
                 boost=interest_signal(interests,ref['text'],channel='CORE')*config['interest_boost']
                 report['interest_bonus']=boost*report['relevance_score']
                 report['interest_snapshot_hash']=interests['snapshot_hash']
                 report['score']=round(report['score']+report['interest_bonus'],7)
                 ref.update(score=report['score'],ranking=dict(report,policy_hash=policy_hash,similarity_engine=engine,
-                           semantic_facet=(sem or {}).get('facet'),counterevidence=bool((sem or {}).get('counterevidence'))));result.append(ref)
+                           semantic_facet=(sem or {}).get('facet'),counterevidence=bool((sem or {}).get('counterevidence'))),
+                           matched=matched.get(c['id']) or [[0,len(ref['text'])]]);result.append(ref)
             except (OSError,ValueError):
                 stale+=1
         result.sort(key=lambda r:(-r['score'],r['id']))
-        top=result[:limit]
+        top=result[:limit] if per_document is None else spread(result,limit,per_document)
         if config.get('keep_counterevidence'):
             contrary=next((r for r in result if r['ranking']['counterevidence']),None)
             if contrary and contrary not in top:
@@ -205,4 +182,56 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             displaced += sorted((parents&candidate_artifacts)-top_artifacts)
         if result and record:index.store.event('MODEL_EVALUATION_RESEARCH_RETRIEVAL',project,{'query_hash':digest(query),'policy_hash':policy_hash,'top_ids':[r['id'] for r in top],
             'derived_count':len(derived),'top_count':len(top),'displaced_parent_ids':sorted(set(displaced))},db)
-    return {'results':top,'engine':engine+('_semantic' if semantic else '')+('_card_fields' if field_index['counts'] else ''),'policy_hash':policy_hash,'stale_excluded':stale,'warnings':warnings,'ranking_receipts':receipts,'card_fields':{'documents':len(field_index['counts']),'fields':sum(field_index['counts'].values()),'dimension_profile':dimensions,'namespace':'USER_SELECTED_RESEARCH_MATERIAL'}}
+    return {'results':top,'engine':engine+('_semantic' if semantic else '')+('_card_fields' if field_index['counts'] else ''),'policy_hash':policy_hash,'stale_excluded':stale,'warnings':warnings,'ranking_receipts':receipts,'vector_coverage':vector_coverage,'card_fields':{'documents':len(field_index['counts']),'fields':sum(field_index['counts'].values()),'dimension_profile':dimensions,'namespace':'USER_SELECTED_RESEARCH_MATERIAL'}}
+
+def _find(index,query,project,words,profile,artifacts,chunks,warnings,receipts):
+    """How well each excerpt fits the question (0 to 1, by excerpt id), the parts of it that do, the engine's name and,
+    with a vector model, how many pieces have a vector."""
+    import numpy as np
+    def title(chunk):
+        return artifacts[chunk['artifact_id']]['title']
+    if not chunks:
+        return {},{},'lexical_fallback',None
+    pieces=word_search.index_of(index,digest([[c['id'],c['hash'],title(c)] for c in chunks]),lambda:[(title(c),c['text']) for c in chunks])
+    asked=word_search.words(query)
+    wanted=asked+[w for phrase in words or [] for w in word_search.words(phrase)]
+    vectors=coverage=None
+    if profile:
+        try:
+            if index.vectors is None:
+                raise ValueError('EMBEDDING_PROFILE_UNAVAILABLE')
+            texts=[word_search.piece_text(title(chunks[e]),chunks[e]['text'],p) for e,p in zip(pieces.excerpt_of,pieces.piece)]
+            close,have,receipt=index.vectors.scores(project,profile,query,texts)
+            coverage={'pieces':len(texts),'with_vector':have}
+            receipts+=[receipt] if receipt else []
+            vectors=close if have else None
+        except Exception as exc:
+            if getattr(exc,'execution_receipt',None):
+                receipts.append(exc.execution_receipt)
+            warnings.append({'component':'Similarity','code':str(exc)[:120],'fallback':'lexical'})
+    rare=pieces.rare(asked)
+    # With vectors but without a model's words, the common words of the question only blur the ranking.
+    by_word=pieces.scores(rare if vectors is not None and not words else wanted)
+    best,_=word_search.best_piece(pieces,by_word)
+    routes=[best] if best.any() else []
+    if vectors is not None:
+        near,nearest=word_search.best_piece(pieces,vectors)
+        routes.append(near)
+        if words and rare:
+            exact,_=word_search.best_piece(pieces,pieces.scores(rare))
+            routes+=[exact] if exact.any() else []
+    score=word_search.fused(routes) if routes else np.zeros(len(chunks))
+    matched={}
+    first=np.searchsorted(pieces.excerpt_of,np.arange(len(chunks)+1))
+    for e in np.argsort(-score,kind='stable')[:96]:
+        found=[p for p in range(first[e],first[e+1]) if best[e]>0 and by_word[p]>=.8*best[e]]
+        if vectors is not None and near[e]>0:
+            found.append(int(nearest[e]))
+        joined=[]
+        for a,b in sorted({pieces.piece[p] for p in found}):
+            if joined and a<=joined[-1][1]:
+                joined[-1][1]=max(b,joined[-1][1])
+            else:
+                joined.append([a,b])
+        matched[chunks[e]['id']]=joined
+    return {c['id']:float(s) for c,s in zip(chunks,score)},matched,'dense_and_lexical' if vectors is not None else 'lexical_fallback',coverage

@@ -1460,8 +1460,8 @@ class SettingsController:
         from memorive.models.execution import ResearchEmbeddingExecution
         return ResearchEmbeddingExecution(**self._execution_parts()).execute(snapshot_id=snapshot_id,inputs=inputs)
 
-    def research_chat_freeze(self, *, run_id, profile_ref):
-        return self.research_chat_execution.freeze(run_id=run_id,profile_ref=profile_ref)
+    def research_chat_freeze(self, *, run_id, profile_ref, light=False):
+        return self.research_chat_execution.freeze(run_id=run_id,profile_ref=profile_ref,light=light)
 
     def research_image_execute(self, *, snapshot_id, image_base64, mime_type):
         return self.research_chat_execution.execute_image(snapshot_id=snapshot_id,image_base64=image_base64,mime_type=mime_type)
