@@ -53,11 +53,13 @@ class UpdateEngine {
         var binding=new UpdateBinding{program_root=root,data_root=data,state_root=state,source_app=source,source_files=null,
             source_package=Convert.ToString(identity["package_id"]),source_release=Convert.ToString(identity["release_version"]),portable=portable,sandbox=sandbox,language=language,
             legacy_entry=portable?Path.Combine(source,"Memorive.exe"):null};
+        // The data folder is checked before anything is created: a refused binding leaves no update records behind.
+        string dataOwner=Path.Combine(data,"data-owner.json");bool owned=File.Exists(dataOwner);
+        if(owned){var owner=Engine.Load<Dictionary<string,object>>(dataOwner);UpdateProtocol.Require(Convert.ToString(owner["owner"])==Engine.Owner&&NativePaths.Same(Convert.ToString(owner["data_root"]),data),"UPDATE_DATA_OWNER_MISMATCH");}
         Directory.CreateDirectory(root);Directory.CreateDirectory(home);
         if(portable)Engine.Save(Path.Combine(root,"install-owner.json"),new{owner=Engine.Owner,root=root,role="EXPLICIT_PORTABLE_UPDATE_BINDING"});
-        Directory.CreateDirectory(data);string dataOwner=Path.Combine(data,"data-owner.json");
-        if(File.Exists(dataOwner)){var owner=Engine.Load<Dictionary<string,object>>(dataOwner);UpdateProtocol.Require(Convert.ToString(owner["owner"])==Engine.Owner&&NativePaths.Same(Convert.ToString(owner["data_root"]),data),"UPDATE_DATA_OWNER_MISMATCH");}
-        else Engine.Save(dataOwner,new{owner=Engine.Owner,data_root=data,role="EXPLICIT_EXISTING_PROFILE_BINDING"});
+        Directory.CreateDirectory(data);
+        if(!owned)Engine.Save(dataOwner,new{owner=Engine.Owner,data_root=data,role="EXPLICIT_EXISTING_PROFILE_BINDING"});
         Engine.Save(path,binding);return binding;
     }
     Member[] InventorySource(){

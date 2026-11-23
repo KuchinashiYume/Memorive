@@ -12,6 +12,18 @@ _lease = None
 _active = None
 
 
+def _bound(home, program):
+    """Whether the update records say which data this program opens. Until an update was activated they
+    do not: a first binding may have stopped before binding.json was written, and a portable copy moved
+    together with its records still has the binding of its old place. Such a program starts on its own
+    data, as if it had never looked for updates."""
+    from product_identity import _binding_json, _same_path
+    if any((home/name).exists() for name in ('active-profile.json', 'activation-gate.json')):
+        return True
+    binding = home/'binding.json'
+    return binding.exists() and _same_path(_binding_json(binding).get('program_root'), program)
+
+
 def _serves_other_data(data):
     """Whether this is a background service of a profile outside the installation's data folder: the one
     Setup starts to check a new version before activating it, or a console session's. It opens none of the
@@ -33,7 +45,7 @@ def acquire():
     if version.parent.name != 'versions':
         program = executable.parent.with_name(executable.parent.name+'.managed')
     home = program/'updates'
-    if not home.exists():
+    if not home.exists() or not _bound(home, program):
         return None
     binding = _binding_json(home/'binding.json')
     data = _owned_path(binding.get('data_root'))

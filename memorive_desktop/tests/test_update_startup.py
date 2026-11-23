@@ -129,3 +129,60 @@ def test_first_installation_has_nothing_to_check(tmp_path):
     installation = Installation(tmp_path, versions=["new"], active=None)
     probe = installation.root / "health/probe/state/profile"
     assert start(installation.program("new"), *service(probe)) == {"active": None, "lock": False}
+
+
+class Portable:
+    """A portable program folder with its data beside the program and its update records in .managed."""
+
+    def __init__(self, folder: Path):
+        self.folder, self.managed = folder, folder.with_name(folder.name + ".managed")
+        self.data = folder / "sandbox_profile"
+        self.program = folder / "Memorive.exe"
+        folder.mkdir(parents=True)
+        self.program.write_bytes(b"program")
+
+    def bind(self):
+        save(self.managed / "install-owner.json", {"owner": OWNER, "root": str(self.managed)})
+        save(self.managed / "updates/binding.json", {
+            "schema": "MemoriveUpdateBinding-v1", "program_root": str(self.managed), "data_root": str(self.data),
+            "state_root": str(self.data / "state"), "source_app": str(self.folder)})
+        self.data.mkdir(exist_ok=True)
+        return self
+
+    def move(self, folder: Path):
+        folder.parent.mkdir(parents=True)
+        self.folder.rename(folder)
+        self.managed.rename(folder.with_name(folder.name + ".managed"))
+        self.folder, self.managed = folder, folder.with_name(folder.name + ".managed")
+        self.program = folder / "Memorive.exe"
+
+
+def test_program_starts_when_its_first_binding_did_not_finish(tmp_path):
+    """The binding creates updates/ first and writes binding.json last; a failure in between left every
+    later start without a window."""
+    installation = Installation(tmp_path / "installed", versions=["old"], active="old")
+    (installation.root / "updates").mkdir()
+    assert start(installation.program("old")) == {"active": None, "lock": False}
+
+    portable = Portable(tmp_path / "portable/Memorive")
+    (portable.managed / "updates").mkdir(parents=True)
+    assert start(portable.program) == {"active": None, "lock": False}
+
+
+def test_portable_copy_starts_after_its_folder_was_moved(tmp_path):
+    portable = Portable(tmp_path / "before/Memorive").bind()
+    assert start(portable.program) == {"active": None, "lock": True}
+    portable.move(tmp_path / "after/Memorive")
+    assert start(portable.program) == {"active": None, "lock": False}
+
+
+@pytest.mark.parametrize("record", ["active-profile.json", "activation-gate.json"])
+def test_an_activated_update_still_needs_its_own_binding(tmp_path, record):
+    """After an activation the binding says which data the program opens, so it may not be missing or
+    name another place."""
+    portable = Portable(tmp_path / "before/Memorive").bind()
+    save(portable.managed / "updates" / record, {})
+    portable.move(tmp_path / "after/Memorive")
+    assert start(portable.program) == {"error": "UPDATE_STARTUP_BINDING_INVALID"}
+    (portable.managed / "updates/binding.json").unlink()
+    assert start(portable.program) == {"error": "INSTALL_PROFILE_BINDING_FILE_REQUIRED"}

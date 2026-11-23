@@ -61,7 +61,7 @@
     },
     {
       "path": "update_transaction.cs",
-      "candidate_sha256": "53ad6bf6b874b7c203dd893971d2483a10f4cc78dd1bfff41baae3110f4d1e6f"
+      "candidate_sha256": "d2fac282874b6da8e25c25de144d73225f9baa6d5858990ba8b5fc673f88462e"
     },
     {
       "path": "update_entry.cs",
