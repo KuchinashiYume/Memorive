@@ -189,7 +189,7 @@ def main():
 datas = '''+repr(data)+'''
 binaries = []
 hiddenimports = '''+repr(sorted(hidden))+'''
-for package in ('chromadb','pymupdf','pymupdf4llm','markitdown','docx'):
+for package in ('chromadb','pypdfium2','pypdfium2_raw','pymupdf','pymupdf4llm','markitdown','docx'):
     d,b,h = collect_all(package)
     datas += d; binaries += b; hiddenimports += h
 for name in '''+repr(sorted({d.metadata['Name'] for d in md.distributions() if d.metadata['Name']}))+''':

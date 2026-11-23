@@ -17,6 +17,7 @@
 - [补充许可来源](release_materials/supplemental-license-index.json)：已补齐 clr-loader、flatbuffers、magika、markitdown、proxy-tools、pythonnet、tokenizers 七项缺失的许可正文；另收集 Python 与 WebView2 SDK 的许可。proxy-tools 以运行时代码与 0.1.0 源码包逐字节匹配确认版本关联。
 - [原生库来源核对](release_materials/native-origin-review.json)：新版候选共 94 个原生文件，已按包／Python／Windows 系统／生成 EXE 识别来源；不将来源识别等同于完整再分发条件审核。
 - [PDF.js 许可原文](product/desktop/PDFJS-LICENSE.txt)：Apache-2.0。
+- pypdfium2 5.15.2 和其中的 PDFium：BSD-3-Clause / Apache-2.0；PDFium 带着 FreeType、libjpeg-turbo、libtiff、OpenJPEG、ICU、AGG、Little CMS、zlib 等，许可原文在它的安装包里（`pypdfium2-5.15.2.dist-info/licenses`），随程序一起分发。
 - 原始 历史基线版本 依赖与拟公开候选的 PyMuPDF 系列版本不同；具体版本、许可变化和验证范围见 [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)。
 
 这些材料绑定本地候选，尚不能代表最终发布包的完整第三方声明。最终构建若改变依赖或资源，需随实际版本更新清单与对应源码材料。已登记的缺项及后续工作见 [RELEASE_PREPARATION.md](RELEASE_PREPARATION.md)。

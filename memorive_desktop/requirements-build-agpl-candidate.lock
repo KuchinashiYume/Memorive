@@ -80,6 +80,7 @@ pyinstaller-hooks-contrib==2026.7
 pymupdf==1.28.2
 pymupdf-layout==1.28.2
 pymupdf4llm==1.28.2
+pypdfium2==5.15.2
 pypika==0.51.1
 pyproject-hooks==1.2.0
 pyreadline3==3.5.6
