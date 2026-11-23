@@ -132,7 +132,7 @@ def table_markdown(words, line_of, write, ruled):
     cells = [[(cell[0].x0, cell[-1].x1, ' '.join(write(w, line_of[id(w)]) for w in cell))
               for cell in _cells(row, max(3.2, size * .5))] for row in rows]
     columns = _columns(cells)
-    if columns is None:
+    if columns is None or sum(len(row) > 1 for row in cells) * 2 < len(cells):   # the legend between a diagram's grid lines
         return None
     out = []
     for row in cells:

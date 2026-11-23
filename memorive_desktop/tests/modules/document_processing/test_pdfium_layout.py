@@ -238,6 +238,19 @@ def test_a_table_without_rules_never_shows_a_row_of_values_as_its_header(tmp_pat
     assert '| Wood | 8 | 30.10 | 8.20 |' in text
 
 
+def test_the_labels_between_the_grid_lines_of_a_diagram_are_no_table(tmp_path):
+    pdf = MadePdf()
+    page = pdf.page()
+    y = prose(page, 760)
+    for k in range(5):
+        page.rule(100, 420, y - 40 - 28 * k)
+    for k, label in enumerate(('20 layers', 'plain-20', 'plain-32', 'plain-44', 'plain-56', '56 layers', 'iter 10')):
+        page.text(300, y - 52 - 15 * k, label, 9)
+    page.text(110, y - 97, '5', 9)
+    text = convert(pdf, tmp_path).markdown[0]
+    assert '|' not in text and 'plain-44' in text
+
+
 def test_an_empty_cell_leaves_the_other_values_in_their_columns(tmp_path):
     pdf = MadePdf()
     page = pdf.page()

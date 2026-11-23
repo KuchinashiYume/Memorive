@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4886723297c7359b6444fa97e4ebcabeb4270ffd874b2789bd9e39ab75a98747",
+      "sha256": "ab48bd1e0000230f250b154356dd2395a3430829e1207fe653dcac046a26db04",
       "bytes": 278822
     },
     {
@@ -7211,8 +7211,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/marker_engine.py",
-      "sha256": "7f79a48d1e96cf7088db6a543ce6e1d673b038ead6cf4921223abb2a4c87f276",
-      "bytes": 4652
+      "sha256": "e5257f9c9981022b43894b66e7a80d0d5a8715ca9ae9671e755eb59f97324de4",
+      "bytes": 4650
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/markitdown_engine.py",
@@ -10336,8 +10336,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/tables.py",
-      "sha256": "75bb83c41bdd61bfd821031be0d05a03c5735807ec46fd6ebfe2315dc025d6fd",
-      "bytes": 8515
+      "sha256": "18dbc277cceab1e88b24426e95c6aeeeca41d75ed1de0f7def3f1f7735695247",
+      "bytes": 8616
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/writing.py",
