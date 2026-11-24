@@ -1061,8 +1061,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "1467aab5064f6531c328afc27c8cc3f5314b0c78447f2734a9fb498cd3c9b426",
-      "bytes": 2613652
+      "sha256": "15223dddd1af6eaf7a02cd09ec8f02d259df4954fdeea069d3c5ba00fc8f9c61",
+      "bytes": 2613848
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3931,12 +3931,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "09157c754e4267190766a1c1ba9e02271086d8becd3499c72d5fb56af6d158bd",
+      "sha256": "3d85f8b6d8aecd1a6f5279a650215f59204b7e631a6a5d5010165f8aa25404e4",
       "bytes": 134663
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "bb74a2b930700abccf239edfdd31f310c7fe68be1dca81a9013470deaaac45e7",
+      "sha256": "cec2d5cc2802ab79f9870e60f266311b3659dfaf8080b42009b400ebf7a295f8",
       "bytes": 282296
     },
     {
@@ -4636,8 +4636,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
-      "sha256": "d8836eb1e3a532ec2aaebae7d6e5483f44d9613ca287522a2c6448ee7ec3b894",
-      "bytes": 94858
+      "sha256": "45c49237b7dbf351f494017538051f60c16d90ed1becf31621d564659e82c029",
+      "bytes": 95054
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-connections.js",
@@ -9951,8 +9951,8 @@
     },
     {
       "path": "memorive_desktop/tools/page_check/README.md",
-      "sha256": "2468a18ba3aeaa62664841eeeffe62afebd381b082e765320cca54b6c632109e",
-      "bytes": 5233
+      "sha256": "532fdd32262bcba5197909b0969f7d5a4153d4156c0b6a10741a50a9199c4b2d",
+      "bytes": 5276
     },
     {
       "path": "memorive_desktop/tools/page_check/compare.py",
@@ -9981,8 +9981,8 @@
     },
     {
       "path": "memorive_desktop/tools/page_check/scenarios.py",
-      "sha256": "9a0b58c3b6445c58add953bea9bf39ac3ccba154fac0b86a464d70f4633a0561",
-      "bytes": 6661
+      "sha256": "a05cda461db31e0212e8f3751ff3ffceabb65e2cca59eeb9384ce911499ca98b",
+      "bytes": 7354
     },
     {
       "path": "memorive_desktop/tools/page_check/seed.py",

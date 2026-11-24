@@ -97,6 +97,13 @@ def actions(m):
     yield f"{m}/settings.library+kind", [click(viewer), run(choose)], False
     yield f"{m}/settings.library+checked", [click("#settings-library-test")], False
     yield f"{m}/settings.library+reverted", [click("#settings-revert")], False
+    # A step of the document workflow: a change waits to be saved, also after a panel reports its own state.
+    workflow = VISIBLE + '.desktop-settings-category[data-category="workflow"]'
+    yield f"{m}/settings.workflow+retries", [click(workflow), click('button.desktop-settings-node[data-step="analysis"]'),
+                                             click("#settings-retry-plus")], False
+    yield f"{m}/settings.workflow+synced", [run("window.Memorive?.settingsBridge.syncSaveState()")], False
+    yield f"{m}/settings.workflow+refreshed", [run("window.Memorive?.settingsBridge.refresh()")], False
+    yield f"{m}/settings.workflow+reverted", [click("#settings-revert")], False
     # Restoring a category's defaults counts down; a second click cancels, waiting it out restores.
     appearance = VISIBLE + '.desktop-settings-category[data-category="appearance"]'
     yield f"{m}/settings.reset+armed", [click(appearance), click("#settings-reset")], False

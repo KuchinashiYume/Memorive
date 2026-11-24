@@ -382,6 +382,8 @@
         if (modelValue) modelValue.textContent = confirmedModel;
       }
       markDirty();
+      // A step of the document workflow belongs to the general settings record; the other workflows save their own.
+      if (workflowView === 'document') Memorive.settingsBridge?.markDirty();
     };
     const updateRiskState = () => {
       activeRisk = Boolean(retryTimer || modelTimer);
