@@ -282,7 +282,7 @@ def test_the_rows_of_one_job_ask_the_service_for_that_job_only(tmp_path):
                             write_json_file=write_json_file, is_reparse_point=lambda path: False)
     rows = products.rows("job-1")         # the job folder is missing: one row saying the files cannot be shown
     assert [row["job_id"] for row in rows] == ["job-1"]
-    assert calls == [("list_jobs", None), ("get_job", "job-1"), ("get_job", "job-1")]
+    assert calls == [("list_jobs", None), ("get_job", "job-1")]
 
 
 def test_a_connected_device_gets_the_card_and_analysis_of_its_job(library, paper):

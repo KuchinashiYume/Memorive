@@ -28,6 +28,7 @@ from memorive.desktop.api.common import (
     REVIEW_METHODS,
     SESSIONS_METHODS,
     SETTINGS_METHODS,
+    STORAGE_METHODS,
     WORK_LOG_METHODS,
     _ensure_source_importable,
 )
@@ -482,15 +483,22 @@ class ProductApi(
                     else research_routes.current_task(research,method,dict(params or {}),self._current_task.call))
             if answer is not None:
                 return answer
-        if not isinstance(method, str) or method not in REVIEW_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
+        if not isinstance(method, str) or method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
             raise ValueError("product method is not allowlisted")
         accepted = deepcopy(dict(params or {}))
         if any(str(key).startswith("_") for key in accepted):
             raise ValueError("private product param forbidden")
-        if method == "settings.leaderboard_get":
+        if method in {"storage.move", "storage.stop"} and "papers" not in accepted:
+            # The pages know papers by their rows in the library or their items in the inbox, the service by their
+            # source documents.
+            accepted["papers"] = self._library.papers_of(accepted.pop("artifact_ids", ())) + [
+                self._service.call("inbox.item_detail", {"item_id": item_id})["content_sha256"]
+                for item_id in accepted.pop("item_ids", ())]
+        if method == "settings.leaderboard_get" or method in STORAGE_METHODS:
             # The leaderboard is a read-only, internally synchronized service
-            # projection.  Do not queue it behind unrelated UI mutations or a
-            # long-running task request guarded by the product-wide lock.
+            # projection, and a drive that sleeps takes seconds to answer.  Do not queue
+            # unrelated UI mutations or a long-running task request behind them,
+            # nor them behind those, with the product-wide lock.
             return self._service.call(method, accepted)
         with self._product_call_lock:
             if method in REVIEW_METHODS:

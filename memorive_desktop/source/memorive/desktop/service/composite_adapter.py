@@ -1,5 +1,6 @@
-"""One service adapter made of several: the application facade, the settings, the inbox and
-the review service. service_main.py builds it and the service routes each method to its owner.
+"""One service adapter made of several: the application facade, the settings, the inbox, the
+review service and the storage locations. service_main.py builds it and the service routes each
+method to its owner.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from memorive.desktop.settings.service_adapter import SETTINGS_METHODS, Settings
 from memorive.desktop.service.adapters import RealFacadeAdapter
 from memorive.desktop.service.errors import ProtocolViolation
 from memorive.documents.data_review.service import REVIEW_METHODS
+from memorive.documents.storage.service import STORAGE_METHODS
 
 
 CURRENT_TASK_FIXTURE_METHODS = ("current_task.fixture_transition",)
@@ -25,11 +27,13 @@ class CompositeServiceAdapter:
         settings: SettingsServiceAdapter,
         inbox: InboxServiceAdapter,
         reviews=None,
+        storage=None,
     ):
         self.application = application
         self.settings = settings
         self.inbox = inbox
         self.reviews = reviews
+        self.storage = storage
         self.facade = application.facade
 
     def _fixture_transition(self, params: Mapping[str, Any]) -> Any:
@@ -67,6 +71,8 @@ class CompositeServiceAdapter:
     def call(self, method: str, params: Mapping[str, Any]) -> Any:
         if method in REVIEW_METHODS and self.reviews is not None:
             return self.reviews.call(method,params)
+        if method in STORAGE_METHODS and self.storage is not None:
+            return self.storage.call(method, params)
         if method in SETTINGS_METHODS:
             return self.settings.call(method, params)
         if method in INBOX_METHODS:
@@ -91,6 +97,7 @@ class CompositeServiceAdapter:
                 *SETTINGS_METHODS,
                 *INBOX_METHODS,
                 *(REVIEW_METHODS if self.reviews is not None else ()),
+                *(STORAGE_METHODS if self.storage is not None else ()),
                 *CURRENT_TASK_FIXTURE_METHODS,
             ],
             "application": application,

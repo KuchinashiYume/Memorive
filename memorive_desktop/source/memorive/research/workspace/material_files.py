@@ -12,6 +12,7 @@ not inside private folders (.git, .obsidian, node_modules ...).
 import stat
 from pathlib import Path
 
+from memorive.platform.folders import MaterialPlaces
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
 DENY_DIRS = {'.git', '.obsidian', '.codex', '.claude', 'node_modules', '__pycache__', '.venv', 'venv'}
@@ -53,6 +54,14 @@ class MaterialFiles:
 
     def __init__(self, store):
         self.workspace = store.root
+        self._places = None
+
+    @property
+    def places(self):
+        """Where the library's files are; None for a workspace that is not part of a profile."""
+        if self._places is None:
+            self._places = (MaterialPlaces.of_workspace(self.workspace),)
+        return self._places[0]
 
     # ── where they are, not checked ──
 
@@ -90,10 +99,18 @@ class MaterialFiles:
             raise ValueError('EVIDENCE_STALE')
         return path
 
-    def page_layout(self, artifact) -> Path:
-        """The folder of the artifact's page layout. It is in the library, which moves with the data folder;
-        artifact['root'] is inside the workspace and shows where that was."""
+    def page_layout(self, artifact) -> Path | None:
+        """The folder of the artifact's page layout, which is in the library, with the paper's other products.
+        None: the paper is in a storage location that cannot be reached now."""
         link = artifact['structure_binding']
+        # COMPATIBILITY (兼容): bindings saved before there were storage locations do not name the job.
+        job = self.places and (link.get('job_id') or self.places.job_of(link['path']))
+        if job:
+            if self.places.offline(job):
+                return None
+            folder = self.places.product_now(job, link['path'])
+            return safe_path(self.places.products(job), folder / 'bundle.json').parent
+        # The library moved with the data folder; artifact['root'] is inside the workspace and shows where that was.
         moved = lambda recorded: self._moved_with(recorded, artifact['root'])
         return safe_path(moved(link['root']), moved(Path(link['path']) / 'bundle.json')).parent
 

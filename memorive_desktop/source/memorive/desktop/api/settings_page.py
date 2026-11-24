@@ -91,6 +91,24 @@ class SettingsPageMixin:
             "status": "SELECTED",
         }
 
+    def pick_storage_folder(self) -> dict[str, Any]:
+        """The folder the user chooses for storage.add or storage.point_to."""
+        if self._window is None:
+            raise RuntimeError("PRODUCT_WINDOW_NOT_ATTACHED")
+        from webview import FileDialog
+        selected = self._window.create_file_dialog(FileDialog.FOLDER, allow_multiple=False)
+        return {"path": str(Path(selected[0])) if selected else None, "status": "SELECTED" if selected else "CANCELLED"}
+
+    def open_storage_location(self, location_id: str) -> dict[str, Any]:
+        locations = self._service.call("storage.list", {})["locations"]
+        path = next((row["path"] for row in locations if row["id"] == location_id), None)
+        if path is None:
+            raise ValueError("STORAGE_LOCATION_UNKNOWN")
+        if not Path(path).is_dir():
+            raise ValueError("STORAGE_LOCATION_OFFLINE")
+        os.startfile(path, "open")
+        return {"location_id": location_id, "status": "OPENED"}
+
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(request, dict) or set(request) != {
             "provider_kind", "display_name", "root"

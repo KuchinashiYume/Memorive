@@ -11,7 +11,8 @@ METHODS=('structure.settings','structure.configure','structure.probe','structure
          'structure.preview','structure.original','structure.confirm','structure.context','structure.numeric_review')
 
 class StructureDesktop:
-    def __init__(self,root):
+    def __init__(self,root,places=None):
+        self.places=places  # where the published layouts are; without it only the candidates are known
         self.root=Path(root)/'structure-control'
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'state.json'
@@ -129,14 +130,27 @@ class StructureDesktop:
         entry=state['jobs'].get(job_id)
         if not entry:
             raise ValueError('STRUCTURE_JOB_NOT_FOUND')
-        for path,sha in [('source_path','source_sha256'),('rawmd_path','rawmd_sha256')]:
-            p=Path(entry[path])
-            if not p.is_file() or file_sha(p)!=entry[sha]:
-                raise ValueError('STRUCTURE_SOURCE_STALE')
+        entry['bundle_path']=str(self._bundle(job_id,entry))
         receipt,value=load(entry['bundle_path'])
         if receipt['structure_id']!=entry['structure_id']:
             raise ValueError('STRUCTURE_REVISION_CHANGED')
+        # The layout carries its own source and raw text: the paper's working copy may be gone.
+        if any(receipt['binding'][sha]!=entry[sha] for sha in ('source_sha256','rawmd_sha256')):
+            raise ValueError('STRUCTURE_SOURCE_STALE')
         return entry,receipt,value
+    def _bundle(self,job_id,entry):
+        """The layout of a job: the candidate, or the published one once the candidate was cleared."""
+        candidate=self.root.parent/job_id/'structure-candidate'
+        if not (candidate/'bundle.json').is_file() and self.places is not None:
+            away=self.places.offline(job_id)
+            if away:
+                from memorive.platform.folders import StorageOffline
+                raise StorageOffline(away)
+            published=next(self.places.products(job_id).glob('*/structure/bundle.json'),None)
+            if published is not None:
+                return published.parent
+        # COMPATIBILITY (兼容): the path recorded when the layout was made, if there is neither.
+        return candidate if candidate.is_dir() else Path(entry['bundle_path'])
     @staticmethod
     def _public(entry):
         return {k:v for k,v in entry.items() if k not in {'source_path','rawmd_path','bundle_path','viewed','attempt_history'}}
@@ -150,8 +164,8 @@ class StructureDesktop:
                               | {'preview':b['text'][:240],'table_count':len(b['tables'])} for b in value['blocks'][offset:offset+limit]]}
     def original(self,job_id):
         with self.lock:
-            entry,_,value=self._entry(self._read(),job_id)
-            return {'path':entry['source_path'],'source_sha256':value['source_sha256']}
+            entry,receipt,value=self._entry(self._read(),job_id)
+            return {'path':str(Path(entry['bundle_path'])/receipt['source_file']),'source_sha256':value['source_sha256']}
     def show(self,job_id,block_id):
         with self.lock:
             state=self._read()
@@ -189,7 +203,7 @@ class StructureDesktop:
     def numeric_review(self,job_id,rules=None):
         from memorive.documents.data_review.engine import analyze,extract,NUMBER,UNITS
         with self.lock:
-            entry,_,value=self._entry(self._read(),job_id)
+            entry,receipt,value=self._entry(self._read(),job_id)
             records=[]
             for block in value['blocks']:
                 if block['block_id'] not in entry['confirmations']:
@@ -218,7 +232,7 @@ class StructureDesktop:
                                           'quote':cell['text'],'locator':cell.get('source_location',block.get('source_location')),
                                           'review_receipt':entry['confirmations'][block['block_id']]}
                         records.append(record)
-            raw=Path(entry['rawmd_path']).read_text('utf-8')
+            raw=(Path(entry['bundle_path'])/receipt['rawmd_file']).read_text('utf-8')
             report=analyze(raw,source_id=job_id,rules=rules or [],supplemental_records=records)
             return {'report':report,'confirmed_structure_records':records,'structure_id':value['structure_id'],
                     'admission':'EXPLICIT_RULE_BINDINGS_REQUIRED','cloud_calls':0}

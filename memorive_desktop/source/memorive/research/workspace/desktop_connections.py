@@ -66,9 +66,15 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
         job_id = item.get('job_id')
         results, control_state = [], None
         if job_id:
-            results = job_results(library, job_id)
             job = service.call('get_job', {'job_id': job_id})
             control_state = job.get('control_state', job.get('job_control_state'))
+            # A finished job's card and analysis do not change; the paper may be in a storage location that
+            # cannot be reached now.
+            if (document.get('result_items') and control_state == previous.get('control_state') == 'SUCCEEDED'
+                    and job_id == previous.get('job_id')):
+                results = document['result_items']
+            else:
+                results = job_results(library, job_id)
         processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state,
                           error=item.get('error'), last_observed_at=now())
         return {'processing': processing, 'results': results}
