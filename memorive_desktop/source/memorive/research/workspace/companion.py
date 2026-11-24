@@ -12,7 +12,7 @@ METHODS = frozenset({
     'connector.connections', 'connector.view', 'connector.state', 'connector.preview', 'connector.commit', 'connector.retry',
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
-    'connector.source_changed', 'connector.action_retry', 'connector.update', 'connector.moved', 'connector.remove'})
+    'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 PARTS = ('documents', 'tasks', 'threads', 'thread')
@@ -41,8 +41,6 @@ def call(connections, method, params):
         if not row or row['connection_id'] != connection['id']:
             raise ValueError('JOB_SCOPE_MISMATCH')
         return connections.retry(**p) if method == 'connector.retry' else connections.action_retry(**p)
-    if method == 'connector.search':
-        return ws.index.search(project=connection['project'], **p)
     if method == 'connector.read':
         return ws.index.read(project=connection['project'], **p)
     if method == 'connector.handoff':
@@ -54,6 +52,7 @@ def call(connections, method, params):
     own = {'connector.refresh': connections.refresh, 'connector.source_changed': connections.source_changed,
            'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
            'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue,
+           'connector.search': connections.search, 'connector.open': connections.open, 'connector.answer': connections.answer,
            'connector.update': connections.update, 'connector.moved': connections.moved, 'connector.remove': connections.remove}
     return own[method](connection['id'], **p)
 

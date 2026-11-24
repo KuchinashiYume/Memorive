@@ -20,7 +20,8 @@ from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
 from memorive.research.workspace import companion
-from memorive.research.workspace.evidence import PART_MARKER
+from memorive.research.workspace import answer_versions,connected_notes
+from memorive.research.workspace.evidence import PART_MARKER,place_in_app
 from memorive.research.workspace.material_files import connected_path
 from memorive.research.workspace.bibliography import parse
 from memorive.platform.windows_paths import windows_io_path
@@ -636,15 +637,14 @@ class Connections:
         if document['path'] and digest(self._path(connection, document['path']).read_bytes()) != document['file_hash']:
             raise ValueError('DOCUMENT_SOURCE_CHANGED')
         language = freeze(self.ws.language_settings_get())
-        summary = ('# ' + document['title'] + '\n\n' + document['abstract'] + '\n\nDOI: ' + document['doi'] + '\n\n'
-                   + choose(language, '资料已索引；此条为来源说明。', 'The material is indexed; this entry describes the source.',
-                            '資料は索引に登録済みです。この項目は出典の説明です。'))
-        items = [{'id': 'source-summary', 'title': choose(language, '书目与来源', 'Bibliography and source', '書誌と出典'),
-                  'kind': 'SOURCE_SUMMARY', 'markdown': summary}]
+        about = [', '.join(document['authors']) + (' (' + document['year'] + ')' if document['year'] else ''),
+                 'DOI: [' + document['doi'] + '](https://doi.org/' + document['doi'] + ')' if document['doi'] else '', document['abstract']]
+        items = [{'id': 'source-summary', 'title': choose(language, '书目', 'Bibliography', '書誌'), 'kind': 'SOURCE_SUMMARY',
+                  'markdown': '\n\n'.join(part for part in about if part.strip()), 'empty': not any(part.strip() for part in about)}]
         if self.processing_status:
             self.observed(document, self.processing_status(document))
             document = self.document(connection, source_id)
-        items.extend(self.results_of(document))
+        items.extend(dict(i, markdown=connected_notes.readable(i['markdown'], language)) for i in self.results_of(document))
         job = (document.get('processing') or {}).get('job_id')
         places = job and self.ws.index.files.places
         if not (places and places.offline(job)):
@@ -673,10 +673,11 @@ class Connections:
         if not items or wanted - {i['id'] for i in items}:
             raise ValueError('OUTPUT_SELECTION_INVALID')
         language = result['language_context']
-        body = '\n\n'.join('## ' + i['title'] + ' · ' + i['kind'] + '\n\n' + i['markdown'] for i in items)
-        body += '\n\n' + choose(language, '来源版本：', 'Source version: ', '出典のバージョン：') + str(document['file_hash'] or document['fingerprint']) + '\n'
-        if connection['provider'] == 'zotero' and document.get('attachment_key'):
-            body += '\n[' + choose(language, '打开原文', 'Open source', '原文を開く') + '](zotero://open-pdf/library/items/' + document['attachment_key'] + ')\n'
+        body = '# ' + document['title'] + '\n\n' + '\n\n'.join('## ' + i['title'] + '\n\n' + i['markdown'] for i in items)
+        link = place_in_app({k: document.get(k) for k in ('item_key', 'attachment_key', 'note_key', 'group_id')}
+                            | {'provider': connection['provider'] if connection['provider'] == 'zotero' else None}, None, None)
+        if link:
+            body += '\n\n[' + choose(language, '打开原文', 'Open source', '原文を開く') + '](' + link + ')\n'
         # Text that looks like a block marker must not end the managed block early.
         body = re.sub(r'<!--\s*memo:', '<!-- quoted-memo:', body, flags=re.I)
         return document, body
@@ -692,8 +693,6 @@ class Connections:
         document, body = self._body(connection, source_id, output_ids)
         if format not in {'markdown', 'html'} or (format == 'html' and connection['provider'] != 'zotero'):
             raise ValueError('WRITEBACK_FORMAT_INVALID')
-        if format == 'html':
-            body = '<div><pre>' + html.escape(body) + '</pre></div>'
         begin, end = managed_block(source_id)
         identity = 'wb_' + digest([connection['id'], source_id, external_note_id])[:28]
         old = self.store.get('connector_writeback', identity)
@@ -703,23 +702,38 @@ class Connections:
         # A plan already made for this exact note text: the app is retrying the same write.
         recovered = next((p for p in self.store.list('connector_writeback_plan', connection['project'])
                           if p['writeback_id'] == identity and p['text_hash'] == digest(existing_text)), None)
-        if match and (not old or digest(match.group(1)) != old['managed_hash']) and not recovered:
-            return {'status': 'CONFLICT', 'reason': 'USER_EDITED_MANAGED_BLOCK', 'proposed_markdown': body,
-                    'existing_text': existing_text, 'suggested_action': 'export_new_note'}
-        if old and not match:
-            return {'status': 'CONFLICT', 'reason': 'MANAGED_BLOCK_REMOVED', 'proposed_markdown': body,
+
+        def conflict(reason):
+            return {'status': 'CONFLICT', 'reason': reason, 'proposed_markdown': body, 'existing_text': existing_text,
                     'suggested_action': 'export_new_note'}
+
+        # COMPATIBILITY (兼容): a Zotero note of version 1 has the markers of a markdown note.
+        if match and (not old or digest(match.group(1)) != old['managed_hash']) and not recovered:
+            return conflict('USER_EDITED_MANAGED_BLOCK')
+        value = {'connection_id': connection['id'], 'project': connection['project'], 'source_id': source_id,
+                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': digest(existing_text),
+                 'output_ids': output_ids or ['source-summary'], 'source_fingerprint': document['fingerprint'],
+                 'created_at': now(), 'status': 'PREPARED', 'format': format}
+        if format == 'html':
+            language = freeze(self.ws.language_settings_get())
+            mine, parts = connected_notes.to_html(body), connected_notes.split_note(existing_text)
+            own = existing_text[:match.start()] + existing_text[match.end():] if match else parts[1] if parts else existing_text
+            if parts and not match and (not old or old.get('managed_text') != connected_notes.text_hash(parts[0])) and not recovered:
+                return conflict('USER_EDITED_MANAGED_BLOCK')
+            if old and not match and not parts:
+                return conflict('MANAGED_BLOCK_REMOVED')
+            merged = connected_notes.note_html(mine, language, own if connected_notes.plain(own) else '')
+            return self.store.put('connector_writeback_plan', uid('wbplan_'), connection['project'], dict(
+                value, text=merged, managed_hash='', managed_text=connected_notes.text_hash(mine), text_hash=digest(merged)))
+        if old and not match:
+            return conflict('MANAGED_BLOCK_REMOVED')
         block = begin + '\n' + body + '\n' + end
         if match:
             merged = existing_text[:match.start()] + block + existing_text[match.end():]
         else:
             merged = existing_text + ('\n\n' if existing_text else '') + block + '\n'
-        value = {'connection_id': connection['id'], 'project': connection['project'], 'source_id': source_id,
-                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': digest(existing_text),
-                 'text': merged, 'managed_hash': digest('\n' + body + '\n'), 'text_hash': digest(merged),
-                 'output_ids': output_ids or ['source-summary'], 'source_fingerprint': document['fingerprint'],
-                 'created_at': now(), 'status': 'PREPARED', 'format': format}
-        return self.store.put('connector_writeback_plan', uid('wbplan_'), connection['project'], value)
+        return self.store.put('connector_writeback_plan', uid('wbplan_'), connection['project'], dict(
+            value, text=merged, managed_hash=digest('\n' + body + '\n'), text_hash=digest(merged)))
 
     def writeback_ack(self, connection_id, plan_id, text_hash, host_text=None, host_note_id=None):
         """The app wrote a planned note. Zotero may store the HTML note differently (host_text): the
@@ -736,14 +750,75 @@ class Connections:
             if connection['provider'] != 'zotero' or plan.get('format') != 'html' or not re.fullmatch('[A-Z0-9]{8}', host_note_id or ''):
                 raise ValueError('WRITEBACK_HOST_INVALID')
             limited(host_text, MAX_NOTE_CHARS)
-            begin, end = managed_block(document['id'])
-            match = re.search(re.escape(begin) + r'(.*?)' + re.escape(end), host_text, re.S)
-            if not match or digest(match.group(1)) != plan['managed_hash']:
+            parts = connected_notes.split_note(host_text)
+            if not parts or connected_notes.text_hash(parts[0]) != plan['managed_text']:
                 raise ValueError('WRITEBACK_HOST_NORMALIZATION_CONFLICT')
             plan = dict(plan, external_note_id=host_note_id, writeback_id='wb_' + digest([connection['id'], document['id'], host_note_id])[:28],
                         text_hash=digest(host_text))
         record = {k: v for k, v in dict(plan, status='SYNCED', completed_at=now()).items() if k not in {'text', 'expected_text_hash'}}
         return self.store.put('connector_writeback', plan['writeback_id'], connection['project'], record)
+
+    def answer(self, connection_id, thread_id, message_id, format='markdown'):
+        """One answer of a conversation as a note for the app, with its sources as links."""
+        connection = self.connection(connection_id)
+        row = answer_versions.project(self.shared_thread(connection, thread_id))
+        at = next((i for i, m in enumerate(row['messages']) if m['id'] == message_id and m['role'] == 'assistant'), None)
+        if at is None or format not in {'markdown', 'html'}:
+            raise ValueError('ANSWER_NOT_FOUND')
+        answer, question = row['messages'][at], next((m['text'] for m in reversed(row['messages'][:at]) if m['role'] == 'user'), '')
+        language, sources = freeze(self.ws.language_settings_get()), []
+        for cited in answer.get('citations') or []:
+            place = ('p. ' + str(cited['page']) if cited.get('page') else '')
+            link = None
+            try:
+                now_ = self.ws.index.read(cited['id'], connection['project'], expected_hash=cited['content_hash'])
+                link = self._link(connection, now_)
+            except (ValueError, OSError):
+                place += (', ' if place else '') + choose(language, '来源已变化', 'the source has changed', '出典が変更されています')
+            sources.append({'title': cited['title'], 'place': place, 'link': link})
+        text = connected_notes.answer_note(question, answer['text'], sources, language)
+        return {'title': ' '.join(question.split())[:120], 'text': '<div data-schema-version="9">' + connected_notes.to_html(text) + '</div>'
+                if format == 'html' else text}
+
+    @staticmethod
+    def _link(connection, evidence):
+        """The link to an excerpt as a note of this connection writes it: to a file of the same vault by its name."""
+        binding = evidence.get('source_binding') or {}
+        if connection['provider'] == 'obsidian' and binding.get('connection_id') == connection['id'] and binding.get('relative_path'):
+            path = binding['relative_path'].replace('\\', '/')
+            return '[[' + path + ('#page=' + str(evidence['page']) if path.lower().endswith('.pdf') and evidence.get('page') else '')
+        return evidence.get('source_uri')
+
+    def open(self, connection_id, evidence_id, expected_hash=None):
+        """Where an excerpt is now: the link to it in its app, or its file."""
+        connection = self.connection(connection_id)
+        found = self.ws.index.read(evidence_id, connection['project'], expected_hash=expected_hash)
+        binding = found.get('source_binding') or {}
+        mine = binding.get('connection_id') == connection['id']
+        return {'title': found['title'], 'uri': found.get('source_uri'), 'page': found.get('page'), 'text': found['text'],
+                'material': found.get('material'), 'annotation': found.get('annotation'), 'content_hash': found['content_hash'],
+                'path': binding.get('relative_path') if mine else None, 'link': self._link(connection, found), 'file': found['path']}
+
+    def search(self, connection_id, query, limit=8, source_ids=None):
+        """Excerpts of the project, or of some papers of it, found by the words of the query; no model is asked."""
+        connection = self.connection(connection_id)
+        chosen = self._materials(connection, source_ids) if source_ids else None
+        found = self.ws.index.search(query, connection['project'], limit, artifact_ids=chosen)
+        rows = []
+        for r in found['results']:
+            rows.append({**{k: r.get(k) for k in ('id', 'artifact_id', 'title', 'text', 'page', 'line_start', 'line_end', 'content_hash',
+                                                  'material', 'annotation', 'source_uri')},
+                         'mine': (r.get('source_binding') or {}).get('connection_id') == connection['id']})
+        return {'results': rows}
+
+    def _materials(self, connection, source_ids):
+        """The material of some papers of a connection."""
+        if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 200:
+            raise ValueError('SOURCE_IDS_INVALID')
+        documents = [self.document(connection, s) for s in source_ids]
+        if any(d['state'] != 'active' for d in documents):
+            raise ValueError('DOCUMENT_SOURCE_CHANGED')
+        return list(dict.fromkeys(i for d in documents for i in d['artifact_ids']))
 
     def export(self, connection_id, source_id, output_ids=None):
         """Write a paper's outputs as a new markdown file; the app's own notes are not touched."""
@@ -753,9 +828,10 @@ class Connections:
         immutable_file(path, body)
         return {'status': 'EXPORTED', 'path': str(path), 'sha256': digest(body.encode('utf-8')), 'original_notes_modified': False}
 
-    def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None):
-        """Queue an action for the desktop: ask, agent, process (the PDF) or process_retry. The same
-        request id gives back the same action."""
+    def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
+              source_ids=None):
+        """Queue an action for the desktop: ask, agent, process (the PDF) or process_retry. A question may be about some
+        papers only (source_ids). The same request id gives back the same action."""
         connection = self.connection(connection_id)
         if kind not in {'ask', 'agent', 'process', 'process_retry'}:
             raise ValueError('CONNECTOR_ACTION_INVALID')
@@ -772,6 +848,9 @@ class Connections:
         identity = 'action_' + digest([connection['id'], key, client_id] if client_id else [connection['id'], key])[:28]
         payload = {'connection_id': connection['id'], 'project': connection['project'], 'kind': kind, 'source_id': source_id,
                    'question': question, 'thread_id': thread_id}
+        if source_ids:
+            self._materials(connection, source_ids)
+            payload['source_ids'] = list(source_ids)
         if client_id:
             payload.update(client_id=client_id, grant_revision=grant_revision)
         with self.store.tx() as db:
@@ -846,19 +925,25 @@ class Connections:
         connection = self.connection(action['connection_id'])
         document = self.document(connection, action['source_id']) if action['source_id'] else None
         if action['kind'] in {'ask', 'agent'}:
-            thread_id = action['thread_id']
+            asked = action.get('source_ids') or ([document['id']] if document else None)
+            materials = self._materials(connection, asked) if asked else None
+            thread_id, question = action['thread_id'], action['question']
             if thread_id:
                 self.shared_thread(connection, thread_id)
             else:
                 thread = self.ws.thread_create(connection['project'])
                 thread_id = thread['id']
                 # The companion's new chat explicitly searches its selected project.
-                scope = {'artifact_ids': document['artifact_ids']} if document else {'include_project': True}
+                scope = {'artifact_ids': materials} if materials else {'include_project': True}
                 self.ws.attachments.configure(thread_id, thread['revision'], scope)
             if action['kind'] == 'agent':
-                job = self.ws.agent_dispatch(thread_id, action['question'], action['id'])
+                if materials:
+                    language = freeze(self.ws.language_settings_get())
+                    question += '\n\n' + choose(language, '只看这些资料：', 'Only these materials: ', '対象の資料：') + '; '.join(
+                        self.document(connection, s)['title'] for s in asked)
+                job = self.ws.agent_dispatch(thread_id, question, action['id'], artifact_ids=materials)
             else:
-                job = self.ws.ask(thread_id, action['question'], action['id'], artifact_ids=document['artifact_ids'] if document else None)
+                job = self.ws.ask(thread_id, question, action['id'], artifact_ids=materials)
             return {'thread_id': thread_id, 'job_id': job['id']}
         if not self.processing_submit:
             raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')

@@ -397,8 +397,9 @@ class ResearchWorkspace:
         from memorive.research.workspace.knowledge_health import revise
         return revise(self, identity, expected_revision, changes, evidence_ids)
 
-    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None):
-        """Ask the chosen command-line agent instead of the chat model (memo.agent_dispatch)."""
+    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None):
+        """Ask the chosen command-line agent instead of the chat model (memo.agent_dispatch). artifact_ids: the material
+        of this one question, as with ask."""
         settings = self.settings()
         agent = settings['agent']
         options = [o['profile_ref'] for o in self.catalog()
@@ -409,7 +410,7 @@ class ResearchWorkspace:
             raise ValueError('AGENT_MODEL_UNAVAILABLE')
         if not self.agent_model:
             raise ValueError('AGENT_RUNNER_UNAVAILABLE')
-        return self.ask(thread_id, question, request_id, agent_profile_ref=ref)
+        return self.ask(thread_id, question, request_id, artifact_ids=artifact_ids, agent_profile_ref=ref)
 
     def weight_preview(self, project, query, config):
         """Search results with the saved and with proposed ranking weights; nothing is saved."""

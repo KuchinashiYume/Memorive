@@ -158,7 +158,7 @@ def test_a_managed_block_is_written_once_and_a_user_edit_is_kept(workspace, vaul
     assert plan["status"] == "PREPARED" and plan["text"].startswith("My note\n\n<!-- memo:" + document["id"] + ":start -->")
     synced = workspace.connections.writeback_ack(connection["id"], plan["id"], plan["text_hash"])
     assert synced["status"] == "SYNCED" and "text" not in synced
-    edited = plan["text"].replace("Bibliography and source", "my own words").replace("书目与来源", "my own words")
+    edited = plan["text"].replace("# k12", "# my own words")
     conflict = workspace.connections.writeback_prepare(connection["id"], document["id"], "note-1", existing_text=edited)
     assert (conflict["status"], conflict["reason"]) == ("CONFLICT", "USER_EDITED_MANAGED_BLOCK")
     with pytest.raises(ValueError, match="WRITEBACK_RECEIPT_INVALID"):
