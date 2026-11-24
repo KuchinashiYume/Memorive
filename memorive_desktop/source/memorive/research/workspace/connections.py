@@ -559,7 +559,7 @@ class Connections:
         """COMPATIBILITY (兼容): earlier versions gave two files of the same content in one connection one material, which was cited for
         both. Each of them is read again as its own (the desktop does it once when it starts)."""
         with self.store.tx() as db:
-            documents = self.store.list('connector_document', db=db)
+            documents = [d for d in self.store.list('connector_document', db=db) if d.get('artifact_ids')]
             of = collections.Counter(i for d in documents for i in d['artifact_ids'])
             shared = [d for d in documents if any(of[i] > 1 for i in d['artifact_ids'])]
             for document in shared:

@@ -78,10 +78,10 @@ def test_a_processed_paper_is_followed_and_its_results_are_kept(desk):
 def test_what_an_earlier_version_gave_two_papers_in_common_is_parted_when_the_desktop_starts(desk):
     other = dict(desk.document(), source_key="other.md")
     desk.ws.store.put("connector_document", "src_other", "default", {k: v for k, v in other.items() if k not in {"id", "revision"}})
-    shared = desk.document()["artifact_ids"]
+    assert desk.document()["artifact_ids"] == other["artifact_ids"]
     desk.start()
-    desk.until(lambda: shared[0] not in desk.document()["artifact_ids"] and desk.document()["state"] == "active")
-    assert not set(shared) & set(desk.ws.store.get("connector_document", "src_other")["artifact_ids"])
+    desk.until(lambda: not set(desk.document()["artifact_ids"]) & set(desk.ws.store.get("connector_document", "src_other")["artifact_ids"]))
+    desk.until(lambda: desk.document()["state"] == "active" and desk.document()["artifact_ids"])
 
 
 def test_nothing_is_written_while_nothing_changes(desk):
