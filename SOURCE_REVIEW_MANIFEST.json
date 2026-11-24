@@ -3826,8 +3826,8 @@
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
-      "sha256": "9f9eaa3b402dc709f337a06523a8cdc94f98ad3b86e745095de3bb0f433ba575",
-      "bytes": 19649
+      "sha256": "9c27f93e927eb183f695dbd61b70a89696421c1ec74a00b27f80d017b0440995",
+      "bytes": 20045
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
@@ -3941,7 +3941,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "398ebba9a6619631c56505bc978381e4fdf74e982e1199d6625006c707a7c6c8",
+      "sha256": "dc83b56b8e7d5891725c5dba767badb37684a1725b3f54ac7fd65e5dc024b405",
       "bytes": 287593
     },
     {
@@ -10246,8 +10246,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/app_files.py",
-      "sha256": "8d9065d9866f5f087d45668288cac192f192b1e027110d63bff6c1557bea66ea",
-      "bytes": 1671
+      "sha256": "d51cc3d2d59d18b833aacc3c3bdf6ec40457c2ef3d127630f692633b842a2aaf",
+      "bytes": 2187
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/_locales/en/messages.json",

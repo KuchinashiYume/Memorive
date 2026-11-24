@@ -1,0 +1,72 @@
+"""The compiled modules of the packaged program: made by the build, taken by the packages, read by the program."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+DESKTOP = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(DESKTOP / "tools"), str(DESKTOP / "installer" / "windows")]
+
+import build_installer  # noqa: E402
+import build_memorive  # noqa: E402
+import build_update_packages  # noqa: E402
+
+# What a process of the packaged program does: app.py sets up the imports, then a module is read from a file.
+PROGRAM = """
+import json, sys
+from pathlib import Path
+sys.frozen = True
+sys.dont_write_bytecode = True
+sys.path.append(sys.argv[2])
+from app_files import configure_resource_imports
+configure_resource_imports(Path(sys.argv[1]))
+compiled = []
+sys.addaudithook(lambda event, args: compiled.append(str(args[1])) if event == "compile" else None)
+import memorive.thing
+print(json.dumps({"value": memorive.thing.VALUE, "compiled": [p for p in compiled if "memorive" in p]}))
+"""
+
+
+@pytest.fixture
+def package(tmp_path):
+    source = tmp_path / "package" / "source"
+    (source / "memorive").mkdir(parents=True)
+    (source / "memorive" / "__init__.py").write_text("", encoding="utf-8")
+    (source / "memorive" / "thing.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (source / "exam_pack").mkdir()
+    (source / "exam_pack" / "scoring.py").write_text("SCORE = 1\n", encoding="utf-8")
+    build_memorive.compile_modules(source)
+    return tmp_path / "package"
+
+
+def start(package):
+    done = subprocess.run([sys.executable, "-X", "utf8", "-c", PROGRAM, str(package), str(DESKTOP / "product" / "desktop")],
+                          capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_the_setup_and_the_updates_take_the_compiled_modules(package):
+    names = sorted(path.relative_to(package).as_posix() for path in package.rglob("*") if path.is_file())
+    assert sum(name.endswith(".pyc") for name in names) == 2
+    for name in names:
+        build_installer.safe("app/" + name)
+        build_update_packages.relative(name)
+
+
+def test_the_program_reads_the_compiled_modules(package):
+    assert start(package) == {"value": 1, "compiled": []}
+
+
+def test_a_changed_module_is_compiled_again(package):
+    path = package / "source" / "memorive" / "thing.py"
+    path.write_text("VALUE = 2\n", encoding="utf-8")
+    assert start(package) == {"value": 2, "compiled": [str(path)]}
+
+
+def test_only_the_modules_of_the_program_are_compiled(package):
+    assert [path.name for path in (package / "source" / "exam_pack").iterdir()] == ["scoring.py"]

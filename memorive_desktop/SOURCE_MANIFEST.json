@@ -302,8 +302,8 @@
     },
     {
       "path": "product/desktop/app_files.py",
-      "sha256": "8d9065d9866f5f087d45668288cac192f192b1e027110d63bff6c1557bea66ea",
-      "bytes": 1671
+      "sha256": "d51cc3d2d59d18b833aacc3c3bdf6ec40457c2ef3d127630f692633b842a2aaf",
+      "bytes": 2187
     },
     {
       "path": "product/desktop/application_behavior.py",

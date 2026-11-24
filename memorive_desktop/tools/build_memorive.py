@@ -93,6 +93,21 @@ def check_source_identity(manifest, release, candidate_id):
         raise ValueError('SOURCE_CANDIDATE_IDENTITY_MISMATCH')
 
 
+def compile_modules(source):
+    """Compile the packaged program's modules, which it reads from files, so that they are not compiled at every start.
+
+    Each compiled file is checked against its source when it is read. product/desktop/app_files.py says why the folders
+    are not the __pycache__ Python makes.
+    """
+    sys.path.append(str(DESKTOP/'product/desktop'))
+    from app_files import COMPILED
+    import compileall, py_compile
+    if not compileall.compile_dir(str(source/'memorive'),ddir='source/memorive',quiet=1,workers=1,
+                                  invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH):
+        raise ValueError('SOURCE_PRECOMPILE_FAILED')
+    for made in list(source.rglob('__pycache__')):made.rename(made.with_name(COMPILED))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--output',type=Path,required=True)
@@ -161,12 +176,7 @@ def main():
                 if p.is_dir() or p.suffix=='.py'}
     shadowed=sorted(top_level('source')&top_level('product/desktop'))
     if shadowed:raise ValueError('DUPLICATE_TOP_LEVEL_MODULES:'+','.join(shadowed))
-    # The packaged app imports source/ from files. Ship bytecode that is checked
-    # against each source file, so modules are not recompiled at every start.
-    import compileall, py_compile
-    if not compileall.compile_dir(str(stage/'source'),ddir='source',quiet=1,workers=1,
-                                  invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH):
-        raise ValueError('SOURCE_PRECOMPILE_FAILED')
+    compile_modules(stage/'source')
     # Build paths and data are all explicit; neither tests nor a private capsule
     # are copied from the repository or a previous installation.
     data=[]
