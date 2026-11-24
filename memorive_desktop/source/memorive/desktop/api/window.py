@@ -27,6 +27,8 @@ class WindowMixin:
     window state, the panel layout and the control state."""
 
     _data_moving = False  # since _stop_for_data_move
+    # Not _lock, which close() has until the service has ended: that may take as long as a model call.
+    _exit_lock = threading.Lock()
 
     def attach_window(self, window: Any) -> None:
         if self._window is not None:
@@ -75,7 +77,7 @@ class WindowMixin:
         accepted = dict(request or {})
         if accepted:
             raise ValueError("EXIT_APPLICATION_FIELDS_INVALID")
-        with self._lock:
+        with self._exit_lock:
             already_requested = self._exit_requested
             self._exit_requested = True
             main_window = self._window

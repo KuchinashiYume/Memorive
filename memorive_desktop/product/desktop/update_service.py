@@ -55,6 +55,8 @@ class UpdateService:
         self.record = json.loads(self.receipt.read_text('utf8')) if self.receipt.exists() else dict(automatic_enabled=True, operation_id=None)
 
     def _save(self):
+        if self.api._data_moving:
+            return  # the data is being copied, or is elsewhere already
         from update_maintenance import write
         write(self.receipt, self.record)
 

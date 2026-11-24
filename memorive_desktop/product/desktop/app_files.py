@@ -5,10 +5,17 @@ Packaged, the resources are in the folder PyInstaller unpacks; run from source, 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
+
+
+# The packaged program's own modules are read from files, each compiled beforehand into a folder of this name beside it
+# (tools/build_memorive.py). Python's own name for that folder is __pycache__, which the update programs of v1.02 to
+# v1.03 take in no package.
+COMPILED = "compiled"
 
 
 def resource_root() -> Path:
@@ -16,6 +23,9 @@ def resource_root() -> Path:
 
 
 def configure_resource_imports(root: Path) -> None:
+    if getattr(sys, "frozen", False):
+        # Only speed depends on it: a Python that has no such name compiles the modules at every start.
+        importlib._bootstrap_external._PYCACHE = COMPILED
     candidates = (root / "source", root / "dependency_overlay")
     for candidate in reversed(candidates):
         if not candidate.is_dir():

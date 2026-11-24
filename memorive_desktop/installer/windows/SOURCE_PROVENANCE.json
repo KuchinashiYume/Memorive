@@ -53,7 +53,7 @@
     },
     {
       "path": "update_protocol.cs",
-      "candidate_sha256": "e616f3b3a394d86674da8e23f37e11cdfb4180daf735135e28dbd400a85465e9"
+      "candidate_sha256": "e20921db55b82c3a438db79d746177a41b273ba14300de5ceadc4f135ba29673"
     },
     {
       "path": "update_download.cs",
@@ -65,15 +65,15 @@
     },
     {
       "path": "update_entry.cs",
-      "candidate_sha256": "68dcbdefca61702ab0ec77e480995f1b2e93f2b234deae22c4c2ed25a4cec066"
+      "candidate_sha256": "8bb6b3651c174cca99f0ad15ff8de1b0af3422d248a3d9195e06d2e0682d2e8c"
     },
     {
       "path": "installer_locale.cs",
-      "candidate_sha256": "82c2ccb9bea7456ac89917b5f32d9f70359f03c6206dd6cb540a7fb0506ce433"
+      "candidate_sha256": "8fbf4da051cbd1049000510fbf95f65f75f444cf35381e98377f60057becdd90"
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "11295c34fea2fd99f5036a9e22d02ccdd30488ce715d95e2823ef7f6f0377fa2"
+      "candidate_sha256": "77ccd1fb961e813a62f3455ab298ee115de27f1413f800ea93b41d75a94fd26b"
     },
     {
       "path": "update_trust.json",

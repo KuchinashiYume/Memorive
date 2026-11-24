@@ -56,6 +56,8 @@ static class StableLaunch {
         UpdateEngine.ReconcilePendingTerminal(root);
         UpdateProtocol.Require(!File.Exists(Path.Combine(home,"activation-gate.json")),"UPDATE_RECOVERY_REQUIRED");
         var state=Engine.ReadState(root);string bindingPath=Path.Combine(home,"binding.json");
+        // Its drive is not connected or not unlocked, for example. Nothing may be made there: AppStart makes folders.
+        if(!Directory.Exists(state.data_root))throw new UpdateError("DATA_FOLDER_NOT_THERE",state.data_root);
         var binding=File.Exists(bindingPath)?Engine.Load<UpdateBinding>(bindingPath):null;
         UpdateProtocol.Require(NativePaths.Same(directory,root)||(binding!=null&&binding.portable&&NativePaths.Same(directory,Path.GetDirectoryName(binding.legacy_entry))),"UPDATE_LAUNCH_ENTRY_MISMATCH");
         var manifest=Engine.Load<Manifest>(Path.Combine(state.version,"manifest.json"));string exe=Verified(state.version,manifest);

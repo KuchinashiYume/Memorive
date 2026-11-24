@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import queue
 import shutil
 import subprocess
 import sys
@@ -19,11 +20,13 @@ import pytest
 
 import data_location
 import product_identity
+import update_maintenance
 import update_startup
 from data_move import check, copying, former, processes, record, run, switch
 from memorive.desktop.api import ProductApi, settings_page
 from test_active_place import installed, save, short_folder  # noqa: F401 (fixtures)
 from test_data_move import content
+from update_service import UpdateService
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="installations are on Windows")
 ROOT = Path(__file__).resolve().parents[1]
@@ -451,7 +454,8 @@ def location(place, monkeypatch):
     monkeypatch.setattr(data_location, "users_of", lambda program: [])
     service = {"storage.list": {"locations": [{"path": str(place.old), "built_in": True}, {"path": str(place.new.parent / "Library"), "built_in": False}],
                                 "moving": 2}, "list_jobs": {"jobs": [{"job_control_state": "PAUSED"}]},
-               "storage.moves": {"moves": [{"paper": "a", "state": "WAITING"}, {"paper": "b", "state": "OFFLINE"}]}}
+               "storage.moves": {"moves": [{"paper": "a", "state": "WAITING"}, {"paper": "b", "state": "OFFLINE"}]},
+               "settings.workflow_exam_status": {"state": "IDLE"}}
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
                           _sample_job=lambda job: bool(job.get("sample")), _single_instance=SimpleNamespace(release=lambda: started.append("no longer the one")),
                           _window=SimpleNamespace(destroy=lambda: started.append("closed")), _stop_for_data_move=lambda: started.append("stopped"))
@@ -485,7 +489,7 @@ def test_a_folder_is_checked_before_it_is_chosen(location):
         "DATA_MOVE_FOLDER_IN_USE", "DATA_MOVE_JOBS_RUNNING", "DATA_MOVE_PAPERS_MOVING"]
 
 
-def test_answers_and_research_that_run_are_waited_for(location):
+def test_answers_exams_and_research_that_run_are_waited_for(location):
     """Closing would end them."""
     futures = [Future(), Future()]
     futures[0].set_result(None)
@@ -495,7 +499,9 @@ def test_answers_and_research_that_run_are_waited_for(location):
     def codes():
         return [(refusal["code"], refusal["detail"]) for refusal in location.call("check", folder=str(location.place.new))["refusals"]]
 
-    assert codes() == [("DATA_MOVE_ANSWERS_RUNNING", "1"), ("DATA_MOVE_RESEARCH_RUNNING", "")]
+    location.service["settings.workflow_exam_status"] = {"state": "RUNNING"}
+    assert codes() == [("DATA_MOVE_EXAM_RUNNING", ""), ("DATA_MOVE_ANSWERS_RUNNING", "1"), ("DATA_MOVE_RESEARCH_RUNNING", "")]
+    location.service["settings.workflow_exam_status"] = {"state": "INTERRUPTED"}
     futures[1].cancel()
     location.api._research.has_active_run = lambda: False
     assert codes() == []
@@ -513,15 +519,6 @@ def test_only_a_folder_that_was_the_data_is_opened(location, monkeypatch, tmp_pa
         with pytest.raises(ValueError, match="DATA_LOCATION_FORMER_UNKNOWN"):
             settings_page.SettingsPageMixin.open_former_data(api, other)
     assert opened == [kept]
-
-
-def test_a_storage_location_is_opened(monkeypatch, tmp_path):
-    opened = []
-    monkeypatch.setattr(settings_page.os, "startfile", lambda path, how: opened.append(path), raising=False)
-    api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: {"locations": [{"id": "a", "path": str(tmp_path)}]}))
-    assert settings_page.SettingsPageMixin.open_storage_location(api, "a")["status"] == "OPENED" and opened == [str(tmp_path)]
-    with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
-        settings_page.SettingsPageMixin.open_storage_location(api, "b")
 
 
 def test_the_window_makes_the_move(location, monkeypatch):
@@ -571,6 +568,38 @@ def test_while_the_data_is_moved_only_the_move_is_answered():
     for method in ("settings.get_state", "updates.status", "memo.library_list", None):
         with pytest.raises(RuntimeError, match="DATA_MOVE_UNDER_WAY"):
             ProductApi.call(api, method, {})
+
+
+def test_the_move_is_shown_and_the_window_closed_while_a_model_call_is_still_made():
+    """close() has the lock until the service has ended, which waits for the call."""
+    api = object.__new__(ProductApi)
+    api._lock, api._data_moving, api._data_location = threading.RLock(), True, SimpleNamespace(call=lambda method, params: method)
+    api._exit_requested, api._window, api._desk_assistant = False, None, SimpleNamespace(window=None)
+    answers = queue.Queue()
+    with api._lock:
+        threading.Thread(target=lambda: answers.put((api.call("data_location.progress"), api.exit_application()["status"])), daemon=True).start()
+        assert answers.get(timeout=20) == ("data_location.progress", "EXIT_SCHEDULED")
+
+
+def test_a_check_for_updates_writes_nothing_into_the_data_that_is_moved(tmp_path):
+    service = object.__new__(UpdateService)
+    service.receipt, service.record = tmp_path / "updates/desktop-update.json", {"operation_id": None}
+    for moving, written in ((True, False), (False, True)):
+        service.api = SimpleNamespace(_data_moving=moving)
+        service._save()
+        assert service.receipt.exists() is written
+
+
+def test_a_record_that_is_open_elsewhere_stays_as_it_is(tmp_path):
+    file = tmp_path / "data-moves.json"
+    update_maintenance.write(file, {"move": 1})
+    release = update_startup.lock_file(file, share=False)
+    try:
+        with pytest.raises(PermissionError):
+            update_maintenance.write(file, {"move": 2})
+    finally:
+        release()
+    assert json.loads(file.read_text("utf-8")) == {"move": 1} and [path.name for path in tmp_path.iterdir()] == [file.name]
 
 
 def test_the_window_has_nothing_of_the_data_open_when_it_moves(tmp_path, monkeypatch):

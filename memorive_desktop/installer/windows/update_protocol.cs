@@ -29,7 +29,7 @@ class UpdateTrust {
     public bool test_only;public int updater_version,max_index_bytes,max_manifest_bytes,max_files;
     public long max_archive_bytes,max_expanded_bytes;
 }
-class UpdateError:Exception {public readonly string Code;public UpdateError(string code):base(code){Code=code;}}
+class UpdateError:Exception {public readonly string Code,Detail;public UpdateError(string code,string detail=null):base(code){Code=code;Detail=detail;}}
 
 static class UpdateProtocol {
     public static readonly UpdateTrust Trust=Engine.Json.Deserialize<UpdateTrust>(Encoding.UTF8.GetString(UiBootstrap.Resource("update_trust.json")));

@@ -94,6 +94,7 @@ Memorive.i18n.define({
   'storage.data.problem.DATA_MOVE_PAPERS_MOVING': ['{detail} 篇论文正在移动', 'Papers being moved: {detail}', '移動中の論文：{detail} 件'],
   'storage.data.problem.DATA_MOVE_ANSWERS_RUNNING': ['{detail} 个回答正在生成', 'Answers being written: {detail}', '生成中の回答：{detail} 件'],
   'storage.data.problem.DATA_MOVE_PROGRAMS_CONNECTED': ['这些程序连着 Memorive，先关掉：{detail}', 'Close these programs first; they are connected to Memorive: {detail}', '次のプログラムが接続しています。先に閉じてください：{detail}'],
+  'storage.data.problem.DATA_MOVE_EXAM_RUNNING': ['有模型考试正在进行', 'A model exam is running', 'モデル試験が実行中です'],
   'storage.data.problem.DATA_MOVE_RESEARCH_RUNNING': ['有研究任务正在运行', 'A research run is in progress', '研究タスクが実行中です'],
   'storage.data.problem.DATA_MOVE_LINK_IN_DATA': ['资料里有一个链接文件夹（{detail}）', 'There is a folder link in the data ({detail})', 'データの中にリンクフォルダーがあります（{detail}）'],
   'storage.data.problem.DATA_MOVE_LINK_IN_DATA.plain': ['里面有一个链接文件夹', 'There is a folder link in it', '中にリンクフォルダーがあります'],

@@ -108,6 +108,8 @@ class DataLocation:
         copying = sum(paper["state"] == COPYING for paper in self.api._service.call("storage.moves", {})["moves"])
         if copying:
             refusals.append(Refusal("DATA_MOVE_PAPERS_MOVING", str(copying)))
+        if self.api._service.call("settings.workflow_exam_status", {})["state"] == "RUNNING":
+            refusals.append(Refusal("DATA_MOVE_EXAM_RUNNING"))
         answers = sum(not answer.done() for answer in list(getattr(getattr(self.api, "_memo", None), "futures", {}).values()))
         if answers:
             refusals.append(Refusal("DATA_MOVE_ANSWERS_RUNNING", str(answers)))
