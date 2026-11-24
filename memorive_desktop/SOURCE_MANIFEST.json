@@ -252,8 +252,8 @@
     },
     {
       "path": "product/desktop/active_place.py",
-      "sha256": "4a4ded435dab151ad57decd9ee810ba15723ef8a22d64eb09000eb3e96a1ef47",
-      "bytes": 2514
+      "sha256": "c3d537b9e636f22bb31e6ac75f1863f22300f0db2ac977ac54f2072b3b2a4a8d",
+      "bytes": 3194
     },
     {
       "path": "product/desktop/app.py",
@@ -387,8 +387,8 @@
     },
     {
       "path": "product/desktop/data_move/check.py",
-      "sha256": "beeae8c99841661006399fdc5c94ea487bbbc5d0f356a338061aeac94fd93d8d",
-      "bytes": 6034
+      "sha256": "f5158ac57ef9c530c00c4567b3e001ca79c60035c1da90a34e522f813be8d2ef",
+      "bytes": 6235
     },
     {
       "path": "product/desktop/data_move/copying.py",
@@ -397,7 +397,7 @@
     },
     {
       "path": "product/desktop/data_move/former.py",
-      "sha256": "eb6a1b5e26e8444165d9cfe7aec02bc4b8e9352bbf3172e634ba8d60bc4e1eff",
+      "sha256": "f57d9eda0fefeda2c7c5b81b0c783f5ab86692043dec3c962631d2d14f7e580a",
       "bytes": 2531
     },
     {
@@ -407,8 +407,8 @@
     },
     {
       "path": "product/desktop/data_move/record.py",
-      "sha256": "da3b503f3e0a2371b12ed8ac92db95cb694a421411acbdf0bda776db77aa7673",
-      "bytes": 4019
+      "sha256": "504e2b49a1461d820d1dcfc308e0fab240196759eb20b4801560eae30572ffa9",
+      "bytes": 4333
     },
     {
       "path": "product/desktop/data_move/run.py",
@@ -417,18 +417,18 @@
     },
     {
       "path": "product/desktop/data_move/switch.py",
-      "sha256": "08d62494fa5981efc169eaff85ab7bc5e4b1c38c6a8bef1a2a5a0ce3fbdf20fd",
-      "bytes": 7234
+      "sha256": "9f09929aa747a08f940664870a148cb04c5fe7f404bc24554318874cabee3c98",
+      "bytes": 7098
     },
     {
       "path": "product/desktop/data_move/texts.py",
-      "sha256": "29432f64e2aa2678a422ad6da0da291c78a0385a0a9980d05d62b4448925d011",
-      "bytes": 6118
+      "sha256": "a84634dc7901b2b794112aa0df2297e56c18d00dadfff29e1c8a239a3c7addc2",
+      "bytes": 6150
     },
     {
       "path": "product/desktop/data_move/window.py",
-      "sha256": "de1268c5e4a35d96e39a31dd43662e2047dc88c7c8123ae17a6a54d97697585c",
-      "bytes": 8047
+      "sha256": "edda7c264d0d45d825a33c6e1de9b3b892c20f5e6b7ece88eb132553cb495168",
+      "bytes": 8131
     },
     {
       "path": "product/desktop/desk_assistant/__init__.py",
@@ -2117,8 +2117,8 @@
     },
     {
       "path": "product/desktop/product_identity.py",
-      "sha256": "c3120af5077fe1917c910d9f9547b3d93e7fda98cb5463a06e70d2c7b129453e",
-      "bytes": 18597
+      "sha256": "a6a63a9b2983d49e613eee37ff2e3df333912813a7efb4eb3f2a2b10d55a36e3",
+      "bytes": 18583
     },
     {
       "path": "product/desktop/release_identity_binding.json",

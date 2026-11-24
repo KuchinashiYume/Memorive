@@ -42,6 +42,7 @@ MAINTENANCE = {"zh-CN": "Memorive 正在更新，完成以后会自动打开。"
                "en-US": "Memorive is being updated and opens when that is done.",
                "ja-JP": "Memorive は更新中です。完了すると自動的に開きます。"}
 OVER = (run.DONE, run.CANCELLED)
+CANCELLABLE = (run.WAITING, run.COPYING)
 
 
 def size(value: int) -> str:
@@ -60,7 +61,7 @@ def view(state: dict[str, Any], language: str) -> dict[str, Any]:
     done = min(state["copied"], total)
     text = _PHASES[key][language].format(users="、".join(state["users"]) if language != "en-US" else ", ".join(state["users"]),
                                          copied=size(done), total=size(total), percent=100 * done // total if total else 0, reason=reason)
-    buttons = {run.WAITING: ["cancel"], run.COPYING: ["cancel"], run.NOT_SEEN: ["go_back"], run.FAILED: ["close"]}.get(phase, [])
+    buttons = ["cancel"] if phase in CANCELLABLE else {run.NOT_SEEN: ["go_back"], run.FAILED: ["close"]}.get(phase, [])
     return {"phase": phase, "notice": text, "folders": f"{state['from']}  →  {state['to']}",
             "percent": 100 * done // total if phase == run.COPYING and total else None,
             "buttons": [{"action": action, "label": _BUTTONS[action][language]} for action in buttons]}

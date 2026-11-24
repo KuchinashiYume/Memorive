@@ -9,22 +9,15 @@ The records of a portable copy name its own folder too, and are changed the same
 from __future__ import annotations
 
 from datetime import date
-import hashlib
 from itertools import count
 import json
 from pathlib import Path
 from typing import Any, Iterable, NamedTuple
 
-from active_place import desktop_folder, portable_folder
+from active_place import desktop_folder, portable_folder, webview_folder
 from data_move import record
 from update_maintenance import write
 from update_startup import lock_file
-
-
-def webview_folder(folders: Path, data: Path) -> Path:
-    """The browser folder of a data folder: Engine.WebViewPath (installer/windows) and installed_environment name it
-    after the data folder's path. Nothing is kept in it."""
-    return folders / hashlib.sha256(str(data).upper().encode("utf-8")).hexdigest()[:16].upper()
 
 
 class _Change(NamedTuple):
@@ -139,20 +132,24 @@ def follow_moved_copy(program: Path, webviews: Path | None = None) -> None:
 
 
 def confirm(program: Path) -> None:
-    """The program is open with the data at its new place: the old folder gets another name, so that nothing takes it
-    for the data. If a file in it is open, it keeps its name until the next start."""
+    """The program is open: if its data was moved, the move is over, and the old folder gets another name, so that
+    nothing takes it for the data. If a file in it is open, it keeps its name until the next start."""
     move = record.move_under_way(program)
-    if move is None or move["stage"] != record.SWITCHED:
-        return
-    old = Path(move["data_root"])
+    if move is not None and move["stage"] == record.SWITCHED:
+        record.end(program, kept_as=move["data_root"])
+    for former in record.read(program)["former"]:
+        if former.get("kept_as") == former["data_root"]:
+            _rename(program, Path(former["data_root"]))
+
+
+def _rename(program: Path, old: Path) -> None:
     name = f"{old.name}.moved-{date.today():%Y%m%d}"
     kept = next(folder for number in count(1)
                 if not (folder := old.with_name(name if number == 1 else f"{name}-{number}")).exists())
     try:
         old.rename(kept)
     except FileNotFoundError:
-        record.end(program, kept_as=None)
-        return
+        kept = None
     except OSError:
         return
-    record.end(program, kept_as=str(kept))
+    record.keep_as(program, old, kept)

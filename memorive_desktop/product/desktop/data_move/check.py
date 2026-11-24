@@ -16,6 +16,7 @@ FOLDER = "Memorive-Data"  # made in a folder the user chose that is not empty
 SPARE_BYTES = 1024 ** 3  # left free at the new place: the program goes on writing there
 FILE_SYSTEMS = ("NTFS", "ReFS")  # a new card is published with a hard link (card_distillation/segmented_distill/publish.py)
 _FIXED_DRIVE = 3
+_NATIVE = (".sqlite3", ".sqlite", ".db", ".bin")
 
 
 class Refusal(NamedTuple):
@@ -129,7 +130,8 @@ def _updating(program: Path) -> Refusal | None:
 
 
 def _too_long(data: Path, target: Path, files: Iterable[str]) -> str | None:
-    """A file that is reached without the long form of its path today and could not be at the new place."""
-    limit = 259
+    """A database or a vector index that could not be opened at the new place: SQLite and Chroma take no long form of
+    a path. The program opens its other files with it (memorive/platform/windows_paths.py)."""
+    limit = 259 - len("-journal")
     before, after = len(str(data)) + 1, len(str(target)) + 1
-    return next((name for name in files if before + len(name) <= limit < after + len(name)), None)
+    return next((name for name in files if name.endswith(_NATIVE) and before + len(name) <= limit < after + len(name)), None)

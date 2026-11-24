@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from data_move import record, texts
+from data_move import record, run, texts
 from data_move.run import Move, environment
 from product_identity import BRAND
 
@@ -84,13 +84,23 @@ def show(move: Move, asked: dict[str, Any]) -> int:
             window.destroy()
 
     try:
-        _open(move.program, asked, lambda: texts.view(move.state(), language), {"cancel": move.cancel, "go_back": move.go_back}, work)
+        _open(move.program, asked, lambda: texts.view(move.state(), language), {"cancel": move.cancel, "go_back": move.go_back}, work,
+              lambda: closing(move))
     except Exception:
         if not made.ident:
             made.start()
     if made.ident:
         made.join()
     return 0
+
+
+def closing(move: Move) -> bool:
+    """Whether the window may close. Until the move is over, closing it cancels what can be cancelled; nothing stops
+    half-way."""
+    phase = move.state()["phase"]
+    if phase in texts.CANCELLABLE:
+        move.cancel()
+    return phase in (*texts.OVER, run.FAILED)
 
 
 def wait_for_maintenance(program: Path) -> int:
@@ -120,7 +130,7 @@ def wait_for_maintenance(program: Path) -> int:
         subprocess.Popen([sys.executable], close_fds=True)
         window.destroy()
 
-    _open(program, asked, lambda: {"notice": texts.MAINTENANCE[language], "folders": "", "percent": None, "buttons": []}, {}, work)
+    _open(program, asked, lambda: {"notice": texts.MAINTENANCE[language], "folders": "", "percent": None, "buttons": []}, {}, work, lambda: True)
     return 3
 
 
@@ -129,7 +139,7 @@ def _language(asked: dict[str, Any]) -> str:
 
 
 def _open(program: Path, asked: dict[str, Any], look: Callable[[], dict[str, Any]], actions: dict[str, Callable[[], None]],
-          work: Callable[[Any], None]) -> None:
+          work: Callable[[Any], None], may_close: Callable[[], bool]) -> None:
     import webview
 
     from app_files import resource_root
@@ -146,15 +156,8 @@ def _open(program: Path, asked: dict[str, Any], look: Callable[[], dict[str, Any
         BRAND, url=str(page.resolve()), js_api=_Api(look, {**actions, "close": lambda: window.destroy()}), width=1440, height=900,
         resizable=True, hidden=False, focus=True, text_select=True, zoomable=False, background_color="#F7F5F1")
 
-    def closing() -> bool:
-        """Closing the window cancels what can be cancelled; nothing stops half-way."""
-        offered = [button["action"] for button in look()["buttons"]]
-        if "cancel" in offered:
-            actions["cancel"]()
-        return "close" in offered or not offered and not actions
-
     window.events.before_show += lambda: place(int(window.native.Handle.ToInt64()), asked.get("placement"))
-    window.events.closing += closing
+    window.events.closing += may_close
     webview.start(work, window, gui="edgechromium", debug=False, http_server=False, private_mode=True, storage_path=str(scratch / "webview"))
 
 

@@ -43,7 +43,7 @@ def remove(program: Path, kept: Path) -> dict:
         except OSError:  # not empty
             pass
     if not kept.exists():
-        record.forget_folder(program, kept)
+        record.keep_as(program, kept, None)
     return {"removed_bytes": removed, "left": stays}
 
 

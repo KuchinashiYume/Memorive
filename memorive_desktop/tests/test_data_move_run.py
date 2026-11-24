@@ -75,9 +75,14 @@ def until(condition):
 
 
 def beside(move):
-    thread = threading.Thread(target=move.run)
+    thread = threading.Thread(target=move.run, daemon=True)
     thread.start()
     return thread
+
+
+def ended(thread):
+    thread.join(30)
+    assert not thread.is_alive(), "the move does not end"
 
 
 def test_the_data_is_moved_and_opened_at_its_new_place(place):
@@ -135,12 +140,12 @@ def test_it_can_be_cancelled(place, monkeypatch, phase):
         thread = beside(move)
         until(lambda: move.state()["phase"] == run.WAITING)
         move.cancel()
-        thread.join()
+        ended(thread)
         release()
     else:
         real = copying.copy_file
         monkeypatch.setattr(copying, "copy_file", lambda *arguments, **more: (move.cancel(), real(*arguments, **more))[1])
-        move.run()
+        ended(beside(move))
     assert move.state()["phase"] == run.CANCELLED and place.starts == [place.old]
     assert content(place.old).keys() >= place.before.keys() and place.mine(place.old) == place.files
     assert not place.new.exists() and not check.incoming(place.new).exists() and record.move_under_way(place.program) is None
@@ -154,6 +159,29 @@ def test_what_stands_in_the_way_by_now_is_said(place):
     assert move.state()["phase"] == run.FAILED and move.state()["error"] == "DATA_MOVE_TARGET_NOT_EMPTY"
     assert place.starts == [place.old] and record.move_under_way(place.program)["error"] == "DATA_MOVE_TARGET_NOT_EMPTY"
     assert [file.name for file in place.new.iterdir()] == ["mine.txt"]
+
+
+def test_a_place_that_is_full_by_now_takes_nothing(place, monkeypatch):
+    monkeypatch.setattr(check.shutil, "disk_usage", lambda folder: SimpleNamespace(free=100))
+    move = place.move(seen=False)
+    ended(beside(move))
+    assert move.state()["phase"] == run.FAILED and move.state()["error"] == "DATA_MOVE_NO_SPACE"
+    assert not check.incoming(place.new).exists() and place.starts == [place.old]
+
+
+def test_a_program_that_looks_at_the_copy_holds_it_up_for_a_moment(place, monkeypatch):
+    """A virus scanner reads new files. While one is open, the folder cannot have its name."""
+    real = run.Move._appear
+
+    def appear(move):
+        stream = next(check.incoming(place.new).rglob("a.txt")).open("rb")
+        threading.Timer(0.8, stream.close).start()
+        real(move)
+
+    monkeypatch.setattr(run.Move, "_appear", appear)
+    move = place.move()
+    ended(beside(move))
+    assert move.state()["phase"] == run.DONE and place.opened() == place.new
 
 
 def test_a_failure_leaves_the_data_where_it_was_and_the_next_attempt_goes_on(place, monkeypatch):
@@ -316,7 +344,26 @@ def test_the_programs_that_have_memorive_open_are_named(place):
         child.wait()
 
 
+def test_neither_this_process_nor_those_that_led_to_it_are_named(place, monkeypatch):
+    """The window that asked for the move, its entry, an agent's Memorive and the agent."""
+    own, exe = os.getpid(), place.program / "versions/v1/app/Memorive.exe"
+    table = [(1, 0, "explorer.exe"), (2, 1, "Memorive.exe"), (3, 2, "Memorive.exe"), (own, 3, "Memorive.exe"),
+             (5, 1, "codex.exe"), (6, 5, "Memorive.exe"), (7, 6, "Memorive.exe")]
+    monkeypatch.setattr(processes, "running", lambda: {pid: processes.Process(pid, parent, name) for pid, parent, name in table})
+    monkeypatch.setattr(processes, "_file", lambda pid: exe)
+    assert processes.users_of(place.program) == ["codex.exe"]
+
+
 # ── the window ──
+
+@pytest.mark.parametrize("phase, closes", [(run.WAITING, False), (run.COPYING, False), (run.SWITCHING, False), (run.STARTING, False),
+                                           (run.NOT_SEEN, False), (run.DONE, True), (run.CANCELLED, True), (run.FAILED, True)])
+def test_the_window_closes_when_the_move_is_over(phase, closes):
+    cancelled = []
+    move = SimpleNamespace(state=lambda: {"phase": phase}, cancel=lambda: cancelled.append(phase))
+    assert window.closing(move) == closes
+    assert bool(cancelled) == (phase in (run.WAITING, run.COPYING))
+
 
 @pytest.mark.parametrize("language", sorted(texts.TITLE))
 def test_every_state_has_a_text(language):
@@ -381,7 +428,7 @@ def location(place, monkeypatch):
     service = {"storage.list": {"locations": [{"path": str(place.old), "built_in": True}, {"path": str(place.new.parent / "Library"), "built_in": False}],
                                 "moving": 0}, "list_jobs": {"jobs": [{"job_control_state": "PAUSED"}]}}
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
-                          _sample_job=lambda job: False, _current_preferences=lambda: {"language": "ja-JP", "font_scale_percent": 120},
+                          _sample_job=lambda job: bool(job.get("sample")), _current_preferences=lambda: {"language": "ja-JP", "font_scale_percent": 120},
                           exit_application=lambda params: started.append("closed"))
     return _Location(place, service, started, data_location.DataLocation(api))
 
@@ -405,6 +452,8 @@ def test_the_settings_show_where_the_data_is(location):
 def test_a_folder_is_checked_before_it_is_chosen(location):
     found = location.call("check", folder=str(location.place.new))
     assert found["target"] == str(location.place.new) and found["refusals"] == [] and found["bytes"] > 5000
+    location.service["list_jobs"]["jobs"].append({"job_control_state": "RUNNING", "sample": True})
+    assert location.call("check", folder=str(location.place.new))["refusals"] == []
     location.service["list_jobs"]["jobs"].append({"job_control_state": "RUNNING"})
     location.service["storage.list"]["moving"] = 2
     assert [refusal["code"] for refusal in location.call("check", folder=str(location.place.new.parent / "Library"))["refusals"]] == [
@@ -448,6 +497,14 @@ def test_the_old_folder_is_shown_until_it_is_deleted(location):
     assert location.call("remove_former", folder=kept)["former"] == [] and not Path(kept).exists()
 
 
+def test_an_old_folder_the_user_deleted_is_not_shown(location):
+    place = location.place
+    place.ask()
+    place.move().run()
+    shutil.rmtree(record.read(place.program)["former"][0]["kept_as"])
+    assert location.call("status")["former"] == []
+
+
 def test_only_an_installation_moves_its_data(location, monkeypatch, tmp_path):
     portable = tmp_path / "Memorive" / "Memorive.exe"
     portable.parent.mkdir()
@@ -477,13 +534,13 @@ def test_other_calls_are_refused(location, method, params):
 
 def test_a_second_start_shows_the_window_of_the_move(place, monkeypatch):
     opened = []
-    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work: opened.append((look()["notice"], work)))
+    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work, may_close: opened.append((look()["notice"], may_close())))
     monkeypatch.setattr(window, "_to_front", lambda pid: pid == 4711)
     record.advance(place.program, record.COPYING, pid=4711, language="ja-JP")
     assert window.wait_for_maintenance(place.program) == 3 and opened == []
     record.end(place.program)  # an update, then: it waits
     window.wait_for_maintenance(place.program)
-    assert opened[0][0] == texts.MAINTENANCE["zh-CN"]
+    assert opened == [(texts.MAINTENANCE["zh-CN"], True)]
 
 
 def test_a_start_during_an_update_opens_the_program_when_it_is_done(place, monkeypatch):
@@ -499,7 +556,7 @@ def test_a_start_during_an_update_opens_the_program_when_it_is_done(place, monke
     monkeypatch.setattr(window.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(window.subprocess, "Popen", lambda command, **more: started.append(command))
     shown = SimpleNamespace(native=SimpleNamespace(IsDisposed=False), destroy=lambda: closed.append(True))
-    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work: work(shown))
+    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work, may_close: work(shown))
     window.wait_for_maintenance(place.program)
     assert len(waited) == 3 and started == [[sys.executable]] and closed == [True]
     shown.native.IsDisposed = True  # the user closed it

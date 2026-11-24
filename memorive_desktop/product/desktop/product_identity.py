@@ -6,7 +6,7 @@ import hashlib,json,sys,os,re,shutil,uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from active_place import active_place,portable_data
+from active_place import active_place,portable_data,webview_folder
 
 ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 def load():
@@ -264,7 +264,7 @@ def installed_environment(executable,environ):
     # a different spelling.  Validate physical ownership above, then replay
     # the stored spelling rather than minting a different profile identity.
     recorded_data=os.path.abspath(str(current['data_root'])).rstrip('\\/')
-    expected_wv=hashlib.sha256(recorded_data.upper().encode('utf-8')).hexdigest()[:16].upper()
+    expected_wv=webview_folder(webview.parent,recorded_data).name
     if len(str(webview).encode('utf-16-le'))//2>96 or webview.name.upper()!=expected_wv:
         raise ValueError('INSTALL_PROFILE_WEBVIEW_PATH_MISMATCH')
     if webview==program or webview.is_relative_to(program) or program.is_relative_to(webview):

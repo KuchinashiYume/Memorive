@@ -17,7 +17,7 @@ import pytest
 import product_identity
 import update_startup
 from active_place import active_place
-from data_move import check, copying, record, switch
+from data_move import check, copying, former, record, switch
 from memorive.documents.storage import files as storage_files
 from memorive.platform.windows_paths import windows_io_path
 from test_active_place import OWNER, installed, save, short_folder  # noqa: F401 (fixtures)
@@ -316,7 +316,8 @@ def test_the_old_folder_gets_another_name_once_the_program_was_seen(installation
     before = content(installation.old)
     with (installation.old / "installer-default-language.json").open("rb"):  # a file of it is open
         switch.confirm(installation.program)
-        assert installation.old.is_dir() and record.move_under_way(installation.program)["stage"] == record.SWITCHED
+        assert installation.old.is_dir() and record.move_under_way(installation.program) is None  # it is over all the same
+        assert record.read(installation.program)["former"][-1]["kept_as"] == str(installation.old)
     installation.old.with_name(f"{installation.old.name}.moved-{switch.date.today():%Y%m%d}").mkdir()  # of an earlier move
     switch.confirm(installation.program)
     assert record.move_under_way(installation.program) is None and not installation.old.exists()
@@ -324,6 +325,23 @@ def test_the_old_folder_gets_another_name_once_the_program_was_seen(installation
     assert kept.name.endswith("-2") and content(kept) == before
     switch.confirm(installation.program)
     assert opened(installation) == installation.new
+
+
+def test_data_that_is_back_where_it_was_is_no_old_folder(installation):
+    """Its old folder could not have another name, the user deleted it, and moves the data there again."""
+    switch.switch(installation.program)
+    with (installation.old / "installer-default-language.json").open("rb"):
+        switch.confirm(installation.program)
+    shutil.rmtree(installation.old)
+    copying.copy_data(installation.new, installation.old, lambda size: None)
+    record.begin(installation.program, installation.new, installation.old)
+    switch.switch(installation.program)
+    switch.confirm(installation.program)
+    switch.confirm(installation.program)
+    assert opened(installation) == installation.old
+    assert [move["kept_as"] is None for move in record.read(installation.program)["former"]] == [True, False]
+    with pytest.raises(ValueError, match="DATA_MOVE_NOT_A_FORMER_FOLDER"):
+        former.remove(installation.program, installation.old)
 
 
 def test_an_old_folder_that_is_gone_is_no_error(installation):
@@ -436,14 +454,17 @@ def test_an_updated_portable_copy_that_was_moved_opens_its_data(copy, short_fold
 
 
 @pytest.mark.parametrize("after", range(10))
-def test_the_records_of_a_moved_copy_are_changed_again_after_an_interruption(copy, short_folder, monkeypatch, after):
-    copy.moved(short_folder / "b")
+@pytest.mark.parametrize("to", ["b", "a/Memorive/deeper"])
+def test_the_records_of_a_moved_copy_are_changed_again_after_an_interruption(copy, short_folder, monkeypatch, after, to):
+    copy.moved(short_folder / "aside").moved(short_folder / to)
     went = interrupted(monkeypatch, lambda: switch.follow_moved_copy(copy.program, short_folder / "w"), after)
     assert went == (after < 9)
     binding = json.loads((copy.program / "updates/binding.json").read_text("utf-8"))
     assert (Path(binding["program_root"]) == copy.program) == (not went)  # which tells the entry that it is not done
     switch.follow_moved_copy(copy.program, short_folder / "w")
-    assert copy_opens(copy) == copy.data and copy.names(short_folder / "a") == []
+    assert copy_opens(copy) == copy.data
+    if to == "b":
+        assert copy.names(short_folder / "a") == []
 
 
 def test_the_copy_it_was_made_from_stays_as_it_is(copy, short_folder):
@@ -566,17 +587,22 @@ def test_a_folder_behind_a_link_takes_nothing(ask):
 
 
 def test_a_place_where_a_path_would_be_too_long(ask):
-    name = "x" * (255 - len(str(ask.data)) - 1)
+    """For a database: its journal, whose name is longer, has to have room too. Every other file has the long form."""
+    name = "x" * (251 - len(str(ask.data)) - len("/.sqlite3")) + ".sqlite3"
     (ask.data / name).write_bytes(b"")
-    assert len(str(ask.data / name)) == 255
-    result = ask.check(ask.folder / "a much longer name than the other")
-    assert codes(result) == ["DATA_MOVE_PATH_TOO_LONG"] and result.refusals[0].detail == name
-    assert codes(ask.check(ask.folder / "D" / "abc")) == []
+    (ask.data / ("y" * 200)).write_bytes(b"")
+    assert len(str(ask.data / name)) == 251
+    same, longer = ask.folder / "D" / ("a" * (len(str(ask.data)) - len(str(ask.folder)) - 3)), ask.folder / "a much longer name than the other"
+    assert len(str(same)) == len(str(ask.data)) and codes(ask.check(same)) == []
+    for place in (same.with_name(same.name + "a"), longer):
+        result = ask.check(place)
+        assert codes(result) == ["DATA_MOVE_PATH_TOO_LONG"] and result.refusals[0].detail == name
     (ask.data / name).unlink()
-    long = windows_io_path(ask.data / ("y" * 200) / ("z" * 200))  # reached by its long form today, and there
+    assert codes(ask.check(longer)) == []
+    long = windows_io_path(ask.data / ("y" * 100) / ("z" * 200))  # too long today already, where long paths are allowed
     long.mkdir(parents=True)
-    (long / "file").write_bytes(b"")
-    assert codes(ask.check(ask.folder / "a much longer name than the other")) == []
+    (long / "a.sqlite3").write_bytes(b"")
+    assert codes(ask.check(longer)) == []
 
 
 def test_a_link_in_the_data_is_said_before(ask):

@@ -54,6 +54,8 @@ def advance(program: Path, stage: str, **more) -> dict:
 def switched(program: Path) -> dict:
     value = read(program)
     move = value["move"]
+    # An old folder that was where the data is now is no old folder any more.
+    value = _kept(value, Path(move["target"]), None)
     former = [*value["former"], {"data_root": move["data_root"], "moved_to": move["target"], "moved_at": now(),
                                  "copied": move.get("copied")}]
     return _save(program, dict(value, former=former, move=dict(move, stage=SWITCHED)))
@@ -68,11 +70,14 @@ def end(program: Path, **of_the_former) -> dict:
     return _save(program, dict(value, former=former, move=None))
 
 
-def forget_folder(program: Path, kept: Path) -> dict:
-    """A folder that was the data before is gone; agents may still name it."""
-    value = read(program)
-    return _save(program, dict(value, former=[
-        dict(move, kept_as=None) if move.get("kept_as") and Path(move["kept_as"]) == kept else move for move in value["former"]]))
+def keep_as(program: Path, folder: Path, name: Path | None) -> dict:
+    """A folder that was the data before has this name now, or is gone. Agents may still name where the data was."""
+    return _save(program, _kept(read(program), folder, name))
+
+
+def _kept(value: dict, folder: Path, name: Path | None) -> dict:
+    return dict(value, former=[dict(move, kept_as=name and str(name)) if move.get("kept_as") and Path(move["kept_as"]) == folder else move
+                               for move in value["former"]])
 
 
 def undone(program: Path) -> dict:
