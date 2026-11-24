@@ -9951,8 +9951,8 @@
     },
     {
       "path": "memorive_desktop/tools/page_check/README.md",
-      "sha256": "805ee040cc5103c9f97716c8cbcb8e7efd92ae6b6042a5b1c238a665e7e12358",
-      "bytes": 5181
+      "sha256": "2468a18ba3aeaa62664841eeeffe62afebd381b082e765320cca54b6c632109e",
+      "bytes": 5233
     },
     {
       "path": "memorive_desktop/tools/page_check/compare.py",
@@ -9981,8 +9981,8 @@
     },
     {
       "path": "memorive_desktop/tools/page_check/scenarios.py",
-      "sha256": "b2e29be9ac55370a0ac4b3fe619b2d7dfe9df98adbe23e2e9046f8c37e3cbc5a",
-      "bytes": 6053
+      "sha256": "9a0b58c3b6445c58add953bea9bf39ac3ccba154fac0b86a464d70f4633a0561",
+      "bytes": 6661
     },
     {
       "path": "memorive_desktop/tools/page_check/seed.py",

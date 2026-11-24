@@ -90,6 +90,13 @@ def actions(m):
     yield f"{m}/settings.user+reverted", [click("#settings-revert")], False
     yield f"{m}/settings.user+saved", [type_text("#settings-username", "样例用户"), click("#settings-save")], False
     yield f"{m}/settings.user+reloaded", [run("window.Memorive?.settingsBridge.refresh()")], False
+    # The external library: choosing a kind opens its fields, the check says what is missing, revert takes it back.
+    viewer = VISIBLE + '.desktop-settings-category[data-category="viewer"]'
+    kind = "document.querySelector('#settings-library-provider')"
+    choose = f"{kind}.value = 'OBSIDIAN'; {kind}.dispatchEvent(new Event('change', {{bubbles: true}}))"
+    yield f"{m}/settings.library+kind", [click(viewer), run(choose)], False
+    yield f"{m}/settings.library+checked", [click("#settings-library-test")], False
+    yield f"{m}/settings.library+reverted", [click("#settings-revert")], False
     # Restoring a category's defaults counts down; a second click cancels, waiting it out restores.
     appearance = VISIBLE + '.desktop-settings-category[data-category="appearance"]'
     yield f"{m}/settings.reset+armed", [click(appearance), click("#settings-reset")], False

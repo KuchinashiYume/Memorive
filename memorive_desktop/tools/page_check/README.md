@@ -48,7 +48,7 @@ can be deleted once they are closed.
   960 × 640 window), each with the home view, the nine routes, the seventeen settings categories, and every route
   with its right and bottom panels opened and closed. Then the `actions` mode does what a person does: opens a
   record's detail on the inbox, messages and sessions pages, edits a setting and reverts it, edits, saves and
-  reads it back, arms and cancels the buttons that ask for a second click, waits out a reset, opens the dialog
+  reads it back, chooses the kind of external library and checks it, arms and cancels the buttons that ask for a second click, waits out a reset, opens the dialog
   that asks before the window closes, and opens and closes the work log filter.
 - **Made-up records** (`seed.py`): two files in the inbox, three messages, one Codex conversation. They go in
   through the product's own entry points before the page opens.
