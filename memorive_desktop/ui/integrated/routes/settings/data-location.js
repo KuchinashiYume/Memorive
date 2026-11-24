@@ -14,8 +14,13 @@
 
   // Why not, as a message: a refusal of the check, or what a move ended with (the codes of product/desktop/data_move).
   const reason = (code, detail = '') => {
-    const key = [`storage.data.problem.${code}`, `storage.error.${code}`].find((name) => i18n.text(name) !== name);
+    const problem = `storage.data.problem.${code}`;
+    const key = [...(detail ? [] : [`${problem}.plain`]), problem, `storage.error.${code}`].find((name) => i18n.text(name) !== name);
     return key ? { key, values: { detail } } : { key: 'storage.error.other', values: { code } };
+  };
+  const reasonOf = (error) => {
+    const message = String(error?.message || error);
+    return reason(message.match(/(?:DATA|STORAGE)_[A-Z_]+/)?.[0] || message);
   };
 
   const show = ({ lines, make, icon, say, failed, pick, changed }) => {
@@ -73,7 +78,7 @@
       status.dataset.error = String(error);
       status.hidden = !key;
     };
-    const trouble = (error) => tell('storage.said.failed', { reason: reason(String(error?.message || error).match(/DATA_[A-Z_]+/)?.[0] || error) }, true);
+    const trouble = (error) => tell('storage.said.failed', { reason: reasonOf(error) }, true);
     const ask = async (path) => {
       folder = path;
       found = null;
@@ -120,8 +125,7 @@
       body.replaceChildren(facts, bar, doing, choices, status);
       tell(null);
       let offered = null;
-      const look = async () => {
-        const now = await call('progress');
+      const write = (now) => {
         const key = now.phase === 'WAITING' && now.users.length ? 'USERS' : now.phase;
         const done = Math.min(now.copied, now.total);
         const percent = now.total ? Math.floor(done / now.total * 100) : 0;
@@ -137,9 +141,20 @@
           offered = wanted;
           choices.replaceChildren(...(wanted ? [button(...choice[wanted], () => call(wanted))] : []));
         }
-        setTimeout(() => void look().catch(() => {}), 400);
       };
-      void look().catch(trouble);
+      let failing = false;
+      const look = async () => {
+        try {
+          write(await call('progress'));
+          if (failing) tell(null);
+          failing = false;
+        } catch (error) {
+          trouble(error);
+          failing = true;
+        }
+        setTimeout(look, 400);
+      };
+      void look();
     };
     const button = (key, cls, action) => {
       const element = make('button', cls);
@@ -203,27 +218,34 @@
       return row;
     };
     const sure = (key, name) => (element) => Memorive.controls.confirmAction(element, name, i18n.text(key));
+    const said = (action) => async () => {
+      try {
+        await action();
+      } catch (error) {
+        say('storage.said.failed', { reason: reasonOf(error) }, true);
+      }
+    };
     const unfinished = ({ target, error }) => {
       const go = icon('storage.data.resume', 'redo', () => {
         open(true);
         block.scrollIntoView({ block: 'nearest' });
         return ask(target).catch(trouble);
       });
-      const drop = icon('storage.data.discard', 'trash desktop-storage-remove', async () => {
+      const drop = icon('storage.data.discard', 'trash desktop-storage-remove', said(async () => {
         took(await call('discard'));
         say('storage.data.said.discarded');
-      }, sure('storage.data.discard.confirm', 'data-discard'));
+      }), sure('storage.data.discard.confirm', 'data-discard'));
       return line(error ? 'storage.data.unfinished.because' : 'storage.data.unfinished', { path: target, reason: reason(error) }, go, drop);
     };
     const former = ({ path, bytes }) => line(bytes == null ? 'storage.data.former' : 'storage.data.former.size', { path, size: storage.size(bytes) },
-      icon('storage.data.former.open', 'folder-open', () => nativeAction('open_former_data', path)),
-      icon('storage.data.former.remove', 'trash desktop-storage-remove', async () => {
+      icon('storage.data.former.open', 'folder-open', said(() => nativeAction('open_former_data', path))),
+      icon('storage.data.former.remove', 'trash desktop-storage-remove', said(async () => {
         const answer = await call('remove_former', { folder: path });
         took(answer);
         const size = storage.size(answer.removed_bytes);
         if (answer.left.length) say('storage.data.said.removed-left', { size, count: answer.left.length });
         else say('storage.data.said.removed', { size });
-      }, sure('storage.data.former.confirm', `data-former-${path}`)));
+      }), sure('storage.data.former.confirm', `data-former-${path}`)));
     let drawn = '';
     const drawLines = () => {
       const shown = JSON.stringify([state.unfinished, state.former, state.why_not]);

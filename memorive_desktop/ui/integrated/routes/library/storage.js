@@ -175,6 +175,12 @@
     const several = storage.several();
     q('#library-bulk').hidden = !several || !literature;
     q('#library-location-filter').hidden = !several || !literature;
+    // A location that was taken off the list cannot be chosen in the filter any more: it shows all again.
+    if (filter && !storage.usable().some((location) => location.id === filter)) {
+      filter = null;
+      Memorive.libraryView.queryChanged();
+    }
+    showFilter();
     if (bulk() && (!several || !literature)) setBulk(false);
     const moving = storage.moves().length;
     q('#library-moving').hidden = !moving || !literature;

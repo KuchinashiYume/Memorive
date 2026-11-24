@@ -1061,8 +1061,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "9017b6501ac194a03e76b18244d4a3ca988d517092811d1a875dbf909270f7e8",
-      "bytes": 2704401
+      "sha256": "41e5129544163ceacfdeb5f91eca8bc17f087aa6212cc48e310acf43e9a65fb8",
+      "bytes": 2705448
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3931,12 +3931,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "02fd0512a7f270161dbfa2b11c8fd3e369d8ab84b91419528e5c89a45ced7ea3",
+      "sha256": "cb2c3b1b3f9dc90ec4b2a1a86dd1447ea6cc37ae08f58aca92059dd71f5ce487",
       "bytes": 134663
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "078fe051cc7aa01492156f402b55f44b32af99a4cee7ff4e6b4ff934291fcaec",
+      "sha256": "f6d195796afa394c4f18418250460da4f0cf44ef02aea242fe618c43bc4b9ed2",
       "bytes": 283966
     },
     {
@@ -4571,8 +4571,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/storage.js",
-      "sha256": "36e90d6ea631d24aba4160a5c04bf35bacf18122ece1362fce1b1d2cf576f621",
-      "bytes": 8921
+      "sha256": "da738ab8fdb804bfe87b805dfa87bc81862dd4649e31eea74050879c6ec2a609",
+      "bytes": 9204
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",
@@ -4721,8 +4721,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/data-location.js",
-      "sha256": "47605ab974ff92508e093a44bd85df4d37593f7622cd2ef82c9c04ec71476701",
-      "bytes": 11789
+      "sha256": "c5d6da8b104ee68ac8cf00b793ba672e475256e7e57192e40e3bfa2d7fee744e",
+      "bytes": 12380
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/document-viewer.js",
@@ -10506,8 +10506,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/messages.js",
-      "sha256": "dba41f3041720d661cde8da7e93b7acfdba63ad597bea07caf38996fc7466fec",
-      "bytes": 20273
+      "sha256": "4637da94bb837bdaeffc4eb56ec77d7c5c48d6437b0960830eae1c3eb68cd852",
+      "bytes": 20446
     }
   ]
 }
