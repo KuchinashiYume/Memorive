@@ -45,7 +45,7 @@ from memorive.research.workspace import answer_coverage, answer_versions, search
 from memorive.research.workspace.answer_versions import MAX_SELECTED_MATERIAL
 from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.research.workspace.store import digest, now, packed, uid
-from memorive.research.workspace.topic import TOPIC_PART
+from memorive.research.workspace.topic import topic_share
 
 # What the question asks for. A comparison may draw on one paper (methods or results inside it);
 # two papers are required only when the question explicitly asks across documents.
@@ -364,11 +364,11 @@ class AnswerJob:
             payload['source_scope']['unavailable_sources'] = coverage_plan['unavailable_sources']
             payload['source_scope']['notice'] += (' Excluded knowledge has unavailable source versions; its saved review state '
                                                   'is unchanged. Do not treat it as current evidence or infer scientific rejection.')
-        # The research topic gets what the rest leaves of the budget, and at most a sixth of it: the material is what answers.
+        # The research topic gets what the rest leaves of the budget, and a small share at most: the material is what answers.
         structural = dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[], research_topic={})
         topic_budget = max(0, budget - len(packed(structural)) + 2)
         shown_ids = {r['artifact_id'] for r in found + read}
-        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=budget // TOPIC_PART,
+        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=topic_share(budget),
                                                       artifact_ids=shown_ids, thread_id=thread['id'])
 
         fixed = len(packed(dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[])))

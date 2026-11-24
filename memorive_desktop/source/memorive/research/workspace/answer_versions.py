@@ -17,6 +17,7 @@ saved, that those inputs still hold.
 """
 import copy,re
 from memorive.research.workspace.store import digest,uid,now,packed
+from memorive.research.workspace.context_selection import request_chars
 from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.models import answer_styles
 from memorive.platform.language import freeze as freeze_language
@@ -337,6 +338,7 @@ class AnswerVersions:
                         if o['profile_ref'] == settings['profile_ref'] and o.get('eligible')), None)
         if settings['profile_ref'] and not binding:
             raise ValueError('CHAT_MODEL_UNAVAILABLE')
+        settings['context_chars'] = request_chars(settings, binding)
         memory_snapshot = []
         if not thread['temporary'] and settings['memory_enabled']:
             memory_snapshot = [dict(id=m['id'], revision=m['revision'], text=m['text'])
@@ -444,7 +446,7 @@ class AnswerVersions:
             context[field] = [m for m in context[field] if m['message_id'] not in blocked]
         context['withheld_history_ids'] = sorted(blocked)
         available = budget - len(packed(dict(context, research_topic={}))) + 2
-        context['research_topic'] = self.ws.topic.context(current, max(0, available), optional_limit=budget // self.ws.topic.PART,
+        context['research_topic'] = self.ws.topic.context(current, max(0, available), optional_limit=self.ws.topic.share(budget),
                                                               thread_id=job['thread_id'])
         if len(packed(context)) > budget:
             raise ValueError('QUESTION_EXCEEDS_CONTEXT_BUDGET')

@@ -88,6 +88,47 @@ def desk(tmp_path):
     made.ws.close()
 
 
+# How much a request holds
+
+def test_a_request_to_a_service_may_hold_more_than_one_to_a_local_model(desk):
+    desk.many(40)
+    desk.ask("held kPa for an hour?")
+    service = sum(len(e["text"]) for e in desk.model.evidence())
+    desk.ws.catalog = lambda: [dict(CHAT), dict(CHEAP), dict(CHAT, profile_ref="local:chat", profile_kind="LOCAL")]
+    local_thread = desk.ws.thread_create()["id"]
+    desk.set(local_thread, profile_ref="local:chat")
+    job, _ = desk.ask("held kPa for an hour?", local_thread)
+    assert job["model_settings"]["context_chars"] == 24000
+    assert sum(len(e["text"]) for e in desk.model.evidence()) < service
+    assert desk.ws.settings()["context_chars"] == 40000
+
+
+def test_a_number_the_user_set_counts_for_every_model(desk):
+    desk.many(3)
+    desk.ws.settings_save({"context_chars": 30000}, desk.ws.settings()["revision"])
+    desk.ws.catalog = lambda: [dict(CHAT), dict(CHAT, profile_ref="local:chat", profile_kind="LOCAL")]
+    for profile in ("api:chat", "local:chat"):
+        thread = desk.ws.thread_create()["id"]
+        desk.set(thread, profile_ref=profile)
+        assert desk.ask("held kPa?", thread)[0]["model_settings"]["context_chars"] == 30000
+
+
+@pytest.mark.parametrize("saved, now", [(24000, 40000), (16000, 16000), (64000, 64000)])
+def test_the_earlier_default_moves_once_and_a_number_the_user_set_stays(tmp_path, saved, now):
+    from memorive.research.workspace.store import Store
+    store = Store(tmp_path / "workspace")
+    earlier = {k: v for k, v in store.get("settings", "default").items() if k not in ("id", "revision", "context_default")}
+    store.put("settings", "default", "", dict(earlier, context_chars=saved))
+    assert Store(tmp_path / "workspace").get("settings", "default")["context_chars"] == now
+    store.put("settings", "default", "", dict(store.get("settings", "default"), context_chars=24000))  # chosen later
+    assert Store(tmp_path / "workspace").get("settings", "default")["context_chars"] == 24000
+
+
+def test_the_topic_takes_no_more_of_a_large_request_than_of_a_small_one():
+    from memorive.research.workspace.topic import topic_share
+    assert [topic_share(n) for n in (12000, 24000, 40000, 64000)] == [2000, 4000, 4000, 4000]
+
+
 # The search words
 
 def test_the_words_find_an_english_paper_for_a_chinese_question_and_are_kept_with_the_answer(desk):
@@ -281,7 +322,7 @@ def test_an_answer_keeps_each_excerpt_once_and_no_list_of_the_project(desk):
     generation = answer["generation"]
     assert "results" not in generation["search"] and not {"evidence_context", "coverage_snapshot", "refs"} & set(generation)
     assert "sent_request" not in job and answer["artifact_ids"] == []
-    assert len(json.dumps(answer)) < 160_000
+    assert len(json.dumps(answer)) < 200_000
 
 
 @pytest.mark.parametrize("as_before", [False, True])

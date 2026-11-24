@@ -10,8 +10,11 @@ from memorive.research.workspace.answer_versions import project as visible_threa
 
 SCHEMA='MemoResearchTopic-v1'
 KINDS={'user_statement','goal','constraint','question','hypothesis','judgment','open_question','next_step'}
-TOPIC_PART=6  # a research question gives the topic at most this part of its request
+TOPIC_PART,TOPIC_MOST=6,4000  # a research question gives the topic at most this part of its request, and so many characters
 STATES={'user_stated','proposed','paused','rejected','deleted','resolved'}
+
+def topic_share(budget):
+    return min(budget//TOPIC_PART,TOPIC_MOST)
 
 def spans(text):
     # Retain exact user language, not a keyword-selected interpretation of it.
@@ -34,7 +37,7 @@ def anchor(thread,message,start,end):
             'answer_version':message.get('answer_version',1),'start':start,'end':end}
 
 class Topic:
-    PART=TOPIC_PART  # for answer_versions.py, which this module imports
+    share=staticmethod(topic_share)  # for answer_versions.py, which this module imports
 
     def __init__(self,workspace):
         self.w=workspace
