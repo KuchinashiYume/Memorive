@@ -2087,23 +2087,23 @@
     },
     {
       "path": "product/desktop/self_check/checks.py",
-      "sha256": "34a28387634cc8b4d8b43e2506354d8e10430bb7be418b393664505da0a597c6",
-      "bytes": 62745
+      "sha256": "2d46efd508e3a1ebb7d8b58ec38f8ddd5de2ce18baf26ec96742144894955622",
+      "bytes": 59805
     },
     {
       "path": "product/desktop/self_check/main_window.js",
-      "sha256": "23f01500c883e336536d72844a68ec2373026e12583aa8c6a66e047c9d723b85",
-      "bytes": 70966
+      "sha256": "90faa838bd50386c783c62b9493bce2d5d85eb36fdd1fc4474a841dc666d91d0",
+      "bytes": 66711
     },
     {
       "path": "product/desktop/self_check/run.py",
-      "sha256": "fe3e5c2ad1255746fb749175348bc6dabf9290710dc608096ded33cd395e03db",
-      "bytes": 9596
+      "sha256": "e77cdecca6a4faf4f96f313abe3b31ed1d43914c4ea8cd022424cd93e8b48a11",
+      "bytes": 9629
     },
     {
       "path": "product/desktop/self_check/steps_desk_assistant.py",
-      "sha256": "f7df47e0b818f925e688a15eea86bc4e38e4100f1709231db6482fe6a8b2a35c",
-      "bytes": 22701
+      "sha256": "79756bde3b13eef3d464ba7e5f2daacff27a67d7f040dc19c48a7e8b5b0ebf35",
+      "bytes": 22653
     },
     {
       "path": "product/desktop/self_check/steps_inbox.py",
@@ -2112,13 +2112,13 @@
     },
     {
       "path": "product/desktop/self_check/steps_pages.py",
-      "sha256": "6beaa092abfe90cd3a4460eded15adc683924635ba74dbe50e0b6b5f0a0bcbe9",
-      "bytes": 7876
+      "sha256": "6e6591cf2900630f096fe02ab8313812fda0c044d800e70283a05c9c1b201b11",
+      "bytes": 9907
     },
     {
       "path": "product/desktop/self_check/steps_work_log.py",
-      "sha256": "61c2df5e5133e2a8279cec32284bb1d2baa066087de92033cced0d15a672223f",
-      "bytes": 3612
+      "sha256": "a51a1e8ab938959055c1a15b06645ef3d1c42cda5d2bb2221445965f4a2213e4",
+      "bytes": 3754
     },
     {
       "path": "product/desktop/self_check/window_probes.py",
@@ -2127,8 +2127,8 @@
     },
     {
       "path": "product/desktop/start_options.py",
-      "sha256": "235a2707286a084c32ae88df4f0b3490b9d2a5c9a33adc8816557da634c90d49",
-      "bytes": 8572
+      "sha256": "6c0091e3a6432064dc90c81cf0aab7f7b4033103806ad409744adb9869e54923",
+      "bytes": 8663
     },
     {
       "path": "product/desktop/startup_notice.py",

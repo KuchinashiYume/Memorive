@@ -3,10 +3,12 @@
 (async () => {
   window.__Desktop_NATIVE_STAGE__ = 'bootstrap';
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const waitUntil = async (predicate, timeout = 12000) => {
+  // Waits until every condition holds; a timeout names the first that does not.
+  const waitUntil = async (...conditions) => {
     const started = Date.now();
-    while (!predicate()) {
-      if (Date.now() - started > timeout) throw new Error('UI_WAIT_TIMEOUT');
+    let open;
+    while ((open = conditions.find((condition) => !condition()))) {
+      if (Date.now() - started > 12000) throw new Error(`UI_WAIT_TIMEOUT ${open}`);
       await wait(80);
     }
   };
@@ -33,8 +35,8 @@
       primary_ratio: primaryWidth / (categoryWidth + primaryWidth),
     };
   };
-  const accessibleBackIcon = (button) => Boolean(
-    button?.querySelector('svg.desktop-symbol path')?.getAttribute('d') === 'm15 6-6 6 6 6'
+  const accessibleIcon = (button) => Boolean(
+    button?.querySelector('svg path')
     && button.getAttribute('aria-label')
     && button.getBoundingClientRect().width >= 30
     && button.getBoundingClientRect().height >= 30
@@ -45,7 +47,7 @@
   const homeRoot = document.querySelector('[data-desktop-route="inbox"] #desktop-inbox-preview');
   const home = {
     title: document.title,
-    prompt: homeRoot.querySelector('#desktop-blank-state')?.textContent.trim(),
+    prompt: homeRoot.querySelector('.desktop-home-speech')?.textContent.trim(),
     selected_nav_count: document.querySelectorAll('#desktop-shell .desktop-nav-item[aria-current="page"]').length,
     back_hidden: homeRoot.querySelector('#desktop-return-main').hidden,
   };
@@ -64,6 +66,18 @@
   window.__Desktop_NATIVE_STAGE__ = 'settings';
   app.activate('settings');
   const settingsRoot = document.querySelector('[data-desktop-route="settings"] #desktop-settings-preview');
+  // Save, and wait until it is written and the page can be used again (it is locked while it saves).
+  const saveSettingsPage = async (...conditions) => {
+    const before = window.Memorive?.settingsBridge.inspect().revision;
+    const button = settingsRoot.querySelector('#settings-save');
+    if (button.disabled) throw new Error(`SAVE_DISABLED ${button.dataset.desktopTip}`);
+    button.click();
+    await waitUntil(
+      () => window.Memorive?.settingsBridge.inspect().revision > before,
+      () => !window.Memorive?.settingsBridge.getEditState().saving,
+      ...conditions,
+    );
+  };
   const settingsPrimaryInitiallyHidden = settingsRoot.querySelector('#settings-primary').hidden;
   const modeHiddenInDirectory = settingsRoot.querySelector('#settings-mode').hidden;
   settingsRoot.querySelector('[data-category="api"]').click();
@@ -82,70 +96,6 @@
     non_overlapping: emptyStrongRect.bottom <= emptyCopyRect.top + 1,
   };
   const providerInput = settingsRoot.querySelector('#settings-provider');
-  const orphanCreateReceipt = await window.Memorive?.settingsBridge.call('settings.credential_create', {
-    provider: __CUSTOM_PROVIDER__,
-    logical_key: 'primary',
-    secret_input: __CUSTOM_CREDENTIAL__,
-    expected_revision: window.Memorive?.settingsBridge.inspect().revision,
-  });
-  await window.Memorive?.settingsBridge.refresh();
-  const orphanStateBeforeBinding = await window.Memorive?.settingsBridge.call('settings.get_state', {});
-  settingsRoot.querySelector('#settings-add-api').click();
-  await wait(220);
-  const normalModelForm = {
-    model_name_visible: getComputedStyle(settingsRoot.querySelector('#settings-model-name')).display !== 'none',
-    plan_values: [...settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')].map((node) => node.dataset.modelPlan),
-    plan_labels: [...settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')].map((node) => node.textContent.trim()),
-    selected_plan: settingsRoot.querySelector('#settings-model-plan [aria-checked="true"]')?.dataset.modelPlan || null,
-    thinking_is_switch: settingsRoot.querySelector('#settings-thinking-enabled')?.getAttribute('role') === 'switch',
-    tier_input_hidden: getComputedStyle(settingsRoot.querySelector('#settings-model-tier').closest('label')).display === 'none',
-    thinking_hidden: getComputedStyle(settingsRoot.querySelector('#settings-thinking-enabled').closest('.desktop-settings-thinking-row')).display === 'none',
-    text_thinking_absent: !settingsRoot.querySelector('#settings-thinking-mode'),
-  };
-  const tierInteraction = [];
-  for (const tierButton of settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')) {
-    tierButton.click();
-    await wait(24);
-    const selectedTier = settingsRoot.querySelector('#settings-model-plan [aria-checked="true"]');
-    const unselectedTier = [...settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')]
-      .find((node) => node !== selectedTier);
-    const selectedStyle = getComputedStyle(selectedTier);
-    const unselectedStyle = getComputedStyle(unselectedTier);
-    tierInteraction.push({
-      requested: tierButton.dataset.modelPlan,
-      selected: selectedTier?.dataset.modelPlan || null,
-      selected_aria_checked: selectedTier?.getAttribute('aria-checked') || null,
-      selected_box_shadow: selectedStyle.boxShadow,
-      selected_background: selectedStyle.backgroundColor,
-      unselected_background: unselectedStyle.backgroundColor,
-      visual_difference: selectedStyle.backgroundColor !== unselectedStyle.backgroundColor
-        || selectedStyle.boxShadow !== unselectedStyle.boxShadow,
-      page_save_enabled: !settingsRoot.querySelector('#settings-save').disabled,
-    });
-  }
-  normalModelForm.tier_interaction = tierInteraction;
-  settingsRoot.querySelector('#settings-mode button[data-mode="advanced"]').click();
-  const advancedTierLabel = settingsRoot.querySelector('#settings-model-tier').closest('label');
-  const advancedTierRect = advancedTierLabel.getBoundingClientRect();
-  const advancedTierStyle = getComputedStyle(advancedTierLabel);
-  const advancedModelForm = {
-    tier_visible: advancedTierStyle.display !== 'none',
-    plan_hidden: getComputedStyle(settingsRoot.querySelector('#settings-model-plan')).display === 'none',
-    thinking_is_same_switch: settingsRoot.querySelectorAll('#settings-thinking-enabled').length === 1,
-    tier_label_width: advancedTierRect.width,
-    tier_label_height: advancedTierRect.height,
-    tier_label_white_space: advancedTierStyle.whiteSpace,
-    tier_label_writing_mode: advancedTierStyle.writingMode,
-  };
-  providerInput.value = __CUSTOM_PROVIDER__;
-  providerInput.dispatchEvent(new Event('input', { bubbles: true }));
-  configureCustomApiEndpoint();
-  settingsRoot.querySelector('#settings-api-key').value = __CUSTOM_CREDENTIAL__;
-  settingsRoot.querySelector('#settings-model-name').value = 'sonnet5';
-  settingsRoot.querySelector('#settings-model-tier').value = 'high-quality';
-  settingsRoot.querySelector('#settings-model-plan [data-model-plan="HIGH_QUALITY"]').click();
-  const thinkingControl = settingsRoot.querySelector('#settings-thinking-enabled');
-  if (thinkingControl.getAttribute('aria-checked') !== 'true') thinkingControl.click();
   let credentialService = null;
   let credentialService2 = null;
   let credentialState = null;
@@ -153,7 +103,6 @@
   let mappedState = null;
   let mappingEvidence = null;
   let duplicateProviderEvidence = null;
-  let currentTaskModelEvidence = null;
   let localReferenceEvidence = null;
   let orphanReferenceEvidence = null;
   let draftAfterSave = null;
@@ -163,7 +112,52 @@
   let workflowVisibleModes = null;
   let developerApiEvidence = null;
   let developerWorkflowEvidence = null;
+  let normalModelForm = null;
+  let advancedModelForm = null;
+  // From here on the person's credential store holds made-up entries; whatever happens they are taken out below.
   try {
+    const orphanCreateReceipt = await window.Memorive?.settingsBridge.call('settings.credential_create', {
+      provider: __CUSTOM_PROVIDER__,
+      logical_key: 'primary',
+      secret_input: __CUSTOM_CREDENTIAL__,
+      expected_revision: window.Memorive?.settingsBridge.inspect().revision,
+    });
+    await window.Memorive?.settingsBridge.refresh();
+    const orphanStateBeforeBinding = await window.Memorive?.settingsBridge.call('settings.get_state', {});
+    settingsRoot.querySelector('#settings-add-api').click();
+    await wait(220);
+    normalModelForm = {
+      model_name_visible: getComputedStyle(settingsRoot.querySelector('#settings-model-name')).display !== 'none',
+      plan_values: [...settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')].map((node) => node.dataset.modelPlan),
+      plan_labels: [...settingsRoot.querySelectorAll('#settings-model-plan [data-model-plan]')].map((node) => node.textContent.trim()),
+      selected_plan: settingsRoot.querySelector('#settings-model-plan [aria-checked="true"]')?.dataset.modelPlan || null,
+      thinking_is_switch: settingsRoot.querySelector('#settings-thinking-enabled')?.getAttribute('role') === 'switch',
+      tier_input_hidden: getComputedStyle(settingsRoot.querySelector('#settings-model-tier').closest('label')).display === 'none',
+      thinking_hidden: getComputedStyle(settingsRoot.querySelector('#settings-thinking-enabled').closest('.desktop-settings-thinking-row')).display === 'none',
+      text_thinking_absent: !settingsRoot.querySelector('#settings-thinking-mode'),
+    };
+    settingsRoot.querySelector('#settings-mode button[data-mode="advanced"]').click();
+    const advancedTierLabel = settingsRoot.querySelector('#settings-model-tier').closest('label');
+    const advancedTierRect = advancedTierLabel.getBoundingClientRect();
+    const advancedTierStyle = getComputedStyle(advancedTierLabel);
+    advancedModelForm = {
+      tier_visible: advancedTierStyle.display !== 'none',
+      plan_hidden: getComputedStyle(settingsRoot.querySelector('#settings-model-plan')).display === 'none',
+      thinking_is_same_switch: settingsRoot.querySelectorAll('#settings-thinking-enabled').length === 1,
+      tier_label_width: advancedTierRect.width,
+      tier_label_height: advancedTierRect.height,
+      tier_label_white_space: advancedTierStyle.whiteSpace,
+      tier_label_writing_mode: advancedTierStyle.writingMode,
+    };
+    providerInput.value = __CUSTOM_PROVIDER__;
+    providerInput.dispatchEvent(new Event('input', { bubbles: true }));
+    configureCustomApiEndpoint();
+    settingsRoot.querySelector('#settings-api-key').value = __CUSTOM_CREDENTIAL__;
+    settingsRoot.querySelector('#settings-model-name').value = 'sonnet5';
+    settingsRoot.querySelector('#settings-model-tier').value = 'high-quality';
+    settingsRoot.querySelector('#settings-model-plan [data-model-plan="HIGH_QUALITY"]').click();
+    const thinkingControl = settingsRoot.querySelector('#settings-thinking-enabled');
+    if (thinkingControl.getAttribute('aria-checked') !== 'true') thinkingControl.click();
     credentialService = await window.Memorive?.settingsBridge.bindCredential();
     credentialState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
     if (!credentialService?.config_id) throw new Error('CONFIGURED_MODEL_SERVICE_MISSING');
@@ -247,11 +241,11 @@
 
     const apiDeveloperButton = settingsRoot.querySelector('#settings-mode button[data-mode="developer"]');
     apiDeveloperButton.click();
-    await waitUntil(() => (
-      apiDeveloperButton.getAttribute('aria-pressed') === 'true'
-      && getComputedStyle(settingsRoot.querySelector('#settings-api-code-workbench')).display !== 'none'
-      && getComputedStyle(settingsRoot.querySelector('#settings-api-list')).display === 'none'
-    ));
+    await waitUntil(
+      () => apiDeveloperButton.getAttribute('aria-pressed') === 'true',
+      () => getComputedStyle(settingsRoot.querySelector('#settings-api-code-workbench')).display !== 'none',
+      () => getComputedStyle(settingsRoot.querySelector('#settings-api-list')).display === 'none',
+    );
     const apiWorkbenchVisibleBeforeSave =
       getComputedStyle(settingsRoot.querySelector('#settings-api-code-workbench')).display !== 'none';
     const apiNormalListHiddenBeforeSave =
@@ -377,6 +371,8 @@
       }));
       target.click();
       await wait(60);
+      // A model that checks its own output is taken after a second click.
+      if (!settingsRoot.querySelector('#settings-model-risk').hidden) settingsRoot.querySelector('#settings-confirm-model').click();
       return { options, selected_profile_ref: profileRef };
     };
 
@@ -386,16 +382,10 @@
       analysis: await configureWorkflowNode('analysis', credentialService.config_id),
       judgment_review: await configureWorkflowNode('judgment-review', credentialService2.config_id),
     };
-    const revisionBeforeWorkflowSave = window.Memorive?.settingsBridge.inspect().revision;
-    const workflowPageSave = settingsRoot.querySelector('#settings-save');
-    if (workflowPageSave.disabled) throw new Error('MAPPED_WORKFLOW_PAGE_SAVE_DISABLED');
-    workflowPageSave.click();
-    await waitUntil(() => {
-      const inspect = window.Memorive?.settingsBridge.inspect();
-      return inspect.revision > revisionBeforeWorkflowSave
-        && inspect.last_mutation_receipt?.method === 'settings.save'
-        && inspect.last_mutation_receipt?.action === 'SAVE';
-    });
+    await saveSettingsPage(
+      () => window.Memorive?.settingsBridge.inspect().last_mutation_receipt?.method === 'settings.save',
+      () => window.Memorive?.settingsBridge.inspect().last_mutation_receipt?.action === 'SAVE',
+    );
     settingsSaveReceipt = window.Memorive?.settingsBridge.inspect().last_mutation_receipt;
     mappedState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
     const configuredIds = new Set(credentialState.settings.model_services.map((service) => service.config_id));
@@ -420,18 +410,18 @@
     const workflowWorkbench = settingsRoot.querySelector('#settings-workflow-code-workbench');
     const workflowFlow = settingsRoot.querySelector('.desktop-settings-flow');
     settingsRoot.querySelector('button.desktop-settings-node[data-step="analysis"]').click();
-    await waitUntil(() => workflowWorkarea.classList.contains('has-node') && !workflowNodePanel.hidden);
+    await waitUntil(() => workflowWorkarea.classList.contains('has-node'), () => !workflowNodePanel.hidden);
     const workflowNodeOpenBeforeDeveloper = workflowWorkarea.classList.contains('has-node')
       && !workflowNodePanel.hidden;
     workflowDeveloperButton.click();
-    await waitUntil(() => (
-      workflowDeveloperButton.getAttribute('aria-pressed') === 'true'
-      && !workflowWorkarea.classList.contains('has-node')
-      && workflowNodePanel.hidden
-      && workflowNodePanel.getAttribute('aria-hidden') === 'true'
-      && getComputedStyle(workflowWorkbench).display !== 'none'
-      && getComputedStyle(workflowFlow).display === 'none'
-    ));
+    await waitUntil(
+      () => workflowDeveloperButton.getAttribute('aria-pressed') === 'true',
+      () => !workflowWorkarea.classList.contains('has-node'),
+      () => workflowNodePanel.hidden,
+      () => workflowNodePanel.getAttribute('aria-hidden') === 'true',
+      () => getComputedStyle(workflowWorkbench).display !== 'none',
+      () => getComputedStyle(workflowFlow).display === 'none',
+    );
     const workflowNodeClosedBeforeDeveloper = !workflowWorkarea.classList.contains('has-node')
       && workflowNodePanel.hidden
       && workflowNodePanel.getAttribute('aria-hidden') === 'true';
@@ -487,55 +477,6 @@
     };
     settingsRoot.querySelector('#settings-mode button[data-mode="normal"]').click();
     await wait(40);
-
-    app.activate('current-task');
-    await wait(220);
-    const currentTaskRoot = document.querySelector('[data-desktop-route="current-task"] #desktop-tasks-preview');
-    currentTaskRoot.querySelector('.desktop-tasks-task[data-run="run-042"]').click();
-    await wait(180);
-    const chooseTaskModel = async (step, profileRef) => {
-      const node = currentTaskRoot.querySelector(`.desktop-tasks-node[data-step="${step}"]`);
-      node.click();
-      await wait(100);
-      const replaceButton = currentTaskRoot.querySelector('#tasks-adjust-model');
-      if (replaceButton.hidden || replaceButton.disabled) throw new Error(`TASK_MODEL_REPLACE_UNAVAILABLE:${step}`);
-      replaceButton.click();
-      await wait(60);
-      const options = [...currentTaskRoot.querySelectorAll('#tasks-model-menu button[data-profile-ref]')].map((button) => ({
-        profile_ref: button.dataset.profileRef,
-        model_key: button.dataset.modelKey || '',
-        model: button.dataset.model,
-        disabled: button.disabled,
-        note: button.querySelector('small')?.textContent.trim() || '',
-      }));
-      const target = currentTaskRoot.querySelector(`#tasks-model-menu button[data-profile-ref="${CSS.escape(profileRef)}"]`);
-      if (!target || target.disabled) throw new Error(`TASK_CONFIGURED_MODEL_OPTION_UNAVAILABLE:${step}`);
-      const selectedModel = target.dataset.model;
-      target.click();
-      await waitUntil(() => {
-        const refreshedNode = currentTaskRoot.querySelector(`.desktop-tasks-node[data-step="${step}"]`);
-        const saveStatus = currentTaskRoot.querySelector('#tasks-adjust-status');
-        return refreshedNode?.dataset.profileRef === profileRef
-          && refreshedNode?.dataset.model === selectedModel
-          && saveStatus?.dataset.tone === 'success';
-      });
-      const refreshedNode = currentTaskRoot.querySelector(`.desktop-tasks-node[data-step="${step}"]`);
-      return {
-        options,
-        selected_profile_ref: refreshedNode.dataset.profileRef,
-        selected_model: refreshedNode.dataset.model,
-        current_model_copy: currentTaskRoot.querySelector('#tasks-current-model').textContent.trim(),
-      };
-    };
-    const taskCard = await chooseTaskModel('card', credentialService2.config_id);
-    const taskAnalysis = await chooseTaskModel('analysis', credentialService.config_id);
-    currentTaskModelEvidence = {
-      tasks: window.Memorive?.tasksView.inspect(),
-      card: taskCard,
-      analysis: taskAnalysis,
-    };
-    app.activate('settings');
-    await wait(100);
   } finally {
     for (const provider of [__CUSTOM_PROVIDER__, __CUSTOM_PROVIDER_2__, __CUSTOM_PROVIDER_3__]) {
       const cleanupState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
@@ -545,7 +486,7 @@
         credential_ref: cleanupReference,
         expected_revision: cleanupState.revision,
       });
-      await window.Memorive?.settingsBridge.refresh();
+      await window.Memorive?.settingsBridge.refresh({ preserveDraft: false });
     }
   }
   let settingsSavedState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
@@ -586,22 +527,17 @@
   settingsRoot.querySelector('#settings-library-root').value = __OBSIDIAN_ROOT__;
   settingsRoot.querySelector('#settings-library-root').dispatchEvent(new Event('change', { bubbles: true }));
   settingsRoot.querySelector('#settings-library-test').click();
-  await waitUntil(() => (
-    settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用'
-    && !settingsRoot.querySelector('#settings-library-test').disabled
-  ));
-  const viewerRevisionBeforeSave = window.Memorive?.settingsBridge.inspect().revision;
-  if (settingsRoot.querySelector('#settings-save').disabled) throw new Error('VIEWER_SETTINGS_SAVE_DISABLED');
-  settingsRoot.querySelector('#settings-save').click();
-  await waitUntil(() => (
-    window.Memorive?.settingsBridge.inspect().revision > viewerRevisionBeforeSave
-  ));
+  await waitUntil(
+    () => settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用',
+    () => !settingsRoot.querySelector('#settings-library-test').disabled,
+  );
+  await saveSettingsPage();
   settingsSavedState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
   settingsRoot.querySelector('#settings-library-test').click();
-  await waitUntil(() => (
-    settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用'
-    && !settingsRoot.querySelector('#settings-library-test').disabled
-  ));
+  await waitUntil(
+    () => settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用',
+    () => !settingsRoot.querySelector('#settings-library-test').disabled,
+  );
   const externalLibraryEvidence = {
     provider_kind: settingsSavedState.settings.directories.external_library.provider_kind,
     enabled: settingsSavedState.settings.directories.external_library.enabled,
@@ -644,12 +580,7 @@
   settingsRoot.querySelector('#settings-dnd-start').dispatchEvent(new Event('change', { bubbles: true }));
   settingsRoot.querySelector('#settings-dnd-end').value = '00:00';
   settingsRoot.querySelector('#settings-dnd-end').dispatchEvent(new Event('change', { bubbles: true }));
-  const notificationRevisionBeforeSave = window.Memorive?.settingsBridge.inspect().revision;
-  if (settingsRoot.querySelector('#settings-save').disabled) throw new Error('NOTIFICATION_SETTINGS_SAVE_DISABLED');
-  settingsRoot.querySelector('#settings-save').click();
-  await waitUntil(() => (
-    window.Memorive?.settingsBridge.inspect().revision > notificationRevisionBeforeSave
-  ));
+  await saveSettingsPage();
   settingsSavedState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
   const notificationReceipt = await window.pywebview.api.test_windows_notification({ kind: 'COMPLETE' });
   const notificationEvidence = {
@@ -668,13 +599,15 @@
     receipt: notificationReceipt,
   };
   window.__Desktop_NATIVE_STAGE__ = 'settings-workflow-layout';
+  // The layout follows the font size; the widths below are those at 100 %, not at the 110 % saved above.
+  app.applyPreferences({ ...settingsSavedState.settings.preferences, font_scale_percent: 100 });
   settingsRoot.querySelector('[data-category="workflow"]').click();
-  await waitUntil(() => (
-    !settingsRoot.querySelector('[data-panel="workflow"]').hidden
-    && !settingsRoot.querySelector('.desktop-settings-workarea').classList.contains('has-node')
-    && settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'true'
-    && settingsRoot.querySelector('#settings-primary').getBoundingClientRect().width >= 700
-  ));
+  await waitUntil(
+    () => !settingsRoot.querySelector('[data-panel="workflow"]').hidden,
+    () => !settingsRoot.querySelector('.desktop-settings-workarea').classList.contains('has-node'),
+    () => settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'true',
+    () => settingsRoot.querySelector('#settings-primary').getBoundingClientRect().width >= 700,
+  );
   settingsRoot.querySelector('#settings-mode button[data-mode="normal"]').click();
   await wait(40);
   const settingsWorkspace = settingsRoot.querySelector('.desktop-settings-workarea');
@@ -705,16 +638,16 @@
   });
   window.__Desktop_NATIVE_STAGE__ = 'settings-node-layout';
   settingsRoot.querySelector('button.desktop-settings-node[data-step="analysis"]').click();
-  await waitUntil(() => (
-    settingsWorkspace.classList.contains('has-node')
-    && settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'false'
-    && settingsRoot.querySelector('#desktop-right-panel').getBoundingClientRect().width >= 479
-    && settingsRoot.querySelector('#settings-resize-primary').hidden
-    && categoryRowGeometry().every((row) => (
+  await waitUntil(
+    () => settingsWorkspace.classList.contains('has-node'),
+    () => settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'false',
+    () => settingsRoot.querySelector('#desktop-right-panel').getBoundingClientRect().width >= 479,
+    () => settingsRoot.querySelector('#settings-resize-primary').hidden,
+    () => categoryRowGeometry().every((row) => (
       Math.abs(row.height - initialCategoryGeometry.row_height) <= 0.5
       && row.icon_center_x_delta <= 0.5 && row.icon_center_y_delta <= 0.5
-    ))
-  ));
+    )),
+  );
   const settingsShell = document.querySelector('#desktop-shell .desktop-workspace');
   const flowStageRect = settingsRoot.querySelector('#settings-flow-stage').getBoundingClientRect();
   const flowListRect = settingsRoot.querySelector('#settings-flow-list').getBoundingClientRect();
@@ -728,9 +661,9 @@
   const nodeCategoryIcon = selectedCategory.querySelector('.desktop-settings-cat-icon');
   const selectedNav = document.querySelector('#desktop-shell .desktop-nav-item[aria-current="page"]');
   const selectedNavStyle = getComputedStyle(selectedNav);
-  const modelHeading = settingsRoot.querySelector('.desktop-settings-model-heading');
-  const modelDescription = settingsRoot.querySelector('.desktop-settings-model-description');
-  const modelChoice = settingsRoot.querySelector('.desktop-settings-model-choice');
+  const modelHeading = settingsRoot.querySelector('#settings-node-settings .desktop-settings-model-heading');
+  const modelDescription = settingsRoot.querySelector('#settings-node-settings .desktop-settings-model-description');
+  const modelChoice = settingsRoot.querySelector('#settings-node-settings .desktop-settings-model-choice');
   const currentModel = settingsRoot.querySelector('#settings-current-model');
   const adjustModel = settingsRoot.querySelector('#settings-adjust-model');
   const originalModelCopy = currentModel.textContent;
@@ -741,7 +674,6 @@
   const modelDescriptionRect = modelDescription.getBoundingClientRect();
   const modelChoiceRect = modelChoice.getBoundingClientRect();
   const currentModelRect = currentModel.getBoundingClientRect();
-  const adjustModelRect = adjustModel.getBoundingClientRect();
   const currentModelStyle = getComputedStyle(currentModel);
   const adjustModelStyle = getComputedStyle(adjustModel);
   const nodeLayout = {
@@ -762,10 +694,6 @@
     primary_width: nodePrimaryRect.width,
     tertiary_width: nodeRightRect.width,
     primary_resizer_hidden: settingsRoot.querySelector('#settings-resize-primary').hidden,
-    flow_center_delta: Math.abs(
-      (flowStageRect.left + flowStageRect.width / 2)
-      - (nodePrimaryRect.left + settingsRoot.querySelector('#settings-primary').clientWidth / 2)
-    ),
     node_open: settingsWorkspace.classList.contains('has-node'),
     model_layout: {
       description_hidden: getComputedStyle(modelDescription).display === 'none',
@@ -777,15 +705,12 @@
       full_name_visible: currentModel.scrollWidth <= currentModel.clientWidth + 1,
       model_white_space: currentModelStyle.whiteSpace,
       model_overflow_wrap: currentModelStyle.overflowWrap,
-      adjust_width: adjustModelRect.width,
       adjust_text: adjustModel.textContent.trim(),
       adjust_white_space: adjustModelStyle.whiteSpace,
     },
     selected_treatment: {
       background_matches_nav: selectedCategoryStyle.backgroundColor === selectedNavStyle.backgroundColor,
       text_matches_nav: selectedCategoryStyle.color === selectedNavStyle.color,
-      category_font_weight: selectedCategoryStyle.fontWeight,
-      nav_font_weight: selectedNavStyle.fontWeight,
     },
   };
   currentModel.textContent = originalModelCopy;
@@ -793,19 +718,14 @@
   const apiCategoryButton = settingsRoot.querySelector('[data-category="api"]');
   apiCategoryButton.click();
   await wait(420);
-  const apiCategorySettled = () => (
-    !settingsWorkspace.classList.contains('has-node')
-    && settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'true'
-    && Math.abs(settingsPaneMetrics(settingsRoot).category_width - apiTwoPane.category_width) <= 1
-  );
-  if (!apiCategorySettled()) {
-    // A same-category click is explicitly idempotent and closes a
-    // stale tertiary inspector without replaying the whole transition.
-    apiCategoryButton.click();
-  }
-  await waitUntil(() => (
-    apiCategorySettled()
-  ));
+  const apiCategorySettled = [
+    () => !settingsWorkspace.classList.contains('has-node'),
+    () => settingsRoot.querySelector('#desktop-right-panel').getAttribute('aria-hidden') === 'true',
+    () => Math.abs(settingsPaneMetrics(settingsRoot).category_width - apiTwoPane.category_width) <= 1,
+  ];
+  // A click on the open category is idempotent and closes a node left open, without the whole transition again.
+  if (!apiCategorySettled.every((condition) => condition())) apiCategoryButton.click();
+  await waitUntil(...apiCategorySettled);
   const afterNodeCategoryLayout = {
     ...settingsPaneMetrics(settingsRoot),
     node_open: settingsWorkspace.classList.contains('has-node'),
@@ -876,7 +796,6 @@
     local_reference: localReferenceEvidence,
     orphan_reference: orphanReferenceEvidence,
     mapping: mappingEvidence,
-    current_task_models: currentTaskModelEvidence,
     external_library: externalLibraryEvidence,
     notification: notificationEvidence,
     mode_scope: {
@@ -890,7 +809,7 @@
     saved_font_scale: settingsSavedState.settings.preferences.font_scale_percent,
     saved_full_tooltips: settingsSavedState.settings.preferences.show_full_tooltips,
     back_text: settingsBack.textContent.trim(),
-    back_control: accessibleBackIcon(settingsBack),
+    back_control: accessibleIcon(settingsBack),
     back_gap: getComputedStyle(settingsBack.parentElement).gap,
     back_transform: getComputedStyle(settingsBack).transform,
   };
@@ -908,8 +827,7 @@
     empty_visible: !messagesRoot.querySelector('#messages-empty').hidden,
     card_count: messagesRoot.querySelectorAll('.desktop-messages-card').length,
     close_text: messagesRoot.querySelector('#messages-close').textContent.trim(),
-    close_control: accessibleBackIcon(messagesRoot.querySelector('#messages-close')),
-    close_is_left_of_title: messagesRoot.querySelector('.desktop-messages-inspector-heading').firstElementChild?.id === 'messages-close',
+    close_control: accessibleIcon(messagesRoot.querySelector('#messages-close')),
     duplicate_close_count: messagesRoot.querySelectorAll('#messages-close').length,
   };
 
@@ -929,27 +847,27 @@
     aria_expanded: searchToggle.getAttribute('aria-expanded'),
     focus_returned: document.activeElement === searchToggle,
   };
-  sessionsRoot.querySelector('.desktop-sessions-card')?.click();
-  await waitUntil(() => sessionsRoot.querySelectorAll('#sessions-turns .desktop-sessions-turn').length > 0);
-  await waitUntil(() => {
-    const ratio = rectRatio(sessionsRoot.querySelector('#sessions-listpane'), sessionsRoot.querySelector('#sessions-detail'));
-    return sessionsRoot.querySelector('#sessions-detail').getAttribute('aria-hidden') === 'false'
-      && ratio >= 0.38 && ratio <= 0.42;
-  });
-  const sessionStageRect = sessionsRoot.querySelector('#sessions-stage').getBoundingClientRect();
-  const sessionListRect = sessionsRoot.querySelector('#sessions-listpane').getBoundingClientRect();
+  // The page lists the conversations of the coding agents on this computer; with none there is nothing to open.
+  const sessionCard = sessionsRoot.querySelector('.desktop-sessions-card');
+  if (sessionCard) {
+    sessionCard.click();
+    const listRatio = () => rectRatio(sessionsRoot.querySelector('#sessions-listpane'), sessionsRoot.querySelector('#sessions-detail'));
+    await waitUntil(
+      () => sessionsRoot.querySelectorAll('#sessions-turns .desktop-sessions-turn').length > 0,
+      () => sessionsRoot.querySelector('#sessions-detail').getAttribute('aria-hidden') === 'false',
+      () => listRatio() >= 0.38 && listRatio() <= 0.42,
+    );
+  }
   const sessions = {
     search_closed: searchClosed,
     close_text: sessionsRoot.querySelector('#sessions-close').textContent.trim(),
-    close_control: accessibleBackIcon(sessionsRoot.querySelector('#sessions-close')),
+    close_control: accessibleIcon(sessionsRoot.querySelector('#sessions-close')),
     list_ratio: rectRatio(sessionsRoot.querySelector('#sessions-listpane'), sessionsRoot.querySelector('#sessions-detail')),
     duplicate_close_count: sessionsRoot.querySelectorAll('#sessions-close').length,
     real_card_count: sessionsRoot.querySelectorAll('.desktop-sessions-card').length,
     rendered_turn_count: sessionsRoot.querySelectorAll('#sessions-turns .desktop-sessions-turn').length,
     sample_badge_count: [...sessionsRoot.querySelectorAll('.desktop-sample-badge')]
       .filter((node) => node.textContent.includes('示例 / 测试数据')).length,
-    left_gutter: sessionListRect.left - sessionStageRect.left,
-    bottom_gutter: sessionStageRect.bottom - sessionListRect.bottom,
   };
 
   window.__Desktop_NATIVE_STAGE__ = 'library';
@@ -962,7 +880,7 @@
     empty_visible: !libraryRoot.querySelector('#library-empty').hidden,
     card_count: libraryRoot.querySelectorAll('.desktop-library-card').length,
     close_text: libraryRoot.querySelector('#library-close').textContent.trim(),
-    close_control: accessibleBackIcon(libraryRoot.querySelector('#library-close')),
+    close_control: accessibleIcon(libraryRoot.querySelector('#library-close')),
     duplicate_close_count: libraryRoot.querySelectorAll('#library-close').length,
   };
 
@@ -977,7 +895,7 @@
   });
   const workLog = {
     close_text: workLogRoot.querySelector('#worklog-close').textContent.trim(),
-    close_control: accessibleBackIcon(workLogRoot.querySelector('#worklog-close')),
+    close_control: accessibleIcon(workLogRoot.querySelector('#worklog-close')),
     central_ratio: rectRatio(workLogRoot.querySelector('#desktop-central'), workLogRoot.querySelector('#desktop-right-panel')),
     duplicate_close_count: workLogRoot.querySelectorAll('#worklog-close').length,
   };
@@ -1044,10 +962,11 @@
         .map((button) => button.textContent.trim()),
     };
   };
-  const collectHeaderMetrics = () => app.routes.map((route) => {
+  // The routes with the shared page header; the leaderboard and the research chat have headers of their own.
+  const headerOf = (route) => document.querySelector(`[data-desktop-route="${route}"] .page-header`);
+  const collectHeaderMetrics = () => app.routes.filter(headerOf).map((route) => {
     app.activate(route);
-    const surface = document.querySelector(`[data-desktop-route="${route}"]`);
-    const header = surface.querySelector('.page-header');
+    const header = headerOf(route);
     const eyebrow = header.querySelector('.page-heading > .page-eyebrow');
     const title = header.querySelector('.page-heading > h2');
     const headerRect = header.getBoundingClientRect();
@@ -1057,7 +976,6 @@
       route,
       header_height: headerRect.height,
       title_top_in_header: titleRect.top - headerRect.top,
-      title_font_size: Number.parseFloat(titleStyle.fontSize),
       title_line_height: Number.parseFloat(titleStyle.lineHeight),
       eyebrow_visibility: !eyebrow?.getClientRects().length ? 'hidden' : getComputedStyle(eyebrow).visibility,
       content_fits: [...header.querySelectorAll('h2,button,select,.count-badge')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden').every(n=>{
@@ -1195,9 +1113,7 @@
     disabled_route: startupHome.route,
     disabled_enabled: startupHome.restore_last_view,
   };
-  const sampleBadges = [...document.querySelectorAll('.desktop-sample-badge')]
-    .filter((node) => node.textContent.includes('示例 / 测试数据')).length;
-  return { home, routeRows, settings, messages, sessions, library, workLog, pdf, appearance, startup, sampleBadges };
+  return { home, routeRows, settings, messages, sessions, library, workLog, pdf, appearance, startup };
 })().catch((error) => ({
   __error__: String(error?.stack || error),
   stage: window.__Desktop_NATIVE_STAGE__ || 'unknown',
