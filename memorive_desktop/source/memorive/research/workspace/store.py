@@ -115,14 +115,16 @@ class Store:
             ids=[r[0] for r in db.execute("SELECT id FROM objects WHERE kind=? AND json_extract(body,'$.status') IN ('QUEUED','RUNNING')",(kind,))]
         return [self.get(kind,identity,db=db) for identity in ids]
 
-    def active_jobs(self,thread_id,project):
-        with self.read() as db:
-            complete=db.execute('SELECT complete FROM conversation_migration WHERE id=1').fetchone()['complete']
-            if complete:
-                ids=[r['id'] for r in db.execute("SELECT id FROM conversation_jobs WHERE kind='job' AND thread_id=? AND project=? AND status IN ('RUNNING','QUEUED')",(thread_id,project))]
-            else:
-                ids=[r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='job' AND project=? AND json_extract(body,'$.thread_id')=? AND json_extract(body,'$.status') IN ('RUNNING','QUEUED')",(project,thread_id))]
-            return [self.get('job',identity,db=db) for identity in ids]
+    def active_jobs(self,thread_id,project,*,db=None):
+        if db is None:
+            with self.read() as conn:
+                return self.active_jobs(thread_id,project,db=conn)
+        complete=db.execute('SELECT complete FROM conversation_migration WHERE id=1').fetchone()['complete']
+        if complete:
+            ids=[r['id'] for r in db.execute("SELECT id FROM conversation_jobs WHERE kind='job' AND thread_id=? AND project=? AND status IN ('RUNNING','QUEUED')",(thread_id,project))]
+        else:
+            ids=[r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='job' AND project=? AND json_extract(body,'$.thread_id')=? AND json_extract(body,'$.status') IN ('RUNNING','QUEUED')",(project,thread_id))]
+        return [self.get('job',identity,db=db) for identity in ids]
 
     def put(self,kind,identity,project,value,*,expected=None,db=None):
         if db is None:

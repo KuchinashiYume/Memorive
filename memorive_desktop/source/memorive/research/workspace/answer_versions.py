@@ -305,8 +305,7 @@ class AnswerVersions:
         running; or a job of it was cancelled but its worker has not finished (a model call already
         running is not stopped, see answering.py)."""
         thread_id = thread['id']
-        if any(j.get('thread_id') == thread_id and j['status'] in {'QUEUED', 'RUNNING'}
-               for j in self.store.list('job', thread['project'], db=db)):
+        if self.store.active_jobs(thread_id, thread['project'], db=db):
             return True
         return any(not future.done() and (self.store.get('job', job_id, db=db) or {}).get('thread_id') == thread_id
                    for job_id, future in self.ws.futures.items())

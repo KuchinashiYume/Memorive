@@ -42,6 +42,7 @@ class Topic:
     def __init__(self,workspace):
         self.w=workspace
         self.store=workspace.store
+        self.shown={}  # conversation id -> (the state it was read in, what _message needs of it)
         with self.store.read() as db:
             self._format(db)
 
@@ -82,9 +83,25 @@ class Topic:
             cache[tid]=dict(raw,messages=visible_messages(raw)) if raw else None
         return cache[tid]
 
+    def _shown(self,tid,db,cache):
+        """The texts of a conversation, kept while it stays as it is: a project may hold hundreds of conversations, with
+        everything each answer was made from, too much to read again for every question."""
+        if tid in cache:
+            return cache[tid]
+        row=db.execute('SELECT * FROM conversation_catalog WHERE id=?',(tid,)).fetchone()  # changes whenever the conversation does
+        state=tuple(row) if row else None  # None: gone, or of an earlier version and not in the catalogue yet
+        kept=self.shown.get(tid)
+        if state is None or kept is None or kept[0]!=state:
+            thread=self._thread(tid,db,cache)
+            kept=(state,thread and {'project':thread['project'],'temporary':thread.get('temporary'),'archived':thread.get('archived'),
+                'messages':[{k:m[k] for k in ('id','text','answer_version') if k in m} for m in thread['messages']]})
+            if state and not db.total_changes:  # a transaction that has written may still be undone, and the next one has the same revision
+                self.shown[tid]=kept
+        return kept[1]
+
     def _message(self,entry,project,db,cache):
         link=entry['anchor']
-        thread=self._thread(link.get('thread_id'),db,cache)
+        thread=self._shown(link.get('thread_id'),db,cache)
         if not thread or thread['project']!=project or thread.get('temporary') or thread.get('archived'):
             return None
         message=next((m for m in thread['messages'] if m['id']==link.get('message_id')),None)
@@ -370,6 +387,7 @@ class Topic:
 
     def forget_thread(self,thread_id,project,db):
         # Delete original text from current state and retained topic versions.
+        self.shown.pop(thread_id,None)
         current=self.store.get('research_topic',project,db=db)
         for kind,rows in [('research_topic',[current] if current else []),('topic_history',self.store.list('topic_history',project,db=db))]:
             for row in rows:
