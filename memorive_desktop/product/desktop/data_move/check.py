@@ -66,7 +66,8 @@ def check(program: Path, data: Path, chosen: Path, keep_out: Iterable[Path] = ()
     target = chosen if copy is not None else target_in(chosen)
     copy = copy or unfinished_copy(program, target)
     refusals = [refusal for refusal in (
-        _place(target), _overlap(target, [data, program, *keep_out]), _occupied(target, copy), _updating(program)) if refusal]
+        _place(target), _overlap(target, [data, program, *keep_out]), _in_former(program, target), _occupied(target, copy),
+        _updating(program)) if refusal]
     try:
         here = tree(data)
     except DataMoveError as error:
@@ -107,6 +108,14 @@ def _overlap(target: Path, others: list[Path]) -> Refusal | None:
     for other in others:
         if record.below(target, other) is not None or record.below(other, target) is not None:
             return Refusal("DATA_MOVE_FOLDER_IN_USE", str(other))
+    return None
+
+
+def _in_former(program: Path, target: Path) -> Refusal | None:
+    """A folder in one that was the data before: that one is deleted some day."""
+    for move in record.read(program)["former"]:
+        if move.get("kept_as") and record.below(target, move["kept_as"]) not in (None, Path()):
+            return Refusal("DATA_MOVE_FOLDER_IN_USE", move["kept_as"])
     return None
 
 

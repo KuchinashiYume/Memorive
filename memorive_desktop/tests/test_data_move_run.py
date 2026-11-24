@@ -193,6 +193,15 @@ def test_it_can_be_cancelled(place, monkeypatch, phase):
     assert not place.new.exists() and not check.incoming(place.new).exists() and record.move_under_way(place.program) is None
 
 
+def test_a_copy_with_a_file_that_is_read_only_is_dropped_whole(place):
+    paper = place.old / "workspace/论文.pdf"
+    paper.chmod(0o444)
+    copying.copy_data(place.old, check.incoming(place.new), lambda size: None)
+    run.drop(place.program)
+    paper.chmod(0o666)
+    assert not check.incoming(place.new).exists() and check.check(place.program, place.old, place.new).refusals == []
+
+
 def test_what_stands_in_the_way_by_now_is_said(place):
     place.new.mkdir(parents=True)
     (place.new / "mine.txt").write_text("somebody's, since the user asked")
@@ -364,6 +373,24 @@ def test_what_is_not_as_it_was_copied_stays(moved):
         assert sorted(former.remove(moved.program, moved.kept)["left"]) == ["data-owner.json", "workspace/a.txt", "workspace/new.txt"]
     assert content(moved.kept).keys() == {"data-owner.json", "workspace/", "workspace/a.txt", "workspace/new.txt"}
     assert former.remove(moved.program, moved.kept)["left"] == ["workspace/a.txt", "workspace/new.txt"]
+
+
+def test_a_link_in_the_temporary_folder_is_not_followed(moved, tmp_path):
+    import _winapi
+    (tmp_path / "mine").mkdir()
+    (tmp_path / "mine/file.txt").write_text("somebody's")
+    (moved.kept / "temp/tool").mkdir(parents=True, exist_ok=True)
+    _winapi.CreateJunction(str(tmp_path / "mine"), str(moved.kept / "temp/tool/link"))
+    assert former.remove(moved.program, moved.kept)["left"] == []
+    assert not moved.kept.exists() and (tmp_path / "mine/file.txt").read_text() == "somebody's"
+
+
+def test_a_folder_in_the_old_one_does_not_take_the_data(moved):
+    assert [refusal.code for refusal in check.check(moved.program, moved.new, moved.kept / "again").refusals] == ["DATA_MOVE_FOLDER_IN_USE"]
+    assert [refusal.code for refusal in check.check(moved.program, moved.new, moved.kept).refusals] == ["DATA_MOVE_FOLDER_IN_USE"]
+    former.remove(moved.program, moved.kept)
+    moved.kept.mkdir()  # nothing is in it any more
+    assert check.check(moved.program, moved.new, moved.kept).refusals == []
 
 
 @pytest.mark.parametrize("folder", ["the data", "another"])

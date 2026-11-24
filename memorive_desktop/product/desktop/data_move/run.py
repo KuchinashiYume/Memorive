@@ -10,8 +10,6 @@ from contextlib import ExitStack
 import ctypes
 import os
 from pathlib import Path
-import re
-import shutil
 import subprocess
 import threading
 import time
@@ -114,9 +112,9 @@ class Move:
             self._show(phase=CANCELLED)
             self.reopen()
         except Exception as error:  # the data is where it was; what is copied stays for another attempt
-            code = getattr(error, "code", None) or (str(error) if re.fullmatch("[A-Z0-9_]+", str(error)) else type(error).__name__)
-            record.advance(self.program, record.move_under_way(self.program)["stage"], error=str(code))
-            self._show(phase=FAILED, error=str(code), detail=str(getattr(error, "detail", "") or getattr(error, "filename", "") or ""))
+            code = record.code_of(error)
+            record.advance(self.program, record.move_under_way(self.program)["stage"], error=code)
+            self._show(phase=FAILED, error=code, detail=str(getattr(error, "detail", "") or getattr(error, "filename", "") or ""))
         else:
             self._see()
 
@@ -200,5 +198,5 @@ def drop(program: Path) -> None:
         raise ValueError("DATA_MOVE_NOT_UNFINISHED")
     copy = unfinished_copy(program, Path(move["target"]))
     if copy is not None:
-        shutil.rmtree(windows_io_path(copy), ignore_errors=True)
+        former.remove_tree(windows_io_path(copy))
     record.end(program)

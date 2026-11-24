@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -276,6 +277,62 @@ def test_an_interrupted_switch_keeps_what_was_written_since(installation, monkey
     switch.finish_interrupted(installation.program)
     again = json.loads((installation.program / "current.json").read_text("utf-8"))
     assert again["package_id"] == "newer" and again["data_root"] == str(installation.new)
+
+
+@pytest.mark.parametrize("after", range(1, 10))
+def test_a_switch_whose_new_place_is_gone_goes_back(installation, monkeypatch, after):
+    """Its drive is not connected at the next start, or not unlocked yet. The old place is as it was."""
+    before = {path: json.loads(value) for path, value in records(installation).items()}
+    interrupted(monkeypatch, lambda: switch.switch(installation.program), after)
+    away = installation.new.rename(installation.new.with_name("away"))
+    switch.finish_interrupted(installation.program)
+    assert opened(installation) == installation.old and record.former_data(installation.program) == []
+    assert {path: json.loads(value) for path, value in records(installation).items()} == before
+    move = record.move_under_way(installation.program)
+    assert (move["stage"], move["error"]) == (record.COPIED, "DATA_MOVE_PLACE_NOT_THERE")
+    away.rename(installation.new)
+    if after > 3:  # the copy names itself already: nothing of it is taken for an unfinished one
+        assert check.unfinished_copy(installation.program, installation.new) is None
+        return
+    assert check.unfinished_copy(installation.program, installation.new) == installation.new
+    switch.switch(installation.program)  # the user goes on with it
+    assert opened(installation) == installation.new
+
+
+@pytest.mark.parametrize("nth", range(1, 11))
+def test_a_switch_that_cannot_be_recorded_stays_at_the_old_place(installation, monkeypatch, nth):
+    real, written = switch.write, []
+
+    def write(path, value):
+        written.append(path)
+        if len(written) == nth:
+            raise PermissionError(13, "refused", str(path))
+        real(path, value)
+
+    monkeypatch.setattr(switch, "write", write)
+    if nth == 10:  # all nine records were written
+        switch.switch(installation.program)
+        assert opened(installation) == installation.new
+        return
+    with pytest.raises(PermissionError):
+        switch.switch(installation.program)
+    assert opened(installation) == installation.old and record.former_data(installation.program) == []
+    assert record.move_under_way(installation.program)["stage"] == record.COPIED
+    assert record.move_under_way(installation.program)["error"] == "PermissionError"
+    assert check.unfinished_copy(installation.program, installation.new) == installation.new
+    switch.switch(installation.program)  # the user goes on with it
+    assert opened(installation) == installation.new
+
+
+def test_the_record_of_a_move_may_be_in_use_for_a_moment(installation):
+    """The window that made the move looks at it while the program it started changes it."""
+    held = [update_startup.lock_file(installation.program / record.FILE, share=False)]
+    threading.Timer(0.3, lambda: held.pop()()).start()
+    assert record.move_under_way(installation.program)["stage"] == record.COPIED and not held
+    held.append(update_startup.lock_file(installation.program / record.FILE, share=False))
+    threading.Timer(0.3, lambda: held.pop()()).start()
+    record.advance(installation.program, record.COPIED, error="X")
+    assert record.move_under_way(installation.program)["error"] == "X" and not held
 
 
 def test_a_record_may_name_what_the_old_place_stands_for(installation, tmp_path):

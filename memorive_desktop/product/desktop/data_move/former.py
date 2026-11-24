@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 
 from data_move import record
@@ -29,17 +30,17 @@ def remove(program: Path, kept: Path) -> dict:
     if former is None:
         raise ValueError("DATA_MOVE_NOT_A_FORMER_FOLDER")
     copied = json.loads((program / "data-move" / former["copied"]).read_text(encoding="utf-8"))
-    root, removed, stays = windows_io_path(kept), 0, []
-    for name, facts in tree(kept).files.items():
+    root, removed, stays, here = windows_io_path(kept), 0, [], tree(kept)
+    for name, facts in here.files.items():
         if copied.get(name) == list(facts) and _remove(root / name):
             removed += facts[0]
         else:
             stays.append(name)
     for name in LEFT_OUT:  # written by the program itself
-        _remove_tree(root / name)
-    for parent, _folders, _names in os.walk(root, topdown=False):
+        remove_tree(root / name)
+    for name in [*reversed(here.folders), ""]:
         try:
-            os.rmdir(parent)
+            os.rmdir(root / name)
         except OSError:  # not empty
             pass
     if not kept.exists():
@@ -56,14 +57,17 @@ def _remove(file: Path) -> bool:
         return False
 
 
-def _remove_tree(path: Path) -> None:
-    if path.is_file():
+def remove_tree(path: Path) -> None:
+    """Delete a file or a folder of the program's own. What is open in another program stays; of a link, what it leads
+    to is not touched (os.walk goes into a folder junction, shutil.rmtree does not)."""
+    def again(function, name, _error):
+        try:
+            os.chmod(name, stat.S_IWRITE)
+            function(name)
+        except OSError:
+            pass
+
+    if path.is_dir():
+        shutil.rmtree(path, onexc=again)
+    else:
         _remove(path)
-    elif path.is_dir() and not path.is_symlink():
-        for parent, _folders, names in os.walk(path, topdown=False):
-            for name in names:
-                _remove(Path(parent, name))
-            try:
-                os.rmdir(parent)
-            except OSError:
-                pass

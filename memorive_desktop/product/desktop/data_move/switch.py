@@ -55,8 +55,9 @@ class _Change(NamedTuple):
 
 
 def _of_data(data: Path) -> list[Path]:
-    return [data / "data-owner.json", data / "installer-default-language.json",
-            desktop_folder(data / "localappdata") / "state" / "private-profile-selection.json"]
+    """The owner's last: as long as it names the old place, an unfinished copy is known by it (check.unfinished_copy)."""
+    return [data / "installer-default-language.json", desktop_folder(data / "localappdata") / "state" / "private-profile-selection.json",
+            data / "data-owner.json"]
 
 
 def _of_program(program: Path) -> list[Path]:
@@ -68,14 +69,28 @@ def _of_program(program: Path) -> list[Path]:
 
 
 def switch(program: Path) -> None:
-    """The data is at its new place from now on."""
-    _finish_switch(program, record.advance(program, record.SWITCHING)["move"])
+    """The data is at its new place from now on. If that cannot be recorded, it stays at the old one."""
+    move = record.advance(program, record.SWITCHING)["move"]
+    try:
+        _finish_switch(program, move)
+    except (OSError, RuntimeError, ValueError) as error:
+        _stay(program, move, error)
+        raise
 
 
 def _finish_switch(program: Path, move: dict) -> None:
     old, new = Path(move["data_root"]), Path(move["target"])
+    if not (new / "data-owner.json").is_file():
+        raise RuntimeError("DATA_MOVE_PLACE_NOT_THERE")  # its drive is not connected, for example
     _between(old, new).make([*_of_data(new), *_of_program(program)])
     record.switched(program)
+
+
+def _stay(program: Path, move: dict, error: Exception) -> None:
+    """The records name the old place again: nothing has opened the new one yet. The move can go on later."""
+    old, new = Path(move["data_root"]), Path(move["target"])
+    _between(new, old).make([*_of_data(new), *_of_program(program)])
+    record.advance(program, record.COPIED, error=record.code_of(error))
 
 
 def _between(old: Path, new: Path) -> _Change:
@@ -90,8 +105,13 @@ def finish_interrupted(program: Path) -> None:
     release = lock_file(program / "data-move.lock", share=False)
     try:
         move = _interrupted(program)
-        if move is not None:
-            (_finish_switch if move["stage"] == record.SWITCHING else _finish_undo)(program, move)
+        if move is not None and move["stage"] == record.UNDOING:
+            _finish_undo(program, move)
+        elif move is not None:
+            try:
+                _finish_switch(program, move)
+            except (OSError, RuntimeError, ValueError) as error:
+                _stay(program, move, error)  # the program opens where the data was
     finally:
         release()
 

@@ -5,7 +5,8 @@ It is in the program folder, which stays where it is. An agent may still name an
 A move goes through these stages: REQUESTED (the window asked for it), COPYING, COPIED, SWITCHING, SWITCHED (the
 program was not seen at the new place yet). Until SWITCHING the data is where it was, from SWITCHED on it is at the new
 place. UNDOING: back to the old one. A move that has ended is no longer under way. The next start finishes SWITCHING
-and UNDOING (switch.py); this module and that one need nothing but the standard library for it.
+and UNDOING (switch.py), or goes back from SWITCHING to COPIED where that cannot be done; this module and that one need
+nothing but the standard library for it.
 """
 from __future__ import annotations
 
@@ -13,6 +14,9 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
+import time
+from typing import Any, Callable
 
 from active_place import DATA_MOVES as FILE
 from update_maintenance import write
@@ -23,9 +27,21 @@ REQUESTED, COPYING, COPIED, SWITCHING, SWITCHED, UNDOING = (
 LONG = chr(92) * 2 + "?" + chr(92)  # the long Windows form of a path begins with it
 
 
+def _again(use: Callable[[], Any]) -> Any:
+    """The window that makes a move and the program it starts both use the record: Windows refuses it to the one while
+    the other has it."""
+    for attempt in range(100):
+        try:
+            return use()
+        except PermissionError:
+            if attempt == 99:
+                raise
+            time.sleep(0.02)
+
+
 def read(program: Path) -> dict:
     try:
-        value = json.loads((program / FILE).read_text(encoding="utf-8-sig"))
+        value = json.loads(_again(lambda: (program / FILE).read_text(encoding="utf-8-sig")))
     except FileNotFoundError:
         return {"schema": SCHEMA, "former": [], "move": None}
     if not isinstance(value, dict) or value.get("schema") != SCHEMA:
@@ -87,8 +103,13 @@ def undone(program: Path) -> dict:
 
 
 def _save(program: Path, value: dict) -> dict:
-    write(program / FILE, value)
+    _again(lambda: write(program / FILE, value))
     return value
+
+
+def code_of(error: Exception) -> str:
+    """What the page is told of why a move did not go on."""
+    return getattr(error, "code", None) or (str(error) if re.fullmatch("[A-Z0-9_]+", str(error)) else type(error).__name__)
 
 
 def now() -> str:
