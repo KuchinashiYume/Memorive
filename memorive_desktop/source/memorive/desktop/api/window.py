@@ -26,6 +26,8 @@ class WindowMixin:
     """The main window and the app's lifetime: attaching the window, closing and exit, the
     window state, the panel layout and the control state."""
 
+    _data_moving = False  # since _stop_for_data_move
+
     def attach_window(self, window: Any) -> None:
         if self._window is not None:
             raise RuntimeError("PRODUCT_WINDOW_ALREADY_ATTACHED")

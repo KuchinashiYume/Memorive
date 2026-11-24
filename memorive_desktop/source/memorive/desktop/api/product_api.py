@@ -125,7 +125,6 @@ class ProductApi(
         self._core_event_previous_snapshot: dict[str, Any] | None = None
         self._core_event_last_receipt: dict[str, Any] | None = None
         self._exit_requested = False
-        self._data_moving = False
         self._network_runner = network_runner
         self._network_test_count = 0
         self._system_effects_enabled = bool(system_effects_enabled)
