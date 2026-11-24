@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from contextlib import closing
 from pathlib import Path
@@ -489,6 +490,22 @@ def test_the_window_learns_why_something_cannot_be_done(desk):
     with pytest.raises(ValueError) as caught:
         service.call("storage.add", {"path": str(desk.profile.path_for("INBOX"))})
     assert _safe_error(caught.value) == ("STORAGE_FOLDER_IN_USE", "validation", False, "STORAGE_FOLDER_IN_USE")
+
+
+def test_the_window_opens_the_folder_of_a_location(desk, monkeypatch):
+    from memorive.desktop.api.settings_page import SettingsPageMixin
+    opened = []
+    monkeypatch.setattr(os, "startfile", lambda path, how: opened.append(path), raising=False)
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    window = SimpleNamespace(_service=service)
+    assert SettingsPageMixin.open_storage_location(window, desk.location.id)["status"] == "OPENED"
+    assert opened == [str(desk.location.path)]
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
+        SettingsPageMixin.open_storage_location(window, "loc-of-another")
+    desk.unplug()
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_OFFLINE"):
+        SettingsPageMixin.open_storage_location(window, desk.location.id)
+    assert len(opened) == 1
 
 
 def test_the_window_may_call_every_storage_method():
