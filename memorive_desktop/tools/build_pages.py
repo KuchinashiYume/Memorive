@@ -1,16 +1,14 @@
-"""Generate the window's two pages from their sources under memorive_desktop/ui/.
+"""Generate the window's page from its sources under memorive_desktop/ui/.
 
-    python memorive_desktop/tools/build_pages.py           write the pages
-    python memorive_desktop/tools/build_pages.py --check   change nothing; exit 1 if a page differs from its sources
+    python memorive_desktop/tools/build_pages.py           write the page
+    python memorive_desktop/tools/build_pages.py --check   change nothing; exit 1 if the page differs from its sources
 
-The window shows product/desktop/bundle_integrated.html (the main window) and
-product/desktop/bundle_assistant.html (the floating assistant). Both are made
-from the files under ui/integrated/ and ui/assistant/. Edit those, run this tool,
-then run sync_manifests.py. The build stops with UI_PAGE_NOT_GENERATED when a
-page does not match its sources.
+The window shows product/desktop/bundle_integrated.html, made from the files
+under ui/integrated/. Edit those, run this tool, then run sync_manifests.py. The
+build stops with UI_PAGE_NOT_GENERATED when the page does not match its sources.
 
-Each folder's page.html is the page itself, with every style, script and route
-section replaced by an include line:
+page.html is the page itself, with every style, script and route section
+replaced by an include line:
 
     <!-- include: routes/inbox/view.js -->
 
@@ -36,8 +34,7 @@ from pathlib import Path
 
 DESKTOP = Path(__file__).resolve().parents[1]
 SOURCES = DESKTOP / "ui"
-PAGES = {"integrated": "product/desktop/bundle_integrated.html",
-         "assistant": "product/desktop/bundle_assistant.html"}
+PAGES = {"integrated": "product/desktop/bundle_integrated.html"}
 INCLUDE = re.compile(rb"^[ \t]*<!-- include: ([^ >]+) -->(?:\r\n|\n)|<!-- include: ([^ >]+) -->", re.M)
 SCRIPT_HASHES = b"%SCRIPT_HASHES%"
 
@@ -103,7 +100,7 @@ def stale_pages() -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate the UI pages from memorive_desktop/ui/.")
+    parser = argparse.ArgumentParser(description="Generate the UI page from memorive_desktop/ui/.")
     parser.add_argument("--check", action="store_true", help="report pages that differ and change nothing")
     arguments = parser.parse_args()
     failed = False

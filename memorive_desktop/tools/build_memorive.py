@@ -136,7 +136,7 @@ def main():
         copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])
     copy_checked(REPO/resources['icon']['path'],stage/'Memorive.ico',resources['icon']['sha256'])
     release_views=stamp_release_views(stage,release['display_version'])
-    ui_policy=[check_inline_script_policy(stage/'product/desktop'/name) for name in ('bundle_integrated.html','bundle_assistant.html')]
+    ui_policy=[check_inline_script_policy(stage/'product/desktop/bundle_integrated.html')]
     write_json(out/'ui-script-policy.json',ui_policy)
     # The private deliverable imports a private capsule during ordinary startup.
     # Only the public build staging copy receives this bounded clean-start guard.
@@ -176,7 +176,7 @@ def main():
     for p in (stage/'source').rglob('*.py'):
         rel=p.relative_to(stage/'source').with_suffix('').as_posix().replace('/','.')
         hidden.add(rel.removesuffix('.__init__'))
-    hidden.update(['assistant_alpha','assistant_native_motion','console_expressions','console_permission','install_health','integrated_agent','notification_runtime','offline_help','product_identity','memorive.desktop.api','window_chrome','network_diagnostics','clr','pythonnet','fitz','docx','websockets','sqlite3.dbapi2'])
+    hidden.update(['console_expressions','console_permission','install_health','integrated_agent','notification_runtime','offline_help','product_identity','memorive.desktop.api','window_chrome','network_diagnostics','clr','pythonnet','fitz','docx','websockets','sqlite3.dbapi2'])
     hidden.update(['update_maintenance','update_startup','update_service','startup_notice'])
     # The memo-research Skill's scripts run inside Memorive.exe (--memo-bridge, --memo-sources) and are loaded
     # from integrations/ at run time, so the standard modules they import are named here.

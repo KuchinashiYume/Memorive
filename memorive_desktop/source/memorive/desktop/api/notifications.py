@@ -1,7 +1,7 @@
 """Windows notifications: NotificationsMixin of ProductApi.
 
 Whether one is shown is decided by plan_windows_notification from the person's preferences; the
-presenter that shows it is handed over by product/desktop/app.py. Also the test notification, what a
+presenter that shows it is handed over by product/desktop/main_window.py. Also the test notification, what a
 click on a notification opens, and bringing the main window to the front. The messages page and its
 records are memorive/desktop/messages.
 """

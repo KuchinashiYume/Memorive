@@ -2,7 +2,7 @@
 
 The main window's faces (ui/integrated/shared/expression-pack.js) and Settings › 外观与辅助功能 › 表情包
 (ui/integrated/routes/settings/expression-packs.js) call these; the work is done by
-memorive/desktop/settings/expression_packs.py. The desk assistant (product/desktop/app.py) reads the pack in use
+memorive/desktop/settings/expression_packs.py. The desk assistant (product/desktop/desk_assistant) reads the pack in use
 through expression_pack_for_assistant and redraws its faces when attach_expression_pack_listener tells it the
 choice changed.
 """

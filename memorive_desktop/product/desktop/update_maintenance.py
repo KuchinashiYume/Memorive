@@ -286,7 +286,7 @@ def verify(profile: Path, operation: Path) -> dict:
     if migration['after'] != before:
         raise ValueError('UPDATE_DATA_CHANGED_AFTER_MIGRATION')
     root = Path(getattr(sys, '_MEIPASS', Path(__file__).parent))
-    required = ('bundle_integrated.html', 'bundle_assistant.html', 'release_identity_binding.json', 'source/facade_method_binding.json')
+    required = ('bundle_integrated.html', 'release_identity_binding.json', 'source/facade_method_binding.json')
     for relative in required:
         if not (root/relative).is_file():
             raise ValueError('UPDATE_RUNTIME_RESOURCE_MISSING')

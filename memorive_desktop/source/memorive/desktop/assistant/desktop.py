@@ -1,14 +1,15 @@
 """The desk assistant's desktop side: its window, its preferences and shortcuts, and the notices it
-shows. AssistantDesktop holds them; ProductApi (memorive/desktop/api/) builds it at start; api/assistant.py keeps the names the
-window, app.py and the research runtime call (assistant_bootstrap, assistant_move_window ...) as
-forwarders to it.
+shows. AssistantDesktop holds them; ProductApi (memorive/desktop/api/) builds it at start;
+api/assistant.py keeps the names that its window (product/desktop/desk_assistant), the main window's
+page and the research runtime call (assistant_bootstrap, assistant_move_window ...) as forwarders to it.
 
   preferences   load_preferences, preference_get, preference_save; the file is
                 assistant_preferences_v3.json in the profile's UI state, upgraded from v1 and v2
   shortcuts     shortcut, launch_target, target_status; default_shortcut_entries seeds a first run
-  the window    attach_window, initial_placement, move_window, and showing or hiding it
-  notices       bootstrap and ui_signal project the current state; claim_presentation_delivery,
-                record_presentation_receipt and ack_delivery carry one notice to the window once
+  the window    attach_window (product/desktop/desk_assistant/window.py), initial_placement,
+                move_window, and showing or hiding it
+  notices       bootstrap and ui_signal project the current state; claim_presentation_delivery
+                and record_presentation_receipt carry one notice to the window once
 
 The controller, placement, shortcut registry and delivery queue it uses are the other modules of
 this package.
@@ -909,12 +910,7 @@ class AssistantDesktop:
 
     def initial_placement(self) -> dict[str, Any]:
         with self.lock:
-            native = (
-                getattr(self.window, "native", None)
-                if self.window is not None
-                else None
-            )
-            if native is not None:
+            if self.window is not None:
                 self._refresh_display_topology()
             placement_keys = (
                 "assistant.monitor_id",
@@ -1101,41 +1097,11 @@ class AssistantDesktop:
     def _set_window_visibility(self, visible: bool) -> dict[str, Any]:
         if self.window is None:
             raise RuntimeError("ASSISTANT_WINDOW_NOT_ATTACHED")
-        native = getattr(self.window, "native", None)
-        if native is None:
-            if visible:
-                self.window.show()
-            else:
-                self.window.hide()
-            return {
-                "schema_version": "DesktopAssistantAssistantNativeVisibilityReceipt-v1",
-                "visible": visible,
-                "native_window_ready": False,
-                "brought_to_front": visible,
-                "status": "PASS",
-            }
-
-        import clr
-        clr.AddReference("System.Windows.Forms")
-        from System import Action
-
-        observed: dict[str, Any] = {}
-
-        def apply_visibility() -> None:
-            if visible:
-                native.Show()
-                native.TopMost = True
-                native.BringToFront()
-            else:
-                native.Hide()
-            observed["visible"] = bool(native.Visible)
-
-        native.Invoke(Action(apply_visibility))
-        if observed.get("visible") is not visible:
+        if self.window.set_visible(visible) is not visible:
             raise RuntimeError("ASSISTANT_NATIVE_VISIBILITY_MISMATCH")
         return {
             "schema_version": "DesktopAssistantAssistantNativeVisibilityReceipt-v1",
-            "visible": observed["visible"],
+            "visible": visible,
             "native_window_ready": True,
             "brought_to_front": visible,
             "status": "PASS",
@@ -1144,80 +1110,22 @@ class AssistantDesktop:
     def _window_is_visible(self) -> bool:
         if self.window is None:
             return bool(self.controller.visible)
-        native = getattr(self.window, "native", None)
-        if native is None:
-            return bool(self.controller.visible)
-        import clr
-        clr.AddReference("System.Windows.Forms")
-        from System import Action
+        return self.window.is_visible()
 
-        observed: dict[str, bool] = {}
-
-        def inspect_visibility() -> None:
-            observed["visible"] = bool(native.Visible)
-
-        native.Invoke(Action(inspect_visibility))
-        return observed["visible"]
-
-    def _move_window_native(
-        self,
-        x: int,
-        y: int,
-        *,
-        native_width: int | None = None,
-        native_height: int | None = None,
-    ) -> dict[str, Any]:
+    def _move_window_native(self, x: int, y: int, width: int, height: int) -> dict[str, Any]:
         if self.window is None:
             raise RuntimeError("ASSISTANT_WINDOW_NOT_ATTACHED")
-        native = getattr(self.window, "native", None)
-        if native is None:
-            self.window.move(x, y)
-            return {
-                "native_window_ready": False,
-                "x": x,
-                "y": y,
-                "status": "PASS",
-            }
-
-        import clr
-        clr.AddReference("System.Windows.Forms")
-        from System import Action
-
-        if (native_width is None) is not (native_height is None):
-            raise ValueError("ASSISTANT_NATIVE_SIZE_INCOMPLETE")
-        observed: dict[str, int] = {}
-
-        def apply_move() -> None:
-            if native_width is not None and native_height is not None:
-                native.SetBounds(x, y, int(native_width), int(native_height))
-            else:
-                native.Left = x
-                native.Top = y
-            native.TopMost = True
-            native.BringToFront()
-            observed["x"] = int(native.Left)
-            observed["y"] = int(native.Top)
-            observed["width"] = int(native.Width)
-            observed["height"] = int(native.Height)
-
-        native.Invoke(Action(apply_move))
-        if observed["x"] != x or observed["y"] != y:
+        left, top, actual_width, actual_height = self.window.move(x, y, width, height)
+        if (left, top) != (x, y):
             raise RuntimeError("ASSISTANT_NATIVE_MOVE_MISMATCH")
-        if (
-            native_width is not None
-            and native_height is not None
-            and (
-                observed["width"] != native_width
-                or observed["height"] != native_height
-            )
-        ):
+        if (actual_width, actual_height) != (width, height):
             raise RuntimeError("ASSISTANT_NATIVE_SIZE_MISMATCH")
         return {
             "native_window_ready": True,
-            "x": observed["x"],
-            "y": observed["y"],
-            "width": observed["width"],
-            "height": observed["height"],
+            "x": left,
+            "y": top,
+            "width": actual_width,
+            "height": actual_height,
             "status": "PASS",
         }
 
@@ -1267,12 +1175,7 @@ class AssistantDesktop:
             if persist:
                 self.controller.persist_placement(accepted, self.areas)
             visible_left, visible_top, visible_width, visible_height = self.visible_bounds(accepted)
-            native_move = self._move_window_native(
-                accepted.x,
-                accepted.y,
-                native_width=visible_width,
-                native_height=visible_height,
-            )
+            native_move = self._move_window_native(accepted.x, accepted.y, visible_width, visible_height)
             self.move_count += 1
             return {
                 "schema_version": "DesktopAssistantAssistantWindowMoveReceipt-v1",
@@ -1419,17 +1322,10 @@ class AssistantDesktop:
         elif action_id == "OPEN_MESSAGE_DETAIL":
             self._activate_main_route("messages")
         elif restore_native_move is not None:
-            move_x, move_y, visible_width, visible_height = restore_native_move
-            self._move_window_native(
-                move_x,
-                move_y,
-                native_width=visible_width,
-                native_height=visible_height,
-            )
+            self._move_window_native(*restore_native_move)
 
         with self.lock:
             assistant_visible = bool(self.controller.visible)
-            assistant_window = self.window
         presentation_refresh_status = "READY"
         if not assistant_visible:
             # Hiding is a complete native action.  It must not be converted
@@ -1452,21 +1348,6 @@ class AssistantDesktop:
                     refresh_unavailable=True,
                 )
                 presentation_refresh_status = "DEGRADED"
-        if (
-            action_id in {"SHOW_DESKTOP_ASSISTANT", "TOGGLE_DESKTOP_ASSISTANT"}
-            and assistant_visible
-            and assistant_window is not None
-            and hasattr(assistant_window, "evaluate_js")
-        ):
-            assistant_window.evaluate_js(
-                "window.__Desktop_ASSISTANT_RUNTIME__?.applyPresentation("
-                + json.dumps(
-                    projection["presentation"],
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                )
-                + ")"
-            )
         return {
             **receipt,
             "main_window_focus": main_window_focus,
@@ -1602,11 +1483,6 @@ class AssistantDesktop:
                 "already_consumed": False,
                 "status": "CLAIMED",
             }
-
-    def ack_delivery(self, request):
-        if not isinstance(request,dict) or set(request) != {'delivery_id'} or not isinstance(request['delivery_id'],str):
-            raise ValueError('ASSISTANT_DELIVERY_ACK_INVALID')
-        return self.deliveries.ack(request['delivery_id'])
 
     def record_presentation_receipt(
         self, request: dict[str, Any]

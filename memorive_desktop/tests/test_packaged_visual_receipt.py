@@ -14,7 +14,7 @@ for candidate in (
     if str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 
-import app  # noqa: E402
+from self_check import window_probes  # noqa: E402
 
 
 def inspection(card_count: int, turn_roles: list[str]) -> dict[str, object]:
@@ -39,7 +39,7 @@ def inspection(card_count: int, turn_roles: list[str]) -> dict[str, object]:
 
 
 def test_visual_checks_keep_old_two_turn_synthetic_fixture_compatible() -> None:
-    checks = app.packaged_provider_visual_checks(
+    checks = window_probes.packaged_provider_visual_checks(
         inspection(2, ["user", "assistant"])
     )
 
@@ -47,7 +47,7 @@ def test_visual_checks_keep_old_two_turn_synthetic_fixture_compatible() -> None:
 
 
 def test_visual_checks_accept_realistic_multi_conversation_multi_turn_shape() -> None:
-    checks = app.packaged_provider_visual_checks(
+    checks = window_probes.packaged_provider_visual_checks(
         inspection(
             20,
             ["user", "assistant", "user", "assistant", "assistant"],
@@ -60,8 +60,8 @@ def test_visual_checks_accept_realistic_multi_conversation_multi_turn_shape() ->
 
 
 def test_visual_checks_reject_empty_provider_or_incomplete_role_pair() -> None:
-    empty_checks = app.packaged_provider_visual_checks(inspection(0, []))
-    user_only_checks = app.packaged_provider_visual_checks(
+    empty_checks = window_probes.packaged_provider_visual_checks(inspection(0, []))
+    user_only_checks = window_probes.packaged_provider_visual_checks(
         inspection(1, ["user", "user"])
     )
 
@@ -71,7 +71,7 @@ def test_visual_checks_reject_empty_provider_or_incomplete_role_pair() -> None:
 
 
 def test_visual_receipt_projection_never_returns_title_or_message_text() -> None:
-    source = inspect.getsource(app.capture_packaged_visual_qa)
+    source = inspect.getsource(window_probes.capture_packaged_visual_qa)
 
     for forbidden in (
         "card_titles:",

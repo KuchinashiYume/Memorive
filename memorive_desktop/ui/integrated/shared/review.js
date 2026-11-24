@@ -37,7 +37,7 @@
     '记录人工意见':['Record disposition','判断を記録'],'理由':['Reason','理由'],'依据或出处':['Evidence or source','根拠・出典'],
     '保存意见':['Save disposition','判断を保存'],'机器报告保留不变，人工意见另行记录。':['The machine report stays unchanged; dispositions are recorded separately.','機械報告を保持し、人の判断を別途記録します。']
   };
-  const t=s=>copy[s]?.[document.documentElement.lang.startsWith('en')?0:document.documentElement.lang.startsWith('ja')?1:2]||s;
+  const t=s=>Memorive.i18n.note(copy[s]?.[document.documentElement.lang.startsWith('en')?0:document.documentElement.lang.startsWith('ja')?1:2]||s,s);
   Object.assign(copy,{'数值列摘要':['Numeric column summaries','数値列の要約'],'字面加减对':['Literal plus/minus pairs','原表記のプラスマイナス対'],
     '跨章节关系':['Cross-section relationships','章をまたぐ関係'],'全文原文已联合检查':['Full source reviewed together','全文をまとめて確認済み'],
     '跨段原文关系已检查':['Cross-segment source relationships checked','分割間の原文関係を確認済み'],'全局关系检查受限':['Global relationship review limited','全体の関係確認に制限あり'],

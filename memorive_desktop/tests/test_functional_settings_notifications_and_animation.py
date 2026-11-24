@@ -289,15 +289,3 @@ def test_product_notification_test_calls_attached_windows_presenter(tmp_path: Pa
         assert presented[0]["private_body_included"] is False
     finally:
         api.close()
-
-
-def test_part11_blink_is_scheduled_on_visible_native_overlay() -> None:
-    app = (DESKTOP_ROOT / "app.py").read_text(encoding="utf-8")
-    reveal_block = app.split("form.Invoke(Action(configure))", 1)[1].split(
-        "def apply_assistant_native_presentation", 1
-    )[0]
-    assert "schedule_assistant_auto_blink" in reveal_block
-    assert '"current_frame_sha256"' in app
-    assert '"frame_sha256s"' in app
-
-

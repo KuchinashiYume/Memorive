@@ -7,7 +7,7 @@ expression_packs. The format is written up for pack makers in
 product/desktop/assets/expression_packs/表情包制作说明.md.
 
 Called by desktop/api/expression_packs.py (the window methods behind the settings panel and the main window's
-faces) and by product/desktop/app.py (the desk assistant's faces).
+faces), which product/desktop/desk_assistant asks for the desk assistant's faces.
 """
 from __future__ import annotations
 

@@ -26,7 +26,7 @@ import memorive.desktop.settings.store  # noqa: F401
 import product_identity  # noqa: F401
 import update_maintenance as maintenance
 
-RESOURCES = ("bundle_integrated.html", "bundle_assistant.html", "release_identity_binding.json",
+RESOURCES = ("bundle_integrated.html", "release_identity_binding.json",
              "source/facade_method_binding.json")
 
 

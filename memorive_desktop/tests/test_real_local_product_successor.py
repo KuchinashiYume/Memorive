@@ -21,7 +21,7 @@ for candidate in (SOURCE_ROOT, DESKTOP_ROOT):
         sys.path.insert(0, str(candidate))
 
 from memorive.desktop.api import ProductApi  # noqa: E402
-from app import extract_inbox_drop_paths  # noqa: E402
+from inbox_drop import extract_inbox_drop_paths  # noqa: E402
 from memorive.desktop.settings.contracts import (  # noqa: E402
     STORE_SCHEMA_VERSION,
     default_settings,

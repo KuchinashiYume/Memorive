@@ -9,13 +9,13 @@ import time
 import uuid
 
 class ConsoleExpressionRenderer:
-    def __init__(self,window,assistant,api,overlays):
-        self.window,self.assistant,self.api,self.overlays=window,assistant,api,overlays
+    def __init__(self,window,pet,api,refresh):
+        self.window,self.pet,self.api,self.refresh=window,pet,api,refresh
         if not getattr(api,'_console_bridge',None) or api._system_effects_enabled:
             raise ValueError('EXPRESSION_CONSOLE_SESSION_REQUIRED')
     def _ui(self,fn):
         from System import Action
-        form=self.assistant.native
+        form=self.pet.form
         done=threading.Event()
         expired=threading.Event()
         result={}
@@ -36,11 +36,6 @@ class ConsoleExpressionRenderer:
         if 'error' in result:
             raise result['error']
         return result.get('value')
-    def _overlay(self):
-        value=self.overlays.get(int(self.assistant.native.Handle.ToInt64()))
-        if not value:
-            raise ValueError('EXPRESSION_RENDERER_NOT_READY')
-        return value
     def begin(self,event,cancel):
         if cancel.is_set():
             raise ValueError('EXPRESSION_CANCELLED_BEFORE_RENDER')
@@ -91,38 +86,31 @@ class ConsoleExpressionRenderer:
             prefs=self.api.call('assistant.preference_get',{})['preferences']
             if not prefs.get('enabled',True):
                 raise ValueError('EXPRESSION_ASSISTANT_DISABLED')
-            runtime=self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__?.inspect()')
-            # The native overlay may be ready before the web business bootstrap.
-            # Only the timer API is needed here; actual native readiness is
-            # checked on the UI thread below, not inferred from a web data flag.
-            if not runtime or type(runtime.get('auto_refresh_enabled')) is not bool:
-                raise ValueError('EXPRESSION_RENDERER_NOT_READY')
-            lease['refresh']=runtime['auto_refresh_enabled']
-            self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled(false)')
+            lease['refresh']=self.refresh.enabled
+            self.refresh.enabled=False
             lease['refresh_paused']=True
             def start():
-                state=self._overlay()
-                if not self.assistant.native.Visible:
+                player=self.pet.player
+                if not self.pet.visible:
                     raise ValueError('EXPRESSION_ASSISTANT_NOT_VISIBLE')
-                if state['animation_locked'] or state['presentation_queue'] or state.get('drag') or state.get('menu_open'):
+                if player.playing or player.queue or self.pet.drag or self.pet.menu_open:
                     raise ValueError('EXPRESSION_NATIVE_BUSY')
-                keys=('base_frame','animation_state','animation_source','animation_sequence','reduced_motion',
-                      'current_frame','presentation_reason_code','last_presentation_signature')
-                lease['before']={key:state.get(key) for key in keys}
-                lease['position']=(self.assistant.native.Left,self.assistant.native.Top)
-                lease['auto_enabled']=bool(state['auto_blink_timer'].Enabled)
+                keys=('base_frame','motion','reduced_motion','frame','reason_code','last_signature')
+                lease['before']={key:getattr(player,key) for key in keys}
+                lease['position']=(self.pet.form.Left,self.pet.form.Top)
+                lease['auto_enabled']=player.blink_due is not None
                 lease['native_started']=True
-                state['auto_blink_timer'].Stop()
-                state['reduced_motion']=False
-                state['presentation_reason_code']=event.get('reason_code','CONSOLE_EXPRESSION_PREVIEW')
+                player.cancel_blink()
+                player.reduced_motion=False
+                player.reason_code=event.get('reason_code','CONSOLE_EXPRESSION_PREVIEW')
                 if event['target']=='native_frame':
-                    state['set_frame'](event['frame'])
+                    player.show(event['frame'])
                 else:
-                    from assistant_native_motion import base_frame_for_presentation
-                    state['play_native_motion'](event['motion'],source_name='console-preview',
+                    from desk_assistant.motions import base_frame_for_presentation
+                    player.play(event['motion'],'console-preview',
                         base_frame=base_frame_for_presentation(event['motion'],event['reason_code']))
                 # Static paths schedule a blink; the probe owns the brief interval.
-                state['auto_blink_timer'].Stop()
+                player.cancel_blink()
             self._ui(start)
             return lease
         except Exception:
@@ -134,22 +122,23 @@ class ConsoleExpressionRenderer:
                 raise ValueError('EXPRESSION_RESTORE_FAILED')
             raise
     def observe(self,lease):
+        from desk_assistant.window import PICTURES_KEPT
         if not lease['native']:
             spec=json.dumps(lease['id'])
             row=self.window.evaluate_js("""(()=>{const id="""+spec+""";const p=[...document.querySelectorAll('[data-console-expression]')].find(x=>x.dataset.consoleExpression===id),i=p?.querySelector('img'),v=p?.querySelector('[data-console-visual]');return {visible:Boolean(p&&i?.complete&&i?.naturalWidth&&!document.documentElement.classList.contains('desktop-hide-expressions')),decoded:Boolean(i?.naturalWidth),transform:v?getComputedStyle(v).transform:null,current_asset:p?.dataset.currentAsset,animation_playing:Boolean(v?.getAnimations().some(a=>a.playState==='running'))};})()""")
             return {**row,'asset':lease['event']['asset']}
         def sample():
-            state=self._overlay()
-            if state['last_presentation_signature']!=lease['before']['last_presentation_signature']:
+            pet,player=self.pet,self.pet.player
+            if player.last_signature!=lease['before']['last_signature']:
                 lease['interrupted']=True
                 raise ValueError('EXPRESSION_INTERRUPTED_BY_PRODUCT')
-            state['auto_blink_timer'].Stop()
-            return {'visible':bool(self.assistant.native.Visible),'frame':state['current_frame'],
-                'frame_sha256':state['current_frame_sha256'],'animation':state['animation_state'],
-                'transform':list(state.get('current_transform') or ()),
-                'animation_locked':bool(state['animation_locked']),
-                'position_unchanged':(self.assistant.native.Left,self.assistant.native.Top)==lease['position'],
-                'render_cache_count':len(state['render_cache']),'render_cache_limit':state['render_cache_limit']}
+            player.cancel_blink()
+            return {'visible':pet.visible,'frame':player.frame,
+                'frame_sha256':pet.faces.sha256(player.key),'animation':player.motion,
+                'transform':list(pet.shown or ()),
+                'animation_locked':player.playing,
+                'position_unchanged':(pet.form.Left,pet.form.Top)==lease['position'],
+                'render_cache_count':len(pet.pictures),'render_cache_limit':PICTURES_KEPT}
         return self._ui(sample)
     def end(self,lease):
         restored=True
@@ -158,24 +147,24 @@ class ConsoleExpressionRenderer:
             restored=self.window.evaluate_js("""(()=>{const id="""+spec+""";const p=[...document.querySelectorAll('[data-console-expression]')].find(x=>x.dataset.consoleExpression===id);p?.__consoleTimers?.forEach(clearTimeout);p?.remove();return !document.querySelector('[data-console-expression]');})()""") is True
         if lease.get('native_started'):
             def restore():
-                state=self._overlay()
+                player,before=self.pet.player,dict(lease['before'])
                 # A real incoming presentation takes precedence; never replay or
                 # overwrite its delivery state while ending a synthetic preview.
-                if state['last_presentation_signature']==lease['before']['last_presentation_signature']:
-                    state['animation_timer'].Stop()
-                    state['auto_blink_timer'].Stop()
-                    state.update(lease['before'])
-                    state['animation_locked']=False
-                    state['set_frame'](lease['before']['current_frame'])
+                if player.last_signature==before['last_signature']:
+                    player.stop()
+                    frame=before.pop('frame')
+                    for key,value in before.items():
+                        setattr(player,key,value)
+                    player.show(frame)
                     if lease['auto_enabled']:
-                        state['schedule_auto_blink']()
+                        player.schedule_blink()
                 return True
             try:
                 restored=bool(self._ui(restore)) and restored
             finally:
-                if lease.get('refresh_paused'):
-                    self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled('+json.dumps(lease['refresh'])+')')
-                    lease['refresh_paused']=False
-        if lease.get('refresh_paused'):
-            self.assistant.evaluate_js('window.__Desktop_ASSISTANT_RUNTIME__.setAutoRefreshEnabled('+json.dumps(lease['refresh'])+')')
+                self._resume_refresh(lease)
+        self._resume_refresh(lease)
         return restored
+    def _resume_refresh(self,lease):
+        if lease.pop('refresh_paused',False):
+            self.refresh.enabled=lease['refresh']

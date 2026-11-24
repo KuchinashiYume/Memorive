@@ -3,7 +3,7 @@
 - check_internal_codes.py: no unregistered internal development code in the published files
   (it reads SOURCE_REVIEW_MANIFEST.json at the repository root, so it needs the whole repository);
   in a PDF it reads link addresses and document information, also inside compressed objects;
-- build_pages.py --check: the two UI pages are what their sources under ui/ generate, script hashes included
+- build_pages.py --check: the UI page is what its sources under ui/ generate, script hashes included
   (after editing a file under ui/, run the tool without --check); sync_page_hashes.py is its earlier name.
 Each tool runs in its own isolated Python, the way a release does it.
 """

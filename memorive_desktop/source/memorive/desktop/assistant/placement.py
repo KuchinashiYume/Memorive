@@ -27,21 +27,6 @@ class WorkArea:
             raise ValueError("ASSISTANT_WORK_AREA_DPI_INVALID")
 
 
-PYWEBVIEW_WINDOW_SPEC = {
-    "transparent": True,
-    "frameless": True,
-    "on_top": True,
-    "easy_drag": False,
-    "resizable": False,
-    "focus": False,
-    "text_select": False,
-    "zoomable": False,
-    "background_color": "#00000000",
-    "taskbar_visibility": "HIDDEN_NATIVE_ADAPTER_REQUIRED",
-    "external_urls_allowed": False,
-}
-
-
 def _select_area(monitor_id: str | None, areas: tuple[WorkArea, ...]) -> WorkArea:
     if not areas:
         raise ValueError("ASSISTANT_WORK_AREAS_EMPTY")
@@ -172,7 +157,6 @@ def clamp_placement(
 
 
 __all__ = [
-    "PYWEBVIEW_WINDOW_SPEC",
     "WorkArea",
     "clamp_placement",
     "restore_default_placement",
