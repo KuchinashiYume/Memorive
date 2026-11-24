@@ -205,12 +205,6 @@
     "en-US": ".NET 4.8 website",
     "ja-JP": ".NET 4.8 公式サイト"
   },
-  "legacy.38095f9f66d5": {
-    "source_token": "4 已发现 · 4 未发现",
-    "zh-CN": "4 已发现 · 4 未发现",
-    "en-US": "4 found · 4 not found",
-    "ja-JP": "4 件検出 · 4 件未検出"
-  },
   "legacy.7c79e29b41f4": {
     "source_token": "AGPL 许可全文",
     "zh-CN": "AGPL 许可全文",
@@ -224,10 +218,10 @@
     "ja-JP": "Edge と SmartScreen のプライバシー"
   },
   "legacy.f00ba3045348": {
-    "source_token": "Git、系统 Python、Node.js/npm、Rust、SDK、Ollama 和各家 CLI。",
-    "zh-CN": "Git、系统 Python、Node.js/npm、Rust、SDK、Ollama 和各家 CLI。",
-    "en-US": "Git, system Python, Node.js/npm, Rust, SDKs, Ollama and vendor CLIs.",
-    "ja-JP": "Git、システムの Python、Node.js/npm、Rust、SDK、Ollama、各社の CLI。"
+    "source_token": "Python、Node.js、Git 和编译工具。Ollama 和各家 CLI 等要用时再装。",
+    "zh-CN": "Python、Node.js、Git 和编译工具。Ollama 和各家 CLI 等要用时再装。",
+    "en-US": "Python, Node.js, Git and compilers. Install Ollama and vendor CLIs when you want to use them.",
+    "ja-JP": "Python、Node.js、Git、コンパイラー。Ollama や各社の CLI は使うときにインストールしてください。"
   },
   "legacy.cdcf38b6962c": {
     "source_token": "Memorive Windows 安装向导",
@@ -260,28 +254,22 @@
     "ja-JP": "Memorive 対応 CLI"
   },
   "legacy.6ee2fa59f364": {
-    "source_token": "Memorive 核心、私有 CPython 与依赖、本地 UI、卸载程序。",
-    "zh-CN": "Memorive 核心、私有 CPython 与依赖、本地 UI、卸载程序。",
-    "en-US": "Memorive core, bundled CPython and dependencies, local UI and uninstaller.",
-    "ja-JP": "Memorive 本体、同梱の CPython と依存関係、ローカル UI、アンインストーラー。"
+    "source_token": "Memorive 程序和界面、自带的 Python 与依赖、更新助手、卸载程序、使用指南，以及 Agent Skill 和 Obsidian、Zotero 插件。",
+    "zh-CN": "Memorive 程序和界面、自带的 Python 与依赖、更新助手、卸载程序、使用指南，以及 Agent Skill 和 Obsidian、Zotero 插件。",
+    "en-US": "The Memorive program and interface, its own Python and dependencies, the update helper, the uninstaller, the user guide, the agent Skills, and the Obsidian and Zotero plugins.",
+    "ja-JP": "Memorive のプログラムと画面、専用の Python と依存関係、更新アシスタント、アンインストーラー、使用ガイド、エージェント用 Skill、Obsidian と Zotero のプラグイン。"
   },
   "legacy.7b8c2d4620aa": {
-    "source_token": "Memorive 核心与自带运行环境",
-    "zh-CN": "Memorive 核心与自带运行环境",
-    "en-US": "Memorive core and bundled runtime",
-    "ja-JP": "Memorive 本体と同梱ランタイム"
-  },
-  "legacy.19bc74a568cb": {
-    "source_token": "Memorive 核心程序、私有 CPython 与依赖、本地 UI 和卸载程序。",
-    "zh-CN": "Memorive 核心程序、私有 CPython 与依赖、本地 UI 和卸载程序。",
-    "en-US": "Memorive core, bundled CPython and dependencies, local UI and uninstaller.",
-    "ja-JP": "Memorive 本体、同梱の CPython と依存関係、ローカル UI、アンインストーラー。"
+    "source_token": "Memorive 和自带的运行环境",
+    "zh-CN": "Memorive 和自带的运行环境",
+    "en-US": "Memorive and its own runtime",
+    "ja-JP": "Memorive と専用ランタイム"
   },
   "legacy.cb4e31f555f0": {
-    "source_token": "Microsoft WebView2 Evergreen 会自动更新；Visual C++ 运行库用于原生组件。二者保留 Microsoft 许可，不改按 AGPL 授权。缺少时请从 Microsoft 官方网站安装。",
-    "zh-CN": "Microsoft WebView2 Evergreen 会自动更新；Visual C++ 运行库用于原生组件。二者保留 Microsoft 许可，不改按 AGPL 授权。缺少时请从 Microsoft 官方网站安装。",
-    "en-US": "Microsoft WebView2 Evergreen updates automatically. Visual C++ supports native components. Both retain Microsoft licenses and are not relicensed under AGPL. Install missing components from Microsoft.",
-    "ja-JP": "Microsoft WebView2 Evergreen は自動更新されます。Visual C++ はネイティブコンポーネントに必要です。いずれも Microsoft のライセンスが適用され、AGPL には変更されません。不足する場合は Microsoft 公式サイトからインストールしてください。"
+    "source_token": "Microsoft WebView2 Evergreen 会自动更新；Visual C++ 运行库用于原生组件。二者适用 Microsoft 的许可。缺少时请从 Microsoft 官方网站安装。",
+    "zh-CN": "Microsoft WebView2 Evergreen 会自动更新；Visual C++ 运行库用于原生组件。二者适用 Microsoft 的许可。缺少时请从 Microsoft 官方网站安装。",
+    "en-US": "Microsoft WebView2 Evergreen updates automatically. Visual C++ supports native components. Both are under Microsoft licenses. Install missing components from Microsoft.",
+    "ja-JP": "Microsoft WebView2 Evergreen は自動更新されます。Visual C++ はネイティブコンポーネントに必要です。いずれも Microsoft のライセンスが適用されます。不足する場合は Microsoft 公式サイトからインストールしてください。"
   },
   "legacy.6cb345ae265f": {
     "source_token": "Microsoft 官方运行库已满足",
@@ -310,7 +298,7 @@
   "legacy.bce126ccc3eb": {
     "source_token": "Visual C++ 请确认安装窗口显示 (x64)，x86 不能替代。",
     "zh-CN": "Visual C++ 请确认安装窗口显示 (x64)，x86 不能替代。",
-    "en-US": "Ensure the Visual C++ installer shows (x64). The x86 version is not a substitute.",
+    "en-US": " Ensure the Visual C++ installer shows (x64). The x86 version is not a substitute.",
     "ja-JP": "Visual C++ のインストール画面に (x64) と表示されていることを確認してください。x86 版では代用できません。"
   },
   "legacy.7f72ac0e1705": {
@@ -338,10 +326,10 @@
     "ja-JP": "Windows セットアップ"
   },
   "legacy.45e315073271": {
-    "source_token": "“已发现”只表示命令存在，不代表已登录、配置、启用或可由 Memorive 调用。",
-    "zh-CN": "“已发现”只表示命令存在，不代表已登录、配置、启用或可由 Memorive 调用。",
-    "en-US": "Found means the command exists. It does not indicate sign-in, configuration, activation or availability to Memorive.",
-    "ja-JP": "「検出」はコマンドの存在のみを示します。ログイン、設定、有効化、Memorive からの呼び出し可否は確認していません。"
+    "source_token": "“已发现”是找到了它的命令。装好以后，在设置的“CLI 接入”和“本地模型”里启用；登录在它自己的程序里做。",
+    "zh-CN": "“已发现”是找到了它的命令。装好以后，在设置的“CLI 接入”和“本地模型”里启用；登录在它自己的程序里做。",
+    "en-US": "Found means its command was found. After installation, turn it on under CLI Access or Local model in Settings; sign in with the tool itself.",
+    "ja-JP": "「検出済み」はコマンドが見つかったことを示します。インストール後に設定の「CLI 接続」と「ローカルモデル」で有効にしてください。ログインは各ツールで行います。"
   },
   "legacy.da336fdc0dbd": {
     "source_token": "上一步",
@@ -380,10 +368,10 @@
     "ja-JP": "作成しない"
   },
   "legacy.7fe6d4f5f6bb": {
-    "source_token": "不删除既有 Card、Analysis 和用户工作数据。",
-    "zh-CN": "不删除既有 Card、Analysis 和用户工作数据。",
-    "en-US": "Existing Card, Analysis and user work data are retained.",
-    "ja-JP": "既存の Card、Analysis、ユーザーの作業データは保持します。"
+    "source_token": "不删除已有的文献、卡片、分析、会话和设置。",
+    "zh-CN": "不删除已有的文献、卡片、分析、会话和设置。",
+    "en-US": "Existing literature, cards, analyses, chats and settings are kept.",
+    "ja-JP": "既存の文献、カード、分析、会話、設定は保持します。"
   },
   "legacy.82a896e97897": {
     "source_token": "不安装 Git、系统 Python、Node.js/npm、Rust、SDK 或编译工具。",
@@ -411,9 +399,9 @@
   },
   "legacy.462cf8e45307": {
     "source_token": "代码采用 AGPL-3.0，角色素材单独声明。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
-    "zh-CN": "代码采用 AGPL-3.0，角色素材单独声明。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
-    "en-US": "Code is licensed under AGPL-3.0. Character assets have separate notices. WebView2 updates automatically and uses Microsoft SmartScreen.",
-    "ja-JP": "コードには AGPL-3.0 が適用されます。キャラクター素材は別途表記しています。WebView2 は自動更新され、Microsoft SmartScreen を使用します。"
+    "zh-CN": "代码采用 AGPL-3.0。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
+    "en-US": "Code is licensed under AGPL-3.0. WebView2 updates automatically and uses Microsoft SmartScreen.",
+    "ja-JP": "コードには AGPL-3.0 が適用されます。WebView2 は自動更新され、Microsoft SmartScreen を使用します。"
   },
   "legacy.be433cfbc39e": {
     "source_token": "例如：My CLI",
@@ -455,7 +443,7 @@
     "source_token": "准备安装 Memorive",
     "zh-CN": "准备安装 Memorive",
     "en-US": "Ready to install Memorive",
-    "ja-JP": "Memorive のインストール準備"
+    "ja-JP": "インストールの準備: Memorive"
   },
   "legacy.cde2cd071d25": {
     "source_token": "创建",
@@ -484,8 +472,8 @@
   "legacy.2c7e84275bbf": {
     "source_token": "即将安装 Memorive",
     "zh-CN": "即将安装 Memorive",
-    "en-US": "Memorive is ready to install",
-    "ja-JP": "Memorive をインストールします"
+    "en-US": "About to install Memorive",
+    "ja-JP": "インストールします: Memorive"
   },
   "legacy.4d22e2be51b2": {
     "source_token": "即将完成",
@@ -512,16 +500,16 @@
     "ja-JP": "ローカルの検出項目を追加します。ツールのインストールや実行は行いません。"
   },
   "legacy.8ed5cacb6f1e": {
-    "source_token": "只检查用户指定的命令或路径是否存在，不会运行工具。自定义 CLI 即使被发现，也会标记为“未适配”。",
-    "zh-CN": "只检查用户指定的命令或路径是否存在，不会运行工具。自定义 CLI 即使被发现，也会标记为“未适配”。",
-    "en-US": "Only checks whether the specified command or path exists; it does not run the tool. Custom CLIs remain marked unsupported even when found.",
-    "ja-JP": "指定したコマンドやパスの存在だけを確認し、ツールは実行しません。カスタム CLI は検出されても「未対応」と表示されます。"
+    "source_token": "只看这个命令或文件在不在，不运行它。Memorive 还不能调用的 CLI 会标为“未适配”。",
+    "zh-CN": "只看这个命令或文件在不在，不运行它。Memorive 还不能调用的 CLI 会标为“未适配”。",
+    "en-US": "Only checks whether the command or file exists; it is not run. CLIs that Memorive cannot call are marked unsupported.",
+    "ja-JP": "コマンドまたはファイルの有無だけを確認し、実行はしません。Memorive から呼び出せない CLI には「未対応」と表示されます。"
   },
   "legacy.d1c12c4b7843": {
-    "source_token": "只读检测本机已有工具，不下载、不安装、不配置。",
-    "zh-CN": "只读检测本机已有工具，不下载、不安装、不配置。",
-    "en-US": "Read-only detection of existing tools. No downloads, installation or configuration.",
-    "ja-JP": "既存のツールを読み取り専用で検出します。ダウンロード、インストール、設定は行いません。"
+    "source_token": "看看这台电脑上已经有哪些工具，不改动它们。",
+    "zh-CN": "看看这台电脑上已经有哪些工具，不改动它们。",
+    "en-US": "See which tools are already on this computer. Nothing is changed.",
+    "ja-JP": "このコンピューターにあるツールを確認します。変更は行いません。"
   },
   "legacy.c27694a3d132": {
     "source_token": "可选检测",
@@ -536,16 +524,10 @@
     "ja-JP": "コマンド名または実行ファイルのパス"
   },
   "legacy.edcda68e3b05": {
-    "source_token": "复检已有的 Microsoft Edge WebView2 Runtime，不新增系统组件。",
-    "zh-CN": "复检已有的 Microsoft Edge WebView2 Runtime，不新增系统组件。",
-    "en-US": "Recheck the existing Microsoft Edge WebView2 Runtime without adding system components.",
-    "ja-JP": "既存の Microsoft Edge WebView2 Runtime を再確認します。システムコンポーネントは追加しません。"
-  },
-  "legacy.b4306b9e13c6": {
-    "source_token": "复检已有的 Microsoft WebView2 和 Visual C++ 运行库。",
-    "zh-CN": "复检已有的 Microsoft WebView2 和 Visual C++ 运行库。",
-    "en-US": "Recheck existing Microsoft WebView2 and Visual C++ runtimes.",
-    "ja-JP": "既存の Microsoft WebView2 と Visual C++ ランタイムを再確認します。"
+    "source_token": "再检查一次 .NET Framework、WebView2 和 Visual C++ 运行库，不新装系统组件。",
+    "zh-CN": "再检查一次 .NET Framework、WebView2 和 Visual C++ 运行库，不新装系统组件。",
+    "en-US": "Check .NET Framework, WebView2 and the Visual C++ runtime once more; no system components are added.",
+    "ja-JP": ".NET Framework、WebView2、Visual C++ ランタイムを再確認します。システムコンポーネントは追加しません。"
   },
   "legacy.8a1f89814052": {
     "source_token": "复检已有的 Microsoft 官方运行库",
@@ -602,10 +584,10 @@
     "ja-JP": "インストール中に問題が発生しました"
   },
   "legacy.dc28dab0ce61": {
-    "source_token": "安装前可复核的明确范围",
-    "zh-CN": "安装前可复核的明确范围",
-    "en-US": "Review the installation scope",
-    "ja-JP": "インストール対象を確認"
+    "source_token": "这次安装会做什么、不会做什么",
+    "zh-CN": "这次安装会做什么、不会做什么",
+    "en-US": "What this installation does and does not do",
+    "ja-JP": "このインストールで行うことと行わないこと"
   },
   "legacy.daa5926a1ebe": {
     "source_token": "安装包自带",
@@ -765,9 +747,9 @@
   },
   "legacy.74ab0a056ed0": {
     "source_token": "建议先关闭其他应用，然后点击“下一步”继续。",
-    "zh-CN": "建议先关闭其他应用，然后点击“下一步”继续。",
-    "en-US": "Close other applications, then select Next to continue.",
-    "ja-JP": "ほかのアプリを閉じてから「次へ」を選択してください。"
+    "zh-CN": "如果 Memorive 正在运行，请先退出，再点“下一步”。",
+    "en-US": "If Memorive is running, quit it first, then select Next.",
+    "ja-JP": "Memorive が起動中の場合は、終了してから「次へ」を選択してください。"
   },
   "legacy.e7154dda6e7d": {
     "source_token": "开始安装",
@@ -794,10 +776,10 @@
     "ja-JP": "必要な容量"
   },
   "legacy.72e216741054": {
-    "source_token": "执行首次启动健康检查。",
-    "zh-CN": "执行首次启动健康检查。",
-    "en-US": "Run the first-start health check.",
-    "ja-JP": "初回起動の正常性を確認します。"
+    "source_token": "启动一次，看能不能正常运行。",
+    "zh-CN": "启动一次，看能不能正常运行。",
+    "en-US": "Start once to see that it runs.",
+    "ja-JP": "一度起動して正常に動作するか確認します。"
   },
   "legacy.3468f6e9ad0e": {
     "source_token": "无需准备",
@@ -896,10 +878,10 @@
     "ja-JP": "確認完了"
   },
   "legacy.06c895c66764": {
-    "source_token": "检测到已有安装，本次更新或修复沿用原位置。更换程序位置须先卸载并保留数据，再重新安装并选择原数据目录；此安装器暂不支持数据迁移。",
-    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。更换程序位置须先卸载并保留数据，再重新安装并选择原数据目录；此安装器暂不支持数据迁移。",
-    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the program, uninstall while keeping data, then reinstall using the existing data folder. This installer does not relocate data.",
-    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。プログラムの場所を変更するにはデータを保持してアンインストールし、既存のデータフォルダーを指定して再インストールしてください。このインストーラーではデータの移動はできません。"
+    "source_token": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
+    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
+    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the data, use Storage locations in the settings of Memorive. To move the program, uninstall while keeping data, then choose the existing data folder when reinstalling.",
+    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。データの場所は Memorive の設定の「保存場所」で変更できます。プログラムの場所を変更するには、データを保持してアンインストールし、再インストール時に既存のデータフォルダーを指定してください。"
   },
   "legacy.84d381225566": {
     "source_token": "检测异常",
@@ -1064,16 +1046,16 @@
     "ja-JP": "削除 $"
   },
   "legacy.4f304acce14b": {
-    "source_token": "程序与数据",
-    "zh-CN": "程序与数据",
-    "en-US": "Program and data",
-    "ja-JP": "プログラムとデータ"
+    "source_token": "选择文件夹",
+    "zh-CN": "选择文件夹",
+    "en-US": "Choose a folder",
+    "ja-JP": "フォルダーを選択"
   },
   "legacy.c2625e247c12": {
-    "source_token": "程序与用户数据分开保存；卸载时默认保留用户数据。",
-    "zh-CN": "程序与用户数据分开保存；卸载时默认保留用户数据。",
-    "en-US": "Program files and user data are stored separately. Uninstall keeps user data by default.",
-    "ja-JP": "プログラムとユーザーデータは別々に保存します。アンインストール時は既定でユーザーデータを保持します。"
+    "source_token": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
+    "zh-CN": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
+    "en-US": "The program goes into its App folder, user data into its Data folder. Uninstalling keeps user data by default; the data can be moved later in Settings.",
+    "ja-JP": "プログラムはその中の App、ユーザーデータは Data に保存されます。アンインストール時は既定でユーザーデータを保持します。データの場所は後から設定で変更できます。"
   },
   "legacy.c412d5770909": {
     "source_token": "程序位置",
@@ -1123,17 +1105,11 @@
     "en-US": "System runtimes",
     "ja-JP": "システムランタイム"
   },
-  "legacy.dbbe9c07b235": {
-    "source_token": "约 610 MB",
-    "zh-CN": "约 610 MB",
-    "en-US": "About 610 MB",
-    "ja-JP": "約 610 MB"
-  },
   "legacy.38aae3d68198": {
-    "source_token": "自有程序代码采用 GNU AGPL-3.0。作者鼓励个人学习、研究与非商业使用；这一倡议不限制许可证授予的权利。桌宠、表情和头像是受 Blue Archive 启发的非官方二创，素材单独声明。项目与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
-    "zh-CN": "自有程序代码采用 GNU AGPL-3.0。作者鼓励个人学习、研究与非商业使用；这一倡议不限制许可证授予的权利。桌宠、表情和头像是受 Blue Archive 启发的非官方二创，素材单独声明。项目与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
-    "en-US": "Project code is licensed under GNU AGPL-3.0. The author encourages personal learning, research and noncommercial use; this does not restrict rights granted by the license. Desktop pets, expressions and avatars are unofficial Blue Archive-inspired fan works with separate asset notices. The project has no direct authorization from or affiliation with Nexon, Nexon Games or Yostar.",
-    "ja-JP": "独自のプログラムコードには GNU AGPL-3.0 が適用されます。作者は個人学習、研究、非商用利用を推奨しますが、ライセンスで認められた権利を制限するものではありません。デスクトップペット、表情、アバターは Blue Archive に着想を得た非公式の二次創作であり、素材は別途表記しています。本プロジェクトは Nexon、Nexon Games、Yostar から直接の許諾を得たものではなく、提携関係もありません。"
+    "source_token": "自有程序代码采用 GNU AGPL-3.0。作者鼓励个人学习、研究与非商业使用；这一倡议不限制许可证授予的权利。从 v2.00 起，桌宠和表情是颜文字，程序图标是 Memorive 的书页 M，都不含角色图像。",
+    "zh-CN": "自有程序代码采用 GNU AGPL-3.0。作者鼓励个人学习、研究与非商业使用；这一倡议不限制许可证授予的权利。从 v2.00 起，桌宠和表情是颜文字，程序图标是 Memorive 的书页 M，都不含角色图像。",
+    "en-US": "Project code is licensed under GNU AGPL-3.0. The author encourages personal learning, research and noncommercial use; this does not restrict rights granted by the license. From v2.00, the desktop pet and expressions are kaomoji and the program icon is the book-page M of Memorive; none of them contains character artwork.",
+    "ja-JP": "独自のプログラムコードには GNU AGPL-3.0 が適用されます。作者は個人学習、研究、非商用利用を推奨しますが、ライセンスで認められた権利を制限するものではありません。v2.00 以降、デスクトップペットと表情は顔文字、プログラムアイコンは Memorive の本のページ形の M で、キャラクター画像は含みません。"
   },
   "legacy.e9f185f080ce": {
     "source_token": "补齐运行库",
@@ -1234,14 +1210,14 @@
   "legacy.ce32b77f493e": {
     "source_token": "选择安装位置",
     "zh-CN": "选择安装位置",
-    "en-US": "Choose installation locations",
+    "en-US": "Choose the installation location",
     "ja-JP": "インストール先を選択"
   },
   "legacy.95ebe1d6bd66": {
-    "source_token": "选择程序和用户数据的保存位置。",
-    "zh-CN": "选择程序和用户数据的保存位置。",
-    "en-US": "Choose where to store the program and user data.",
-    "ja-JP": "プログラムとユーザーデータの保存先を選択してください。"
+    "source_token": "选择 Memorive 安装到哪个文件夹。",
+    "zh-CN": "选择 Memorive 安装到哪个文件夹。",
+    "en-US": "Choose the folder Memorive is installed in.",
+    "ja-JP": "Memorive をインストールするフォルダーを選択してください。"
   },
   "legacy.c25fb86b1e96": {
     "source_token": "重新检查",
@@ -1256,34 +1232,28 @@
     "ja-JP": "再検出"
   },
   "legacy.ca24fd364e0d": {
-    "source_token": "随安装程序附带的 notices 目录保存代码许可证、素材声明和第三方许可副本。",
-    "zh-CN": "随安装程序附带的 notices 目录保存代码许可证、素材声明和第三方许可副本。",
-    "en-US": "The notices folder included with setup contains code licenses, asset notices and third-party license copies.",
-    "ja-JP": "インストーラーに同梱の notices フォルダーには、コードのライセンス、素材の表記、第三者ライセンスの写しが保存されています。"
+    "source_token": "安装目录里的 notices 文件夹有代码许可证、素材声明和第三方许可的副本。",
+    "zh-CN": "安装目录里的 notices 文件夹有代码许可证、素材声明和第三方许可的副本。",
+    "en-US": "The notices folder of the installation holds copies of the code license, the asset notice and third-party licenses.",
+    "ja-JP": "インストール先の notices フォルダーに、コードのライセンス、素材の表記、第三者ライセンスの写しがあります。"
   },
   "legacy.f7084067c9d7": {
-    "source_token": "需要 Microsoft WebView2 与 Visual C++ v14 x64；其余程序环境由安装包自带。",
-    "zh-CN": "需要 Microsoft WebView2 与 Visual C++ v14 x64；其余程序环境由安装包自带。",
-    "en-US": "Microsoft WebView2 and Visual C++ v14 x64 are required. Other runtime components are bundled.",
-    "ja-JP": "Microsoft WebView2 と Visual C++ v14 x64 が必要です。その他の実行環境は同梱されています。"
+    "source_token": "需要 .NET Framework 4.8、Microsoft WebView2 和 Visual C++ v14 x64；其余都在安装包里。",
+    "zh-CN": "需要 .NET Framework 4.8、Microsoft WebView2 和 Visual C++ v14 x64；其余都在安装包里。",
+    "en-US": ".NET Framework 4.8, Microsoft WebView2 and Visual C++ v14 x64 are required. Everything else is in the package.",
+    "ja-JP": ".NET Framework 4.8、Microsoft WebView2、Visual C++ v14 x64 が必要です。その他はパッケージに含まれています。"
   },
   "legacy.5d30828eec46": {
-    "source_token": "需要 WebView2、.NET Framework 4.8 和 Visual C++ v14 x64；缺少时从 Microsoft 官网准备。",
-    "zh-CN": "需要 WebView2、.NET Framework 4.8 和 Visual C++ v14 x64；缺少时从 Microsoft 官网准备。",
-    "en-US": "Requires WebView2, .NET Framework 4.8 and Visual C++ v14 x64. Obtain missing components from Microsoft.",
-    "ja-JP": "WebView2、.NET Framework 4.8、Visual C++ v14 x64 が必要です。不足する場合は Microsoft 公式サイトから導入してください。"
+    "source_token": "WebView2、.NET Framework 4.8 和 Visual C++ v14 x64；缺少时从 Microsoft 官网安装。",
+    "zh-CN": "WebView2、.NET Framework 4.8 和 Visual C++ v14 x64；缺少时从 Microsoft 官网安装。",
+    "en-US": "WebView2, .NET Framework 4.8 and Visual C++ v14 x64. Install missing ones from Microsoft.",
+    "ja-JP": "WebView2、.NET Framework 4.8、Visual C++ v14 x64。不足する場合は Microsoft 公式サイトからインストールしてください。"
   },
   "legacy.b7e3e715f18b": {
     "source_token": "需要处理",
     "zh-CN": "需要处理",
     "en-US": "Action required",
     "ja-JP": "対応が必要"
-  },
-  "legacy.f460c73c0f8a": {
-    "source_token": "需要补充 1 项",
-    "zh-CN": "需要补充 1 项",
-    "en-US": "1 missing component",
-    "ja-JP": "不足する項目 1 件"
   },
   "legacy.49ccde43a154": {
     "source_token": "项",
@@ -1304,10 +1274,10 @@
     "ja-JP": "初回起動の確認"
   },
   "legacy.d65058f414de": {
-    "source_token": "首次安装：可输入完整路径，或浏览选择最终文件夹。程序与数据分开保存，卸载时默认保留数据。",
-    "zh-CN": "首次安装：可输入完整路径，或浏览选择最终文件夹。程序与数据分开保存，卸载时默认保留数据。",
-    "en-US": "First installation: enter an absolute path or browse to the final folder. Program and data are separate; uninstall keeps data by default.",
-    "ja-JP": "初回インストール: 絶対パスを入力するか、参照して保存先を選択してください。プログラムとデータは分離され、アンインストール時は既定でデータを保持します。"
+    "source_token": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
+    "zh-CN": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
+    "en-US": "The program and user data each have a folder of their own, on different drives if you like. Uninstalling keeps user data by default.",
+    "ja-JP": "プログラムとユーザーデータはそれぞれ別のフォルダーに保存され、別のドライブでもかまいません。アンインストール時は既定でユーザーデータを保持します。"
   },
   "legacy.7d0404adf3d4": {
     "source_token": "验证安装文件",
@@ -1352,8 +1322,8 @@
     "ja-JP": "個人データの選択"
   },
   "legacy.4162979321eb": {
-    "source_token": "仅在卸载成功后删除您选择的个人数据。",
-    "zh-CN": "仅在卸载成功后删除您选择的个人数据。",
+    "source_token": "仅在卸载成功后删除你选择的个人数据。",
+    "zh-CN": "仅在卸载成功后删除你选择的个人数据。",
     "en-US": "Selected personal data is deleted only after successful uninstallation.",
     "ja-JP": "選択した個人データはアンインストールの成功後にのみ削除されます。"
   },
@@ -1364,16 +1334,16 @@
     "ja-JP": "個人データを保持（推奨）"
   },
   "legacy.42dc9249d820": {
-    "source_token": "保留您的数据",
-    "zh-CN": "保留您的数据",
+    "source_token": "保留你的数据",
+    "zh-CN": "保留你的数据",
     "en-US": "Keep your data",
     "ja-JP": "データを保持"
   },
   "legacy.dbf892c98af8": {
-    "source_token": "保留设置、项目资料和工作记录。以后重新安装 Memorive 后仍可使用。",
-    "zh-CN": "保留设置、项目资料和工作记录。以后重新安装 Memorive 后仍可使用。",
-    "en-US": "Keep settings, project materials and work history for future reinstallation.",
-    "ja-JP": "設定、プロジェクト資料、作業記録を保持し、再インストール後も使用できます。"
+    "source_token": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
+    "zh-CN": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
+    "en-US": "Literature, analyses, chats and settings stay, ready for when you reinstall Memorive.",
+    "ja-JP": "文献、分析、会話、設定を残します。Memorive を再インストールすると引き続き使えます。"
   },
   "legacy.65941196bec1": {
     "source_token": "关闭卸载向导",
@@ -1400,8 +1370,8 @@
     "ja-JP": "Memorive をアンインストール"
   },
   "legacy.554f9f03810e": {
-    "source_token": "卸载 Memorive 时，您可以选择是否保留个人数据。",
-    "zh-CN": "卸载 Memorive 时，您可以选择是否保留个人数据。",
+    "source_token": "卸载 Memorive 时，你可以选择是否保留个人数据。",
+    "zh-CN": "卸载 Memorive 时，你可以选择是否保留个人数据。",
     "en-US": "You can choose whether to keep personal data when uninstalling Memorive.",
     "ja-JP": "Memorive のアンインストール時に個人データを保持するか選択できます。"
   },
@@ -1448,8 +1418,8 @@
     "ja-JP": "Memorive が保存した個人データも削除します。この操作は元に戻せません。"
   },
   "legacy.7bb274f7fcf8": {
-    "source_token": "已保护您的个人数据，您可以稍后重试。",
-    "zh-CN": "已保护您的个人数据，您可以稍后重试。",
+    "source_token": "已保护你的个人数据，你可以稍后重试。",
+    "zh-CN": "已保护你的个人数据，你可以稍后重试。",
     "en-US": "Your personal data is protected. You can retry later.",
     "ja-JP": "個人データは保護されています。後で再試行できます。"
   },
@@ -1460,32 +1430,32 @@
     "ja-JP": "アンインストールを開始"
   },
   "legacy.a50d0acaacfa": {
-    "source_token": "您的个人数据不会因卸载而自动删除。",
-    "zh-CN": "您的个人数据不会因卸载而自动删除。",
+    "source_token": "你的个人数据不会因卸载而自动删除。",
+    "zh-CN": "你的个人数据不会因卸载而自动删除。",
     "en-US": "Uninstalling does not automatically delete your personal data.",
     "ja-JP": "アンインストールによって個人データが自動削除されることはありません。"
   },
   "legacy.f844aea30aa1": {
-    "source_token": "您的个人数据将被保留。",
-    "zh-CN": "您的个人数据将被保留。",
+    "source_token": "你的个人数据将被保留。",
+    "zh-CN": "你的个人数据将被保留。",
     "en-US": "Your personal data will be kept.",
     "ja-JP": "個人データは保持されます。"
   },
   "legacy.73ac522e5cc2": {
-    "source_token": "您的个人数据已保留。",
-    "zh-CN": "您的个人数据已保留。",
+    "source_token": "你的个人数据已保留。",
+    "zh-CN": "你的个人数据已保留。",
     "en-US": "Your personal data has been kept.",
     "ja-JP": "個人データを保持しました。"
   },
   "legacy.7754b350d688": {
-    "source_token": "您的程序和个人数据将保持不变。",
-    "zh-CN": "您的程序和个人数据将保持不变。",
+    "source_token": "你的程序和个人数据将保持不变。",
+    "zh-CN": "你的程序和个人数据将保持不变。",
     "en-US": "Your program and personal data will remain unchanged.",
     "ja-JP": "プログラムと個人データは変更されません。"
   },
   "legacy.484b9455e8b8": {
-    "source_token": "您选择的个人数据已删除。",
-    "zh-CN": "您选择的个人数据已删除。",
+    "source_token": "你选择的个人数据已删除。",
+    "zh-CN": "你选择的个人数据已删除。",
     "en-US": "The selected personal data has been deleted.",
     "ja-JP": "選択した個人データを削除しました。"
   },
@@ -1827,9 +1797,9 @@
   },
   "legacy.27cfc911c109": {
     "source_token": "已有安装须沿用原程序与数据位置。本安装器不支持直接迁移；请返回安装位置核对。",
-    "zh-CN": "已有安装须沿用原程序与数据位置。本安装器不支持直接迁移；请返回安装位置核对。",
-    "en-US": "Existing installations must keep their program and data locations. This installer cannot relocate them. Return to the location page to review.",
-    "ja-JP": "既存のインストールでは元のプログラムとデータの保存先を使用してください。このインストーラーでは移動できません。保存先の画面に戻って確認してください。"
+    "zh-CN": "已有安装沿用原来的程序和数据位置，请返回安装位置核对。要换数据的位置，请在 Memorive 设置的“存储位置”里更改。",
+    "en-US": "An existing installation keeps its program and data locations. Return to the location page to review. To move the data, use Storage locations in the settings of Memorive.",
+    "ja-JP": "既存のインストールでは元のプログラムとデータの保存先を使用します。保存先の画面に戻って確認してください。データの場所は Memorive の設定の「保存場所」で変更できます。"
   },
   "legacy.27b61db0e601": {
     "source_token": "当前 Windows 用户",
@@ -2030,9 +2000,9 @@
   },
   "legacy.2ba0ba98d1ef": {
     "source_token": "作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
-    "zh-CN": "作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
-    "en-US": "The author encourages personal learning, research and noncommercial use without limiting AGPL rights. Character assets are unofficial Blue Archive-inspired fan works with no direct authorization from or affiliation with Nexon, Nexon Games or Yostar.",
-    "ja-JP": "作者は個人学習、研究、非商用利用を推奨しますが、AGPL で認められた権利を制限しません。キャラクター素材は Blue Archive に着想を得た非公式の二次創作であり、Nexon、Nexon Games、Yostar から直接の許諾を得たものではなく、提携関係もありません。"
+    "zh-CN": "作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。从 v2.00 起，桌宠和表情是颜文字，程序图标是 Memorive 的书页 M，都不含角色图像。",
+    "en-US": "The author encourages personal learning, research and noncommercial use without limiting AGPL rights. From v2.00, the desktop pet and expressions are kaomoji and the program icon is the book-page M of Memorive; none of them contains character artwork.",
+    "ja-JP": "作者は個人学習、研究、非商用利用を推奨しますが、AGPL で認められた権利を制限しません。v2.00 以降、デスクトップペットと表情は顔文字、プログラムアイコンは Memorive の本のページ形の M で、キャラクター画像は含みません。"
   },
   "legacy.9e20f66502f1": {
     "source_token": "卸载程序并保留个人数据",
@@ -2160,5 +2130,29 @@
     "zh-CN": "仅在你确认后下载并安装更新。",
     "en-US": "Updates are downloaded and installed only after you choose to proceed.",
     "ja-JP": "確認するまで更新のダウンロードやインストールは行いません。"
+  },
+  "welcome.quit-first": {
+    "source_token": "如果 Memorive 正在运行，请先退出，再点“下一步”。",
+    "zh-CN": "如果 Memorive 正在运行，请先退出，再点“下一步”。",
+    "en-US": "If Memorive is running, quit it first, then select Next.",
+    "ja-JP": "Memorive が起動中の場合は、終了してから「次へ」を選択してください。"
+  },
+  "location.folder": {
+    "source_token": "安装文件夹",
+    "zh-CN": "安装文件夹",
+    "en-US": "Installation folder",
+    "ja-JP": "インストール先フォルダー"
+  },
+  "location.separate": {
+    "source_token": "高级：程序和用户数据分开放",
+    "zh-CN": "高级：程序和用户数据分开放",
+    "en-US": "Advanced: separate folders for the program and user data",
+    "ja-JP": "詳細設定: プログラムとユーザーデータを別々に保存"
+  },
+  "location.folder-required": {
+    "source_token": "请选择安装文件夹。",
+    "zh-CN": "请选择安装文件夹。",
+    "en-US": "Choose the installation folder.",
+    "ja-JP": "インストール先フォルダーを選択してください。"
   }
 }
