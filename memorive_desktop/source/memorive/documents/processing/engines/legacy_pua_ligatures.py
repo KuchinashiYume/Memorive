@@ -8,16 +8,7 @@ import hashlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-
-# PDF source crops and font program hashes: research-context failure_diagnostics123.json
-# and b2p3_font_probe123.json. Glyphs visually verified as fl, fi and ft.
-_RULES = {
-    'da298a88d00c01b5a832ef4cd325a7a55a214d18f35453b8270c02d426038c70': { (0xE104,1):'fl', (0xE103,2):'fi' },
-    '439965efb175e5de34f29a1fd7b85657e1c9d6bcce69b9f5439aeae02e5a9190': { (0xE103,1):'fi' },
-    'b18f3206ecf66de20b8940475e6a3c7a07660bf3e16328e0a1e5635341a30238': { (0xE09D,1):'ft' },
-    'bea4e72412b5a81d11a31f8b89011c8fcbe1e01ac8015022f1bb927a80eee823': { (0xE09D,1):'ft' },
-    '29786f448a2ea0ea661c285fbe287877c6500d773cb3620377c33a548823e936': { (0xE104,1):'fl' },
-}
+from memorive.platform.pdf.old_font_tables import PUA_LIGATURES as _RULES
 
 @dataclass(frozen=True)
 class PuaLigatureRecovery:

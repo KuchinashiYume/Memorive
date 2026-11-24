@@ -211,6 +211,10 @@ class AnswerVersions:
         generation = answer.get('generation')
         if not generation:
             raise ValueError('RETRY_CONTEXT_UNAVAILABLE')
+        # The evidence is kept once, on the answer. COMPATIBILITY (兼容): earlier versions kept a copy here as well.
+        evidence = answer['evidence_context']
+        generation = dict({'evidence_context': evidence, 'coverage_snapshot': evidence['coverage'], 'refs': evidence['retained']},
+                          **generation)
         original = generation['style']
         style = answer_styles.snapshot(
             style_id or original['style_id'], preference_revision=original['preference_revision'],
@@ -277,14 +281,15 @@ class AnswerVersions:
                     user = copy.deepcopy(retry['question'])
                 else:
                     user = dict(id=uid('msg_'), role='user', text=question, created_at=now(),
-                                parent_answer_id=ancestors[-1]['id'] if ancestors else None, artifact_ids=selected or [])
+                                parent_answer_id=ancestors[-1]['id'] if ancestors else None,
+                                artifact_ids=(selected if inputs['named'] is None else inputs['named']) or [])
                 generation_thread = copy.deepcopy(thread)
                 generation_thread['messages'] = copy.deepcopy(ancestors)
                 topic_snapshot = self.ws.topic.snapshot(generation_thread, selected, db=db)
                 job = self.store.put('job', identity, thread['project'], dict(
                     project=thread['project'], thread_id=thread_id, status='QUEUED',
                     kind='agent' if agent_profile_ref else 'chat', question_hash=digest(question),
-                    request_hash=request_hash, request_id=request_id, artifact_ids=selected,
+                    request_hash=request_hash, request_id=request_id, artifact_ids=selected, named_ids=inputs['named'],
                     model_settings=inputs['settings'], model_binding=inputs['binding'],
                     weight_policy=inputs['weight_policy'], answer_style=inputs['style'], language_context=language_context,
                     question_message=user, parent_path=copy.deepcopy(ancestors), parent_path_hash=path_token(ancestors),
@@ -309,15 +314,20 @@ class AnswerVersions:
     def _inputs_of_retried_answer(retry):
         """Answering again uses the inputs frozen with the earlier answer (only the style may change)."""
         generation = retry['generation']
-        return {'selected': generation['artifact_ids'], 'settings': copy.deepcopy(generation['model_settings']),
+        return {'selected': generation['artifact_ids'], 'named': generation.get('named_ids'), 'settings': copy.deepcopy(generation['model_settings']),
                 'style': retry['style'], 'binding': generation['model_binding'],
                 'memory_snapshot': copy.deepcopy(generation['context']['confirmed_memory']),
                 'weight_policy': copy.deepcopy(generation['weight_policy'])}
 
     def _inputs_now(self, thread, artifact_ids, agent_profile_ref, defaults, saved_policy, db):
         """What a new question is answered with: the conversation's model (or the agent's), the user's
-        answer style, the confirmed memories, the selected material and the ranking weights."""
-        selected = artifact_ids if artifact_ids is not None else self.ws.attachments.scope_ids(thread, db=db)
+        answer style, the confirmed memories, the selected material and the ranking weights. named: when the
+        conversation draws on its whole project, the material it names itself; None when all of it was chosen."""
+        selected, named = artifact_ids, None
+        if artifact_ids is None:
+            selected = self.ws.attachments.scope_ids(thread, db=db)
+            if self.ws.attachments.includes_project(thread):
+                named = [i for i in thread.get('artifact_ids', []) if i in set(selected)]
         settings = dict(defaults, profile_ref=thread.get('profile_ref', defaults['profile_ref']))
         if agent_profile_ref:
             settings['profile_ref'] = agent_profile_ref
@@ -332,7 +342,7 @@ class AnswerVersions:
             memory_snapshot = [dict(id=m['id'], revision=m['revision'], text=m['text'])
                                for m in self.store.list('memory', db=db)
                                if m['active'] and (m['scope'] == 'user' or m['project'] == thread['project'])][:12]
-        return {'selected': selected, 'settings': settings, 'style': style, 'binding': binding,
+        return {'selected': selected, 'named': named, 'settings': settings, 'style': style, 'binding': binding,
                 'memory_snapshot': memory_snapshot, 'weight_policy': saved_policy}
 
     def _check_material(self, thread, selected, *, explicit, db):
@@ -368,13 +378,12 @@ class AnswerVersions:
     def validate_context(self, job, context, refs, *, db=None):
         """Before the answer is saved: what was frozen with the question must still hold (research
         topic, memories, the excerpts' files, the model configuration, for a retry the material)."""
+        if db is None:
+            with self.store.read() as conn:
+                return self.validate_context(job, context, refs, db=conn)
         thread = self.generation_thread(job, db=db)
         if job.get('topic_snapshot'):
-            if db is None:
-                with self.store.tx() as conn:
-                    self.ws.topic.validate_snapshot(job['topic_snapshot'], thread, job.get('artifact_ids'), conn)
-            else:
-                self.ws.topic.validate_snapshot(job['topic_snapshot'], thread, job.get('artifact_ids'), db)
+            self.ws.topic.validate_snapshot(job['topic_snapshot'], thread, job.get('artifact_ids'), db)
         for memory in context['confirmed_memory']:
             fresh = self.store.get('memory', memory['id'], db=db)
             if not fresh or not fresh['active'] or fresh['revision'] != memory['revision']:
@@ -435,7 +444,8 @@ class AnswerVersions:
             context[field] = [m for m in context[field] if m['message_id'] not in blocked]
         context['withheld_history_ids'] = sorted(blocked)
         available = budget - len(packed(dict(context, research_topic={}))) + 2
-        context['research_topic'] = self.ws.topic.context(current, max(0, available), optional_limit=budget // 3)
+        context['research_topic'] = self.ws.topic.context(current, max(0, available), optional_limit=budget // self.ws.topic.PART,
+                                                              thread_id=job['thread_id'])
         if len(packed(context)) > budget:
             raise ValueError('QUESTION_EXCEEDS_CONTEXT_BUDGET')
 

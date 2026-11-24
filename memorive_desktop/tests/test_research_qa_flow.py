@@ -36,6 +36,8 @@ class Model(example.ExampleModel):
 
     def __call__(self, **request):
         result = super().__call__(**request)
+        if "words" in request["response_schema"]["properties"]:
+            return result  # the request for search words; the hooks are for the question
         self.called.set()
         self.release.wait(60)
         if self.error:
@@ -273,7 +275,8 @@ def test_an_answer_saved_after_a_restart_records_the_request_the_model_was_given
 
     class Recording(SettingsService):
         def __call__(self, **request):
-            sent.append(request["prompt"])
+            if "words" not in request["response_schema"]["properties"]:
+                sent.append(request["prompt"])
             return super().__call__(**request)
 
     service = Recording(model)
@@ -356,8 +359,9 @@ def test_answering_again_calls_the_model_again_and_keeps_both_versions(setup):
 def test_an_answer_is_not_saved_when_its_file_changed_while_the_model_ran(setup):
     class ChangesTheFile(Model):
         def __call__(self, **request):
-            for snapshot in (self.workspace.store.root / "library_snapshots").iterdir():
-                snapshot.write_bytes(b"changed while the model was answering")
+            if "words" not in request["response_schema"]["properties"]:
+                for snapshot in (self.workspace.store.root / "library_snapshots").iterdir():
+                    snapshot.write_bytes(b"changed while the model was answering")
             return super().__call__(**request)
 
     model = ChangesTheFile()

@@ -17,32 +17,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from memorive.platform.pdf.old_font_tables import YMATH_FONT_SHA256 as _FONT_SHA256
+
 
 _PAGE_MARKER = "<!-- memorive:page:{page} -->"
 _SUPERSCRIPT_FONT = "YMath-Pack-FIve"
 _ZMATH_FONT = "ZMath-Pack-Six"
 _ALLOWED_SUPERSCRIPT_CHARS = frozenset(" ~,0123456789[]a")
 _ALLOWED_WHITESPACE_CONTROLS = frozenset({"\t", "\n", "\r"})
-_FONT_SHA256 = {
-    "YMath-Pack-One": (
-        "f56bee104cec1e0a42894bd3a2fc76eef756d88a3dc13df50f2002a9da9258ca"
-    ),
-    "YMath-Pack-Two": (
-        "74910b78dfb25632b36b480ba094f3a7982447f06f0b1825976181248071a0f3"
-    ),
-    "YMath-Pack-THree": (
-        "d167edd0e342c43a9076927727aa010654993d350668d1969c5fd71daadf0323"
-    ),
-    "YMath-Pack-Four": (
-        "faa340041e9834079709e9d59f1ea903d9965c03ee0f76afb044c26da116a8a1"
-    ),
-    "YMath-Pack-FIve": (
-        "1d77ff0844259711c4cb50a7975e23575a2ed64203d3ad38566962ce22c976a1"
-    ),
-    "ZMath-Pack-Six": (
-        "063385b9f2292e394907ba420bc67877b98ad40ad5b66358310c839f8e6f0ab8"
-    ),
-}
 
 
 @dataclass(frozen=True)

@@ -7,13 +7,15 @@
 The inbox counts pages, the discovery index reads metadata, research reads text and shows pages to the
 vision model, document processing reads positions and makes page pictures for OCR, the window shows a
 page with its blocks. Everything comes back as plain data (text, numbers, tuples, bytes); no object of the
-PDF library leaves the reader, so the library can be changed in one place (reader.py). PdfReader says what
-can be read.
+PDF library leaves the reader, so the library can be changed in this folder. PdfReader says what can be read.
 
-Converting a PDF to Markdown is another matter: those engines are chosen in
-memorive/documents/processing/engines/ and use the PDF library directly. A test (tests/test_pdf_reading.py)
-keeps the list of modules that import it.
+Below it: native.py opens a document with PDFium and keeps the lock; characters.py reads a page into words and
+lines; glyphs.py says what the characters of fonts without a text map are, with the tables of old_font_tables.py
+and old_type1_tables.py. Converting a PDF to Markdown starts from the same lines
+(memorive/documents/processing/engines/pdfium); a test (tests/test_pdf_reading.py) keeps the list of modules that
+import a PDF library.
 """
+from memorive.platform.pdf.native import PdfUnreadable
 from memorive.platform.pdf.reader import PageBox, PdfReader, engine_version, open_pdf
 
-__all__ = ["PageBox", "PdfReader", "engine_version", "open_pdf"]
+__all__ = ["PageBox", "PdfReader", "PdfUnreadable", "engine_version", "open_pdf"]

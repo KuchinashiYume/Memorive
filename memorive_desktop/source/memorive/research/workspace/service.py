@@ -42,7 +42,7 @@ DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|frozenset({
     'memo.state','memo.settings_save','memo.project_save','memo.index_refresh','memo.thread_create','memo.thread_get',
     'memo.thread_forget','memo.ask','memo.cancel','memo.memory_save','memo.memory_forget','memo.topic_change',
     'memo.agent_dispatch','memo.knowledge_health','memo.feedback_revise','memo.interests','memo.interest_remove',
-    'memo.weight_settings','memo.weight_save','memo.weight_preview','memo.material_metadata','memo.material_metadata_save',
+    'memo.weight_settings','memo.weight_save','memo.weight_preview','memo.vectors','memo.material_metadata','memo.material_metadata_save',
     'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add'})
     |CONNECTION_METHODS|CONVERSATION_METHODS|ATTACHMENT_METHODS|ANSWER_EVIDENCE_METHODS|answer_versions.METHODS
     |ANSWER_SAVE_METHODS)
@@ -60,6 +60,7 @@ class ResearchWorkspace:
         desktop.py); catalog: the model profiles that may be chosen. recover: this process owns the
         desktop's state, so jobs left running by a previous process are marked interrupted."""
         from memorive.research.knowledge_feedback.research_ingest import ResearchFeedback
+        from memorive.research.ranking.piece_vectors import PieceVectors
         from memorive.research.ranking.research_policy import ResearchPolicy
         from memorive.research.workspace.handoffs import Handoffs
         from memorive.research.workspace.skill_bridge import ResearchSkill
@@ -69,10 +70,12 @@ class ResearchWorkspace:
         self.model = model
         self.catalog = catalog or (lambda: [])
         self.embedding_catalog = lambda: []
+        self.embedding_model = None  # runs a vector model; set by desktop.py and headless_models.py
         self.interest_get = interest_get
         self.interest_set = interest_set
         self.vision = vision
         self.agent_model = None
+        self.words_model = None  # writes search words (search_words.py); the answering model when not set
         self.handoffs = Handoffs(self)
         self.feedback = ResearchFeedback(self.store, self.index, self.handoffs.validate_review)
         self.topic = Topic(self)
@@ -84,6 +87,11 @@ class ResearchWorkspace:
         self.owns_desktop_state = recover
         self.temporary_threads = set()
         self.weights = ResearchPolicy(self.store)
+        self.vectors = self.index.vectors = PieceVectors(
+            self.store.root, embed=lambda **call: self.embedding_model(**call),
+            model_of=lambda ref: next((r for r in self.embedding_catalog() if r['profile_ref'] == ref and r['eligible']), None),
+            pieces_of=self._pieces_of, profile_of=lambda project: self.weights.settings(project)['config']['embedding_profile_ref'],
+            busy=lambda: any(not future.done() for future in self.futures.values()), on_stored=self._forget_old_vectors)
         self.attachments = Attachments(self)
         self.conversations = Conversations(self)
         self.connections = Connections(self)
@@ -403,12 +411,45 @@ class ResearchWorkspace:
         """Search results with the saved and with proposed ranking weights; nothing is saved."""
         from memorive.research.ranking.research_policy import validate
         proposed = validate(config)
-        # Preview never invokes a model or changes the saved policy.
+        # Preview never invokes a model or changes the saved policy, so it searches by words only.
         index = EvidenceIndex(self.store)
         index.profile_identity = self.index.profile_identity
         before = index.search(query, project, limit=8, record=False)
         after = index.search(query, project, limit=8, policy_config=proposed, record=False)
         return {'before': before, 'after': after, 'saved': False}
+
+    def weight_save(self, config, expected_revision, project=None, inherit=False):
+        """Save the ranking settings (memo.weight_save); a vector model chosen in them begins its work."""
+        saved = self.weights.save(config, expected_revision, project, inherit)
+        for identity in [project] if project else [p['id'] for p in self.store.list('project')]:
+            self.make_vectors(identity)
+        return saved
+
+    def make_vectors(self, project, *, by_user=False):
+        """Ask for the missing vectors of a project (piece_vectors.py says when that begins work). Only the desktop
+        makes them; an agent's process uses those there are."""
+        return self.owns_desktop_state and self.vectors.request(project, by_user=by_user)
+
+    def vector_control(self, project, action):
+        """The vectors of a project for the settings page (memo.vectors): 'status', 'start' or 'stop'."""
+        if not self.store.get('project', project):
+            raise ValueError('PROJECT_NOT_FOUND')
+        if action == 'start':
+            self.make_vectors(project, by_user=True)
+        elif action == 'stop':
+            self.vectors.stop(project)
+        elif action != 'status':
+            raise ValueError('VECTOR_ACTION_INVALID')
+        return self.vectors.status(project)
+
+    def _pieces_of(self, project):
+        from memorive.research.ranking.research_ranking import piece_texts
+        return piece_texts(self.index, project)
+
+    def _forget_old_vectors(self, project):
+        """COMPATIBILITY (兼容): earlier versions kept a vector per excerpt as JSON in the database; nothing reads them now."""
+        with self.store.tx() as db:
+            db.execute("DELETE FROM objects WHERE kind='research_vector' AND project=?", (project,))
 
     def prepare_tension(self, project, evidence_ids):
         """A pack for comparing excerpts of at least two papers (memo.prepare_tension)."""
@@ -526,7 +567,10 @@ class ResearchWorkspace:
             handler = getattr(self, method.split('.')[1], None)
             if handler is None:
                 raise ValueError('DESKTOP_LIBRARY_REQUIRED')
-            return handler(**p)
+            result = handler(**p)
+            if method == 'memo.library_add':
+                self.make_vectors(p['project'])
+            return result
         if method == 'memo.capabilities':
             from memorive.research.workspace.agent_protocol import SCHEMAS
             return {'schema_version': 'MemoCapabilities-v1', 'tools': sorted(PUBLIC_METHODS), 'methods': SCHEMAS,
@@ -546,7 +590,7 @@ class ResearchWorkspace:
             'memo.propose_feedback': self.submit_draft, 'memo.submit_draft': self.submit_draft,
             'memo.feedback_review': self.feedback.review, 'memo.feedback_retract': self.feedback.retract,
             'memo.interests': self.interests, 'memo.interest_remove': self.interest_remove,
-            'memo.weight_settings': self.weights.settings, 'memo.weight_save': self.weights.save,
+            'memo.weight_settings': self.weights.settings, 'memo.weight_save': self.weight_save, 'memo.vectors': self.vector_control,
             'memo.weight_preview': self.weight_preview, 'memo.material_metadata': self.weights.metadata,
             'memo.material_metadata_save': self.weights.metadata_save,
             'memo.handoff': self.handoff, 'memo.export_handoff': self.export_handoff}
@@ -554,6 +598,7 @@ class ResearchWorkspace:
 
     def close(self):
         self.connector_stop.set()
+        self.vectors.close()
         with self.lock:
             self.closed = True
         self.pool.shutdown(wait=False, cancel_futures=True)

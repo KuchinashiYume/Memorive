@@ -1,7 +1,7 @@
 """Conversion and OCR, the second step of the pipeline.
 
-Turns a RawObject into RawMD with a pluggable engine (chosen by configuration: marker as the main
-engine, pymupdf4llm in the sandbox, markitdown for text files, OCR through the gateway for
+Turns a RawObject into RawMD with a pluggable engine (chosen by configuration: PDFium on the desktop,
+marker for the vault target, markitdown for text files, OCR through the gateway for
 pictures), returns the RawMD and a conversion report, and writes the paper's folder, [PDF], [RawMD]
 with its full front matter, and paper_id, for cleaning.
 Three checks stop a paper here, each logged at detail level, never with a quiet fallback: the input
@@ -381,10 +381,10 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
         encoding="utf-8")
     reg.commit(paper_id, folder)                    # bind after the files are written, so a rerun gives the same result
 
-    is_light = (engine_name == PDF_SANDBOX_LIGHT)
+    is_desktop_pdf = (engine_name == PDF_SANDBOX_LIGHT)
     log("DocumentConvert", "转换完成" if report.complete else "OCR 部分结果已保留", data={
         "paper_id": paper_id, "engine": report.engine,
-        "engine_role": "轻量沙盒引擎(非主力)" if is_light else "主力/常规",
+        "engine_role": "桌面 PDF 引擎" if is_desktop_pdf else "常规",
         "target": target, "pages_total": report.pages_total,
         "pages_failed": report.pages_failed, "complete": report.complete,
         "chars": len(raw_md_text),

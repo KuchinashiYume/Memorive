@@ -1,8 +1,8 @@
 """Reading each document format into text with anchors (page, line, row, block, slide, sheet, frame).
 
 adapt_document picks the reader for the format that registry.py recognised; facade.py calls it.
-Plain text, CSV, HTML and the modern Office formats are read with the standard library, PDF with
-PyMuPDF, images frame by frame (frames only: no text recognition here).
+Plain text, CSV, HTML and the modern Office formats are read with the standard library, PDF with the
+desktop's engine (engines/pdfium_engine.py), images frame by frame (frames only: no text recognition here).
 
 COMPATIBILITY (兼容): .doc, .ppt and .xls are first turned into .docx, .pptx and .xlsx by
 office_legacy_bridge.py with the Office installed on the computer.
@@ -11,14 +11,12 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import importlib.metadata
 import io
 import re
 import shutil
 import struct
 import sys
 import zipfile
-from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -31,19 +29,10 @@ from memorive.documents.processing.document_conversion.models import (
     FormatVerdict,
     ImageFrameManifest,
     RecognitionStatus,
-    SelectionStatus,
     stable_identifier,
 )
 from memorive.documents.processing.document_conversion.office_legacy_bridge import convert_legacy_to_ooxml
 from memorive.documents.processing.document_conversion.registry import probe_document
-from memorive.platform.pdf import open_pdf
-
-
-def _version(distribution: str, default: str = "stdlib") -> str:
-    try:
-        return importlib.metadata.version(distribution)
-    except importlib.metadata.PackageNotFoundError:
-        return default
 
 
 def _finalize_text(
@@ -254,7 +243,8 @@ def _xlsx_adapter(path: Path) -> AdapterPayload:
 
 
 def _pdf_adapter(probe: DocumentProbe) -> AdapterPayload:
-    from memorive.documents.processing.engines.pymupdf_engine import PymupdfLightEngine
+    from memorive.documents.processing.config import PDF_SANDBOX_LIGHT
+    from memorive.documents.processing.engines import get_engine
     from memorive.documents.processing.types import IngestMeta, RawObject
 
     raw = RawObject(
@@ -267,42 +257,7 @@ def _pdf_adapter(probe: DocumentProbe) -> AdapterPayload:
             original_format="pdf",
         ),
     )
-    text, report = PymupdfLightEngine().convert(raw)
-    diagnostics = analyze_text(text)
-    if diagnostics.hard_failures == ("EMPTY_TEXT_OUTPUT",):
-        # pymupdf4llm can classify a short single-line synthetic page wholly
-        # as header/footer. One frozen, local fallback reads native page text;
-        # it retains physical page anchors and never invokes OCR.
-        parts: list[str] = []
-        with open_pdf(probe.path) as document:
-            for ordinal in range(1, document.page_count + 1):
-                parts.extend((
-                    f"<!-- memorive:page:{ordinal} -->",
-                    document.text_sorted(ordinal).rstrip(),
-                ))
-        fallback_text = "\n\n".join(parts).strip() + "\n"
-        anchors = [
-            {"kind": "page", "ordinal": int(value)}
-            for value in re.findall(r"<!--\s*memorive:page:(\d+)\s*-->", fallback_text)
-        ]
-        payload = _finalize_text(
-            fallback_text,
-            anchor_kind="page",
-            anchor_map=anchors,
-            engine="pymupdf_native_text_v1",
-            engine_version=_version("PyMuPDF"),
-            warnings=[
-                *report.warnings,
-                "PRIMARY_PYMUPDF4LLM_EMPTY;ONE_LOCAL_NATIVE_TEXT_FALLBACK_SELECTED",
-            ],
-        )
-        return replace(
-            payload,
-            selection_status=SelectionStatus.FALLBACK_SELECTED.value,
-            primary_engine="pymupdf4llm_native_v1",
-            fallback_engine="pymupdf_native_text_v1",
-            selection_reason="PRIMARY_EMPTY_TEXT_OUTPUT;ONE_QUALIFIED_LOCAL_FALLBACK",
-        )
+    text, report = get_engine(PDF_SANDBOX_LIGHT).convert(raw)
     anchors = [
         {"kind": "page", "ordinal": int(value)}
         for value in re.findall(r"<!--\s*memorive:page:(\d+)\s*-->", text)
@@ -311,8 +266,8 @@ def _pdf_adapter(probe: DocumentProbe) -> AdapterPayload:
         text,
         anchor_kind="page",
         anchor_map=anchors,
-        engine="pymupdf4llm_native_v1",
-        engine_version=_version("pymupdf4llm"),
+        engine=f"{report.engine}_native_v1",
+        engine_version=report.engine_version,
         warnings=list(report.warnings),
     )
 

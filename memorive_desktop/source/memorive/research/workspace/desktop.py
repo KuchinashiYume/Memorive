@@ -30,8 +30,8 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
         service.call('settings.research_save',{'config':dict(state['config'],use_recent_interests=enabled),'expected_revision':state['revision']})
     def catalog():
         return [r for r in profiles_offered(service,local_models) if r['profile_kind'] in {'API','LOCAL','CLI'}]
-    def execute(*,profile_ref,prompt,job_id,response_schema=ANSWER_SCHEMA):
-        snap=service.call('settings.research_chat_freeze',{'run_id':job_id,'profile_ref':profile_ref})
+    def execute(*,profile_ref,prompt,job_id,response_schema=ANSWER_SCHEMA,light=False):
+        snap=service.call('settings.research_chat_freeze',{'run_id':job_id,'profile_ref':profile_ref,**({'light':True} if light else {})})
         # Kept on the job, so that a result that arrives just before a crash can still be saved after it.
         workspace.note_model_snapshot(job_id,snap)
         # Route and exact model are frozen server-side; the browser never supplies credentials.
@@ -56,8 +56,9 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     from memorive.research.ranking.research_rule import bind as bind_rules
     bind_rules(workspace,service)
     workspace.agent_model=execute
+    workspace.words_model=lambda **request: execute(**request,light=True)
     workspace.index.rank_model=execute
-    workspace.index.embed_model=embedding
+    workspace.embedding_model=embedding
     workspace.embedding_catalog=embedding_catalog
     workspace.index.profile_identity=lambda ref: next((r['binding_hash'] for r in catalog()+embedding_catalog() if r['profile_ref']==ref and r['eligible']),None)
     import json

@@ -67,6 +67,11 @@ def _sha256(value: Any) -> str:
     return hashlib.sha256(_canonical_bytes(value)).hexdigest().upper()
 
 
+def _without_picture(binding: Any) -> dict[str, Any]:
+    """What an OCR request was about, apart from the picture the page was shown in."""
+    return {key: value for key, value in (binding or {}).items() if key != 'image_sha256'}
+
+
 def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.parent / f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
@@ -273,6 +278,7 @@ class CoreModelBridge:
         self.evidence_root = Path(evidence_root).resolve(strict=False)
         self.evidence_root.mkdir(parents=True, exist_ok=True)
         self._sequence = self._discover_sequence()
+        self._ocr_results = None
         self._totals = {
             "model_calls": 0,
             "external_model_calls": 0,
@@ -899,15 +905,17 @@ class CoreModelBridge:
             checkpoint = self.evidence_root / 'ocr_pages' / (key + '.json')
             execution_checkpoint()
             if not checkpoint.is_file():
-                continue
+                checkpoint = self._page_read_from_another_picture(binding)
+                if checkpoint is None:
+                    continue
             cached = json.loads(checkpoint.read_text(encoding='utf-8'))
             response = cached.get('response', {})
-            if (cached.get('binding') != binding or _ocr_text_error(response.get('text'))
+            if (_without_picture(cached.get('binding')) != _without_picture(binding) or _ocr_text_error(response.get('text'))
                     or cached.get('response_payload_sha256') != _sha256(response)
                     or not response.get('request_id')):
                 raise OcrResultInvalid('Core_PAGE_OCR_CHECKPOINT_INVALID')
             _atomic_json(self.evidence_root / 'ocr_replays' / (uuid.uuid4().hex + '.json'),
-                {'cache_key': key, 'binding': binding,
+                {'cache_key': checkpoint.stem, 'binding': binding,
                  'original_execution_id': response['request_id'], 'new_provider_call': False})
             return response
         retries = primary.get('retry_count', 0)
@@ -918,9 +926,10 @@ class CoreModelBridge:
         state_binding = {**page_binding, 'routes_sha256': _sha256(route_bindings)}
         state_path = self.evidence_root / 'ocr_retry_state' / (_sha256(state_binding) + '.json')
         state = {'binding': state_binding, 'attempt': 0, 'role': 'PRIMARY', 'status': 'NEW', 'sequence': None}
-        if state_path.is_file():
-            state = json.loads(state_path.read_text(encoding='utf-8'))
-            if (state.get('binding') != state_binding or state.get('role') not in routes
+        saved_state = state_path if state_path.is_file() else self._attempts_with_another_picture(state_binding)
+        if saved_state is not None:
+            state = json.loads(saved_state.read_text(encoding='utf-8'))
+            if (_without_picture(state.get('binding')) != _without_picture(state_binding) or state.get('role') not in routes
                     or type(state.get('attempt')) is not int or not 0 <= state['attempt'] <= 10
                     or state.get('status') not in {'IN_FLIGHT', 'FAILED', 'STOPPED', 'PAUSED', 'CANCELLED', 'PASS'}):
                 raise OcrResultInvalid('Core_PAGE_OCR_RETRY_STATE_INVALID')
@@ -1016,6 +1025,29 @@ class CoreModelBridge:
             if use_fallback:
                 role = 'FALLBACK'
         raise OcrResultInvalid('Core_PAGE_OCR_RETRIES_EXHAUSTED')
+
+    # A page of a file is the same page in whatever picture it was shown to the model. The pictures of v1.03 and
+    # of PDFium differ in their bytes, so a job that went on after an update would pay for its pages once more.
+
+    def _page_read_from_another_picture(self, binding: Mapping[str, Any]) -> Path | None:
+        """The result of this page by the same model and prompt, if all such results say the same."""
+        if self._ocr_results is None:
+            self._ocr_results = {}
+            for path in sorted((self.evidence_root / 'ocr_pages').glob('*.json')):
+                cached = json.loads(path.read_text(encoding='utf-8'))
+                self._ocr_results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
+                    (path, cached.get('response', {}).get('text')))
+        found = self._ocr_results.get(_sha256(_without_picture(binding)), [])
+        return found[0][0] if len({text for _, text in found}) == 1 else None
+
+    def _attempts_with_another_picture(self, state_binding: Mapping[str, Any]) -> Path | None:
+        """The saved attempts at this page that went furthest; a page that used up its retries stays used up."""
+        found = []
+        for path in (self.evidence_root / 'ocr_retry_state').glob('*.json'):
+            state = json.loads(path.read_text(encoding='utf-8'))
+            if _without_picture(state.get('binding')) == _without_picture(state_binding) and state.get('status') != 'PASS':
+                found.append((state.get('attempt', 0), path))
+        return max(found)[1] if found else None
 
     def metrics(self) -> dict[str, Any]:
         value = dict(self._totals)

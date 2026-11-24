@@ -8,8 +8,10 @@ Where a question goes:
                                                      hands the job to the workspace's worker pool
   answer_job()                   this file           what the worker runs, in this order:
     AnswerJob.start                  the job becomes RUNNING, unless it was cancelled or the workspace is closing
-    AnswerJob.gather_evidence        search the selected material and build the model context; each source file
-                                     is hashed once while doing so (evidence.checking_each_file_once)
+    AnswerJob.gather_evidence        a chat model writes search words (search_words.py); search the material and
+                                     build the model context from what is found and, of a few documents, their
+                                     pages; each source file is hashed once while doing so
+                                     (evidence.checking_each_file_once)
       or reuse_evidence_of_retried_answer: answering again uses the evidence frozen with that answer
     AnswerJob.build_request          bind the answer schema to the excerpt ids, check that the context still
                                      fits and is unchanged, build the prompt
@@ -39,9 +41,11 @@ import time
 from memorive.platform.language import freeze as freeze_language
 from memorive.platform.language.text import choose
 
-from memorive.research.workspace import answer_coverage, answer_versions
+from memorive.research.workspace import answer_coverage, answer_versions, search_words
+from memorive.research.workspace.answer_versions import MAX_SELECTED_MATERIAL
 from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.research.workspace.store import digest, now, packed, uid
+from memorive.research.workspace.topic import TOPIC_PART
 
 # What the question asks for. A comparison may draw on one paper (methods or results inside it);
 # two papers are required only when the question explicitly asks across documents.
@@ -54,6 +58,8 @@ HANDOFF = re.compile(r'^(?:请|帮我)?(?:交给|转交).{0,16}(?:Agent|智能�
                      r'|^(?:please\s+)?(?:hand off|delegate).{0,24}agent|^(?:please\s+)?(?:continuously|autonomously).{0,24}(?:run|execute|monitor)',
                      re.I)
 LIVE = {'QUEUED', 'RUNNING'}
+FOUND_EXCERPTS, FOUND_PER_DOCUMENT = 24, 6  # how many excerpts a search gives an answer, and of one document
+LISTED_EXCERPTS = 8  # how many are listed when no model answers
 
 
 def answer_job(workspace, job_id, question, artifact_ids, received=None):
@@ -80,7 +86,7 @@ class AnswerJob:
         self.settings = None         # model settings frozen with the question
         self.request_context = None  # language, answer style and answer path, frozen with the question
         # Set by gather_evidence, or by reuse_evidence_of_retried_answer when answering again:
-        self.search = {}             # the index search, with its ranking receipts
+        self.search = {}             # what the index search reported: words, receipts, warnings (not its results)
         self.intent = None           # 'question', 'comparison' or 'knowledge' (question_intent)
         self.context = None          # everything the model is shown (model_context)
         self.summary = None          # older conversation turns, shortened
@@ -172,7 +178,7 @@ class AnswerJob:
         self.context = copy.deepcopy(prior['context'])
         self.summary = copy.deepcopy(prior['summary'])
         self.refs = copy.deepcopy(prior['refs'])
-        self.search = copy.deepcopy(prior['search'])
+        self.search = {k: copy.deepcopy(v) for k, v in prior['search'].items() if k != 'results'}
         self.intent = prior['intent']
         self.coverage_snapshot = copy.deepcopy(prior['coverage_snapshot'])
         self.evidence_context = copy.deepcopy(prior['evidence_context'])
@@ -181,45 +187,83 @@ class AnswerJob:
         self.context.update(self.request_context, task_intent='agent' if self.job.get('kind') == 'agent' else self.intent)
 
     def gather_evidence(self):
-        """Search the selected material, choose the excerpts and build the model context."""
+        """Search the material, choose the excerpts and build the model context."""
         question, project, artifact_ids = self.question, self.thread['project'], self.artifact_ids
-        coverage_plan = answer_coverage.plan(question, artifact_ids)
+        in_full = self.documents_read_in_full()
+        # Coverage is reported against a list of sources only when the list is short enough to be read.
+        listed = artifact_ids if artifact_ids is not None and len(artifact_ids) <= MAX_SELECTED_MATERIAL else None
+        coverage_plan = answer_coverage.plan(question, listed)
+        if artifact_ids is not None:
+            coverage_plan['material_count'] = len(artifact_ids)
         unavailable = self.ws.index.unavailable_derived(project, artifact_ids)
         if unavailable:
             coverage_plan['unavailable_sources'] = [dict(artifact_id=aid, **value) for aid, value in sorted(unavailable.items())]
         coverage_plan['project'] = project
         coverage_plan['hash'] = digest({k: v for k, v in coverage_plan.items() if k != 'hash'})
-        self.search = self.ws.index.search(question, project, limit=8, artifact_ids=artifact_ids,
-                                           policy_config=(self.job.get('weight_policy') or {}).get('config'))
-        refs = answer_coverage.local_candidates(self.ws.index, artifact_ids, self.search['results'], coverage_plan)
-        retrieved_refs = list(refs)
-        if not refs:
-            refs.extend(self.citations_of_previous_answer())
-        read_refs = list(refs)
-        if artifact_ids:
-            read_refs = self.pages_of_selected_documents(refs, unavailable)
-            # Excerpts already read stay eligible until the context's character budget is applied.
-            refs = answer_coverage.pack_order(read_refs, question)
-        if unavailable and not refs:
-            coverage = answer_coverage.snapshot(self.store, coverage_plan, retrieved_refs, read_refs, refs)
+        words, receipts, warnings = self.search_words()
+        result = self.ws.index.search(question, project, limit=FOUND_EXCERPTS, per_document=FOUND_PER_DOCUMENT, words=words,
+                                      artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'))
+        found = result['results'] or self.citations_of_previous_answer()
+        self.search = {k: v for k, v in result.items() if k != 'results'}
+        self.search.update(words=words, warnings=warnings + self.search.get('warnings', []),
+                           ranking_receipts=receipts + self.search.get('ranking_receipts', []))
+        found_ids = {r['id'] for r in found}
+        read = [r for r in self.pages_of_documents(in_full, unavailable) if r['id'] not in found_ids]
+        if unavailable and not found and not read:
+            coverage = answer_coverage.snapshot(self.store, coverage_plan, found, read, [])
             self.store.put('job', self.job_id, self.job['project'],
                            dict(self.ws.job_status(self.job_id), evidence_coverage=coverage))
             raise ValueError('EVIDENCE_NO_CURRENT_SOURCE')
         cross_document = bool(CROSS_DOCUMENT.search(question))
         self.intent = self.question_intent()
-        if cross_document and len({answer_coverage.document_key(r) for r in refs}) < 2:
+        if cross_document and len({answer_coverage.document_key(r) for r in found + read}) < 2:
             raise ValueError('TENSION_NEEDS_TWO_PAPERS')
         task_intent = 'agent' if self.job.get('kind') == 'agent' else self.intent
-        self.context, self.summary = self.model_context(refs, coverage_plan, dict(self.request_context, task_intent=task_intent))
+        self.context, self.summary = self.model_context(found, read, words, coverage_plan,
+                                                        dict(self.request_context, task_intent=task_intent))
         self.admitted = {e['id'] for e in self.context['evidence']}
-        refs = [r for r in refs if r['id'] in self.admitted]
-        self.coverage_snapshot = answer_coverage.snapshot(self.store, coverage_plan, retrieved_refs, read_refs, refs)
-        self.evidence_context = {'question': question, 'coverage': self.coverage_snapshot, 'retained': refs, 'read': read_refs}
-        self.refs = refs
+        # Pages were read once per document; what is kept is read again, for the details of its own excerpt.
+        self.refs = [r if r['id'] in found_ids else dict(self.ws.index.read(r['id'], project), selection=r['selection'])
+                     for r in found + read if r['id'] in self.admitted]
+        self.coverage_snapshot = answer_coverage.snapshot(self.store, coverage_plan, found, found + read, self.refs)
+        self.evidence_context = {'question': question, 'coverage': self.coverage_snapshot, 'retained': self.refs,
+                                 'read': [r['id'] for r in found + read]}
+        coverage = self.search.get('vector_coverage')
+        if coverage and coverage['with_vector'] < coverage['pieces']:
+            self.ws.make_vectors(project)  # for the next question; this one is answered with those there are
         self.checkpoint()
         # The context budget may have dropped one of the papers the question compares.
-        if cross_document and len({answer_coverage.document_key(r) for r in refs}) < 2:
+        if cross_document and len({answer_coverage.document_key(r) for r in self.refs}) < 2:
             raise ValueError('COMPARISON_CONTEXT_TOO_SMALL')
+
+    def documents_read_in_full(self):
+        """The documents whose pages are candidates besides what the search found: all of a short list; of a larger
+        project, only what the conversation itself names (its attachments and chosen material)."""
+        if not self.artifact_ids:
+            return []
+        if len(self.artifact_ids) <= MAX_SELECTED_MATERIAL:
+            return self.artifact_ids
+        return self.job.get('named_ids') or []
+
+    def search_words(self):
+        """(the words a chat model writes for the search, the call's receipts, a warning when it could not)."""
+        config = (self.job.get('weight_policy') or {}).get('config') or {}
+        # A question handed to an agent is searched with the help of the conversation's own chat model.
+        conversation = self.ws.attachments.profile(self.thread) if self.job.get('kind') == 'agent' else self.settings['profile_ref']
+        profile = search_words.profile_for(config.get('words_profile_ref', search_words.CONVERSATION), conversation)
+        if not profile or not self.ws.model or self.received:
+            return [], [], []
+        withheld = set((self.job.get('topic_snapshot') or {}).get('withheld_message_ids', []))
+        earlier = [m['text'] for m in self.thread['messages'] if m['role'] == 'user' and m['id'] not in withheld][-2:]
+        try:
+            words, receipt = search_words.write(self.ws, profile_ref=profile, question=self.question, earlier=earlier,
+                                                project=self.thread['project'], artifact_ids=self.artifact_ids, job_id=self.job_id)
+        except Exception as exc:  # noqa: BLE001 - the question is then searched by its own words
+            self.checkpoint()
+            receipt = getattr(exc, 'execution_receipt', None)
+            return [], [receipt] if receipt else [], [{'component': 'Words', 'code': str(exc)[:120], 'fallback': 'question'}]
+        self.checkpoint()
+        return words, [receipt] if receipt else [], []
 
     def question_intent(self):
         """What the question asks for: a comparison, knowledge to keep, or an answer."""
@@ -241,46 +285,46 @@ class AnswerJob:
             found.append(dict(ref, selection='previous_turn'))
         return found
 
-    def pages_of_selected_documents(self, refs, unavailable):
-        """Explicitly selected documents are covered page by page, even when few excerpts matched the
-        question (a Chinese question about an English PDF). Excerpts alternate between documents, so
-        that trimming the tail to the budget keeps every document."""
+    def pages_of_documents(self, artifact_ids, unavailable):
+        """The excerpts of these documents, page by page and alternating between documents, so that a document counts
+        even when few of its excerpts match the question. The file of each is checked once; an excerpt that is kept
+        is read again (gather_evidence)."""
         per_document = []
         with self.store.tx() as db:
-            for aid in self.artifact_ids:
-                if aid in unavailable:
+            for aid in artifact_ids:
+                rows = [] if aid in unavailable else db.execute(
+                    "SELECT * FROM chunks WHERE artifact_id=? AND id NOT LIKE 'evf\\_%' ESCAPE '\\' ORDER BY page,line_start,id", (aid,)).fetchall()
+                if not rows:
                     continue
-                rows = db.execute('SELECT id,page FROM chunks WHERE artifact_id=? ORDER BY page,line_start,id', (aid,)).fetchall()
-                chosen = [r for r in refs if r['artifact_id'] == aid][:2]
-                seen = {r['id'] for r in chosen}
-                pages = {r.get('page') for r in chosen}
-                for row in rows:  # first one excerpt from every page not yet covered
-                    if row['id'] not in seen and row['page'] not in pages:
-                        chosen.append(dict(self.ws.index.read(row['id'], self.thread['project'], db=db), selection='selected_document_page'))
-                        seen.add(row['id'])
-                        pages.add(row['page'])
-                for row in rows:  # then the rest of the document
-                    if row['id'] not in seen:
-                        chosen.append(dict(self.ws.index.read(row['id'], self.thread['project'], db=db), selection='selected_document_context'))
-                        seen.add(row['id'])
-                per_document.append(chosen)
-        balanced = []
-        for index in range(max((len(rows) for rows in per_document), default=0)):
-            for rows in per_document:
-                if index < len(rows):
-                    balanced.append(rows[index])
-        return balanced
+                try:
+                    first = self.ws.index.read(rows[0]['id'], self.thread['project'], db=db)
+                except (OSError, ValueError):  # a file that changed since it was added
+                    if self.job.get('named_ids') is None:
+                        raise  # it was chosen for this question
+                    continue
+                pages, opening, rest = set(), [], []
+                for row in rows:  # first one excerpt of every page, then the rest of the document
+                    (rest if row['page'] in pages else opening).append(row)
+                    pages.add(row['page'])
+                first.pop('structure_refs', None)  # of this excerpt only
+                per_document.append([dict(first, id=row['id'], text=row['text'], chunk_hash=row['hash'], page=row['page'],
+                                          line_start=row['line_start'], line_end=row['line_end'],
+                                          selection='selected_document_page' if row in opening else 'selected_document_context')
+                                     for row in opening + rest])
+        return [rows[n] for n in range(max((len(rows) for rows in per_document), default=0)) for rows in per_document if n < len(rows)]
 
-    def model_context(self, refs, coverage_plan, request_context):
-        """The context the model sees: memories, conversation history, research topic and excerpts,
-        trimmed to the configured character budget (oldest history first, then memories, then excerpts)."""
+    def model_context(self, found, read, words, coverage_plan, request_context):
+        """The context the model sees: memories, conversation history, research topic and excerpts, trimmed to the
+        configured character budget. Excerpts may take the most of it, history what they leave but at least a third
+        (oldest messages go first, then the notes of older ones, then memories)."""
+        from memorive.research.workspace.context_selection import compose
         ws, thread, settings, question = self.ws, self.thread, self.settings, self.question
         memories = [] if thread['temporary'] or not settings['memory_enabled'] else [
             m for m in ws.store.list('memory') if m['active'] and (m['scope'] == 'user' or m['project'] == thread['project'])]
         if '_memory_snapshot' in settings:
             memories = settings['_memory_snapshot']
-        selected = coverage_plan.get('scope_ids', ws.attachments.scope_ids(thread))
-        topic_snapshot = self.job.get('topic_snapshot') or ws.topic.snapshot(thread, selected)
+        selected = None if self.artifact_ids is None else set(self.artifact_ids)
+        topic_snapshot = self.job.get('topic_snapshot') or ws.topic.snapshot(thread, self.artifact_ids)
         messages, withheld_history = [], []
         for message in thread['messages']:
             if message['id'] in topic_snapshot.get('withheld_message_ids', []):
@@ -298,59 +342,61 @@ class AnswerJob:
         keep = settings['recent_messages']
         older = messages[:-keep] if len(messages) > keep else []
         summary = [{'message_id': m['id'], 'role': m['role'], 'excerpt': m['text'][:300]} for m in older[-16:]]
-        excerpt_fields = ('id', 'artifact_id', 'document_id', 'title', 'text', 'content_hash', 'page', 'line_start', 'line_end')
-        optional_fields = ('material_layer', 'source_content_hash', 'knowledge_review', 'structure_refs', 'line_basis', 'source_warnings')
         payload = {
             '_thread_scope': digest(thread['id']), '_temporary': thread['temporary'],
             'confirmed_memory': [{'id': m['id'], 'revision': m['revision'], 'text': m['text']} for m in memories[:12]],
             'extractive_summary': summary,
             'recent_messages': [{'message_id': m['id'], 'role': m['role'], 'text': m['text']} for m in messages[-keep:]],
-            'evidence': [{**{k: r.get(k) for k in excerpt_fields}, **{k: r[k] for k in optional_fields if k in r}} for r in refs],
+            'evidence': [],
             'question': question,
             'withheld_history_ids': withheld_history,
         }
         # The whole request counts against the budget, before the topic is allocated and anything trimmed.
         payload.update(copy.deepcopy(request_context))
         budget = settings['context_chars']
+        # How many sources there are, not a list of their ids: of a large project the list alone would fill the budget.
         payload['source_scope'] = {
-            'artifact_ids': coverage_plan['scope_ids'], 'facets': [f['label'] for f in coverage_plan['facets']],
-            'notice': 'Only retained excerpts below were supplied. Missing excerpts or Card fields are not absence in the '
-                      'source. Facet sufficiency remains unassessed.'}
+            'material_count': coverage_plan.get('material_count'), 'facets': [f['label'] for f in coverage_plan['facets']],
+            'notice': 'Only the excerpts below were supplied, of the material found for this question; a text with … is part '
+                      'of its excerpt. Missing excerpts or Card fields are not absence in the source. Facet sufficiency remains '
+                      'unassessed.'}
         if coverage_plan.get('unavailable_sources'):
             payload['source_scope']['unavailable_sources'] = coverage_plan['unavailable_sources']
             payload['source_scope']['notice'] += (' Excluded knowledge has unavailable source versions; its saved review state '
                                                   'is unchanged. Do not treat it as current evidence or infer scientific rejection.')
-        # The research topic gets what the rest leaves of the budget; optional model notes at most a third.
-        structural = dict(payload, evidence=[], confirmed_memory=[], extractive_summary=[], recent_messages=[], research_topic={})
-        structural['source_scope'] = dict(payload['source_scope'], retained_artifact_ids=[], missing_artifact_ids=coverage_plan['scope_ids'])
+        # The research topic gets what the rest leaves of the budget, and at most a sixth of it: the material is what answers.
+        structural = dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[], research_topic={})
         topic_budget = max(0, budget - len(packed(structural)) + 2)
-        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=budget // 3)
+        shown_ids = {r['artifact_id'] for r in found + read}
+        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=budget // TOPIC_PART,
+                                                      artifact_ids=shown_ids, thread_id=thread['id'])
 
-        def size():
-            retained = list(dict.fromkeys(r['artifact_id'] for r in payload['evidence']))
-            missing = [a for a in coverage_plan['scope_ids'] if a not in retained] if coverage_plan['scope_ids'] is not None else None
-            payload['source_scope'].update(retained_artifact_ids=retained, missing_artifact_ids=missing)
-            return len(packed(payload))
-
-        # Drop the least important context first; the question itself is never cut or summarized.
-        while size() > budget and payload['recent_messages']:
+        fixed = len(packed(dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[])))
+        wanted = sum(len(packed(self.evidence_entry(r, r['text']))) + 1 for r in found + read)
+        for_history = budget - min(wanted, (budget - fixed) * 2 // 3)
+        while len(packed(payload)) > for_history and payload['recent_messages']:
             payload['recent_messages'].pop(0)
-        while size() > budget and payload['extractive_summary']:
+        while len(packed(payload)) > for_history and payload['extractive_summary']:
             payload['extractive_summary'].pop(0)
-        while size() > budget and payload['confirmed_memory']:
+        while len(packed(payload)) > for_history and payload['confirmed_memory']:
             payload['confirmed_memory'].pop()
-        if size() > budget and payload['evidence']:
-            from memorive.research.workspace.context_selection import select
-            by_id = {r['id']: r for r in payload['evidence']}
-
-            def fits(selected_refs):
-                payload['evidence'] = [by_id[r['id']] for r in selected_refs]
-                return size() <= budget
-
-            payload['evidence'] = [by_id[r['id']] for r in select(refs, question, fits)]
-        if size() > budget:
+        room = budget - len(packed(payload))
+        payload['evidence'] = [self.evidence_entry(r, text) for r, text in compose(
+            found, read, question, words, room, lambda r, text: len(packed(self.evidence_entry(r, text))) + 1)]
+        shown_ids = {e['artifact_id'] for e in payload['evidence']}
+        for change in payload['research_topic']['changes']:
+            change['artifact_ids'] = [i for i in change['artifact_ids'] if i in shown_ids]
+        if len(packed(payload)) > budget:
             raise ValueError('QUESTION_EXCEEDS_CONTEXT_BUDGET')
         return payload, summary
+
+    @staticmethod
+    def evidence_entry(ref, text):
+        """An excerpt as the model is shown it. Hashes and the places in the page layout (up to 16, longer than the text
+        itself) are left out: they say nothing to it and cost room. The saved answer keeps them."""
+        fields = ('id', 'artifact_id', 'document_id', 'title', 'page', 'line_start', 'line_end')
+        optional = ('material_layer', 'knowledge_review', 'line_basis', 'source_warnings')
+        return {**{k: ref.get(k) for k in fields}, 'text': text, **{k: ref[k] for k in optional if k in ref}}
 
     # --- 3. request -------------------------------------------------------------------------------
 
@@ -395,7 +441,7 @@ class AnswerJob:
         """Call the chosen model, or list the excerpts found when no model is chosen."""
         self.value = {}
         self.engine = 'evidence_only'
-        self.citations = [r['id'] for r in self.refs]
+        self.citations = [r['id'] for r in self.refs[:LISTED_EXCERPTS]]
         self.handoff = bool(HANDOFF.search(self.question))
         if not self.settings['profile_ref']:
             self.text = self.excerpt_list()
@@ -463,7 +509,7 @@ class AnswerJob:
                          '已找到以下资料片段。当前为本地检索模式，可在输入框选择模型继续提问。\n\n',
                          'The excerpts below were retrieved locally. Select a model in the input area to continue.\n\n',
                          '以下の断片をローカル検索で取得しました。入力欄でモデルを選択して質問を続けられます。\n\n')
-        return heading + '\n\n'.join(f'[{i + 1}] {r["title"]}\n{r["text"][:550]}' for i, r in enumerate(self.refs))
+        return heading + '\n\n'.join(f'[{i + 1}] {r["title"]}\n{r["text"][:550]}' for i, r in enumerate(self.refs[:LISTED_EXCERPTS]))
 
     def save_agent_handoff(self):
         """An agent job: save the hand-off pack the agent works from (its prompt is made in build_request)."""
@@ -516,12 +562,13 @@ class AnswerJob:
             self.ws.versions.validate_context(job, self.context, self.refs, db=db)
             user = copy.deepcopy(job['question_message'])
             answer = self.answer_message()
+            latest.pop('sent_request', None)  # it served a restart before the answer was saved
             if job.get('kind') == 'agent':
                 answer['opportunities'] = self.checked_opportunities(answer, db)
                 answer['agent_result'] = True
                 answer['needs_agent'] = False
             self.propose_knowledge(answer, db)
-            user['artifact_ids'] = self.artifact_ids or []
+            user['artifact_ids'] = answer['artifact_ids']
             topic_result = self.ws.topic.commit_answer(job['topic_snapshot'], self.ws.versions.generation_thread(job, db=db), user,
                                                        answer, self.value.get('research_notes', []), self.artifact_ids, db)
             answer['research_progress'] = topic_result
@@ -554,7 +601,10 @@ class AnswerJob:
             'answer_version': 1, 'language_context': language, 'evidence_context': self.evidence_context,
             'claim_reviews': [], 'review_binding': None, 'engine': self.engine, 'usage': self.usage,
             'ranking_policy_hash': search.get('policy_hash'), 'ranking_receipts': search.get('ranking_receipts', []),
-            'ranking_warnings': search.get('warnings', []), 'intent': self.intent, 'artifact_ids': self.artifact_ids or [],
+            'ranking_warnings': search.get('warnings', []), 'search_words': search.get('words', []),
+            'vector_coverage': search.get('vector_coverage'), 'intent': self.intent,
+            # Of a whole project the material is what its answer found; the message names only what was chosen for it.
+            'artifact_ids': (self.artifact_ids if job.get('named_ids') is None else job['named_ids']) or [],
             'elapsed_ms': self.elapsed_ms(), 'needs_agent': self.handoff,
             'context': {'memory_ids': [m['id'] for m in context['confirmed_memory']],
                         'summary_message_ids': [m['message_id'] for m in context['extractive_summary']],
@@ -568,9 +618,9 @@ class AnswerJob:
             'language_context': copy.deepcopy(self.request_context['language_context']),
             'topic_commit_binding': job['topic_snapshot']['binding'], 'style': copy.deepcopy(job['answer_style']),
             'model_binding': copy.deepcopy(job.get('model_binding')), 'model_settings': copy.deepcopy(job['model_settings']),
-            'weight_policy': copy.deepcopy(job['weight_policy']), 'artifact_ids': self.artifact_ids,
-            'context': copy.deepcopy(context), 'summary': self.summary, 'refs': self.refs, 'search': search,
-            'intent': self.intent, 'coverage_snapshot': self.coverage_snapshot, 'evidence_context': self.evidence_context,
+            'weight_policy': copy.deepcopy(job['weight_policy']), 'artifact_ids': self.artifact_ids, 'named_ids': job.get('named_ids'),
+            'context': copy.deepcopy(context), 'summary': self.summary, 'search': search,
+            'intent': self.intent,  # its excerpts and coverage are those of the answer's evidence_context (AnswerVersions.retry)
             'prompt_sha256': digest(self.prompt.encode()),
             'actual_instruction_sha256': digest(self.prompt.split('<SOURCE_CONTEXT>', 1)[0].encode()),
             'parent_path_hash': job['parent_path_hash'], 'retry_of': job.get('retry_of'),

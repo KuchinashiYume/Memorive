@@ -16,6 +16,7 @@ COPY={
  '来源已变化或暂时不可回查，需重新审核。':('The source changed or cannot currently be checked. Review it again.','出典が変更されたか、現在参照できません。再確認が必要です。'),
  '逐句列出待核对内容；主张拆分、表格含义与组合推论是否完整仍待人工核查。':('Claims are listed sentence by sentence. People still need to check claim separation, table meaning and combined inferences.','確認対象を文ごとに示しています。主張の分割、表の意味、複合的な推論の網羅性は人による確認が必要です。'),
  '局部修订；本版主张和直接依赖关系需重新审核。':('Local revision: review this version’s claims and direct dependencies again.','部分的な修正です。この版の主張と直接の依存関係を再確認してください。'),
+ '仅在本次选定或检索到的材料中进行本地补查。新片段尚未进入原回答；缺口不因检索命中自动消失。':('This local search uses only the selected or retrieved materials. New excerpts have not entered the original answer; a search hit does not automatically close an evidence gap.','今回選択または検索された資料だけをローカルで追加検索しました。新しい断片は元の回答に未反映です。検索結果が得られても証拠の不足が自動的に解消するわけではありません。'),
  '仅在本次选定材料中进行本地补查。新片段尚未进入原回答；缺口不因检索命中自动消失。':('This local search uses only the selected materials. New excerpts have not entered the original answer; a search hit does not automatically close an evidence gap.','今回選択した資料だけをローカルで追加検索しました。新しい断片は元の回答に未反映です。検索結果が得られても証拠の不足が自動的に解消するわけではありません。'),
 }
 def generated(value,language):

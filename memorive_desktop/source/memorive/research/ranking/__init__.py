@@ -2,6 +2,8 @@
 
 Used by research Q&A and the research runtime: research_policy.py, research_ranking.py,
 research_rule.py and research_interests.py rank excerpts by the user's weights, rules and interests.
+research_ranking.py finds the excerpts first, by words (word_search.py) and, when the user chose a vector
+model, by vectors (piece_vectors.py).
 contracts.py also offers the hashed-payload helpers of platform/hashed_payloads.py, which other
 areas now import from platform directly;
 derived_penalty.py is used by knowledge_feedback.

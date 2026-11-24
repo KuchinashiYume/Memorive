@@ -57,13 +57,14 @@ def _wait_owned(command, *, environment, interrupt):
         tree.close()
 
 
-def convert_isolated(raw):
+def convert_isolated(raw, engine):
+    """Run one of the PDF engines (its name in the registry) in a process of its own."""
     from memorive.documents.processing.types import ConvertReport
     from memorive.models.calls.ledger import execution_checkpoint, execution_interrupt_callback
     execution_checkpoint()
     source = Path(raw.path).resolve(strict=True)
     source_sha = _digest(source)
-    payload = {'schema_version': 'NativePdfConversion-v1', 'source': str(source),
+    payload = {'schema_version': 'NativePdfConversion-v1', 'source': str(source), 'engine': engine,
         'source_sha256': source_sha, 'meta': asdict(raw.meta)}
     environment = dict(os.environ)
     # Propagate the running candidate's import roots, not another installed build.
@@ -92,7 +93,7 @@ def convert_isolated(raw):
 
 def main(argv=None):
     from memorive.documents.processing.types import IngestMeta, RawObject
-    from memorive.documents.processing.engines.pymupdf_engine import PymupdfLightEngine
+    from memorive.documents.processing.engines import get_engine
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 2:
         raise ValueError('PDF_NATIVE_WORKER_ARGUMENTS_INVALID')
@@ -105,7 +106,7 @@ def main(argv=None):
         if payload.get('schema_version') != 'NativePdfConversion-v1' or _digest(source) != payload['source_sha256']:
             raise ValueError('PDF_NATIVE_WORKER_INPUT_BINDING_INVALID')
         raw = RawObject(path=source, meta=IngestMeta(**payload['meta']))
-        markdown, report = PymupdfLightEngine().convert_in_process(raw)
+        markdown, report = get_engine(payload['engine']).convert_in_process(raw)
         if _digest(source) != payload['source_sha256']:
             raise ValueError('PDF_NATIVE_WORKER_INPUT_CHANGED')
         result.update(status='PASS', markdown=markdown, report=asdict(report),

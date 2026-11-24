@@ -328,11 +328,16 @@ class Attachments:
             self.store.event('MATERIALS_REMOVED_FROM_THREAD', thread_id, {'artifact_ids': artifact_ids}, db)
             return self.store.put('thread', thread_id, thread['project'], value, expected=expected_revision, db=db)
 
+    @staticmethod
+    def includes_project(thread):
+        """Whether a conversation draws on all material of its project."""
+        return thread.get('include_project', thread.get('scope', 'project') == 'project')
+
     def scope_ids(self, thread, *, db=None):
         """The material a conversation draws on: its own, plus the project's when it includes the project,
         minus what was taken out of it."""
         selected = list(thread.get('artifact_ids', []))
-        if thread.get('include_project', thread.get('scope', 'project') == 'project'):
+        if self.includes_project(thread):
             selected += [a['id'] for a in self.store.list('artifact', thread['project'], db=db)
                          if a['state'] == 'active' and not a.get('temporary_thread')]
         excluded = thread.get('excluded_artifact_ids', [])

@@ -5,6 +5,7 @@ work folder through environment variables, which must not leak into the other te
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -27,6 +28,8 @@ def test_the_example_turns_a_pdf_into_an_anchored_card(tmp_path):
     card = yaml.safe_load(card_path.read_text(encoding="utf-8").split("---", 2)[1])
     assert card["key_results"].startswith("Growth at 37 C was twice the growth at 25 C.")
     [anchor] = card["source_anchor"]["by_field"]["key_results"]
-    assert anchor["chunk_id"] == "DOC_EXAMPLE0001#c0003"
+    chunks_path = next(card_path.parent.glob("[[]Chunks[]]*.jsonl"))
+    chunks = {row["chunk_id"]: row["text"] for row in map(json.loads, chunks_path.read_text(encoding="utf-8").splitlines())}
+    assert chunks[anchor["chunk_id"]].startswith("Results. Growth at 37 C")
     assert [(item["value"], item["unit"]) for item in card["key_data"]] == [("2", "fold")]
     assert "model calls: core fields, key data, extra blocks" in stdout

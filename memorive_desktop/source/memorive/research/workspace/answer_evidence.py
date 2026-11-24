@@ -291,13 +291,15 @@ class AnswerEvidence:
         language_context=validate_language(language_context) if language_context is not None else freeze(self.ws.language_settings_get())
         check=self._bound(thread_id,answer_id,expected_binding)
         cov=check['coverage']
-        if not cov['explicit_scope']:
+        # The materials chosen for the answer; of a whole project, those its search found.
+        scope=cov['scope_ids'] or [s['id'] for s in cov['sources']]
+        if not scope:
             raise ValueError('EXPLICIT_MATERIAL_SCOPE_REQUIRED')
         facet=next((f for f in cov['facets'] if f['id']==facet_id),None) or coverage.facet(facet_id)
         if not facet:
             raise ValueError('FACET_NOT_FOUND')
         thread,_=self._get(thread_id,answer_id)
-        result=self.ws.index.legacy_lexical_search(facet['query'],thread['project'],limit=12,artifact_ids=cov['scope_ids'])
+        result=self.ws.index.legacy_lexical_search(facet['query'],thread['project'],limit=12,artifact_ids=scope)
         refs=list(result['results'])
         seen={r['id'] for r in refs}
         # Bounded adjacent same-page chunks preserve table captions / footnotes.
@@ -315,10 +317,10 @@ class AnswerEvidence:
                     refs.append(dict(r,selection='adjacent_same_page'))
                     seen.add(r['id'])
         fresh=self._bound(thread_id,answer_id,expected_binding)
-        value={'thread_id':thread_id,'answer_id':answer_id,'facet_id':facet_id,'binding':fresh['binding'],'created_at':now(),'artifact_ids':cov['scope_ids'],
+        value={'thread_id':thread_id,'answer_id':answer_id,'facet_id':facet_id,'binding':fresh['binding'],'created_at':now(),'artifact_ids':scope,
             'results':refs,'model_calls':0,'scope_expanded':False,'final_context_changed':False,
             'language_context':language_context,
-            'notice':generated('仅在本次选定材料中进行本地补查。新片段尚未进入原回答；缺口不因检索命中自动消失。',language_context),
+            'notice':generated('仅在本次选定或检索到的材料中进行本地补查。新片段尚未进入原回答；缺口不因检索命中自动消失。',language_context),
             'followup_question':followup(check['question'],facet['id'],language_context)}
         self.ws.store.put('coverage_probe',uid('probe_'),thread['project'],value)
         return value

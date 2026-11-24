@@ -1194,6 +1194,8 @@ const collapsed=new Set();
       facts=[t('记忆条数')+' '+ids.size,t('摘要引用消息')+' '+(message.context.summary_message_ids||[]).length,t('上下文字符数')+' '+message.context.chars];
     if(g)facts.push(t('回答风格')+' '+t(g.style.label));
     details.append(create('summary',t('使用的上下文'),'desktop-settings-disclosure'),create('p',facts.join(' · '),'memo-context-summary'));
+    if(message.search_words?.length)details.append(create('p',t('检索词')+' · '+message.search_words.join('、'),'memo-context-summary'));
+    if(message.vector_coverage)details.append(create('p',t('向量')+' · '+message.vector_coverage.with_vector+' / '+message.vector_coverage.pieces,'memo-context-summary'));
     for(const m of g?.context.confirmed_memory||state.memories.filter(m=>ids.has(m.id))){
       const current=state.memories.find(row=>row.id===m.id);
       details.append(create('pre',current&&current.revision===m.revision?m.text:t('此记忆已变化或已遗忘')));
@@ -1205,7 +1207,8 @@ const collapsed=new Set();
       details.append(technical);
     }
     Memorive.evidenceCheck?.bind(details,message,{threadId:thread.id,call,create,t});
-    for(const warning of message.ranking_warnings||[])details.append(create('small',t('部分排序信息暂不可用')+' · '+warning.component,'memo-inline-error'));
+    const missed={Words:'这次没有写成检索词，按问题本身的词检索',Similarity:'这次没有用上向量，只按词检索'};
+    for(const warning of message.ranking_warnings||[])details.append(create('small',missed[warning.component]?t(missed[warning.component]):t('部分排序信息暂不可用')+' · '+warning.component,'memo-inline-error'));
     return details;
   }
   function busy(on){

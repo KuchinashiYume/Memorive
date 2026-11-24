@@ -112,7 +112,8 @@ def inspect_chroma_restart_durability(target: str = "sandbox", *, root: Path | N
     return {"status": "READY", "store": str(store), "sqlite_row_count": row_count, "segment_id": segment_id}
 
 
-def _load_chunks(chunks_path: Path) -> tuple[str, list[str], str]:
+def _load_chunks(chunks_path: Path) -> tuple[str, dict[str, str], str]:
+    """The paper, its chunk texts by id, and the hash of the chunks file."""
     rows = [json.loads(line) for line in chunks_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not rows:
         raise ValueError("CHUNKS_EMPTY")
@@ -125,7 +126,7 @@ def _load_chunks(chunks_path: Path) -> tuple[str, list[str], str]:
         or any(row.get("paper_id") != paper_id for row in rows)
     ):
         raise ValueError("CHUNKS_IDENTITY_INVALID")
-    return paper_id, ids, _sha256_file(chunks_path)
+    return paper_id, {row["chunk_id"]: row.get("text") for row in rows}, _sha256_file(chunks_path)
 
 
 def _checkpoint_path(chunks_path: Path, target: str, paper_id: str) -> Path:
@@ -135,8 +136,14 @@ def _checkpoint_path(chunks_path: Path, target: str, paper_id: str) -> Path:
 
 
 def embedding_checkpoint_status(chunks_path: Path | str, *, target: str = "sandbox") -> dict[str, Any]:
+    """READY when this paper's chunks, as they are now, have been embedded.
+
+    Chunk ids are sequence numbers, so a paper converted again has the same ids over other text. The marker
+    therefore counts only while the vectors stored for the paper belong to these texts; STALE says they do
+    not. With no vectors stored (the store was set aside) a finished paper keeps its marker and is searched
+    by its own text."""
     path = Path(chunks_path)
-    paper_id, ids, source_sha = _load_chunks(path)
+    paper_id, texts, source_sha = _load_chunks(path)
     checkpoint = _checkpoint_path(path, target, paper_id)
     if not checkpoint.is_file():
         return {"status": "MISSING", "paper_id": paper_id, "path": str(checkpoint)}
@@ -147,14 +154,25 @@ def embedding_checkpoint_status(chunks_path: Path | str, *, target: str = "sandb
     expected = {
         "paper_id": paper_id,
         "chunks_sha256": source_sha,
-        "chunk_count": len(ids),
-        "chunk_ids_sha256": _ids_sha256(ids),
+        "chunk_count": len(texts),
+        "chunk_ids_sha256": _ids_sha256(texts),
     }
     if any(value.get(key) != item for key, item in expected.items()):
         return {"status": "INVALID", "paper_id": paper_id, "path": str(checkpoint)}
+    active, *set_aside = _sqlite_candidates(target)
+    stored = _stored_texts(active, target=target, paper_id=paper_id)
+    if stored:
+        belongs = stored == texts
+    else:
+        # COMPATIBILITY (兼容): earlier versions recovered a marker from the ids alone, under this name; it
+        # counts only if a store set aside holds these texts (test_vectors_of_changed_text.py).
+        belongs = value.get("source") != "SQLITE_EXACT_MEMBER_RECOVERY" or any(
+            _stored_texts(database, target=target, paper_id=paper_id) == texts for database in set_aside)
+    if not belongs:
+        return {"status": "STALE", "paper_id": paper_id, "path": str(checkpoint)}
     return {
         "status": "READY", "paper_id": paper_id, "path": str(checkpoint),
-        "source": value.get("source"), "chunk_count": len(ids),
+        "source": value.get("source"), "chunk_count": len(texts),
     }
 
 
@@ -171,41 +189,41 @@ def _sqlite_candidates(target: str) -> list[Path]:
     return values
 
 
-def _paper_ids_from_sqlite(database_path: Path, *, target: str, paper_id: str) -> set[str]:
+def _stored_texts(database_path: Path, *, target: str, paper_id: str) -> dict[str, str | None]:
+    """The chunk ids and texts a store holds for a paper; nothing when the store cannot be read."""
     if not database_path.is_file():
-        return set()
-    with closing(sqlite3.connect(database_path)) as database:
-        rows = database.execute(
-            """
-            SELECT e.embedding_id
-            FROM collections AS c
-            JOIN segments AS s ON s.collection = c.id
-            JOIN embeddings AS e ON e.segment_id = s.id
-            JOIN embedding_metadata AS m ON m.id = e.id
-            WHERE c.name = ?
-              AND s.type = 'urn:chroma:segment/metadata/sqlite'
-              AND m.key = 'paper_id'
-              AND m.string_value = ?
-            """,
-            (COLLECTION[target], paper_id),
-        ).fetchall()
-    return {str(row[0]) for row in rows}
+        return {}
+    try:
+        with closing(sqlite3.connect(database_path)) as database:
+            rows = database.execute(
+                """
+                SELECT e.embedding_id, d.string_value
+                FROM collections AS c
+                JOIN segments AS s ON s.collection = c.id
+                JOIN embeddings AS e ON e.segment_id = s.id
+                JOIN embedding_metadata AS m ON m.id = e.id
+                LEFT JOIN embedding_metadata AS d ON d.id = e.id AND d.key = 'chroma:document'
+                WHERE c.name = ?
+                  AND s.type = 'urn:chroma:segment/metadata/sqlite'
+                  AND m.key = 'paper_id'
+                  AND m.string_value = ?
+                """,
+                (COLLECTION[target], paper_id),
+            ).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {str(chunk_id): text for chunk_id, text in rows}
 
 
 def recover_embedding_checkpoint(chunks_path: Path | str, *, target: str = "sandbox") -> dict[str, Any]:
-    """Recover a compact marker only when SQLite has the exact chunk member set."""
+    """Recover a lost marker only when a store holds exactly these chunks, text included."""
     current = embedding_checkpoint_status(chunks_path, target=target)
-    if current["status"] == "READY":
+    if current["status"] in {"READY", "STALE"}:
         return current
     path = Path(chunks_path)
-    paper_id, ids, source_sha = _load_chunks(path)
-    expected = set(ids)
+    paper_id, texts, source_sha = _load_chunks(path)
     for database_path in _sqlite_candidates(target):
-        try:
-            observed = _paper_ids_from_sqlite(database_path, target=target, paper_id=paper_id)
-        except sqlite3.Error:
-            continue
-        if observed != expected:
+        if _stored_texts(database_path, target=target, paper_id=paper_id) != texts:
             continue
         checkpoint = _checkpoint_path(path, target, paper_id)
         _atomic_json(
@@ -214,9 +232,9 @@ def recover_embedding_checkpoint(chunks_path: Path | str, *, target: str = "sand
                 "schema_version": "Desktop_CHROMA_DURABLE_EMBEDDING_CHECKPOINT_V1",
                 "paper_id": paper_id,
                 "chunks_sha256": source_sha,
-                "chunk_count": len(ids),
-                "chunk_ids_sha256": _ids_sha256(ids),
-                "source": "SQLITE_EXACT_MEMBER_RECOVERY",
+                "chunk_count": len(texts),
+                "chunk_ids_sha256": _ids_sha256(texts),
+                "source": "SQLITE_EXACT_TEXT_RECOVERY",
                 "source_database_sha256": _sha256_file(database_path),
                 "created_at": datetime.now(timezone.utc).isoformat(),
             },
@@ -229,7 +247,7 @@ def write_embedding_checkpoint(
     chunks_path: Path | str, *, target: str, embedding_run_id: str, embedding_model: str
 ) -> dict[str, Any]:
     path = Path(chunks_path)
-    paper_id, ids, source_sha = _load_chunks(path)
+    paper_id, texts, source_sha = _load_chunks(path)
     checkpoint = _checkpoint_path(path, target, paper_id)
     _atomic_json(
         checkpoint,
@@ -237,8 +255,8 @@ def write_embedding_checkpoint(
             "schema_version": "Desktop_CHROMA_DURABLE_EMBEDDING_CHECKPOINT_V1",
             "paper_id": paper_id,
             "chunks_sha256": source_sha,
-            "chunk_count": len(ids),
-            "chunk_ids_sha256": _ids_sha256(ids),
+            "chunk_count": len(texts),
+            "chunk_ids_sha256": _ids_sha256(texts),
             "source": "COMPLETED_EMBEDDING_WRITE",
             "embedding_run_id": embedding_run_id,
             "embedding_model": embedding_model,
@@ -246,6 +264,12 @@ def write_embedding_checkpoint(
         },
     )
     return embedding_checkpoint_status(path, target=target)
+
+
+def drop_embedding_checkpoint(chunks_path: Path | str, *, target: str, paper_id: str) -> None:
+    """Take back the marker of these chunks before the paper's vectors are removed: it may be left from when the
+    paper had this text before, and with no vectors stored it would count."""
+    _checkpoint_path(Path(chunks_path), target, paper_id).unlink(missing_ok=True)
 
 
 def ensure_chroma_writable(target: str = "sandbox") -> dict[str, Any]:

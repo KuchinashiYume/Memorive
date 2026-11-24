@@ -84,16 +84,13 @@ def source_pages(path, raw):
 def _pdf_pages(raw):
     try:
         with open_pdf(raw) as pdf:
+            if pdf.locked:
+                raise ValueError('PDF_PASSWORD_REQUIRED')
             return [(page, pdf.text(page)) for page in range(1, pdf.page_count + 1)]
     except ImportError:
         import pypdf, io
         doc = pypdf.PdfReader(io.BytesIO(raw))
         return [(i + 1, page.extract_text() or '') for i, page in enumerate(doc.pages)]
-
-
-def read_document(path):
-    raw = source_bytes(path)
-    return raw, source_pages(path, raw)
 
 
 def excerpts_of(identity, project, raw, pages):
@@ -170,7 +167,7 @@ def page_layout(folder):
 
 
 class EvidenceIndex:
-    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.embed_model=None;self.profile_identity=None
+    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.vectors=None;self.profile_identity=None
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
                          material_layer='unknown', source_content_hash=None, structure_bundle=None):
@@ -184,7 +181,7 @@ class EvidenceIndex:
                                                 or not re.fullmatch(r'[a-fA-F0-9]{64}', source_content_hash)):
             raise ValueError('LIBRARY_SOURCE_LINEAGE_INVALID')
         path = safe_path(root, path)
-        raw, pages = read_document(path)
+        raw = source_bytes(path)
         raw_hash = digest(raw)
         if raw_hash.lower() != expected_hash.lower():
             raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
@@ -193,7 +190,15 @@ class EvidenceIndex:
             structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash)
         snapshot = self._snapshot(raw, raw_hash, path.suffix.lower())
         identity = 'art_' + digest([project, 'library', external_id])[:32]
-        rows = excerpts_of(identity, project, raw, pages)
+        # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
+        # saved answers cite them by id,
+        # and an earlier version may have cut it otherwise (before page markers were read, or with another PDF
+        # library).
+        with self.store.tx() as db:
+            old = self.store.get('artifact', identity, db=db)
+            kept = old and old['content_hash'] == raw_hash and db.execute(
+                'SELECT COUNT(*) FROM chunks WHERE artifact_id=?', (identity,)).fetchone()[0]
+        rows = [] if kept else excerpts_of(identity, project, raw, source_pages(path, raw))
         artifact = {
             'project': project, 'title': title, 'path': str(snapshot), 'root': str(snapshot.parent.resolve()),
             'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': len(rows),
@@ -201,12 +206,6 @@ class EvidenceIndex:
             'source_content_hash': source_content_hash.lower() if source_content_hash else None,
             'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
         with self.store.tx() as db:
-            # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before:
-            # saved answers cite them by id,
-            # and an earlier version may have cut it otherwise (before page markers were read, for one).
-            old = self.store.get('artifact', identity, db=db)
-            kept = old and old['content_hash'] == raw_hash and db.execute(
-                'SELECT COUNT(*) FROM chunks WHERE artifact_id=?', (identity,)).fetchone()[0]
             if kept:
                 artifact['chunks'] = kept
             row = self.store.put('artifact', identity, project, artifact, db=db)
@@ -418,9 +417,9 @@ class EvidenceIndex:
                 unavailable[artifact['id']]={'content_hash':artifact['content_hash'],'reason':'SOURCE_UNAVAILABLE'}
         return unavailable
 
-    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True):
+    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None):
         from memorive.research.ranking.research_ranking import search
-        return search(self,query,project,limit,artifact_ids,policy_config,record)
+        return search(self,query,project,limit,artifact_ids,policy_config,record,words,per_document)
 
     # In use, in spite of the name: the claim check, answer coverage and agent hand-offs search with it,
     # by words only and without the ranking policy of search().

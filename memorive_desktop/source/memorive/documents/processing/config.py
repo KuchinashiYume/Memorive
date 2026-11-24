@@ -1,9 +1,10 @@
 """The document pipeline's folders and engines, set in this one place.
 
 Every folder can be set by an environment variable; each default appears once, here. Two PDF engines:
-  - PDF_PRIMARY = "marker": the main engine; if it is missing, the vault target stops with an error
-  - PDF_SANDBOX_LIGHT = "pymupdf4llm": a light engine for digital PDFs in the sandbox only
-The vault target uses the main engine, the sandbox target the light one; convert(engine=...) overrides.
+  - PDF_PRIMARY = "marker": the engine of the vault target; if it is missing, that target stops with an error
+  - PDF_SANDBOX_LIGHT = "pypdfium2": the engine of the sandbox target, which every paper on the desktop takes
+    (engines/pdfium_engine.py; it hands papers in some old fonts to the engine "pymupdf4llm")
+convert(engine=...) overrides.
 """
 from __future__ import annotations
 
@@ -49,8 +50,8 @@ def library_root(target: str = "sandbox") -> Path:
 
 
 # ── the two PDF engines ──────────────────────────────────────────
-PDF_PRIMARY = "marker"              # the main engine; if missing, an error says to install it
-PDF_SANDBOX_LIGHT = "pymupdf4llm"   # the light engine, for digital PDFs in the sandbox only
+PDF_PRIMARY = "marker"              # the vault target's engine; if missing, an error says to install it
+PDF_SANDBOX_LIGHT = "pypdfium2"     # the desktop's engine
 
 
 def engine_for(fmt: str, target: str = "sandbox") -> str:

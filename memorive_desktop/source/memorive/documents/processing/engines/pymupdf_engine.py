@@ -1,10 +1,12 @@
-"""The light engine for digital PDFs in the sandbox, not the main one.
+"""PDF conversion with PyMuPDF (pymupdf4llm), for papers that PDFium alone cannot read.
 
-pymupdf4llm: a plain wheel, no torch, fast. The main engine is marker (config.PDF_PRIMARY); complex
-tables, columns and scans are marker's, so this engine's output is no measure of table fidelity in
-chunking.
+pdfium_engine.py calls it for papers in old fonts whose characters need the PDF's own encoding and for files
+PDFium cannot open; convert(engine="pymupdf4llm") chooses it by name. The recovery of old fonts is in the
+legacy_* modules.
 """
 from __future__ import annotations
+
+import importlib.metadata
 
 from memorive.documents.processing.engines.base import ConvertEngine
 from memorive.documents.processing.engines import register
@@ -30,7 +32,7 @@ class PymupdfLightEngine(ConvertEngine):
         from memorive.models.gateway.gateway import current_gateway
         if getattr(current_gateway(), 'isolate_native_pdf', False):
             from memorive.documents.processing.engines.isolated_pdf import convert_isolated
-            return convert_isolated(raw)
+            return convert_isolated(raw, self.name)
         return self.convert_in_process(raw)
 
     def convert_in_process(self, raw: RawObject) -> tuple[str, ConvertReport]:
@@ -100,7 +102,7 @@ class PymupdfLightEngine(ConvertEngine):
                 md = "\n\n".join(parts).strip() + "\n"
                 pages_total = len(pages)
         warnings = [
-            "轻量沙盒引擎(pymupdf4llm)、非主力;复杂表格/多栏/扫描件保真留给 marker",
+            "由 PyMuPDF（pymupdf4llm）转换；复杂表格和分栏可能走样",
             "页标记 <!-- memorive:page:N --> 按 page_chunks 逐页生成(N=物理页序)",
         ]
         if symbol_layout_selected:
@@ -238,6 +240,7 @@ class PymupdfLightEngine(ConvertEngine):
                 "仅恢复原生文字，原文单位与歧义保留；坐标与哈希见 page_details"
             )
         report = ConvertReport(
-            engine=self.name, pages_total=pages_total, pages_failed=[],
+            engine=self.name, engine_version=importlib.metadata.version("pymupdf4llm"),
+            pages_total=pages_total, pages_failed=[],
             warnings=warnings, page_details=[*font_recovery, *font_conflicts, *chinese_coverage])
         return md, report

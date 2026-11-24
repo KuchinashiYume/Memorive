@@ -36,5 +36,5 @@ def bind(workspace):
     from memorive.research.ranking.research_rule import bind as bind_rules
     bind_rules(workspace,service)
     workspace.index.rank_model=execute
-    workspace.index.embed_model=embed
+    workspace.embedding_model=embed
     workspace.index.profile_identity=lambda ref:next((r['binding_hash'] for r in workspace.catalog()+workspace.embedding_catalog() if r['profile_ref']==ref and r['eligible']),None)

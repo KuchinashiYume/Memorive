@@ -27,6 +27,7 @@ def test_a_question_about_the_synthetic_paper_is_answered_and_saved(tmp_path):
     result = _example().run(tmp_path)
     assert (result["job_status"], result["job_error"]) == ("COMPLETE", None)
     assert result["answer"] == "Growth at 37 C was twice the growth at 25 C."
+    assert result["search_words"] == ["growth", "temperature", "37 C"]
     assert result["excerpts_shown_to_model"], "the prompt carried no excerpt of the paper"
     [citation] = result["citations"]
     assert citation["excerpt"] == result["excerpts_shown_to_model"][0]

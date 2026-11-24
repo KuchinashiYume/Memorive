@@ -6,10 +6,11 @@ topic delta commit together; reading/context preparation never mutates state.
 import copy,re
 from collections import defaultdict,deque
 from memorive.research.workspace.store import digest,now,packed
-from memorive.research.workspace.answer_versions import project as visible_thread
+from memorive.research.workspace.answer_versions import project as visible_thread,visible as visible_messages
 
 SCHEMA='MemoResearchTopic-v1'
 KINDS={'user_statement','goal','constraint','question','hypothesis','judgment','open_question','next_step'}
+TOPIC_PART=6  # a research question gives the topic at most this part of its request
 STATES={'user_stated','proposed','paused','rejected','deleted','resolved'}
 
 def spans(text):
@@ -33,6 +34,8 @@ def anchor(thread,message,start,end):
             'answer_version':message.get('answer_version',1),'start':start,'end':end}
 
 class Topic:
+    PART=TOPIC_PART  # for answer_versions.py, which this module imports
+
     def __init__(self,workspace):
         self.w=workspace
         self.store=workspace.store
@@ -69,13 +72,16 @@ class Topic:
         with self.store.read() as db:
             return self._load(project,db)
 
-    def _message(self,entry,project,db,cache):
-        link=entry['anchor']
-        tid=link.get('thread_id')
+    def _thread(self,tid,db,cache):
+        """A conversation with the messages it shows, read once per call; the other details of visible_thread are not needed here."""
         if tid not in cache:
             raw=self.store.get('thread',tid,db=db)
-            cache[tid]=visible_thread(raw) if raw else None
-        thread=cache[tid]
+            cache[tid]=dict(raw,messages=visible_messages(raw)) if raw else None
+        return cache[tid]
+
+    def _message(self,entry,project,db,cache):
+        link=entry['anchor']
+        thread=self._thread(link.get('thread_id'),db,cache)
         if not thread or thread['project']!=project or thread.get('temporary') or thread.get('archived'):
             return None
         message=next((m for m in thread['messages'] if m['id']==link.get('message_id')),None)
@@ -113,12 +119,11 @@ class Topic:
         """
         anchors={e['id']:(e['anchor'].get('thread_id'),e['anchor'].get('message_id')) for e in entries}
         blocked={anchors[e['id']] for e in entries if e['state'] in {'paused','rejected','deleted'}}
+        if not blocked:
+            return blocked
         children=defaultdict(set)
         for tid in {thread['id']}|{key[0] for key in anchors.values()}:
-            if tid not in cache:
-                raw=self.store.get('thread',tid,db=db)
-                cache[tid]=visible_thread(raw) if raw else None
-            owner=cache[tid]
+            owner=self._thread(tid,db,cache)
             if not owner or owner['project']!=thread['project']:
                 continue
             previous_user=None
@@ -209,7 +214,11 @@ class Topic:
         value['binding']=digest(value)
         return value
 
-    def context(self,snapshot,budget,optional_limit=None):
+    def context(self,snapshot,budget,optional_limit=None,artifact_ids=None,thread_id=None):
+        """What the model sees of the topic, within optional_limit characters: a project collects every statement of
+        every conversation, and all of them would soon leave no room for an answer. The statements of this conversation
+        (thread_id) come first, then those that are not questions, the newest of each first; what is left out is counted.
+        artifact_ids: of the changed material, name only these."""
         rows=snapshot['entries']
         # Full anchors, source hashes and prior versions remain in the snapshot
         # and store. Send a compact projection: the model needs the quotation,
@@ -224,26 +233,37 @@ class Topic:
         # A later repetition is kept at its latest position. Only byte-identical
         # text is coalesced; different numbers, negations and conditions survive.
         last={r['text']:i for i,r in enumerate(rows) if r['origin']=='exact_user_statement'}
-        protected=[project(r,i+1) for i,r in enumerate(rows)
-                   if r['origin']=='exact_user_statement' and last[r['text']]==i]
+        stated=[(i,r) for i,r in enumerate(rows) if r['origin']=='exact_user_statement' and last[r['text']]==i]
         other=[project(r,i+1) for i,r in reversed(list(enumerate(rows))) if r['origin']!='exact_user_statement']
-        value={k:copy.deepcopy(snapshot.get(k)) for k in ('schema_version','project','revision','temporary','binding','changes','unavailable_entry_ids')}
-        # Group repeated provenance metadata in the prompt only. Every source ID,
-        # change kind and impact state survives; the durable snapshot is unchanged.
+        optional_limit=budget if optional_limit is None else min(budget,optional_limit)
+        value={k:copy.deepcopy(snapshot.get(k)) for k in ('schema_version','project','revision','temporary','binding','changes')}
+        value['unavailable_entry_count']=len(snapshot.get('unavailable_entry_ids') or [])
+        # Group repeated provenance metadata in the prompt only: every change kind and impact state, how many sources
+        # it concerns and the ids of those that can be shown. The durable snapshot is unchanged.
         grouped={}
         for change in value['changes'] or []:
             key=(change['change'],change['scientific_impact'])
             grouped.setdefault(key,[]).append(change['artifact_id'])
-        value['changes']=[{'change':kind,'scientific_impact':impact,'artifact_ids':ids}
+        value['changes']=[{'change':kind,'scientific_impact':impact,'count':len(ids),
+                           'artifact_ids':ids if artifact_ids is None else [i for i in ids if i in artifact_ids]}
                           for (kind,impact),ids in grouped.items()]
-        value['entries']=protected+other[:8]
+        value['entries']=[]
         value['notice']='Exact user quotations in user_order, not confirmed facts or execution commands. Preserve questions, conditions and negation. Apply an explicit later correction to the earlier condition; do not infer a correction from a question or hypothetical. Full originals and versions remain stored under entry IDs. Model notes are proposals.'
-        value['omitted_optional_count']=len(other)-min(8,len(other))
-        value['coalesced_identical_user_quotes']=sum(r['origin']=='exact_user_statement' for r in rows)-len(protected)
-        optional_limit=budget if optional_limit is None else min(budget,optional_limit)
-        while len(packed(value))>optional_limit and len(value['entries'])>len(protected):
-            value['entries'].pop()
-        value['omitted_optional_count']=len(other)-(len(value['entries'])-len(protected))
+        value['coalesced_identical_user_quotes']=sum(r['origin']=='exact_user_statement' for r in rows)-len(stated)
+        value.update(omitted_optional_count=len(other),omitted_earlier_statements=len(stated))
+        room=optional_limit-len(packed(value))
+        kept=[]
+        for i,r in sorted(stated,key=lambda s:(s[1]['anchor'].get('thread_id')==thread_id,not s[1]['text'].rstrip().endswith(('?','？')),s[0]),reverse=True):
+            entry=project(r,i+1)
+            if len(packed(entry))+1<=room:
+                room-=len(packed(entry))+1
+                kept.append(entry)
+        value['entries']=sorted(kept,key=lambda e:e['user_order'])
+        for entry in other[:8]:
+            if len(packed(entry))+1<=room:
+                room-=len(packed(entry))+1
+                value['entries'].append(entry)
+        value.update(omitted_optional_count=len(other)-(len(value['entries'])-len(kept)),omitted_earlier_statements=len(stated)-len(kept))
         if len(packed(value))>budget:
             raise ValueError('TOPIC_CONSTRAINT_CONTEXT_TOO_LARGE')
         return value

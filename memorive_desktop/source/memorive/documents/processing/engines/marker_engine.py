@@ -88,7 +88,7 @@ class MarkerEngine(ConvertEngine):
         except ImportError as e:
             raise EngineNotAvailable(
                 "正式主力 marker 未安装(marker-pdf)。安装后本引擎生效;"
-                "沙盒测试请显式用 pymupdf4llm(轻量、非主力)。绝不静默降级。") from e
+                "沙盒测试请显式用 pypdfium2(轻量、非主力)。绝不静默降级。") from e
 
         config = {
             "output_format": "markdown",
