@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-PYii0rAi61DTXOpd9LzutPoZ4CTzdcmb0R2ZsVUzB7U=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-pa+7fnjCParYIOHXBeiaDwzgglf0PZKupseAu1AJywU=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
     :root {
       /* Desktop 配色系统 r0.4：原值逐项保留 */
       --canvas: #F5F2EC;
@@ -2287,7 +2287,7 @@
   function applyPaths(p,again=false){
     facts.existing=p.existing;
     const folder=folderOf(p.root,p.data);
-    $('#installFolder').value=folder??p.root;
+    $('#installFolder').value=folder??p.root.replace(/\\App$/i,''); // data elsewhere: one folder would be the one above App
     $('#programPath').value=p.root;$('#dataPath').value=p.data;
     ['installFolder','programPath','dataPath'].forEach(id=>$('#'+id).readOnly=p.existing);$$('[data-browse]').forEach(b=>b.disabled=p.existing);
     setSeparate(folder===null||again&&state.separate);
