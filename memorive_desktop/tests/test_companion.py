@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -156,6 +157,22 @@ def test_calls_are_answered_line_by_line_by_one_process(desk, tmp_path):
     finally:
         process.stdin.close()
         assert process.wait(20) == 0  # it ends with the app
+
+
+def test_a_call_that_fails_does_not_end_the_process(desk, monkeypatch):
+    from memorive.research.workspace import companion
+    from memorive.research.workspace.agent_entry import error_code
+
+    def broken(*_, **__):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(companion, "documents", broken)
+    said = io.StringIO()
+    lines = io.StringIO("".join(json.dumps({"id": n, "method": "connector." + m, "params": dict(p, connection_id=desk.connection["id"])}) + "\n"
+                                for n, (m, p) in enumerate([("view", {}), ("search", {"query": "growth"})])))
+    companion.serve(desk.ws.connections, lines, said, error_code)
+    first, second = map(json.loads, said.getvalue().splitlines())
+    assert first == {"id": 0, "error": "MEMO_IO_ERROR"} and second["result"]["results"]
 
 
 def test_it_ends_when_nothing_is_asked(desk):

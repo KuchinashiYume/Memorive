@@ -564,8 +564,10 @@ class AnswerJob:
                 return
             if current.get('archived'):
                 raise ValueError('THREAD_ARCHIVED')
-            # The inputs frozen with the question (model, memories, excerpts) must still hold.
-            self.ws.versions.validate_context(job, self.context, self.refs, db=db)
+            # The inputs frozen with the question (model, memories, what the answer rests on of the excerpts) must still hold.
+            # One that it does not name may have changed: a note of the project that is being written on.
+            named = packed([self.value, self.citations])
+            self.ws.versions.validate_context(job, self.context, [r for r in self.refs if r['id'] in named], db=db)
             user = copy.deepcopy(job['question_message'])
             answer = self.answer_message()
             latest.pop('sent_request', None)  # it served a restart before the answer was saved

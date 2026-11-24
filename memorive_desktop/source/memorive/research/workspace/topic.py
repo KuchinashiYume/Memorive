@@ -289,10 +289,17 @@ class Topic:
         return value
 
     def validate_snapshot(self,snapshot,thread,selected,db):
+        """Before an answer is saved: no statement it was given was taken back meanwhile (paused, rejected, deleted, its message
+        changed). Another answer of the project and material that was read again do not turn it away: each saved answer adds to
+        the topic, a note that is being written changes every few seconds, and the excerpts of the answer are checked by themselves."""
         if snapshot.get('temporary'):
             return
         current=self.snapshot(thread,selected,db=db)
-        if current['binding']!=snapshot['binding']:
+        fresh={e['id']:e for e in current['entries']}
+        gone=set(current['unavailable_entry_ids'])  # the source of a model's statement changed
+        same=lambda a,b: all(a.get(k)==b.get(k) for k in ('kind','text','state','origin','anchor'))
+        if (any(e['id'] not in gone and not (e['id'] in fresh and same(e,fresh[e['id']])) for e in snapshot['entries'])
+                or set(current['withheld_message_ids'])-set(snapshot['withheld_message_ids'])):
             raise ValueError('TOPIC_CHANGED_DURING_REQUEST')
 
     def commit_answer(self,snapshot,thread,user,answer,notes,selected,db):

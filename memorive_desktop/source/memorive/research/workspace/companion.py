@@ -10,6 +10,7 @@ process of the program to end).
 """
 import json
 import queue
+import sqlite3
 import threading
 
 from memorive.research.workspace import answer_versions
@@ -88,7 +89,7 @@ def serve(connections, source, sink, error_code, idle=IDLE_SECONDS):
         try:
             asked = json.loads(line)
             answer = {'result': call(connections, asked['method'], asked.get('params') or {})}
-        except (ValueError, KeyError, TypeError, OSError) as exc:
+        except (ValueError, KeyError, TypeError, OSError, RuntimeError, sqlite3.Error) as exc:  # of this call; the next is answered
             answer = {'error': error_code(exc)}
         sink.write(json.dumps({'id': asked.get('id') if isinstance(asked, dict) else None, **answer}, ensure_ascii=False) + '\n')
         sink.flush()

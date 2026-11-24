@@ -10,8 +10,9 @@ const started = []; // how the plugin started Memorive
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(check, what = check, seconds = 60) {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(40)) { const found = await check(); if (found) return found; }
-  throw Error("not in time: " + what);
+  throw Error("not in time: " + what + (shown.panel ? " | " + shown.panel.ui.status.textContent : ""));
 }
+const shown = {}; // the panel opened last: what it says belongs to a wait that failed
 
 // ---- the page
 class El {
@@ -113,7 +114,7 @@ async function obsidian() {
   await plugin.onload();
   return { app, plugin, events, notices, opened, find, fs, abs, request, started, until, wait,
     fire: async (where, name, ...args) => { for (const act of events[where][name] || []) await act(...args); },
-    open: async file => { app.active = file; const panel = await plugin.openPanel(); panel.changed(); await panel.refresh(); panel.root = panel.ui.head.parentNode; return panel; },
+    open: async file => { app.active = file; const panel = await plugin.openPanel(); panel.changed(); await panel.refresh(); panel.root = panel.ui.head.parentNode; return shown.panel = panel; },
     end: () => plugin.ended.forEach(act => act()) };
 }
 
@@ -184,9 +185,10 @@ async function zotero() {
       pane.onItemChange({ item, setEnabled: v => { enabled = v; } });
       if (!enabled) return null;
       pane.onRender({ body, item, doc });
-      const shown = plugin.panels.get(body);
-      await until(() => !shown.panel.ui.body.hidden && shown.panel.state.connection, "the panel");
-      return Object.assign(shown.panel, { root: shown.panel.ui.head.parentNode, body });
+      const shown_ = plugin.panels.get(body);
+      shown.panel = shown_.panel;
+      await until(() => !shown_.panel.ui.body.hidden && shown_.panel.state.connection, "the panel");
+      return Object.assign(shown_.panel, { root: shown_.panel.ui.head.parentNode, body });
     },
     end: () => sandbox.shutdown() };
 }

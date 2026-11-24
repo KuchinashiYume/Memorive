@@ -395,8 +395,7 @@ function MemoPanel(root, host) {
       else ({ tasks: drawTasks, threads: drawThreads, thread: drawThread })[part]();
     }
     if (documents) { host.known(state.documents); drawNow(); drawDocuments(); }
-    await followed();
-    plan();
+    try { await followed(); } finally { plan(); }
   }
   async function followed() {
     const a = state.waiting && state.tasks.actions.find(x => x.id === state.waiting);

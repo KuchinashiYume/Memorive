@@ -14,7 +14,7 @@ managed block into a note in the app (writeback_prepare, writeback_ack), and que
 hand to an agent, or process the PDF. pump() runs those actions on the desktop's background thread
 (desktop_connections.py).
 """
-import copy,html,os,re,time
+import copy,html,os,re,sqlite3,time
 from datetime import datetime,timezone
 from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
@@ -950,7 +950,7 @@ class Connections:
             try:
                 result = self._dispatch(action)
                 self.store.put('connector_action', action['id'], action['project'], dict(action, status='DISPATCHED', result=result, dispatched_at=now()))
-            except (ValueError, OSError, RuntimeError) as exc:
+            except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
                 self.store.put('connector_action', action['id'], action['project'], dict(action, status='ERROR', error=str(exc)[:200]))
 
     def _dispatch(self, action):

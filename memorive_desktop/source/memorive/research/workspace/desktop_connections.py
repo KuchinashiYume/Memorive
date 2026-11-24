@@ -12,6 +12,7 @@ and once a minute at those that are finished. Nothing is written while nothing c
 long, are kept apart from its record (connections.py, results_of).
 """
 import json
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -126,9 +127,12 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                 workspace.conversations.maintain()
                 workspace.connections.pump()
                 follow()
-            except (ValueError, OSError, RuntimeError) as exc:
+            except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
                 # Kept as the desktop's last error; the loop goes on.
-                workspace.store.put('connector_host', 'desktop', '', {'heartbeat': 0, 'error': str(exc)[:160]})
+                try:
+                    workspace.store.put('connector_host', 'desktop', '', {'heartbeat': 0, 'error': str(exc)[:160]})
+                except sqlite3.Error:  # the database cannot be reached just now
+                    pass
             workspace.connector_stop.wait(1)
 
     workspace.connector_thread = threading.Thread(target=pump, name='memo-companion-pump', daemon=True)

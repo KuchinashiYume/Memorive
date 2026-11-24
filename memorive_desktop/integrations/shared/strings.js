@@ -184,6 +184,8 @@ const MEMO_STRINGS = {
   'error.EVIDENCE_STALE': ['来源已变化，这段原文不再对得上', 'The source changed, the excerpt no longer matches', '出典が変更され、この箇所は一致しません'],
   'error.EVIDENCE_VERSION_CONFLICT': ['来源已变化，这段原文不再对得上', 'The source changed, the excerpt no longer matches', '出典が変更され、この箇所は一致しません'],
   'error.EVIDENCE_INACTIVE': ['来源已变化或已移出', 'The source changed or was removed', '出典が変更されたか、外されています'],
+  'error.TOPIC_CHANGED_DURING_REQUEST': ['研究主题里的一句话刚刚被改了，请再问一次', 'A statement of the research topic was just changed: ask again', '研究テーマの記述が変更されました。もう一度質問してください'],
+  'error.MEMO_IO_ERROR': ['Memo 现在读写不了资料，请稍后再试', 'Memo cannot read or write its data just now, try again', 'Memo が現在データを読み書きできません。しばらくしてからお試しください'],
   'error.EVIDENCE_NOT_FOUND': ['原版本当前无法定位', 'The version that was cited cannot be found now', '引用した版は現在見つかりません'],
   'error.MEMO_DESKTOP_PROCESSOR_REQUIRED': ['请先打开 Memo', 'Open Memo first', '先に Memo を開いてください'],
   'error.UPDATE_MAINTENANCE_IN_PROGRESS': ['Memo 正在更新或搬资料，请稍后', 'Memo is being updated or is moving its data, try later', 'Memo は更新中かデータの移動中です。しばらくお待ちください'],

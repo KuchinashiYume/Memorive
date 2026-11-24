@@ -1,5 +1,5 @@
 """Integrated stdio entry for source Python and Memorive.exe --memo-agent."""
-import argparse,json,re,sys
+import argparse,json,re,sqlite3,sys
 from pathlib import Path
 
 def main():
@@ -79,7 +79,7 @@ def error_code(exc):
             return message
         if message.startswith('CLIENT_SCOPE_DENIED:') and message.split(':',1)[1] in {'read','events','import','draft','export','writeback','automation','model'}:
             return message
-    return 'MEMO_IO_ERROR' if isinstance(exc,OSError) else 'TOOL_ARGUMENTS_INVALID'
+    return 'MEMO_IO_ERROR' if isinstance(exc,(OSError,RuntimeError,sqlite3.Error)) else 'TOOL_ARGUMENTS_INVALID'
 
 def entrypoint(run=None):
     """Shared process boundary for source scripts and the windowed EXE."""
