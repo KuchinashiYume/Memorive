@@ -84,6 +84,11 @@ def _private_profile_tree_safe(root):
             raise ValueError('PRIVATE_TEST_PROFILE_REPARSE_POINT_BLOCKED')
 
 
+def private_state(desktop,package_id):
+    """Where a private build keeps its state, below what the desktop keeps (active_place.desktop_folder)."""
+    return desktop/'state'/'private-profiles'/_private_profile_package_id(package_id)
+
+
 def select_private_test_state(data_root,package_id,*,migrate_from=None,reset_current=False):
     """Select one build-owned private-test state before any service starts.
 
@@ -92,10 +97,10 @@ def select_private_test_state(data_root,package_id,*,migrate_from=None,reset_cur
     creates a complete backup before the target is changed.
     """
     data_root=_owned_path(data_root)
-    package_id=_private_profile_package_id(package_id)
-    profiles=_owned_path(data_root/'state'/'private-profiles')
+    target=private_state(data_root,package_id)
+    profiles=_owned_path(target.parent)
     profiles.mkdir(parents=True,exist_ok=True)
-    target=_owned_path(profiles/package_id)
+    target=_owned_path(target)
     backups=_owned_path(data_root/'state'/'private-profile-backups')
     mode='EXISTING' if target.exists() else 'NEW'
     backup_root=None

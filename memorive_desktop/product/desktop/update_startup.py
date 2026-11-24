@@ -156,6 +156,23 @@ def profile_selection():
     return (Path(active['state_root']), dict(active)) if active else (None, None)
 
 
+def own_state():
+    """The state of this program's own data, wherever that is now: the profile an activated update selected, or the
+    one this build starts with."""
+    selected, _ = profile_selection()
+    if selected is not None:
+        return selected
+    from active_place import active_place, desktop_folder
+    from product_identity import BINDING, _owned_path, private_state
+    data = _own_data(active_place(_owned_path(sys.executable)))
+    if data is None:
+        raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')
+    desktop = desktop_folder(data/'localappdata')
+    if BINDING['channel'] == 'SANDBOX_TEST_ONLY_UNSIGNED':
+        return private_state(desktop, BINDING['package_id'])
+    return desktop/'state'
+
+
 def initialize_language(state: Path, data: Path | None):
     """Apply an installer default only when no settings have ever been created."""
     if data is None or (state/'profile/settings/settings.json').exists():

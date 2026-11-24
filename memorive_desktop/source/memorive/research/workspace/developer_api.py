@@ -5,7 +5,7 @@ compatible; --client selects the restricted surface. No HTTP listener or keys.
 """
 import copy,json,re,time
 from pathlib import Path
-from memorive.platform.program_entry import program_command
+from memorive.platform.program_entry import program_command,workspace_arguments
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 
@@ -116,7 +116,7 @@ class DeveloperAPI:
     def config(self,client_id):
         c=self.client(client_id)
         command=program_command('--memo-agent',Path(__file__).with_name('agent_entry.py'))
-        command+=['--workspace',str(self.store.root),'--client',client_id]
+        command+=[*workspace_arguments(self.store.root),'--client',client_id]
         return {'api_version':VERSION,'command':command,
             'mcp':{'mcpServers':{'memorive':{'command':command[0],'args':command[1:]+['--mcp']}}},
             'sdk_relative_path':'integrations/developer','client_id':client_id}
