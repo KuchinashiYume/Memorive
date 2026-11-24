@@ -43,6 +43,7 @@ from memorive.documents.workflow.segmented_distill import CoreSegmentedDistiller
 from memorive.documents.workflow.task_controls import TaskControlStore
 from memorive.documents.workflow.scheduling import PIPELINE_LANES
 from memorive.platform import pickle_compat
+from memorive.platform.naming import paper_id_of_source
 from memorive.platform.folders import (
     document_artifact_path,
     document_folder,
@@ -390,6 +391,18 @@ class CorePipelineExecutor:
 
         self.chroma_startup_recovery = ensure_chroma_writable("sandbox")
 
+    def keep_earlier_vectors(self, stopped=lambda: False) -> int:
+        """Keep the vectors of papers an earlier version processed for the research search (chunk_vectors.py). A store
+        that cannot be read is left as it is; those papers are searched by their words."""
+        from memorive.documents.processing.chunk_vectors import copy_from_chroma
+        from memorive.platform.logs import log_error
+
+        try:
+            return copy_from_chroma("sandbox", stopped=stopped)
+        except Exception as error:  # noqa: BLE001 - jobs go on without it
+            log_error("M1e", "旧向量未能另存给研究检索", context={"step": "copy", "error": f"{type(error).__name__}: {error}"})
+            return 0
+
     def _bind_environment(self) -> None:
         values = {
             "MEMORIVE_VAULT_ROOT": str(self.runtime_root / "vault-disabled"),
@@ -481,7 +494,7 @@ class CorePipelineExecutor:
         # stable neutral fallback and never leak phase/build identifiers into
         # user artifact names. A later confirmed rename must go through the
         # Core registry and durable binding migration.
-        return f"DOC_{context.source_sha256[:16].upper()}"
+        return paper_id_of_source(context.source_sha256)
 
     @staticmethod
     def _question(context: CoreExecutionContext, source_language: str) -> str:

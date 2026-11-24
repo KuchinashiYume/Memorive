@@ -83,6 +83,82 @@ def test_few_statements_are_all_listed_in_the_order_they_were_made(desk):
     assert topic["omitted_earlier_statements"] == 0
 
 
+def test_the_other_conversations_are_not_read_again_for_every_question(desk, monkeypatch):
+    # Each holds everything its answers were made from; a few hundred of them took seconds, four times per question.
+    desk.said_before(["My reactor holds only 5 litres.", "The membrane is polysulfone."])
+    desk.ask("What held 1.5 kPa?")
+    read, get = [], desk.ws.store.get
+
+    def seen(kind, identity, **kw):
+        read.append((kind, identity))
+        return get(kind, identity, **kw)
+
+    monkeypatch.setattr(desk.ws.store, "get", seen)
+    desk.ask("And the other sample?")
+    assert desk.sent()[1][:2] == ["My reactor holds only 5 litres.", "The membrane is polysulfone."]
+    assert ("thread", desk.thread) in read and not [i for kind, i in read if kind == "thread" and i != desk.thread]
+
+
+@pytest.mark.parametrize("change", ["said otherwise", "archived", "moved", "gone"])
+def test_a_conversation_that_changed_in_between_is_read_again(desk, change):
+    desk.said_before(["My reactor holds only 5 litres.", "The membrane is polysulfone."])
+    desk.ask("What held 1.5 kPa?")
+    assert desk.sent()[1][0] == "My reactor holds only 5 litres."
+    other = desk.ws.store.get("thread", "thread_made_0")
+    if change == "archived":
+        desk.ws.conversations.update(other["id"], other["revision"], {"archived": True})
+    else:
+        with desk.ws.store.tx() as db:
+            if change == "said otherwise":
+                other["messages"][0]["text"] = "My reactor holds 50 litres."
+                desk.ws.store.put("thread", other["id"], desk.project, other, db=db)
+            elif change == "moved":
+                desk.ws.store.put("thread", other["id"], "elsewhere", dict(other, project="elsewhere"), db=db)
+            else:
+                db.execute("DELETE FROM objects WHERE kind='thread' AND id=?", (other["id"],))
+    desk.ask("And the other sample?")
+    assert desk.sent()[1][0] == "The membrane is polysulfone."
+
+
+def test_a_conversation_not_in_the_catalogue_yet_is_read_every_time(desk):
+    desk.said_before(["My reactor holds only 5 litres."])
+    with desk.ws.store.tx() as db:
+        db.execute("DELETE FROM conversation_catalog WHERE id='thread_made_0'")
+    desk.ask("What held 1.5 kPa?")
+    desk.ask("And the other sample?")
+    assert desk.sent()[1][0] == "My reactor holds only 5 litres." and "thread_made_0" not in desk.ws.topic.shown
+
+
+def test_nothing_is_kept_of_a_change_that_was_undone(desk):
+    desk.said_before(["My reactor holds only 5 litres."])
+    entry = next(e for e in desk.ws.topic.get(desk.project)["entries"])
+    other = desk.ws.store.get("thread", "thread_made_0")
+
+    def message(db):
+        return desk.ws.topic._message(entry, desk.project, db, {})
+
+    def rewrite(db, text):
+        other["messages"][0]["text"] = text
+        desk.ws.store.put("thread", other["id"], desk.project, other, db=db)
+
+    with pytest.raises(RuntimeError), desk.ws.store.tx() as db:
+        rewrite(db, "My reactor holds 50 litres.")
+        assert message(db) is None
+        raise RuntimeError
+    with desk.ws.store.tx() as db:  # the same revision as the one undone
+        rewrite(db, "My reactor holds only 5 litres.")
+    with desk.ws.store.read() as db:
+        assert message(db)["text"] == "My reactor holds only 5 litres."
+
+
+def test_the_text_of_a_forgotten_conversation_is_not_kept(desk):
+    desk.said_before(["My reactor holds only 5 litres."])
+    desk.ask("What held 1.5 kPa?")
+    assert "thread_made_0" in desk.ws.topic.shown
+    desk.ws.thread_forget("thread_made_0", desk.ws.store.get("thread", "thread_made_0")["revision"])
+    assert "thread_made_0" not in desk.ws.topic.shown
+
+
 def test_a_withdrawn_statement_stays_out(desk):
     desk.said_before(["I work with membranes.", "The budget is small."])
     row = desk.ws.topic.get(desk.project)

@@ -88,6 +88,68 @@ def desk(tmp_path):
     made.ws.close()
 
 
+# How much a request holds
+
+def test_a_request_to_a_service_may_hold_more_than_one_to_a_local_model(desk):
+    desk.many(40)
+    desk.ask("held kPa for an hour?")
+    service = sum(len(e["text"]) for e in desk.model.evidence())
+    desk.ws.catalog = lambda: [dict(CHAT), dict(CHEAP), dict(CHAT, profile_ref="local:chat", profile_kind="LOCAL")]
+    local_thread = desk.ws.thread_create()["id"]
+    desk.set(local_thread, profile_ref="local:chat")
+    job, _ = desk.ask("held kPa for an hour?", local_thread)
+    assert job["model_settings"]["context_chars"] == 24000
+    assert sum(len(e["text"]) for e in desk.model.evidence()) < service
+    assert desk.ws.settings()["context_chars"] == 40000
+
+
+def test_a_number_the_user_set_counts_for_every_model(desk):
+    desk.many(3)
+    desk.ws.settings_save({"context_chars": 30000}, desk.ws.settings()["revision"])
+    desk.ws.catalog = lambda: [dict(CHAT), dict(CHAT, profile_ref="local:chat", profile_kind="LOCAL")]
+    for profile in ("api:chat", "local:chat"):
+        thread = desk.ws.thread_create()["id"]
+        desk.set(thread, profile_ref=profile)
+        assert desk.ask("held kPa?", thread)[0]["model_settings"]["context_chars"] == 30000
+
+
+@pytest.mark.parametrize("saved, now", [(24000, 40000), (16000, 16000), (64000, 64000)])
+def test_the_earlier_default_moves_once_and_a_number_the_user_set_stays(tmp_path, saved, now):
+    from memorive.research.workspace.store import Store
+    store = Store(tmp_path / "workspace")
+    earlier = {k: v for k, v in store.get("settings", "default").items() if k not in ("id", "revision", "context_default")}
+    store.put("settings", "default", "", dict(earlier, context_chars=saved))
+    assert Store(tmp_path / "workspace").get("settings", "default")["context_chars"] == now
+    store.put("settings", "default", "", dict(store.get("settings", "default"), context_chars=24000))  # chosen later
+    assert Store(tmp_path / "workspace").get("settings", "default")["context_chars"] == 24000
+
+
+def test_the_topic_takes_no_more_of_a_large_request_than_of_a_small_one():
+    from memorive.research.workspace.topic import topic_share
+    assert [topic_share(n) for n in (12000, 24000, 40000, 64000)] == [2000, 4000, 4000, 4000]
+
+
+# An answer the model gave only when asked again
+
+def test_an_answer_says_how_often_the_model_was_asked_for_it(desk):
+    desk.many(3)
+    once, plain = desk.ask("held kPa?")[1], desk.ws.model
+    desk.ws.model = lambda **call: dict(plain(**call), recovery_attempts=[{"attempt": 1}, {"attempt": 2}])
+    assert "model_tries" not in once and desk.ask("held kPa again?")[1]["model_tries"] == 2
+
+
+@pytest.mark.parametrize("reply, error", [
+    ({"answer": "See [1].", "citations": ["ev_" + "0" * 32]}, "CHAT_CITATION_NOT_IN_CONTEXT"),
+    ({"answer": " ", "citations": []}, "CHAT_RESPONSE_EMPTY"), ({"answer": 3, "citations": []}, "CHAT_RESPONSE_INVALID"),
+    ({"answer": "See [1]."}, "CHAT_RESPONSE_INVALID")])
+def test_an_answer_that_cannot_be_used_is_refused_as_before(desk, reply, error):
+    desk.many(3)
+    plain = desk.ws.model
+    desk.ws.model = lambda **call: plain(**call) if "words" in call["response_schema"]["properties"] else dict(plain(**call), response=reply)
+    job, answer = desk.ask("held kPa?")
+    assert job["error"] == error and answer is None
+
+
 # The search words
 
 def test_the_words_find_an_english_paper_for_a_chinese_question_and_are_kept_with_the_answer(desk):
@@ -109,6 +171,58 @@ def test_the_request_carries_the_question_and_the_languages_but_none_of_the_mate
     for language in ("English: 1", "Chinese: 1", "Japanese: 1"):
         assert language in call["prompt"]
     assert search_words.re.fullmatch(r"research-[a-f0-9]{24}", call["job_id"])
+
+
+JAPANESE, ENGLISH = ["低温発酵", "残糖", "糖濃度"], ["cold ferment", "residual sugar", "g per litre"]
+
+
+def test_words_in_a_language_of_no_document_are_asked_for_once_more(desk):
+    desk.add("English", FILLER * 4)
+    desk.model.words, replies = JAPANESE, iter([ENGLISH])
+    plain = desk.model
+
+    def model(**call):
+        result = plain(**call)
+        if len(plain.word_calls) == 1 and "words" in call["response_schema"]["properties"]:
+            plain.words = next(replies)
+        return result
+    desk.ws.model = model
+    _, answer = desk.ask("低温発酵後の残糖はどのくらいですか？")
+    first, second = plain.word_calls
+    assert answer["search_words"] == ENGLISH + JAPANESE and answer["ranking_receipts"] == [RECEIPT, RECEIPT]
+    assert second["prompt"].startswith(first["prompt"]) and "English: 1" in second["prompt"][len(first["prompt"]):]
+    assert first["job_id"] != second["job_id"]
+
+
+def test_it_is_not_asked_a_third_time_and_the_first_words_stay_when_the_second_request_fails(desk):
+    desk.add("English", FILLER * 4)
+    desk.model.words = JAPANESE
+    assert desk.ask("残糖は？")[1]["search_words"] == JAPANESE and len(desk.model.word_calls) == 2
+    plain = desk.model
+
+    def model(**call):
+        if len(plain.word_calls) == 3 and "words" in call["response_schema"]["properties"]:
+            raise ValueError("CHAT_MODEL_EXECUTION_FAILED")
+        return plain(**call)
+    desk.ws.model = model
+    job, answer = desk.ask("残糖はどのくらい？")
+    assert job["status"] == "COMPLETE" and answer["search_words"] == JAPANESE and answer["ranking_warnings"] == []
+
+
+@pytest.mark.parametrize("texts, words, again", [
+    (["The samples were stored and the results are given."], ["sugar", "残糖", "ferment"], False),
+    (["The samples were stored and the results are given."], ["sugar", "残糖", "糖濃度", "発酵"], True),
+    (["试验在三十五度下进行，结果见表。"], ["sugar", "ferment"], True),
+    (["试验在三十五度下进行，结果见表。"], ["残糖", "发酵"], False),
+    (["膜の目詰まりは時間とともに増えます。"], ["残糖", "発酵"], False),
+    (["The samples were stored and the results are given.", "試料は四度で保存されました。"], ["残糖", "発酵"], False),
+    (["The samples were stored and the results are given."] * 30 + ["試料は四度で保存されました。"], ["残糖", "発酵"], True),
+    (["Die Proben wurden bei vier Grad gelagert, und die Ergebnisse sind angegeben."], ["Zucker"], False),
+    (["The samples were stored and the results are given."], ["41%", "87", "0.4 %"], False),
+    (["The samples were stored and the results are given."], [], False),
+])
+def test_what_counts_as_the_language_of_the_documents(texts, words, again):
+    assert (search_words.fitting(words, texts) < 1 / 3) == again
 
 
 @pytest.mark.parametrize("text, language", [
@@ -281,7 +395,7 @@ def test_an_answer_keeps_each_excerpt_once_and_no_list_of_the_project(desk):
     generation = answer["generation"]
     assert "results" not in generation["search"] and not {"evidence_context", "coverage_snapshot", "refs"} & set(generation)
     assert "sent_request" not in job and answer["artifact_ids"] == []
-    assert len(json.dumps(answer)) < 160_000
+    assert len(json.dumps(answer)) < 200_000
 
 
 @pytest.mark.parametrize("as_before", [False, True])

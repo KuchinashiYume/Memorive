@@ -4,7 +4,7 @@ pipeline.py (run_document_processing, embed_from_chunks) is what the workflow (m
 calls for one paper. It chains the steps: convert (document_convert_convert with
 the engines in engines/), clean (document_clean_clean), chunk (document_chunk_chunk), embed
 (document_embed_embed) and ingest (document_ingest_ingest); research recommendations also call the
-step modules directly. A paper's file and folder names come from memorive/platform/naming.py, its
+step modules directly. chunk_vectors.py keeps the vectors once more for the search of research Q&A. A paper's file and folder names come from memorive/platform/naming.py, its
 paper id registry from registration.py here.
 document_structure/ reads a document's sections; the window reaches it through structure.* methods
 (document_structure/desktop.py).

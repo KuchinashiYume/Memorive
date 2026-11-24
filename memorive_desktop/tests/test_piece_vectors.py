@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from memorive.research.ranking.piece_vectors import PieceVectors, space_of
+from memorive.research.ranking.piece_vectors import Piece, PieceVectors, space_of
 
 LOCAL = {"profile_ref": "local:bge", "profile_kind": "LOCAL", "model_name": "bge-m3:latest", "display_name": "bge-m3", "eligible": True}
 CLOUD = {"profile_ref": "api:bge", "profile_kind": "API", "model_name": "BAAI/bge-m3", "display_name": "bge-m3 (cloud)", "eligible": True}
@@ -40,7 +40,7 @@ class Setting:
 
     def open(self, root):
         return PieceVectors(root, embed=self.embedding, model_of=lambda ref: self.model if self.model and ref == self.model["profile_ref"] else None,
-                            pieces_of=lambda project: list(self.texts), profile_of=lambda project: self.model and self.model["profile_ref"],
+                            pieces_of=lambda project: [Piece(t, t, None) for t in self.texts], profile_of=lambda project: self.model and self.model["profile_ref"],
                             busy=lambda: self.busy, on_stored=self.stored.append)
 
     def wait(self, state="IDLE"):
@@ -113,6 +113,22 @@ def test_after_another_model_is_chosen_the_vectors_of_the_first_go(setting):
     assert setting.vectors._matrix("p", space_of("bge-m3"))[0] == {}
 
 
+@pytest.mark.parametrize("one, other, same", [
+    ("bge-m3:latest", "BAAI/bge-m3", True), ("Pro/BAAI/bge-m3", "bge-m3", True), ("Qwen/Qwen3-Embedding-8B", "qwen3-embedding-8b", True),
+    ("qwen3-embedding:0.6b", "qwen3-embedding:8b", False), ("text-embedding-3-small", "text-embedding-3-large", False)])
+def test_another_size_of_a_model_is_another_model(one, other, same):
+    assert (space_of(one) == space_of(other)) == same
+
+
+def test_only_a_text_without_a_vector_scores_nothing(setting):
+    setting.vectors.request("p")
+    setting.wait()
+    setting.embedding.change = lambda result: dict(result, embeddings=[[-1., -1., -1.]])  # unlike every text there is
+    setting.texts.append("no vector yet")
+    values, have, _ = setting.scores("another")
+    assert have == 3 and all(values[:3] > 0) and values[3] == 0
+
+
 def test_a_cloud_model_begins_only_when_the_user_presses_start(tmp_path):
     setting = Setting(tmp_path, CLOUD)
     assert setting.vectors.request("p") is False
@@ -130,7 +146,7 @@ class Choice:
     def __init__(self, root, model):
         self.model, self.sent, self.go = model, [], threading.Event()
         self.vectors = PieceVectors(root, embed=self.embed, model_of=lambda ref: {m["profile_ref"]: m for m in (LOCAL, CLOUD, OTHER_CLOUD)}.get(ref),
-                                    pieces_of=lambda project: [f"{project} text {n}" for n in range(70)], profile_of=lambda project: self.model["profile_ref"])
+                                    pieces_of=lambda project: [Piece(f"{project} text {n}", "", None) for n in range(70)], profile_of=lambda project: self.model["profile_ref"])
 
     def embed(self, *, profile_ref, inputs, job_id):
         self.sent.append(profile_ref)

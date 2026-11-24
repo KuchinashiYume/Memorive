@@ -49,7 +49,7 @@ def bind(workspace, library):
                     expected_hash=record['content_sha256'], title=record['row']['display_name'],
                     document_id='doc_' + document_hash(record), source_content_hash=document_hash(record),
                     material_layer=MATERIAL_LAYERS[record['artifact_kind']],
-                    structure_bundle=page_layout(record, path))
+                    structure_bundle=page_layout(record, path), job_id=record['job_id'])
             except (ValueError, OSError) as exc:
                 failures.append({'id': artifact_id, 'code': str(exc)[:120]})
                 continue

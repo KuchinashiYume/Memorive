@@ -38,8 +38,13 @@ def stored(tmp_path):
     return root, detail
 
 
-def _open(root, detail, item_id="item-1"):
-    api = SimpleNamespace(_service=_Service(detail), _inbox_root=root, _is_reparse_point=ProductApi._is_reparse_point)
+def _no_paper(_sha256):
+    raise ValueError("LIBRARY_Core_ARTIFACT_NOT_FOUND")
+
+
+def _open(root, detail, item_id="item-1", paper=_no_paper):
+    api = SimpleNamespace(_service=_Service(detail), _inbox_root=root, _is_reparse_point=ProductApi._is_reparse_point,
+                          _library=SimpleNamespace(resolve_paper_source=paper))
     return ProductApi._inbox_item_path(api, item_id)
 
 
@@ -47,6 +52,20 @@ def test_an_item_whose_file_is_unchanged_opens(stored):
     root, detail = stored
     got, path = _open(root, detail)
     assert got == detail and path == (root / "bound" / "batch" / "paper.md").resolve()
+
+
+def test_an_item_whose_paper_is_in_another_storage_location_opens_from_there(stored, tmp_path):
+    root, detail = stored
+    (root / "bound" / "batch" / "paper.md").rename(tmp_path / "original.md")
+    asked = []
+    got, path = _open(root, detail, paper=lambda sha256: asked.append(sha256) or tmp_path / "original.md")
+    assert (got, path, asked) == (detail, tmp_path / "original.md", [detail["content_sha256"]])
+
+    def away(_sha256):
+        raise ValueError("STORAGE_LOCATION_OFFLINE")
+
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_OFFLINE"):
+        _open(root, detail, paper=away)
 
 
 @pytest.mark.parametrize("item_id", ["", None, 7])

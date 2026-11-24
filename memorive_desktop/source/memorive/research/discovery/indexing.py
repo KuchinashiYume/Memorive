@@ -65,6 +65,9 @@ def backfill(runtime):
             prior=db.execute('SELECT fingerprint FROM indexed_inputs WHERE input_id=?',('job:'+jid,)).fetchone()
         if prior and prior[0]==fingerprint:
             continue
+        if places.offline(jid):  # its card cannot be read now: the job stays to be indexed
+            pending+=1
+            continue
         if processed>=16:
             pending+=1
             continue

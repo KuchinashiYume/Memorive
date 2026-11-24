@@ -7,7 +7,8 @@ question, the user's questions before it (a follow-up refers to them) and the la
 
 Which model: the research weights setting words_profile_ref. CONVERSATION, the default, is the conversation's own
 model; another profile may be named (a command-line model sends a long prompt of its own with every request); None
-writes none. The request is sent with as little thinking as the model allows (words_model, set by desktop.py). When the request fails, the question is searched by its own words and the answer notes it.
+writes none. Words that are mostly in another script than the documents (a Japanese question is now and then answered
+with Japanese words for English papers) are asked for once more. The request is sent with as little thinking as the model allows (words_model, set by desktop.py). When the request fails, the question is searched by its own words and the answer notes it.
 """
 from __future__ import annotations
 
@@ -30,6 +31,11 @@ DATA
 {data}'''
 _SCRIPTS = (('Japanese', re.compile('[぀-ヿ]')), ('Korean', re.compile('[가-힯]')),
             ('Chinese', re.compile('[㐀-鿿]')), ('Russian or another language in Cyrillic letters', re.compile('[Ѐ-ӿ]')))
+_SCRIPTS_OF = {'Japanese': {'kana', 'han'}, 'Korean': {'hangul'}, 'Chinese': {'han'},
+               'Russian or another language in Cyrillic letters': {'cyrillic'}}
+AGAIN = '''
+Your last list was mostly in another language than the documents, where none of it can be found. Write every word in one
+of these languages, the most frequent first: {languages}.'''
 _COMMON = {'English': 'the of and in to is that for with was were are by from', 'German': 'der die und das von den ist nicht mit auf ein eine dem des',
            'French': 'le la les et des une dans est que pour par sur du au', 'Spanish': 'el los las que y en del por con una es se al como',
            'Italian': 'il che di e la per un con del della dei sono gli nel', 'Portuguese': 'o que de e do da em um para com uma os no dos'}
@@ -45,6 +51,21 @@ def language_of(text):
     return max(_COMMON, key=lambda name: (sum(w in _COMMON[name] for w in words), name == 'English'))
 
 
+def scripts_of(text):
+    """The scripts of a text's letters: 'kana', 'hangul', 'han', 'cyrillic', 'latin'; none for a number or a sign."""
+    found = {name for name, letters in (('kana', '぀-ヿ'), ('hangul', '가-힯'), ('han', '㐀-鿿'), ('cyrillic', 'Ѐ-ӿ'))
+             if re.search(f'[{letters}]', text)}
+    return found or ({'latin'} if re.search(r'[^\W\d_]', text) else set())
+
+
+def fitting(words, texts):
+    """How many of the words (0 to 1) are in a script of the documents, leaving out languages few documents are in. A
+    number fits every document."""
+    found = [language_of(text) for text in texts]
+    scripts = set().union(*(_SCRIPTS_OF.get(name, {'latin'}) for name in set(found) if found.count(name) >= .1 * len(found)))
+    return sum(not (used := scripts_of(word)) or bool(used & scripts) for word in words) / len(words) if words else 1
+
+
 def languages_of(texts):
     """The languages of some texts with how many are in each, the most frequent first."""
     found = [language_of(text) for text in texts]
@@ -57,7 +78,7 @@ def profile_for(setting, conversation_profile):
 
 
 def write(workspace, *, profile_ref, question, earlier, project, artifact_ids, job_id):
-    """(the words, the receipt of the call); (none, None) when there is no material to search."""
+    """(the words, the receipts of the calls); none of both when there is no material to search."""
     if not any(o['profile_ref'] == profile_ref and o.get('eligible') for o in workspace.catalog()):
         raise ValueError('SEARCH_WORDS_MODEL_UNAVAILABLE')
     with workspace.store.read() as db:
@@ -66,15 +87,25 @@ def write(workspace, *, profile_ref, question, earlier, project, artifact_ids, j
     wanted = set(starts) if artifact_ids is None else set(artifact_ids)
     texts = [text for identity, text in starts.items() if identity in wanted]
     if not texts:
-        return [], None
+        return [], []
     data = packed({'question': question, 'earlier_questions': [text[:300] for text in earlier]})
-    prompt = PROMPT.format(languages='; '.join(languages_of(texts)), data=data)
-    model = workspace.words_model or workspace.model
-    result = model(profile_ref=profile_ref, prompt=prompt, job_id='research-' + digest(['search_words', job_id])[:24],
-                   response_schema=SCHEMA)
-    words = (result.get('response') or {}).get('words')
-    if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
-        raise ValueError('SEARCH_WORDS_INVALID')
-    # None is an answer too: a question that is only a code or a number has nothing to add.
-    kept = list(dict.fromkeys(' '.join(w.split())[:80] for w in words if w.strip()))[:MAX_WORDS]
-    return kept, result.get('execution_receipt', {})
+    languages = '; '.join(languages_of(texts))
+    prompt = PROMPT.format(languages=languages, data=data)
+
+    def ask(prompt, *number):
+        model = workspace.words_model or workspace.model
+        result = model(profile_ref=profile_ref, prompt=prompt, response_schema=SCHEMA,
+                       job_id='research-' + digest(['search_words', job_id, *number])[:24])
+        words = (result.get('response') or {}).get('words')
+        if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
+            raise ValueError('SEARCH_WORDS_INVALID')
+        # None is an answer too: a question that is only a code or a number has nothing to add.
+        return list(dict.fromkeys(' '.join(w.split())[:80] for w in words if w.strip()))[:MAX_WORDS], result.get('execution_receipt', {})
+    words, receipt = ask(prompt)
+    if fitting(words, texts) >= 1 / 3:
+        return words, [receipt]
+    try:
+        others, second = ask(prompt + AGAIN.format(languages=languages), 'again')
+    except Exception:  # noqa: BLE001 - the first words are there to search with
+        return words, [receipt]
+    return list(dict.fromkeys(others + words))[:MAX_WORDS], [receipt, second]

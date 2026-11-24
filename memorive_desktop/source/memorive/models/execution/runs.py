@@ -175,7 +175,8 @@ class ReportProfileExecution:
 
 
 class ResearchChatExecution(ReportProfileExecution):
-    """A research question: tried again after temporary failures (retry.py says which and how often)."""
+    """A research question: tried again after temporary failures and after a reply that cannot be used (retry.py says
+    which and how often). All tries together are the one request the snapshot stands for."""
     periods = ('chat',)
     purpose_prefix = 'research_'
     directory_name = 'research_chat_profiles'
@@ -185,19 +186,24 @@ class ResearchChatExecution(ReportProfileExecution):
         return super().freeze(run_id=run_id, period='chat', profile_ref=profile_ref, light=light)
 
     def _execute_model(self, binding, snapshot_id, prompt, response_schema, output_tokens):
-        attempts = []
+        attempts, said = [], []
         for attempt in range(retry.RESEARCH_CHAT_RETRIES + 1):
             execution_checkpoint()
             if attempt:
                 retry.wait_before_retry(attempt - 1)
-            result = super()._execute_model(binding, snapshot_id, prompt, response_schema, output_tokens)
+            asked = prompt if not said or not said[-1] else (
+                prompt + '\n\nYour previous reply could not be used. ' + said[-1] + ' Write the complete reply again from the same '
+                'material, as one JSON object that fits the schema. Do not add facts or references the material does not hold.')
+            result = super()._execute_model(binding, snapshot_id, asked, response_schema, output_tokens)
             scan_sensitive(result)
             path = self.root / (snapshot_id + '.attempt-' + str(attempt + 1) + '.result.json')
             write_json_atomic(path, result)
+            correction = retry.research_chat_correction(result, response_schema, said)
             attempts.append({'attempt': attempt + 1, 'status': result.get('status'),
-                             'reason': result.get('reason'), 'result_file': path.name})
-            if attempt == retry.RESEARCH_CHAT_RETRIES or not retry.research_chat_should_retry(result):
+                             'reason': correction[0] if correction else result.get('reason'), 'result_file': path.name})
+            if attempt == retry.RESEARCH_CHAT_RETRIES or not correction:
                 break
+            said.append(correction[1])
             # execute() counts the final attempt; count the failed ones here.
             self.count_calls(result)
         result['recovery_attempts'] = attempts

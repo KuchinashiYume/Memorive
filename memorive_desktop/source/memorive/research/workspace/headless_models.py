@@ -16,7 +16,7 @@ def bind(workspace):
         raise ValueError('MEMO_PROFILE_NOT_INITIALIZED')
     from memorive.desktop.service.service_main import build_settings_controller,LocalModelProductController
     from memorive.desktop.settings.service_adapter import SettingsServiceAdapter
-    from memorive.research.reports.models import profiles_offered
+    from memorive.research.reports.models import processing_embedding,profiles_offered
     controller=build_settings_controller(profile)
     service=SettingsServiceAdapter(controller)
     local_models=LocalModelProductController(profile.parent/'local_models')
@@ -33,6 +33,9 @@ def bind(workspace):
         return service.call('settings.research_embedding_execute',{'snapshot_id':snap['snapshot_id'],'inputs':inputs})
     workspace.catalog=lambda:catalog()
     workspace.embedding_catalog=lambda:catalog('EMBEDDING')
+    workspace.processing_embedding=lambda:processing_embedding(service,local_models)
+    from memorive.documents.processing.chunk_vectors import file_in
+    workspace.chunk_vectors=file_in(folders.path_for('Core_RUNTIME'))
     from memorive.research.ranking.research_rule import bind as bind_rules
     bind_rules(workspace,service)
     workspace.index.rank_model=execute

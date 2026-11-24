@@ -46,7 +46,7 @@
   for(const key of ['semantic_enabled','keep_counterevidence','rule_enrichment'])if(typeof c[key]!=='boolean')return false;
   for(const [key,min,max] of [['review_days',7,730],['interest_days',7,90],['interest_half_life',1,60]])if(!Number.isInteger(c[key])||c[key]<min||c[key]>max)return false;
   if(typeof c.interest_boost!=='number'||c.interest_boost<0||c.interest_boost>.2)return false;
-  for(const [key,options] of [['words_profile_ref',[{profile_ref:'conversation',eligible:true},...data.model_options]],['semantic_profile_ref',data.model_options],['embedding_profile_ref',data.embedding_options||[]]])if(c[key]!==null&&!options.some(o=>o.profile_ref===c[key]&&o.eligible))return false;
+  for(const [key,options] of [['words_profile_ref',[{profile_ref:'conversation',eligible:true},...data.model_options]],['semantic_profile_ref',data.model_options],['embedding_profile_ref',[{profile_ref:'processing',eligible:true},...data.embedding_options||[]]]])if(c[key]!==null&&!options.some(o=>o.profile_ref===c[key]&&o.eligible))return false;
   if(typeof c.rule_credential_env!=='string'||!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(c.rule_credential_env))return false;
   return true;
  };
@@ -131,8 +131,8 @@
   pickers.push(picker);
   return box;
  }
- // How many pieces of the project have a vector, and the button that makes the missing ones or stops making them.
- // It shows the saved vector model; one just chosen counts after saving.
+ // How many pieces of the project have a vector, and the button that makes the missing ones or stops making them;
+ // those of step 02 are only taken over, by itself. It shows the saved vector model; one just chosen counts after saving.
  async function vectorState(action='status'){
   const host=q('.memo-vector-state'),
     project=scope||Memorive.chat?.inspect().project,
@@ -145,14 +145,19 @@
   if(state.state==='OFF')return;
   const name=data.projects.find(p=>p.id===project)?.name||project,
     running=state.state==='RUNNING',
+    processing=state.profile_ref==='processing',
     row=el('div',null,'desktop-settings-model-choice'),
     dot=el('span',null,'status-dot'),
     line=el('span',null,'desktop-settings-model-description');
-  line.textContent=name+' · '+(state.state==='UNAVAILABLE'?t('向量模型暂不可用'):t('已算')+' '+state.done+' / '+state.total+(state.state==='ERROR'?' · '+t('没有算完，可以再试'):''));
-  dot.classList.add(state.done<state.total?'yellow':'green');
+  line.textContent=name+' · '+(state.state==='UNAVAILABLE'?t(processing?'流程 02 没有可用的向量模型，按词检索':'向量模型暂不可用')
+    :processing?(state.total?t('可用')+' '+state.done+' / '+state.total:t('还没有处理过的论文'))+(state.without?' · '+t('另有')+' '+state.without+' '+t('段按词检索'):'')
+    :t('已算')+' '+state.done+' / '+state.total+(state.state==='ERROR'?' · '+t('没有算完，可以再试'):''));
+  dot.classList.add(state.done<state.total||state.state==='UNAVAILABLE'?'yellow':'green');
   row.append(dot,line);
   host.append(row);
-  if(state.state!=='UNAVAILABLE'&&(running||state.done<state.total)){
+  if(processing){
+    if(state.profile_kind&&state.profile_kind!=='LOCAL')host.append(el('span','提问时，问题会发给流程 02 的向量服务换算成向量，论文不发。对话用本机模型时问题也不发，只按词检索。','desktop-settings-model-description'));
+  }else if(state.state!=='UNAVAILABLE'&&(running||state.done<state.total)){
     const label=running?'停止':'开始计算',
       button=el('button',label,'soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-settings-action desktop-action-'+(running?'cancel':'refresh'));
     button.type='button';
@@ -217,7 +222,7 @@
   models.replaceChildren();
   modelControl(models,'words_profile_ref','写检索词的模型',[{profileRef:'conversation',model:'和对话用同一个',state:'green',note:''},{profileRef:'',model:'不写检索词',state:'green',note:''},...offered(data.model_options)]);
   modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...offered(data.model_options)]);
-  const vectors=modelControl(models,'embedding_profile_ref','向量模型',[{profileRef:'',model:'不用向量',state:'green',note:''},...offered(data.embedding_options)]);
+  const vectors=modelControl(models,'embedding_profile_ref','向量模型',[{profileRef:'processing',model:'用处理论文时算好的（流程 02）',state:'green',note:''},{profileRef:'',model:'不用向量',state:'green',note:''},...offered(data.embedding_options)]);
   vectors.append(el('div',null,'memo-vector-state'));
   vectorState();
   q('#memo-weight-editable').disabled=inherited();

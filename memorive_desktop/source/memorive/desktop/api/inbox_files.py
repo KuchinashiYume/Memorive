@@ -183,6 +183,14 @@ class InboxFilesMixin:
         path = (self._inbox_root / locator).resolve(strict=False)
         if not path.is_relative_to(self._inbox_root.resolve(strict=False)):
             raise ValueError("INBOX_ITEM_PATH_ESCAPE")
+        if not windows_io_path(path).exists():
+            # The paper is in another storage location: its original is there, with its products.
+            try:
+                return detail, self._library.resolve_paper_source(str(detail.get("content_sha256") or ""))
+            except ValueError as error:
+                if str(error) == "LIBRARY_Core_ARTIFACT_NOT_FOUND":
+                    raise ValueError("INBOX_ITEM_FILE_INVALID") from error
+                raise
         path_io = windows_io_path(path)
         if not path_io.is_file() or path_io.is_symlink() or self._is_reparse_point(path_io):
             raise ValueError("INBOX_ITEM_FILE_INVALID")

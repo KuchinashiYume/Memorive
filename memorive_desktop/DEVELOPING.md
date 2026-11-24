@@ -28,7 +28,11 @@ start" below).
   (`memorive/documents/card_distillation`), card review (`memorive/documents/card_review`, `memorive/documents/card_states`) and analysis
   (`memorive/research/analysis`, `memorive/research/retrieval`) → the library (`memorive/documents/library`) shows the results. The
   current-task page lists the jobs (`CurrentTaskProductController.core_job_rows`); the library gets
-  a row for each delivered file from `memorive/documents/library/core_products.py`.
+  a row for each delivered file from `memorive/documents/library/core_products.py`, which keeps what it
+  knows of a job until the job's version changes and opens no file. Processing always happens in the
+  data; a paper that belongs in another storage location is moved there when none of its jobs is at work
+  (`memorive/documents/storage/mover.py`), its copies in the data are cleared, and fetched when a job of
+  it starts (`copies.py`).
 - **Research Q&A**: the window (`memo.*`) → `memorive/research/workspace` has a chat model write search
   words, finds excerpts (`memorive/research/ranking`), chooses among them and builds the request → the settings service runs the model (`memorive/models/execution`,
   `memorive/models/validation/runner.py`) → the workspace saves the answer, its citations and any
@@ -103,12 +107,14 @@ for older imports.
 | Imported files and processing jobs | `memorive/documents/inbox`, `memorive/documents/workflow`, `memorive/platform/jobs` (job stores) |
 | A paper's product files: RawMD, CleanMD, chunks, cards, analyses | `memorive/documents/processing`, `memorive/documents/card_distillation`, `memorive/documents/card_states` (review state in the card); read through `memorive/documents/library` |
 | Research conversations, answers, knowledge drafts | `memorive/research/workspace` (its own SQLite store) |
-| The vectors of a research project's excerpts, when the user chose a vector model; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to that store) |
+| The vectors step 02 makes of a paper's chunks: in Chroma for step 06 of the same paper, and once more for the research search | `document_embed_embed.py` and `chunk_vectors.py` in `memorive/documents/processing` (`chunk_vectors.sqlite3` next to Chroma's folder) |
+| The vectors of a research project's excerpts, taken over from those of step 02 or made with a vector model the user chose; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to the research store) |
 | Imported chat sessions and refinement tasks | `memorive/sessions/archive`, `memorive/desktop/current_task/refinement_tasks.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder` in `installer/windows/installation_cross_setup.cs` |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
+| Storage locations: the folders on other drives that hold products of papers, and which job's products are in which | the register `core_jobs/storage.sqlite3`, `memorive/platform/folders/storage.py`; written by the desktop service only (`memorive/documents/storage`) |
 | Runtime log | `memorive/platform/logs` |
 
 ## Running the tests
@@ -175,9 +181,9 @@ into a new temporary folder; no real data folder and no network is used.
 | `ResearchWorkspace.call` dispatches the method; `ask()` passes the question on. | `memorive/research/workspace/service.py` |
 | `AnswerVersions.enqueue` checks the request, freezes the model choice, answer style, memories and research topic in a `QUEUED` job, and hands the job to the worker pool. Answering again (`memo.answer_retry`) goes through `AnswerVersions.retry` to the same place. | `memorive/research/workspace/answer_versions.py` |
 | The worker runs `answer_job()`: `AnswerJob.start`, `gather_evidence`, `build_request`, `ask_model`, `check_answer`, `save_answer`; any error goes to `record_failure`. The module docstring lists what each step does. | `memorive/research/workspace/answering.py` |
-| `gather_evidence`: a chat model writes search words; `search` finds excerpts by words and, if the user chose a vector model, by vectors; of at most 32 documents (or of those a conversation names itself) the pages are candidates too; `compose` fits them into the request. | `memorive/research/workspace/search_words.py`, `memorive/research/ranking/research_ranking.py`, `word_search.py`, `piece_vectors.py`, `memorive/research/workspace/context_selection.py` |
+| `gather_evidence`: a chat model writes search words; `search` finds excerpts by words and by vectors, those step 02 made unless the user chose otherwise; of at most 32 documents (or of those a conversation names itself) the pages are candidates too; `compose` fits them into the request. | `memorive/research/workspace/search_words.py`, `memorive/research/ranking/research_ranking.py`, `word_search.py`, `piece_vectors.py`, `processed_vectors.py`, `memorive/research/workspace/context_selection.py` |
 | The model function freezes the chosen model profile (`settings.research_chat_freeze`) and runs it (`settings.research_chat_execute`). | `memorive/research/workspace/desktop.py` |
-| The settings service runs the call: the snapshot is sent once, temporary failures are tried again, the call is counted. | `memorive/desktop/settings/controller.py`, `memorive/models/execution/` |
+| The settings service runs the call: the snapshot is sent once, temporary failures and replies that cannot be used are tried again, the call is counted. | `memorive/desktop/settings/controller.py`, `memorive/models/execution/` |
 | The request itself is sent by the model validation runner. | `memorive/models/validation/runner.py` (`execute_structured_chat`) |
 
 **Cancel.** `memo.cancel` (`ResearchWorkspace.cancel`) marks the job `CANCELLED` at once. The steps of
@@ -198,16 +204,19 @@ can ask again from the window.
 
 | To change | Open | Run |
 | --- | --- | --- |
-| When a failed model call is tried again, how often, how long to wait | `memorive/models/execution/retry.py` | `test_model_execution.py` |
+| When a failed model call is tried again, which reply to a research question cannot be used and is asked for again, how often, how long to wait | `memorive/models/execution/retry.py` | `test_model_execution.py` |
 | How a model profile is frozen and a call is sent once | `memorive/models/execution/runs.py` | `test_model_execution.py` |
 | Which model profiles research may choose | `profile_options` in `memorive/research/reports/models.py`; the desktop supplies its data in `catalog()`, the window-less process in `memorive/research/workspace/headless_models.py` | `test_research_model_catalog.py` |
 | The instructions the model is given | `CHAT_RULES` in `memorive/models/gateway/research_prompt_cache.py`; for an agent job `instructions()` in `memorive/research/opportunities/research_opportunities.py`; `AnswerJob.build_request` chooses between them | `test_research_qa_flow.py` |
 | The answer format the model must return | `ANSWER_SCHEMA` in `memorive/research/workspace/desktop.py`; `AnswerJob.build_request` ties it to the excerpt ids | `test_research_qa_flow.py` |
 | The search words a chat model writes for a question, and which model writes them | `memorive/research/workspace/search_words.py`; `AnswerJob.search_words` | `test_research_qa_search.py` |
 | How excerpts are found and ordered: words, rare words, vectors, the user's weights, how much of one document | `search` in `memorive/research/ranking/research_ranking.py`; how text is cut into words and pieces in `word_search.py`; the weights in `research_policy.py` | `test_research_search.py`, `test_word_search.py` |
-| When vectors are made, what identifies them, where they are kept | `memorive/research/ranking/piece_vectors.py`; wired in `ResearchWorkspace.__init__` | `test_piece_vectors.py`, `test_research_search.py` |
+| When vectors are made or taken over, what identifies them, where they are kept | `memorive/research/ranking/piece_vectors.py`; wired in `ResearchWorkspace.__init__` | `test_piece_vectors.py`, `test_processed_vectors.py`, `test_research_search.py` |
+| How a research piece gets its vector from step 02's chunks; what step 02 keeps for it | `memorive/research/ranking/processed_vectors.py`; `memorive/documents/processing/chunk_vectors.py` | `test_processed_vectors.py`, `test_chunk_vectors.py` |
+| When a question is sent to step 02's vector model | `PieceVectors.scores` in `piece_vectors.py`; who may send it to a service: `may_send` in `AnswerJob.gather_evidence` and `developer_api.py` | `test_processed_vectors.py` |
+| How many characters a request may hold, for which model | `CONTEXT_CHARS` in `store.py`; `request_chars` in `context_selection.py` | `test_research_qa_search.py` |
 | Which excerpts go into the prompt, and how much of each | `AnswerJob.gather_evidence` and `AnswerJob.model_context` in `answering.py`; `compose` in `context_selection.py` | `test_research_qa_search.py`, `test_context_selection.py` |
-| How an answer is checked (text present, only shown excerpts cited) | `AnswerJob.check_answer` | `test_research_qa_flow.py` |
+| How an answer is checked (text present, only shown excerpts cited) | `answer_fault` in `memorive/models/execution/retry.py`, for the tries and for `AnswerJob.check_answer` | `test_model_execution.py`, `test_research_qa_search.py` |
 | A question no excerpt was found for: what the answer says is missing, the [AI] background, no value from memory | `memorive/research/workspace/no_material.py`; `AnswerJob.build_request` and `ask_model` switch to it | `test_research_qa_no_material.py` |
 | What a new conversation searches (the whole project; the user can narrow it) | `ResearchWorkspace.thread_create` in `service.py`; `scope_ids` in `attachments.py` | `test_research_qa_no_material.py`, `test_attachments.py` |
 | The message a research run leaves when it finishes or fails | `post_result_message` and `_failure_message` in `memorive/research/runtime.py`; they hand the event to `MessagesProductController.post_event` | `test_research_discovery_feedback.py` |
@@ -318,6 +327,8 @@ print and write on the same hand-off.
 | Files of earlier browser extensions and of the site sync; the sessions page state | `memorive/sessions/controller/browser.py`, `state.py`, `memorive/sessions/companion/site_profiles.py`, `memorive/sessions/archive/` | `test_browser_companion_setup.py`, `test_archive_and_settings_regressions.py` |
 | Research conversations of before answer branches and answer versions, absolute paths of a data folder that moved, excerpts cut by an earlier version | `memorive/research/workspace/`: `answer_versions.py`, `answer_saves.py`, `conversation_*.py`, `material_files.py`, `evidence.py` | `test_answer_saves.py`, `test_evidence_index.py` |
 | Receipts of a document job that keep absolute paths of a data folder that moved | `memorive/platform/folders/places.py` (`product_now`) | `test_data_review_moved.py` |
+| Page layout entries whose layout is known by its recorded path only | `memorive/documents/processing/document_structure/desktop.py` (`_bundle`) | No test |
+| Page layouts of research material that do not name their job | `memorive/platform/folders/places.py` (`job_of`), `memorive/research/workspace/material_files.py` | `test_storage_locations.py` |
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |
