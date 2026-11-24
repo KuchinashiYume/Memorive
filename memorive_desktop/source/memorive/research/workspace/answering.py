@@ -257,14 +257,14 @@ class AnswerJob:
         withheld = set((self.job.get('topic_snapshot') or {}).get('withheld_message_ids', []))
         earlier = [m['text'] for m in self.thread['messages'] if m['role'] == 'user' and m['id'] not in withheld][-2:]
         try:
-            words, receipt = search_words.write(self.ws, profile_ref=profile, question=self.question, earlier=earlier,
-                                                project=self.thread['project'], artifact_ids=self.artifact_ids, job_id=self.job_id)
+            words, receipts = search_words.write(self.ws, profile_ref=profile, question=self.question, earlier=earlier,
+                                                 project=self.thread['project'], artifact_ids=self.artifact_ids, job_id=self.job_id)
         except Exception as exc:  # noqa: BLE001 - the question is then searched by its own words
             self.checkpoint()
             receipt = getattr(exc, 'execution_receipt', None)
             return [], [receipt] if receipt else [], [{'component': 'Words', 'code': str(exc)[:120], 'fallback': 'question'}]
         self.checkpoint()
-        return words, [receipt] if receipt else [], []
+        return words, [r for r in receipts if r], []
 
     def question_intent(self):
         """What the question asks for: a comparison, knowledge to keep, or an answer."""

@@ -173,6 +173,58 @@ def test_the_request_carries_the_question_and_the_languages_but_none_of_the_mate
     assert search_words.re.fullmatch(r"research-[a-f0-9]{24}", call["job_id"])
 
 
+JAPANESE, ENGLISH = ["低温発酵", "残糖", "糖濃度"], ["cold ferment", "residual sugar", "g per litre"]
+
+
+def test_words_in_a_language_of_no_document_are_asked_for_once_more(desk):
+    desk.add("English", FILLER * 4)
+    desk.model.words, replies = JAPANESE, iter([ENGLISH])
+    plain = desk.model
+
+    def model(**call):
+        result = plain(**call)
+        if len(plain.word_calls) == 1 and "words" in call["response_schema"]["properties"]:
+            plain.words = next(replies)
+        return result
+    desk.ws.model = model
+    _, answer = desk.ask("低温発酵後の残糖はどのくらいですか？")
+    first, second = plain.word_calls
+    assert answer["search_words"] == ENGLISH + JAPANESE and answer["ranking_receipts"] == [RECEIPT, RECEIPT]
+    assert second["prompt"].startswith(first["prompt"]) and "English: 1" in second["prompt"][len(first["prompt"]):]
+    assert first["job_id"] != second["job_id"]
+
+
+def test_it_is_not_asked_a_third_time_and_the_first_words_stay_when_the_second_request_fails(desk):
+    desk.add("English", FILLER * 4)
+    desk.model.words = JAPANESE
+    assert desk.ask("残糖は？")[1]["search_words"] == JAPANESE and len(desk.model.word_calls) == 2
+    plain = desk.model
+
+    def model(**call):
+        if len(plain.word_calls) == 3 and "words" in call["response_schema"]["properties"]:
+            raise ValueError("CHAT_MODEL_EXECUTION_FAILED")
+        return plain(**call)
+    desk.ws.model = model
+    job, answer = desk.ask("残糖はどのくらい？")
+    assert job["status"] == "COMPLETE" and answer["search_words"] == JAPANESE and answer["ranking_warnings"] == []
+
+
+@pytest.mark.parametrize("texts, words, again", [
+    (["The samples were stored and the results are given."], ["sugar", "残糖", "ferment"], False),
+    (["The samples were stored and the results are given."], ["sugar", "残糖", "糖濃度", "発酵"], True),
+    (["试验在三十五度下进行，结果见表。"], ["sugar", "ferment"], True),
+    (["试验在三十五度下进行，结果见表。"], ["残糖", "发酵"], False),
+    (["膜の目詰まりは時間とともに増えます。"], ["残糖", "発酵"], False),
+    (["The samples were stored and the results are given.", "試料は四度で保存されました。"], ["残糖", "発酵"], False),
+    (["The samples were stored and the results are given."] * 30 + ["試料は四度で保存されました。"], ["残糖", "発酵"], True),
+    (["Die Proben wurden bei vier Grad gelagert, und die Ergebnisse sind angegeben."], ["Zucker"], False),
+    (["The samples were stored and the results are given."], ["41%", "87", "0.4 %"], False),
+    (["The samples were stored and the results are given."], [], False),
+])
+def test_what_counts_as_the_language_of_the_documents(texts, words, again):
+    assert (search_words.fitting(words, texts) < 1 / 3) == again
+
+
 @pytest.mark.parametrize("text, language", [
     ("The samples were stored at four degrees and the results are given in the table.", "English"),
     ("Die Proben wurden bei vier Grad gelagert, und die Ergebnisse sind in der Tabelle angegeben.", "German"),

@@ -78,13 +78,13 @@ def answer(value, thread, language, question=''):
     background, background_left_out = without_values(value['background'], question)
     searched_project = bool(thread.get('include_project', thread.get('scope', 'project') == 'project'))
     head = choose(language,
-                  '没有找到能回答这个问题的资料。' + ('本对话和整个项目里都没有相关的资料。' if searched_project
+                  '这次没有找到能回答这个问题的资料。' + ('找过的是本对话和整个项目。' if searched_project
                                                     else '这个对话只检索本对话的资料。'),
-                  'No material was found that answers this question. ' + (
-                      'Neither this conversation nor the project holds relevant material.' if searched_project
+                  'No material was found this time that answers the question. ' + (
+                      'This conversation and the whole project were searched.' if searched_project
                       else 'This conversation searches only its own material.'),
-                  'この質問に答えられる資料が見つかりませんでした。' + (
-                      'この会話にもプロジェクト全体にも関連する資料はありません。' if searched_project
+                  '今回は、この質問に答えられる資料が見つかりませんでした。' + (
+                      'この会話とプロジェクト全体を検索しました。' if searched_project
                       else 'この会話は会話内の資料だけを検索しています。'))
     actions = choose(language,
                      '可以添加相关论文，或在文献发现里检索' + ('。' if searched_project else '，或打开“检索整个项目”。'),
