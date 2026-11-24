@@ -456,10 +456,11 @@ class ProductApi(
                     self._updates = UpdateService(self)
             return self._updates.call(method, dict(params or {}))
         if method.startswith('data_location.'):
-            from data_location import DataLocation
-            with self._lock:
-                if not hasattr(self, '_data_location'):
-                    self._data_location = DataLocation(self)
+            if not hasattr(self, '_data_location'):  # it is there during a move, when close() has the lock for long
+                from data_location import DataLocation
+                with self._lock:
+                    if not hasattr(self, '_data_location'):
+                        self._data_location = DataLocation(self)
             return self._data_location.call(method, dict(params or {}))
         from memorive.research.home import METHODS as HOME_METHODS, call as home_call
         from memorive.research.briefing.jobs import METHODS as AI_METHODS
