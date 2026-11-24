@@ -1237,7 +1237,7 @@ class InboxController:
             raise InboxError("INBOX_REDO_NOT_AVAILABLE")
         removed = []
         for entry in operation["items"]:
-            if entry["bound_locator"]:
+            if entry["bound_locator"] and entry["trash_locator"]:  # there was a file: that of a moved paper is cleared
                 source = self.path_of(entry["bound_locator"])
                 target = self.path_of(entry["trash_locator"])
                 io_source = windows_io_path(source)

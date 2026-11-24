@@ -170,6 +170,15 @@ def test_a_reviewed_paper_is_read_again_when_a_file_was_written(desk, no_reading
     assert library.get_artifact(card)["review_files_valid"] is True
 
 
+def test_a_document_that_is_back_in_the_inbox_is_shown(desk):
+    """A job without its original among its products: the inbox has it."""
+    desk.job["artifact_bindings"] = [row for row in desk.job["artifact_bindings"] if row["artifact_id"] == "core-card"]
+    assert desk.shown()["core-card"]["source_file_exists"] is False
+    (desk.root / "inbox" / "bound").mkdir()
+    (desk.root / "inbox" / "bound" / "gone.pdf").write_bytes(PAPER)
+    assert desk.shown()["core-card"]["source_file_exists"] is True
+
+
 def test_a_job_of_an_earlier_version_is_shown_in_a_paper_folder(desk):
     """Such a job has one folder per step and no manifest; its original is in the inbox only."""
     products = desk.folder.parent

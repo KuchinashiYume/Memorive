@@ -204,13 +204,13 @@ class StorageLocations:
         """The location is at another path now (the drive has another letter, the folder was moved)."""
         self._known(location_id)
         chosen = plain_path(folder).resolve(strict=False)
-        found = next((f for f in (chosen, chosen / FOLDER) if identity(f) == location_id), None)
+        marked = next((f for f in (chosen, chosen / FOLDER) if identity(f) == location_id), None)
+        found = marked or next((f for f in (chosen, chosen / FOLDER) if self._has_lost_its_mark(location_id, f)), None)
         if found is None:
-            found = next((f for f in (chosen, chosen / FOLDER) if self._has_lost_its_mark(location_id, f)), None)
-            if found is None:
-                raise StorageError("STORAGE_OTHER_LOCATION")
-            self._mark(found, location_id)
+            raise StorageError("STORAGE_OTHER_LOCATION")
         self._refuse_copy(location_id, found)
+        if marked is None:
+            self._mark(found, location_id)
         with self.writing() as db:
             db.execute("UPDATE locations SET path=?, removed=0 WHERE id=?", (str(found), location_id))
         return self.register().locations[location_id]

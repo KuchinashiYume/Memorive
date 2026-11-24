@@ -207,7 +207,8 @@ class CoreProducts:
                     str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"])
 
     def _files_of(self, job: _Job) -> _Files:
-        """The files of a job. They are looked for again when the job changed or its products are in another place."""
+        """The files of a job. They are looked for again when the job changed, its products are in another place, or
+        its source document was missing."""
 
         job_id = job.row["job_id"]
         products = self.places.products(job_id)
@@ -217,7 +218,8 @@ class CoreProducts:
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
         files = self._find_files(job, products.resolve(strict=False))
-        self._files[job_id] = (job.version, products, files)
+        if files.source_error is None:
+            self._files[job_id] = (job.version, products, files)
         return files
 
     def _recorded_files(self, job: _Job, products: Path) -> _Files:

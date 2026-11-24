@@ -207,6 +207,23 @@ def test_a_new_job_of_a_moved_paper_follows_it(desk):
     assert not desk.inbox_file.exists() and not desk.working_copy.exists()
 
 
+def test_a_job_that_ends_while_other_papers_are_moved_is_not_forgotten(desk, monkeypatch):
+    real = desk.mover.step
+
+    def step(paper, jobs):
+        if paper != PAPER:  # the one before it in the round
+            desk.add_job("job-2")
+            desk.mover.job_ended(PAPER)
+            return None
+        return real(paper, jobs)
+
+    monkeypatch.setattr(desk.mover, "step", step)
+    desk.mover.send([PAPER], desk.location.id)
+    desk.mover.work_off(["E" * 64, PAPER], threading.Event())
+    desk.mover.work_off(list(desk.mover._due), threading.Event())
+    assert set(desk.storage.register().products) == {"job-1", "job-2"}
+
+
 def test_a_drive_that_is_away_is_waited_for(desk):
     desk.unplug()
     move = desk.move()
@@ -809,6 +826,16 @@ def test_a_paper_taken_out_of_the_inbox_is_on_its_way_nowhere(inbox, desk, tmp_p
     assert inbox.item_detail(item["item_id"])["storage_location"] == desk.location.id
     inbox.redo()
     assert desk.service.call("storage.moves", {})["moves"] == []
+
+
+def test_taking_a_moved_paper_out_of_the_inbox_can_be_undone_and_repeated(inbox, tmp_path):
+    """Its original was cleared: there is no file to put away."""
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first")["items"][0]["item"]
+    inbox.path_of(item["bound_locator"]).unlink()
+    inbox.soft_delete([item["item_id"]], operation_id="ui-delete")
+    inbox.undo()
+    assert inbox.redo()["removed_item_ids"] == [item["item_id"]]
+    assert inbox.store.read_item(item["item_id"])["state"] == "TRASHED"
 
 
 def test_a_processed_paper_taken_out_of_the_inbox_is_moved(inbox, desk, tmp_path):

@@ -113,19 +113,22 @@ class PaperMover:
 
     def work_off(self, due: list[str], stopping: threading.Event) -> None:
         self._look_at_drives()
+        with self._wake:
+            for paper in due:  # a job of it that ends from now on makes it due again: the jobs are read once
+                self._due.pop(paper, None)
         jobs: dict[str, dict[str, str]] | None = None
-        for paper in due:
+        for place, paper in enumerate(due):
             if stopping.is_set():
                 return
             state = self.states.get(paper)
             if state is not None and state["state"] == OFFLINE and not self._reachable(state["waits_for"]):
                 again = 15  # no need to read the jobs
-                with self._wake:
-                    self._due.pop(paper, None)
             else:
-                jobs = self.papers.all() if jobs is None else jobs
-                with self._wake:
-                    self._due.pop(paper, None)
+                try:
+                    jobs = self.papers.all() if jobs is None else jobs
+                except Exception:
+                    self.look(*due[place:])
+                    raise
                 try:
                     again = self.step(paper, jobs.get(paper, {}))
                 except Exception as error:  # one paper must not keep the others from moving

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -112,7 +113,6 @@ def test_another_folder_at_the_same_path_is_not_the_location(storage, drive):
 
 
 def test_a_copy_of_a_location_is_not_taken_for_it(storage, tmp_path, drive):
-    import shutil
     location = storage.add(drive)
     shutil.copytree(drive, tmp_path / "backup")
     for call in (lambda: storage.add(tmp_path / "backup"), lambda: storage.point_to(location.id, tmp_path / "backup")):
@@ -133,6 +133,11 @@ def test_a_location_whose_mark_was_deleted_is_found_by_its_papers(storage, tmp_p
         storage.point_to(location.id, tmp_path)
     storage.point_to(location.id, drive)
     assert identity(drive) == location.id and storage.online(location, now=True)
+    shutil.copytree(drive, tmp_path / "copy")
+    (tmp_path / "copy" / MARKER).unlink()
+    with pytest.raises(ValueError, match="STORAGE_FOLDER_IS_A_COPY"):
+        storage.point_to(location.id, tmp_path / "copy")
+    assert identity(tmp_path / "copy") is None  # a refused folder gets no mark
 
 
 def test_a_location_taken_off_the_list_keeps_its_papers_and_comes_back(storage, drive):
