@@ -1061,8 +1061,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "db2e5994dafc435bd3da640a0aee8a2644bad9d89abd9d65455a234f36d17d0f",
-      "bytes": 2674714
+      "sha256": "bbc96fb057a6ec065b5203f6eb115acc3daa52a26f6382f9554179be57de4aba",
+      "bytes": 2693231
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3931,12 +3931,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "a36bfc21244a48857b1b1d92e105c316ad5bcae003202b115d2148de9ee44b3f",
+      "sha256": "c1c1f075eb86abdc9ff350094e76efc4a5dd530bf2f9818795915b035c5bd3b6",
       "bytes": 134663
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "db6cae4e1f6e56ddc8b956bbaa4072fc3db4e07d93f724e8dccbdbb24134604e",
+      "sha256": "a2f015604b8ef0adb1d94ff42e514061eaec22de3ccceeea146fb50782b9159c",
       "bytes": 282296
     },
     {
@@ -4476,13 +4476,13 @@
     },
     {
       "path": "memorive_desktop/ui/README.md",
-      "sha256": "b0df112454cfa8412292bddfb163eca1cd701c266c261b76df3b8ab07e5deaa0",
-      "bytes": 23378
+      "sha256": "27cbde3f40f41bfd06bdd949236ef93cd5a0c8139c4f932f98c232f9e21bab31",
+      "bytes": 23515
     },
     {
       "path": "memorive_desktop/ui/integrated/page.html",
-      "sha256": "e93f613737f42837e13707c33a3369520f19a9626403184c50d23f4bc5574e8f",
-      "bytes": 8549
+      "sha256": "9a9536b43c93250181a839911adaebab777119c81f5b57cbb8f9a522741d2d8f",
+      "bytes": 8601
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/answer-styles.css",
@@ -4641,8 +4641,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/markup.html",
-      "sha256": "116ffd11b47d258e03d0c9f4b2267b0abdb9d54a13c79a2774edb5199c48df24",
-      "bytes": 115865
+      "sha256": "9af71eb7d7f4297df33d6b1fe9d88a8aefc9b21397cb4a1303cf7a5f397ead9a",
+      "bytes": 115964
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
@@ -4726,8 +4726,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/storage-locations.js",
-      "sha256": "2b88cf5c3f4a1ac1a72c407605e4c2df26f10184109d4c39c53cc25e8fe8bcf0",
-      "bytes": 8480
+      "sha256": "fd3f18215b448dcd82dcb9dbc6c35d811dc787fe013497015eb0a97d3f6f7500",
+      "bytes": 9144
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/settings/data-location.js",
+      "sha256": "eda3ee2488c76cef06df95c3f826f163659714b71a3e705d212be9e55f5102a5",
+      "bytes": 8602
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/tasks/bridge.js",
@@ -10446,8 +10451,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/locations.css",
-      "sha256": "93fa52da9306c97dc6efbf513e391586bef96449089471e7bc40e2d9efd21c60",
-      "bytes": 6787
+      "sha256": "18dd1165ff9a59b9763618ef09f354c090cf9540ed32c80df3670947bda34932",
+      "bytes": 8023
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/locations.js",
@@ -10456,8 +10461,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/messages.js",
-      "sha256": "560c15580797dc7719e1504c4982526c083c6f0c7e3db09c59581da872e53a24",
-      "bytes": 9339
+      "sha256": "051c41aea7689a2331020cf3d6f7206329d0293a13682a0d76016b3b88f9991e",
+      "bytes": 17255
     }
   ]
 }

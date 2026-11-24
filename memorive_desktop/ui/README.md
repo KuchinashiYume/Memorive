@@ -41,7 +41,7 @@ Every source file starts with a comment that says what it is for and who uses it
 The settings page has a category list on the left (`<button class="desktop-settings-category" data-category="...">` in `routes/settings/markup.html`) and one panel per category (`data-panel="..."`). `routes/settings/model-picker.js` switches between them.
 
 A panel with much code of its own gets its own script next to `settings.js`, as the browser extension
-(`browser-companion.js`), the documents and external viewing category (`document-viewer.js`, and `storage-locations.js` for its storage locations), about and version (`about.js`) and the reset of a category to its defaults (`scoped-reset.js`) have; the rules for model services that the forms and the developer editor share are in
+(`browser-companion.js`), the documents and external viewing category (`document-viewer.js`, `storage-locations.js` for its storage locations, and `data-location.js` for changing where the program's data is), about and version (`about.js`) and the reset of a category to its defaults (`scoped-reset.js`) have; the rules for model services that the forms and the developer editor share are in
 `model-rules.js`. A panel that saves its own data registers with the page's Save and Revert buttons:
 
 ```js
@@ -113,7 +113,7 @@ as a request number or a receipt event.
 
 The window's own actions are methods of `ProductApi` that the page calls by name,
 `window.pywebview.api.<method>(...)`: they open a file picker, Explorer or another window, or work on the window
-itself. `settings.js`, `browser-companion.js`, `document-viewer.js`, `storage-locations.js` and `about.js` call them through the settings bridge's `nativeAction`.
+itself. `settings.js`, `browser-companion.js`, `document-viewer.js`, `storage-locations.js`, `data-location.js` and `about.js` call them through the settings bridge's `nativeAction`.
 
 | File in `memorive/desktop/api/` | Methods | Used by |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ itself. `settings.js`, `browser-companion.js`, `document-viewer.js`, `storage-lo
 | `inbox_files.py` | `pick_inbox_files`, `get_inbox_preview`, `open_inbox_item`, `locate_inbox_item`, `pick_research_files` | `routes/inbox/bridge.js`, `routes/chat/workspace.js` |
 | `research_memo.py` | `memo_agent_config`, `memo_desktop_apps`, `memo_desktop_handoff_action`, `memo_open_evidence`, `memo_pick_agent_app`, `memo_pick_materials`, `memo_pick_vault`, `memo_prepare_desktop_handoff`, `memo_skill_targets`, `memo_skill_install`, `memo_skill_pick_folder`, `memo_skill_forget` | `routes/chat/workspace.js`, `routes/settings/research-connections.js`, `routes/settings/skill-install.js` |
 | `artifacts.py` | `open_library_core_artifact`, `open_library_refinement_artifact`, `locate_library_core_source`, `locate_library_refinement_artifact`, `open_structure_original` | `routes/library/bridge.js`, `shared/structure-review.js` |
-| `settings_page.py` | `api_call_readiness`, `get_console_connection`, `set_console_connection`, `pick_settings_directory`, `open_settings_log_directory`, `clear_temporary_cache`, `test_network_connection`, `test_external_library`, `import_redacted_settings_file`, `export_redacted_settings_file`, `export_support_bundle_file`, `export_cli_template_file`, `record_settings_save_receipt`, `pick_storage_folder`, `open_storage_location` | `routes/settings/settings.js`, `routes/settings/document-viewer.js`, `routes/settings/storage-locations.js` |
+| `settings_page.py` | `api_call_readiness`, `get_console_connection`, `set_console_connection`, `pick_settings_directory`, `open_settings_log_directory`, `clear_temporary_cache`, `test_network_connection`, `test_external_library`, `import_redacted_settings_file`, `export_redacted_settings_file`, `export_support_bundle_file`, `export_cli_template_file`, `record_settings_save_receipt`, `pick_storage_folder`, `open_storage_location`, `open_former_data` | `routes/settings/settings.js`, `routes/settings/document-viewer.js`, `routes/settings/storage-locations.js`, `routes/settings/data-location.js` |
 | `browser_companion.py` | `browser_companion_status`, `install_browser_companion`, `open_browser_companion_folder`, `sync_browser_sessions_from_downloads`, `import_browser_sessions_file` | `routes/settings/browser-companion.js`, `routes/sessions/bridge.js` |
 | `links.py` | `open_project_page`, `open_local_help`, `open_developer_sdk` | `routes/settings/about.js`, `routes/settings/developer-clients.js` |
 

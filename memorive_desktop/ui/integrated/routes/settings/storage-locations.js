@@ -1,7 +1,8 @@
 /* Settings › Documents and external viewing › storage locations: the list of the locations with their space and
    papers, adding and removing one, its name, the default for new imports, its folder, and where it is now when a
-   drive letter changed. What the locations are and do is in shared/storage/locations.js (Memorive.storage); the
-   window methods are pick_storage_folder and open_storage_location. */
+   drive letter changed. What the locations are and do is in shared/storage/locations.js (Memorive.storage); changing
+   the place of the built-in one, which is the program's own data, is in data-location.js; the window methods are
+   pick_storage_folder and open_storage_location. */
 (() => {
   'use strict';
   const root = document.getElementById('desktop-settings-preview');
@@ -46,6 +47,7 @@
   };
 
   const pick = async () => (await nativeAction('pick_storage_folder')).path;
+  const data = Memorive.dataLocation.show({ lines: q('#settings-data-location'), make, icon, say, failed, pick, changed: () => draw() });
   const add = async (path) => {
     const answer = await storage.change('add', { path });
     say('storage.said.added', { name: storage.nameOf(storage.byId(answer.location_id)) });
@@ -99,6 +101,7 @@
       await storage.change('point_to', { location_id: location.id, path });
       say('storage.said.pointed', { name: storage.nameOf(storage.byId(location.id)) });
     }));
+    if (location.built_in && data.changeable()) buttons.push(data.changeButton());
     if (!location.built_in) buttons.push(icon('storage.remove', 'trash desktop-storage-remove', async () => {
       await storage.change('remove', { location_id: location.id });
       say(location.papers ? 'storage.said.removed-papers' : 'storage.said.removed');
@@ -114,7 +117,12 @@
     const about = make('small');
     about.dataset.desktopNoTranslate = 'true';
     const parts = [];
-    if (location.name) parts.push(Object.assign(make('span'), { textContent: location.path }));
+    if (location.name || location.built_in && data.path()) parts.push(Object.assign(make('span'), { textContent: location.built_in ? data.path() : location.path }));
+    if (location.built_in && data.bytes() != null) {
+      const own = make('span');
+      i18n.set(own, 'storage.data.size', { size: storage.size(data.bytes()) });
+      parts.push(own);
+    }
     if (location.free_bytes != null) {
       const space = make('span');
       i18n.set(space, 'storage.space', { free: storage.size(location.free_bytes), total: storage.size(location.total_bytes) });
@@ -152,7 +160,7 @@
       list.replaceChildren(wait);
       return;
     }
-    const shown = JSON.stringify(state.locations);
+    const shown = JSON.stringify([state.locations, data.changeable(), data.path(), data.bytes()]);
     if (again || (shown !== drawn && !renaming)) {
       drawn = shown;
       list.replaceChildren(...state.locations.map(row));
@@ -182,6 +190,7 @@
     draw(true);
     void storage.load().catch(failed);
     void storage.loadMoves().catch(() => {});
+    void data.load();
   });
   draw();
 })();
