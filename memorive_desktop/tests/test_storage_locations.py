@@ -396,7 +396,7 @@ def test_a_paper_whose_drive_is_away_does_not_stop_a_search_for_opportunities():
 # ── what the window asks ──
 
 def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
-    service = StorageService(desk.places, desk.profile.profile_root)
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
     built_in, location = service.call("storage.list", {})["locations"]
     assert built_in["built_in"] and built_in["default"] and built_in["free_bytes"] > 0
     assert (location["id"], location["papers"], location["bytes"], location["online"]) == (desk.location.id, 1, 10, True)

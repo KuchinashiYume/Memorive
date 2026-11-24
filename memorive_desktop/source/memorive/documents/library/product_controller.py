@@ -51,6 +51,12 @@ LIBRARY_METHODS = frozenset(
 
 OFFLINE_STATE = "存储位置没有接上"  # of a paper in a storage location that cannot be reached now
 
+
+def paper_row_id(source_sha256: str) -> str:
+    """The id of the row of a paper, which stands for all its jobs."""
+    return "core-product-" + hashlib.sha256(f"document\0{source_sha256}".encode("utf-8")).hexdigest()[:24]
+
+
 SAFE_SUFFIXES = frozenset(
     {
         ".pdf",
@@ -410,9 +416,7 @@ class LibraryProductController:
                     item[0],
                 ),
             )
-            logical_id = "core-product-" + hashlib.sha256(
-                f"document\0{source_key}".encode("utf-8")
-            ).hexdigest()[:24]
+            logical_id = paper_row_id(source_key)
             if logical_id in child_entries:
                 raise LibraryProductError("LIBRARY_CORE_DOCUMENT_ID_COLLISION")
 
@@ -608,6 +612,22 @@ class LibraryProductController:
             error_scope="SOURCE",
         )
         return path
+
+    def resolve_paper_source(self, source_sha256: str) -> Path:
+        """The source document of a paper among its products, checked the same way."""
+        return self.resolve_core_private_source(paper_row_id(source_sha256))
+
+    def papers_of(self, artifact_ids: Collection[str]) -> list[str]:
+        """The sha256 of the source documents of these rows or files."""
+        self._sync_core_artifacts()
+        papers = []
+        for artifact_id in artifact_ids:
+            entry = self.core_entries_by_artifact_id.get(str(artifact_id))
+            if entry is None:
+                raise LibraryProductError("LIBRARY_Core_ARTIFACT_NOT_FOUND")
+            if entry["source_content_sha256"] not in papers:
+                papers.append(entry["source_content_sha256"])
+        return papers
 
     @staticmethod
     def _validate_refinement_catalog(value: Mapping[str, Any]) -> dict[str, Any]:

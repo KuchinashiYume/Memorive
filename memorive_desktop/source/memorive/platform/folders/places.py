@@ -55,7 +55,11 @@ class MaterialPlaces:
 
     def products(self, job_id: str) -> Path:
         location = self.storage.of_job(job_id)
-        return self.job(job_id) / "artifacts" if location is None else location.products(job_id)
+        return self.products_in_data(job_id) if location is None else location.products(job_id)
+
+    def products_in_data(self, job_id: str) -> Path:
+        """Where the products of a job are at first; a paper that is in no storage location has them here."""
+        return self.job(job_id) / "artifacts"
 
     def offline(self, job_id: str) -> Location | None:
         """The storage location of a job's products, if it cannot be reached now."""

@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import threading
 from typing import Mapping
 import uuid
 
@@ -502,7 +503,7 @@ async def run(
     inbox_controller.recover()
 
     from memorive.documents.processing.document_structure.desktop import StructureDesktop
-    structure_controller=StructureDesktop(MaterialPlaces(folders.path_for).jobs)
+    structure_controller=StructureDesktop(MaterialPlaces(folders.path_for).jobs,MaterialPlaces(folders.path_for))
 
     def core_workflow_snapshot() -> Mapping[str, object]:
         state = settings_controller.get_state()
@@ -548,13 +549,23 @@ async def run(
     reviews.structure=structure_controller
     core_worker.review_service=reviews
     core_worker.executor.review_service=reviews
+    from memorive.documents.storage.copies import PaperCopies
+    from memorive.documents.storage.mover import PaperMover
+    from memorive.documents.storage.papers import PaperJobs
     from memorive.documents.storage.service import StorageService
+    papers = PaperJobs(facade, core_worker.places)
+    copies = PaperCopies(core_worker.places, papers, inbox_controller, core_worker.executor.sandbox_root)
+    mover = PaperMover(core_worker.places, papers, copies, core_worker)
+    core_worker.copies = copies
+    core_worker.paper_at_rest_again = mover.job_ended
+    inbox_controller.paper_elsewhere = copies.elsewhere
+    inbox_controller.look_at_paper = mover.look
     product_adapter = CompositeServiceAdapter(
             RealFacadeAdapter(facade),
             SettingsServiceAdapter(settings_controller),
             InboxServiceAdapter(inbox_controller),
             reviews=reviews,
-            storage=StorageService(core_worker.places, profile_root),
+            storage=StorageService(core_worker.places, profile_root, mover),
         )
     if os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED":
         from memorive.desktop.test_console.service_adapter import ConsoleServiceAdapter
@@ -594,6 +605,9 @@ async def run(
         if os.environ.get("MEMORIVE_Desktop_TEST_FIXTURE_MODE") == "1" or os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED"
         else asyncio.create_task(core_worker.run_forever(stop))
     )
+    moving_stopped = threading.Event()
+    if core_worker_task is not None:
+        threading.Thread(target=mover.run, args=(moving_stopped,), name="MemoStorage", daemon=True).start()
     reference_worker_task = (
         None if os.environ.get("MEMORIVE_Desktop_TEST_FIXTURE_MODE") == "1" or os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED"
         else asyncio.create_task(weekly_external_refresh(settings_controller, stop))
@@ -639,6 +653,7 @@ async def run(
     try:
         await stop.wait()
     finally:
+        moving_stopped.set()
         parent_monitor.cancel()
         retention_task.cancel()
         await asyncio.gather(retention_task, return_exceptions=True)

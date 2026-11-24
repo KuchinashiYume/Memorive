@@ -28,7 +28,10 @@ start" below).
   (`memorive/research/analysis`, `memorive/research/retrieval`) → the library (`memorive/documents/library`) shows the results. The
   current-task page lists the jobs (`CurrentTaskProductController.core_job_rows`); the library gets
   a row for each delivered file from `memorive/documents/library/core_products.py`, which keeps what it
-  knows of a job until the job's version changes and opens no file.
+  knows of a job until the job's version changes and opens no file. Processing always happens in the
+  data; a paper that belongs in another storage location is moved there when none of its jobs is at work
+  (`memorive/documents/storage/mover.py`), its copies in the data are cleared, and fetched when a job of
+  it starts (`copies.py`).
 - **Research Q&A**: the window (`memo.*`) → `memorive/research/workspace` has a chat model write search
   words, finds excerpts (`memorive/research/ranking`), chooses among them and builds the request → the settings service runs the model (`memorive/models/execution`,
   `memorive/models/validation/runner.py`) → the workspace saves the answer, its citations and any
@@ -319,6 +322,7 @@ print and write on the same hand-off.
 | Files of earlier browser extensions and of the site sync; the sessions page state | `memorive/sessions/controller/browser.py`, `state.py`, `memorive/sessions/companion/site_profiles.py`, `memorive/sessions/archive/` | `test_browser_companion_setup.py`, `test_archive_and_settings_regressions.py` |
 | Research conversations of before answer branches and answer versions, absolute paths of a data folder that moved, excerpts cut by an earlier version | `memorive/research/workspace/`: `answer_versions.py`, `answer_saves.py`, `conversation_*.py`, `material_files.py`, `evidence.py` | `test_answer_saves.py`, `test_evidence_index.py` |
 | Receipts of a document job that keep absolute paths of a data folder that moved | `memorive/platform/folders/places.py` (`product_now`) | `test_data_review_moved.py` |
+| Page layout entries whose layout is known by its recorded path only | `memorive/documents/processing/document_structure/desktop.py` (`_bundle`) | No test |
 | Page layouts of research material that do not name their job | `memorive/platform/folders/places.py` (`job_of`), `memorive/research/workspace/material_files.py` | `test_storage_locations.py` |
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |

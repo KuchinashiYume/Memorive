@@ -488,6 +488,9 @@ class ProductApi(
         accepted = deepcopy(dict(params or {}))
         if any(str(key).startswith("_") for key in accepted):
             raise ValueError("private product param forbidden")
+        if method in {"storage.move", "storage.stop"} and "artifact_ids" in accepted:
+            # The page knows papers by their rows in the library, the service by their source documents.
+            accepted["papers"] = self._library.papers_of(accepted.pop("artifact_ids"))
         if method == "settings.leaderboard_get" or method in STORAGE_METHODS:
             # The leaderboard is a read-only, internally synchronized service
             # projection, and a drive that sleeps takes seconds to answer.  Do not queue

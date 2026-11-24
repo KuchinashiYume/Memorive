@@ -32,7 +32,7 @@ class ReviewService:
         self.store=ReviewStore(worker.places.jobs)
         self.lock=threading.RLock()
         self.active=set()
-        self.structure=StructureDesktop(worker.places.jobs)
+        self.structure=StructureDesktop(worker.places.jobs,worker.places)
         for job in self.store.jobs():
             if job['logic_state']=='SENDING':
                 recovered=(self.worker.places.job(job['job_id'])/'logic_responses'/Path(job.get('response_path','')).name).is_file()

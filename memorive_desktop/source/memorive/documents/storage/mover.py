@@ -1,0 +1,241 @@
+"""Moving papers to the storage location they belong in.
+
+A paper belongs in a location when the register says so (papers), or when products of it are there already and a new
+job of it left its products in the data. It is moved when none of its jobs is at work and one succeeded: the products
+of all its jobs are copied and compared, one transaction of the register switches all of them, and the former folders
+are cleared of what equals the new ones. Whatever interrupts this, the register names the place that holds.
+
+The desktop service runs one PaperMover; run() is its thread.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+import shutil
+import threading
+import time
+from typing import Any, Mapping
+
+from memorive.documents.storage.copies import PaperCopies
+from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, remove_folder
+from memorive.documents.storage.papers import ENDED, PaperJobs
+from memorive.platform.folders import BUILT_IN, MaterialPlaces
+
+SPARE_BYTES = 64 * 1024 * 1024  # left free in a location
+WAITING, COPYING, OFFLINE, NO_SPACE, FAILED = "WAITING", "COPYING", "OFFLINE", "NO_SPACE", "FAILED"
+
+
+class _Stopped(Exception):
+    """The user stopped the move."""
+
+
+class PaperMover:
+    def __init__(self, places: MaterialPlaces, papers: PaperJobs, copies: PaperCopies, worker: Any):
+        self.places = places
+        self.storage = places.storage
+        self.papers = papers
+        self.copies = copies
+        self.worker = worker  # keeps the jobs of a paper from starting (paper_at_rest)
+        self.states: dict[str, dict[str, Any]] = {}  # sha256: what the window shows of a move
+        self._due: dict[str, float] = {}  # sha256: when to look at the paper
+        self._stopped: set[str] = set()
+        self._wake = threading.Condition()
+
+    # ── what the service asks ──
+
+    def look(self, *papers: str) -> None:
+        """Look at these papers: one is to go elsewhere, or a job of it ended."""
+        with self._wake:
+            self._due.update(dict.fromkeys(papers, 0.0))
+            self._wake.notify_all()
+
+    def job_ended(self, sha256: str) -> None:
+        if sha256 and self.storage.register().locations:
+            self.look(sha256)
+
+    def stop(self, sha256: str) -> None:
+        """Leave a paper where it is; a copy that has begun ends and is removed."""
+        with self.storage.writing() as db:
+            db.execute("DELETE FROM papers WHERE sha256=?", (sha256,))
+        self._stopped.add(sha256)
+        self.states.pop(sha256, None)
+
+    def run(self, stopping: threading.Event) -> None:
+        """Move papers until the service stops."""
+        if self.storage.register().locations:
+            self.remove_remains()
+            register = self.storage.register()
+            self.look(*register.papers, *(paper for paper, _location, _bytes in register.products.values()),
+                      *(self.papers.paper_of(job) for job, _location in register.cleanups))
+        while not stopping.is_set():
+            with self._wake:
+                now = time.monotonic()
+                due = [paper for paper, when in self._due.items() if when <= now]
+                if not due:
+                    self._wake.wait(1)
+                    continue
+            self.work_off(due, stopping)
+
+    def work_off(self, due: list[str], stopping: threading.Event) -> None:
+        jobs: dict[str, dict[str, str]] | None = None
+        for paper in due:
+            if stopping.is_set():
+                return
+            with self._wake:
+                self._due.pop(paper, None)
+            state = self.states.get(paper)
+            if state is not None and state["state"] == OFFLINE and not self._reachable(state["waits_for"]):
+                again = 15  # no need to read the jobs
+            else:
+                jobs = self.papers.all() if jobs is None else jobs
+                try:
+                    again = self.step(paper, jobs.get(paper, {}))
+                except Exception as error:  # one paper must not keep the others from moving
+                    again = self._failed(paper, error)
+            if again is not None:
+                with self._wake:
+                    self._due.setdefault(paper, time.monotonic() + again)
+
+    # ── one paper ──
+
+    def step(self, sha256: str, jobs: Mapping[str, str]) -> float | None:
+        """Move a paper if it is to be moved, and clear what is left of it elsewhere. Returns after how many seconds
+        to look again; None: when something happens to it."""
+        register = self.storage.register()
+        target = register.papers.get(sha256, register.of_paper(sha256))
+        if target == BUILT_IN and register.of_paper(sha256) == BUILT_IN and not self._to_clear(jobs):
+            self._settled(sha256, target)
+            return None
+        with self.worker.paper_at_rest(sha256) as at_rest:
+            if not at_rest or not all(state in ENDED for state in jobs.values()) or "SUCCEEDED" not in jobs.values():
+                self._show(sha256, target, WAITING)  # until a job of it ends
+                return None
+            moving = {job: folder for job in jobs if (folder := self._folder_to_move(job, target)) is not None}
+            if moving:
+                return self._move(sha256, target, jobs, moving)
+            self._settled(sha256, target)
+            return self._clear(sha256, jobs)
+
+    def _folder_to_move(self, job: str, target: str) -> Path | None:
+        row = self.storage.register().products.get(job)
+        if (row[1] if row else BUILT_IN) == target:
+            return None
+        folder = self.places.products(job)
+        if row is None and (not folder.is_dir() or not files_in(folder)):
+            return None  # a job that delivered nothing
+        return folder
+
+    def _move(self, sha256: str, target: str, jobs: Mapping[str, str], moving: Mapping[str, Path]) -> float | None:
+        self._stopped.discard(sha256)
+        locations = self.storage.register().locations
+        away = next((location for location in (target, *map(self._location, moving))
+                     if location != BUILT_IN and not self._reachable(location)), None)
+        if away is not None:
+            self._show(sha256, target, OFFLINE, waits_for=away)
+            return 15
+        sizes = {job: sum(file.stat().st_size for file in files_in(folder).values()) for job, folder in moving.items()}
+        root = locations[target].path if target != BUILT_IN else self.places.jobs
+        if shutil.disk_usage(root).free < sum(sizes.values()) + SPARE_BYTES:
+            self._show(sha256, target, NO_SPACE, total=sum(sizes.values()))
+            return 60
+        self._show(sha256, target, COPYING, total=sum(sizes.values()))
+        if target == BUILT_IN:
+            self.copies.fetch_original(sha256)  # a paper in the data has its original in the inbox
+        for job, folder in moving.items():
+            self._copy(sha256, job, folder, self._folder(job, target))
+        with self.storage.writing() as db:
+            for job in moving:
+                former = self._location(job)
+                if target == BUILT_IN:
+                    db.execute("DELETE FROM products WHERE job_id=?", (job,))
+                else:
+                    db.execute("INSERT OR REPLACE INTO products VALUES(?, ?, ?, ?)", (job, sha256, target, sizes[job]))
+                db.execute("INSERT OR IGNORE INTO cleanups VALUES(?, ?)", (job, former))
+                db.execute("DELETE FROM cleanups WHERE job_id=? AND location=?", (job, target))
+            db.execute("DELETE FROM papers WHERE sha256=? AND location=?", (sha256, target))
+        self._settled(sha256, target)
+        return self._clear(sha256, jobs)
+
+    def _copy(self, sha256: str, job: str, source: Path, target: Path) -> None:
+        def copied(size: int) -> None:
+            if sha256 in self._stopped:
+                raise _Stopped
+            self.states[sha256]["copied"] += size
+
+        if target.is_dir():
+            # Left when a paper was moved away from here, or a copy that was whole before the register was written.
+            clear(target, [source])
+            if target.is_dir():
+                raise ValueError("STORAGE_TARGET_EXISTS")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        copy_folder(source, target, copied)
+
+    def _failed(self, sha256: str, error: Exception) -> float | None:
+        if isinstance(error, _Stopped):
+            self.states.pop(sha256, None)
+            return None
+        code = str(error) if isinstance(error, ValueError) and str(error).startswith("STORAGE_") else type(error).__name__
+        register = self.storage.register()
+        self._show(sha256, register.papers.get(sha256, register.of_paper(sha256)), FAILED, error=code)
+        return 600
+
+    # ── clearing ──
+
+    def _clear(self, sha256: str, jobs: Mapping[str, str]) -> float | None:
+        """The folders a paper was in before, and its copies in the data."""
+        left = False
+        for job, location in self._to_clear(jobs):
+            if self._location(job) == location:  # it went back there
+                gone = True
+            elif location != BUILT_IN and not self._reachable(location) or self.places.offline(job):
+                gone = False
+            else:
+                gone = clear(self._folder(job, location), [self.places.products(job)])
+                left = left or not gone
+            if gone:
+                with self.storage.writing() as db:
+                    db.execute("DELETE FROM cleanups WHERE job_id=? AND location=?", (job, location))
+        if any(self._location(job) != BUILT_IN for job in jobs):
+            self.copies.clear(sha256, jobs)
+        return 300 if left else None  # a file was open
+
+    def _to_clear(self, jobs: Mapping[str, str]) -> list[tuple[str, str]]:
+        return [(job, location) for job, location in self.storage.register().cleanups if job in jobs]
+
+    def remove_remains(self) -> None:
+        """Copies that were interrupted: their folders have names of their own."""
+        self.copies.remove_remains()
+        for location in self.storage.register().locations.values():
+            if self.storage.online(location, now=True):
+                for folder in location.products("x").parent.glob("*" + TEMPORARY):
+                    remove_folder(folder)
+        for folder in self.places.jobs.glob("*/*" + TEMPORARY):
+            remove_folder(folder)
+
+    # ── places ──
+
+    def _location(self, job: str) -> str:
+        row = self.storage.register().products.get(job)
+        return row[1] if row else BUILT_IN
+
+    def _folder(self, job: str, location: str) -> Path:
+        return self.places.products_in_data(job) if location == BUILT_IN else (
+            self.storage.register().locations[location].products(job))
+
+    def _reachable(self, location: str) -> bool:
+        known = self.storage.register().locations.get(location)
+        return known is not None and self.storage.online(known, now=True)
+
+    # ── what the window shows ──
+
+    def _show(self, sha256: str, target: str, state: str, *, total: int = 0, waits_for: str | None = None,
+              error: str | None = None) -> None:
+        # A paper that only waits for its own jobs is not on its way, unless the user sent it.
+        if state != WAITING or self.storage.register().papers.get(sha256) == target:
+            self.states[sha256] = {"location_id": target, "state": state, "copied": 0, "total": total,
+                                   "waits_for": waits_for, "error": error}
+
+    def _settled(self, sha256: str, target: str) -> None:
+        self.states.pop(sha256, None)
+        if target == self.storage.register().papers.get(sha256):
+            with self.storage.writing() as db:
+                db.execute("DELETE FROM papers WHERE sha256=? AND location=?", (sha256, target))

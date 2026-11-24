@@ -10,7 +10,7 @@ import re
 import shutil
 import threading
 from functools import wraps
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from memorive.documents.inbox.import_binding import FileImportBinder
 from memorive.platform.windows_paths import windows_io_path
@@ -86,6 +86,9 @@ class InboxController:
         self.job_state_provider = job_state_provider
         self._dispatch_lock = threading.RLock()
         self.work_index = None
+        # Papers in other storage locations have no original here (documents/storage); service_main.py sets them.
+        self.paper_elsewhere: Callable[[str], bool] = lambda sha256: False
+        self.look_at_paper: Callable[[str], None] = lambda sha256: None
 
     @property
     def work_index(self):
@@ -105,7 +108,8 @@ class InboxController:
             row=self.store.read_item(item_id)
             if row['state'] in {'TRASHED','DELETED','DEDUPLICATED'} or not row.get('bound_locator'):
                 return None
-            return row if windows_io_path(self.path_of(row['bound_locator'])).is_file() else None
+            return row if (windows_io_path(self.path_of(row['bound_locator'])).is_file()
+                           or self.paper_elsewhere(str(row.get('content_sha256')))) else None
         except InboxError:
             return None
 
@@ -184,6 +188,8 @@ class InboxController:
             duplicate=next((row for row in self.store.active_content_items(content_sha,exclude_item_id=item_id)
                 if self._accessible_duplicate(row['item_id'])),None)
         if duplicate is not None:
+            if self.paper_elsewhere(content_sha):
+                self.look_at_paper(content_sha)  # the copy just made is cleared again
             return self.store.update_item(
                 item_id,
                 "IMPORT_DEDUPLICATED",
@@ -1229,6 +1235,8 @@ class InboxController:
                 continue
             path = windows_io_path(self.path_of(item["bound_locator"]))
             observed = hashlib.sha256(path.read_bytes()).hexdigest().upper() if path.is_file() else None
+            if observed is None and self.paper_elsewhere(str(item.get("content_sha256"))):
+                continue  # it is fetched when a job of the paper starts
             if observed != item.get("content_sha256"):
                 error = InboxError("INBOX_BOUND_FILE_MISSING_OR_CHANGED", retryable=False)
                 self._mark_error(item["item_id"], error)

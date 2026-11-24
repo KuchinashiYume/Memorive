@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS locations(id TEXT PRIMARY KEY, name TEXT NOT NULL, pa
 CREATE TABLE IF NOT EXISTS choices(name TEXT PRIMARY KEY, location TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS papers(sha256 TEXT PRIMARY KEY, location TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS products(job_id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, location TEXT NOT NULL, bytes INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cleanups(job_id TEXT NOT NULL, location TEXT NOT NULL, PRIMARY KEY(job_id, location));
 """
 
 
@@ -61,6 +62,7 @@ class Register(NamedTuple):
     default: str = BUILT_IN  # where new papers go
     papers: dict[str, str] = {}  # sha256 of a paper that is to go to another location: that location
     products: dict[str, tuple[str, str, int]] = {}  # job id: the paper's sha256, the location, how many bytes
+    cleanups: tuple[tuple[str, str], ...] = ()  # job id and location: where products were that are elsewhere now
 
     def of_paper(self, sha256: str) -> str:
         """The location a paper is in. A new job of it puts its products into the data first."""
@@ -101,7 +103,8 @@ class StorageLocations:
                 self._read = (state, Register(
                     locations, default[0] if default else BUILT_IN,
                     dict(db.execute("SELECT sha256, location FROM papers").fetchall()),
-                    {job: tuple(row) for job, *row in db.execute("SELECT job_id, sha256, location, bytes FROM products")}))
+                    {job: tuple(row) for job, *row in db.execute("SELECT job_id, sha256, location, bytes FROM products")},
+                    tuple(db.execute("SELECT job_id, location FROM cleanups").fetchall())))
         return self._read[1]
 
     def of_job(self, job_id: str) -> Location | None:
@@ -202,7 +205,8 @@ class StorageLocations:
         with self.writing() as db:
             db.execute("DELETE FROM choices WHERE location=?", (location_id,))
             db.execute("DELETE FROM papers WHERE location=?", (location_id,))
-            if db.execute("SELECT 1 FROM products WHERE location=?", (location_id,)).fetchone():
+            if db.execute("SELECT location FROM products WHERE location=? UNION SELECT location FROM cleanups "
+                          "WHERE location=?", (location_id, location_id)).fetchone():
                 db.execute("UPDATE locations SET removed=1 WHERE id=?", (location_id,))
             else:
                 db.execute("DELETE FROM locations WHERE id=?", (location_id,))
