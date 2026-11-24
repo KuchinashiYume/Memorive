@@ -10,8 +10,8 @@ project is sent to that service. Material of a temporary conversation gets none.
 
 They are kept in a file of their own next to the workspace's database (research_vectors.sqlite3), as half-precision
 numbers of length 1. The file holds nothing that cannot be made again. A vector belongs to a space: the model's name
-without provider and tag, and the way excerpts are cut. A renamed profile, another address of the same model or a new
-check of the connection keep the space; another model has another one.
+without its provider, and the way excerpts are cut. A renamed profile, another address of the same model or a new check
+of the connection keep the space; another model, or another size of it (the tag after the colon), has another one.
 """
 from __future__ import annotations
 
@@ -28,8 +28,7 @@ BATCH = 64
 
 
 def space_of(model_name):
-    from memorive.models.gateway import canonical_embed_model
-    return digest([PIECE_VERSION, canonical_embed_model(model_name).lower()])[:24]
+    return digest([PIECE_VERSION, model_name.split('/')[-1].lower().removesuffix(':latest')])[:24]
 
 
 def key_of(text):
@@ -71,7 +70,7 @@ class PieceVectors:
 
     def scores(self, project, profile_ref, query, texts):
         """(closeness of each text to the query, how many texts have a vector, the receipt of the one call made).
-        A text without a vector scores 0. texts: the pieces, as pieces_of gives them."""
+        Only a text without a vector scores 0. texts: the pieces, as pieces_of gives them."""
         import numpy as np
         model = self._model(profile_ref)
         stored, matrix = self._matrix(project, space_of(model['model_name']))
@@ -85,7 +84,7 @@ class PieceVectors:
             raise ValueError('EMBEDDING_DIMENSION_MISMATCH')
         question /= np.linalg.norm(question) or 1
         close = np.concatenate([matrix[i:i + 8192].astype(np.float32) @ question for i in range(0, len(matrix), 8192)])
-        return np.asarray([close[i] if i >= 0 else 0. for i in at]).clip(0, 1), have, receipt
+        return np.asarray([min(1., max(close[i], 1e-6)) if i >= 0 else 0. for i in at]), have, receipt
 
     def _model(self, profile_ref):
         model = self.model_of(profile_ref)

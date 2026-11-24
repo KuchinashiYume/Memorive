@@ -163,11 +163,16 @@ def best_piece(index, piece_scores):
 
 def fused(routes, k=60):
     """One score from several rankings of the same excerpts: by rank, 1 when an excerpt is first in all of them.
-    routes: one array of scores per ranking. An excerpt a ranking gives 0 has no rank in it."""
-    total = np.zeros(len(routes[0]) if routes else 0)
-    for scores in routes:
+    routes: one array of scores per ranking. An excerpt a ranking gives 0 has no rank in it; where the route is a pair
+    (scores, others), its rank by the others counts there instead."""
+    def by_rank(scores):
         order = np.argsort(-scores, kind='stable')
         rank = np.empty(len(scores))
         rank[order] = np.arange(1, len(scores) + 1)
-        total += np.where(scores > 0, 1 / (k + rank), 0)
-    return total * (k + 1) / max(1, len(routes))
+        return np.where(scores > 0, 1 / (k + rank), 0)
+    parts = []
+    for route in routes:
+        scores, others = route if isinstance(route, tuple) else (route, None)
+        part = by_rank(scores)
+        parts.append(part if others is None else np.where(scores > 0, part, by_rank(others)))
+    return sum(parts) * (k + 1) / len(parts) if parts else np.zeros(0)

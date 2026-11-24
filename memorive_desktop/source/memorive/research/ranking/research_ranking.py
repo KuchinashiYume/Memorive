@@ -216,7 +216,9 @@ def _find(index,query,project,words,profile,artifacts,chunks,warnings,receipts):
     routes=[best] if best.any() else []
     if vectors is not None:
         near,nearest=word_search.best_piece(pieces,vectors)
-        routes.append(near)
+        # An excerpt without a vector (attachments, notes, what is still to be done) has its rank by words on this route
+        # as well; without one it would come after everything that has a vector, however well its words fit.
+        routes.append((near,best if words else word_search.best_piece(pieces,pieces.scores(wanted))[0]))
         if words and rare:
             exact,_=word_search.best_piece(pieces,pieces.scores(rare))
             routes+=[exact] if exact.any() else []

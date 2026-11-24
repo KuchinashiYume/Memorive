@@ -113,6 +113,22 @@ def test_after_another_model_is_chosen_the_vectors_of_the_first_go(setting):
     assert setting.vectors._matrix("p", space_of("bge-m3"))[0] == {}
 
 
+@pytest.mark.parametrize("one, other, same", [
+    ("bge-m3:latest", "BAAI/bge-m3", True), ("Pro/BAAI/bge-m3", "bge-m3", True), ("Qwen/Qwen3-Embedding-8B", "qwen3-embedding-8b", True),
+    ("qwen3-embedding:0.6b", "qwen3-embedding:8b", False), ("text-embedding-3-small", "text-embedding-3-large", False)])
+def test_another_size_of_a_model_is_another_model(one, other, same):
+    assert (space_of(one) == space_of(other)) == same
+
+
+def test_only_a_text_without_a_vector_scores_nothing(setting):
+    setting.vectors.request("p")
+    setting.wait()
+    setting.embedding.change = lambda result: dict(result, embeddings=[[-1., -1., -1.]])  # unlike every text there is
+    setting.texts.append("no vector yet")
+    values, have, _ = setting.scores("another")
+    assert have == 3 and all(values[:3] > 0) and values[3] == 0
+
+
 def test_a_cloud_model_begins_only_when_the_user_presses_start(tmp_path):
     setting = Setting(tmp_path, CLOUD)
     assert setting.vectors.request("p") is False

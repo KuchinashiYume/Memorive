@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "044bbb5e1ce10154b5f1301da2eab17914d4308a2a9df6dc46cc11c1285d5376",
+      "sha256": "2bbc6a7b851a361485513c36c76e45f3cd31ba4d6b91488ff2eaea78e9659442",
       "bytes": 282296
     },
     {
@@ -8311,8 +8311,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_ranking.py",
-      "sha256": "cc9780f374086c1bb966473bdf3169bca715ae6da99cb5a3248bb3dd19dde6bc",
-      "bytes": 16360
+      "sha256": "16d16980b98a6481d4313c5c4676b43a03edd2e9e5acef85a1c30e6c0e9cbfb3",
+      "bytes": 16669
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_rule.py",
@@ -8361,13 +8361,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/piece_vectors.py",
-      "sha256": "bc43cf70b3317738dc0ffa092a2aeb2f614372184471e1dcd2ce2269cb35e20d",
-      "bytes": 12980
+      "sha256": "9f924f40ba5405a05f78e395c6eddfc35f3f32b67d8e1b0b93ea4fa8d925db5c",
+      "bytes": 12993
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/word_search.py",
-      "sha256": "d01a755f9eadfffba7e17c0d4c1a9754403d85c872a377a2444a6482112521b6",
-      "bytes": 8160
+      "sha256": "0655e12ea92415a2f3df0be57d3e1098c69df545ee5912982db95a30bf0a68aa",
+      "bytes": 8466
     },
     {
       "path": "memorive_desktop/source/memorive/research/recommendations/__init__.py",
