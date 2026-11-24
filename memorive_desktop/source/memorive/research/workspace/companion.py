@@ -1,0 +1,144 @@
+"""What the companion in a connected app (Obsidian, Zotero) may call, and the answers it gets.
+
+call(connections, method, params) serves the connector.* methods. Every call is a process of its own, and the companion
+holds what it shows: so one call answers all a panel needs (connector.view), without the long parts of the records, and a
+part the companion already has is answered by its stamp alone. Anything a call names (a preview, a job, an action, a
+conversation) must belong to its connection; a temporary conversation is never given out.
+"""
+from memorive.research.workspace import answer_versions
+from memorive.research.workspace.store import digest
+
+METHODS = frozenset({
+    'connector.connections', 'connector.view', 'connector.state', 'connector.preview', 'connector.commit', 'connector.retry',
+    'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
+    'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
+    'connector.source_changed', 'connector.action_retry'})
+THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
+TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
+PARTS = ('documents', 'tasks', 'threads', 'thread')
+
+
+def call(connections, method, params):
+    """A connector.* call from the companion."""
+    if method not in METHODS:
+        raise ValueError('CONNECTOR_METHOD_NOT_ALLOWED')
+    p, store, ws = dict(params), connections.store, connections.ws
+    if method == 'connector.connections':
+        return {'connections': of_project(connections, p.get('project'))}
+    connection = connections.connection(p.pop('connection_id'))
+    if method in {'connector.view', 'connector.state', 'connector.chat'}:
+        return {'connector.view': view, 'connector.state': state, 'connector.chat': chat}[method](connections, connection, **p)
+    if method == 'connector.preview':
+        return connections.preview(connection['id'], **p)
+    if method == 'connector.commit':
+        preview = store.get('connector_preview', p.get('preview_id', ''))
+        if not preview or preview['connection_id'] != connection['id']:
+            raise ValueError('PREVIEW_SCOPE_MISMATCH')
+        return connections.commit(**p)
+    if method in {'connector.retry', 'connector.action_retry'}:
+        kind, key = ('connector_job', 'job_id') if method == 'connector.retry' else ('connector_action', 'action_id')
+        row = store.get(kind, p.get(key, ''))
+        if not row or row['connection_id'] != connection['id']:
+            raise ValueError('JOB_SCOPE_MISMATCH')
+        return connections.retry(**p) if method == 'connector.retry' else connections.action_retry(**p)
+    if method == 'connector.search':
+        return ws.index.search(project=connection['project'], **p)
+    if method == 'connector.read':
+        return ws.index.read(project=connection['project'], **p)
+    if method == 'connector.handoff':
+        connections.shared_thread(connection, p['thread_id'])
+        value = ws.handoff(**p)
+        return dict(value, export=ws.export_handoff(value['id']))
+    if method == 'connector.draft':
+        return ws.submit_draft(project=connection['project'], **p)
+    own = {'connector.refresh': connections.refresh, 'connector.source_changed': connections.source_changed,
+           'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
+           'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue}
+    return own[method](connection['id'], **p)
+
+
+def of_project(connections, project=None):
+    """The connections, with the names of their projects, so that nobody has to know an id."""
+    names = {p['id']: p['name'] for p in connections.store.list('project')}
+    return [dict(c, project_name=names.get(c['project'], c['project'])) for c in connections.store.list('connection', project)]
+
+
+def view(connections, connection, parts=PARTS, thread_id=None, have=None):
+    """What a panel shows, in one answer. have: {part: the stamp of what the companion has}."""
+    made = {'connection': of_connection(connections, connection), 'desktop_online': connections.desktop_online()}
+    for part in parts:
+        if part == 'thread' and not thread_id:
+            continue
+        items = {'documents': documents, 'tasks': tasks, 'threads': threads, 'thread': lambda cs, c: thread(cs, c, thread_id)}[part](
+            connections, connection)
+        stamp = digest(items)[:16]
+        made[part] = {'stamp': stamp} if (have or {}).get(part) == stamp else {'stamp': stamp, 'items': items}
+    return made
+
+
+def of_connection(connections, connection):
+    project = connections.store.get('project', connection['project']) or {}
+    return {**{k: connection.get(k) for k in ('id', 'name', 'provider', 'root', 'project', 'writeback', 'enabled')},
+            'project_name': project.get('name')}
+
+
+def documents(connections, connection):
+    """The documents of a connection, without their abstracts, annotations and results."""
+    return [{'id': d['id'], 'title': d['title'], 'state': d['state'], 'path': d.get('path'), 'source_key': d.get('source_key'),
+             **{k: d[k] for k in ('item_key', 'attachment_key', 'library_id', 'needs_ocr') if d.get(k)},
+             'processing': {k: v for k, v in (d.get('processing') or {}).items() if k in {'state', 'control_state', 'job_id', 'error'}} or None}
+            for d in connections.store.list('connector_document', connection['project']) if d['connection_id'] == connection['id']]
+
+
+def tasks(connections, connection):
+    """What was brought in and asked for last, and how it went."""
+    mine = lambda kind: [r for r in connections.store.list(kind, connection['project']) if r['connection_id'] == connection['id']]
+    jobs = [{'id': j['id'], 'status': j['status'], 'elapsed_ms': j.get('elapsed_ms'), 'total': len(j['steps']),
+             'done': sum(s['status'] == 'COMPLETE' for s in j['steps']),
+             'errors': [{'source_id': s['source_id'], 'error': s['error']} for s in j['steps'] if s.get('error')][:20]}
+            for j in mine('connector_job')[:JOBS]]
+    actions = []
+    for a in mine('connector_action')[:ACTIONS]:
+        result = a.get('result') or {}
+        job = connections.store.get('job', result['job_id']) if a['kind'] in {'ask', 'agent'} and result.get('job_id') else None
+        actions.append({'id': a['id'], 'kind': a['kind'], 'status': a['status'], 'error': a.get('error'), 'source_id': a.get('source_id'),
+                        'question': a.get('question', '')[:120], 'thread_id': result.get('thread_id') or a.get('thread_id'),
+                        'answer': job and job['status'], 'answer_error': job and job.get('error')})
+    return {'jobs': jobs, 'actions': actions}
+
+
+def threads(connections, connection):
+    rows = connections.ws.conversations.page(project=connection['project'], limit=THREADS)['threads']
+    return [{k: t.get(k) for k in ('id', 'title', 'updated_at', 'question_count')} for t in rows if not t.get('temporary')]
+
+
+def thread(connections, connection, thread_id):
+    """A conversation as a panel shows it: the last messages, with what they cite."""
+    row = answer_versions.project(connections.shared_thread(connection, thread_id))
+    messages = []
+    for m in row['messages'][-MESSAGES:]:
+        said = {'id': m['id'], 'role': m['role'], 'text': m['text'][:TEXT], 'created_at': m.get('created_at')}
+        if m['role'] == 'assistant':
+            said.update(citations=[citation(c) for c in m.get('citations') or []], elapsed_ms=m.get('elapsed_ms'),
+                        engine=m.get('engine'), usage=bool(m.get('usage')), model_tries=m.get('model_tries'))
+        messages.append(said)
+    return {'id': row['id'], 'title': row['title'], 'project': row['project'], 'revision': row['revision'], 'messages': messages,
+            'busy': bool(connections.store.active_jobs(thread_id, row['project']))}
+
+
+def citation(ref):
+    """An excerpt an answer cites, as it was when it was cited."""
+    return {'id': ref['id'], 'title': ref['title'], 'content_hash': ref['content_hash'], 'text': ref['text'][:QUOTE],
+            **{k: ref.get(k) for k in ('page', 'line_start', 'line_end')}}
+
+
+def state(connections, connection):
+    """COMPATIBILITY (兼容): version 1 of the companions asks for this and for chat, one after the other."""
+    kept = connections.state(connection['project'], connection['id'])
+    return dict(kept, documents=documents(connections, connection), writebacks=[])
+
+
+def chat(connections, connection, thread_id=None):
+    if thread_id:
+        return thread(connections, connection, thread_id)
+    return {'threads': threads(connections, connection)}

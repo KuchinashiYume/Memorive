@@ -6,24 +6,24 @@ and shows what is new, updated or unchanged; commit() indexes the chosen ones in
 (_run, _ingest). Each paper becomes a connector_document; its file and a note of its bibliography and
 annotations become material of the project.
 
-The companion in the app calls companion(method, params) with connector.* methods. Everything it
-sends is checked here (_item, the scope checks in companion), since it comes from outside. It can
-read results for a paper (outputs), write a managed block into a note in the app (writeback_prepare,
-writeback_ack), and queue actions for the desktop (queue): ask, hand to an agent, or process the PDF.
-pump() runs those actions on the desktop's background thread (desktop_connections.py).
+The companion in the app calls connector.* methods (companion.py). Everything it sends is checked here (_item) and there
+(what it names must be of its connection), since it comes from outside. It can read results for a paper (outputs), write a
+managed block into a note in the app (writeback_prepare, writeback_ack), and queue actions for the desktop (queue): ask,
+hand to an agent, or process the PDF. pump() runs those actions on the desktop's background thread
+(desktop_connections.py).
 """
 import copy,html,os,re,time
 from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
+from memorive.research.workspace import companion
 from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace.bibliography import parse
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
 DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry'.split())
-COMPANION=frozenset('connector.connections connector.state connector.preview connector.commit connector.retry connector.refresh connector.search connector.read connector.outputs connector.writeback_prepare connector.writeback_ack connector.queue connector.chat connector.handoff connector.draft connector.source_changed connector.action_retry'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
              'annotations','warnings','attachment_suggestions'}
 MAX_FILE_BYTES=24*1024*1024
@@ -145,13 +145,15 @@ class Connections:
                     current = self.store.get('connector_job', job['id'], db=db)
                     if current['status'] == 'RUNNING' and current.get('owner_identity') == job.get('owner_identity'):
                         self.store.put('connector_job', job['id'], project, dict(current, status='INTERRUPTED'), db=db)
-        heartbeat = float((self.store.get('connector_host', 'desktop') or {}).get('heartbeat', 0))
         return {'connections': connections,
                 'documents': [r for r in self.store.list('connector_document', project) if r['connection_id'] in accepted],
                 'jobs': [r for r in self.store.list('connector_job', project) if r['connection_id'] in accepted][:60],
                 'actions': [r for r in self.store.list('connector_action', project) if r['connection_id'] in accepted][:40],
-                'desktop_online': time.time() - heartbeat < 8,
+                'desktop_online': self.desktop_online(),
                 'writebacks': [r for r in self.store.list('connector_writeback', project) if r['connection_id'] in accepted]}
+
+    def desktop_online(self):
+        return time.time() - float((self.store.get('connector_host', 'desktop') or {}).get('heartbeat', 0)) < 8
 
     def _path(self, connection, path):
         path = Path(path)
@@ -558,8 +560,8 @@ class Connections:
         document = self.document(connection, source_id) if source_id else None
         if kind in {'process', 'process_retry'} and (not document or not document['path']):
             raise ValueError('ATTACHMENT_REQUIRED')
-        if thread_id and self.ws.thread_get(thread_id)['project'] != connection['project']:
-            raise ValueError('PROJECT_SCOPE_MISMATCH')
+        if thread_id:
+            self.shared_thread(connection, thread_id)
         if client_id:
             self.ws.developer.authorize_action(client_id, connection['id'], kind, grant_revision)
         key = limited(request_id or uid('request_'), 120)
@@ -581,6 +583,15 @@ class Connections:
                     raise ValueError('AUTOMATION_QUEUE_FULL')
             return self.store.put('connector_action', identity, connection['project'],
                                   dict(payload, request_hash=digest(payload), status='QUEUED', created_at=now()), db=db)
+
+    def shared_thread(self, connection, thread_id):
+        """A conversation of the connection's project that may be used outside the window; a temporary one stays in it."""
+        thread = self.store.get('thread', thread_id)
+        if not thread or thread.get('temporary'):
+            raise ValueError('THREAD_NOT_FOUND')
+        if thread['project'] != connection['project']:
+            raise ValueError('PROJECT_SCOPE_MISMATCH')
+        return thread
 
     def action_retry(self, action_id):
         with self.store.tx() as db:
@@ -632,7 +643,9 @@ class Connections:
         document = self.document(connection, action['source_id']) if action['source_id'] else None
         if action['kind'] in {'ask', 'agent'}:
             thread_id = action['thread_id']
-            if not thread_id:
+            if thread_id:
+                self.shared_thread(connection, thread_id)
+            else:
                 thread = self.ws.thread_create(connection['project'])
                 thread_id = thread['id']
                 # The companion's new chat explicitly searches its selected project.
@@ -656,63 +669,8 @@ class Connections:
         return result
 
     def companion(self, method, params):
-        """A connector.* call from the companion. Anything it names (preview, job, action, conversation)
-        must belong to its connection."""
-        if method not in COMPANION:
-            raise ValueError('CONNECTOR_METHOD_NOT_ALLOWED')
-        p = dict(params)
-        if method == 'connector.connections':
-            return {'connections': self.store.list('connection', p.get('project', 'default'))}
-        connection = self.connection(p.pop('connection_id'))
-        if method == 'connector.state':
-            return self.state(connection['project'], connection['id'])
-        if method == 'connector.preview':
-            return self.preview(connection['id'], **p)
-        if method == 'connector.commit':
-            preview = self.store.get('connector_preview', p.get('preview_id', ''))
-            if not preview or preview['connection_id'] != connection['id']:
-                raise ValueError('PREVIEW_SCOPE_MISMATCH')
-            return self.commit(**p)
-        if method == 'connector.retry':
-            job = self.store.get('connector_job', p.get('job_id', ''))
-            if not job or job['connection_id'] != connection['id']:
-                raise ValueError('JOB_SCOPE_MISMATCH')
-            return self.retry(**p)
-        if method == 'connector.refresh':
-            return self.refresh(connection['id'])
-        if method == 'connector.source_changed':
-            return self.source_changed(connection['id'], **p)
-        if method == 'connector.action_retry':
-            action = self.store.get('connector_action', p.get('action_id', ''))
-            if not action or action['connection_id'] != connection['id']:
-                raise ValueError('JOB_SCOPE_MISMATCH')
-            return self.action_retry(**p)
-        if method == 'connector.search':
-            return self.ws.index.search(project=connection['project'], **p)
-        if method == 'connector.read':
-            return self.ws.index.read(project=connection['project'], **p)
-        if method == 'connector.outputs':
-            return self.outputs(connection['id'], **p)
-        if method == 'connector.writeback_prepare':
-            return self.writeback_prepare(connection['id'], **p)
-        if method == 'connector.writeback_ack':
-            return self.writeback_ack(connection['id'], **p)
-        if method == 'connector.queue':
-            return self.queue(connection['id'], **p)
-        if method == 'connector.chat':
-            if 'thread_id' in p:
-                thread = self.ws.thread_get(p['thread_id'])
-                if thread['project'] != connection['project']:
-                    raise ValueError('PROJECT_SCOPE_MISMATCH')
-                return thread
-            return {'threads': self.store.list('thread', connection['project'])}
-        if method == 'connector.handoff':
-            if self.ws.thread_get(p['thread_id'])['project'] != connection['project']:
-                raise ValueError('PROJECT_SCOPE_MISMATCH')
-            value = self.ws.handoff(**p)
-            return dict(value, export=self.ws.export_handoff(value['id']))
-        if method == 'connector.draft':
-            return self.ws.submit_draft(project=connection['project'], **p)
+        """A connector.* call from the companion in an app (companion.py)."""
+        return companion.call(self, method, params)
 
     def desktop(self, method, p):
         methods = {'memo.connections_state': self.state, 'memo.connection_save': self.save, 'memo.connection_preview': self.preview,
