@@ -42,22 +42,38 @@ def incoming(target: Path) -> Path:
     return target.with_name(target.name + ".incoming")
 
 
+def unfinished_copy(program: Path, target: Path) -> Path | None:
+    """What an interrupted move copied for this target, which has its name already if all was copied."""
+    move = record.move_under_way(program)
+    if move is None or Path(move["target"]) != target:
+        return None
+    if incoming(target).is_dir():
+        return incoming(target)
+    try:
+        owner = json.loads((target / "data-owner.json").read_text(encoding="utf-8-sig"))
+        return target if record.below(owner["data_root"], move["data_root"]) == Path() else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def check(program: Path, data: Path, chosen: Path, keep_out: Iterable[Path] = ()) -> Check:
     """keep_out: the other storage locations."""
     if not chosen.is_absolute() or not Path(chosen.anchor).exists() or chosen.exists() and not chosen.is_dir():
         return Check(chosen, 0, 0, [Refusal("DATA_MOVE_FOLDER_NOT_FOUND")])
-    target = target_in(Path(os.path.abspath(chosen)))
+    chosen = Path(os.path.abspath(chosen))
+    copy = unfinished_copy(program, chosen)
+    target = chosen if copy is not None else target_in(chosen)
+    copy = copy or unfinished_copy(program, target)
     refusals = [refusal for refusal in (
-        _place(target), _overlap(target, [data, program, *keep_out]), _occupied(program, target), _updating(program)) if refusal]
+        _place(target), _overlap(target, [data, program, *keep_out]), _occupied(target, copy), _updating(program)) if refusal]
     try:
         here = tree(data)
     except DataMoveError as error:
         return Check(target, 0, 0, [*refusals, Refusal(error.code, error.detail)])
     size = sum(facts[0] for facts in here.files.values())
     free = shutil.disk_usage(target.anchor).free
-    there = incoming(target)
-    left = sum(file.stat().st_size for file in there.rglob("*") if file.is_file()) if there.is_dir() else 0
-    if free < size - min(left, size) + SPARE_BYTES:
+    there = sum(facts[0] for facts in tree(copy).files.values()) if copy else 0
+    if free < size - min(there, size) + SPARE_BYTES:
         refusals.append(Refusal("DATA_MOVE_NO_SPACE"))
     long = _too_long(data, target, here.files)
     if long:
@@ -93,13 +109,10 @@ def _overlap(target: Path, others: list[Path]) -> Refusal | None:
     return None
 
 
-def _occupied(program: Path, target: Path) -> Refusal | None:
-    if target.exists() and any(target.iterdir()):
-        return Refusal("DATA_MOVE_TARGET_NOT_EMPTY", str(target))
-    there = incoming(target)
-    move = record.move_under_way(program)
-    if there.exists() and not (move and Path(move["target"]) == target):  # not of this move
-        return Refusal("DATA_MOVE_TARGET_NOT_EMPTY", str(there))
+def _occupied(target: Path, copy: Path | None) -> Refusal | None:
+    for folder in (target, incoming(target)):
+        if folder != copy and folder.exists() and any(folder.iterdir()):
+            return Refusal("DATA_MOVE_TARGET_NOT_EMPTY", str(folder))
     return None
 
 

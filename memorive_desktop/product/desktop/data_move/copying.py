@@ -54,9 +54,9 @@ def tree(folder: Path) -> Tree:
     return found
 
 
-def copy_data(source: Path, target: Path, copied: Callable[[int], None]) -> None:
+def copy_data(source: Path, target: Path, copied: Callable[[int], None]) -> dict[str, tuple[int, int]]:
     """Copy the data to a folder of the move's own, in which an earlier attempt may have left files. copied is told how
-    many bytes are done and may stop the copy by raising."""
+    many bytes are done and may stop the copy by raising. Returns what was copied, as tree() tells of the files."""
     source, target = windows_io_path(source), windows_io_path(target)
     target.mkdir(parents=True, exist_ok=True)
     done: dict[str, tuple[int, int]] = {}
@@ -74,6 +74,7 @@ def copy_data(source: Path, target: Path, copied: Callable[[int], None]) -> None
         raise DataMoveError("DATA_MOVE_SOURCE_CHANGED")
     for name in tree(target).files.keys() - done.keys():  # left by an earlier attempt, or gone from the data since
         (target / name).unlink()
+    return done
 
 
 def _copy(source: Path, target: Path, copied: Callable[[int], None], *, again: bool) -> None:

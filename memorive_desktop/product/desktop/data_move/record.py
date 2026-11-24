@@ -55,7 +55,8 @@ def advance(program: Path, stage: str, **more) -> dict:
 def switched(program: Path) -> dict:
     value = read(program)
     move = value["move"]
-    former = [*value["former"], {"data_root": move["data_root"], "moved_to": move["target"], "moved_at": now()}]
+    former = [*value["former"], {"data_root": move["data_root"], "moved_to": move["target"], "moved_at": now(),
+                                 "copied": move.get("copied")}]
     return _save(program, dict(value, former=former, move=dict(move, stage=SWITCHED)))
 
 
@@ -66,6 +67,13 @@ def end(program: Path, **of_the_former) -> dict:
     if of_the_former:
         former = [*former[:-1], dict(former[-1], **of_the_former)]
     return _save(program, dict(value, former=former, move=None))
+
+
+def forget_folder(program: Path, kept: Path) -> dict:
+    """A folder that was the data before is gone; agents may still name it."""
+    value = read(program)
+    return _save(program, dict(value, former=[
+        dict(move, kept_as=None) if move.get("kept_as") and Path(move["kept_as"]) == kept else move for move in value["former"]]))
 
 
 def undone(program: Path) -> dict:

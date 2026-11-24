@@ -1,7 +1,8 @@
 """Memorive.exe: which part of the program a start runs, and the start of the desktop program itself.
 
-The background service, the agents' and Skill's command lines, the PDF worker, an update's maintenance and the
-installer's check are the same file with an option of their own (the end of this file and the start of main).
+The background service, the agents' and Skill's command lines, the PDF worker, a move of the data, an update's
+maintenance and the installer's check are the same file with an option of their own (the end of this file and the start
+of main).
 """
 from __future__ import annotations
 
@@ -243,6 +244,10 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
             attach_close_handler=not args.desktop_test_mode,
         )
         log_webview_startup_event("product_native_behavior_configured")
+        if getattr(sys, "frozen", False) and not args.desktop_test_mode:
+            from active_place import active_place
+            from data_move.switch import confirm
+            confirm(active_place(sys.executable).program)  # the data was moved and is open at its new place
 
     window.events.loaded += on_product_loaded
     if args.desktop_test_mode:
@@ -272,9 +277,21 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
 
 
 if __name__ == "__main__":
+    if '--memo-move-data' in sys.argv:
+        configure_resource_imports(resource_root())
+        from data_move.run import main as move_data
+        raise SystemExit(move_data())
     if not any(value in sys.argv for value in ('--memo-update-maintenance', '--memo-install-health')):
         from update_startup import acquire as acquire_update_instance
-        acquire_update_instance()
+        try:
+            acquire_update_instance()
+        except RuntimeError as error:
+            if str(error) != 'UPDATE_MAINTENANCE_IN_PROGRESS' or sys.argv[1:]:
+                raise
+            configure_resource_imports(resource_root())
+            from active_place import active_place
+            from data_move.window import say_maintenance
+            raise SystemExit(say_maintenance(active_place(sys.executable).program))
     if '--memo-native-pdf' in sys.argv:
         root = resource_root()
         configure_resource_imports(root)

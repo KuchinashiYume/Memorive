@@ -116,7 +116,21 @@ def _function_source(page: str, head: str) -> str:
 
 
 def notice_page(bundle: Path, language: str, text: Mapping[str, str], font_scale_percent: int = 100) -> str:
-    """The notice as a page: the app's style sheets and typography, and the close dialog's markup."""
+    """The notice as a page."""
+    e = lambda key: html.escape(text[key], quote=True)
+    return dialog_page(
+        bundle, language, font_scale_percent, title=text["title"], notice=text["notice"], leave=text["exit"],
+        actions=f'<button type="button" class="desktop-close-button" data-window-action="folder">{e("folder")}</button>'
+                '<div class="desktop-close-choices">'
+                f'<button type="button" class="desktop-close-button desktop-close-primary" data-window-action="exit">{e("exit")}</button>'
+                "</div>",
+        script=_SCRIPT)
+
+
+def dialog_page(bundle: Path, language: str, font_scale_percent: int, *, title: str, notice: str, leave: str, actions: str,
+                script: str) -> str:
+    """A page with one dialog: the app's style sheets and typography, and the close dialog's markup. leave: what its x
+    does."""
     page = Path(bundle).read_text(encoding="utf-8")
     styles = _STYLE_BLOCK.findall(page)
     glyph = _CLOSE_GLYPH.search(page)
@@ -124,7 +138,7 @@ def notice_page(bundle: Path, language: str, text: Mapping[str, str], font_scale
     if not styles or glyph is None or body is None or ".desktop-close-dialog" not in "".join(styles):
         raise ValueError("STARTUP_NOTICE_PAGE_PARTS_MISSING")
     typography = "\n".join(_function_source(page, head) for head in _TYPOGRAPHY)
-    e = lambda key: html.escape(text[key], quote=True)
+    e = lambda value: html.escape(value, quote=True)
     setup = (
         "const typedElements = new WeakSet();\n" + typography + "\n"
         f"document.body.dataset.desktopLanguage = {json.dumps(language)};\n"
@@ -135,17 +149,13 @@ def notice_page(bundle: Path, language: str, text: Mapping[str, str], font_scale
         f"<title>Memorive</title>\n" + "\n".join(styles) + f"\n</head>\n{body.group(0)}\n"
         '<dialog class="desktop-close-dialog" id="desktop-close-dialog" data-desktop-no-translate="true"'
         ' aria-labelledby="desktop-close-title" aria-describedby="desktop-close-notice">'
-        f'<header class="desktop-close-header"><h2 id="desktop-close-title">{e("title")}</h2>'
-        f'<button type="button" class="desktop-close-x" data-window-action="x" aria-label="{e("exit")}" title="{e("exit")}">'
+        f'<header class="desktop-close-header"><h2 id="desktop-close-title">{e(title)}</h2>'
+        f'<button type="button" class="desktop-close-x" data-window-action="x" aria-label="{e(leave)}" title="{e(leave)}">'
         f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{html.escape(glyph.group(1), quote=True)}"></path></svg>'
         "</button></header>"
-        f'<p class="desktop-close-notice" id="desktop-close-notice" role="status">{e("notice")}</p>'
-        '<footer class="desktop-close-actions">'
-        f'<button type="button" class="desktop-close-button" data-window-action="folder">{e("folder")}</button>'
-        '<div class="desktop-close-choices">'
-        f'<button type="button" class="desktop-close-button desktop-close-primary" data-window-action="exit">{e("exit")}</button>'
-        "</div></footer></dialog>\n"
-        f"<script>(() => {{\n{setup}{_SCRIPT}}})();</script>\n</body>\n</html>\n"
+        f'<p class="desktop-close-notice" id="desktop-close-notice" role="status">{e(notice)}</p>'
+        f'<footer class="desktop-close-actions">{actions}</footer></dialog>\n'
+        f"<script>(() => {{\n{setup}{script}}})();</script>\n</body>\n</html>\n"
     )
 
 

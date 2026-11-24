@@ -377,7 +377,8 @@ def test_other_peoples_files_are_not_touched(ask):
     target.mkdir(parents=True)
     (target / "mine.txt").write_text("mine")
     assert codes(ask.check(ask.folder / "mine")) == ["DATA_MOVE_TARGET_NOT_EMPTY"]
-    (ask.folder / "there.incoming").mkdir()  # of nobody knows what
+    (ask.folder / "there.incoming").mkdir()
+    (ask.folder / "there.incoming/mine.txt").write_text("nobody knows what")
     assert codes(ask.check(ask.folder / "there")) == ["DATA_MOVE_TARGET_NOT_EMPTY"]
     record.begin(ask.program, ask.data, ask.folder / "there")  # of the move that was interrupted
     assert codes(ask.check(ask.folder / "there")) == []
