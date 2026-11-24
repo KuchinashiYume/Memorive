@@ -80,6 +80,10 @@ def environment(exe, tmp_path, namespace=None):
 def test_a_portable_copy_is_found_from_its_records(portable):
     assert active_place(portable.exe).program == portable.program
     assert portable_folder(portable.program) == portable.exe.parent
+    assert active_place(portable.exe).portable
+    updated = active_place(portable.program / "versions/v1/app/Memorive.exe")
+    assert updated.portable and updated.program == portable.program
+    assert not active_place(portable.exe.parent / "versions/v1/app/Memorive.exe").portable
 
 
 def test_an_installed_program_uses_the_data_folder_current_json_names(installed, tmp_path):

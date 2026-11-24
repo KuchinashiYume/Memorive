@@ -25,6 +25,11 @@ class ActivePlace(NamedTuple):
     def updates(self) -> Path:
         return self.program / "updates"
 
+    @property
+    def portable(self) -> bool:
+        """Also after an update, when its versions are with its records."""
+        return self.version is None or self.program.name.endswith(_RECORDS)
+
 
 def active_place(executable) -> ActivePlace:
     app = Path(executable).parent

@@ -62,7 +62,7 @@ class DataLocation:
     def _why_not(self) -> str | None:
         if not getattr(sys, "frozen", False):
             return "DATA_LOCATION_RUN_FROM_SOURCE"
-        return "DATA_LOCATION_PORTABLE" if self._place().version is None else None
+        return "DATA_LOCATION_PORTABLE" if self._place().portable else None
 
     def _size(self, folder: Path) -> int | None:
         """How much is in a folder. It is measured beside, which takes a while; None until then."""

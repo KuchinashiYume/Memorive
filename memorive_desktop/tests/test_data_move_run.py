@@ -457,6 +457,12 @@ def test_only_an_installation_moves_its_data(location, monkeypatch, tmp_path):
     assert location.call("status")["why_not"] == "DATA_LOCATION_PORTABLE"
     with pytest.raises(ValueError, match="DATA_LOCATION_PORTABLE"):
         location.call("move", folder=str(tmp_path / "there"))
+    updated = tmp_path / "Memorive.managed/versions/v1/app/Memorive.exe"  # the same copy after an update
+    save(tmp_path / "Memorive.managed/current.json", {"data_root": str(portable.parent / "sandbox_profile")})
+    updated.parent.mkdir(parents=True)
+    updated.write_bytes(b"program")
+    monkeypatch.setattr(sys, "executable", str(updated))
+    assert location.call("status")["why_not"] == "DATA_LOCATION_PORTABLE"
     monkeypatch.setattr(sys, "frozen", False)
     (location.place.old / "state").mkdir()
     assert location.call("status")["why_not"] == "DATA_LOCATION_RUN_FROM_SOURCE"
