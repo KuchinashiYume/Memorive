@@ -13,9 +13,20 @@ from typing import Any
 from application_behavior import decide_close_action
 
 
+# What the page can call while the data is moved: call() for data_location.*, and what the window is as a window.
+_DURING_A_DATA_MOVE = frozenset({"call", "close", "exit_application", "end_windows_session", "window_action",
+                                 "update_window_regions", "hide_main_window"})
+
+
+def _refused_during_a_data_move(*_: Any, **__: Any) -> None:
+    raise RuntimeError("DATA_MOVE_UNDER_WAY")
+
+
 class WindowMixin:
     """The main window and the app's lifetime: attaching the window, closing and exit, the
     window state, the panel layout and the control state."""
+
+    _data_moving = False  # since _stop_for_data_move
 
     def attach_window(self, window: Any) -> None:
         if self._window is not None:
@@ -43,6 +54,22 @@ class WindowMixin:
                 'error_code':code, 'service_observation':getattr(getattr(self, '_service', None), '_last_shutdown_observation', {}),
                 'forced_kill':False,'system_session_end':True})
             raise
+
+    def _stop_for_data_move(self) -> None:
+        """End everything that uses the data. The window stays: its page shows the move (product/desktop/data_location.py),
+        and the program is started anew when that is over."""
+        self._data_moving = True
+        for name in dir(type(self)):
+            if not name.startswith("_") and name not in _DURING_A_DATA_MOVE:
+                setattr(self, name, _refused_during_a_data_move)
+        self._core_event_stop.set()
+        assistant = self._desk_assistant.window
+        if assistant is not None:
+            try:
+                assistant.destroy()
+            except Exception:  # it was closed meanwhile
+                pass
+        self.close(keep_instance=True)
 
     def exit_application(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
         accepted = dict(request or {})

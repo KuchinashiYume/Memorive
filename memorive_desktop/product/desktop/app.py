@@ -10,6 +10,7 @@ import ctypes
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -243,6 +244,14 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
             attach_close_handler=not args.desktop_test_mode,
         )
         log_webview_startup_event("product_native_behavior_configured")
+        if getattr(sys, "frozen", False) and not args.desktop_test_mode:
+            from active_place import active_place
+            from data_move.switch import confirm
+            program = active_place(sys.executable).program
+            if not confirm(program):  # the data was moved; the window that did it may still be closing
+                later = threading.Timer(30, confirm, [program])
+                later.daemon = True
+                later.start()
 
     window.events.loaded += on_product_loaded
     if args.desktop_test_mode:
@@ -272,9 +281,26 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ['--memo-moved-copy']:  # from StableLaunch (installer/windows/update_entry.cs)
+        from active_place import active_place
+        from data_move.switch import follow_moved_copy
+        from product_identity import _owned_path
+        try:
+            follow_moved_copy(active_place(_owned_path(sys.executable)).program, Path(sys.argv[2]))
+        except (OSError, RuntimeError, ValueError):
+            raise SystemExit(1) from None  # not a window of its own: the entry says that the copy cannot be started
+        raise SystemExit(0)
     if not any(value in sys.argv for value in ('--memo-update-maintenance', '--memo-install-health')):
         from update_startup import acquire as acquire_update_instance
-        acquire_update_instance()
+        try:
+            acquire_update_instance()
+        except RuntimeError as error:
+            if str(error) != 'UPDATE_MAINTENANCE_IN_PROGRESS' or sys.argv[1:]:
+                raise
+            from active_place import active_place
+            from data_move.processes import to_front
+            to_front(active_place(sys.executable).program)
+            raise SystemExit(3)
     if '--memo-native-pdf' in sys.argv:
         root = resource_root()
         configure_resource_imports(root)

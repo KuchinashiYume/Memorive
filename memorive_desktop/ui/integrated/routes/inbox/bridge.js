@@ -239,6 +239,7 @@
       created: row.created_at || '—',
       modified: row.updated_at || '—',
       path: '收件箱 / ' + row.name,
+      storageLocation: row.storage_location || '',
       sample: String(Boolean(row.sample))
     });
     card.classList.toggle('starred', Boolean(row.starred));
@@ -417,6 +418,7 @@
     refreshCount();
     syncAutoRun(nextProjection);
     syncHistory(nextProjection);
+    root.dispatchEvent(new CustomEvent('desktop:inbox-rendered'));
   };
 
   const bootstrap = () => {
@@ -456,7 +458,8 @@
       const receipt = await call('inbox.import_paths', {
         paths,
         request_id: requestId || 'ui-import-' + Date.now() + '-' + operationSequence,
-        source_kind: sourceKind
+        source_kind: sourceKind,
+        ...Memorive.inboxStorage?.params()
       });
       projection = await call('inbox.projection', { batch_mode: false });
       syncProjection(projection);
@@ -804,7 +807,8 @@
         .catch((error) => showToast('读取精炼任务失败：' + error.message));
       return;
     }
-    void loadPreview(itemId).catch((error) => showToast('预览失败：' + error.message));
+    void loadPreview(itemId).catch((error) => showToast(/STORAGE_/.test(error.message)
+      ? Memorive.storage.problem(error, Memorive.storage.byId(card?.dataset.storageLocation)) : '预览失败：' + error.message));
   });
 
   document.addEventListener('click', (event) => {

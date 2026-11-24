@@ -178,6 +178,7 @@ def main():
         hidden.add(rel.removesuffix('.__init__'))
     hidden.update(['console_expressions','console_permission','install_health','integrated_agent','notification_runtime','offline_help','product_identity','memorive.desktop.api','window_chrome','network_diagnostics','clr','pythonnet','fitz','docx','websockets','sqlite3.dbapi2'])
     hidden.update(['update_maintenance','update_startup','update_service','startup_notice'])
+    hidden.update(['data_location','data_move.processes','data_move.run','data_move.switch'])
     # The memo-research Skill's scripts run inside Memorive.exe (--memo-bridge, --memo-sources) and are loaded
     # from integrations/ at run time, so the standard modules they import are named here.
     hidden.update(['argparse','contextlib','difflib','hashlib','importlib.metadata','json','runpy','shutil','subprocess','unicodedata'])

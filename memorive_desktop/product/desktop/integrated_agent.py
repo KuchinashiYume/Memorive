@@ -26,10 +26,38 @@ def attach_stdio():
         fd=msvcrt.open_osfhandle(duplicate.value,os.O_BINARY|(os.O_RDONLY if mode=='r' else os.O_WRONLY))
         setattr(sys,attr,io.TextIOWrapper(os.fdopen(fd,mode+'b'),encoding='utf-8',newline='\n',write_through=True))
 
+def own_workspace():
+    """The research workspace of this program's own data."""
+    from memorive.platform.folders import ProfileFolderManager
+    from update_startup import own_state
+    return ProfileFolderManager(own_state()/'profile').path_for('WORKSPACE')/'research_workspace'
+
+def workspace_now(named):
+    """The workspace an agent names, where it is now. COMPATIBILITY (兼容): configurations made by earlier versions,
+    and those of the Obsidian and Zotero companions, have its path; the data may have been moved since."""
+    from active_place import active_place
+    from data_move.record import below,former_data
+    from product_identity import _owned_path,data_root,profile_namespace
+    place=active_place(_owned_path(sys.executable))
+    for folder in former_data(place.program):
+        inside=below(named,folder)
+        if inside is not None:
+            return str(data_root(place,profile_namespace())/inside)
+    return named
+
+def _with_workspace(arguments):
+    """An agent that names no workspace opens the program's own."""
+    for i,value in enumerate(arguments):
+        if value=='--workspace' and i+1<len(arguments):
+            return arguments[:i+1]+[workspace_now(arguments[i+1])]+arguments[i+2:]
+        if value.startswith('--workspace='):
+            return arguments[:i]+['--workspace='+workspace_now(value.partition('=')[2])]+arguments[i+1:]
+    return ['--workspace',str(own_workspace())]+arguments
+
 def _run():
     attach_stdio()
     from memorive.research.workspace.agent_entry import main as run
-    sys.argv=[sys.argv[0]]+[v for v in sys.argv[1:] if v!='--memo-agent']
+    sys.argv=[sys.argv[0]]+_with_workspace([v for v in sys.argv[1:] if v!='--memo-agent'])
     return run()
 
 def main():

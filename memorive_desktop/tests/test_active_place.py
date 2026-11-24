@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 import product_identity
-from active_place import active_place
+from active_place import active_place, portable_folder, webview_folder
 from update_service import UpdateService
 
 OWNER = product_identity.INSTALL_OWNER
@@ -75,6 +75,22 @@ def portable(tmp_path):
 def environment(exe, tmp_path, namespace=None):
     values = {"TEMP": str(tmp_path / "temp")}
     return product_identity.sandbox_environment(exe, values, namespace), values
+
+
+def test_the_browser_folder_is_named_as_setup_names_it():
+    """By the path in capitals, as .NET makes them."""
+    for path, capitals in (("C:/Users/x/Data", "C:/USERS/X/DATA"), ("D:/Straße", "D:/STRAßE"), ("D:/ışık", "D:/ıŞıK"),
+                           ("D:/é ж 资料 ᾳ", "D:/É Ж 资料 ᾼ")):
+        assert webview_folder(Path("W"), path) == Path("W", hashlib.sha256(capitals.encode("utf-8")).hexdigest()[:16].upper())
+
+
+def test_a_portable_copy_is_found_from_its_records(portable):
+    assert active_place(portable.exe).program == portable.program
+    assert portable_folder(portable.program) == portable.exe.parent
+    assert active_place(portable.exe).portable
+    updated = active_place(portable.program / "versions/v1/app/Memorive.exe")
+    assert updated.portable and updated.program == portable.program
+    assert not active_place(portable.exe.parent / "versions/v1/app/Memorive.exe").portable
 
 
 def test_an_installed_program_uses_the_data_folder_current_json_names(installed, tmp_path):

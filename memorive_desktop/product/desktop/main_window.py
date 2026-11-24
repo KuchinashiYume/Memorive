@@ -217,7 +217,7 @@ def configure_main_window_behavior(
             ).start()
 
         def on_closing() -> bool:
-            if api._exit_requested:
+            if api._exit_requested or api._data_moving:  # a move of the data stops there; nothing can be asked
                 notify.Visible = False
                 return True
             if getattr(api, "_main_chrome", None) is not None:

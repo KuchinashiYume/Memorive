@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 from memorive.platform.pdf import open_pdf
-from memorive.platform.program_entry import program_command
+from memorive.platform.program_entry import program_command, workspace_arguments
 
 from memorive.research.workspace.store import digest, now, packed, uid
 from memorive.research.workspace.material_files import safe_path
@@ -31,7 +31,7 @@ def transport(workspace):
     command = program_command('--memo-agent', Path(__file__).with_name('agent_entry.py'))
     from memorive.research.workspace.skill_runner import integrations_root
     bridge = program_command('--memo-bridge', integrations_root() / 'skills/memo-research/scripts/memo_bridge.py')
-    return {'command': command + ['--workspace', str(workspace.store.root)], 'bridge': bridge}
+    return {'command': command + workspace_arguments(workspace.store.root), 'bridge': bridge}
 
 
 def _snapshot(path, data):

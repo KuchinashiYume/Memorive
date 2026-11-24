@@ -27,19 +27,38 @@ static class StableLaunch {
         foreach(char c in value){if(c=='\\'){slashes++;continue;}if(c=='"'){b.Append('\\',slashes*2+1);b.Append(c);}else{b.Append('\\',slashes);b.Append(c);}slashes=0;}
         b.Append('\\',slashes*2);b.Append('"');return b.ToString();
     }
+    static string Verified(string version,Manifest manifest){
+        string exe=Engine.Under(version,"app/Memorive.exe");var member=manifest.members.Single(x=>x.path=="app/Memorive.exe");
+        UpdateProtocol.Require(new FileInfo(LongFile.N(exe)).Length==member.size&&String.Equals(Engine.Hash(exe),member.sha256,StringComparison.OrdinalIgnoreCase),"UPDATE_LAUNCH_HASH_MISMATCH");
+        return exe;
+    }
+    // The records of an updated portable copy are beside its folder (active_place.py). If the two were moved together, the
+    // records name the place they came from, or the user of another computer; its program writes them anew first.
+    static string Records(string directory,string recorded){
+        string beside=directory+".managed",file=Path.Combine(beside,"updates","binding.json");
+        if(!File.Exists(file))return recorded;
+        var binding=Engine.Load<UpdateBinding>(file);
+        // Not those of a copy that was here before.
+        if(!binding.portable||!new[]{binding.program_root,beside}.Contains(recorded,StringComparer.OrdinalIgnoreCase))return recorded;
+        var state=Engine.Load<State>(Path.Combine(beside,"current.json"));string webviews=Path.GetDirectoryName(Engine.WebViewPath(beside,false));
+        if(Directory.Exists(binding.program_root)&&NativePaths.Same(binding.program_root,beside)&&Path.GetDirectoryName(state.webview_root).Equals(webviews,StringComparison.OrdinalIgnoreCase))return beside;
+        string version=Engine.Under(beside,"versions/"+Path.GetFileName(state.version)),exe=Verified(version,Engine.Load<Manifest>(Path.Combine(version,"manifest.json")));
+        var start=new ProcessStartInfo(exe,"--memo-moved-copy "+Argument(webviews)){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=NativePaths.WorkingDirectory(exe)};
+        using(var process=Process.Start(start)){process.WaitForExit();UpdateProtocol.Require(process.ExitCode==0,"UPDATE_MOVED_COPY_RECORDS_FAILED");}
+        return beside;
+    }
     public static int Run(string[] args){
+        InstallerLocale.Select(new string[0],false);
         string directory=Path.GetDirectoryName(Engine.Self);var map=Engine.Load<Dictionary<string,object>>(Path.Combine(directory,"memorive-launch.json"));
         UpdateProtocol.Require(Convert.ToString(map["schema"])=="MemoriveStableLaunch-v1","UPDATE_LAUNCH_BINDING_INVALID");
-        string root=Engine.RootPath(Convert.ToString(map["program_root"])),home=Path.Combine(root,"updates");
+        string root=Engine.RootPath(Records(directory,Convert.ToString(map["program_root"]))),home=Path.Combine(root,"updates");
         InstallerLocale.Select(new[]{"--root",root},false);
         UpdateEngine.ReconcilePendingTerminal(root);
         UpdateProtocol.Require(!File.Exists(Path.Combine(home,"activation-gate.json")),"UPDATE_RECOVERY_REQUIRED");
         var state=Engine.ReadState(root);string bindingPath=Path.Combine(home,"binding.json");
         var binding=File.Exists(bindingPath)?Engine.Load<UpdateBinding>(bindingPath):null;
         UpdateProtocol.Require(NativePaths.Same(directory,root)||(binding!=null&&binding.portable&&NativePaths.Same(directory,Path.GetDirectoryName(binding.legacy_entry))),"UPDATE_LAUNCH_ENTRY_MISMATCH");
-        var manifest=Engine.Load<Manifest>(Path.Combine(state.version,"manifest.json"));string exe=Engine.Under(state.version,"app/Memorive.exe");
-        var member=manifest.members.Single(x=>x.path=="app/Memorive.exe");
-        UpdateProtocol.Require(new FileInfo(LongFile.N(exe)).Length==member.size&&String.Equals(Engine.Hash(exe),member.sha256,StringComparison.OrdinalIgnoreCase),"UPDATE_LAUNCH_HASH_MISMATCH");
+        var manifest=Engine.Load<Manifest>(Path.Combine(state.version,"manifest.json"));string exe=Verified(state.version,manifest);
         var start=Engine.AppStart(state.version,state.data_root,false,manifest);
         foreach(string name in start.EnvironmentVariables.Keys)Environment.SetEnvironmentVariable(name,start.EnvironmentVariables[name]);
         var command=new StringBuilder(Argument(exe)+" "+String.Join(" ",args.Select(Argument)));

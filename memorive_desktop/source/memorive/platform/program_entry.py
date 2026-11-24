@@ -1,4 +1,4 @@
-"""The command with which other programs (agents, plugins, a Skill's scripts) start Memorive."""
+"""The command with which other programs (agents, plugins, a Skill's scripts) start Memorive, and what it is told."""
 import sys
 from pathlib import Path
 
@@ -21,3 +21,16 @@ def program_command(option, script) -> list[str]:
     if getattr(sys, 'frozen', False):
         return [str(program_file()), option]
     return [sys.executable, str(script)]
+
+
+def workspace_arguments(workspace) -> list[str]:
+    """How an agent is told which research workspace to open. The program's own needs no path: the packaged program
+    finds it itself, so the agent still finds it after the data was moved."""
+    if getattr(sys, 'frozen', False):
+        from integrated_agent import own_workspace  # product/desktop, part of the packaged program
+        try:
+            if own_workspace().resolve() == Path(workspace).resolve():
+                return []
+        except (OSError, ValueError):  # it has no data yet
+            pass
+    return ['--workspace', str(workspace)]

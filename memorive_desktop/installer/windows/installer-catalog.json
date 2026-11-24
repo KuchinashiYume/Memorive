@@ -1969,6 +1969,17 @@
     "en-US": "Choose the final user data folder (no subfolder will be added)",
     "ja-JP": "ユーザーデータの保存先を選択（サブフォルダーは追加しません）"
   },
+  "browse.folder": {
+    "source_token": "选择安装文件夹（程序和数据都放在里面）",
+    "zh-CN": "选择安装文件夹（程序和数据都放在里面）",
+    "en-US": "Choose the installation folder (it holds the program and the data)",
+    "ja-JP": "インストール先フォルダーを選択（プログラムとデータを保存します）"
+  },
+  "error.UPDATE_MOVED_COPY_RECORDS_FAILED": {
+    "zh-CN": "这个便携版换了位置，它的更新记录没能改好。请把它的文件夹和同名的 .managed 文件夹一起放回原处，或一起放到能写入的位置，再打开一次。",
+    "en-US": "This portable copy was moved and its update records could not be changed. Put its folder and the .managed folder of the same name back where they were, or together in a place that can be written to, then open it again.",
+    "ja-JP": "このポータブル版は移動されましたが、更新記録を書き換えられませんでした。フォルダーと同名の .managed フォルダーを一緒に元の場所へ戻すか、書き込み可能な場所に置いて、もう一度開いてください。"
+  },
   "legacy.c841a81f9df5": {
     "source_token": "选择最终程序文件夹（不再追加子目录）",
     "zh-CN": "选择最终程序文件夹（不再追加子目录）",

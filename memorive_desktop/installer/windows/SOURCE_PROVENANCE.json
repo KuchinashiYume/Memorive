@@ -9,7 +9,7 @@
     {
       "path": "html_host.cs",
       "baseline_sha256": "2b26481dc24536835382e9472cd3184447e522ff8b968251fb6da11a04b7b88d",
-      "candidate_sha256": "df5bd57bc8e941b035f79adf78c29680719e6f1a7367631985d5751aeaf9a54d"
+      "candidate_sha256": "5caddc4cbd857b4b70e9e65fd0c6ab55fa7cdbadcbb59c350bfb8293fcbc876e"
     },
     {
       "path": "install.html",
@@ -29,7 +29,7 @@
     {
       "path": "installation_cross_setup.cs",
       "baseline_sha256": "7fcc9a96793b650cc9b6cd356b82f9e7da7ddf746a9b3c42e0c31bffe136f04f",
-      "candidate_sha256": "f4c58c93b40b3f041ece4dd84c6e3c0ac5bf6a6e9fa94573f291f918e461685f"
+      "candidate_sha256": "21388c0a2c9954d91835953b1937e6ef3490c0db1df9a0aa60a6fd262e4b6b41"
     },
     {
       "path": "release_metadata.cs",
@@ -65,15 +65,15 @@
     },
     {
       "path": "update_entry.cs",
-      "candidate_sha256": "36739e0513e7e361d9533fcad6b02679637e835cfa0ada5e8f3306ffa427dbda"
+      "candidate_sha256": "68dcbdefca61702ab0ec77e480995f1b2e93f2b234deae22c4c2ed25a4cec066"
     },
     {
       "path": "installer_locale.cs",
-      "candidate_sha256": "560ff95cca337614d9da33a02c6b7fa58b4e232142253908206c6b0acd360224"
+      "candidate_sha256": "82c2ccb9bea7456ac89917b5f32d9f70359f03c6206dd6cb540a7fb0506ce433"
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "cb37d08606d87c2933c5a3b19dc189452476a99596c16a5ab780e864b4d64938"
+      "candidate_sha256": "00f3bc31ee69171810067ad1e7474f9d927b97867b153dd6c0df3a2b413fde86"
     },
     {
       "path": "update_trust.json",

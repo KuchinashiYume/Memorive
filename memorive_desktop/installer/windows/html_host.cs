@@ -94,9 +94,20 @@ class InstallPathPolicy {
         sandbox=isSandbox;registered=registeredRoot;
         string root=Canonical(program??registered??Engine.DefaultProgram);
         if(registered!=null&&!Same(root,registered))throw new Exception("EXISTING_PROGRAM_LOCATION_LOCKED");
-        initial=new UiPathSelection{root=root,data=Canonical(data??Engine.DefaultData)};
+        initial=new UiPathSelection{root=root,data=Canonical(data??KeptData(root)??Engine.DefaultData)};
         if(File.Exists(Path.Combine(root,"current.json"))){var s=Engine.ReadState(root);initial.data=Canonical(s.data_root);initial.existing=true;pinned=initial;}
         else if(registered!=null)throw new Exception("REGISTERED_INSTALLATION_STATE_INVALID");
+    }
+    // The data an uninstall left is where that installation had it.
+    static string KeptData(string root){
+        string receipt=Path.Combine(root,"uninstall-receipt.json");object data=null;
+        if(File.Exists(receipt))Engine.Load<Dictionary<string,object>>(receipt).TryGetValue("data_root",out data);
+        return data!=null&&File.Exists(Path.Combine(Convert.ToString(data),"data-owner.json"))?Convert.ToString(data):null;
+    }
+    // One folder for the program and the data: the chosen one, or Memorive in it when something else is there already.
+    public static string InFolder(string chosen){
+        bool taken=chosen.Length<=3||Directory.Exists(chosen)&&Directory.EnumerateFileSystemEntries(chosen).Any()&&!File.Exists(Path.Combine(chosen,"App","install-owner.json"));
+        return Canonical(taken?Path.Combine(chosen,"Memorive"):chosen);
     }
     public UiPathSelection Validate(string program,string data){
         var next=new UiPathSelection{root=Canonical(program),data=Canonical(data)};
@@ -215,7 +226,7 @@ if(ex.Message=="APPLICATION_RUNNING_CLOSE_FIRST")return "请先关闭 Memorive�
             case "openOfficial":UiBootstrap.OpenOfficial(Arg(r,"name"));return true;
             case "checks":return Checks(Arg(r,"root")??root);
             case "paths":if(uninstall)throw new Exception("UI_MODE_MISMATCH");var selection=pathPolicy.Validate(Arg(r,"root"),Arg(r,"data"));pathPolicy.Pin(selection);return selection;
-            case "browse":if(uninstall)throw new Exception("UI_MODE_MISMATCH");string kind=Arg(r,"kind");if(kind!="program"&&kind!="data")throw new Exception("UI_PATH_ROLE_INVALID");using(var dialog=new FolderBrowserDialog{Description=kind=="program"?"选择最终程序文件夹（不再追加子目录）":"选择最终用户数据文件夹（不再追加子目录）",SelectedPath=pathPolicy.BrowseStart(Arg(r,"current")),ShowNewFolderButton=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return null;string selected=InstallPathPolicy.Canonical(dialog.SelectedPath);if(UiBootstrap.Sandbox)Engine.Sandbox(selected);if(UiBootstrap.Evidence!=null)Engine.Save(Path.Combine(UiBootstrap.Evidence,"browse-"+Guid.NewGuid().ToString("N")+".json"),new{kind=kind,current=Arg(r,"current"),selected=selected,method="NATIVE_FOLDER_BROWSER_RESULT"});return selected;}
+            case "browse":if(uninstall)throw new Exception("UI_MODE_MISMATCH");string kind=Arg(r,"kind");if(kind!="program"&&kind!="data"&&kind!="folder")throw new Exception("UI_PATH_ROLE_INVALID");using(var dialog=new FolderBrowserDialog{Description=kind=="folder"?"选择安装文件夹（程序和数据都放在里面）":kind=="program"?"选择最终程序文件夹（不再追加子目录）":"选择最终用户数据文件夹（不再追加子目录）",SelectedPath=pathPolicy.BrowseStart(Arg(r,"current")),ShowNewFolderButton=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return null;string selected=kind=="folder"?InstallPathPolicy.InFolder(dialog.SelectedPath):InstallPathPolicy.Canonical(dialog.SelectedPath);if(UiBootstrap.Sandbox)Engine.Sandbox(selected);if(UiBootstrap.Evidence!=null)Engine.Save(Path.Combine(UiBootstrap.Evidence,"browse-"+Guid.NewGuid().ToString("N")+".json"),new{kind=kind,current=Arg(r,"current"),selected=selected,method="NATIVE_FOLDER_BROWSER_RESULT"});return selected;}
             case "custom":return Tool("custom",Arg(r,"name"),Arg(r,"command"),"CUSTOM","custom");
             case "tools":var result=new List<object>();string[] ids={"ollama","codex","claude","gemini","qwen","kimi","codebuddy","copilot"},names={"Ollama","Codex CLI","Claude Code CLI","Gemini CLI","Qwen Code CLI","Kimi Code CLI","Tencent CodeBuddy Code CLI","GitHub Copilot CLI"};for(int i=0;i<ids.Length;i++)result.Add(Tool(ids[i],names[i],ids[i],i==0?"RUNTIME":"ADAPTED",i==0?"runtime":"cli"));if(r.args.ContainsKey("custom")){var a=Engine.Json.Deserialize<List<Dictionary<string,object>>>(Engine.Json.Serialize(r.args["custom"]));foreach(var t in a)result.Add(Tool(Convert.ToString(t["id"]),Convert.ToString(t["name"]),Convert.ToString(t["command"]),"CUSTOM","custom"));}return result;
             case "install":if(uninstall)throw new Exception("UI_MODE_MISMATCH");var chosen=pathPolicy.Validate(Arg(r,"root"),Arg(r,"data"));root=chosen.root;data=chosen.data;bool desktop=Convert.ToBoolean(r.args["desktop"]);busy=true;cancelled=false;critical=false;capturedProgress.Clear();try{installed=await Task.Run(()=>Engine.Install(package,root,data,desktop,UiBootstrap.Sandbox,UiBootstrap.Fault,(p,t)=>{if(cancelled&&!critical)throw new OperationCanceledException("安装已取消；当前程序版本未切换，诊断记录已保留。");critical=p>=94;int step=p<15?0:p<70?2:p<76?1:p<94?4:3;int[] completed=p<15?new int[0]:p<70?new[]{0}:p<76?new[]{0,2}:p<94?new[]{0,1,2}:new[]{0,1,2,4};Progress(new{@event="progress",percent=p,step=step,completed=completed,message=t},"install-"+step);}));return new{status="PASS",version=installed.version};}finally{busy=false;critical=false;}

@@ -248,7 +248,7 @@
     const target = event.target;
     if (!(target instanceof Element)) return;
     const card = target.closest('#desktop-library-preview .desktop-library-card[data-id]');
-    if (card) {
+    if (card && !card.closest('.bulk')) {
       const nextArtifactId = card.dataset.id || null;
       if (nextArtifactId) Memorive.libraryView?.openDetailById(nextArtifactId);
       if (selectedArtifactId !== nextArtifactId) {
@@ -271,8 +271,9 @@
         const operation = sourceRequested
           ? locateCoreSource()
           : openCoreArtifact(productArtifactId);
-        void operation.catch((error) => showToast(
-          `${sourceRequested ? '来源文件定位' : '文献产物打开'}失败：${error.message}`
+        void operation.catch((error) => showToast(/STORAGE_/.test(error.message)
+          ? Memorive.storage.problem(error, record.storage)
+          : `${sourceRequested ? '来源文件定位' : '文献产物打开'}失败：${error.message}`
         ));
       } else if (record?.direct_file_open_supported !== false) {
         void nativeCall('library.open_artifact', { artifact_id: selectedArtifactId });

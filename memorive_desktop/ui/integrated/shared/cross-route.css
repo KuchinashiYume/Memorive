@@ -82,6 +82,8 @@ body {
 #desktop-settings-preview .desktop-settings-icon text { fill:currentColor; stroke:none; font-family:var(--memo-font-read); font-weight:400; dominant-baseline:middle; text-anchor:middle; }
 #desktop-settings-preview .desktop-settings-workarea:is(.has-node,.is-compact) { grid-template-columns:64px 8px minmax(0,1fr); }
 #desktop-settings-preview .desktop-settings-workarea:is(.has-node,.is-compact) .desktop-settings-categories { padding-inline:6px; }
+#desktop-settings-preview .desktop-settings-workarea[data-folding] .desktop-settings-category-copy { overflow:hidden; white-space:nowrap; }
+#desktop-settings-preview .desktop-settings-workarea[data-folding] .desktop-settings-category-copy strong { white-space:nowrap; }
 #desktop-settings-preview .desktop-settings-workarea:is(.has-node,.is-compact) .desktop-settings-category { height:60px; min-height:60px; padding:7px 9px; grid-template-columns:28px; justify-content:center; justify-items:center; align-items:center; }
 #desktop-settings-preview .desktop-settings-workarea:is(.has-node,.is-compact) .desktop-settings-cat-icon { width:28px; height:28px; border:0; background:transparent; }
 #desktop-settings-preview :is(.desktop-settings-panel-head,.desktop-settings-node-head) { min-height:60px; box-sizing:border-box; padding:12px 16px; }

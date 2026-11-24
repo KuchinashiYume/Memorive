@@ -4,8 +4,9 @@
    Memorive.settingsBridge (call, refresh, registerSaveParticipant, syncSaveState, notify, nativeAction,
    ...), which the other settings scripts, the chat page and app.py's self-test use, and
    Memorive.settingsText (text, language), the page's own texts by key in the three languages. The web
-   recording extension is in browser-companion.js, the reset of one category to its defaults in scoped-reset.js, the
-   rules for model services in model-rules.js. */
+   recording extension is in browser-companion.js, the buttons of documents and external viewing in
+   document-viewer.js, those of about and version in about.js, the reset of one category to its defaults in
+   scoped-reset.js, the rules for model services in model-rules.js. */
 (() => {
   'use strict';
 
@@ -3388,51 +3389,6 @@
     renderAssistantAppearance(switchValue('settings-assistant-enabled-appearance'));
   };
 
-  const pickDirectory = async (role, inputId) => {
-    const receipt = await nativeAction('pick_settings_directory', role);
-    if (receipt.status !== 'SELECTED') return receipt;
-    q(`#${inputId}`).value = receipt.path;
-    if (role === 'external_library' && !q('#settings-library-name').value.trim()) {
-      q('#settings-library-name').value = receipt.path.split(/[\\/]/).filter(Boolean).at(-1) || '外部资料库';
-    }
-    markDirty();
-    showToast('目录已选择并通过本地访问检查；点击保存后持久化。');
-    return receipt;
-  };
-
-  const testLibrary = async () => {
-    const providerKind = q('#settings-library-provider').value;
-    const displayName = q('#settings-library-name').value.trim();
-    const path = q('#settings-library-root').value.trim();
-    if (providerKind === 'NONE') throw new Error('请先选择外部资料库类型。');
-    if (!displayName) throw new Error('请填写“显示名称”；它只是在 Memorive 中显示的自定义标签。');
-    if (!path) throw new Error(providerKind === 'OBSIDIAN'
-      ? '请选择包含 .obsidian 文件夹的 Obsidian Vault 根目录。'
-      : '请选择资料库根目录。');
-    const button = q('#settings-library-test');
-    button.disabled = true;
-    button.textContent = '检测中…';
-    q('#settings-library-dot').className = 'status-dot yellow';
-    q('#settings-library-status').textContent = '正在检测';
-    try {
-      const receipt = await nativeAction('test_external_library', {
-        provider_kind: providerKind,
-        display_name: displayName,
-        root: path
-      });
-      q('#settings-library-dot').className = 'status-dot green';
-      q('#settings-library-status').textContent = '本地可用';
-      q('#settings-library-copy').textContent = providerKind === 'OBSIDIAN'
-        ? '目录可用，待保存'
-        : '目录可用，待保存';
-      showToast('目录可用');
-      return receipt;
-    } finally {
-      button.disabled = false;
-      button.textContent = '检测';
-    }
-  };
-
   const testWindowsNotification = async () => {
     await bootstrap();
     const button = q('#settings-notification-test');
@@ -4123,18 +4079,6 @@
     } else if (target.dataset.replaceCredential) {
       stopOriginal(event);
       replaceCredential(target.dataset.replaceCredential);
-    } else if (target.id === 'settings-workspace-browse') {
-      stopOriginal(event);
-      void pickDirectory('workspace_root', 'settings-workspace-root').catch(fail('工作区选择失败'));
-    } else if (target.id === 'settings-artifact-browse') {
-      stopOriginal(event);
-      void pickDirectory('artifact_root', 'settings-artifact-root').catch(fail('产物目录选择失败'));
-    } else if (target.id === 'settings-library-browse') {
-      stopOriginal(event);
-      void pickDirectory('external_library', 'settings-library-root').catch(fail('资料库目录选择失败'));
-    } else if (target.id === 'settings-library-test') {
-      stopOriginal(event);
-      void testLibrary().catch(fail('资料库检测失败'));
     } else if (target.id === 'settings-notification-test') {
       stopOriginal(event);
       void testWindowsNotification().catch(fail('Windows 通知测试失败'));
@@ -4174,14 +4118,6 @@
     } else if (target.id === 'settings-assistant-hide') {
       stopOriginal(event);
       void runAssistantAction('HIDE_DESKTOP_ASSISTANT', uiText('assistant.action.hidden', '桌面助手已隐藏。')).catch(fail('桌面助手隐藏失败'));
-    } else if (target.id === 'settings-project-page') {
-      stopOriginal(event);
-      void nativeAction('open_project_page').catch(fail('项目页打开失败'));
-    } else if (target.dataset.localHelp) {
-      stopOriginal(event);
-      void nativeAction('open_local_help', target.dataset.localHelp, settingsLanguage()).catch(() => {
-        showToast(Memorive.app?.translate?.('文档打开失败，请检查默认打开程序') || '文档打开失败，请检查默认打开程序');
-      });
     } else if (target.id === 'settings-confirm-retry' && !target.disabled) {
       const selected = q('button.desktop-settings-node[aria-current="true"]');
       const nodeId = selected ? nodeByStep.get(selected.dataset.step) : null;
@@ -4303,6 +4239,7 @@
     collectCliServices,
     save,
     registerSaveParticipant,
+    markDirty,
     syncSaveState,
     getEditState: () => ({
       ready: Boolean(state && contract && capabilityState && effects),

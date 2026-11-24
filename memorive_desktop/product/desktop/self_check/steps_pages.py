@@ -4,11 +4,15 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sqlite3
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from page_calls import evaluate_promise
 from self_check.window_probes import capture_packaged_visual_qa, capture_window
+from start_options import SELF_CHECK_SESSIONS
 from webview_startup import log_webview_startup_event
 
 if TYPE_CHECKING:
@@ -38,6 +42,28 @@ def windows_are_loaded(run: Run) -> None:
             timeout_seconds=30,
         )
         raise TimeoutError("the desk assistant's window was not set up")
+
+
+def a_conversation(run: Run) -> None:
+    """One made-up conversation, as Codex stores it, where this run reads conversations from; the page reads it."""
+    home = run.evidence_dir / SELF_CHECK_SESSIONS / "codex"
+    start = datetime.now(timezone.utc).replace(hour=8, minute=0, second=0, microsecond=0) - timedelta(days=1)
+    session_id, at = "01b00000-0000-7000-8000-0000000000c2", lambda seconds: (start + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rollout = home / "sessions" / start.strftime("%Y") / start.strftime("%m") / start.strftime("%d") / f"rollout-{session_id}.jsonl"
+    rollout.parent.mkdir(parents=True)
+    rows = [{"timestamp": at(0), "type": "session_meta", "payload": {"id": session_id, "cwd": "C:\\samples"}}]
+    for seconds, (role, kind, text) in enumerate((("user", "input_text", "样例：整理三篇文章的要点。"),
+                                                  ("assistant", "output_text", "样例：三篇文章的要点如下。")), start=1):
+        rows.append({"timestamp": at(seconds), "type": "response_item",
+                     "payload": {"type": "message", "role": role, "content": [{"type": kind, "text": text}]}})
+    rollout.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as database, database:
+        database.execute("CREATE TABLE threads (id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, created_at INTEGER NOT NULL, "
+                         "updated_at INTEGER NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL, model TEXT)")
+        database.execute("INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (
+            session_id, str(rollout), int(start.timestamp()), int(start.timestamp()) + 2, "C:\\samples",
+            "整理三篇文章的要点（样例）", "样例：整理三篇文章的要点。", "sample-model"))
+    run.sessions_read = evaluate_promise(run.window, "window.Memorive?.sessionsBridge.refreshLocalSessions()")
 
 
 def pages_bootstrap(run: Run) -> None:
@@ -134,8 +160,6 @@ def pictures_and_dashboard(run: Run) -> None:
           const ranking = await window.pywebview.api.model_dashboard({view:'ranking'});
           const billing = await window.pywebview.api.model_dashboard({view:'billing'});
           return {ranking_status:ranking.status, billing_status:billing.status,
-            ranked_rows:(ranking.data?.groups || []).reduce((n,g)=>n+g.rows.length,0),
             ranking_calls:ranking.data?.external_model_calls, billing_calls:billing.data?.external_model_calls,
-            installed_tabs:document.querySelectorAll('.desktop-model-dashboard [role="tab"]').length,
             account_invoice:billing.data?.complete_account_invoice};
         })()""", timeout=60.0)

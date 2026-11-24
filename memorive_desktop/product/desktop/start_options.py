@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from memorive.desktop.test_console import ConsoleLaunch
 
 
+SELF_CHECK_SESSIONS = "session-sources"  # in the evidence folder: the made-up conversation of the self-check
+
+
 def option_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--desktop-run-root", type=Path)
@@ -159,7 +162,7 @@ def session_source_roots(args: argparse.Namespace, places: Places, console_launc
     if console_launch is not None:
         sources = _agent_homes(console_launch.data_root / "session-sources")
     elif args.desktop_test_mode:
-        return _agent_homes(places.source_root.parent / "fixtures_analysis" / "local_sources")
+        return _agent_homes(places.evidence_dir / SELF_CHECK_SESSIONS)
     elif frozen and BINDING["channel"] == "SANDBOX_TEST_ONLY_UNSIGNED":
         session_mode = str(os.environ.get("MEMORIVE_SESSION_SOURCE_MODE") or "REAL_LOCAL").strip().upper()
         if session_mode == "REAL_LOCAL":

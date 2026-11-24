@@ -62,13 +62,19 @@ def _opens_other_data(data):
 
 def _share_lock(data):
     """Open the lock file; returns what closes it again. Shared read handles coexist: the window, the background
-    service and agents hold one each. The update helper and Setup need the file for themselves."""
+    service and agents hold one each. The update helper, Setup and a move of the data need the file for themselves."""
+    return lock_file(data/'.memorive-update.lock', share=True)
+
+
+def lock_file(path, *, share):
+    """Open a lock file, which is made if there is none; returns what closes it again. share: with others that share
+    it; otherwise alone."""
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
     kernel.CreateFileW.restype = wintypes.HANDLE
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    path = os.path.abspath(data/'.memorive-update.lock')
-    lock = kernel.CreateFileW('\\\\?\\' + path, 0x80000000, 1, None, 4, 0x80, None)
+    path = os.path.abspath(path)
+    lock = kernel.CreateFileW('\\\\?\\' + path, 0x80000000, 1 if share else 0, None, 4, 0x80, None)
     if lock == wintypes.HANDLE(-1).value:
         error = ctypes.get_last_error()
         if error == 32:  # open in a process that does not share it
@@ -83,9 +89,12 @@ def acquire():
     global _lease, _active
     if _lease is not None or not getattr(sys, 'frozen', False):
         return _active
-    from active_place import active_place
+    from active_place import DATA_MOVES, active_place
     from product_identity import _owned_path, _binding_json
     place = active_place(_owned_path(sys.executable))
+    if (place.program/DATA_MOVES).exists():
+        from data_move.switch import finish_interrupted
+        finish_interrupted(place.program)
     binding = profile = None
     if place.updates.exists() and _bound(place):
         binding = _binding_json(place.updates/'binding.json')
@@ -105,6 +114,15 @@ def acquire():
     _lease, _active = release, active
     atexit.register(release)
     return active
+
+
+def release():
+    """Give up the lock of the data before this process ends: a move of the data needs it for itself."""
+    global _lease
+    if _lease is not None:
+        atexit.unregister(_lease)
+        _lease()
+        _lease = None
 
 
 def _activated(place, binding, data, profile):
@@ -154,6 +172,23 @@ def _activated(place, binding, data, profile):
 def profile_selection():
     active = acquire()
     return (Path(active['state_root']), dict(active)) if active else (None, None)
+
+
+def own_state():
+    """The state of this program's own data, wherever that is now: the profile an activated update selected, or the
+    one this build starts with."""
+    selected, _ = profile_selection()
+    if selected is not None:
+        return selected
+    from active_place import active_place, desktop_folder
+    from product_identity import BINDING, _owned_path, private_state
+    data = _own_data(active_place(_owned_path(sys.executable)))
+    if data is None:
+        raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')
+    desktop = desktop_folder(data/'localappdata')
+    if BINDING['channel'] == 'SANDBOX_TEST_ONLY_UNSIGNED':
+        return private_state(desktop, BINDING['package_id'])
+    return desktop/'state'
 
 
 def initialize_language(state: Path, data: Path | None):

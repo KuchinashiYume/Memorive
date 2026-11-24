@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
 import time
 
 import pytest
@@ -72,6 +73,43 @@ def test_the_receipt_of_the_prepared_version_connects_the_extension(tmp_path: Pa
     assert status["connected_browser"] == "EDGE" and status["extension_id"] == EXTENSION_ID
     state = json.loads(api._browser_companion_state_path().read_text(encoding="utf-8"))
     assert state["extension_connected"] is True and state["browser_reload_required"] is False
+
+
+def test_the_extension_stays_in_its_folder_when_the_data_folder_moves(tmp_path: Path, monkeypatch) -> None:
+    """It stopped the program: the folder is named after the place of the data folder, and the old name was refused."""
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    api, downloads = _api(tmp_path, prepared=False)
+    api._browser_executables = lambda: [("Microsoft Edge", tmp_path / "msedge.exe", "edge://extensions")]
+    api.install_browser_companion("EDGE")
+    before = api.browser_companion_status()["extension_path"]
+    _receipt(downloads)
+    assert api.browser_companion_status()["configured"] is True
+
+    shutil.copytree(api.profile_root, tmp_path / "other drive" / "profile")  # the old one may stay for a while
+    api.profile_root = tmp_path / "other drive" / "profile"
+
+    assert api.refresh_prepared_package() == {"updated": False, "status": "CURRENT"}
+    status = api.browser_companion_status()
+    assert status["extension_path"] == before and status["configured"] is True and status["path_changed"] is False
+    assert api.open_browser_companion_folder() == {"path": before}
+    again = api.install_browser_companion("EDGE")
+    assert again["already_configured"] is True and again["manual_load_required"] is False
+    assert [folder.name for folder in (tmp_path / "home/AppData/Local/Memorive/Bridge").iterdir()] == [Path(before).parent.name]
+
+
+@pytest.mark.parametrize("recorded", [r"C:\Users\someone else\AppData\Local\Memorive\Bridge\0123456789\edge",
+                                      r"Q:\gone\profile\browser_companion\extension-v1", "", None, 5])
+def test_an_extension_prepared_elsewhere_is_prepared_again_here(tmp_path: Path, monkeypatch, recorded) -> None:
+    """A restored backup of another computer, or a folder of an earlier version in a data folder that moved."""
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    api, _downloads = _api(tmp_path, extension_path=recorded)
+
+    assert api.refresh_prepared_package()["status"] == "UPDATED"
+
+    status = api.browser_companion_status()
+    here = Path(status["extension_path"])
+    assert here.is_relative_to((tmp_path / "home").resolve()) and (here / "manifest.json").is_file()
+    assert status["path_changed"] is True and status["extension_id"] is None  # it has to be loaded from there
 
 
 def test_a_receipt_with_the_fields_of_the_site_sync_still_counts(tmp_path: Path) -> None:
