@@ -14,6 +14,7 @@ from data_move import former, record
 from data_move.check import Refusal, check
 from data_move.copying import DataMoveError, tree
 from data_move.run import drop, environment
+from memorive.documents.storage.mover import COPYING
 from product_identity import _owned_path, data_root, profile_namespace
 
 METHODS = frozenset("data_location." + name for name in ("status", "check", "move", "discard", "remove_former"))
@@ -100,8 +101,10 @@ class DataLocation:
                    if str(job.get("job_control_state", "")).upper() in ("RUNNING", "STARTED", "IN_PROGRESS") and not self.api._sample_job(job)]
         if running:
             refusals.append(Refusal("DATA_MOVE_JOBS_RUNNING", str(len(running))))
-        if locations["moving"]:
-            refusals.append(Refusal("DATA_MOVE_PAPERS_MOVING", str(locations["moving"])))
+        # Those that wait for their turn, for a job or for a drive are in the data, and wait on at its new place.
+        copying = sum(paper["state"] == COPYING for paper in self.api._service.call("storage.moves", {})["moves"])
+        if copying:
+            refusals.append(Refusal("DATA_MOVE_PAPERS_MOVING", str(copying)))
         answers = sum(not answer.done() for answer in list(getattr(getattr(self.api, "_memo", None), "futures", {}).values()))
         if answers:
             refusals.append(Refusal("DATA_MOVE_ANSWERS_RUNNING", str(answers)))

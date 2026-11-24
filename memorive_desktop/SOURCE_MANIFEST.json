@@ -377,8 +377,8 @@
     },
     {
       "path": "product/desktop/data_location.py",
-      "sha256": "ed2aed16875ca847b916588263785dc6ae9d89e3409a92bd4eb3cebaf48b4ced",
-      "bytes": 7404
+      "sha256": "6e9aa1e95affd8d73dd1522fe097064aa121ade9b85d8e5da42d198f5c8d5bf9",
+      "bytes": 7665
     },
     {
       "path": "product/desktop/data_move/__init__.py",

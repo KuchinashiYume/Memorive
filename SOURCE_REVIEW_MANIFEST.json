@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "39d79cb6c54355169b7719886a7c660806e8522c910af324987dd44772feada9",
+      "sha256": "dccf46366d740c78a5d7782904717013a3a3e909ba0a3616876d146e58e0bc09",
       "bytes": 285890
     },
     {
@@ -10406,8 +10406,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/data_location.py",
-      "sha256": "ed2aed16875ca847b916588263785dc6ae9d89e3409a92bd4eb3cebaf48b4ced",
-      "bytes": 7404
+      "sha256": "6e9aa1e95affd8d73dd1522fe097064aa121ade9b85d8e5da42d198f5c8d5bf9",
+      "bytes": 7665
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/__init__.py",

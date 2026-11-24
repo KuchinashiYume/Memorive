@@ -428,7 +428,8 @@ def location(place, monkeypatch):
     started = []
     monkeypatch.setattr(data_location.subprocess, "Popen", lambda command, **more: started.append((command, more)) or SimpleNamespace(pid=4711))
     service = {"storage.list": {"locations": [{"path": str(place.old), "built_in": True}, {"path": str(place.new.parent / "Library"), "built_in": False}],
-                                "moving": 0}, "list_jobs": {"jobs": [{"job_control_state": "PAUSED"}]}}
+                                "moving": 2}, "list_jobs": {"jobs": [{"job_control_state": "PAUSED"}]},
+               "storage.moves": {"moves": [{"paper": "a", "state": "WAITING"}, {"paper": "b", "state": "OFFLINE"}]}}
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
                           _sample_job=lambda job: bool(job.get("sample")), _current_preferences=lambda: {"language": "ja-JP", "font_scale_percent": 120},
                           exit_application=lambda params: started.append("closed"))
@@ -457,7 +458,7 @@ def test_a_folder_is_checked_before_it_is_chosen(location):
     location.service["list_jobs"]["jobs"].append({"job_control_state": "RUNNING", "sample": True})
     assert location.call("check", folder=str(location.place.new))["refusals"] == []
     location.service["list_jobs"]["jobs"].append({"job_control_state": "RUNNING"})
-    location.service["storage.list"]["moving"] = 2
+    location.service["storage.moves"]["moves"].append({"paper": "c", "state": "COPYING"})
     assert [refusal["code"] for refusal in location.call("check", folder=str(location.place.new.parent / "Library"))["refusals"]] == [
         "DATA_MOVE_FOLDER_IN_USE", "DATA_MOVE_JOBS_RUNNING", "DATA_MOVE_PAPERS_MOVING"]
 
@@ -512,7 +513,7 @@ def test_the_move_is_asked_for_and_the_program_closes(location):
 
 
 def test_a_move_that_is_refused_changes_nothing(location):
-    location.service["storage.list"]["moving"] = 1
+    location.service["storage.moves"]["moves"].append({"paper": "c", "state": "COPYING"})
     assert location.call("move", folder=str(location.place.new))["status"] == "REFUSED"
     assert location.started == [] and record.move_under_way(location.place.program) is None
 
