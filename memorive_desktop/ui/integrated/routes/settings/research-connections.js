@@ -58,19 +58,28 @@
    };
    return e;
  }
+ // The editor is one element: what is opened from a row opens below that row (below gives it), a new connection above the list.
+ let below=()=>null;
+ function placeEditor(row=below()){
+   const d=q('#memo-connection-editor');
+   if(row)row.after(d);else q('.memo-connections-layout').before(d);
+ }
  function closeEditor(){
    const d=q('#memo-connection-editor');
+   placeEditor(null);
    d.hidden=true;
    d.replaceChildren();
    editing=false;
  }
- function inlinePanel(title){
+ function inlinePanel(title,at=()=>null){
    q('#memo-connection-status').textContent='';
    lastNotice=null;
    const d=q('#memo-connection-editor');
    d.replaceChildren();
    d.hidden=false;
    editing=true;
+   below=at;
+   placeEditor();
    const head=make('header',null,'memo-inline-heading'),
      body=make('div',null,'desktop-settings-form-stack'),
      foot=make('footer',null,'memo-actions'),
@@ -135,6 +144,10 @@
     list.append(b);
   }
   const detail=q('#memo-connection-detail');
+  if(editing){
+    placeEditor(null);  // its row is made anew
+    queueMicrotask(()=>editing&&placeEditor());
+  }
   detail.replaceChildren();
   q('#memo-connection-actions').hidden=!connection;
   q('.memo-connection-sidebar').hidden=!data.connections.length;
@@ -147,10 +160,11 @@
   }
   detail.append(make('h3',connection.name),make('p',connection.root,'memo-connection-path'));
   const controls=make('div',null,'memo-actions');
-  controls.append(make('span',t(connection.writeback?'允许结果回写':'结果回写未启用'),'memo-connection-badge'),button('编辑连接',()=>edit(connection)),make('span',t(data.desktop_online?'Memo 已连接':'等待 Memo 处理服务'),'memo-connection-badge'));
+  controls.append(make('span',t(connection.writeback?'允许结果回写':'结果回写未启用'),'memo-connection-badge'),button('编辑连接',()=>edit(connection,()=>q('#memo-connection-detail .memo-actions'))),make('span',t(data.desktop_online?'Memo 已连接':'等待 Memo 处理服务'),'memo-connection-badge'));
   detail.append(controls);
   for(const p of data.previews.filter(p=>p.connection_id===connection.id)){
     const row=make('article',null,'memo-connection-row'),actions=make('div',null,'memo-actions');
+    row.dataset.preview=p.id;
     row.append(make('h4',t('插件送来的资料，等你确认')),make('p',countsText(p.counts)+' · '+new Date(p.created_at).toLocaleString()));
     actions.append(button('查看并确认',()=>reviewSent(p)),button('不加入',async()=>{
       await call('memo.connection_dismiss',{preview_id:p.id});
@@ -165,6 +179,7 @@
   if(!rows.length)docs.append(make('div',t('当前连接尚未导入资料。'),'memo-connection-empty'));
   for(const d of rows){
     const row=make('article',null,'memo-connection-row');
+    row.dataset.document=d.id;
     row.append(make('h4',d.title),make('span',statusLabel(d.state),'memo-connection-badge'));
    row.append(make('p',d.path?d.path:'仅书目信息 · 可重新预览书目并关联附件','memo-connection-path'));
    if(d.processing)row.append(make('p',t('主线处理：')+statusLabel(d.processing.state)+(d.processing.job_id?' · '+d.processing.job_id:'')));
@@ -216,8 +231,8 @@
   }
   if(!jobs.children.length)jobs.append(make('div',t('暂无导入或处理任务。'),'memo-connection-empty'));
  }
- async function edit(existing){
-  const m=inlinePanel(existing?'编辑连接':'添加连接'),
+ async function edit(existing,at){
+  const m=inlinePanel(existing?'编辑连接':'添加连接',at),
     name=field('连接名称',existing?.name||''),
     provider=field('软件或来源','','select'),
     root=field('允许读取的资料根目录',existing?.root||'');
@@ -363,7 +378,7 @@
    q('#memo-connection-jobs').scrollIntoView({block:'nearest'});
  }
  async function reviewSent(p){
-   const preview=await call('memo.connection_waiting',{preview_id:p.id}),m=inlinePanel('插件送来的资料'),chosen=review(preview,m);
+   const preview=await call('memo.connection_waiting',{preview_id:p.id}),m=inlinePanel('插件送来的资料',()=>q('[data-preview="'+p.id+'"]')),chosen=review(preview,m);
    m.foot.append(button('导入所选资料',()=>bringIn(preview,chosen,m)),button('不加入',async()=>{
      await call('memo.connection_dismiss',{preview_id:p.id});
      m.d.close();
@@ -400,7 +415,7 @@
   let preview=await call('memo.connection_preview',params);
   const mapping={};
   if(connection?.id!==owner.id)return;
-  const m=inlinePanel('预览导入资料');
+  const m=inlinePanel('预览导入资料',()=>q('#memo-connection-actions'));
   let chosen;
   function show(){
     chosen=review(preview,m,item=>[
@@ -420,13 +435,13 @@
  async function outputs(d){
    const owner=connection;
    const r=await call('memo.connection_outputs',{connection_id:owner.id,source_id:d.id}),
-     m=inlinePanel(d.title),
+     m=inlinePanel(d.title,()=>q('[data-document="'+d.id+'"]')),
      checks=[];
-   for(const item of r.items){
+   for(const item of r.items.filter(i=>!i.empty)){
      const label=make('label',null,'memo-check'),input=make('input');
      input.type='checkbox';
      input.checked=true;
-     label.append(input,make('span',item.title+' · '+item.kind));
+     label.append(input,make('span',item.title));
      m.body.append(label);
      checks.push([input,item.id]);
      const details=make('details');
@@ -444,7 +459,7 @@
    const owner=connection,companion=['obsidian','zotero'].includes(owner.provider),
      [config,state]=await Promise.all([window.pywebview.api.memo_agent_config(),companion?window.pywebview.api.memo_companion_state({connection_id:owner.id}):null]);
    if(connection?.id!==owner?.id)return;
-   const m=inlinePanel('插件接入');
+   const m=inlinePanel('插件接入',()=>q('#memo-connection-actions'));
    if(companion){
      const said=owner.provider==='zotero'?'在 Zotero 的「工具 → 插件」里点右上角的齿轮，选「从文件安装插件」，用下面的安装文件。装好后右侧栏会多出 Memo 一栏，会自动连到这里。'
        :!state.installed?'插件会装进这个仓库的 .obsidian 文件夹，仓库里的笔记和其他插件不动。'

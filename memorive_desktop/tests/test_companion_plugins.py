@@ -525,7 +525,7 @@ def test_several_papers_are_looked_through_in_memorive(desk):
         menu.onCommand({}, { items: papers });
         await h.until(() => h.opened.length, 'Memo');
         return { opened: h.opened };""", items=items)
-    assert got["notices"] == ["Looking…", "Sent to Memo: confirm it under Connections and sync (4)"] and got["out"]["opened"][0].endswith("Memorive.exe")
+    assert got["notices"] == ["Looking…", "Sent to Memo: confirm it under Connections & sync (4)"] and got["out"]["opened"][0].endswith("Memorive.exe")
     [waiting] = [desk.connections.waiting(p["id"]) for p in desk.connections.state("default")["previews"]]
     shown = {row["title"]: row.get("problem") for row in waiting["items"]}
     assert shown["No file"] == "ATTACHMENT_MISSING" and shown["A book"] is None and len(shown) == 5
