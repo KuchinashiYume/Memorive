@@ -14,7 +14,7 @@
     {
       "path": "install.html",
       "baseline_sha256": "deda0c5920f546496a190e1b9bb970ca3f56782b2fe356668e5ef87ac8e3f9f9",
-      "candidate_sha256": "8d60ff0236cfece39ef778fbe091b08bb481e6e580b9a4a2081174c1abb4267f"
+      "candidate_sha256": "980cd7df650e90f024eaa40db32ce59bb1dae499975d6aaca184568e7944a54a"
     },
     {
       "path": "install_bridge.js",
@@ -73,7 +73,7 @@
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "ce05495d9cae063d98e1e89659ed22e58bb78faf9d9b24c5bc999573f3831875"
+      "candidate_sha256": "be5a1447889d451bb5387618022e63f62eb58c2a1fd00c67d64f9424a6ce72c5"
     },
     {
       "path": "update_trust.json",

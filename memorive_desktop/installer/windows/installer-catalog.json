@@ -2027,5 +2027,29 @@
     "zh-CN": "不再需要时，可以自己删除这个文件夹。",
     "en-US": "You can delete this folder yourself when you no longer need it.",
     "ja-JP": "不要になったら、このフォルダーはご自身で削除できます。"
+  },
+  "expressions.use": {
+    "source_token": "使用颜文字表情包（以后可以在设置里换）",
+    "zh-CN": "使用颜文字表情包（以后可以在设置里换）",
+    "en-US": "Use the kaomoji expression pack (can be changed later in Settings)",
+    "ja-JP": "顔文字の表情パックを使う（後から設定で変更できます）"
+  },
+  "expressions.name": {
+    "source_token": "表情包",
+    "zh-CN": "表情包",
+    "en-US": "Expression pack",
+    "ja-JP": "表情パック"
+  },
+  "expressions.kaomoji": {
+    "source_token": "颜文字",
+    "zh-CN": "颜文字",
+    "en-US": "Kaomoji",
+    "ja-JP": "顔文字"
+  },
+  "expressions.none": {
+    "source_token": "不使用",
+    "zh-CN": "不使用",
+    "en-US": "Not used",
+    "ja-JP": "使わない"
   }
 }
