@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "8e934788b8790b97c064320336887bd88f4765df16faacfe1dd797dc93a55bc6",
+      "sha256": "7fe7952b0016d57017e08e5a3b4005c6c7b66854eac5f9163bcfd4c4b618cc89",
       "bytes": 283579
     },
     {
@@ -6931,8 +6931,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/product_controller.py",
-      "sha256": "bf0ac16f415a0fd0bb77cea3e87a2b4d640e4c04dcf90323acad2ced547af82e",
-      "bytes": 87902
+      "sha256": "80e339e9b9e45998756b24aaab02dcca76c63f32aee7e4fcf710643cba96d68a",
+      "bytes": 88271
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/refinement_markdown.py",
@@ -10431,8 +10431,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/copies.py",
-      "sha256": "1c53517c62363f4995aad16db6dd672d865f4a7b1229b1c896f1ce3103462b23",
-      "bytes": 8532
+      "sha256": "0f9c5280e8b7e111ebd0561b635dd4fe4b14b1502ab65147f5657135f2188f87",
+      "bytes": 8827
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/files.py",
@@ -10441,18 +10441,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/mover.py",
-      "sha256": "3531f25b7f2b7c47a8a0640cf601d02476b2ff5fcc65f0a6c1c1ef649d1fc55f",
-      "bytes": 16487
+      "sha256": "288c1b66b411779d0d805401e0dcf6ad4f61ca05063d3c259ae6a6b77afb697a",
+      "bytes": 16912
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/papers.py",
-      "sha256": "feee756a154a8374ce13b299411441ce3c938fd94eb19bf2680d3dc0f2906ad1",
-      "bytes": 2080
+      "sha256": "98c4cdb1140b7c73ae1fdd5bfee276e9f16f340c9c3b54856f5da2f31a6edaea",
+      "bytes": 2470
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/service.py",
-      "sha256": "06a37399863585eee04a3a227bd56666cd1e753b3edf25f6c1a536cc0c17b0f0",
-      "bytes": 5296
+      "sha256": "e55aa3fdfcc42004c6d1b8563c31e640cc545225f6536b8c9a9f61bc7c74e120",
+      "bytes": 5459
     }
   ]
 }

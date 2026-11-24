@@ -297,6 +297,42 @@ def test_a_file_of_a_paper_whose_drive_is_away_is_not_opened(desk, tmp_path):
     assert library.read_core_artifact(card_id)[1] == b"# Card"
 
 
+def test_the_library_can_be_listed_by_location(desk, tmp_path):
+    """The page shows a part of the list: the whole of it is filtered and counted."""
+    from memorive.desktop.service.control_store import ControlStore
+    in_data = "job_" + "d" * 24
+    folder = desk.places.products_in_data(in_data) / "[DOC_2] Other"
+    folder.mkdir(parents=True)
+    bindings = []
+    for artifact_id, name, data in (("core-source-document", "[PDF] Other.pdf", b"%PDF other"),
+                                    ("core-card", "[Card] Other.md", b"# Other"),
+                                    ("core-folder-manifest", "[FolderManifest] Other.json", b"{}")):
+        (folder / name).write_bytes(data)
+        bindings.append({"artifact_id": artifact_id, "locator": f"core-artifact:{in_data}:[DOC_2] Other/{name}", "sha256": sha(data)})
+    first = desk.call("get_job", {})
+    jobs = {JOB: first, in_data: dict(first, job_id=in_data, source_sha256=sha(b"%PDF other"), display_name="Other",
+                                      artifact_bindings=bindings)}
+    desk.call = lambda method, params: {"jobs": list(jobs.values())} if method == "list_jobs" else jobs[params["job_id"]]
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    products = desk.products(tmp_path)
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=products.rows)
+
+    def listed(**params):
+        shown = library.call("library.list_artifacts", {"view": "literature", "sort": "name_asc", "page_size": 1, **params})
+        return shown["total_count"], [row["display_name"] for row in shown["rows"]]
+
+    assert listed() == listed(storage_filter="all") == (2, ["Other"])
+    assert listed(storage_filter=desk.location.id) == (1, ["Paper"])
+    assert listed(storage_filter=BUILT_IN) == (1, ["Other"])
+    assert listed(storage_filter="loc-of-another") == (0, [])
+    assert listed() == (2, ["Other"])  # it is not kept
+    desk.unplug()
+    products.places.storage._online.clear()
+    assert listed(storage_filter=desk.location.id) == (1, ["Paper"])
+
+
 def test_a_review_holds_while_the_drive_is_away(desk, tmp_path):
     """It is the user's word on the files; they are compared when they can be read."""
     from memorive.desktop.service.control_store import ControlStore

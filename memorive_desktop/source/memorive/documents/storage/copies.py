@@ -38,6 +38,11 @@ class PaperCopies:
         """Whether a paper's products are in another location than the data."""
         return self.places.storage.register().of_paper(sha256) != BUILT_IN
 
+    def name_of(self, sha256: str) -> str:
+        """The name a paper has in the inbox; "" if it is not there."""
+        items = self.inbox.store.active_content_items(sha256, exclude_item_id="")
+        return next((str(item["source_name"]) for item in items if item.get("source_name")), "")
+
     def check_reachable(self, sha256: str) -> None:
         """Raise StorageOffline if the products of a paper cannot be read now."""
         location = self.places.storage.register().locations.get(self.places.storage.register().of_paper(sha256))

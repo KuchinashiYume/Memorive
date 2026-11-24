@@ -3,6 +3,7 @@ each one has, opening and exporting them, and the read confirmation (paper_revie
 """
 from __future__ import annotations
 
+from memorive.platform.folders import BUILT_IN
 from memorive.platform.projection_reads import projection_request, once_per_projection
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -1411,6 +1412,7 @@ class LibraryProductController:
         search = str(params.get("search", state["search"]))
         status_filter = str(params.get("status_filter", state["status_filter"]))
         kind_filter = str(params.get("kind_filter", state["kind_filter"]))
+        storage_filter = str(params.get("storage_filter", "all"))  # or a location's id; the page does not keep it
         sort = str(params.get("sort", state["sort"]))
         page = int(params.get("page", state["page"]))
         page_size = int(params.get("page_size", state["page_size"]))
@@ -1431,6 +1433,8 @@ class LibraryProductController:
             kind_group = public.get('report_period') or ('conversation' if public['kind'] == '对话分析' else 'other')
             if kind_filter != "all" and public["kind"] != kind_filter and kind_group != kind_filter:
                 continue
+            if storage_filter not in {"all", (public.get("storage") or {"id": BUILT_IN})["id"]}:
+                continue
             domain = " ".join(
                 str(public[key]) for key in ("artifact_id", "display_name", "kind", "status", "task", "relative_path")
             ).casefold()
@@ -1446,11 +1450,12 @@ class LibraryProductController:
         selected = rows[start : start + page_size]
         return {
             "schema_version": "LibraryLibraryListProjection-v1",
-            "view_snapshot_id": f"library-view-{_sha256_json([view, search, status_filter, kind_filter, sort, page, page_size])[:16].lower()}",
+            "view_snapshot_id": f"library-view-{_sha256_json([view, search, status_filter, kind_filter, storage_filter, sort, page, page_size])[:16].lower()}",
             "view": view,
             "search_sha256": hashlib.sha256(search.encode("utf-8")).hexdigest().upper(),
             "status_filter": status_filter,
             "kind_filter": kind_filter,
+            "storage_filter": storage_filter,
             "sort": sort,
             "page": page,
             "page_size": page_size,
@@ -1532,7 +1537,7 @@ class LibraryProductController:
         if method == "library.bootstrap":
             return self._bootstrap(accepted)
         if method == "library.list_artifacts":
-            self._require_keys(accepted, set(), {"view", "search", "status_filter", "kind_filter", "sort", "page", "page_size"})
+            self._require_keys(accepted, set(), {"view", "search", "status_filter", "kind_filter", "storage_filter", "sort", "page", "page_size"})
             return self._list(accepted)
         if method == "library.get_artifact":
             self._require_keys(accepted, {"artifact_id"})

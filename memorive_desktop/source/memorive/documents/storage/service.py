@@ -56,7 +56,7 @@ class StorageService:
             "default": register.default == location.id, "papers": len(papers.get(location.id, ())),
             "bytes": sizes.get(location.id, 0), **self._space(location.path),
         } for location in register.locations.values())],
-            "moving": len(self.moves()["moves"]), "to_clear": len(register.cleanups)}
+            "moving": len(self._on_their_way()), "to_clear": len(register.cleanups)}
 
     @staticmethod
     def _space(folder: Path) -> dict[str, int | None]:
@@ -95,10 +95,14 @@ class StorageService:
 
     def moves(self) -> dict[str, Any]:
         """The papers on their way: where to, what is copied, what they wait for."""
+        return {"moves": [{"paper": paper, "display_name": self.mover.name_of(paper), **state}
+                          for paper, state in self._on_their_way().items()]}
+
+    def _on_their_way(self) -> dict[str, dict[str, Any]]:
         states = {paper: {"location_id": location, "state": WAITING, "copied": 0, "total": 0, "waits_for": None, "error": None}
                   for paper, location in self.storage.register().papers.items()}
         states.update({paper: dict(state) for paper, state in list(self.mover.states.items())})
-        return {"moves": [{"paper": paper, **state} for paper, state in states.items()]}
+        return states
 
     def stop(self, papers: list[str]) -> dict[str, Any]:
         for paper in papers:

@@ -13,7 +13,7 @@ class PaperJobs:
     def __init__(self, facade: Any, places: MaterialPlaces):
         self.facade = facade
         self.places = places
-        self._papers: dict[str, str] = {}  # job id: the sha256 of its paper, which does not change
+        self._papers: dict[str, tuple[str, str]] = {}  # job id: the sha256 and the name of its paper, which stay
 
     def all(self) -> dict[str, dict[str, str]]:
         """sha256 of each paper: its jobs and their control states, the newest job first."""
@@ -29,10 +29,16 @@ class PaperJobs:
         if job_id not in self._papers:
             job = self.facade.get_job(job_id)
             resolved = job.get("snapshots", {}).get("resolved_task_input", {}).get("content", {})
-            self._papers[job_id] = str(
+            sha256 = str(
                 (resolved.get("content_sha256") if isinstance(resolved, Mapping) else None)
                 or job.get("source_sha256") or "").upper()
-        return self._papers[job_id]
+            name = resolved.get("display_name") if isinstance(resolved, Mapping) else None
+            self._papers[job_id] = (sha256, str(name or ""))
+        return self._papers[job_id][0]
+
+    def name_of(self, sha256: str) -> str:
+        """The name a paper has in the library; "" if no job of it was read yet."""
+        return next((name for paper, name in list(self._papers.values()) if paper == sha256 and name), "")
 
     def products(self, job_id: str) -> dict[str, tuple[Path, str]]:
         """artifact id: the file and its recorded sha256, of the products of a job."""

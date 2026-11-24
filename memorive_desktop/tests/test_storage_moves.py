@@ -197,6 +197,19 @@ def test_a_paper_waits_until_it_is_processed_and_at_rest(desk, reason):
     assert desk.work_off() is None and desk.products() == WHOLE and desk.location.id in str(desk.storage.register().products)
 
 
+def test_a_paper_on_its_way_has_the_name_the_library_gives_it(desk):
+    """Its item is not in the inbox any more; a job of it has its name."""
+    desk.jobs["job-1"]["snapshots"] = {"resolved_task_input": {"content": {"content_sha256": PAPER, "display_name": "Paper.pdf"}}}
+    desk.busy.add(PAPER)
+    assert desk.move()["display_name"] == "Paper.pdf"
+
+
+def test_a_paper_without_a_name_is_on_its_way_too(desk):
+    desk.busy.add(PAPER)
+    assert desk.move()["display_name"] == ""
+    desk.service.call("storage.list", {})
+
+
 def test_a_new_job_of_a_moved_paper_follows_it(desk):
     desk.move()
     desk.copies.fetch(PAPER)
@@ -779,13 +792,15 @@ def test_a_paper_goes_where_it_was_imported_for(inbox, desk, tmp_path, default, 
     ids = {"drive": desk.location.id}
     desk.storage.set_default(ids.get(default, default))
     inbox.mover = desk.mover
+    desk.copies.inbox = inbox
     item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
                               storage_location=ids.get(chosen, chosen))["items"][0]["item"]
     assert item["state"] == "QUEUED" and inbox.path_of(item["bound_locator"]).is_file()
     assert inbox.item_detail(item["item_id"])["storage_location"] == ids.get(belongs, belongs)
     assert inbox.projection()["cards"][0]["storage_location"] == ids.get(belongs, belongs)
     moves = desk.service.call("storage.moves", {})["moves"]
-    assert [(move["paper"], move["state"]) for move in moves] == ([(item["content_sha256"], "WAITING")] if belongs == "drive" else [])
+    assert [(move["paper"], move["state"], move["display_name"]) for move in moves] == (
+        [(item["content_sha256"], "WAITING", "paper.md")] if belongs == "drive" else [])
 
 
 def test_a_paper_imported_for_a_drive_that_is_away_is_processed_and_waits(inbox, desk, tmp_path):
