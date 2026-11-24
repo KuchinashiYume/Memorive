@@ -133,7 +133,7 @@ class DataLocation:
         return {"status": "MOVING", **found}
 
     def _stop(self, data: Path) -> None:
-        self.api.stop_for_data_move()
+        self.api._stop_for_data_move()
         for logger in (logging.getLogger(), *map(logging.getLogger, list(logging.root.manager.loggerDict))):
             for handler in list(logger.handlers):
                 if isinstance(handler, logging.FileHandler) and record.below(handler.baseFilename, data) is not None:

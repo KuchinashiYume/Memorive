@@ -414,7 +414,7 @@ def location(place, monkeypatch):
                "storage.moves": {"moves": [{"paper": "a", "state": "WAITING"}, {"paper": "b", "state": "OFFLINE"}]}}
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
                           _sample_job=lambda job: bool(job.get("sample")), _single_instance=SimpleNamespace(release=lambda: started.append("no longer the one")),
-                          _window=SimpleNamespace(destroy=lambda: started.append("closed")), stop_for_data_move=lambda: started.append("stopped"))
+                          _window=SimpleNamespace(destroy=lambda: started.append("closed")), _stop_for_data_move=lambda: started.append("stopped"))
     return _Location(place, service, started, data_location.DataLocation(api), api)
 
 
@@ -506,7 +506,7 @@ def test_the_window_makes_the_move(location, monkeypatch):
 
 def test_a_move_that_is_not_made_is_read_before_the_program_opens_again(location, monkeypatch):
     place = location.place
-    monkeypatch.setattr(location.api, "stop_for_data_move", lambda: 1 / 0)
+    monkeypatch.setattr(location.api, "_stop_for_data_move", lambda: 1 / 0)
     assert location.call("move", folder=str(place.new))["status"] == "MOVING"
     until(lambda: location.call("progress")["phase"] == run.FAILED)
     assert location.call("progress")["error"] == "ZeroDivisionError" and location.started == []
@@ -548,8 +548,12 @@ def test_the_window_has_nothing_of_the_data_open_when_it_moves(tmp_path, monkeyp
     try:
         for method in ("settings.get_state", "library.list_artifacts", "current_task.list", "messages.list", "memo.library_list", "storage.list"):
             api.call(method, {})
-        api.stop_for_data_move()
+        api._stop_for_data_move()
         assert pet == ["gone"]
+        for refused in (lambda: api.call("settings.get_state"), api.core_event_poll, lambda: api.persist_panel_state({}),
+                        lambda: api.dispatch({}), api.get_close_policy, lambda: api.assistant_bootstrap({})):
+            with pytest.raises(RuntimeError, match="^DATA_MOVE_UNDER_WAY$"):
+                refused()
         api._window = SimpleNamespace(destroy=lambda: pet.append("window"))
         assert api.exit_application({})["already_requested"] is False
         until(lambda: "window" in pet)  # it can be closed
