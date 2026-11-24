@@ -26,14 +26,22 @@
   window.addEventListener('desktop-integrated-route', showRoom);
   function close() {
     clearTimeout(timer);
-    pane?.remove();
+    const gone = pane;
     pane = null;
     paneRoot = null;
     showRoom();
     lastFocus?.focus();
+    if (!gone) return;
+    // Its column closes with the pane in it, as the right panel's does; where the right panel is open under it the
+    // pane goes at once.
+    gone.inert = true;
+    gone.dataset.closing = 'true';
+    if (document.querySelector('#desktop-shell .desktop-window')?.dataset.right === 'false') setTimeout(() => gone.remove(), 200);
+    else gone.remove();
   }
   function openShell(title, origin) {
     close();
+    document.querySelectorAll('.desktop-research-pane').forEach((closing) => closing.remove());
     lastFocus=document.activeElement;
     paneRoot = origin?.closest('[id$="-preview"]') || [...document.querySelectorAll('[id$="-preview"]')].find(x => !x.closest('[hidden]'));
     if (!paneRoot) throw new Error('当前页面不可用');
@@ -51,7 +59,7 @@
     pane.append(head,body);
     paneRoot.append(pane);
     showRoom();
-    back.focus();
+    back.focus({preventScroll:true});
     pane.addEventListener('keydown',e=>{if(e.key==='Escape'){
       e.stopPropagation();
       close();

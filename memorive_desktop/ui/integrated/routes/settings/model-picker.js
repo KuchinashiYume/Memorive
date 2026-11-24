@@ -184,9 +184,29 @@
     };
     // When the detail panel would be narrower than 480px (times the font size), the category column shows its
     // icons only, as while a node is open (.is-compact shares the .has-node styles).
-    const updateCompact = () => {
+    // While the side panel opens or closes (shared/research.js), the room it leaves in the end counts, and the category
+    // column changes its width in step with it.
+    const sidePane = () => root.querySelector(':scope > .desktop-research-pane');
+    const settledWidth = () => {
       const width = workarea.getBoundingClientRect().width;
-      workarea.classList.toggle('is-compact', workarea.classList.contains('has-category') && width - 260 * fontScale() - 12 < 480 * fontScale());
+      const side = sidePane();
+      if (!side) return width;
+      return width + side.getBoundingClientRect().width - (side.dataset.closing ? 0 : side.firstElementChild.getBoundingClientRect().width + 1);
+    };
+    const updateCompact = () => {
+      const width = settledWidth();
+      const compact = workarea.classList.contains('has-category') && width - 260 * fontScale() - 12 < 480 * fontScale();
+      if (compact === workarea.classList.contains('is-compact')) return;
+      const columns = (category, gap) => ({ gridTemplateColumns: `${category}px ${gap}px minmax(0, 1fr)` });
+      const before = q('.desktop-settings-categories').getBoundingClientRect().width;
+      workarea.classList.toggle('is-compact', compact);
+      if (!sidePane() || !workarea.classList.contains('has-category')) return;
+      const primary = Math.min(rememberedCategoryPrimarySize ?? Infinity, width - 190 * fontScale() - 12);
+      const wide = Number.isFinite(rememberedCategoryPrimarySize) ? width - primary - 12 : 260 * fontScale();
+      const fold = workarea.animate(compact ? [columns(before, 12), columns(64, 8)] : [columns(before, 8), columns(wide, 12)],
+        { duration: reducedMotion.matches ? 0 : 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      workarea.dataset.folding = 'true';
+      fold.finished.catch(() => {}).then(() => delete workarea.dataset.folding);
     };
     const setPrimarySize = (value, announce = false, remember = true) => {
       updateCompact();
