@@ -69,7 +69,7 @@ class PaperReview:
             logical,digest,manifest,required,complete = self.snapshot(artifact_id)
             row = self._load()['versions'].get(logical + ':' + digest, {})
             valid = True
-            storage = self.library.core_entries_by_artifact_id[logical]['row'].get('storage')
+            storage = self.library.core_entries_by_artifact_id[logical].get('row', {}).get('storage')
             if row and (storage is None or storage['online']):
                 try:
                     # Asked for every paper of the list: the files are read again when one of them was written.
