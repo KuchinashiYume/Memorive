@@ -64,6 +64,7 @@ STEPS = (
     steps_desk_assistant.desk_assistant_menu,
     steps_inbox.import_a_pdf,
     steps_pages.pages_bootstrap,
+    steps_pages.a_conversation,
     steps_inbox.drop_a_file,
     steps_pages.pages_are_used,
     steps_desk_assistant.drag_across_the_desktop,

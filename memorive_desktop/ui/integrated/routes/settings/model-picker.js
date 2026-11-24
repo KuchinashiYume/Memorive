@@ -184,9 +184,29 @@
     };
     // When the detail panel would be narrower than 480px (times the font size), the category column shows its
     // icons only, as while a node is open (.is-compact shares the .has-node styles).
-    const updateCompact = () => {
+    // While the side panel opens or closes (shared/research.js), the room it leaves in the end counts, and the category
+    // column changes its width in step with it.
+    const sidePane = () => root.querySelector(':scope > .desktop-research-pane');
+    const settledWidth = () => {
       const width = workarea.getBoundingClientRect().width;
-      workarea.classList.toggle('is-compact', workarea.classList.contains('has-category') && width - 260 * fontScale() - 12 < 480 * fontScale());
+      const side = sidePane();
+      if (!side) return width;
+      return width + side.getBoundingClientRect().width - (side.dataset.closing ? 0 : side.firstElementChild.getBoundingClientRect().width + 1);
+    };
+    const updateCompact = () => {
+      const width = settledWidth();
+      const compact = workarea.classList.contains('has-category') && width - 260 * fontScale() - 12 < 480 * fontScale();
+      if (compact === workarea.classList.contains('is-compact')) return;
+      const columns = (category, gap) => ({ gridTemplateColumns: `${category}px ${gap}px minmax(0, 1fr)` });
+      const before = q('.desktop-settings-categories').getBoundingClientRect().width;
+      workarea.classList.toggle('is-compact', compact);
+      if (!sidePane() || !workarea.classList.contains('has-category')) return;
+      const primary = Math.min(rememberedCategoryPrimarySize ?? Infinity, width - 190 * fontScale() - 12);
+      const wide = Number.isFinite(rememberedCategoryPrimarySize) ? width - primary - 12 : 260 * fontScale();
+      const fold = workarea.animate(compact ? [columns(before, 12), columns(64, 8)] : [columns(before, 8), columns(wide, 12)],
+        { duration: reducedMotion.matches ? 0 : 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      workarea.dataset.folding = 'true';
+      fold.finished.catch(() => {}).then(() => delete workarea.dataset.folding);
     };
     const setPrimarySize = (value, announce = false, remember = true) => {
       updateCompact();
@@ -382,6 +402,8 @@
         if (modelValue) modelValue.textContent = confirmedModel;
       }
       markDirty();
+      // A step of the document workflow belongs to the general settings record; the other workflows save their own.
+      if (workflowView === 'document') Memorive.settingsBridge?.markDirty();
     };
     const updateRiskState = () => {
       activeRisk = Boolean(retryTimer || modelTimer);
@@ -1599,29 +1621,6 @@
     });
     qa('[data-local-switch]').forEach((button) => button.addEventListener('click', () => markDirty()));
     primary.addEventListener('change', (event) => { if (!event.target.closest('#settings-network-error')) markDirty(); });
-    q('#settings-library-provider').addEventListener('change', () => {
-      const provider = q('#settings-library-provider').value;
-      const configured = provider !== 'NONE';
-      q('#settings-library-name').disabled = !configured;
-      q('#settings-library-root').disabled = !configured;
-      q('#settings-library-browse').disabled = !configured;
-      q('#settings-library-test').disabled = !configured;
-      if (configured && !q('#settings-library-name').value.trim()) {
-        q('#settings-library-name').value = {
-          OBSIDIAN: 'Obsidian Vault', LOGSEQ: 'Logseq Graph', ZOTERO: 'Zotero Library', CUSTOM: '外部资料库'
-        }[provider] || '外部资料库';
-      }
-      q('#settings-library-root-help').textContent = {
-        OBSIDIAN: '请选择包含 .obsidian 文件夹的 Vault 根目录。',
-        LOGSEQ: '请选择包含 logseq 文件夹的 Graph 根目录。',
-        ZOTERO: '请选择包含 zotero.sqlite 的 Zotero 数据目录。',
-        CUSTOM: '请选择由外部程序实际管理的资料库根目录。'
-      }[provider] || '选择资料库类型后，再选择对应根目录。';
-      q('#settings-library-status').textContent = configured ? '待检测' : '未检测';
-      q('#settings-library-copy').textContent = configured ? '请先完成真实本地检测，再保存设置' : '尚未配置';
-      q('#settings-library-dot').className = 'status-dot yellow';
-      markDirty();
-    });
     q('#settings-proxy-mode').addEventListener('change', () => {
       q('#settings-custom-proxy-fields').hidden = q('#settings-proxy-mode').value !== 'custom';
     });

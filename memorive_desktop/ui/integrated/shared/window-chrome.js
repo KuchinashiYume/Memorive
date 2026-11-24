@@ -151,6 +151,11 @@
     }}
   }
   function requestClose(forceAsk=false) {
+    // While the data is moved nothing can be asked; the move stops there, and the next start can go on with it.
+    if(Memorive.service.held()){
+      void api().exit_application({});
+      return true;
+    }
     if(phase!=='idle'){
       if(dialog?.open)dialog.querySelector('[data-window-action=cancel]').focus();
       return true;

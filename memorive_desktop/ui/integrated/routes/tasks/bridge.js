@@ -506,6 +506,7 @@
           if (state.status==='FAILED' || state.status==='CANCELLED') {
             const reason=state.error_code==='Core_ROLLBACK_CURRENT_TASK_NOT_TERMINAL'
               ? '同一文献已有任务正在处理，请查看当前任务。'
+              : /^STORAGE_/.test(state.error_code || '') ? Memorive.storage.problem(state.error_code)
               : `重新执行未启动：${state.error_code || state.status}`;
             if(help)help.textContent=reason;
             throw new Error(reason);

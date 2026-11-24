@@ -1,0 +1,85 @@
+/* The storage locations: the list in settings, the menu of the locations in the inbox and the library, the library's
+   batch bar and its line about papers on the move, and the side panel with them. Rows, buttons, badges, dots and the
+   panel are the shared ones; the menu and the bar look like the library's filter menu and the inbox's batch bar. */
+#desktop-settings-preview .desktop-storage-section #settings-storage-list{display:grid;gap:8px}
+#desktop-settings-preview .desktop-storage-section>header>.desktop-settings-inline{flex:0 0 auto}
+#desktop-settings-preview .desktop-storage-location>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .desktop-storage-location>.status-dot{flex:0 0 auto}
+#desktop-settings-preview .desktop-storage-marks{flex:0 0 auto;gap:6px}
+#desktop-settings-preview .desktop-storage-location .badge{font-size:var(--memo-size-small);font-weight:400}
+#desktop-settings-preview .desktop-storage-name .field{min-width:0}
+#desktop-settings-preview .desktop-toolbar-icon.desktop-storage-remove[data-restart-armed="true"]{flex:0 0 auto !important;width:auto !important;min-width:max-content !important;padding:0 12px !important;font-size:var(--memo-size-small) !important;white-space:nowrap}
+#desktop-settings-preview .desktop-storage-remove[data-restart-armed="true"]::before{display:none}
+#desktop-settings-preview .desktop-storage-moving{display:flex;align-items:center;gap:10px;margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .desktop-storage-moving[hidden]{display:none}
+#desktop-settings-preview .desktop-storage-moving>span{min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .desktop-data-lines .desktop-storage-moving>span{flex:1}
+#desktop-settings-preview .desktop-data-lines .desktop-storage-moving>button{flex:0 0 auto}
+#desktop-settings-preview .desktop-data-lines{display:grid;gap:8px}
+#desktop-settings-preview .desktop-data-lines[hidden]{display:none}
+/* What changes the place of the data opens below its row, as the other blocks of the settings that open. */
+#desktop-settings-preview .desktop-storage-location:has(>.desktop-data-change){flex-wrap:wrap;row-gap:0}
+#desktop-settings-preview .desktop-data-change{flex:1 0 100%;display:grid;min-width:0;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 170ms ease,opacity 140ms ease,visibility 0s linear 170ms}
+#desktop-settings-preview .desktop-data-change[data-open="true"]{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+#desktop-settings-preview .desktop-data-change-body{display:grid;min-width:0;min-height:0;gap:12px;overflow:hidden}
+#desktop-settings-preview .desktop-data-change-body>*{min-width:0}
+#desktop-settings-preview .desktop-data-change-body>dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview .desktop-data-change dt{display:flex;align-items:center;color:var(--text-secondary)}
+#desktop-settings-preview .desktop-data-change dd{display:flex;align-items:center;gap:10px;min-width:0;margin:0}
+#desktop-settings-preview .desktop-data-change dd>span{min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .desktop-data-change .desktop-data-none{color:var(--text-muted,var(--text-secondary))}
+#desktop-settings-preview .desktop-data-change small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .desktop-data-change .desktop-storage-status[hidden]{display:none}
+[data-held="true"]{opacity:.45 !important;transition:opacity 160ms ease}
+#desktop-settings-preview .desktop-data-change progress{width:100%;height:6px;accent-color:var(--action-primary,#8f5334)}
+#desktop-settings-preview .desktop-data-change progress[hidden],#desktop-settings-preview .desktop-data-choices:empty{display:none}
+@media (prefers-reduced-motion:reduce){#desktop-settings-preview .desktop-data-change{transition:none}}
+#desktop-settings-preview .desktop-data-refusals{display:grid;gap:8px}
+#desktop-settings-preview .desktop-data-refusals>div{display:flex;align-items:baseline;gap:8px;margin:0;font-size:var(--memo-size-small);line-height:1.5;overflow-wrap:anywhere}
+#desktop-settings-preview .desktop-data-refusals .status-dot{flex:0 0 auto}
+#desktop-settings-preview .desktop-data-choices{display:flex;flex-wrap:wrap;gap:8px}
+#desktop-settings-preview .desktop-storage-status{margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .desktop-storage-status[data-error=true]{color:var(--error,#b64532)}
+
+.desktop-storage-menu-wrap{position:relative;display:inline-flex;min-width:0}
+.desktop-storage-menu-wrap[hidden]{display:none}
+.desktop-storage-menu-button{display:inline-flex;min-width:0;max-width:260px;align-items:center;justify-content:space-between;gap:10px;font-size:var(--memo-size-small);font-weight:400}
+.desktop-storage-menu-button>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desktop-storage-menu{position:fixed;z-index:120;width:max-content;min-width:184px;max-width:340px;max-height:320px;overflow:auto;padding:6px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-raised);font-size:var(--memo-size-small);font-weight:400;line-height:1.35;box-shadow:var(--shadow-popover,0 8px 24px #2A272318)}
+.desktop-storage-menu[hidden]{display:none}
+.desktop-storage-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text-secondary);font:inherit;text-align:left;cursor:pointer}
+.desktop-storage-menu button>span{min-width:0;overflow-wrap:anywhere}
+.desktop-storage-menu button small{display:block;margin-top:2px;color:var(--text-secondary);font-size:var(--memo-size-small)}
+.desktop-storage-menu button:hover{border-color:var(--border-default);background:var(--surface-hover);color:var(--text-primary)}
+.desktop-storage-menu button:focus-visible{border-color:var(--focus-ring);background:var(--surface-hover);color:var(--text-primary);outline:2px solid var(--focus-ring);outline-offset:1px}
+.desktop-storage-menu button[aria-checked="true"]{border-color:var(--selection-border);background:var(--desktop-surface-selected);color:var(--text-primary)}
+.desktop-storage-menu button[aria-checked="true"]::after{content:"✓";color:var(--brand)}
+
+#desktop-library-preview .desktop-library-shell{grid-template-rows:auto auto minmax(0,1fr)}
+#desktop-library-preview .desktop-library-batch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 18px;border-bottom:1px solid var(--border-default);background:var(--surface-subtle);font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
+#desktop-library-preview .desktop-library-batch[hidden]{display:none}
+#desktop-library-preview .desktop-library-batch strong{font-weight:400}
+#desktop-library-preview .desktop-library-batch button{font-size:var(--memo-size-small);font-weight:400}
+#desktop-library-preview .desktop-library-batch button:disabled{opacity:.38;cursor:not-allowed}
+#desktop-library-preview .desktop-library-batch .toolbar-group{flex-wrap:wrap}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card{grid-template-columns:22px minmax(0,1fr) minmax(78px,max-content) max-content 18px}
+@container paper-review-library-list (max-width:520px){
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card{grid-template-columns:22px minmax(0,1fr) max-content 14px}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-check{grid-column:1;grid-row:1/3}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card-copy{grid-column:2/4}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card time{grid-column:2}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card .badge{grid-column:3}
+#desktop-library-preview .desktop-library-list.bulk .desktop-library-card > span:last-child{grid-column:4}
+}
+#desktop-library-preview .desktop-library-check{width:16px;height:16px;margin:0;accent-color:var(--action-primary)}
+#desktop-library-preview .desktop-library-moving{display:flex;align-items:center;gap:10px;margin:0;padding:8px 18px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.35}
+#desktop-library-preview .desktop-library-moving[hidden]{display:none}
+#desktop-library-preview .desktop-library-storage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}
+#desktop-library-preview .desktop-library-storage-row>p{flex:1 1 100%;margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
+#desktop-inbox-preview .desktop-inbox-storage-row{margin-top:10px}
+
+.desktop-storage-move{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;border-bottom:1px solid var(--border-default,#dfd9cf)}
+.desktop-storage-move>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.desktop-storage-move strong{display:block;font-weight:400;font-size:var(--memo-size-small);line-height:1.5}
+.desktop-storage-move small{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--text-secondary,#6e675e);font-size:var(--memo-size-small)}
+.desktop-storage-move progress{width:100%;height:4px;margin-top:8px;accent-color:var(--action-primary,#8f5334)}
