@@ -2,6 +2,7 @@
 the old folder, and the window's calls (data_location.*)."""
 from __future__ import annotations
 
+from concurrent.futures import Future
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ import data_location
 import product_identity
 import update_startup
 from data_move import check, copying, former, processes, record, run, switch, texts, window
+from memorive.desktop.api import settings_page
 from startup_notice import app_page
 from test_active_place import installed, save, short_folder  # noqa: F401 (fixtures)
 from test_data_move import content
@@ -430,12 +432,12 @@ def location(place, monkeypatch):
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
                           _sample_job=lambda job: bool(job.get("sample")), _current_preferences=lambda: {"language": "ja-JP", "font_scale_percent": 120},
                           exit_application=lambda params: started.append("closed"))
-    return _Location(place, service, started, data_location.DataLocation(api))
+    return _Location(place, service, started, data_location.DataLocation(api), api)
 
 
 class _Location:
-    def __init__(self, place, service, started, calls):
-        self.place, self.service, self.started, self._calls = place, service, started, calls
+    def __init__(self, place, service, started, calls, api):
+        self.place, self.service, self.started, self._calls, self.api = place, service, started, calls, api
 
     def call(self, method, **params):
         return self._calls.call("data_location." + method, params)
@@ -458,6 +460,45 @@ def test_a_folder_is_checked_before_it_is_chosen(location):
     location.service["storage.list"]["moving"] = 2
     assert [refusal["code"] for refusal in location.call("check", folder=str(location.place.new.parent / "Library"))["refusals"]] == [
         "DATA_MOVE_FOLDER_IN_USE", "DATA_MOVE_JOBS_RUNNING", "DATA_MOVE_PAPERS_MOVING"]
+
+
+def test_answers_and_research_that_run_are_waited_for(location):
+    """Closing would end them."""
+    futures = [Future(), Future()]
+    futures[0].set_result(None)
+    location.api._memo = SimpleNamespace(futures=dict(enumerate(futures)))
+    location.api._research = SimpleNamespace(has_active_run=lambda: True)
+
+    def codes():
+        return [(refusal["code"], refusal["detail"]) for refusal in location.call("check", folder=str(location.place.new))["refusals"]]
+
+    assert codes() == [("DATA_MOVE_ANSWERS_RUNNING", "1"), ("DATA_MOVE_RESEARCH_RUNNING", "")]
+    futures[1].cancel()
+    location.api._research.has_active_run = lambda: False
+    assert codes() == []
+
+
+def test_only_a_folder_that_was_the_data_is_opened(location, monkeypatch, tmp_path):
+    place, opened = location.place, []
+    monkeypatch.setattr(settings_page.os, "startfile", lambda path, how: opened.append(path), raising=False)
+    api = SimpleNamespace(call=lambda method, params: location.call(method.removeprefix("data_location."), **params))
+    place.ask()
+    place.move().run()
+    kept = record.read(place.program)["former"][0]["kept_as"]
+    assert settings_page.SettingsPageMixin.open_former_data(api, kept) == {"path": kept, "status": "OPENED"}
+    for other in (str(place.new), str(tmp_path), kept + "/workspace"):
+        with pytest.raises(ValueError, match="DATA_LOCATION_FORMER_UNKNOWN"):
+            settings_page.SettingsPageMixin.open_former_data(api, other)
+    assert opened == [kept]
+
+
+def test_a_storage_location_is_opened(monkeypatch, tmp_path):
+    opened = []
+    monkeypatch.setattr(settings_page.os, "startfile", lambda path, how: opened.append(path), raising=False)
+    api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: {"locations": [{"id": "a", "path": str(tmp_path)}]}))
+    assert settings_page.SettingsPageMixin.open_storage_location(api, "a")["status"] == "OPENED" and opened == [str(tmp_path)]
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
+        settings_page.SettingsPageMixin.open_storage_location(api, "b")
 
 
 def test_the_move_is_asked_for_and_the_program_closes(location):

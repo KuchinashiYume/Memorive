@@ -102,6 +102,12 @@ class DataLocation:
             refusals.append(Refusal("DATA_MOVE_JOBS_RUNNING", str(len(running))))
         if locations["moving"]:
             refusals.append(Refusal("DATA_MOVE_PAPERS_MOVING", str(locations["moving"])))
+        answers = sum(not answer.done() for answer in list(getattr(getattr(self.api, "_memo", None), "futures", {}).values()))
+        if answers:
+            refusals.append(Refusal("DATA_MOVE_ANSWERS_RUNNING", str(answers)))
+        research = getattr(self.api, "_research", None)
+        if research is not None and research.has_active_run():
+            refusals.append(Refusal("DATA_MOVE_RESEARCH_RUNNING"))
         return {"from": str(self._data()), "target": str(found.target), "bytes": found.bytes, "free_bytes": found.free,
                 "refusals": [{"code": refusal.code, "detail": refusal.detail} for refusal in refusals]}, keep_out
 

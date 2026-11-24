@@ -11,6 +11,7 @@ from copy import deepcopy
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -108,6 +109,13 @@ class SettingsPageMixin:
             raise ValueError("STORAGE_LOCATION_OFFLINE")
         os.startfile(path, "open")
         return {"location_id": location_id, "status": "OPENED"}
+
+    def open_former_data(self, path: str) -> dict[str, Any]:
+        """A folder that was the data before it was moved (product/desktop/data_location.py)."""
+        if path not in [former["path"] for former in self.call("data_location.status", {})["former"]]:
+            raise ValueError("DATA_LOCATION_FORMER_UNKNOWN")
+        os.startfile(path, "open")
+        return {"path": path, "status": "OPENED"}
 
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(request, dict) or set(request) != {
