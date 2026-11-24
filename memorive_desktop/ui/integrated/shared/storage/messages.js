@@ -97,6 +97,7 @@ Memorive.i18n.define({
   'storage.data.problem.DATA_MOVE_RESEARCH_RUNNING': ['有研究任务正在运行', 'A research run is in progress', '研究タスクが実行中です'],
   'storage.data.problem.DATA_MOVE_LINK_IN_DATA': ['资料里有一个链接文件夹（{detail}）', 'There is a folder link in the data ({detail})', 'データの中にリンクフォルダーがあります（{detail}）'],
   'storage.data.problem.DATA_MOVE_SOURCE_CHANGED': ['复制时资料一直在变', 'The data kept changing while it was copied', 'コピー中にデータが変わり続けました'],
+  'storage.data.problem.DATA_MOVE_PLACE_NOT_THERE': ['新位置不在了，可能是那块盘没接上', 'The new place is not there; its drive may not be connected', '移動先が見つかりません。ドライブが未接続かもしれません'],
   'storage.data.problem.FileNotFoundError': ['新位置的盘不在了，或者有文件不见了', 'The drive or a file is no longer there', 'ドライブまたはファイルが見つかりません'],
   'storage.data.problem.PermissionError': ['有文件打不开或写不进', 'A file could not be opened or written', 'ファイルを開けないか書き込めません'],
 
