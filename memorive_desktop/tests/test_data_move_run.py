@@ -35,7 +35,8 @@ class Place:
     def __init__(self, installed, folder):
         self.program, self.old, self.exe = installed.program, installed.data, installed.exe
         self.new = folder / "other drive" / "Memorive-Data"
-        for name, value in {"workspace/a.txt": b"a" * 5000, "workspace/论文.pdf": b"%PDF", "temp/scratch": b"-"}.items():
+        for name, value in {"workspace/a.txt": b"a" * 5000, "workspace/论文.pdf": b"%PDF", "workspace/in/two folders/b.txt": b"b",
+                            "temp/scratch": b"-"}.items():
             (self.old / name).parent.mkdir(parents=True, exist_ok=True)
             (self.old / name).write_bytes(value)
         self.before = content(self.old)
@@ -388,8 +389,8 @@ def test_a_link_in_the_temporary_folder_is_not_followed(moved, tmp_path):
 def test_a_folder_in_the_old_one_does_not_take_the_data(moved):
     assert [refusal.code for refusal in check.check(moved.program, moved.new, moved.kept / "again").refusals] == ["DATA_MOVE_FOLDER_IN_USE"]
     assert [refusal.code for refusal in check.check(moved.program, moved.new, moved.kept).refusals] == ["DATA_MOVE_FOLDER_IN_USE"]
-    former.remove(moved.program, moved.kept)
-    moved.kept.mkdir()  # nothing is in it any more
+    shutil.rmtree(moved.kept)
+    moved.kept.mkdir()  # the user emptied it
     assert check.check(moved.program, moved.new, moved.kept).refusals == []
 
 
