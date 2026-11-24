@@ -516,8 +516,8 @@
     },
     {
       "path": "memorive_desktop/ASSET_NOTICE.md",
-      "sha256": "b594b1c0ee577ba8c58df15875d1af266b46b1803bef9d7296f53784cfc0885e",
-      "bytes": 7379
+      "sha256": "4471f1f273dd661be0faec239b8557c0a1bd5d8dbfc7761b1c0c33f0ecc2d62c",
+      "bytes": 7343
     },
     {
       "path": "memorive_desktop/BUILDING.md",
@@ -2766,8 +2766,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/ASSET_NOTICE.md",
-      "sha256": "ad70347e4a0b920575247febf91acd895cea772e6619cde7a773dfab1a04d8d9",
-      "bytes": 6561
+      "sha256": "955e02fe644aa905f6112eb1ec62139636de627f630b945d8d3a2bb3a0626101",
+      "bytes": 6525
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
