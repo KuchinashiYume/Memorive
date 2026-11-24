@@ -1315,30 +1315,6 @@
     "en-US": "Memorive could not be fully uninstalled.",
     "ja-JP": "Memorive を完全にアンインストールできませんでした。"
   },
-  "legacy.83825f5617de": {
-    "source_token": "个人数据选择",
-    "zh-CN": "个人数据选择",
-    "en-US": "Personal data options",
-    "ja-JP": "個人データの選択"
-  },
-  "legacy.4162979321eb": {
-    "source_token": "仅在卸载成功后删除你选择的个人数据。",
-    "zh-CN": "仅在卸载成功后删除你选择的个人数据。",
-    "en-US": "Selected personal data is deleted only after successful uninstallation.",
-    "ja-JP": "選択した個人データはアンインストールの成功後にのみ削除されます。"
-  },
-  "legacy.6c681a569b56": {
-    "source_token": "保留个人数据（推荐）",
-    "zh-CN": "保留个人数据（推荐）",
-    "en-US": "Keep personal data (recommended)",
-    "ja-JP": "個人データを保持（推奨）"
-  },
-  "legacy.42dc9249d820": {
-    "source_token": "保留你的数据",
-    "zh-CN": "保留你的数据",
-    "en-US": "Keep your data",
-    "ja-JP": "データを保持"
-  },
   "legacy.dbf892c98af8": {
     "source_token": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
     "zh-CN": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
@@ -1351,12 +1327,6 @@
     "en-US": "Close uninstaller",
     "ja-JP": "アンインストーラーを閉じる"
   },
-  "legacy.870302493c3f": {
-    "source_token": "删除个人数据",
-    "zh-CN": "删除个人数据",
-    "en-US": "Delete personal data",
-    "ja-JP": "個人データを削除"
-  },
   "legacy.aa88bb3a1641": {
     "source_token": "即将完成，请稍候。",
     "zh-CN": "即将完成，请稍候。",
@@ -1368,12 +1338,6 @@
     "zh-CN": "卸载 Memorive",
     "en-US": "Uninstall Memorive",
     "ja-JP": "Memorive をアンインストール"
-  },
-  "legacy.554f9f03810e": {
-    "source_token": "卸载 Memorive 时，你可以选择是否保留个人数据。",
-    "zh-CN": "卸载 Memorive 时，你可以选择是否保留个人数据。",
-    "en-US": "You can choose whether to keep personal data when uninstalling Memorive.",
-    "ja-JP": "Memorive のアンインストール時に個人データを保持するか選択できます。"
   },
   "legacy.04de30dad91b": {
     "source_token": "卸载向导",
@@ -1411,12 +1375,6 @@
     "en-US": "Uninstall progress",
     "ja-JP": "アンインストールの進行状況"
   },
-  "legacy.4e73a290d01d": {
-    "source_token": "同时删除 Memorive 保存的个人数据。此操作无法恢复。",
-    "zh-CN": "同时删除 Memorive 保存的个人数据。此操作无法恢复。",
-    "en-US": "Also delete personal data stored by Memorive. This cannot be undone.",
-    "ja-JP": "Memorive が保存した個人データも削除します。この操作は元に戻せません。"
-  },
   "legacy.7bb274f7fcf8": {
     "source_token": "已保护你的个人数据，你可以稍后重试。",
     "zh-CN": "已保护你的个人数据，你可以稍后重试。",
@@ -1428,12 +1386,6 @@
     "zh-CN": "开始卸载",
     "en-US": "Start uninstall",
     "ja-JP": "アンインストールを開始"
-  },
-  "legacy.a50d0acaacfa": {
-    "source_token": "你的个人数据不会因卸载而自动删除。",
-    "zh-CN": "你的个人数据不会因卸载而自动删除。",
-    "en-US": "Uninstalling does not automatically delete your personal data.",
-    "ja-JP": "アンインストールによって個人データが自動削除されることはありません。"
   },
   "legacy.f844aea30aa1": {
     "source_token": "你的个人数据将被保留。",
@@ -1453,29 +1405,11 @@
     "en-US": "Your program and personal data will remain unchanged.",
     "ja-JP": "プログラムと個人データは変更されません。"
   },
-  "legacy.484b9455e8b8": {
-    "source_token": "你选择的个人数据已删除。",
-    "zh-CN": "你选择的个人数据已删除。",
-    "en-US": "The selected personal data has been deleted.",
-    "ja-JP": "選択した個人データを削除しました。"
-  },
   "legacy.165e2108334a": {
     "source_token": "无法开始卸载",
     "zh-CN": "无法开始卸载",
     "en-US": "Cannot start uninstall",
     "ja-JP": "アンインストールを開始できません"
-  },
-  "legacy.02ece3319c0d": {
-    "source_token": "是否保留个人数据",
-    "zh-CN": "是否保留个人数据",
-    "en-US": "Keep personal data?",
-    "ja-JP": "個人データを保持しますか"
-  },
-  "legacy.36fbcdb123fa": {
-    "source_token": "未确认删除；个人数据将保留。",
-    "zh-CN": "未确认删除；个人数据将保留。",
-    "en-US": "Deletion was not confirmed. Personal data will be kept.",
-    "ja-JP": "削除が確認されていないため、個人データを保持します。"
   },
   "legacy.fb11aa6f2982": {
     "source_token": "检查中…",
@@ -1520,22 +1454,10 @@
     "ja-JP": "アンインストールを完了しています"
   },
   "legacy.52da7ac203d8": {
-    "source_token": "步，共 3 步",
-    "zh-CN": "步，共 3 步",
-    "en-US": " of 3",
-    "ja-JP": " / 3"
-  },
-  "legacy.df43ca3d1780": {
-    "source_token": "点击“开始卸载”后，需核对清单并再次确认永久删除。",
-    "zh-CN": "点击“开始卸载”后，需核对清单并再次确认永久删除。",
-    "en-US": "After selecting Start uninstall, review the file list and confirm permanent deletion.",
-    "ja-JP": "「アンインストールを開始」を選択後、一覧を確認して完全削除を再確認します。"
-  },
-  "legacy.b847f9d9b5e2": {
-    "source_token": "程序文件与个人数据分开保存。",
-    "zh-CN": "程序文件与个人数据分开保存。",
-    "en-US": "Program files and personal data are stored separately.",
-    "ja-JP": "プログラムファイルと個人データは別々に保存されています。"
+    "source_token": "步，共 2 步",
+    "zh-CN": "步，共 2 步",
+    "en-US": " of 2",
+    "ja-JP": " / 2"
   },
   "legacy.2b409aeea804": {
     "source_token": "第 $",
@@ -1544,10 +1466,10 @@
     "ja-JP": "手順 $"
   },
   "legacy.e916460b1525": {
-    "source_token": "第 1 步，共 3 步",
-    "zh-CN": "第 1 步，共 3 步",
-    "en-US": "Step 1 of 3",
-    "ja-JP": "手順 1 / 3"
+    "source_token": "第 1 步，共 2 步",
+    "zh-CN": "第 1 步，共 2 步",
+    "en-US": "Step 1 of 2",
+    "ja-JP": "手順 1 / 2"
   },
   "legacy.19be5652cd63": {
     "source_token": "请先关闭 Memorive，然后重试。",
@@ -1782,12 +1704,6 @@
     "zh-CN": "未检测到；请先从 Microsoft 官网安装",
     "en-US": "Not detected; install from Microsoft first",
     "ja-JP": "未検出です。先に Microsoft 公式サイトからインストールしてください"
-  },
-  "legacy.4e01a4d26a03": {
-    "source_token": "永久删除",
-    "zh-CN": "永久删除",
-    "en-US": "DELETE PERMANENTLY",
-    "ja-JP": "完全削除"
   },
   "legacy.ce3d39adcf1e": {
     "source_token": "界面运行环境未就绪：",
@@ -2087,5 +2003,29 @@
     "zh-CN": "请选择安装文件夹。",
     "en-US": "Choose the installation folder.",
     "ja-JP": "インストール先フォルダーを選択してください。"
+  },
+  "uninstall.place": {
+    "source_token": "个人数据的位置",
+    "zh-CN": "个人数据的位置",
+    "en-US": "Personal data location",
+    "ja-JP": "個人データの保存先"
+  },
+  "uninstall.open": {
+    "source_token": "打开文件夹",
+    "zh-CN": "打开文件夹",
+    "en-US": "Open folder",
+    "ja-JP": "フォルダーを開く"
+  },
+  "uninstall.other-places": {
+    "source_token": "放在其他存储位置的文献也留在原处。",
+    "zh-CN": "放在其他存储位置的文献也留在原处。",
+    "en-US": "Papers in other storage locations stay there too.",
+    "ja-JP": "ほかの保存場所にある文献もそのまま残ります。"
+  },
+  "uninstall.no-longer-needed": {
+    "source_token": "不再需要时，可以自己删除这个文件夹。",
+    "zh-CN": "不再需要时，可以自己删除这个文件夹。",
+    "en-US": "You can delete this folder yourself when you no longer need it.",
+    "ja-JP": "不要になったら、このフォルダーはご自身で削除できます。"
   }
 }

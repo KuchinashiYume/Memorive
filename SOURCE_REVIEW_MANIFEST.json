@@ -3946,7 +3946,7 @@
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "fea88bd47f932bfc0c826044fff1066e95dbce7917046f1b20c16b9ca5c62049",
+      "sha256": "3c1b34cdf901b6af6469481620f6d983f4e37baa32186157686452514a74dcf8",
       "bytes": 3735
     },
     {
@@ -3981,8 +3981,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
-      "sha256": "c5e915495ea781bd2acb1df48444dd04481be45d2a45faf2c968060647168804",
-      "bytes": 100328
+      "sha256": "ce05495d9cae063d98e1e89659ed22e58bb78faf9d9b24c5bc999573f3831875",
+      "bytes": 97224
     },
     {
       "path": "memorive_desktop/installer/windows/installer_locale.cs",
@@ -4006,13 +4006,13 @@
     },
     {
       "path": "memorive_desktop/installer/windows/uninstall.html",
-      "sha256": "a91807790d7218ac9fe42020bef886371ae368bf3553e6bcfa8a3c0ce95a4f79",
-      "bytes": 42353
+      "sha256": "952673696aaf73ff6f189df87190c619d01f11f42bbd7ae90c8f722218d87137",
+      "bytes": 38961
     },
     {
       "path": "memorive_desktop/installer/windows/uninstall_bridge.js",
-      "sha256": "5d82dc77751096cb501ed13825556fa8c645645802c4de8cbc2efa502d3a2721",
-      "bytes": 3367
+      "sha256": "18bc18fee09c8706c90b5c9e41994beec10c3aa32e4e4177d856928032849c38",
+      "bytes": 3366
     },
     {
       "path": "memorive_desktop/installer/windows/update_download.cs",
