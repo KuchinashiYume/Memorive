@@ -365,6 +365,7 @@ def test_a_connected_device_keeps_the_results_of_a_finished_job(tmp_path):
     """They were asked for every second; now a finished job's products are read once."""
     from threading import Event
     from memorive.research.workspace import desktop_connections
+    from memorive.research.workspace.connections import Connections
     from memorive.research.workspace.store import Store
     asked = []
 
@@ -376,18 +377,19 @@ def test_a_connected_device_keeps_the_results_of_a_finished_job(tmp_path):
 
     stopped = Event()
     stopped.set()
-    workspace = SimpleNamespace(store=Store(tmp_path / "workspace"), connections=SimpleNamespace(), conversations=None,
-                                connector_stop=stopped)
+    workspace = SimpleNamespace(store=Store(tmp_path / "workspace"), conversations=None, connector_stop=stopped)
+    workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=SimpleNamespace(core_job_files=files), stage_inbox_paths=None,
         service=SimpleNamespace(call=lambda *_: {"control_state": "SUCCEEDED"}),
         desktop_call=lambda *_: {"item_id": "item", "job_id": JOB, "state": "DONE"})
     workspace.connector_thread.join(5)
-    document = {"processing": {"item_id": "item"}}
+    workspace.store.put("connector_document", "doc", "default", {"project": "default", "processing": {"item_id": "item"}})
     for _second in range(3):
-        status = workspace.connections.processing_status(document)
-        document = {"processing": status["processing"], "result_items": status["results"]}
-    assert asked == [JOB] and [item["markdown"] for item in document["result_items"]] == ["# Card"]
+        document = workspace.store.get("connector_document", "doc")
+        workspace.connections.observed(document, workspace.connections.processing_status(document))
+    document = workspace.store.get("connector_document", "doc")
+    assert asked == [JOB] and [item["markdown"] for item in workspace.connections.results_of(document)] == ["# Card"]
 
 def test_the_discovery_index_leaves_a_paper_whose_drive_is_away_for_later(desk, tmp_path):
     from memorive.research.discovery import indexing

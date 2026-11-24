@@ -89,6 +89,7 @@ class Connections:
         self.processing_submit = None
         self.processing_status = None
         self.processing_retry = None
+        self.said_online = float('-inf')
 
     def connection(self, connection_id, enabled=True, db=None):
         row = self.store.get('connection', connection_id, db=db)
@@ -379,6 +380,40 @@ class Connections:
                 if material:
                     self.store.put('artifact', identity, connection['project'], dict(material, state='unavailable'), db=db)
 
+    def results_of(self, document):
+        """The card and analysis of a processed document, as last read from the library."""
+        if not document.get('processing'):  # not sent, or its file was replaced since
+            return []
+        kept = self.store.get('connector_result', document['id'])
+        if kept:
+            return kept['items']
+        whole = document if 'result_items' in document else self.store.get('connector_document', document['id']) or {}
+        return whole.get('result_items') or []  # COMPATIBILITY (兼容): they were in the record itself before
+
+    def in_processing(self):
+        """The documents that were sent to be processed."""
+        with self.store.read() as db:
+            found = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_document' AND "
+                                                 "json_extract(body,'$.processing.item_id') IS NOT NULL")]
+        return [document for document in (self.store.get('connector_document', identity) for identity in found) if document]
+
+    def observed(self, document, status):
+        """Keep what was seen of a document's processing, when it changed. True when it has its first results."""
+        if not status:
+            return False
+        before = self.results_of(document)
+        if status['results'] and status['results'] != before:
+            self.store.put('connector_result', document['id'], document['project'], {'items': status['results']})
+        if status['processing'] != document.get('processing') or 'result_items' in document:
+            with self.store.tx() as db:
+                fresh = self.store.get('connector_document', document['id'], db=db)
+                if fresh:
+                    if fresh.pop('result_items', None) and not self.store.get('connector_result', document['id'], db=db):
+                        self.store.put('connector_result', document['id'], document['project'], {'items': before}, db=db)
+                    self.store.put('connector_document', document['id'], document['project'],
+                                   dict(fresh, processing=status['processing']), db=db)
+        return bool(status['results'] and not before)
+
     def document(self, connection, source_id):
         document = self.store.get('connector_document', source_id)
         if not document or document['connection_id'] != connection['id']:
@@ -401,12 +436,9 @@ class Connections:
         items = [{'id': 'source-summary', 'title': choose(language, '书目与来源', 'Bibliography and source', '書誌と出典'),
                   'kind': 'SOURCE_SUMMARY', 'markdown': summary}]
         if self.processing_status:
-            status = self.processing_status(document)
-            if status:
-                document = self.store.put('connector_document', document['id'], connection['project'], dict(
-                    document, processing=status.get('processing', document.get('processing')),
-                    result_items=status.get('results', document.get('result_items', []))))
-        items.extend(document.get('result_items', []))
+            self.observed(document, self.processing_status(document))
+            document = self.document(connection, source_id)
+        items.extend(self.results_of(document))
         job = (document.get('processing') or {}).get('job_id')
         places = job and self.ws.index.files.places
         if not (places and places.offline(job)):
@@ -575,10 +607,13 @@ class Connections:
 
     def pump(self):
         """Desktop background step: say the desktop is online and dispatch queued actions."""
-        self.store.put('connector_host', 'desktop', '', {'heartbeat': time.time()})
-        for action in self.store.list('connector_action'):
-            if action['status'] != 'QUEUED':
-                continue
+        if time.monotonic() - self.said_online > 3:  # a plugin takes the desktop for closed after 8 seconds
+            self.said_online = time.monotonic()
+            self.store.put('connector_host', 'desktop', '', {'heartbeat': time.time()})
+        with self.store.read() as db:
+            queued = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_action' AND "
+                                                  "json_extract(body,'$.status')='QUEUED' ORDER BY updated,id")]
+        for action in (self.store.get('connector_action', identity) for identity in queued):
             with self.store.tx() as db:
                 fresh = self.store.get('connector_action', action['id'], db=db)
                 if fresh['status'] != 'QUEUED':

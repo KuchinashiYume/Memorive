@@ -6,18 +6,22 @@ into the inbox; only the desktop runs model jobs:
   status(document)   follow the job; when it has produced a card and an analysis, read them from
                      the library (job_results)
   retry(document)    run the failed step of the job again
-pump() runs once a second on a background thread: it keeps conversations tidy, moves connection
-work along and refreshes the status of documents being processed (when a document's results first
-appear, the library is refreshed once).
+pump() runs on a background thread: every second it keeps conversations tidy and moves connection work along, every few
+seconds it looks at the documents being processed (when a document's results first appear, the library is refreshed once),
+and once a minute at those that are finished. Nothing is written while nothing changes; a document's results, which are
+long, are kept apart from its record (connections.py, results_of).
 """
 import json
 import threading
+import time
 from pathlib import Path
 
 from memorive.research.workspace.store import digest, now
 
 # The products a connected device is shown when its document has been processed.
 RESULT_KINDS = {'CORE_CARD', 'CORE_ANALYSIS'}
+FOLLOW_SECONDS, FINISHED_SECONDS = 3, 60  # how often a document being processed, and a finished one, is looked at
+FINISHED = {'SUCCEEDED', 'FAILED', 'CANCELLED'}
 
 
 def job_results(library, job_id):
@@ -70,13 +74,13 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             control_state = job.get('control_state', job.get('job_control_state'))
             # A finished job's card and analysis do not change; the paper may be in a storage location that
             # cannot be reached now.
-            if (document.get('result_items') and control_state == previous.get('control_state') == 'SUCCEEDED'
-                    and job_id == previous.get('job_id')):
-                results = document['result_items']
+            known = workspace.connections.results_of(document)
+            if known and control_state == previous.get('control_state') == 'SUCCEEDED' and job_id == previous.get('job_id'):
+                results = known
             else:
                 results = job_results(library, job_id)
-        processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state,
-                          error=item.get('error'), last_observed_at=now())
+        processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state, error=item.get('error'))
+        processing.pop('last_observed_at', None)  # COMPATIBILITY (兼容): it was written at every look before
         return {'processing': processing, 'results': results}
 
     def retry(document, request_id):
@@ -97,22 +101,31 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                 interrupted = dict(action, status='INTERRUPTED', error='Desktop restarted; review current task before retry')
                 workspace.store.put('connector_action', action['id'], action['project'], interrupted, db=db)
 
+    looked = {}  # document id -> when it was last looked at; None: all of them
+
+    def follow():
+        """Look again at the documents that are due; only what changed is written."""
+        at = time.monotonic()
+        if at - looked.get(None, -FOLLOW_SECONDS) < FOLLOW_SECONDS:
+            return
+        looked[None] = at
+        for document in workspace.connections.in_processing():
+            every = FINISHED_SECONDS if document['processing'].get('control_state') in FINISHED else FOLLOW_SECONDS
+            if at - looked.get(document['id'], -every) < every:
+                continue
+            looked[document['id']] = at
+            if workspace.connections.observed(document, status(document)):
+                # Its first results: refresh the library once, so the home page shows them.
+                # The document is stored first: a refresh refused by another job's data
+                # leaves only the home page behind (kept as the last error below).
+                library.refresh_core_products()
+
     def pump():
         while not workspace.connector_stop.is_set():
             try:
                 workspace.conversations.maintain()
                 workspace.connections.pump()
-                for document in workspace.store.list('connector_document'):
-                    if document.get('processing'):
-                        value = status(document)
-                        first_results = value['results'] and not document.get('result_items')
-                        updated = dict(document, processing=value['processing'], result_items=value['results'])
-                        workspace.store.put('connector_document', document['id'], document['project'], updated)
-                        if first_results:
-                            # Its first results: refresh the library once, so the home page shows them.
-                            # The document is stored first: a refresh refused by another job's data
-                            # leaves only the home page behind (kept as the last error below).
-                            library.refresh_core_products()
+                follow()
             except (ValueError, OSError, RuntimeError) as exc:
                 # Kept as the desktop's last error; the loop goes on.
                 workspace.store.put('connector_host', 'desktop', '', {'heartbeat': 0, 'error': str(exc)[:160]})

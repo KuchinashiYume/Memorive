@@ -20,6 +20,7 @@ import pytest
 from memorive.desktop.service.control_store import ControlStore
 from memorive.documents.library import LibraryProductController
 from memorive.research.workspace import desktop_connections, library_bridge
+from memorive.research.workspace.connections import Connections
 from memorive.research.workspace.desktop_connections import job_results
 from memorive.research.workspace.store import Store
 
@@ -182,8 +183,8 @@ def test_a_device_documents_first_results_refresh_the_library_once(tmp_path, pap
     store.put("connector_document", "doc-1", "project-1", {"id": "doc-1", "project": "project-1",
                                                           "processing": {"item_id": "item-1"}})
     stop = threading.Event()
-    workspace = SimpleNamespace(store=store, connections=SimpleNamespace(pump=lambda: None),
-                                conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=library,
         service=SimpleNamespace(call=lambda method, params: {"control_state": "SUCCEEDED"}),
@@ -191,14 +192,14 @@ def test_a_device_documents_first_results_refresh_the_library_once(tmp_path, pap
         stage_inbox_paths=None)
     try:
         for _ in range(50):                      # the first pass stores the results
-            if store.get("connector_document", "doc-1").get("result_items"):
+            if workspace.connections.results_of(store.get("connector_document", "doc-1")):
                 break
             stop.wait(0.1)
         stop.wait(1.5)                           # one more pass: the results are already there
     finally:
         stop.set()
         workspace.connector_thread.join(5)
-    assert len(store.get("connector_document", "doc-1")["result_items"]) == 2
+    assert len(workspace.connections.results_of(store.get("connector_document", "doc-1"))) == 2
     assert len(whole) == 1
     assert [row["kind"] for row in library.cached_rows()] == ["文献"]
 
@@ -240,8 +241,8 @@ def test_a_failed_library_refresh_still_keeps_the_device_documents_results(tmp_p
     store.put("connector_document", "doc-1", "project-1", {"id": "doc-1", "project": "project-1",
                                                           "processing": {"item_id": "item-1"}})
     stop = threading.Event()
-    workspace = SimpleNamespace(store=store, connections=SimpleNamespace(pump=lambda: None),
-                                conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=library,
         service=SimpleNamespace(call=lambda method, params: {"control_state": "SUCCEEDED"}),
@@ -249,7 +250,7 @@ def test_a_failed_library_refresh_still_keeps_the_device_documents_results(tmp_p
         stage_inbox_paths=None)
     try:
         for _ in range(50):
-            if store.get("connector_document", "doc-1").get("result_items"):
+            if workspace.connections.results_of(store.get("connector_document", "doc-1")):
                 break
             stop.wait(0.1)
         stop.wait(1.5)
@@ -257,7 +258,7 @@ def test_a_failed_library_refresh_still_keeps_the_device_documents_results(tmp_p
         stop.set()
         workspace.connector_thread.join(5)
     document = store.get("connector_document", "doc-1")
-    assert len(document["result_items"]) == 2 and document["processing"]["state"] == "DONE"
+    assert len(workspace.connections.results_of(document)) == 2 and document["processing"]["state"] == "DONE"
     assert store.get("connector_host", "desktop")["error"] == "LIBRARY_Core_ARTIFACT_SUFFIX_INVALID"
     assert len(whole) == 1
 
@@ -307,7 +308,8 @@ def test_a_connected_device_follows_its_job_until_the_results_are_ready(tmp_path
     store.put("connector_action", "action-1", "project-1", {"status": "RUNNING", "project": "project-1"})
     stopped = threading.Event()
     stopped.set()  # the background loop ends at once
-    workspace = SimpleNamespace(store=store, connections=SimpleNamespace(), conversations=None, connector_stop=stopped)
+    workspace = SimpleNamespace(store=store, conversations=None, connector_stop=stopped)
+    workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=library,
         service=SimpleNamespace(call=lambda method, params: {"control_state": "SUCCEEDED"}),
@@ -316,7 +318,7 @@ def test_a_connected_device_follows_its_job_until_the_results_are_ready(tmp_path
     workspace.connector_thread.join(5)
     # An action that was running when the desktop stopped is marked, so the user checks it first.
     assert store.get("connector_action", "action-1")["status"] == "INTERRUPTED"
-    status = workspace.connections.processing_status({"processing": {"item_id": "item-1"}})
+    status = workspace.connections.processing_status({"id": "doc-1", "processing": {"item_id": "item-1"}})
     assert (status["processing"]["job_id"], status["processing"]["control_state"]) == (JOB, "SUCCEEDED")
     assert {item["kind"] for item in status["results"]} == {"CORE_CARD", "CORE_ANALYSIS"}
     assert workspace.connections.processing_status({}) is None
