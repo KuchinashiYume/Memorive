@@ -1,7 +1,24 @@
 """Restricted MCP view over the stable API; reuses the adopted MCP framing."""
 import json,sys
-from memorive.research.workspace.agent_protocol import Protocol
+from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
 from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE
+
+# What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
+DESCRIPTIONS={**RESEARCH,
+    'memo.capabilities':'What this client may do: its methods, permissions and limits.',
+    'memo.projects':'The projects this client may use, with the ids the other tools take.',
+    'memo.connections':'The folders, Obsidian vaults and Zotero libraries of a project that this client may use.',
+    'memo.search':'Excerpts of one project that fit a query best, with their title, page or lines, and links. A model is asked only if this client may.',
+    'memo.import_preview':'Look through files or bibliography of a connection before they are added; adds nothing.',
+    'memo.import_commit':'Add what a preview showed.',
+    'memo.outputs':'What Memorive made of a paper: the results to keep in a note.',
+    'memo.export':'Write what Memorive made of a paper as a new Markdown file.',
+    'memo.writeback_prepare':'Make the text of a note with what Memorive made of a paper; writes nothing.',
+    'memo.writeback_ack':'Say that the prepared text is in the note.',
+    'memo.job_submit':'Queue a question, an agent task or the processing of a PDF for the desktop program.',
+    'memo.job_cancel':'Cancel a job this client submitted.',
+    'memo.events':'What happened in the projects of this client since a cursor.'}
+OFF='This access is switched off in Memorive, or is not known there any more. The user can switch it on in the settings of Memorive (research chat and connections).'
 
 class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):
@@ -22,9 +39,16 @@ class ScopedProtocol(Protocol):
                 raise ValueError('INITIALIZE_FIRST')
             api=self.workspace.developer
             if method=='tools/list':
-                methods=api.call(self.client_id,'memo.capabilities')['methods']
-                result={'tools':[{'name':m.replace('.','_'),'description':'Memorive API '+VERSION+' · '+m,'inputSchema':s,
-                    'annotations':{'readOnlyHint':METHOD_SCOPE[m] in {'read','events'},'destructiveHint':m=='memo.job_cancel','openWorldHint':m in {'memo.search','memo.job_submit'}}} for m,s in methods.items()]}
+                try:
+                    able=api.call(self.client_id,'memo.capabilities')
+                except ValueError as e:
+                    if str(e)!='CLIENT_DISABLED_OR_UNKNOWN':
+                        raise
+                    able=None  # one tool is left, so that the agent can say why there are no others
+                open_world={'memo.job_submit','memo.search'} if able and 'model' in able['scopes'] else {'memo.job_submit'}
+                result={'tools':[{'name':m.replace('.','_'),'description':DESCRIPTIONS[m] if able else OFF,'inputSchema':s,
+                    'annotations':{'readOnlyHint':METHOD_SCOPE[m] in {'read','events'},'destructiveHint':m=='memo.job_cancel','openWorldHint':m in open_world}}
+                    for m,s in (able['methods'] if able else {'memo.capabilities':SCHEMAS['memo.capabilities']}).items()]}
             else:
                 params=request.get('params') or {}
                 mapping={m.replace('.','_'):m for m in SCHEMAS}
@@ -35,7 +59,8 @@ class ScopedProtocol(Protocol):
                     value=api.call(self.client_id,name,params.get('arguments') or {})
                     result={'content':[{'type':'text','text':json.dumps(value,ensure_ascii=False)}],'isError':False}
                 except (ValueError,KeyError,TypeError,OSError) as e:
-                    result={'content':[{'type':'text','text':str(e)[:180]}],'isError':True}
+                    said=str(e)[:180]
+                    result={'content':[{'type':'text','text':said+': '+OFF if said=='CLIENT_DISABLED_OR_UNKNOWN' else said}],'isError':True}
             return {'jsonrpc':'2.0','id':identity,'result':result}
         except (ValueError,TypeError,KeyError) as e:
             return {'jsonrpc':'2.0','id':identity,'error':{'code':-32602,'message':str(e)[:180]}}

@@ -3,7 +3,7 @@
 Only the trusted desktop edits grants. Existing local integrations remain
 compatible; --client selects the restricted surface. No HTTP listener or keys.
 """
-import copy,json,re,time
+import json,re,time
 from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
 from memorive.research.workspace.store import uid,digest,now,packed
@@ -197,11 +197,10 @@ class DeveloperAPI:
         if method=='memo.connections':
             return {'connections':[dict(id=r['id'],name=r['name'],provider=r['provider']) for r in self.store.list('connection',p['project']) if r['id'] in c['connection_ids'] and r['enabled']]}
         if method=='memo.search':
-            config=None
-            if 'model' not in c['scopes']:
-                config=copy.deepcopy(self.ws.weights.settings(p['project'])['config'])
-                config.update(semantic_enabled=False,semantic_profile_ref=None,embedding_profile_ref=None,rule_enrichment=False)
-            return self.ws.index.search(**p,policy_config=config,may_send='model' in c['scopes'])
+            # Without the grant no model is asked, not one of this computer either, and the search does not wait for DOI services.
+            granted='model' in c['scopes']
+            config=None if granted else dict(self.ws.weights.settings(p['project'])['config'],embedding_profile_ref=None)
+            return self.ws.index.search(**p,policy_config=config,may_send=granted,local=not granted)
         if method in {'memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method=='memo.events':
