@@ -36,6 +36,7 @@ class PaperMover:
         self.copies = copies
         self.worker = worker  # keeps the jobs of a paper from starting (paper_at_rest)
         self.states: dict[str, dict[str, Any]] = {}  # sha256: what the window shows of a move
+        self._names: dict[str, str] = {}  # sha256: what the window calls a paper
         self._due: dict[str, float] = {}  # sha256: when to look at the paper
         self._stopped: set[str] = set()
         self._connected: set[str] = set()  # locations that were looked at since they are online
@@ -81,6 +82,12 @@ class PaperMover:
         """The location a paper is in, or on its way to."""
         register = self.storage.register()
         return register.papers.get(sha256, register.of_paper(sha256))
+
+    def name_of(self, sha256: str) -> str:
+        """What the inbox and the library call a paper, also while it has no row in the library."""
+        if not self._names.get(sha256):  # the window asks each second
+            self._names[sha256] = self.copies.name_of(sha256) or self.papers.name_of(sha256)
+        return self._names[sha256]
 
     def stop(self, sha256: str) -> None:
         """Leave a paper where it is; a copy that has begun ends and is removed."""

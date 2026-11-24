@@ -71,6 +71,7 @@ class Register(NamedTuple):
 
     locations: dict[str, Location] = {}
     default: str = BUILT_IN  # where new papers go
+    import_to: str | None = None  # where the inbox offers to import to, if the user chose it there
     papers: dict[str, str] = {}  # sha256 of a paper that is to go to another location: that location
     products: dict[str, tuple[str, str, int]] = {}  # job id: the paper's sha256, the location, how many bytes
     cleanups: tuple[tuple[str, str], ...] = ()  # job id and location: where products were that are elsewhere now
@@ -110,9 +111,9 @@ class StorageLocations:
             with closing(sqlite3.connect(database, timeout=15)) as db:
                 locations = {i: Location(i, name, Path(path), bool(removed)) for i, name, path, removed in
                              db.execute("SELECT id, name, path, removed FROM locations ORDER BY rowid")}
-                default = db.execute("SELECT location FROM choices WHERE name='default'").fetchone()
+                choices = dict(db.execute("SELECT name, location FROM choices").fetchall())
                 self._read = (state, Register(
-                    locations, default[0] if default else BUILT_IN,
+                    locations, choices.get("default", BUILT_IN), choices.get("import"),
                     dict(db.execute("SELECT sha256, location FROM papers").fetchall()),
                     {job: tuple(row) for job, *row in db.execute("SELECT job_id, sha256, location, bytes FROM products")},
                     tuple(db.execute("SELECT job_id, location FROM cleanups").fetchall())))
@@ -226,6 +227,14 @@ class StorageLocations:
             self._known(location_id)
         with self.writing() as db:
             db.execute("INSERT OR REPLACE INTO choices VALUES('default', ?)", (location_id,))
+            db.execute("DELETE FROM choices WHERE name='import'")  # the inbox offers the new default
+
+    def set_import_to(self, location_id: str) -> None:
+        """The user chose a location in the inbox: it is offered there until another one or another default is chosen."""
+        if location_id != BUILT_IN and self._known(location_id).removed:
+            raise StorageError("STORAGE_LOCATION_UNKNOWN")
+        with self.writing() as db:
+            db.execute("INSERT OR REPLACE INTO choices VALUES('import', ?)", (location_id,))
 
     def remove(self, location_id: str) -> None:
         """Take a location off the list. Its files stay; papers in it are offline until it is added again, papers

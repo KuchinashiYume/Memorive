@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from contextlib import closing
 from pathlib import Path
@@ -161,6 +162,34 @@ def test_a_location_without_papers_leaves_the_register(storage, drive):
         storage.rename(location.id, "x")
 
 
+def test_the_inbox_offers_the_location_that_was_chosen_there(storage, tmp_path, drive):
+    assert storage.register().import_to is None
+    location = storage.add(drive)
+    for chosen in (location.id, BUILT_IN, location.id):
+        storage.set_import_to(chosen)
+        assert storage.register().import_to == chosen and storage.register().default == BUILT_IN
+        assert StorageLocations(lambda: tmp_path / "data" / "core_jobs" / "storage.sqlite3").register().import_to == chosen
+    storage.set_default(location.id)  # the inbox follows it until a location is chosen there again
+    assert (storage.register().import_to, storage.register().default) == (None, location.id)
+    storage.set_import_to(BUILT_IN)
+    storage.remove(location.id)
+    assert storage.register().import_to == BUILT_IN
+
+
+@pytest.mark.parametrize("has_papers", [True, False])
+def test_a_location_taken_off_the_list_is_not_offered_in_the_inbox(storage, drive, has_papers):
+    location = storage.add(drive)
+    if has_papers:
+        put(storage, JOB, location)
+    storage.set_import_to(location.id)
+    storage.remove(location.id)
+    assert storage.register().import_to is None
+    for unknown in (location.id, "loc-of-another"):
+        with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
+            storage.set_import_to(unknown)
+    assert storage.add(drive).id == location.id and storage.register().import_to is None
+
+
 def test_another_process_sees_what_was_written(storage, tmp_path, drive):
     reader = StorageLocations(lambda: tmp_path / "data" / "core_jobs" / "storage.sqlite3")
     assert reader.register().locations == {}
@@ -297,6 +326,42 @@ def test_a_file_of_a_paper_whose_drive_is_away_is_not_opened(desk, tmp_path):
     assert library.read_core_artifact(card_id)[1] == b"# Card"
 
 
+def test_the_library_can_be_listed_by_location(desk, tmp_path):
+    """The page shows a part of the list: the whole of it is filtered and counted."""
+    from memorive.desktop.service.control_store import ControlStore
+    in_data = "job_" + "d" * 24
+    folder = desk.places.products_in_data(in_data) / "[DOC_2] Other"
+    folder.mkdir(parents=True)
+    bindings = []
+    for artifact_id, name, data in (("core-source-document", "[PDF] Other.pdf", b"%PDF other"),
+                                    ("core-card", "[Card] Other.md", b"# Other"),
+                                    ("core-folder-manifest", "[FolderManifest] Other.json", b"{}")):
+        (folder / name).write_bytes(data)
+        bindings.append({"artifact_id": artifact_id, "locator": f"core-artifact:{in_data}:[DOC_2] Other/{name}", "sha256": sha(data)})
+    first = desk.call("get_job", {})
+    jobs = {JOB: first, in_data: dict(first, job_id=in_data, source_sha256=sha(b"%PDF other"), display_name="Other",
+                                      artifact_bindings=bindings)}
+    desk.call = lambda method, params: {"jobs": list(jobs.values())} if method == "list_jobs" else jobs[params["job_id"]]
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    products = desk.products(tmp_path)
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=products.rows)
+
+    def listed(**params):
+        shown = library.call("library.list_artifacts", {"view": "literature", "sort": "name_asc", "page_size": 1, **params})
+        return shown["total_count"], [row["display_name"] for row in shown["rows"]]
+
+    assert listed() == listed(storage_filter="all") == (2, ["Other"])
+    assert listed(storage_filter=desk.location.id) == (1, ["Paper"])
+    assert listed(storage_filter=BUILT_IN) == (1, ["Other"])
+    assert listed(storage_filter="loc-of-another") == (0, [])
+    assert listed() == (2, ["Other"])  # it is not kept
+    desk.unplug()
+    products.places.storage._online.clear()
+    assert listed(storage_filter=desk.location.id) == (1, ["Paper"])
+
+
 def test_a_review_holds_while_the_drive_is_away(desk, tmp_path):
     """It is the user's word on the files; they are compared when they can be read."""
     from memorive.desktop.service.control_store import ControlStore
@@ -429,7 +494,12 @@ def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
     built_in, location = service.call("storage.list", {})["locations"]
     assert built_in["built_in"] and built_in["default"] and built_in["free_bytes"] > 0
     assert (location["id"], location["papers"], location["bytes"], location["online"]) == (desk.location.id, 1, 10, True)
+    assert service.call("storage.list", {})["import_to"] is None
+    chosen = service.call("storage.set_import_to", {"location_id": desk.location.id})
+    assert (chosen["location_id"], chosen["import_to"]) == (desk.location.id, desk.location.id)
+    assert service.call("storage.rename", {"location_id": desk.location.id, "name": "Archive"})["import_to"] == desk.location.id
     assert service.call("storage.set_default", {"location_id": desk.location.id})["locations"][1]["default"]
+    assert service.call("storage.list", {})["import_to"] is None
     desk.unplug()
     away = service.call("storage.list", {})["locations"][1]
     assert (away["online"], away["free_bytes"], away["papers"]) == (False, None, 1)
@@ -453,6 +523,22 @@ def test_the_window_learns_why_something_cannot_be_done(desk):
     with pytest.raises(ValueError) as caught:
         service.call("storage.add", {"path": str(desk.profile.path_for("INBOX"))})
     assert _safe_error(caught.value) == ("STORAGE_FOLDER_IN_USE", "validation", False, "STORAGE_FOLDER_IN_USE")
+
+
+def test_the_window_opens_the_folder_of_a_location(desk, monkeypatch):
+    from memorive.desktop.api.settings_page import SettingsPageMixin
+    opened = []
+    monkeypatch.setattr(os, "startfile", lambda path, how: opened.append(path), raising=False)
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    window = SimpleNamespace(_service=service)
+    assert SettingsPageMixin.open_storage_location(window, desk.location.id)["status"] == "OPENED"
+    assert opened == [str(desk.location.path)]
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
+        SettingsPageMixin.open_storage_location(window, "loc-of-another")
+    desk.unplug()
+    with pytest.raises(ValueError, match="STORAGE_LOCATION_OFFLINE"):
+        SettingsPageMixin.open_storage_location(window, desk.location.id)
+    assert len(opened) == 1
 
 
 def test_the_window_may_call_every_storage_method():
