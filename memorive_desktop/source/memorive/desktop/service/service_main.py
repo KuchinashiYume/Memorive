@@ -548,11 +548,13 @@ async def run(
     reviews.structure=structure_controller
     core_worker.review_service=reviews
     core_worker.executor.review_service=reviews
+    from memorive.documents.storage.service import StorageService
     product_adapter = CompositeServiceAdapter(
             RealFacadeAdapter(facade),
             SettingsServiceAdapter(settings_controller),
             InboxServiceAdapter(inbox_controller),
             reviews=reviews,
+            storage=StorageService(core_worker.places, profile_root),
         )
     if os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED":
         from memorive.desktop.test_console.service_adapter import ConsoleServiceAdapter

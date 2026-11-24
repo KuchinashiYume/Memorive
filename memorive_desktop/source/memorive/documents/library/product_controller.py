@@ -49,6 +49,8 @@ LIBRARY_METHODS = frozenset(
     }
 )
 
+OFFLINE_STATE = "存储位置没有接上"  # of a paper in a storage location that cannot be reached now
+
 SAFE_SUFFIXES = frozenset(
     {
         ".pdf",
@@ -273,7 +275,10 @@ class LibraryProductController:
                     f"原始估算 {int(context_pack.get('original_estimated_tokens') or 0)} tokens，"
                     f"丢弃 {int(context_pack.get('dropped_evidence_block_count') or 0)} 个证据块"
                 )
-            if not source_file_exists:
+            storage = raw.get("storage") if isinstance(raw.get("storage"), Mapping) else None
+            if storage is not None and not storage.get("online"):
+                file_state = OFFLINE_STATE
+            elif not source_file_exists:
                 file_state = "源文件不可用" + (f" · {source_error_code}" if source_error_code else "")
             row = {
                 "artifact_id": artifact_id,
@@ -301,6 +306,7 @@ class LibraryProductController:
                 "partial_result":bool(raw.get('partial_result')),
                 "updated_at": updated_at,
                 "size_bytes": size_bytes,
+                "storage": dict(storage) if storage is not None else None,
             }
             entries[artifact_id] = {
                 "row": row,
@@ -461,6 +467,7 @@ class LibraryProductController:
                     str(entry["row"].get("file_state"))
                     for _child_id, entry in selected
                     if str(entry["row"].get("file_state") or "").startswith("整理分析材料") or entry['row'].get('partial_result')
+                    or entry["row"]["file_state"] == OFFLINE_STATE
                 ),
                 "文献文件",
             )
@@ -569,11 +576,18 @@ class LibraryProductController:
             raise LibraryProductError("LIBRARY_Core_ARTIFACT_NOT_FOUND")
         return entry
 
+    def _reachable_core_entry(self, artifact_id: str) -> Mapping[str, Any]:
+        entry = self._core_entry(artifact_id)
+        storage = entry["row"].get("storage")
+        if storage is not None and not storage["online"]:
+            raise LibraryProductError("STORAGE_LOCATION_OFFLINE")
+        return entry
+
     def read_core_artifact(self, artifact_id: str) -> tuple[Path, bytes]:
         """The path and content of a product file, read once. The content is checked against the
         sha256 the job recorded, so it can be handed on as it is."""
         return self.read_core_entry_file(
-            self._core_entry(artifact_id),
+            self._reachable_core_entry(artifact_id),
             root_field="artifact_root",
             path_field="private_path",
             sha256_field="content_sha256",
@@ -587,7 +601,7 @@ class LibraryProductController:
     def resolve_core_private_source(self, artifact_id: str) -> Path:
         """The path of the source document a product was made from, checked the same way."""
         path, _content = self.read_core_entry_file(
-            self._core_entry(artifact_id),
+            self._reachable_core_entry(artifact_id),
             root_field="source_root",
             path_field="source_private_path",
             sha256_field="source_content_sha256",

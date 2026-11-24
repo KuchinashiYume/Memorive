@@ -170,9 +170,10 @@ class EvidenceIndex:
     def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.vectors=None;self.profile_identity=None
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
-                         material_layer='unknown', source_content_hash=None, structure_bundle=None):
+                         material_layer='unknown', source_content_hash=None, structure_bundle=None, job_id=None):
         """Index a file chosen from the library. It must have expected_hash; the workspace keeps a copy
-        of it and cites the copy. structure_bundle: the folder of its page layout, if it has one."""
+        of it and cites the copy. structure_bundle: the folder of its page layout, if it has one, of job_id's
+        products."""
         if not self.store.get('project', project):
             raise ValueError('PROJECT_NOT_FOUND')
         if material_layer not in LAYERS:
@@ -187,7 +188,7 @@ class EvidenceIndex:
             raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
         structure_binding = None
         if structure_bundle is not None:
-            structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash)
+            structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash, job_id)
         snapshot = self._snapshot(raw, raw_hash, path.suffix.lower())
         identity = 'art_' + digest([project, 'library', external_id])[:32]
         # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
@@ -213,7 +214,7 @@ class EvidenceIndex:
                 replace_excerpts(db, identity, rows)
         return row
 
-    def _page_layout_binding(self, root, structure_bundle, expected_hash, source_content_hash):
+    def _page_layout_binding(self, root, structure_bundle, expected_hash, source_content_hash, job_id):
         """The page layout must be the one made from this text and its source document."""
         from memorive.documents.processing.document_structure.bundle import load
         folder = safe_path(root, Path(structure_bundle) / 'bundle.json').parent
@@ -222,7 +223,8 @@ class EvidenceIndex:
                 or structure['source_sha256'].lower() != str(source_content_hash).lower()):
             raise ValueError('LIBRARY_STRUCTURE_BINDING_MISMATCH')
         return {'path': str(folder), 'root': str(Path(root).resolve()), 'structure_id': structure['structure_id'],
-                'source_sha256': structure['source_sha256'], 'rawmd_sha256': structure['rawmd_sha256']}
+                'source_sha256': structure['source_sha256'], 'rawmd_sha256': structure['rawmd_sha256'],
+                **({'job_id': job_id} if job_id else {})}
 
     def _snapshot(self, raw, raw_hash, suffix):
         """The workspace's copy of a library file, named by its content's hash. A copy already on disk
@@ -378,7 +380,10 @@ class EvidenceIndex:
         link = artifact.get('structure_binding')
         if not link:
             return []
-        structure = page_layout(self.files.page_layout(artifact))
+        folder = self.files.page_layout(artifact)
+        if folder is None:
+            return []
+        structure = page_layout(folder)
         if structure['structure_id'] != link['structure_id']:
             raise ValueError('EVIDENCE_STRUCTURE_STALE')
         places = []

@@ -407,9 +407,14 @@ class Connections:
                     document, processing=status.get('processing', document.get('processing')),
                     result_items=status.get('results', document.get('result_items', []))))
         items.extend(document.get('result_items', []))
-        for item in items:
-            if item.get('source_path') and digest(Path(item['source_path']).read_bytes()) != item['source_hash']:
-                raise ValueError('RESULT_SOURCE_CHANGED')
+        job = (document.get('processing') or {}).get('job_id')
+        places = job and self.ws.index.files.places
+        if not (places and places.offline(job)):
+            for item in items:
+                if item.get('source_path'):
+                    file = Path(item['source_path'])
+                    if digest((places.product_now(job, file) if places else file).read_bytes()) != item['source_hash']:
+                        raise ValueError('RESULT_SOURCE_CHANGED')
         for draft in self.store.list('feedback', connection['project']):
             if draft.get('state') in {'retracted', 'RETRACTED'}:
                 continue

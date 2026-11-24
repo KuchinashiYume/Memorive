@@ -60,7 +60,8 @@ class PaperReview:
             logical,digest,manifest,required,complete = self.snapshot(artifact_id)
             row = self._load()['versions'].get(logical + ':' + digest, {})
             valid = True
-            if row:
+            storage = self.library.core_entries_by_artifact_id[logical]['row'].get('storage')
+            if row and (storage is None or storage['online']):
                 try:
                     self.snapshot(artifact_id, verify=True)
                 except (OSError, ValueError):

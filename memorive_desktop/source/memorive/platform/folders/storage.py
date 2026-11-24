@@ -1,0 +1,214 @@
+"""Storage locations: folders, as a rule on other drives, that hold the products of papers.
+
+The program and its data are in one place, and so are the products of a paper at first. The user can add folders on
+other drives, as a game platform has library folders there: then the products of a paper, those of all its jobs,
+are in one of these locations or in the data (BUILT_IN). Everything else of a paper stays in the data: what its jobs
+need to run, the vectors, and the copies the research workspace searches and cites.
+
+The register is core_jobs/storage.sqlite3. The desktop service writes it, the window and the agents read it. There
+is none until the user adds a location. A location is a folder with a file that has the location's id: while there
+is no such folder, or it is another location's, the location is offline. Nothing is written to the data instead.
+
+MaterialPlaces (places.py) asks for the location of a job; documents/storage moves papers.
+"""
+from __future__ import annotations
+
+from contextlib import closing, contextmanager
+import json
+import os
+from pathlib import Path
+import sqlite3
+import time
+from typing import Callable, Iterable, NamedTuple
+import uuid
+
+from memorive.platform.windows_paths import plain_path, windows_io_path
+
+BUILT_IN = "built-in"  # the data itself, where products are that no row of the register names
+MARKER = "memorive-storage.json"
+FOLDER = "Memorive-Library"  # made in a folder the user chose that is not empty
+
+_TABLES = """
+CREATE TABLE IF NOT EXISTS locations(id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL, removed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS choices(name TEXT PRIMARY KEY, location TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS papers(sha256 TEXT PRIMARY KEY, location TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS products(job_id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, location TEXT NOT NULL, bytes INTEGER NOT NULL);
+"""
+
+
+class StorageOffline(ValueError):
+    """The products needed are in a location that cannot be reached now."""
+
+    def __init__(self, location: "Location"):
+        super().__init__("STORAGE_LOCATION_OFFLINE")
+        self.location = location
+
+
+class Location(NamedTuple):
+    id: str
+    name: str  # "" if the user gave none: the path is shown
+    path: Path
+    removed: bool = False  # taken off the list while papers are in it; added again, it is as before
+
+    def products(self, job_id: str) -> Path:
+        return windows_io_path(self.path) / job_id
+
+
+class Register(NamedTuple):
+    """The register as it was read."""
+
+    locations: dict[str, Location] = {}
+    default: str = BUILT_IN  # where new papers go
+    papers: dict[str, str] = {}  # sha256 of a paper that is to go to another location: that location
+    products: dict[str, tuple[str, str, int]] = {}  # job id: the paper's sha256, the location, how many bytes
+
+    def of_paper(self, sha256: str) -> str:
+        """The location a paper is in. A new job of it puts its products into the data first."""
+        return next((location for paper, location, _bytes in self.products.values() if paper == sha256), BUILT_IN)
+
+
+def identity(folder: Path) -> str | None:
+    """The id of the location a folder is, None if it is none or cannot be read."""
+    try:
+        return str(json.loads((windows_io_path(folder) / MARKER).read_text(encoding="utf-8"))["id"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+class StorageLocations:
+    """database gives the place of the register; the file need not exist."""
+
+    def __init__(self, database: Callable[[], Path]):
+        self._database = database
+        self._read: tuple[tuple, Register] | None = None
+        self._online: dict[str, tuple[float, Path, bool]] = {}
+
+    # ── reading ──
+
+    def register(self) -> Register:
+        database = self._database()
+        try:
+            found = os.stat(database)
+        except OSError:
+            return Register()
+        # A commit changes the file: the journal is the rollback journal, not a WAL beside it.
+        state = (str(database), found.st_mtime_ns, found.st_size)
+        if self._read is None or self._read[0] != state:
+            with closing(sqlite3.connect(database, timeout=15)) as db:
+                locations = {i: Location(i, name, Path(path), bool(removed)) for i, name, path, removed in
+                             db.execute("SELECT id, name, path, removed FROM locations ORDER BY rowid")}
+                default = db.execute("SELECT location FROM choices WHERE name='default'").fetchone()
+                self._read = (state, Register(
+                    locations, default[0] if default else BUILT_IN,
+                    dict(db.execute("SELECT sha256, location FROM papers").fetchall()),
+                    {job: tuple(row) for job, *row in db.execute("SELECT job_id, sha256, location, bytes FROM products")}))
+        return self._read[1]
+
+    def of_job(self, job_id: str) -> Location | None:
+        """The location of a job's products; None: they are in the data."""
+        register = self.register()
+        row = register.products.get(job_id)
+        return None if row is None else register.locations[row[1]]
+
+    def online(self, location: Location, *, now: bool = False) -> bool:
+        """Whether the location can be reached. Asked for every paper of a list, so an answer holds for two seconds;
+        now: look."""
+        known = self._online.get(location.id)
+        if now or known is None or known[1] != location.path or time.monotonic() - known[0] > 2:
+            known = self._online[location.id] = (
+                time.monotonic(), location.path, identity(location.path) == location.id)
+        return known[2] and not location.removed
+
+    # ── writing: the desktop service only ──
+
+    @contextmanager
+    def writing(self):
+        """A transaction on the register, which is made if there is none."""
+        database = self._database()
+        database.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(database, timeout=15, isolation_level=None)) as db:
+            db.executescript(_TABLES)
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+
+    def add(self, folder: Path | str, keep_out: Iterable[Path] = ()) -> Location:
+        """Add the folder the user chose. A folder that is a location already is taken as that one; in a folder with
+        other files, or the top of a drive, one of its own is made. keep_out: the data and the program."""
+        chosen = plain_path(folder)
+        if not chosen.is_absolute() or not windows_io_path(chosen).is_dir():
+            raise ValueError("STORAGE_FOLDER_NOT_FOUND")
+        chosen = chosen.resolve(strict=False)
+        if identity(chosen) is None and (chosen == chosen.parent or any(windows_io_path(chosen).iterdir())):
+            chosen = chosen / FOLDER
+        known = self.register().locations
+        own = identity(chosen)
+        for other in [*keep_out, *(location.path for location in known.values() if location.id != own)]:
+            other = plain_path(other).resolve(strict=False)
+            if chosen == other or chosen.is_relative_to(other) or other.is_relative_to(chosen):
+                raise ValueError("STORAGE_FOLDER_IN_USE")
+        if own is None:
+            own = self._mark(chosen)
+        with self.writing() as db:
+            db.execute("INSERT INTO locations(id, name, path) VALUES(?, '', ?) ON CONFLICT(id) DO UPDATE SET "
+                       "path=excluded.path, removed=0", (own, str(chosen)))
+        return self.register().locations[own]
+
+    @staticmethod
+    def _mark(folder: Path) -> str:
+        own = "loc-" + uuid.uuid4().hex[:20]
+        io_folder = windows_io_path(folder)
+        try:
+            io_folder.mkdir(exist_ok=True)
+            if any(io_folder.iterdir()):
+                raise ValueError("STORAGE_FOLDER_NOT_EMPTY")
+            with (io_folder / MARKER).open("x", encoding="utf-8") as stream:
+                json.dump({"id": own, "note": "Papers of Memorive are kept in this folder. Memorive knows the folder by this file."},
+                          stream, ensure_ascii=False, indent=1)
+        except OSError as error:
+            raise ValueError("STORAGE_FOLDER_NOT_WRITABLE") from error
+        return own
+
+    def point_to(self, location_id: str, folder: Path | str) -> Location:
+        """The location is at another path now (the drive has another letter, the folder was moved)."""
+        chosen = plain_path(folder).resolve(strict=False)
+        found = next((f for f in (chosen, chosen / FOLDER) if identity(f) == location_id), None)
+        if found is None or location_id not in self.register().locations:
+            raise ValueError("STORAGE_OTHER_LOCATION")
+        with self.writing() as db:
+            db.execute("UPDATE locations SET path=?, removed=0 WHERE id=?", (str(found), location_id))
+        return self.register().locations[location_id]
+
+    def rename(self, location_id: str, name: str) -> Location:
+        self._known(location_id)
+        with self.writing() as db:
+            db.execute("UPDATE locations SET name=? WHERE id=?", (name.strip()[:80], location_id))
+        return self.register().locations[location_id]
+
+    def set_default(self, location_id: str) -> None:
+        if location_id != BUILT_IN:
+            self._known(location_id)
+        with self.writing() as db:
+            db.execute("INSERT OR REPLACE INTO choices VALUES('default', ?)", (location_id,))
+
+    def remove(self, location_id: str) -> None:
+        """Take a location off the list. Its files stay; papers in it are offline until it is added again, papers
+        that were to go there stay where they are."""
+        self._known(location_id)
+        with self.writing() as db:
+            db.execute("DELETE FROM choices WHERE location=?", (location_id,))
+            db.execute("DELETE FROM papers WHERE location=?", (location_id,))
+            if db.execute("SELECT 1 FROM products WHERE location=?", (location_id,)).fetchone():
+                db.execute("UPDATE locations SET removed=1 WHERE id=?", (location_id,))
+            else:
+                db.execute("DELETE FROM locations WHERE id=?", (location_id,))
+
+    def _known(self, location_id: str) -> Location:
+        location = self.register().locations.get(location_id)
+        if location is None:
+            raise ValueError("STORAGE_LOCATION_UNKNOWN")
+        return location

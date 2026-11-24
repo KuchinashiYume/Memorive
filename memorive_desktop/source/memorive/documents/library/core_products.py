@@ -6,7 +6,8 @@ It asks the settings service for the jobs and their bindings and looks for the d
 MaterialPlaces has them; a job whose files cannot be shown gets one row saying so, written to
 <state folder>/library/core-unavailable. The content of a file is compared with the job's record when
 it is opened (LibraryProductController.read_core_entry_file), not when it is listed. What is known of a
-job is kept until its version changes: the library page asks for all rows on every click.
+job is kept until its version changes: the library page asks for all rows on every click. A paper in a
+storage location that cannot be reached keeps its rows, as the job recorded them.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import re
 import stat
 from typing import Any, Callable, Mapping, NamedTuple
 
-from memorive.platform.folders import MaterialPlaces, product_relative
+from memorive.platform.folders import BUILT_IN, MaterialPlaces, product_relative
 
 
 _REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
@@ -213,9 +214,27 @@ class CoreProducts:
         known = self._files.get(job_id)
         if known is not None and job.version is not None and known[:2] == (job.version, products):
             return known[2]
+        if self.places.offline(job_id):
+            return self._recorded_files(job, products)
         files = self._find_files(job, products)
         self._files[job_id] = (job.version, products, files)
         return files
+
+    def _recorded_files(self, job: _Job, products: Path) -> _Files:
+        """The files of a job as it recorded them, without looking for them."""
+
+        files, original = [], None
+        for binding in job.bindings:
+            artifact_id = str(binding.get("artifact_id") or "")
+            relative = product_relative(job.row["job_id"], str(binding.get("locator") or ""))
+            if relative is None:
+                raise RuntimeError("Core_LIBRARY_ARTIFACT_LOCATOR_INVALID")
+            file = products / relative
+            files.append((artifact_id, file, str(binding.get("sha256") or "").upper(), 0))
+            if artifact_id == "core-source-document":
+                original = file
+        return _Files(products, files, original, products, job.source_sha256,
+                      None if original else "STORAGE_LOCATION_OFFLINE", None)
 
     def _find_files(self, job: _Job, products: Path) -> _Files:
         job_id = job.row["job_id"]
@@ -420,8 +439,13 @@ class CoreProducts:
             for row in rows
         ]
         source = self._source_fields(job, files)
+        location = self.places.storage.of_job(job_id)
+        storage = {"id": BUILT_IN, "name": "", "path": "", "online": True} if location is None else {
+            "id": location.id, "name": location.name, "path": str(location.path),
+            "online": self.places.storage.online(location)}
         for row in rows:
             row.update(source)
+            row["storage"] = dict(storage)
             row["product_files"] = deepcopy(product_files)
         return rows
 

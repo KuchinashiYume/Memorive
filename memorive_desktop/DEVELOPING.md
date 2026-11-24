@@ -27,7 +27,8 @@ start" below).
   (`memorive/documents/card_distillation`), card review (`memorive/documents/card_review`, `memorive/documents/card_states`) and analysis
   (`memorive/research/analysis`, `memorive/research/retrieval`) → the library (`memorive/documents/library`) shows the results. The
   current-task page lists the jobs (`CurrentTaskProductController.core_job_rows`); the library gets
-  a row for each delivered file from `memorive/documents/library/core_products.py`.
+  a row for each delivered file from `memorive/documents/library/core_products.py`, which keeps what it
+  knows of a job until the job's version changes and opens no file.
 - **Research Q&A**: the window (`memo.*`) → `memorive/research/workspace` has a chat model write search
   words, finds excerpts (`memorive/research/ranking`), chooses among them and builds the request → the settings service runs the model (`memorive/models/execution`,
   `memorive/models/validation/runner.py`) → the workspace saves the answer, its citations and any
@@ -108,6 +109,7 @@ for older imports.
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder` in `installer/windows/installation_cross_setup.cs` |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
+| Storage locations: the folders on other drives that hold products of papers, and which job's products are in which | the register `core_jobs/storage.sqlite3`, `memorive/platform/folders/storage.py`; written by the desktop service only (`memorive/documents/storage`) |
 | Runtime log | `memorive/platform/logs` |
 
 ## Running the tests
@@ -317,6 +319,7 @@ print and write on the same hand-off.
 | Files of earlier browser extensions and of the site sync; the sessions page state | `memorive/sessions/controller/browser.py`, `state.py`, `memorive/sessions/companion/site_profiles.py`, `memorive/sessions/archive/` | `test_browser_companion_setup.py`, `test_archive_and_settings_regressions.py` |
 | Research conversations of before answer branches and answer versions, absolute paths of a data folder that moved, excerpts cut by an earlier version | `memorive/research/workspace/`: `answer_versions.py`, `answer_saves.py`, `conversation_*.py`, `material_files.py`, `evidence.py` | `test_answer_saves.py`, `test_evidence_index.py` |
 | Receipts of a document job that keep absolute paths of a data folder that moved | `memorive/platform/folders/places.py` (`product_now`) | `test_data_review_moved.py` |
+| Page layouts of research material that do not name their job | `memorive/platform/folders/places.py` (`job_of`), `memorive/research/workspace/material_files.py` | `test_storage_locations.py` |
 | Research preferences and briefing settings of earlier shapes, index keys, ranking policies | `memorive/research/`: `common.py`, `briefing/jobs.py`, `discovery/directions.py`, `discovery/work_index.py`, `ranking/research_policy.py` | `test_saved_policy_checks.py` |
 | Exam scores of earlier versions: catalogs of every revision, the names scores are filed under, the frozen scorer | `memorive/exams/`: `runner/catalog_validation.py`, `catalog.py`, `analysis_reviewer/core_v1_frozen.py`, `embedding/legacy_executor.py`, `data_anomaly.py` | `test_exam_catalog_revisions_4_to_7.py`, `test_exam_catalog_revision9.py` |
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |

@@ -114,8 +114,14 @@ def sheet(number: int, card: dict, chunks: dict[str, dict]) -> list[dict]:
     return facts
 
 
+def reachable(record: dict) -> bool:
+    """Whether the file of a core_artifacts() record can be read now: its storage location may be offline."""
+    storage = record['row'].get('storage')
+    return storage is None or storage['online']
+
+
 def papers(core_artifacts: dict[str, dict], resolve, only=None) -> list[dict]:
-    """One fact sheet per processed paper whose card is admitted (active), oldest job first.
+    """One fact sheet per processed paper whose card is admitted (active) and can be read now, oldest job first.
 
     core_artifacts is the library's core_artifacts(); resolve(artifact_id) gives the file of a
     product (resolve_core_private_artifact); only, when given, is the set of job ids to take (a
@@ -123,7 +129,8 @@ def papers(core_artifacts: dict[str, dict], resolve, only=None) -> list[dict]:
     as memo.library_add takes them, so a follow-up conversation can add them."""
     by_job: dict[str, dict[str, str]] = {}
     for artifact_id, record in core_artifacts.items():
-        by_job.setdefault(record['job_id'], {})[record['artifact_kind']] = artifact_id
+        if reachable(record):
+            by_job.setdefault(record['job_id'], {})[record['artifact_kind']] = artifact_id
     sheets = []
     for job_id, products in sorted(by_job.items()):
         card_id = products.get('CORE_CARD')
