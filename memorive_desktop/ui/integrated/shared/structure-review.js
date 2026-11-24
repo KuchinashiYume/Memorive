@@ -8,6 +8,7 @@
   Object.assign(words, {
     title:['结构与来源','Structure & sources','構造と出典'],
     settings:['结构解析','Structure parsing','構造解析'],
+    offlineLocation:['这篇所在的存储位置没有接上','The storage location of this paper is not connected','この文献の保存場所が未接続です'],
     off:['不补充结构','No additional structure','構造を追加しない'],
     native:['原生解析','Native parser','標準パーサー'],
     marker:['Marker 本地解析','Local Marker parser','ローカル Marker パーサー'],
@@ -100,7 +101,7 @@
   const help=key=>localized('small',key,'desktop-settings-model-description');
   const errorKey=error=>{
     const v=String(error?.message||error);
-    return /REVISION_CONFLICT/.test(v)?'conflict':/MARKER_RUNTIME|RUNTIME_/.test(v)?'environmentFailure':/STALE|CHANGED|REVISION_CHANGED/.test(v)?'expired':'failure';
+    return /STORAGE_LOCATION_OFFLINE/.test(v)?'offlineLocation':/REVISION_CONFLICT/.test(v)?'conflict':/MARKER_RUNTIME|RUNTIME_/.test(v)?'environmentFailure':/STALE|CHANGED|REVISION_CHANGED/.test(v)?'expired':'failure';
   };
   function setMessage(target,key){
     target.dataset.structureI18n=key;

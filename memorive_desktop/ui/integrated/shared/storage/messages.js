@@ -1,0 +1,88 @@
+/* The text of the storage locations (locations.js here, the settings block, the inbox and the library): one row per
+   message, zh-CN, en-US, ja-JP (see shared/i18n.js). {name} is the name of a location. */
+Memorive.i18n.define({
+  'storage.title': ['存储位置', 'Storage locations', '保存場所'],
+  'storage.help': ['处理好的文献放在哪里。设置、对话和研究用的文字留在 Memorive 自带的位置。', 'Where processed papers are kept. Settings, conversations and the text used for research stay in the built-in location.', '処理済みの文献の保存先です。設定、会話、研究用のテキストは内蔵の場所に残ります。'],
+  'storage.location': ['存储位置', 'Storage location', '保存場所'],
+  'storage.built-in': ['Memorive 自带（{drive}）', 'Memorive built-in ({drive})', 'Memorive 内蔵（{drive}）'],
+  'storage.built-in.plain': ['Memorive 自带', 'Memorive built-in', 'Memorive 内蔵'],
+  'storage.loading': ['正在查看各个位置…', 'Checking the locations…', '保存場所を確認しています…'],
+
+  // The list in settings.
+  'storage.add': ['添加存储位置', 'Add storage location', '保存場所を追加'],
+  'storage.check': ['重新查看各个位置', 'Check locations again', '保存場所を再確認'],
+  'storage.default': ['默认', 'Default', '既定'],
+  'storage.offline': ['没接上', 'Not connected', '未接続'],
+  'storage.removed': ['已从名单移除', 'Removed from the list', 'リストから外しました'],
+  'storage.space': ['可用 {free} / 共 {total}', '{free} free of {total}', '空き {free} / {total}'],
+  'storage.papers': ['{count} 篇 · {size}', 'Papers: {count} · {size}', '{count} 件 · {size}'],
+  'storage.add-back.help': ['加回来就接上', 'Add it back to connect', '戻すと再接続します'],
+  'storage.set-default': ['设为默认：之后导入的放到这里', 'Make default for new imports', '既定にする（以後の取り込み先）'],
+  'storage.rename': ['改名', 'Rename', '名前を変更'],
+  'storage.rename.field': ['名称，空着就显示路径', 'Name; empty shows the path', '名前（空欄ならパスを表示）'],
+  'storage.rename.save': ['保存名称', 'Save name', '名前を保存'],
+  'storage.cancel': ['取消', 'Cancel', 'キャンセル'],
+  'storage.open': ['打开文件夹', 'Open folder', 'フォルダーを開く'],
+  'storage.point-to': ['重新指位置：盘符变了、文件夹挪了', 'Point to its new place', '移動した先を指定'],
+  'storage.remove': ['从名单移除，文件不动', 'Remove from the list; files stay', 'リストから外す（ファイルは残ります）'],
+  'storage.remove.confirm': ['再点一次移除', 'Click again to remove', 'もう一度クリックで外す'],
+  'storage.add-back': ['加回来', 'Add back', '戻す'],
+  'storage.moving': ['{count} 篇要移动', 'Papers to move: {count}', '移動する文献：{count} 件'],
+  'storage.moving.show': ['查看', 'Show', '表示'],
+  'storage.to-clear': ['{count} 个旧文件夹还没清掉，文件用完会再清', 'Old folders still to clear: {count}', '未整理の古いフォルダー：{count}'],
+  'storage.said.added': ['已添加「{name}」', 'Added {name}', '「{name}」を追加しました'],
+  'storage.said.renamed': ['已改名', 'Renamed', '名前を変更しました'],
+  'storage.said.default': ['之后导入的放到「{name}」', 'New imports go to {name}', '以後は「{name}」に保存します'],
+  'storage.said.removed': ['已移除，文件没有动', 'Removed; the files are untouched', '外しました。ファイルはそのままです'],
+  'storage.said.removed-papers': ['已移除。里面的文献显示没接上，加回同一个文件夹就接上', 'Removed. Its papers show as not connected until you add the same folder back', '外しました。同じフォルダーを戻すまで文献は未接続と表示されます'],
+  'storage.said.pointed': ['已接上「{name}」', 'Connected {name}', '「{name}」に接続しました'],
+  'storage.said.failed': ['没有完成：{reason}', 'Not done: {reason}', '完了できませんでした：{reason}'],
+
+  // The two folders next to it, which have nothing to do with where papers are kept.
+  'settings.viewer.pick-from': ['选择文件时先打开', 'Start folder for choosing files', 'ファイル選択の開始フォルダー'],
+  'settings.viewer.export-from': ['导出设置时先打开', 'Start folder for exporting settings', '設定書き出しの開始フォルダー'],
+
+  // Choosing where papers go.
+  'storage.import-to': ['放到：{name}', 'To: {name}', '保存先：{name}'],
+  'storage.import-to.label': ['导入后放到哪个存储位置', 'Where imported papers go', '取り込んだ文献の保存先'],
+  'storage.goes-to': ['放到「{name}」', 'Goes to {name}', '「{name}」に保存'],
+  'storage.move-to': ['移动到', 'Move to', '移動先'],
+  'storage.send-to': ['放到', 'Put in', '保存先'],
+  'storage.all': ['全部位置', 'All locations', 'すべての場所'],
+  'storage.filter': ['按存储位置筛选', 'Filter by storage location', '保存場所で絞り込む'],
+  'storage.said.moves': ['已排上 {count} 篇，移到「{name}」', 'Papers queued: {count}, to {name}', '{count} 件を「{name}」へ移動します'],
+  'storage.said.goes-to': ['处理好后放到「{name}」', 'Goes to {name} once processed', '処理後「{name}」に保存します'],
+  'storage.said.stopped': ['已停下，留在原处', 'Stopped; it stays where it is', '中止しました。元の場所に残ります'],
+
+  // Papers on their way.
+  'storage.moves.title': ['要移动的文献', 'Papers to move', '移動する文献'],
+  'storage.moves.none': ['没有要移动的文献', 'No papers to move', '移動する文献はありません'],
+  'storage.move.waiting': ['等着移到「{name}」', 'Waiting to move to {name}', '「{name}」への移動待ち'],
+  'storage.move.copying': ['正在移到「{name}」· {percent}%', 'Moving to {name} · {percent}%', '「{name}」へ移動中 · {percent}%'],
+  'storage.move.offline': ['等「{name}」接上', 'Waits for {name}', '「{name}」の接続待ち'],
+  'storage.move.no-space': ['「{name}」放不下，要 {size}', '{name} has no room for {size}', '「{name}」の空きが不足（{size} 必要）'],
+  'storage.move.failed': ['没移到「{name}」：{reason}', 'Not moved to {name}: {reason}', '「{name}」へ移動できません：{reason}'],
+  'storage.stop': ['停下，留在原处', 'Stop and leave it there', '中止して元の場所に残す'],
+  'storage.paper-offline': ['这篇在「{name}」，接上后才能打开', 'This paper is in {name}; connect it to open', 'この文献は「{name}」にあります。接続すると開けます'],
+
+  // Batch work in the library.
+  'storage.batch': ['批量管理', 'Manage several', '一括管理'],
+  'storage.batch.title': ['批量操作', 'Batch', '一括操作'],
+  'storage.batch.count': ['已选 {count} 篇', 'Selected: {count}', '{count} 件を選択'],
+  'storage.batch.all': ['全选当前', 'Select shown', '表示中をすべて選択'],
+  'storage.batch.none': ['清空已选', 'Clear', '選択を解除'],
+  'storage.batch.select': ['选择 {title}', 'Select {title}', '{title} を選択'],
+
+  // Why it cannot be done (the codes of memorive/platform/folders/storage.py and documents/storage).
+  'storage.error.STORAGE_FOLDER_NOT_FOUND': ['这个文件夹不存在', 'This folder does not exist', 'フォルダーがありません'],
+  'storage.error.STORAGE_FOLDER_IN_USE': ['在 Memorive 的数据、程序或另一个存储位置里面', 'It is inside Memorive or another location', 'Memorive または他の保存場所の中にあります'],
+  'storage.error.STORAGE_FOLDER_IS_A_COPY': ['是另一个存储位置的复制品，那一个还接着', 'It is a copy of a connected location', '接続中の保存場所のコピーです'],
+  'storage.error.STORAGE_FOLDER_NOT_EMPTY': ['里面已经有一个不空的 Memorive-Library', 'It already has a Memorive-Library with files', '空でない Memorive-Library があります'],
+  'storage.error.STORAGE_FOLDER_NOT_WRITABLE': ['写不进去', 'It cannot be written to', '書き込めません'],
+  'storage.error.STORAGE_OTHER_LOCATION': ['这个文件夹不是这个存储位置', 'This folder is not that location', 'この保存場所のフォルダーではありません'],
+  'storage.error.STORAGE_LOCATION_UNKNOWN': ['名单里没有这个位置', 'The location is not in the list', 'リストにない場所です'],
+  'storage.error.STORAGE_LOCATION_OFFLINE': ['存储位置没有接上', 'The storage location is not connected', '保存場所が未接続です'],
+  'storage.error.STORAGE_TARGET_EXISTS': ['那里已经有一个内容不同的同名文件夹', 'A different folder of that name is there', '同名の別フォルダーがあります'],
+  'storage.error.STORAGE_COPY_DIFFERS': ['复制后核对不一致', 'The copy differs', 'コピーの内容が一致しません'],
+  'storage.error.other': ['读写磁盘出错（{code}）', 'Disk error ({code})', 'ディスクエラー（{code}）'],
+});

@@ -368,10 +368,10 @@
   // of them; the last 30 days when nothing is typed), opens a connected library's folder or the file explorer (the
   // files go to the current task and join the group once their card passes review), and ticks papers whose card is
   // active; confirming saves the group and closes the panel.
-  const CARD = { pending: '卡片待审核', quarantined: '卡片已停用', missing: '没有卡片' };
+  const CARD = { pending: '卡片待审核', quarantined: '卡片已停用', missing: '没有卡片', offline: '存储位置没接上' };
   // Where a file added to a group stands (opportunities.groups pending[].status); the last four end its way.
   const PENDING = { queued: '排队中', processing: '处理中', card_pending: '卡片待审核', failed: '处理未完成',
-    no_card: '没有生成卡片', card_quarantined: '卡片已停用', removed: '已从收件箱删除' };
+    no_card: '没有生成卡片', card_quarantined: '卡片已停用', card_offline: '存储位置没接上', removed: '已从收件箱删除' };
   const PENDING_ENDED = new Set(['failed', 'no_card', 'card_quarantined', 'removed']);
   const PROVIDERS = { obsidian: 'Obsidian', zotero: 'Zotero', folder: '文件夹', bibliography: '文献目录' };
   // picked: the papers ticked in the picker; ticked: those that were ticked when it opened (or joined since).

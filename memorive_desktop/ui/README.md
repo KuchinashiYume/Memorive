@@ -17,7 +17,7 @@ Do not edit the page itself: the build stops when it differs from its sources.
 - `routes/<route>/` holds what belongs to one route of the window: `markup.html` (the route's section of the page), and usually `view.js` (what it shows) and `bridge.js` (its calls to the desktop service). The routes are settings, inbox, tasks (current task), messages, sessions, library, worklog (work log), leaderboard (model rankings) and chat (research Q&A).
 - `shared/route-base.css` holds the base styles of all nine routes (the leaderboard's root is `#desktop-leaderboard-preview`, research Q&A's `#desktop-chat-preview`). A rule that several of them share is written once inside `:is(#desktop-<route>-preview, ...) { ... }`, where `&` stands for the route's root; a rule that only one route has keeps its `#desktop-<route>-preview` prefix. For each route its rules stay in their order. `shared/toolbar-icons.css` holds the toolbar icon buttons of every route.
 - The window frame is in `page.html` once, around the routes (`#desktop-shell`): the icons, the global bar, the navigation, the bottom (accounting) panel and its resizer, the tooltip. Its parts are written under `shared/frame/` (an included file may include others). A route section brings only its own central area, right panel and that panel's resizer; the section and its root are `display: contents`, so these sit in the frame's workspace grid. `shared/window-frame.js` gives the frame its behaviour — panels, resizers, shortcuts, tooltips, switches. The sidebar and the bottom panel belong to the whole window; the right panel belongs to its route (the root's `data-right` and the width it was given), and `show()` makes the open route's right panel the window's. The size rule of the right panel is the one thing that differs by route. In `route-base.css`, a shared group whose rules also style the frame names `#desktop-shell` beside the route roots, and a frame rule for some routes only reads the open route from `.desktop-window[data-route]`.
-- `shared/` also holds what several routes use: the application shell (`app.js`), window chrome, controls, typography, the review and research panels.
+- `shared/` also holds what several routes use: the application shell (`app.js`), window chrome, controls, typography, the storage locations (`storage/`), the review and research panels.
 
 The chat route's section also carries parts of the shared window (the right panel and the bottom accounting panel), because the page has always been laid out that way.
 
@@ -41,7 +41,7 @@ Every source file starts with a comment that says what it is for and who uses it
 The settings page has a category list on the left (`<button class="desktop-settings-category" data-category="...">` in `routes/settings/markup.html`) and one panel per category (`data-panel="..."`). `routes/settings/model-picker.js` switches between them.
 
 A panel with much code of its own gets its own script next to `settings.js`, as the browser extension
-(`browser-companion.js`), the documents and external viewing category (`document-viewer.js`), about and version (`about.js`) and the reset of a category to its defaults (`scoped-reset.js`) have; the rules for model services that the forms and the developer editor share are in
+(`browser-companion.js`), the documents and external viewing category (`document-viewer.js`, and `storage-locations.js` for its storage locations), about and version (`about.js`) and the reset of a category to its defaults (`scoped-reset.js`) have; the rules for model services that the forms and the developer editor share are in
 `model-rules.js`. A panel that saves its own data registers with the page's Save and Revert buttons:
 
 ```js
@@ -113,7 +113,7 @@ as a request number or a receipt event.
 
 The window's own actions are methods of `ProductApi` that the page calls by name,
 `window.pywebview.api.<method>(...)`: they open a file picker, Explorer or another window, or work on the window
-itself. `settings.js`, `browser-companion.js`, `document-viewer.js` and `about.js` call them through the settings bridge's `nativeAction`.
+itself. `settings.js`, `browser-companion.js`, `document-viewer.js`, `storage-locations.js` and `about.js` call them through the settings bridge's `nativeAction`.
 
 | File in `memorive/desktop/api/` | Methods | Used by |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ itself. `settings.js`, `browser-companion.js`, `document-viewer.js` and `about.j
 | `inbox_files.py` | `pick_inbox_files`, `get_inbox_preview`, `open_inbox_item`, `locate_inbox_item`, `pick_research_files` | `routes/inbox/bridge.js`, `routes/chat/workspace.js` |
 | `research_memo.py` | `memo_agent_config`, `memo_desktop_apps`, `memo_desktop_handoff_action`, `memo_open_evidence`, `memo_pick_agent_app`, `memo_pick_materials`, `memo_pick_vault`, `memo_prepare_desktop_handoff`, `memo_skill_targets`, `memo_skill_install`, `memo_skill_pick_folder`, `memo_skill_forget` | `routes/chat/workspace.js`, `routes/settings/research-connections.js`, `routes/settings/skill-install.js` |
 | `artifacts.py` | `open_library_core_artifact`, `open_library_refinement_artifact`, `locate_library_core_source`, `locate_library_refinement_artifact`, `open_structure_original` | `routes/library/bridge.js`, `shared/structure-review.js` |
-| `settings_page.py` | `api_call_readiness`, `get_console_connection`, `set_console_connection`, `pick_settings_directory`, `open_settings_log_directory`, `clear_temporary_cache`, `test_network_connection`, `test_external_library`, `import_redacted_settings_file`, `export_redacted_settings_file`, `export_support_bundle_file`, `export_cli_template_file`, `record_settings_save_receipt` | `routes/settings/settings.js`, `routes/settings/document-viewer.js` |
+| `settings_page.py` | `api_call_readiness`, `get_console_connection`, `set_console_connection`, `pick_settings_directory`, `open_settings_log_directory`, `clear_temporary_cache`, `test_network_connection`, `test_external_library`, `import_redacted_settings_file`, `export_redacted_settings_file`, `export_support_bundle_file`, `export_cli_template_file`, `record_settings_save_receipt`, `pick_storage_folder`, `open_storage_location` | `routes/settings/settings.js`, `routes/settings/document-viewer.js`, `routes/settings/storage-locations.js` |
 | `browser_companion.py` | `browser_companion_status`, `install_browser_companion`, `open_browser_companion_folder`, `sync_browser_sessions_from_downloads`, `import_browser_sessions_file` | `routes/settings/browser-companion.js`, `routes/sessions/bridge.js` |
 | `links.py` | `open_project_page`, `open_local_help`, `open_developer_sdk` | `routes/settings/about.js`, `routes/settings/developer-clients.js` |
 
@@ -177,6 +177,9 @@ Scripts talk to each other through what they publish in `window.Memorive` (each 
 | `desktop:<page>-receipt` (the result of each service call a route bridge makes) | the inbox, current-task, messages, sessions, library, work log and settings bridges | nothing in the window; for an extension or a check that wants to follow a page's calls |
 | `memorive:open-current-task` | `routes/worklog/bridge.js` | `routes/tasks/bridge.js` |
 | `desktop:library-query` | `routes/library/view.js` | `routes/library/bridge.js` |
+| `desktop:library-rendered` (the cards were drawn), `desktop:library-detail` (a paper's details were opened) | `routes/library/view.js` | `routes/library/storage.js` |
+| `desktop:inbox-rendered` (the cards were drawn) | `routes/inbox/bridge.js` | `routes/inbox/storage.js` |
+| `desktop:storage-changed` (the storage locations or the papers to move), `desktop:storage-moved` (papers arrived) | `shared/storage/locations.js` | the settings block, the inbox's and the library's `storage.js` |
 | `desktop:library-selection` | `routes/library/bridge.js` | `shared/structure-review.js` |
 | `desktop:messages-navigation-result` | `routes/messages/bridge.js` | `routes/messages/view.js` |
 

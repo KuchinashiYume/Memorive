@@ -9,7 +9,8 @@
     let mode = 'literature';
     let activeFilter = 'all';
     let pageInfo = null;
-    const getQuery = () => ({view:mode, status_filter:mode === 'literature' ? activeFilter : 'all', kind_filter:mode === 'memorive' ? activeFilter : 'all'});
+    const getQuery = () => ({view:mode, status_filter:mode === 'literature' ? activeFilter : 'all', kind_filter:mode === 'memorive' ? activeFilter : 'all',
+      ...(mode === 'literature' ? Memorive.libraryStorage?.query() : {})});
     const queryChanged = () => root.dispatchEvent(new CustomEvent('desktop:library-query'));
     const cards = () => qa('.desktop-library-card');
     const options = {
@@ -162,6 +163,7 @@
       q('#library-mode-label').textContent = mode === 'literature' ? '文献' : 'Memorive 文档';
       renderFilterMenu();
       applyFilters();
+      root.dispatchEvent(new CustomEvent('desktop:library-rendered'));
       if (changed) queryChanged();
       return true;
     };
@@ -216,6 +218,9 @@
         card.dataset.reviewFilesValid = String(row.review_files_valid !== false);
         card.dataset.reviewOpenedAt = String(row.review_opened_at || '');
         card.dataset.reviewConfirmedAt = String(row.review_confirmed_at || '');
+        // Where the paper is kept, and the paper itself by the hash of its source document (storage.js).
+        card.dataset.storage = JSON.stringify(row.storage || null);
+        card.dataset.paper = (Array.isArray(row.lineage) ? row.lineage : []).find((item) => String(item).startsWith('sha256:'))?.slice(7) || '';
 
         const copy = document.createElement('div');
         copy.className = 'desktop-library-card-copy';
@@ -248,6 +253,7 @@
       } else {
         applyFilters();
       }
+      root.dispatchEvent(new CustomEvent('desktop:library-rendered'));
       return cards().length;
     };
 
@@ -292,10 +298,11 @@
       q('#library-detail-type').textContent = card.dataset.type;
       q('#library-detail-title').textContent = card.dataset.title;
       q('#library-detail-meta').textContent = card.dataset.meta;
-      q('#library-detail-time').textContent = card.dataset.time;
+      q('#library-detail-time').textContent = Memorive.i18n.dateTime(card.dataset.time);
       q('#library-detail-status').textContent = card.dataset.status;
       q('#library-detail-id').textContent = card.dataset.id;
       q('#library-detail-source').textContent = card.dataset.source;
+      root.dispatchEvent(new CustomEvent('desktop:library-detail', { detail:{ card } }));
       const isRefinement = card.dataset.productKind === 'SESSION_REFINEMENT';
       const isPaper = card.dataset.productKind === 'Core_ARTIFACT';
       const isResearch = card.dataset.productKind === 'RESEARCH_RESULT';
@@ -465,12 +472,12 @@
 
     q('#library-list').addEventListener('click', (event) => {
       const card = event.target.closest('.desktop-library-card');
-      if (card) openDetail(card);
+      if (card && !q('#library-list').classList.contains('bulk')) openDetail(card);
     });
 
     q('#library-list').addEventListener('keydown', (event) => {
       const card = event.target.closest('.desktop-library-card');
-      if (!card || !['Enter', ' '].includes(event.key)) return;
+      if (!card || !['Enter', ' '].includes(event.key) || q('#library-list').classList.contains('bulk')) return;
       event.preventDefault();
       openDetail(card);
     });
@@ -510,6 +517,8 @@
       renderRows,
       getQuery,
       setMode:setLibraryMode,
+      mode:() => mode,
+      queryChanged,
       openDetailById,
       showToast,
       closeDetail:() => closeDetail(false)
