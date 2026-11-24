@@ -16,7 +16,7 @@ from memorive.platform.folders.policy import (
 )
 from memorive.platform.folders.migration import ensure_legacy_core_projection
 from memorive.platform.folders.places import MaterialPlaces, product_locator, product_relative
-from memorive.platform.folders.storage import BUILT_IN, Location, StorageLocations, StorageOffline
+from memorive.platform.folders.storage import BUILT_IN, Location, StorageError, StorageLocations, StorageOffline
 
 __all__ = [
     "BUILT_IN",
@@ -24,6 +24,7 @@ __all__ = [
     "Location",
     "MaterialPlaces",
     "ProfileFolderManager",
+    "StorageError",
     "StorageLocations",
     "StorageOffline",
     "document_artifact_path",

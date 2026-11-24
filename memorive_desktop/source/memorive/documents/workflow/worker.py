@@ -155,9 +155,7 @@ class CoreVerticalWorker:
         self.places = MaterialPlaces(ProfileFolderManager(self.profile_root).path_for)
         self.places.jobs.mkdir(parents=True, exist_ok=True)
         self.review_service = None
-        # Papers in other storage locations (documents/storage); service_main.py sets them.
-        self.copies = None
-        self.paper_at_rest_again: Callable[[str], None] = lambda sha256: None
+        self.mover = None  # of papers in other storage locations (documents/storage); service_main.py sets it
 
     def execution_interrupt(self, job_id: str) -> None:
         """Stop the step that is running when the app is closing or the job left its running states (also used by data review)."""
@@ -256,8 +254,8 @@ class CoreVerticalWorker:
             if (head_input.get('item_id') != request['item_id'] or
                     head_input.get('content_sha256') != item.get('content_sha256')):
                 raise ValueError('Core_ROLLBACK_CURRENT_INPUT_MISMATCH')
-            if self.copies is not None:
-                self.copies.check_reachable(str(item.get('content_sha256') or ''))
+            if self.mover is not None:
+                self.mover.copies.check_reachable(str(item.get('content_sha256') or ''))
             policy = {
                 "request_id": f"core-rollback-request-{request_id}",
                 "correlation_id": f"core-rollback-{request_id}",
@@ -605,7 +603,8 @@ class CoreVerticalWorker:
             with self._dispatch_state['lock']:
                 self._dispatch_state['intents'].discard(str(intent['intent_id']))
                 self._dispatch_state['sources'].discard(str(item.get('content_sha256') or item['item_id']))
-            self.paper_at_rest_again(str(item.get('content_sha256') or ''))
+            if self.mover is not None:
+                self.mover.job_ended(str(item.get('content_sha256') or ''))
 
     @contextmanager
     def paper_at_rest(self, sha256: str):
@@ -708,8 +707,8 @@ class CoreVerticalWorker:
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
             job = self.facade.get_job(job_id)
-        if self.copies is not None:
-            self.copies.fetch(str(item.get('content_sha256') or ''))
+        if self.mover is not None:
+            self.mover.copies.fetch(str(item.get('content_sha256') or ''))
         source_path = self.source_path(item)
         if job["control_state"] == "QUEUED":
             status = self.facade.mark_running(job_id, expected_version=job["version"])

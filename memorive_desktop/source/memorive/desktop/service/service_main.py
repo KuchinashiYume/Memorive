@@ -556,10 +556,7 @@ async def run(
     papers = PaperJobs(facade, core_worker.places)
     copies = PaperCopies(core_worker.places, papers, inbox_controller, core_worker.executor.sandbox_root)
     mover = PaperMover(core_worker.places, papers, copies, core_worker)
-    core_worker.copies = copies
-    core_worker.paper_at_rest_again = mover.job_ended
-    inbox_controller.paper_elsewhere = copies.elsewhere
-    inbox_controller.look_at_paper = mover.look
+    core_worker.mover = inbox_controller.mover = mover
     product_adapter = CompositeServiceAdapter(
             RealFacadeAdapter(facade),
             SettingsServiceAdapter(settings_controller),

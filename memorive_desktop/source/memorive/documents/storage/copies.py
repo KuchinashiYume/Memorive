@@ -13,7 +13,8 @@ import uuid
 
 import yaml
 
-from memorive.documents.storage.files import clear, copy_file, files_in, remove_file, remove_folder, sha256_of
+from memorive.documents.storage.files import (
+    TEMPORARY, clear, copy_file, files_in, remove_file, remove_folder, sha256_of)
 from memorive.documents.storage.papers import PaperJobs
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageOffline
 from memorive.platform.windows_paths import windows_io_path
@@ -137,6 +138,8 @@ class PaperCopies:
 
     def remove_remains(self) -> None:
         """What an interrupted fetch or clearing left."""
+        for file in self.inbox.path_of("bound").rglob("*" + TEMPORARY):
+            remove_file(file)
         if self.working.is_dir():
             for folder in self.working.iterdir():
                 if folder.name.startswith((_COMING, _LEAVING)):

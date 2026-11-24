@@ -18,7 +18,7 @@ from typing import Any, Mapping
 from memorive.documents.storage.copies import PaperCopies
 from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, remove_folder
 from memorive.documents.storage.papers import ENDED, PaperJobs
-from memorive.platform.folders import BUILT_IN, MaterialPlaces
+from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 
 SPARE_BYTES = 64 * 1024 * 1024  # left free in a location
 WAITING, COPYING, OFFLINE, NO_SPACE, FAILED = "WAITING", "COPYING", "OFFLINE", "NO_SPACE", "FAILED"
@@ -51,6 +51,35 @@ class PaperMover:
     def job_ended(self, sha256: str) -> None:
         if sha256 and self.storage.register().locations:
             self.look(sha256)
+
+    def send(self, papers: list[str], location_id: str) -> None:
+        """Papers are to go to a location. They go one after the other, each when none of its jobs is at work; a paper
+        that was not processed goes after it was."""
+        register = self.storage.register()
+        if location_id != BUILT_IN and (
+                location_id not in register.locations or register.locations[location_id].removed):
+            raise StorageError("STORAGE_LOCATION_UNKNOWN")
+        with self.storage.writing() as db:
+            db.executemany("INSERT OR REPLACE INTO papers VALUES(?, ?)", [(paper, location_id) for paper in papers])
+        self.look(*papers)
+
+    def imported(self, sha256: str, chosen: str | None) -> None:
+        """A new paper is in the inbox. chosen: the location the user chose; None: the default one."""
+        register = self.storage.register()
+        target = register.default if chosen is None else chosen
+        if target != register.of_paper(sha256) and target in {BUILT_IN, *register.locations} and (
+                target == BUILT_IN or not register.locations[target].removed):
+            self.send([sha256], target)
+
+    def dropped(self, sha256: str) -> None:
+        """The inbox no longer has a paper. One that was not processed is on its way nowhere."""
+        if sha256 in self.storage.register().papers and "SUCCEEDED" not in self.papers.all().get(sha256, {}).values():
+            self.stop(sha256)
+
+    def belongs(self, sha256: str) -> str:
+        """The location a paper is in, or on its way to."""
+        register = self.storage.register()
+        return register.papers.get(sha256, register.of_paper(sha256))
 
     def stop(self, sha256: str) -> None:
         """Leave a paper where it is; a copy that has begun ends and is removed."""
@@ -100,9 +129,8 @@ class PaperMover:
     def step(self, sha256: str, jobs: Mapping[str, str]) -> float | None:
         """Move a paper if it is to be moved, and clear what is left of it elsewhere. Returns after how many seconds
         to look again; None: when something happens to it."""
-        register = self.storage.register()
-        target = register.papers.get(sha256, register.of_paper(sha256))
-        if target == BUILT_IN and register.of_paper(sha256) == BUILT_IN and not self._to_clear(jobs):
+        target = self.belongs(sha256)
+        if target == BUILT_IN and self.storage.register().of_paper(sha256) == BUILT_IN and not self._to_clear(jobs):
             self._settled(sha256, target)
             return None
         with self.worker.paper_at_rest(sha256) as at_rest:
@@ -165,7 +193,7 @@ class PaperMover:
             # Left when a paper was moved away from here, or a copy that was whole before the register was written.
             clear(target, [source])
             if target.is_dir():
-                raise ValueError("STORAGE_TARGET_EXISTS")
+                raise StorageError("STORAGE_TARGET_EXISTS")
         target.parent.mkdir(parents=True, exist_ok=True)
         copy_folder(source, target, copied)
 
@@ -173,9 +201,8 @@ class PaperMover:
         if isinstance(error, _Stopped):
             self.states.pop(sha256, None)
             return None
-        code = str(error) if isinstance(error, ValueError) and str(error).startswith("STORAGE_") else type(error).__name__
-        register = self.storage.register()
-        self._show(sha256, register.papers.get(sha256, register.of_paper(sha256)), FAILED, error=code)
+        code = error.code if isinstance(error, StorageError) else type(error).__name__
+        self._show(sha256, self.belongs(sha256), FAILED, error=code)
         return 600
 
     # ── clearing ──

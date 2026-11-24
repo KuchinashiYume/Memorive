@@ -22,6 +22,7 @@ import time
 from typing import Callable, Iterable, NamedTuple
 import uuid
 
+from memorive.platform.errors import ApplicationError
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
 BUILT_IN = "built-in"  # the data itself, where products are that no row of the register names
@@ -37,7 +38,17 @@ CREATE TABLE IF NOT EXISTS cleanups(job_id TEXT NOT NULL, location TEXT NOT NULL
 """
 
 
-class StorageOffline(ValueError):
+class StorageError(ApplicationError, ValueError):
+    """What the user asked of a location cannot be done; the code says why, also to the window."""
+
+    category = "validation"
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+class StorageOffline(StorageError):
     """The products needed are in a location that cannot be reached now."""
 
     def __init__(self, location: "Location"):
@@ -144,7 +155,7 @@ class StorageLocations:
         other files, or the top of a drive, one of its own is made. keep_out: the data and the program."""
         chosen = plain_path(folder)
         if not chosen.is_absolute() or not windows_io_path(chosen).is_dir():
-            raise ValueError("STORAGE_FOLDER_NOT_FOUND")
+            raise StorageError("STORAGE_FOLDER_NOT_FOUND")
         chosen = chosen.resolve(strict=False)
         if identity(chosen) is None and (chosen == chosen.parent or any(windows_io_path(chosen).iterdir())):
             chosen = chosen / FOLDER
@@ -153,7 +164,7 @@ class StorageLocations:
         for other in [*keep_out, *(location.path for location in known.values() if location.id != own)]:
             other = plain_path(other).resolve(strict=False)
             if chosen == other or chosen.is_relative_to(other) or other.is_relative_to(chosen):
-                raise ValueError("STORAGE_FOLDER_IN_USE")
+                raise StorageError("STORAGE_FOLDER_IN_USE")
         if own is None:
             own = self._mark(chosen)
         with self.writing() as db:
@@ -168,12 +179,12 @@ class StorageLocations:
         try:
             io_folder.mkdir(exist_ok=True)
             if any(io_folder.iterdir()):
-                raise ValueError("STORAGE_FOLDER_NOT_EMPTY")
+                raise StorageError("STORAGE_FOLDER_NOT_EMPTY")
             with (io_folder / MARKER).open("x", encoding="utf-8") as stream:
                 json.dump({"id": own, "note": "Papers of Memorive are kept in this folder. Memorive knows the folder by this file."},
                           stream, ensure_ascii=False, indent=1)
         except OSError as error:
-            raise ValueError("STORAGE_FOLDER_NOT_WRITABLE") from error
+            raise StorageError("STORAGE_FOLDER_NOT_WRITABLE") from error
         return own
 
     def point_to(self, location_id: str, folder: Path | str) -> Location:
@@ -181,7 +192,7 @@ class StorageLocations:
         chosen = plain_path(folder).resolve(strict=False)
         found = next((f for f in (chosen, chosen / FOLDER) if identity(f) == location_id), None)
         if found is None or location_id not in self.register().locations:
-            raise ValueError("STORAGE_OTHER_LOCATION")
+            raise StorageError("STORAGE_OTHER_LOCATION")
         with self.writing() as db:
             db.execute("UPDATE locations SET path=?, removed=0 WHERE id=?", (str(found), location_id))
         return self.register().locations[location_id]
@@ -214,5 +225,5 @@ class StorageLocations:
     def _known(self, location_id: str) -> Location:
         location = self.register().locations.get(location_id)
         if location is None:
-            raise ValueError("STORAGE_LOCATION_UNKNOWN")
+            raise StorageError("STORAGE_LOCATION_UNKNOWN")
         return location

@@ -2217,8 +2217,8 @@
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
-      "sha256": "ae79d77953688369a1b342873e3398e7441bd8faaba1fa01e06951f5a13c5748",
-      "bytes": 42006
+      "sha256": "2e337836d89669632cc0d88f72b601ca8c8be1f2bf96c03d89aef381856e33e4",
+      "bytes": 42214
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",
@@ -2517,8 +2517,8 @@
     },
     {
       "path": "source/memorive/desktop/service/service_main.py",
-      "sha256": "59d070df928286c367eeda13ad6bb6f761bcff0d220be98b5911e9a10227e0ad",
-      "bytes": 29030
+      "sha256": "d5cf669f33f0464a89e49e95c35e398fdccc03d3046e7f3312c6e8e06325cffe",
+      "bytes": 28895
     },
     {
       "path": "source/memorive/desktop/service/single_instance.py",
@@ -3222,8 +3222,8 @@
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "d8e785993357517581d183d9a99a927c680a157ba1561ef58ad42d665ef79d81",
-      "bytes": 66794
+      "sha256": "3c8d0c027cba7e6fc444715685e3a2a5fe8673c32f4b23c62ab547c6889e337c",
+      "bytes": 68415
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",
@@ -3387,8 +3387,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_structure/desktop.py",
-      "sha256": "496d9879296420f2ded3862eb4213c1bf7be7a4831156d46f57d1d3e8a7b9cd7",
-      "bytes": 16136
+      "sha256": "dd9089d70a5949e7bbd932b0197fd9bed57ec2be1badeb27c00b3652fbbb8456",
+      "bytes": 16211
     },
     {
       "path": "source/memorive/documents/processing/document_structure/html_data.py",
@@ -3772,18 +3772,18 @@
     },
     {
       "path": "source/memorive/documents/storage/copies.py",
-      "sha256": "b0d8367ad18494b02f8d77206df208b1bdb102a1305ae695c426726d1ee2c2fd",
-      "bytes": 8525
+      "sha256": "a45ec60fe966eb2e7529bb496c5e45c8f382a9ed527815110fb8048a5f101afc",
+      "bytes": 8645
     },
     {
       "path": "source/memorive/documents/storage/files.py",
-      "sha256": "cec2e7ce6486ec47c278fa8b67f28053c3fa70501caf3fffa6dfc056eb9bb9d6",
-      "bytes": 4082
+      "sha256": "ada75e0cb142e5e082eb77b44a3ea374fe3ea4ee141a5d9b1a3c1f2f632838e1",
+      "bytes": 4646
     },
     {
       "path": "source/memorive/documents/storage/mover.py",
-      "sha256": "effc32776ab179183cb8a2118a8bedc806488a292ba2f52a18503bc0730b8de7",
-      "bytes": 11882
+      "sha256": "92af9c48d494b3121a4432c56482c741bed0c939916a96bb7db2e29ca53b6f4f",
+      "bytes": 13392
     },
     {
       "path": "source/memorive/documents/storage/papers.py",
@@ -3792,8 +3792,8 @@
     },
     {
       "path": "source/memorive/documents/storage/service.py",
-      "sha256": "d8e92522e3558dd457e323542bcdb350268c1619dd3a07884c35c20c2a2b5762",
-      "bytes": 5809
+      "sha256": "06a37399863585eee04a3a227bd56666cd1e753b3edf25f6c1a536cc0c17b0f0",
+      "bytes": 5296
     },
     {
       "path": "source/memorive/documents/workflow/__init__.py",
@@ -3852,8 +3852,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/worker.py",
-      "sha256": "687a3bb43a46f42ead1571078e0d26f5ea0c4c8fe34932fc9b49152b43b399f1",
-      "bytes": 51882
+      "sha256": "23c5b31800a8aab0a8aaa49e824677ddc712d2f32b09736cdf8b0a188d46dea4",
+      "bytes": 51844
     },
     {
       "path": "source/memorive/exams/__init__.py",
@@ -5722,8 +5722,8 @@
     },
     {
       "path": "source/memorive/platform/folders/__init__.py",
-      "sha256": "d7bb333b95a551010c2d222a84ea65d946ac4f10691bf3f73e69f30ba43ff24a",
-      "bytes": 1499
+      "sha256": "8a4f93d00c96fadbacb387c522abfa47a8f538f5a01623fa0291e8b9ffa9f794",
+      "bytes": 1534
     },
     {
       "path": "source/memorive/platform/folders/migration.py",
@@ -5747,8 +5747,8 @@
     },
     {
       "path": "source/memorive/platform/folders/storage.py",
-      "sha256": "c8234a6aa51694c7159c325005b4943e39bdd10b4696b45da01fa141c158d172",
-      "bytes": 10985
+      "sha256": "3ba7695c355fa9c34b9fc3eece01719def2629e3f508efa252a5d8a96a1066fa",
+      "bytes": 11325
     },
     {
       "path": "source/memorive/platform/hashed_payloads.py",

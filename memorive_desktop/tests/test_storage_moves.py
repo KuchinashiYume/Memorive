@@ -97,6 +97,7 @@ class Desk:
     def work_off(self):
         """One round of the mover's thread."""
         self.mover.work_off(list(self.mover._due) or [PAPER], threading.Event())
+        self.mover._due = {paper: 0.0 for paper in self.mover._due}
         moves = self.service.call("storage.moves", {})["moves"]
         return moves[0] if moves else None
 
@@ -341,6 +342,20 @@ def test_a_folder_that_cannot_be_listed_is_not_taken_as_empty(desk, monkeypatch)
     assert desk.places.products("job-1") == desk.places.products_in_data("job-1") and desk.products() == WHOLE
 
 
+def test_a_virus_scanner_at_the_copy_is_waited_for(desk, monkeypatch):
+    real, calls = Path.rename, []
+
+    def rename(self, target):
+        if self.is_dir() and self.name.endswith(".moving"):
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError(self)
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    assert desk.move() is None and len(calls) == 3 and desk.products() == WHOLE
+
+
 def test_a_copy_that_differs_is_not_taken(desk, monkeypatch):
     real = files.sha256_of
     monkeypatch.setattr(files, "sha256_of", lambda file: "0" * 64 if ".moving" in str(file) else real(file))
@@ -359,6 +374,28 @@ def test_a_job_gets_its_copies_back(desk):
     assert {path.name: path.read_bytes() for path in desk.working_copy.iterdir()} == dict(TEXTS.values())
     desk.copies.fetch(PAPER)  # again: nothing to do
     assert sorted(path.name for path in desk.working_copy.parent.iterdir()) == [desk.working_copy.name]
+
+
+def test_an_interrupted_fetch_leaves_no_half_original(desk, monkeypatch):
+    desk.move()
+    with monkeypatch.context() as patch:
+        patch.setattr(files, "sha256_of", lambda file: (_ for _ in ()).throw(KeyboardInterrupt()))
+        patch.setattr(Path, "unlink", lambda *_, **__: None)  # the power went
+        with pytest.raises(KeyboardInterrupt):
+            desk.copies.fetch(PAPER)
+    assert not desk.inbox_file.exists() and len(list(desk.inbox_file.parent.iterdir())) == 1
+    desk.mover.remove_remains()
+    assert list(desk.inbox_file.parent.iterdir()) == []
+    desk.copies.fetch(PAPER)
+    assert desk.inbox_file.read_bytes() == PDF
+
+
+def test_a_copy_never_takes_the_place_of_a_file(tmp_path):
+    (tmp_path / "source").write_bytes(b"new")
+    (tmp_path / "target").write_bytes(b"old")
+    with pytest.raises(FileExistsError):
+        files.copy_file(tmp_path / "source", tmp_path / "target")
+    assert (tmp_path / "target").read_bytes() == b"old" and len(list(tmp_path.iterdir())) == 2
 
 
 def test_the_working_copy_gets_the_name_the_registry_has(desk):
@@ -478,7 +515,7 @@ def test_a_run_is_not_repeated_while_the_drive_is_away(desk):
         inbox=SimpleNamespace(store=SimpleNamespace(read_item=lambda _id: {"job_id": "job-1", "content_sha256": PAPER})),
         task_control_store=SimpleNamespace(next_rollback_request=lambda: request,
                                            update_rollback=lambda _id, **row: updates.append(row)))
-    worker.copies = desk.copies
+    worker.mover = desk.mover
     _CheckpointStore(folder, Core_NODE_IDS).complete(node)
     result = worker._prepare_pending_rollback()
     assert (result["status"], result["reason_code"]) == ("ROLLBACK_REQUEST_FAILED", "STORAGE_LOCATION_OFFLINE")
@@ -499,8 +536,8 @@ def test_a_moved_paper_is_not_imported_a_second_time(inbox, tmp_path):
     item = inbox.import_paths([paper], request_id="first")["items"][0]["item"]
     inbox.path_of(item["bound_locator"]).unlink()  # cleared
     looked = []
-    inbox.paper_elsewhere = lambda sha256: sha256 == item["content_sha256"]
-    inbox.look_at_paper = looked.append
+    inbox.mover = SimpleNamespace(copies=SimpleNamespace(elsewhere=lambda sha256: sha256 == item["content_sha256"]),
+                                  look=looked.append)
     again = inbox.import_paths([paper], request_id="second")["items"][0]["item"]
     assert (again["state"], again["duplicate_of"]) == ("DEDUPLICATED", item["item_id"])
     assert looked == [item["content_sha256"]]  # the copy the import made is cleared
@@ -509,10 +546,79 @@ def test_a_moved_paper_is_not_imported_a_second_time(inbox, tmp_path):
 def test_a_moved_paper_whose_job_runs_again_is_no_error_in_the_inbox(inbox, tmp_path):
     item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first")["items"][0]["item"]
     inbox.path_of(item["bound_locator"]).unlink()
-    inbox.paper_elsewhere = lambda sha256: True
+    inbox.mover = SimpleNamespace(copies=SimpleNamespace(elsewhere=lambda sha256: True))
     assert inbox.refresh()["changed_item_ids"] == []
-    inbox.paper_elsewhere = lambda sha256: False
+    inbox.mover = None
     assert inbox.refresh()["changed_item_ids"] == [item["item_id"]]
+
+
+@pytest.mark.parametrize("default, chosen, belongs", [
+    ("drive", None, "drive"), ("drive", BUILT_IN, BUILT_IN), (BUILT_IN, "drive", "drive"), (BUILT_IN, None, BUILT_IN),
+    (BUILT_IN, "loc-removed", BUILT_IN)])
+def test_a_paper_goes_where_it_was_imported_for(inbox, desk, tmp_path, default, chosen, belongs):
+    """It waits in the data until it is processed."""
+    ids = {"drive": desk.location.id}
+    desk.storage.set_default(ids.get(default, default))
+    inbox.mover = desk.mover
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
+                              storage_location=ids.get(chosen, chosen))["items"][0]["item"]
+    assert item["state"] == "QUEUED" and inbox.path_of(item["bound_locator"]).is_file()
+    assert inbox.item_detail(item["item_id"])["storage_location"] == ids.get(belongs, belongs)
+    assert inbox.projection()["cards"][0]["storage_location"] == ids.get(belongs, belongs)
+    moves = desk.service.call("storage.moves", {})["moves"]
+    assert [(move["paper"], move["state"]) for move in moves] == ([(item["content_sha256"], "WAITING")] if belongs == "drive" else [])
+
+
+def test_a_paper_imported_for_a_drive_that_is_away_is_processed_and_waits(inbox, desk, tmp_path):
+    inbox.mover = desk.mover
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
+                              storage_location=desk.location.id)["items"][0]["item"]
+    sha256 = item["content_sha256"]
+    desk.unplug()
+    desk.add_job("job-9")  # it was processed meanwhile
+    desk.jobs["job-9"]["source_sha256"] = sha256
+    desk.mover.job_ended(sha256)
+    desk.work_off()
+    assert desk.service.call("storage.moves", {})["moves"][0]["state"] == "OFFLINE"
+    assert desk.places.products("job-9") == desk.places.products_in_data("job-9")
+    desk.plug_in()
+    desk.work_off()
+    assert desk.places.products("job-9").samefile(desk.drive / "job-9")
+
+
+def test_another_choice_can_be_made_until_it_is_moved(inbox, desk, tmp_path):
+    inbox.mover = desk.mover
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
+                              storage_location=desk.location.id)["items"][0]["item"]
+    desk.service.call("storage.move", {"papers": [item["content_sha256"]], "location_id": BUILT_IN})
+    assert inbox.item_detail(item["item_id"])["storage_location"] == BUILT_IN
+    from memorive.documents.inbox.contracts import InboxError
+    with pytest.raises(InboxError, match="INBOX_STORAGE_LOCATION_INVALID"):
+        inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="second", storage_location="not an id/..")
+
+
+def test_a_paper_taken_out_of_the_inbox_is_on_its_way_nowhere(inbox, desk, tmp_path):
+    inbox.mover = desk.mover
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
+                              storage_location=desk.location.id)["items"][0]["item"]
+    inbox.soft_delete([item["item_id"]], operation_id="ui-delete")
+    assert desk.service.call("storage.moves", {})["moves"] == []
+    inbox.undo()
+    assert inbox.item_detail(item["item_id"])["storage_location"] == desk.location.id
+    inbox.redo()
+    assert desk.service.call("storage.moves", {})["moves"] == []
+
+
+def test_a_processed_paper_taken_out_of_the_inbox_is_moved(inbox, desk, tmp_path):
+    inbox.mover = desk.mover
+    item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",
+                              storage_location=desk.location.id)["items"][0]["item"]
+    desk.add_job("job-9")
+    desk.jobs["job-9"]["source_sha256"] = item["content_sha256"]
+    inbox.soft_delete([item["item_id"]], operation_id="ui-delete")
+    desk.mover.look(item["content_sha256"])
+    desk.work_off()
+    assert desk.places.products("job-9").samefile(desk.drive / "job-9")
 
 
 # ── the structure page ──

@@ -6,10 +6,13 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import time
 from typing import Callable, Iterable
 import uuid
 
-TEMPORARY = ".moving"  # the ending of a folder that is still being copied
+from memorive.platform.folders import StorageError
+
+TEMPORARY = ".moving"  # the ending of a file or folder that is still being copied
 
 
 def sha256_of(file: Path) -> str:
@@ -30,23 +33,26 @@ def files_in(folder: Path) -> dict[str, Path]:
 
 
 def copy_file(source: Path, target: Path, sha256: str | None = None, copied: Callable[[int], None] = lambda size: None) -> str:
-    """Copy a file and read the copy again. sha256: what the file must be. Returns the sha256."""
+    """Copy a file to a place where there is none, read the copy again, and let it appear whole. sha256: what the file
+    must be. Returns the sha256."""
     target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex[:8]}{TEMPORARY}")
     digest = hashlib.sha256()
     try:
-        with source.open("rb") as reader, target.open("xb") as writer:
+        with source.open("rb") as reader, temporary.open("xb") as writer:
             for block in iter(lambda: reader.read(1024 * 1024), b""):
                 digest.update(block)
                 writer.write(block)
                 copied(len(block))
             writer.flush()
             os.fsync(writer.fileno())
-        shutil.copystat(source, target)
+        shutil.copystat(source, temporary)
         found = digest.hexdigest().upper()
-        if sha256_of(target) != found or (sha256 is not None and found != sha256):
-            raise ValueError("STORAGE_COPY_DIFFERS")
+        if sha256_of(temporary) != found or (sha256 is not None and found != sha256):
+            raise StorageError("STORAGE_COPY_DIFFERS")
+        temporary.rename(target)  # refused if something is there
     except BaseException:
-        target.unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
         raise
     return found
 
@@ -59,8 +65,15 @@ def copy_folder(source: Path, target: Path, copied: Callable[[int], None]) -> di
     try:
         hashes = {name: copy_file(file, temporary / name, copied=copied) for name, file in files_in(source).items()}
         if set(files_in(source)) != set(files_in(temporary)) or set(hashes) != set(files_in(temporary)):
-            raise ValueError("STORAGE_COPY_DIFFERS")
-        temporary.rename(target)
+            raise StorageError("STORAGE_COPY_DIFFERS")
+        for attempt in range(20):
+            try:
+                temporary.rename(target)
+                break
+            except PermissionError:  # the files are new: a virus scanner has one of them open
+                if attempt == 19:
+                    raise
+                time.sleep(.25)
     except BaseException:
         remove_folder(temporary)
         raise

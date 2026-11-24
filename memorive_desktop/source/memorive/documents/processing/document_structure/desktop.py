@@ -142,8 +142,10 @@ class StructureDesktop:
         """The layout of a job: the candidate, or the published one once the candidate was cleared."""
         candidate=self.root.parent/job_id/'structure-candidate'
         if not (candidate/'bundle.json').is_file() and self.places is not None:
-            if self.places.offline(job_id):
-                raise ValueError('STORAGE_LOCATION_OFFLINE')
+            away=self.places.offline(job_id)
+            if away:
+                from memorive.platform.folders import StorageOffline
+                raise StorageOffline(away)
             published=next(self.places.products(job_id).glob('*/structure/bundle.json'),None)
             if published is not None:
                 return published.parent

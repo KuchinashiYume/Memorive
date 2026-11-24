@@ -9,7 +9,7 @@ import sys
 from typing import Any, Mapping
 
 from memorive.documents.storage.mover import WAITING, PaperMover
-from memorive.platform.folders import BUILT_IN, MaterialPlaces
+from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
 STORAGE_METHODS = ("storage.list", "storage.add", "storage.rename", "storage.set_default", "storage.remove",
@@ -33,12 +33,12 @@ class StorageService:
 
     def call(self, method: str, params: Mapping[str, Any]) -> Any:
         if method not in STORAGE_METHODS:
-            raise ValueError("STORAGE_METHOD_NOT_ALLOWLISTED")
+            raise StorageError("STORAGE_METHOD_NOT_ALLOWLISTED")
         target = getattr(self, method.removeprefix("storage."))
         try:
             inspect.signature(target).bind(**dict(params))
         except TypeError as error:
-            raise ValueError(f"STORAGE_PARAMS_INVALID:{method}") from error
+            raise StorageError("STORAGE_PARAMS_INVALID") from error
         return target(**dict(params))
 
     def list(self) -> dict[str, Any]:
@@ -87,17 +87,10 @@ class StorageService:
         return self._changed(location_id)
 
     def move(self, papers: list[str], location_id: str) -> dict[str, Any]:
-        """Papers, by the sha256 of their source, are to go to a location. They go one after the other, each when no
-        job of it is at work; a paper that was not processed goes after it was."""
-        register = self.storage.register()
-        if location_id != BUILT_IN and (
-                location_id not in register.locations or register.locations[location_id].removed):
-            raise ValueError("STORAGE_LOCATION_UNKNOWN")
+        """Papers, by the sha256 of their source, are to go to a location."""
         if not all(isinstance(paper, str) and re.fullmatch(r"[A-F0-9]{64}", paper) for paper in papers):
-            raise ValueError("STORAGE_PARAMS_INVALID:storage.move")
-        with self.storage.writing() as db:
-            db.executemany("INSERT OR REPLACE INTO papers VALUES(?, ?)", [(paper, location_id) for paper in papers])
-        self.mover.look(*papers)
+            raise StorageError("STORAGE_PARAMS_INVALID")
+        self.mover.send(papers, location_id)
         return self.moves()
 
     def moves(self) -> dict[str, Any]:

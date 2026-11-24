@@ -10,7 +10,7 @@ import re
 import shutil
 import threading
 from functools import wraps
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from memorive.documents.inbox.import_binding import FileImportBinder
 from memorive.platform.windows_paths import windows_io_path
@@ -86,9 +86,8 @@ class InboxController:
         self.job_state_provider = job_state_provider
         self._dispatch_lock = threading.RLock()
         self.work_index = None
-        # Papers in other storage locations have no original here (documents/storage); service_main.py sets them.
-        self.paper_elsewhere: Callable[[str], bool] = lambda sha256: False
-        self.look_at_paper: Callable[[str], None] = lambda sha256: None
+        # Of papers in other storage locations, which have no original here (documents/storage); service_main.py sets it.
+        self.mover = None
 
     @property
     def work_index(self):
@@ -103,13 +102,29 @@ class InboxController:
         if self.work_index and row.get('bibliographic_identity') and row.get('content_sha256'):
             self.work_index.synchronize_file(row,row['bibliographic_identity'])
 
+    def _elsewhere(self, sha256) -> bool:
+        """Whether a paper's products, its original among them, are in another storage location."""
+        return self.mover is not None and self.mover.copies.elsewhere(str(sha256))
+
+    def _storage_location(self, item) -> str | None:
+        """The storage location a paper is in or on its way to; None: there is only the data."""
+        if self.mover is None or item.get("item_kind") == "SESSION_REFINEMENT":
+            return None
+        sha256 = item.get("content_sha256")
+        return self.mover.belongs(sha256) if sha256 else item.get("storage_location")
+
+    def _dropped(self, item) -> None:
+        sha256 = item.get("content_sha256")
+        if self.mover is not None and sha256 and not self.store.active_content_items(sha256, exclude_item_id=item["item_id"]):
+            self.mover.dropped(sha256)
+
     def _accessible_duplicate(self,item_id):
         try:
             row=self.store.read_item(item_id)
             if row['state'] in {'TRASHED','DELETED','DEDUPLICATED'} or not row.get('bound_locator'):
                 return None
             return row if (windows_io_path(self.path_of(row['bound_locator'])).is_file()
-                           or self.paper_elsewhere(str(row.get('content_sha256')))) else None
+                           or self._elsewhere(row.get('content_sha256'))) else None
         except InboxError:
             return None
 
@@ -188,8 +203,8 @@ class InboxController:
             duplicate=next((row for row in self.store.active_content_items(content_sha,exclude_item_id=item_id)
                 if self._accessible_duplicate(row['item_id'])),None)
         if duplicate is not None:
-            if self.paper_elsewhere(content_sha):
-                self.look_at_paper(content_sha)  # the copy just made is cleared again
+            if self._elsewhere(content_sha):
+                self.mover.look(content_sha)  # the copy just made is cleared again
             return self.store.update_item(
                 item_id,
                 "IMPORT_DEDUPLICATED",
@@ -220,6 +235,8 @@ class InboxController:
             and row["state"] not in {"TRASHED", "DEDUPLICATED"}
         ]
         workload = workload_projection(bound_path, str(preflight["extension"]), int(binding["bytes"]))
+        if self.mover is not None:
+            self.mover.imported(content_sha, self.store.read_item(item_id).get("storage_location"))
         return self.store.update_item(
             item_id,
             "IMPORT_BOUND",
@@ -291,11 +308,15 @@ class InboxController:
         *,
         request_id: str,
         source_kind: str = "picker",
+        storage_location: str | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
+        """storage_location: where the papers go when they are processed; None: the default location."""
         accepted_request = require_identifier(request_id, "request_id")
         if source_kind not in {"picker", "drop", "sample"}:
             raise InboxError("INBOX_IMPORT_SOURCE_KIND_INVALID")
+        if storage_location is not None:
+            require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
             raise InboxError("INBOX_IMPORT_PATH_COUNT_INVALID")
         batch_id = batch_id_for(accepted_request)
@@ -358,6 +379,7 @@ class InboxController:
                     "version": 1,
                     "created_at": utc_now(),
                     "updated_at": utc_now(),
+                    **({} if storage_location is None else {"storage_location": storage_location}),
                 }
             )
             if item_id not in batch["item_ids"]:
@@ -1139,6 +1161,7 @@ class InboxController:
                     {"state": "TRASHED", "pre_trash_state": previous, "trash_locator": trash}
                 ),
             )
+            self._dropped(item)
             moved.append(
                 {
                     "item_id": item_id,
@@ -1199,6 +1222,8 @@ class InboxController:
                 "ITEM_SOFT_DELETE_UNDONE",
                 lambda row, previous=entry["previous_state"]: row.update({"state": previous, "trash_locator": None}),
             )
+            if self.mover is not None and entry["content_sha256"]:
+                self.mover.imported(entry["content_sha256"], self.store.read_item(entry["item_id"]).get("storage_location"))
             restored.append(entry["item_id"])
         self.store.update_operation(operation["operation_id"], "UNDONE")
         return {"schema_version": "InboxUndoReceipt-v1", "operation_id": operation["operation_id"], "restored_item_ids": restored}
@@ -1224,6 +1249,7 @@ class InboxController:
                 "ITEM_SOFT_DELETE_REDONE",
                 lambda row, trash=entry["trash_locator"]: row.update({"state": "TRASHED", "trash_locator": trash}),
             )
+            self._dropped(entry)
             removed.append(entry["item_id"])
         self.store.update_operation(operation["operation_id"], "APPLIED")
         return {"schema_version": "InboxRedoReceipt-v1", "operation_id": operation["operation_id"], "removed_item_ids": removed}
@@ -1235,7 +1261,7 @@ class InboxController:
                 continue
             path = windows_io_path(self.path_of(item["bound_locator"]))
             observed = hashlib.sha256(path.read_bytes()).hexdigest().upper() if path.is_file() else None
-            if observed is None and self.paper_elsewhere(str(item.get("content_sha256"))):
+            if observed is None and self._elsewhere(item.get("content_sha256")):
                 continue  # it is fetched when a job of the paper starts
             if observed != item.get("content_sha256"):
                 error = InboxError("INBOX_BOUND_FILE_MISSING_OR_CHANGED", retryable=False)
@@ -1332,6 +1358,7 @@ class InboxController:
                     if item.get("extension") in {".docx", ".pptx", ".xlsx"}
                     else "READ_ONLY_PREVIEW",
                     "extension": item.get("extension"),
+                    "storage_location": self._storage_location(item),
                     "sample": item.get("source_kind") == "sample",
                     "created_at": item.get("created_at"),
                     "updated_at": item.get("updated_at"),
@@ -1378,6 +1405,7 @@ class InboxController:
             "workload": immutable(item.get("workload")),
             "bound_locator": item.get("bound_locator"),
             "content_sha256": item.get("content_sha256"),
+            "storage_location": self._storage_location(item),
             "source_kind": item.get("source_kind"),
             "item_kind": item.get("item_kind", "FILE"),
             "local_projection_id": item.get("local_projection_id"),

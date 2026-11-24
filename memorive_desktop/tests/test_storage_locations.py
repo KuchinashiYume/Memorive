@@ -417,6 +417,15 @@ def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
         service.call("storage.add", {"path": str(desk.profile.path_for("INBOX"))})
 
 
+def test_the_window_learns_why_something_cannot_be_done(desk):
+    """Other errors of a value lose their text on the way to the window."""
+    from memorive.desktop.service.service import _safe_error
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    with pytest.raises(ValueError) as caught:
+        service.call("storage.add", {"path": str(desk.profile.path_for("INBOX"))})
+    assert _safe_error(caught.value) == ("STORAGE_FOLDER_IN_USE", "validation", False, "STORAGE_FOLDER_IN_USE")
+
+
 def test_the_window_may_call_every_storage_method():
     from memorive.desktop.api.common import STORAGE_METHODS as allowed
     assert allowed == set(STORAGE_METHODS)
