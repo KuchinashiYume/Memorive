@@ -878,10 +878,10 @@
     "ja-JP": "確認完了"
   },
   "legacy.06c895c66764": {
-    "source_token": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
-    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
-    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the data, use Storage locations in the settings of Memorive. To move the program, uninstall while keeping data, then choose the existing data folder when reinstalling.",
-    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。データの場所は Memorive の設定の「保存場所」で変更できます。プログラムの場所を変更するには、データを保持してアンインストールし、再インストール時に既存のデータフォルダーを指定してください。"
+    "source_token": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。",
+    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。",
+    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the data, use Storage locations in the settings of Memorive. To move the program, uninstall (the data stays), then choose the existing data folder when reinstalling.",
+    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。データの場所は Memorive の設定の「保存場所」で変更できます。プログラムの場所を変更するには、アンインストールし（データは残ります）、再インストール時に既存のデータフォルダーを指定してください。"
   },
   "legacy.84d381225566": {
     "source_token": "检测异常",
@@ -1052,10 +1052,10 @@
     "ja-JP": "フォルダーを選択"
   },
   "legacy.c2625e247c12": {
-    "source_token": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
-    "zh-CN": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
-    "en-US": "The program goes into its App folder, user data into its Data folder. Uninstalling keeps user data by default; the data can be moved later in Settings.",
-    "ja-JP": "プログラムはその中の App、ユーザーデータは Data に保存されます。アンインストール時は既定でユーザーデータを保持します。データの場所は後から設定で変更できます。"
+    "source_token": "程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。",
+    "zh-CN": "程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。",
+    "en-US": "The program goes into its App folder, user data into its Data folder. Uninstalling keeps user data; the data can be moved later in Settings.",
+    "ja-JP": "プログラムはその中の App、ユーザーデータは Data に保存されます。アンインストールしてもユーザーデータは残ります。データの場所は後から設定で変更できます。"
   },
   "legacy.c412d5770909": {
     "source_token": "程序位置",
@@ -1274,10 +1274,10 @@
     "ja-JP": "初回起動の確認"
   },
   "legacy.d65058f414de": {
-    "source_token": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
-    "zh-CN": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
-    "en-US": "The program and user data each have a folder of their own, on different drives if you like. Uninstalling keeps user data by default.",
-    "ja-JP": "プログラムとユーザーデータはそれぞれ別のフォルダーに保存され、別のドライブでもかまいません。アンインストール時は既定でユーザーデータを保持します。"
+    "source_token": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。",
+    "zh-CN": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。",
+    "en-US": "The program and user data each have a folder of their own, on different drives if you like. Uninstalling keeps user data.",
+    "ja-JP": "プログラムとユーザーデータはそれぞれ別のフォルダーに保存され、別のドライブでもかまいません。アンインストールしてもユーザーデータは残ります。"
   },
   "legacy.7d0404adf3d4": {
     "source_token": "验证安装文件",

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-xcZq/fg1nuIa/dLIpsUIuLSxQK4mHCkH01XnFl7Z5y4=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-quR2tvKXJU0ZAC85wlb4L6axs6dLtUOB4VA5jGsiwqo=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
     :root {
       /* Desktop 配色系统 r0.4：原值逐项保留 */
       --canvas: #F5F2EC;
@@ -2063,9 +2063,9 @@
         $('summary', details).hidden = facts.existing;
         $('#folderField').hidden = separate;
         $('#locationNote').textContent = facts.existing
-          ? '检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。'
-          : separate ? '程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。'
-            : '程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。';
+          ? '检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。'
+          : separate ? '程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。'
+            : '程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。';
         followFolder();
       }
 
