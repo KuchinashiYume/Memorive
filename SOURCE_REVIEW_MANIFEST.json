@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4f0a3dd8332f40dfce6f3796c5fbc9329e4732b5c9f80a5e8c146c95110dece5",
+      "sha256": "1fe4549aff9e63cf8bc7e002c00a35942898391eff94d48ae7128e5207fdf4f1",
       "bytes": 282683
     },
     {
@@ -10426,8 +10426,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/chunk_vectors.py",
-      "sha256": "5d872552e5935d4277b13df0268aa14d3c6b7f170a0524b8448306610374a627",
-      "bytes": 6490
+      "sha256": "726f39dd79c3b01efd8e059bbaf1a37853ec87816465481ec2cd504453985951",
+      "bytes": 6679
     }
   ]
 }

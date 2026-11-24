@@ -101,6 +101,9 @@ def copy_from_chroma(target: str = 'sandbox', *, stopped=lambda: False) -> int:
     """COMPATIBILITY (兼容): keep the vectors of the papers an earlier version processed; how many papers that were. No
     model is asked. Only the background service calls this, before it begins work: nothing else has Chroma open then."""
     database, file = chroma_dir(target) / 'chroma.sqlite3', file_for(target)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with _open(file):  # makes the file while nobody else needs it: papers embedded at the same time do not wait for that
+        pass
     if not database.is_file():
         return 0
     with closing(sqlite3.connect(database)) as db:

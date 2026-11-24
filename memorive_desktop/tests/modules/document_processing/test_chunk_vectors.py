@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -119,4 +121,19 @@ def test_the_executor_goes_on_when_the_store_cannot_be_read(library, monkeypatch
 
 def test_without_any_processed_paper_there_is_nothing(library):
     assert chunk_vectors.copy_from_chroma("sandbox") == 0 and chunk_vectors.papers(library.file) == {}
-    assert not library.file.exists()
+
+
+def test_the_first_papers_may_be_several_at_the_same_time(library):
+    # Each of them used to make the file, and SQLite does not wait while another does: two or three of nine were not kept.
+    together = threading.Barrier(9)
+
+    def keep(n):
+        together.wait()
+        chunk_vectors.keep(library.file, f"DOC_{n}", ["one"], [[1., 0.]], model="bge-m3")
+
+    for _ in range(4):
+        chunk_vectors.copy_from_chroma("sandbox")  # as the service does before any job
+        with ThreadPoolExecutor(9) as pool:
+            list(pool.map(keep, range(9)))
+        assert len(chunk_vectors.papers(library.file)) == 9
+        library.file.unlink()
