@@ -1669,30 +1669,6 @@
     "en-US": "Microsoft Visual C++ v14 x64 14.51.36247 or later is required",
     "ja-JP": "Microsoft Visual C++ v14 x64 14.51.36247 以降が必要です"
   },
-  "legacy.c83c0fcd7623": {
-    "source_token": "DATA_OWNERSHIP_MANIFEST_REQUIRED：缺少逐项数据归属清单，个人数据将保留。",
-    "zh-CN": "DATA_OWNERSHIP_MANIFEST_REQUIRED：缺少逐项数据归属清单，个人数据将保留。",
-    "en-US": "DATA_OWNERSHIP_MANIFEST_REQUIRED: The data ownership manifest is missing. Personal data will be retained.",
-    "ja-JP": "DATA_OWNERSHIP_MANIFEST_REQUIRED: データの所有範囲を示す一覧がないため、個人データは保持されます。"
-  },
-  "legacy.7d8225632cda": {
-    "source_token": "UNCLASSIFIED_DATA_BLOCKER：存在未登记的数据，不能完全删除。",
-    "zh-CN": "UNCLASSIFIED_DATA_BLOCKER：存在未登记的数据，不能完全删除。",
-    "en-US": "UNCLASSIFIED_DATA_BLOCKER: Unregistered data prevents complete deletion.",
-    "ja-JP": "UNCLASSIFIED_DATA_BLOCKER: 未登録のデータがあるため完全削除はできません。"
-  },
-  "legacy.b1e3c9397d71": {
-    "source_token": "正在删除已确认的个人数据",
-    "zh-CN": "正在删除已确认的个人数据",
-    "en-US": "Deleting confirmed personal data",
-    "ja-JP": "確認済みの個人データを削除しています"
-  },
-  "legacy.391eb1d9d9ea": {
-    "source_token": "正在核对已确认的数据清单",
-    "zh-CN": "正在核对已确认的数据清单",
-    "en-US": "Verifying the confirmed data list",
-    "ja-JP": "確認済みのデータ一覧を検証しています"
-  },
   "legacy.63cf2fe67b08": {
     "source_token": "正在核对程序文件清单",
     "zh-CN": "正在核对程序文件清单",
@@ -1741,41 +1717,17 @@
     "en-US": "Memorive · Setup · v1.01",
     "ja-JP": "Memorive · セットアップ · v1.01"
   },
-  "legacy.4f9c82fb6721": {
-    "source_token": "Memorive · 确认永久删除",
-    "zh-CN": "Memorive · 确认永久删除",
-    "en-US": "Memorive · Confirm permanent deletion",
-    "ja-JP": "Memorive · 完全削除の確認"
-  },
   "legacy.927c3cd85177": {
     "source_token": "不能使用链接或重定向文件夹，请选择本机实际目录。",
     "zh-CN": "不能使用链接或重定向文件夹，请选择本机实际目录。",
     "en-US": "Links and redirected folders are not supported. Choose a physical local folder.",
     "ja-JP": "リンクやリダイレクトされたフォルダーは使用できません。ローカルの実際のフォルダーを選択してください。"
   },
-  "legacy.aa4379696466": {
-    "source_token": "个文件 /",
-    "zh-CN": "个文件 /",
-    "en-US": "files /",
-    "ja-JP": "ファイル /"
-  },
-  "legacy.abefbf69cce9": {
-    "source_token": "仅删除以下逐项归属已核验的数据。此操作无法恢复。\\r\\n\\r\\n",
-    "zh-CN": "仅删除以下逐项归属已核验的数据。此操作无法恢复。\r\n\r\n",
-    "en-US": "Only the ownership-verified files below will be deleted. This cannot be undone.\r\n\r\n",
-    "ja-JP": "以下の所有範囲が確認済みのデータのみを削除します。この操作は元に戻せません。\r\n\r\n"
-  },
   "legacy.cdfd0b34e491": {
     "source_token": "使用",
     "zh-CN": "使用",
     "en-US": "Use",
     "ja-JP": "使用"
-  },
-  "legacy.b1c5e73e1471": {
-    "source_token": "字节",
-    "zh-CN": "字节",
-    "en-US": "bytes",
-    "ja-JP": "バイト"
   },
   "legacy.6efa8316f505": {
     "source_token": "安装已取消；当前程序版本未切换，诊断记录已保留。",
@@ -1813,23 +1765,11 @@
     "en-US": "An operation is in progress. Please wait.",
     "ja-JP": "処理を実行中です。お待ちください。"
   },
-  "legacy.c366992f074d": {
-    "source_token": "数据清单已变化或包含未登记文件，已停止卸载。请重新检查并保留这些文件。",
-    "zh-CN": "数据清单已变化或包含未登记文件，已停止卸载。请重新检查并保留这些文件。",
-    "en-US": "The data list changed or contains unregistered files. Uninstall stopped. Recheck and retain these files.",
-    "ja-JP": "データ一覧が変更されたか、未登録のファイルがあるためアンインストールを停止しました。再確認し、これらのファイルを保持してください。"
-  },
   "legacy.f3a4dcde1bb7": {
     "source_token": "文件正在使用中；请关闭 Memorive 后重试。",
     "zh-CN": "文件正在使用中；请关闭 Memorive 后重试。",
     "en-US": "Files are in use. Close Memorive and retry.",
     "ja-JP": "ファイルが使用中です。Memorive を閉じて再試行してください。"
-  },
-  "legacy.263df594a160": {
-    "source_token": "无法确认全部个人数据的归属，已停止卸载。请选择保留个人数据。",
-    "zh-CN": "无法确认全部个人数据的归属，已停止卸载。请选择保留个人数据。",
-    "en-US": "Data ownership could not be fully verified. Uninstall stopped. Choose to keep personal data.",
-    "ja-JP": "個人データの所有範囲をすべて確認できないため、アンインストールを停止しました。個人データの保持を選択してください。"
   },
   "legacy.c114d02a6a6f": {
     "source_token": "无法读取目标卷",
@@ -1843,23 +1783,11 @@
     "en-US": "Not detected; install from Microsoft first",
     "ja-JP": "未検出です。先に Microsoft 公式サイトからインストールしてください"
   },
-  "legacy.9fb6c1db09fe": {
-    "source_token": "核对清单后输入“永久删除”：",
-    "zh-CN": "核对清单后输入“永久删除”：",
-    "en-US": "Review the list, then type “DELETE PERMANENTLY”:",
-    "ja-JP": "一覧を確認し「完全削除」と入力してください:"
-  },
   "legacy.4e01a4d26a03": {
     "source_token": "永久删除",
     "zh-CN": "永久删除",
     "en-US": "DELETE PERMANENTLY",
     "ja-JP": "完全削除"
-  },
-  "legacy.a24c9b0c0bc2": {
-    "source_token": "永久删除已列数据",
-    "zh-CN": "永久删除已列数据",
-    "en-US": "Permanently delete listed data",
-    "ja-JP": "一覧のデータを完全に削除"
   },
   "legacy.ce3d39adcf1e": {
     "source_token": "界面运行环境未就绪：",
@@ -1909,12 +1837,6 @@
     "en-US": "This folder contains other files or its ownership is unknown. Choose an empty folder or the corresponding existing Memorive folder.",
     "ja-JP": "このフォルダーにはほかのファイルがあるか、所有範囲を確認できません。空のフォルダーか、既存の Memorive の対応するフォルダーを選択してください。"
   },
-  "legacy.3e9559de74e4": {
-    "source_token": "该目录属于项目、系统或共享数据的受保护范围，不能删除。请选择保留个人数据。",
-    "zh-CN": "该目录属于项目、系统或共享数据的受保护范围，不能删除。请选择保留个人数据。",
-    "en-US": "This folder is protected project, system or shared data and cannot be deleted. Choose to keep personal data.",
-    "ja-JP": "このフォルダーは保護対象のプロジェクト、システム、共有データに含まれるため削除できません。個人データの保持を選択してください。"
-  },
   "legacy.303e344f9024": {
     "source_token": "请输入一个命令名或完整可执行文件路径，不接受命令参数。",
     "zh-CN": "请输入一个命令名或完整可执行文件路径，不接受命令参数。",
@@ -1926,12 +1848,6 @@
     "zh-CN": "请输入本机固定磁盘上的完整文件夹路径，例如 D:\\Memorive。",
     "en-US": "Enter an absolute folder path on a local fixed drive, such as D:\\Memorive.",
     "ja-JP": "ローカルの固定ドライブ上のフォルダーを絶対パスで入力してください。例: D:\\Memorive。"
-  },
-  "legacy.70bb1c749975": {
-    "source_token": "返回并保留数据",
-    "zh-CN": "返回并保留数据",
-    "en-US": "Go back and keep data",
-    "ja-JP": "戻ってデータを保持"
   },
   "legacy.667bcc0ca398": {
     "source_token": "选择最终用户数据文件夹（不再追加子目录）",
@@ -1949,6 +1865,18 @@
     "zh-CN": "找不到资料文件夹：{detail}\n可能是那块盘没有接上或没有解锁。接好以后再打开 Memorive，资料不受影响。",
     "en-US": "The data folder was not found: {detail}\nIts drive may not be connected or unlocked. Connect it and open Memorive again; your data is not affected.",
     "ja-JP": "データフォルダーが見つかりません：{detail}\nドライブが未接続か、ロックされている可能性があります。接続してからもう一度 Memorive を開いてください。データに影響はありません。"
+  },
+  "legacy.aabad0ba0bb3": {
+    "source_token": "核对以后程序文件有变化，已停止卸载。请再试一次。",
+    "zh-CN": "核对以后程序文件有变化，已停止卸载。请再试一次。",
+    "en-US": "The program files changed after they were checked; nothing was removed. Please try again.",
+    "ja-JP": "確認後にプログラムファイルが変更されたため、アンインストールを中止しました。もう一度お試しください。"
+  },
+  "legacy.2c665b383b03": {
+    "source_token": "找不到资料文件夹，可能是那块盘没有接上或没有解锁。",
+    "zh-CN": "找不到资料文件夹，可能是那块盘没有接上或没有解锁。",
+    "en-US": "The data folder was not found; its drive may not be connected or unlocked.",
+    "ja-JP": "データフォルダーが見つかりません。ドライブが未接続か、ロックされている可能性があります。"
   },
   "error.UPDATE_MOVED_COPY_RECORDS_FAILED": {
     "zh-CN": "这个便携版换了位置，它的更新记录没能改好。请把它的文件夹和同名的 .managed 文件夹一起放回原处，或一起放到能写入的位置，再打开一次。",

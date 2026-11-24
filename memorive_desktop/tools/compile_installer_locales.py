@@ -11,9 +11,8 @@ import re
 
 LANGUAGES=('zh-CN','en-US','ja-JP')
 # Compatibility paths are identifiers, not UI copy. Their exact spellings stay
-# fixed so uninstall can recognize old entries and protected data locations.
-NATIVE_IDENTIFIERS={'Memorive 安装测试版.lnk','Memorive 测试版.lnk','维护 Memorive 测试版.lnk','维护 Memorive.lnk',
-                    r'G:\Memorive-沙盒',r'G:\Memorive-运维'}
+# fixed so uninstall can recognize old entries.
+NATIVE_IDENTIFIERS={'Memorive 安装测试版.lnk','Memorive 测试版.lnk','维护 Memorive 测试版.lnk','维护 Memorive.lnk'}
 
 
 def compile_locales(installer: Path, output: Path, release: dict):

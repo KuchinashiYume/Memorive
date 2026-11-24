@@ -301,7 +301,7 @@ static class Engine {
     public static void Launch(string root) {State s=ReadState(root);RequirePlatform();if(WebViewVersion()==null)throw new Exception("WEBVIEW2_REQUIRED");Manifest m=Load<Manifest>(Path.Combine(s.version,"manifest.json"));ValidateInstalled(s.version,m);Process.Start(AppStart(s.version,s.data_root,false,m));}
     public static State Rollback(string root,Action<int,string> progress) {root=RootPath(root);if(File.Exists(Path.Combine(root,"updates/active-profile.json")))throw new UpdateError("UPDATE_ROLLBACK_REQUIRES_RECOVERY_ASSISTANT");CheckRunning(root);using(var l=new FileStream(LongFile.N(Path.Combine(root,"transaction.lock")),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){State old=ReadState(root);root=old.program_root;if(String.IsNullOrEmpty(old.previous)||!Within(old.previous,root))throw new Exception("NO_ROLLBACK_VERSION");State prev=Load<State>(Path.Combine(old.previous,"version-state.json"));if(!NativePaths.Same(prev.data_root,old.data_root)||prev.contract!=old.contract)throw new Exception("ROLLBACK_DATA_CONTRACT_BLOCKED");Manifest m=Load<Manifest>(Path.Combine(old.previous,"manifest.json"));ValidateInstalled(old.previous,m);Health(old.previous,HealthProbePaths.Prepare(root,old.previous,m,old.sandbox_only),m,progress);prev.previous=old.version;Save(Path.Combine(root,"current.json"),prev);Save(Under(root,"receipts/rollback-"+Guid.NewGuid().ToString("N")+".json"),new{status="PASS",from=old.version,to=prev.version,user_data_modified=false});return prev;}}
     public static void Remove(string root,bool sandbox) {
-        Lifecycle.Remove(root,sandbox,false,null,(p,t,c)=>{},()=>false);
+        Lifecycle.Remove(root,sandbox,null,(p,t,c)=>{},()=>false);
     }
 
 }

@@ -3851,8 +3851,8 @@
     },
     {
       "path": "memorive_desktop/tools/compile_installer_locales.py",
-      "sha256": "f02d031e280abee8ae598c1c6c7e3a5557771c744ef1a3ea16700baca93ccaba",
-      "bytes": 4247
+      "sha256": "1a355f954d661b5cff8ca3ce02135b4d0fcf331923180050d3b6cee0905a676b",
+      "bytes": 4153
     },
     {
       "path": "memorive_desktop/tools/export_source_candidate.py",
@@ -3946,7 +3946,7 @@
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "41429eeb560689ff776e0e53a5878f40946194e37bbece0ca9794c00bef63b8b",
+      "sha256": "1d6f8edfa999875bf380f3e73fdfffbe73498b40c09acf0baea2c06c885cebfc",
       "bytes": 3735
     },
     {
@@ -3961,8 +3961,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
-      "sha256": "9f781876162b171997aa96c16f11a47437ce8ed175885c299da3843c8120a618",
-      "bytes": 36584
+      "sha256": "61bc37c6846b435bbd3daea5c347001cd64302a8a263a1665abc26f0650a5dc8",
+      "bytes": 34636
     },
     {
       "path": "memorive_desktop/installer/windows/install.html",
@@ -3976,13 +3976,13 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installation_cross_setup.cs",
-      "sha256": "21388c0a2c9954d91835953b1937e6ef3490c0db1df9a0aa60a6fd262e4b6b41",
-      "bytes": 45037
+      "sha256": "ff46485ca7c2eb6dc9b8247e953e924cfb675bcd4efecd913d372752b66818b1",
+      "bytes": 45031
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
-      "sha256": "77ccd1fb961e813a62f3455ab298ee115de27f1413f800ea93b41d75a94fd26b",
-      "bytes": 104437
+      "sha256": "c5e915495ea781bd2acb1df48444dd04481be45d2a45faf2c968060647168804",
+      "bytes": 100328
     },
     {
       "path": "memorive_desktop/installer/windows/installer_locale.cs",
@@ -3991,8 +3991,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/lifecycle.cs",
-      "sha256": "3be3686ce7195bf6c5f5705881fc5af168bbeeac1e943f095d75c1c686aab765",
-      "bytes": 16942
+      "sha256": "4cae0833fba31e68d088e0fb350b7dacadf811c6340b368d0342cf34298d2a04",
+      "bytes": 8572
     },
     {
       "path": "memorive_desktop/installer/windows/prerequisite_wizard.cs",
