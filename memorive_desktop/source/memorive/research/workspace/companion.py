@@ -170,9 +170,10 @@ def citation(ref):
 
 
 def place(ref):
-    """The page or the lines of an excerpt. The lines of a text Memorive made itself (a bibliography, annotations) say nothing."""
-    return {'page': ref.get('page'), **({} if ref.get('material') in {'bibliography', 'annotation'} else
-                                        {k: ref.get(k) for k in ('line_start', 'line_end')})}
+    """The page or the lines of an excerpt. The lines of a text Memorive made itself (a bibliography, annotations, a Zotero note)
+    say nothing."""
+    made = ref.get('material') in {'bibliography', 'annotation'} or (ref.get('source_binding') or {}).get('note_key')
+    return {'page': ref.get('page'), **({} if made else {k: ref.get(k) for k in ('line_start', 'line_end')})}
 
 
 def state(connections, connection):

@@ -37,6 +37,7 @@ class El {
   querySelectorAll(s) { return this.all().slice(1).filter(e => e.matches(s)); }
   get classList() { const list = () => this.className.split(/\s+/).filter(Boolean), set = l => { this.className = l.join(" "); }; return { add: c => set([...new Set([...list(), c])]), contains: c => list().includes(c), toggle: (c, on) => set([...list().filter(x => x !== c), ...(on ? [c] : [])]) }; }
   getClientRects() { return [1]; }
+  closest() { return null; }
   scrollIntoView() {}
   focus() { this.ownerDocument.activeElement = this; }
   setSelectionRange() {}
@@ -86,7 +87,7 @@ async function obsidian() {
     MarkdownRenderer: { render: (a, text, element) => { element.textContent = text; } }, getLanguage: () => request.language || "en", normalizePath: p => p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "") || "/" };
   const find = p => { const a = abs(p); return fs.existsSync(a) ? (fs.statSync(a).isDirectory() ? new TFolder(p) : new TFile(p)) : null; };
   const on = where => (name, act) => { (events[where][name] = events[where][name] || []).push(act); return {}; };
-  const app = { views: {}, active: null, selected: "", setting: { open() {}, openTabById() {} },
+  const app = { views: {}, writing: [], active: null, selected: "", setting: { open() {}, openTabById() {} },
     metadataCache: { getFileCache: f => (request.properties || {})[f.path] ? { frontmatter: request.properties[f.path] } : null },
     vault: { adapter: { getBasePath: () => base }, getAbstractFileByPath: find, on: on("vault"),
       read: async f => fs.readFileSync(abs(f.path), "utf8"),
@@ -94,7 +95,7 @@ async function obsidian() {
       create: async (p, text) => { if (fs.existsSync(abs(p))) throw Error("exists"); fs.writeFileSync(abs(p), text); return find(p); },
       createFolder: async p => fs.mkdirSync(abs(p)) },
     workspace: { on: on("workspace"), onLayoutReady: act => act(), getActiveFile: () => app.active && find(app.active), revealLeaf() {},
-      getLeavesOfType: type => leaves.filter(l => l.type === type),
+      getLeavesOfType: type => (type === "markdown" ? app.writing.map(view => ({ view })) : leaves.filter(l => l.type === type)),
       getRightLeaf: () => { const leaf = { async setViewState(s) { leaf.type = s.type; leaf.view = app.views[s.type](leaf); await leaf.view.onOpen(); } }; leaves.push(leaf); return leaf; },
       getLeaf: () => ({ openFile: async f => opened.push(f.path) }),
       getActiveViewOfType: cls => (cls === MarkdownView && app.active && app.active.endsWith(".md") ? new MarkdownView(find(app.active)) : null),
@@ -147,7 +148,7 @@ async function zotero() {
   }
   const byKey = key => [...items.values()].find(i => i.key === key);
   const Zotero = { locale: request.language || "en-US", DataDirectory: { dir: request.library },
-    Prefs: { get: n => prefs[n], set: (n, v) => { prefs[n] = v; } }, debug() {}, launchURL: u => opened.push(u), launchFile: f => opened.push(f), logError() {},
+    Prefs: { get: n => prefs[n], set: (n, v) => { prefs[n] = v; } }, debug() {}, launchURL: u => { if (u.startsWith("zotero:")) throw Error("NS_ERROR_ILLEGAL_VALUE"); opened.push(u); }, launchFile: f => opened.push(f), logError() {},
     Items: { get: ids => (Array.isArray(ids) ? ids.map(i => items.get(i)) : items.get(ids)), getByLibraryAndKey: (library, key) => [...items.values()].find(i => i.libraryID === library && i.key === key) || false },
     Libraries: { userLibraryID: 1, get: id => (id === 1 ? { isGroup: false } : { isGroup: true, groupID: 777 }) }, Groups: { getLibraryIDFromGroupID: () => 2 },
     Date: { strToDate: d => ({ year: (/\d{4}/.exec(d) || [])[0] }) },
@@ -158,7 +159,7 @@ async function zotero() {
     Reader: { registerEventListener: (type, act) => { listeners[type] = act; } }, Notifier: { registerObserver: o => { notifier.push(o); return "observer"; }, unregisterObserver() { notifier.length = 0; } },
     PreferencePanes: { register: async o => made.preferences.push(o) }, Item,
     getMainWindow: () => win, getMainWindows: () => [win] };
-  const win = { document: doc, MozXULElement: { insertFTLIfNeeded() {} }, ZoteroContextPane: { collapsed: true }, ZoteroPane: { selectItem: async id => opened.push(items.get(id).key) } };
+  const win = { document: doc, MozXULElement: { insertFTLIfNeeded() {} }, ZoteroContextPane: { collapsed: true }, ZoteroPane: { selectItem: async id => opened.push(items.get(id).key), loadURI: u => opened.push(u) } };
   const pipe = stream => { let rest = [], ended = false, wake = null; stream.setEncoding("utf8"); stream.on("data", d => { rest.push(d); if (wake) wake(); }); stream.on("end", () => { ended = true; if (wake) wake(); });
     return { async readString() { if (!rest.length && !ended) await new Promise(r => { wake = r; }); const said = rest.join(""); rest = []; return said; } }; };
   const modules = { "resource://gre/modules/Timer.sys.mjs": { setTimeout, clearTimeout },

@@ -36,7 +36,7 @@
 .memo-panel .memo-choice.memo-on{background:var(--memo-soft);font-weight:600}
 .memo-panel textarea,.memo-panel select,.memo-panel input[type=search]{font:inherit;width:100%;box-sizing:border-box;margin:0;padding:6px 8px;border:1px solid var(--memo-line);border-radius:6px;background:var(--memo-field);color:inherit;resize:vertical;height:auto}
 .memo-panel textarea:focus,.memo-panel select:focus,.memo-panel input[type=search]:focus{border-color:var(--memo-accent);outline:none;box-shadow:none}
-.memo-panel select{padding:4px 6px;font-size:12px}
+.memo-panel select{padding:4px 6px;font-size:12px;appearance:auto}
 .memo-pick{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--memo-line)}
 .memo-pick small{display:block}
 .memo-pick input{flex:none;margin-top:3px}

@@ -78,14 +78,24 @@ var Memorive = {
   },
   forget(body) { const shown = this.panels.get(body); if (shown) { shown.panel.close(); this.panels.delete(body); } },
   eachPanel(act) { for (const s of this.panels.values()) Promise.resolve(act(s.panel)).catch(e => s.panel.say(e)); },
+  /* Whether a panel belongs to the tab a window shows. Every tab has an item pane of its own; those of the others keep their size. */
+  inTab(shown) {
+    const details = shown.body.closest("item-details"), tabs = shown.body.ownerDocument.defaultView.Zotero_Tabs;
+    return shown.body.isConnected && (!details || !tabs || details.id === (tabs.selectedID === "zotero-pane" ? "zotero-item-details" : tabs.selectedID + "-context"));
+  },
+  /* The panel in view in a window, its section opened. */
   panelIn(win) {
-    const here = [...this.panels.values()].filter(s => s.body.ownerDocument === win.document && s.body.isConnected);
-    return (here.find(s => s.body.getClientRects().length) || here[here.length - 1] || {}).panel;
+    const shown = [...this.panels.values()].find(s => s.body.ownerDocument === win.document && this.inTab(s));
+    if (!shown) return null;
+    const section = shown.body.closest("collapsible-section"), details = shown.body.closest("item-details");
+    if (section) section.open = true;
+    if (details && details.scrollToPane) details.scrollToPane(this.pane, "instant");
+    return shown.panel;
   },
   host(shown) {
     const t = this.t;
     return {
-      t, explain: e => this.explain(e), format: "html", paperLabel: t("scope.paper"), saveLabel: t("answer.child"), keepLabel: t("outputs.keepChild"), quoteLabel: t("quote.copy"),
+      t, explain: e => this.explain(e), format: "html", titled: true, paperLabel: t("scope.paper"), saveLabel: t("answer.child"), keepLabel: t("outputs.keepChild"), quoteLabel: t("quote.copy"),
       call: (method, params) => this.call(method, params),
       random: () => Zotero.Utilities.randomString(24),
       connected: () => !!this.pref("connection"),
@@ -99,12 +109,13 @@ var Memorive = {
       insert: async found => { this.copy(this.quotation(found)); return t("done.copied"); },
       saveAnswer: note => this.saveAnswer(shown.item, note),
       keepOutputs: (document, ids) => this.keepOutputs(document, ids),
+      settle: () => this.settle(),
       catchUp: () => this.catchUp(),
       markdown: (element, text) => this.markdown(element, text),
       copy: text => this.copy(text),
       openMemo: () => this.openMemo(),
       settings: () => Zotero.Utilities.Internal.openPreferences("memorive-connection-pane"),
-      visible: () => shown.body.isConnected && shown.body.getClientRects().length > 0,
+      visible: () => this.inTab(shown) && shown.body.getClientRects().length > 0,
     };
   },
   /* Headings, lists, emphasis and paragraphs, built as elements. */
@@ -114,7 +125,7 @@ var Memorive = {
       for (const part of String(said || "").split(/(\*\*[^*]+\*\*|\[[^[\]]+\]\((?:https?|zotero):\/\/[^()\s]+\))/)) {
         const strong = /^\*\*([^*]+)\*\*$/.exec(part), link = /^\[([^[\]]+)\]\(([^()\s]+)\)$/.exec(part);
         if (strong) make(e, "strong", strong[1]);
-        else if (link) { const a = make(e, "a", link[1]); a.setAttribute("href", link[2]); a.addEventListener("click", event => { event.preventDefault(); Zotero.launchURL(link[2]); }); }
+        else if (link) { const a = make(e, "a", link[1]); a.setAttribute("href", link[2]); a.addEventListener("click", event => { event.preventDefault(); this.openLink(link[2]); }); }
         else if (part) e.append(part);
       }
       parent.append(e);
@@ -309,11 +320,13 @@ var Memorive = {
     this.documents = documents;
     this.byItem = new Map();
     for (const d of documents) if (d.item_key) { const k = (d.source_key.includes(":") && /^\d+:/.test(d.source_key) ? d.source_key.split(":")[0] : "") + "/" + d.item_key; this.byItem.set(k, [...(this.byItem.get(k) || []), d]); }
-    if (Zotero.ItemTreeManager.refreshColumns) Zotero.ItemTreeManager.refreshColumns();
+    const said = JSON.stringify([...this.byItem].map(([k, docs]) => [k, this.saidOf(docs)]));
+    if (said !== this.said) Zotero.ItemTreeManager.refreshColumns();
+    this.said = said;
   },
   documentsOf(item) { const paper = this.paperOf(item); return (paper && this.byItem.get(this.group(paper) + "/" + paper.key)) || []; },
-  stateOf(item) {
-    const docs = this.documentsOf(item);
+  stateOf(item) { return this.saidOf(this.documentsOf(item)); },
+  saidOf(docs) {
     if (!docs.length) return "";
     if (docs.some(d => d.processing && d.processing.control_state === "SUCCEEDED")) return this.t("state.processed");
     return this.t(docs.some(d => d.state === "active") ? "state.active" : "state.changed");
@@ -330,7 +343,15 @@ var Memorive = {
     }
     if (!this.touched.size) return;
     this.clear(this.soon);
-    this.soon = this.timeout(() => { const papers = [...this.touched.values()]; this.touched.clear(); this.follow(papers).catch(e => Zotero.debug("Memorive: " + e.message)); }, 2000);
+    this.soon = this.timeout(() => this.settle().catch(e => Zotero.debug("Memorive: " + e.message)), 2000);
+  },
+  /* Tell Memorive at once of the papers that changed. */
+  async settle() {
+    this.clear(this.soon);
+    if (!this.touched || !this.touched.size) return;
+    const papers = [...this.touched.values()];
+    this.touched.clear();
+    await this.follow(papers);
   },
   /* Tell Memorive of papers that changed, as they are now. */
   async follow(papers) {
@@ -385,17 +406,19 @@ var Memorive = {
   async fromReader(text, now) {
     const win = Zotero.getMainWindow(), pane = win.ZoteroContextPane;
     if (pane && pane.collapsed) pane.collapsed = false;
-    const panel = this.panelIn(win);
-    if (!panel) throw Error("CONNECTION_NOT_FOUND");
-    if (panel.ui.body.scrollIntoView) panel.ui.question.scrollIntoView({ block: "center" });
+    let panel = this.panelIn(win);
+    for (let n = 0; !panel && n < 10; n++) { await new Promise(r => this.timeout(r, 200)); panel = this.panelIn(win); }  // the pane was folded away
+    if (!panel) throw Error("PANEL_NOT_OPEN");
     await panel.ask(text, now);
   },
 
   // ---- showing and writing
   openFound(found) {
-    if (found.uri) Zotero.launchURL(found.uri);
+    if (found.uri) this.openLink(found.uri);
     else Zotero.launchFile(found.file);
   },
+  /* Zotero's own links are opened by its window, others by the system. */
+  openLink(uri) { if (uri.startsWith("zotero:")) Zotero.getMainWindow().ZoteroPane.loadURI(uri); else Zotero.launchURL(uri); },
   reveal(document) {
     const library = /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
     const item = document.item_key && Zotero.Items.getByLibraryAndKey(library, document.item_key);

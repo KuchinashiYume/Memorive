@@ -1,12 +1,10 @@
 <vbox xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul" xmlns:html="http://www.w3.org/1999/xhtml" onload="window.memoLoadPreferences()">
   <groupbox>
-    <html:h2>Memorive</html:h2>
     <html:p data-memo="settings.connectionHelp"/>
     <html:label><html:span data-memo="settings.connection"/> <html:select id="memo-pref-connection"/></html:label>
     <html:label><html:span data-memo="settings.program"/> <html:input id="memo-pref-helper" type="text" style="width:100%"/></html:label>
     <html:p id="memo-pref-found"/>
     <html:label><html:span data-memo="settings.workspace"/> <html:small data-memo="settings.workspaceHelp"/> <html:input id="memo-pref-workspace" type="text" style="width:100%"/></html:label>
-    <html:button id="memo-pref-check" data-memo="settings.check"/>
-    <html:p id="memo-pref-status" role="status"/>
+    <html:p><html:button id="memo-pref-check" data-memo="settings.check"/> <html:span id="memo-pref-status" role="status"/></html:p>
   </groupbox>
 </vbox>

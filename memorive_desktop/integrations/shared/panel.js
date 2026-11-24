@@ -14,6 +14,8 @@
      saveAnswer(note)          keep an answer as a note of the app; its format is host.format
      keepOutputs(document, output_ids)   write results into the note Memorive keeps for a paper
      markdown(element, text)   show markdown
+     settle()                  tell Memorive at once of changes it waited with: an answer rests on the files as they are
+     titled                    the app shows the title of the paper itself
      copy(text), openMemo(), settings(), visible() */
 function MemoPanel(root, host) {
   const doc = root.ownerDocument, win = doc.defaultView || globalThis, t = host.t;
@@ -115,10 +117,10 @@ function MemoPanel(root, host) {
     const now = host.current(), docs = mine(), box = clear(ui.now);
     if (!now) { el(box, 'p', t('now.none'), 'memo-muted'); ui.scopes.paper.hidden = true; scope('project'); return; }
     ui.scopes.paper.hidden = false;
-    const line = el(box, 'div', null, 'memo-title');
-    el(line, 'span', now.title, 'memo-name', { title: now.title });
+    const line = el(box, 'div', null, host.titled ? 'memo-row' : 'memo-title');
+    if (!host.titled) el(line, 'span', now.title, 'memo-name', { title: now.title });
     if (docs.length) chip(line, ...stage(docs.find(d => d.path) || docs[0])); else chip(line, t('state.none'));
-    const row = el(box, 'div', null, 'memo-row');
+    const row = host.titled ? line : el(box, 'div', null, 'memo-row');
     if (now.can_import) button(row, t(docs.length ? 'action.more' : 'action.import'), () => offer(), docs.length ? 'memo-link' : 'memo-button memo-main');
     const paper = docs.find(d => d.path && /\.pdf$/i.test(d.path));
     if (paper && paper.state === 'active' && !paper.processing) button(row, t('action.process'), () => act({ kind: 'process', source_id: paper.id }), 'memo-button', t('tip.process'));
@@ -162,7 +164,7 @@ function MemoPanel(root, host) {
     if (last && state.jump) { state.jump = false; last.scrollIntoView({ block: 'nearest' }); }
   }
   function place(r) {
-    return r.page ? t('place.page', { page: r.page }) : r.line_start ? t('place.lines', { from: r.line_start, to: r.line_end }) : '';
+    return r.page ? t('place.page', { page: r.page }) : !r.line_start ? '' : r.line_end > r.line_start ? t('place.lines', { from: r.line_start, to: r.line_end }) : t('place.line', { from: r.line_start });
   }
   function sources(parent, list) {
     if (!list.length) return;
@@ -289,6 +291,7 @@ function MemoPanel(root, host) {
   async function search() {
     const query = words();
     say(t('ask.searching'));
+    await host.settle();
     const r = await host.call('search', { query, limit: 8, ...(chosen() ? { source_ids: chosen() } : {}) });
     say('');
     drawFound(r.results, query);
@@ -301,19 +304,22 @@ function MemoPanel(root, host) {
     return a;
   }
   async function ask(kind) {
-    const question = words(), ids = chosen();
+    const question = words();
+    await host.settle();
+    const ids = chosen();
     show('thread');
     await act({ kind, question, thread_id: state.threadId, ...(ids ? { source_ids: ids } : {}) });
     ui.question.value = '';
     ui.question.rows = 2;
     say(t(state.online ? kind === 'agent' ? 'ask.agentSent' : 'ask.sent' : 'tasks.needsMemo'));
   }
-  function quote(text, go_) {
-    ui.question.value = text.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
+  /* A text of the reader's: to be found as it is, or quoted above a question still to be written. */
+  function quote(text, find) {
+    ui.question.value = find ? text : text.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
     ui.question.rows = Math.min(8, ui.question.value.split('\n').length);
     ui.question.focus();
     if (ui.question.setSelectionRange) ui.question.setSelectionRange(ui.question.value.length, ui.question.value.length);
-    if (go_) return search();
+    if (find) return search();
   }
   function draft(card, m, th) {
     if (card.querySelector('.memo-draft')) return;

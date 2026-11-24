@@ -2,11 +2,11 @@ window.memoLoadPreferences = function () {
   const doc = document, api = Zotero.MemoriveCompanion, t = api.t, get = id => doc.getElementById("memo-pref-" + id);
   for (const e of doc.querySelectorAll("[data-memo]")) e.textContent = t(e.getAttribute("data-memo"));
   const option = (value, text) => { const o = doc.createElementNS("http://www.w3.org/1999/xhtml", "option"); o.value = value; o.textContent = text; get("connection").append(o); };
-  const program = () => { const found = api.installed(); get("found").textContent = t("settings.programHelp") + " " + (found ? t("settings.found", { path: found }) : t("settings.notFound")); };
+  const program = () => { const found = api.installed(); get("found").textContent = t("settings.programHelp") + " " + (get("helper").value ? "" : found ? t("settings.found", { path: found }) : t("settings.notFound")); };
   option(api.pref("connection") || "", api.pref("connectionName") || t("settings.none"));
   for (const key of ["helper", "workspace"]) {
     get(key).value = api.pref(key) || "";
-    get(key).addEventListener("change", () => { api.pref(key, get(key).value.trim()); get("status").textContent = t("settings.saved"); });
+    get(key).addEventListener("change", () => { api.pref(key, get(key).value.trim()); program(); get("status").textContent = t("settings.saved"); });
   }
   let list = [];
   const read = async () => {

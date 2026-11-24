@@ -831,8 +831,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "fa4b2a1524e6cbf24a18c295806ca29014a580a1b498ab62194014d83b607e24",
-      "bytes": 71706
+      "sha256": "843396f5124760dd76b7e59fac231d832fb67b3b6c69269f11bbf610d9244b7a",
+      "bytes": 72901
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -841,13 +841,13 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/styles.css",
-      "sha256": "6164d46b9491012609a3e8d75cce7a9cd11a8e9f0920f4f4586777aabb3373e0",
-      "bytes": 4958
+      "sha256": "982a6eeeef82ae18e85d0aace33919f13c8c366445f9d27e7cea168eb0114ebc",
+      "bytes": 4974
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/plugin.source.js",
-      "sha256": "48f568e2c961ee6837e7e2b5894023ca9e635b61af7f0fe8ad97ae0055738569",
-      "bytes": 21834
+      "sha256": "92bf503af925694cfc83d8091621d219f2a43574b3d48033aadaa216ebd94507",
+      "bytes": 22276
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/styles.source.css",
@@ -926,8 +926,8 @@
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/main.js",
-      "sha256": "3514024f9c4193f4c6220cda947a5671ab848d02a1cd711534bb71b608010c6d",
-      "bytes": 26047
+      "sha256": "f7f03fb17eb04202c391abf73351db4fa612d6c0cd040eef07fbda70716f18d3",
+      "bytes": 27346
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/manifest.json",
@@ -936,13 +936,13 @@
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/preferences.js",
-      "sha256": "72db67f2ec069477e3d0e495768421bb1e23f3adb9debe4563ace3cfcad43645",
-      "bytes": 1888
+      "sha256": "92414f0a045bc21cc1bc2bbd9f4e668f791619446eb8c9419383a5ed348ec067",
+      "bytes": 1926
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/preferences.xhtml",
-      "sha256": "4f1a713d59eabf8c5386784b2db54cc9f473538bccaec80f4c4af8d4e343b101",
-      "bytes": 883
+      "sha256": "6c4ce4dc4f25d81dcb849f92cfc692f3413d13170c5d83f75dff8734e21559af",
+      "bytes": 865
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/style.css",
@@ -3941,7 +3941,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "609301580c663901458f9d599f6d8cac5f4d472df98ed49dc6e0a971d25f1a5a",
+      "sha256": "5456a5e4a0fa40936f841f3bf3c04aa0b13cf6ef83c486f1fe902d4f5a3451b2",
       "bytes": 285850
     },
     {
@@ -8861,8 +8861,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/companion.py",
-      "sha256": "9b1269a73e8f98dae3a68c75fd51793104902a265b394b078cc7528498e7a459",
-      "bytes": 10959
+      "sha256": "b213cdf408fa3b7e296cc6b2e08b841c6205d7fd64788907dc28d36d14e86d60",
+      "bytes": 11008
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connected_notes.py",
@@ -10486,18 +10486,18 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/panel.css",
-      "sha256": "bc55942d7877e4c690fe391c4824d313611b59e07288d1565112bb28303944aa",
-      "bytes": 4609
+      "sha256": "5a637ff593d7fa3daf093f8cad6c91fbb9a1ad5dbb3ac9f06fc64486c59081de",
+      "bytes": 4625
     },
     {
       "path": "memorive_desktop/integrations/shared/panel.js",
-      "sha256": "4f621c8431661c03017a250ef1ba09da3fdc66a855f9d0de216c4d67ff54108f",
-      "bytes": 25995
+      "sha256": "0f30c3fbd3901da18c20037ce7ff8d8618305c6e0d633f723b4adfcf8b4e1d45",
+      "bytes": 26512
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
-      "sha256": "6631fe4f920b11300fbca25002759db2067cb481fba794e02853f3d2510b20c3",
-      "bytes": 23977
+      "sha256": "e813d1f4eacc602ed9ad2b4d4aeab5f3c203b07eaad8c7487e6307b5caeec8f8",
+      "bytes": 24213
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/locale/en-US/memorive.ftl",

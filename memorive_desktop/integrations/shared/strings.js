@@ -53,6 +53,7 @@ const MEMO_STRINGS = {
   'found.none': ['没有找到', 'Nothing found', '見つかりませんでした'],
   'found.hint': ['换成论文里的写法试试；也可以直接提问，模型会先写检索词再找。', "Try the paper's own words. Or ask: the model first writes search words.", '論文中の表現で試してください。質問すれば、モデルがまず検索語を作ります。'],
   'place.page': ['第 {page} 页', 'p. {page}', '{page} ページ'],
+  'place.line': ['第 {from} 行', 'line {from}', '{from} 行'],
   'place.lines': ['第 {from}–{to} 行', 'lines {from}–{to}', '{from}–{to} 行'],
   'annotation.comment': ['我的评论：', 'My comment: ', '自分のコメント：'],
   'material.paper': ['论文原文', 'Paper', '論文本文'],
@@ -124,7 +125,6 @@ const MEMO_STRINGS = {
   'settings.notFound': ['没有找到，请填路径', 'Not found: give its path', '見つかりません。場所を入力してください'],
   'settings.connection': ['连接', 'Connection', '接続'],
   'settings.connectionHelp': ['在 Memo 的「连接与同步」里创建。模型和会话由 Memo 管理，插件不保存密钥。', 'Made in Memo under Connections and sync. Models and conversations are kept by Memo; the plugin keeps no key.', 'Memo の「接続と同期」で作成します。モデルと会話は Memo が管理し、プラグインは鍵を保存しません。'],
-  'settings.choose': ['选择', 'Choose', '選ぶ'],
   'settings.none': ['未选择', 'None chosen', '未選択'],
   'settings.folder': ['结果笔记的文件夹', 'Folder for result notes', '結果ノートのフォルダー'],
   'settings.workspace': ['研究工作区', 'Research workspace', '研究ワークスペース'],
@@ -148,6 +148,7 @@ const MEMO_STRINGS = {
   'error.PROGRAM_TIMEOUT': ['Memorive 没有响应，请重试', 'Memorive did not answer, try again', 'Memorive が応答しません。もう一度お試しください'],
   'error.PROGRAM_ENDED': ['Memorive 没有完成这次请求，请确认版本是 2.00 或更新', 'Memorive did not complete the request: version 2.00 or newer is needed', 'Memorive が要求を完了できませんでした。2.00 以降が必要です'],
   'error.MEMO_WORKSPACE_NOT_INITIALIZED': ['还没有研究工作区，请先打开一次 Memo', 'There is no research workspace yet: open Memo once', '研究ワークスペースがありません。先に Memo を一度開いてください'],
+  'error.PANEL_NOT_OPEN': ['请先打开右侧栏里的 Memo 一栏', 'Open the Memo section of the item pane first', '先に右のパネルの Memo を開いてください'],
   'error.CONNECTION_NOT_FOUND': ['这个连接已不存在，请重新选择', 'This connection is gone, choose another', 'この接続はなくなりました。選び直してください'],
   'error.CONNECTION_DISABLED': ['连接已暂停，请在 Memo 的「连接与同步」里启用', 'The connection is paused: switch it on in Memo under Connections and sync', '接続は停止中です。Memo の「接続と同期」で有効にしてください'],
   'error.CONNECTION_CHANGED_REPREVIEW': ['连接设置变了，请重新查看一次', 'The connection changed, look again', '接続の設定が変わりました。もう一度確認してください'],
@@ -185,7 +186,7 @@ const MEMO_STRINGS = {
   'error.EVIDENCE_INACTIVE': ['来源已变化或已移出', 'The source changed or was removed', '出典が変更されたか、外されています'],
   'error.EVIDENCE_NOT_FOUND': ['原版本当前无法定位', 'The version that was cited cannot be found now', '引用した版は現在見つかりません'],
   'error.MEMO_DESKTOP_PROCESSOR_REQUIRED': ['请先打开 Memo', 'Open Memo first', '先に Memo を開いてください'],
-  'error.DATA_MOVE_UNDER_WAY': ['Memo 正在搬资料，请稍后', 'Memo is moving its data, try later', 'Memo がデータを移動しています。しばらくお待ちください'],
+  'error.UPDATE_MAINTENANCE_IN_PROGRESS': ['Memo 正在更新或搬资料，请稍后', 'Memo is being updated or is moving its data, try later', 'Memo は更新中かデータの移動中です。しばらくお待ちください'],
 };
 function memoTexts(language) {
   const at = /^zh/i.test(language) ? 0 : /^ja/i.test(language) ? 2 : 1;

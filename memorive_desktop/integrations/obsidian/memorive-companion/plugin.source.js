@@ -148,6 +148,7 @@ module.exports = class MemoriveCompanion extends Plugin {
       insert: found => plugin.insertQuote(found),
       saveAnswer: note => plugin.saveAnswer(note),
       keepOutputs: (document, ids) => plugin.keepOutputs(document, ids),
+      settle: () => plugin.settle(),
       catchUp: async () => (await plugin.call('refresh')).changed.length,
       markdown: (element, text) => { MarkdownRenderer.render(plugin.app, text, element, plugin.current() ? plugin.current().path : '', component); },
       copy: text => navigator.clipboard.writeText(text),
@@ -235,7 +236,14 @@ module.exports = class MemoriveCompanion extends Plugin {
     const changed = new Set(), moves = [];
     let timer = null;
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => send().catch(() => {}), 1500); };
+    // At once, with what is written in an open note and not saved yet.
+    this.settle = async () => {
+      clearTimeout(timer);
+      for (const { view } of this.app.workspace.getLeavesOfType('markdown')) if (view && view.file && view.save && mine(view.file.path)) { await view.save(); changed.add(view.file.path); }
+      await send();
+    };
     const send = async () => {
+      if (!moves.length && !changed.size) return;
       const moved = moves.splice(0), edited = [...changed];
       changed.clear();
       if (!this.settings.connection) return;

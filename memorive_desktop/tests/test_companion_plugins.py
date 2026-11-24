@@ -188,6 +188,23 @@ def test_what_the_vault_does_is_followed(desk):
     assert {d["title"]: d["source_key"] for d in desk.documents() if d["state"] != "removed"} == {"notes of the meeting": "notes of the meeting.md"}
 
 
+def test_what_is_being_written_is_saved_and_read_before_a_question(desk):
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {};
+        await h.until(() => p.state.documents.length === 2);
+        h.app.writing = [{ file: h.find('meeting.md'), save: async () => h.fs.writeFileSync(h.abs('meeting.md'), '# Meeting\\n\\nThe gauge was off.\\n') }];
+        p.ui.question.value = 'gauge';
+        await p.root.button('Search').click();
+        out.found = p.root.lines('memo-card');
+        h.app.writing[0].save = async () => h.fs.writeFileSync(h.abs('meeting.md'), '# Meeting\\n\\nThe pressure rise was 1.8 kPa, we said.\\n');
+        p.ui.question.value = 'How much was the pressure rise?';
+        await p.root.button('Ask').click();
+        await h.until(() => p.state.thread && p.state.thread.messages.length === 2 && !p.state.thread.busy, 'the answer');
+        out.answer = p.root.lines('memo-answer');
+        return out;""")["out"]
+    assert len(out["found"]) == 1 and "The gauge was off." in out["found"][0] and "1.8 kPa" in out["answer"][0]
+
+
 def test_a_folder_is_added_after_a_look_and_one_bad_file_does_not_stop_it(desk):
     for name in ("a.md", "b.txt"):
         (desk.vault / "Reading").mkdir(exist_ok=True)
@@ -449,15 +466,16 @@ def test_marked_text_in_the_reader_is_found_or_asked(desk):
         out.buttons = box.querySelectorAll('button').map(b => b.textContent);
         await box.button('Find in the Memo project').click();
         await h.until(() => p.root.lines('memo-card').length);
-        out.question = p.ui.question.value;
+        out.found = p.ui.question.value;
         out.pane = h.win.ZoteroContextPane.collapsed;
         await box.button('Ask about this').click();
+        out.question = p.ui.question.value;
         out.asked = p.state.thread;
         const empty = new h.El(h.doc, 'div');
         h.listeners.renderTextSelectionPopup({ reader: {}, doc: h.doc, params: { annotation: { text: '' } }, append: e => empty.append(e) });
         out.empty = empty.childNodes.length;
         return out;""", items=library(desk))["out"]
-    assert out["buttons"] == ["Find in the Memo project", "Ask about this"] and out["question"] == "> pressure rise\n\n"
+    assert out["buttons"] == ["Find in the Memo project", "Ask about this"] and (out["found"], out["question"]) == ("pressure rise", "> pressure rise\n\n")
     assert out["pane"] is False and out["asked"] is None and out["empty"] == 0
 
 
@@ -467,10 +485,10 @@ def test_the_panel_is_for_papers_and_goes_with_the_plugin(desk):
         const folder = new h.Item('paper', { key: 'FEED0001', isFeedItem: true });
         out.feed = await h.open(folder);
         const p = await h.open(h.byKey('PDF00001'));
-        out.title = p.root.lines('memo-name')[0];
+        out.chip = p.root.lines('memo-chip')[0];
         const child = h.plugin.child;
         h.sandbox.shutdown();
         out.left = [p.root.childNodes.length, h.Zotero.MemoriveCompanion === undefined, h.doc.documentElement.childNodes.length];
         h.end = () => {};
         return out;""", items=library(desk))["out"]
-    assert out == {"feed": None, "title": "Coated fibres", "left": [0, True, 0]}
+    assert out == {"feed": None, "chip": "Not in the project", "left": [0, True, 0]}
