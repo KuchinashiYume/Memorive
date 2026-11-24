@@ -1,8 +1,10 @@
-"""The records of an installation that say where its data is, and changing them all.
+"""The records that say where the data of an installation is, and changing them all.
 
-A start needs them to agree (product_identity.installed_environment, update_startup), and they are several files: the
-new contents and the old ones are in the record of the move before the first is written, current.json is written last,
-and a start that finds the move at SWITCHING or UNDOING writes them again.
+A start needs them to agree (product_identity.installed_environment, update_startup), and they are several files. Each
+is written whole, and what is at its new place already stays as it is, so they can be gone over again: a start that
+finds the move at SWITCHING or UNDOING does that, whatever the interruption left.
+
+The records of a portable copy name its own folder too, and are changed the same way when it was moved.
 """
 from __future__ import annotations
 
@@ -11,68 +13,81 @@ import hashlib
 from itertools import count
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable, NamedTuple
 
-from active_place import desktop_folder
+from active_place import desktop_folder, portable_folder
 from data_move import record
 from update_maintenance import write
 from update_startup import lock_file
 
 
-def webview_folder(former: str, data: Path) -> str:
-    """The browser folder of a data folder, beside the former one: Engine.WebViewPath (installer/windows) and
-    installed_environment name it after the data folder's path. Nothing is kept in it."""
-    return str(Path(former).parent / hashlib.sha256(str(data).upper().encode("utf-8")).hexdigest()[:16].upper())
+def webview_folder(folders: Path, data: Path) -> Path:
+    """The browser folder of a data folder: Engine.WebViewPath (installer/windows) and installed_environment name it
+    after the data folder's path. Nothing is kept in it."""
+    return folders / hashlib.sha256(str(data).upper().encode("utf-8")).hexdigest()[:16].upper()
 
 
-def _moved(value: Any, old: Path, new: Path) -> Any:
-    """A record's value with every path in the old data folder at the same place in the new one."""
-    if isinstance(value, dict):
-        changed = {key: _moved(item, old, new) for key, item in value.items()}
-        if "webview_root" in value and value.get("data_root") and changed["data_root"] != value["data_root"]:
-            changed["webview_root"] = webview_folder(value["webview_root"], new)
-        return changed
-    if isinstance(value, list):
-        return [_moved(item, old, new) for item in value]
-    if isinstance(value, str) and Path(value).is_absolute():
-        inside = record.below(value, old)
-        return value if inside is None else str(new / inside)
-    return value
+class _Change(NamedTuple):
+    moved: list[tuple[Path, Path]]  # what was at the first place is at the second
+    data: Path  # where the data is from now on
+    webviews: Path | None = None  # where the browser folders are; None: where they were
+
+    def of(self, value: Any) -> Any:
+        """A record's value with every path as it is now."""
+        if isinstance(value, dict):
+            changed = {key: self.of(item) for key, item in value.items()}
+            if value.get("webview_root"):
+                changed["webview_root"] = str(webview_folder(self.webviews or Path(value["webview_root"]).parent, self.data))
+            return changed
+        if isinstance(value, list):
+            return [self.of(item) for item in value]
+        return self.path(value) if isinstance(value, str) and Path(value).is_absolute() else value
+
+    def path(self, value: str) -> str:
+        for old, new in self.moved:
+            if record.below(value, new) is not None:
+                return value
+            inside = record.below(value, old)
+            if inside is not None:
+                return str(new / inside)
+        return value
+
+    def make(self, records: Iterable[Path]) -> None:
+        for file in records:
+            if file.is_file():
+                value = json.loads(file.read_text(encoding="utf-8-sig"))
+                changed = self.of(value)
+                if changed != value:
+                    write(file, changed)
 
 
-def _records(program: Path, new: Path) -> list[Path]:
-    """In the order they are written."""
-    state = desktop_folder(new / "localappdata") / "state"
+def _of_data(data: Path) -> list[Path]:
+    return [data / "data-owner.json", data / "installer-default-language.json",
+            desktop_folder(data / "localappdata") / "state" / "private-profile-selection.json"]
+
+
+def _of_program(program: Path) -> list[Path]:
+    """In the order they are written. The update helper reads its earlier updates too, and they have to name the data
+    it works with (UpdateEngine.Read)."""
     updates = program / "updates"
-    return [new / "data-owner.json", new / "installer-default-language.json", state / "private-profile-selection.json",
-            *sorted((program / "versions").glob("*/version-state.json")),
-            updates / "binding.json", updates / "active-profile.json", program / "current.json"]
-
-
-def _contents(program: Path, old: Path, new: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    """What the records say and what they are to say, by their path; only those that name the old data."""
-    before, after = {}, {}
-    for path in _records(program, new):
-        if path.is_file():
-            value = json.loads(path.read_text(encoding="utf-8-sig"))
-            changed = _moved(value, old, new)
-            if changed != value:
-                before[str(path)], after[str(path)] = value, changed
-    return before, after
+    return [*sorted((program / "versions").glob("*/version-state.json")), *sorted(updates.glob("*/transaction.json")),
+            updates / "active-profile.json", program / "current.json", updates / "binding.json"]
 
 
 def switch(program: Path) -> None:
     """The data is at its new place from now on."""
-    move = record.move_under_way(program)
-    before, after = _contents(program, Path(move["data_root"]), Path(move["target"]))
-    record.advance(program, record.SWITCHING, before=before, after=after)
-    _write(after)
+    _finish_switch(program, record.advance(program, record.SWITCHING)["move"])
+
+
+def _finish_switch(program: Path, move: dict) -> None:
+    old, new = Path(move["data_root"]), Path(move["target"])
+    _between(old, new).make([*_of_data(new), *_of_program(program)])
     record.switched(program)
 
 
-def _write(contents: dict[str, Any]) -> None:
-    for path, value in contents.items():
-        write(Path(path), value)
+def _between(old: Path, new: Path) -> _Change:
+    """A record may name the folder a drive letter or a short name stands for, where another says the letter or name."""
+    return _Change([(old, new), (old.resolve(), new)], new)
 
 
 def finish_interrupted(program: Path) -> None:
@@ -82,11 +97,8 @@ def finish_interrupted(program: Path) -> None:
     release = lock_file(program / "data-move.lock", share=False)
     try:
         move = _interrupted(program)
-        if move is not None and move["stage"] == record.SWITCHING:
-            _write(move["after"])
-            record.switched(program)
-        elif move is not None:
-            _write_back(program, move)
+        if move is not None:
+            (_finish_switch if move["stage"] == record.SWITCHING else _finish_undo)(program, move)
     finally:
         release()
 
@@ -101,14 +113,29 @@ def undo(program: Path) -> None:
     move = record.move_under_way(program)
     if move is None or move["stage"] != record.SWITCHED:
         raise ValueError("DATA_MOVE_NOT_UNDOABLE")
-    record.advance(program, record.UNDOING)
-    _write_back(program, move)
+    _finish_undo(program, record.advance(program, record.UNDOING)["move"])
 
 
-def _write_back(program: Path, move: dict) -> None:
+def _finish_undo(program: Path, move: dict) -> None:
     """The records in the program folder; those in the copy of the data are not used again."""
-    _write({path: value for path, value in move["before"].items() if record.below(path, program) is not None})
+    _between(Path(move["target"]), Path(move["data_root"])).make(_of_program(program))
     record.undone(program)
+
+
+def follow_moved_copy(program: Path, webviews: Path | None = None) -> None:
+    """A portable copy whose records are in this folder: if it came from elsewhere together with them, they name the
+    place it came from, and from now on this one. The binding is written last, it says which place that was.
+
+    webviews: where this user has the browser folders; an updated copy may come from another computer."""
+    updates = program / "updates"
+    if (updates / "activation-gate.json").exists():
+        raise RuntimeError("UPDATE_RECOVERY_REQUIRED")
+    binding = json.loads((updates / "binding.json").read_text(encoding="utf-8-sig"))
+    folder = portable_folder(program)
+    moved = [(Path(binding["program_root"]), program), (Path(binding["legacy_entry"]).parent, folder)]
+    data = Path(_Change(moved, folder).path(binding["data_root"]))
+    _Change(moved, data, webviews).make([program / "install-owner.json", program / "memorive-launch.json",
+                                         folder / "memorive-launch.json", *_of_data(data), *_of_program(program)])
 
 
 def confirm(program: Path) -> None:

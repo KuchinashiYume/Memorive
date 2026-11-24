@@ -17,6 +17,7 @@ static class InstallerLocale {
         Dictionary<string,string> row;if(!catalog.TryGetValue(id,out row))return id;
         string value;return row.TryGetValue(Current,out value)?value:row["en-US"];
     }
+    public static string Message(Exception failure){string key="error."+failure.Message;return failure is UpdateError&&Text(key)!=key?key:"error.generic";}
     public static string Error(string code){string key="error."+code;string value=Text(key);return value==key?Text("error.generic")+" ("+code+")":value;}
     public static void Select(string[] args,bool interactive){
         int at=Array.IndexOf(args,"--language");string selected=at>=0&&at+1<args.Length?Normalize(args[at+1]):null;

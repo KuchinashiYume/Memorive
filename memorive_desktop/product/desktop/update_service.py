@@ -126,9 +126,12 @@ class UpdateService:
         return payload['result']
 
     def _ensure_binding(self):
-        _, root, _, _, _ = self._context()
+        _, root, _, _, portable = self._context()
         if not (root/'updates/binding.json').exists():
             self._execute('bind')
+        elif portable:
+            from data_move.switch import follow_moved_copy
+            follow_moved_copy(root)
 
     def _start(self, action, **values):
         with self.lock:

@@ -4,6 +4,7 @@ Whatever is interrupted, there is one data folder the program opens, and no file
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,7 @@ from data_move import check, copying, record, switch
 from memorive.documents.storage import files as storage_files
 from memorive.platform.windows_paths import windows_io_path
 from test_active_place import OWNER, installed, save, short_folder  # noqa: F401 (fixtures)
+from update_service import UpdateService
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="installations are on Windows")
 STATE = Path("localappdata/Memorive/desktop-review/state")
@@ -180,7 +182,7 @@ def installation(installed, short_folder, monkeypatch):
         "schema": "MemoriveActiveUpdateProfile-v1", "program_root": str(program), "data_root": str(old), "state_root": str(old / STATE),
         "package_id": product_identity.BINDING["package_id"], "operation_id": "op-1", "version": str(version)})
     save(program / "updates/op-1/transaction.json", {"stage": "COMPLETE", "target_package_id": product_identity.BINDING["package_id"],
-                                                     "previous": {"data_root": str(old)}})
+                                                     "previous": {"data_root": str(old), "program_root": str(program)}})
     save(program / "versions/v0/version-state.json", {"data_root": str(old), "webview_root": json.loads(
         (program / "current.json").read_text("utf-8"))["webview_root"]})
     new = short_folder / "other drive" / "Memorive-Data"
@@ -217,7 +219,7 @@ def test_a_switch_changes_every_record_and_nothing_else(installation):
     assert opened(installation) == installation.new
     changed = {path.relative_to(installation.program).as_posix() for path, value in records(installation).items() if value != before[path]}
     assert changed == {"current.json", "versions/v1/version-state.json", "versions/v0/version-state.json", "updates/binding.json",
-                       "updates/active-profile.json"}
+                       "updates/active-profile.json", "updates/op-1/transaction.json"}
     current = json.loads((installation.program / "current.json").read_text("utf-8"))
     assert current["program_root"] == str(installation.program) and current["data_root"] == str(installation.new)
     binding = json.loads((installation.program / "updates/binding.json").read_text("utf-8"))
@@ -251,14 +253,14 @@ def interrupted(monkeypatch, function, after):
             return True
 
 
-@pytest.mark.parametrize("after", range(11))
+@pytest.mark.parametrize("after", range(12))
 def test_an_interrupted_switch_is_finished_at_the_next_start(installation, monkeypatch, after):
     went = interrupted(monkeypatch, lambda: switch.switch(installation.program), after)
-    assert went == (after < 10)
+    assert went == (after < 11)
     # A start that did not finish it first would open the one or the other, or stop: never a mixture.
     assert opened(installation) == (
-        installation.old if after < 6 else "INSTALL_PROFILE_VERSION_DATA_MISMATCH" if after < 7 else
-        "UPDATE_ACTIVE_VERSION_MISMATCH" if after < 9 else installation.new)
+        installation.old if after < 6 else "INSTALL_PROFILE_VERSION_DATA_MISMATCH" if after < 8 else
+        "UPDATE_ACTIVE_VERSION_MISMATCH" if after < 10 else installation.new)
     switch.finish_interrupted(installation.program)
     switch.finish_interrupted(installation.program)
     assert opened(installation) == (installation.old if after == 0 else installation.new)
@@ -266,14 +268,37 @@ def test_an_interrupted_switch_is_finished_at_the_next_start(installation, monke
     assert content(installation.old)["data-owner.json"] != content(installation.new)["data-owner.json"] or after == 0
 
 
-@pytest.mark.parametrize("after", range(8))
+def test_an_interrupted_switch_keeps_what_was_written_since(installation, monkeypatch):
+    """Setup may have put a newer version into the program folder before the program was started again."""
+    assert interrupted(monkeypatch, lambda: switch.switch(installation.program), 6)
+    current = json.loads((installation.program / "current.json").read_text("utf-8"))
+    save(installation.program / "current.json", dict(current, package_id="newer"))
+    switch.finish_interrupted(installation.program)
+    again = json.loads((installation.program / "current.json").read_text("utf-8"))
+    assert again["package_id"] == "newer" and again["data_root"] == str(installation.new)
+
+
+def test_a_record_may_name_what_the_old_place_stands_for(installation, tmp_path):
+    """A drive letter for a folder or a short name: one record says the one, another what it stands for."""
+    import _winapi
+    other = tmp_path / "other name"
+    _winapi.CreateJunction(str(installation.old), str(other))
+    current = json.loads((installation.program / "current.json").read_text("utf-8"))
+    save(installation.program / "current.json", dict(current, data_root=str(other)))
+    record.begin(installation.program, other, installation.new)
+    switch.switch(installation.program)
+    for name in ("current.json", "updates/binding.json"):
+        assert json.loads((installation.program / name).read_text("utf-8"))["data_root"] == str(installation.new)
+
+
+@pytest.mark.parametrize("after", range(9))
 def test_a_move_is_undone_as_long_as_the_program_was_not_seen(installation, monkeypatch, after):
     def said(values):
         return {path: json.loads(value) for path, value in values.items()}
     before = said(records(installation))
     switch.switch(installation.program)
     went = interrupted(monkeypatch, lambda: switch.undo(installation.program), after)
-    assert went == (after < 7)
+    assert went == (after < 8)
     switch.finish_interrupted(installation.program)
     if after == 0:  # it did not even begin
         assert opened(installation) == installation.new
@@ -327,6 +352,135 @@ def test_another_start_waits_while_a_switch_is_finished(installation, monkeypatc
     release()
     switch.finish_interrupted(installation.program)
     assert opened(installation) == installation.new
+
+
+# ── a portable copy that was moved ──
+
+class UpdatedCopy:
+    """A portable copy after an update: the entry in its folder, its versions and records beside it."""
+
+    def __init__(self, base: Path):
+        self.base = base
+        folder, program, data = self.folder, self.program, self.data
+        version, state = program / "versions/v1", data / STATE
+        state.mkdir(parents=True)
+        self.exe.parent.mkdir(parents=True)
+        self.exe.write_bytes(b"program")
+        common = {"schema": 1, "owner": OWNER, "contract": product_identity.INSTALL_CONTRACT, "program_root": str(program),
+                  "version": str(version), "package_id": product_identity.BINDING["package_id"], "data_root": str(data),
+                  "webview_root": str(switch.webview_folder(base / "w", data))}
+        save(program / "install-owner.json", {"owner": OWNER, "root": str(program)})
+        save(program / "current.json", common)
+        save(version / "version-state.json", common)
+        save(version / "manifest.json", {
+            "schema": 1, "contract": product_identity.INSTALL_CONTRACT, "package_id": product_identity.BINDING["package_id"],
+            "app_exe": self.exe.name, "members": [{"path": "app/" + self.exe.name, "size": 7,
+                                                   "sha256": hashlib.sha256(b"program").hexdigest()}]})
+        save(data / "data-owner.json", {"owner": OWNER, "data_root": str(data)})
+        (data / "mine.txt").write_text("mine", encoding="utf-8")
+        for place in (program, folder):
+            save(place / "memorive-launch.json", {"schema": "MemoriveStableLaunch-v1", "program_root": str(program)})
+        bound = {"schema": "MemoriveUpdateBinding-v1", "program_root": str(program), "data_root": str(data), "state_root": str(state),
+                 "source_app": str(self.exe.parent), "portable": True, "legacy_entry": str(folder / "Memorive.exe")}
+        save(program / "updates/binding.json", bound)
+        save(program / "updates/active-profile.json", {
+            "schema": "MemoriveActiveUpdateProfile-v1", "program_root": str(program), "data_root": str(data), "state_root": str(state),
+            "package_id": product_identity.BINDING["package_id"], "operation_id": "op-1", "version": str(version)})
+        save(program / "updates/op-1/transaction.json", {
+            "stage": "COMPLETE", "target_package_id": product_identity.BINDING["package_id"], "new_version": str(version),
+            "previous_binding": dict(bound, source_app=str(folder))})
+
+    folder = property(lambda self: self.base / "Memorive")
+    program = property(lambda self: self.base / "Memorive.managed")
+    data = property(lambda self: self.folder / "sandbox_profile")
+    exe = property(lambda self: self.program / "versions/v1/app" / product_identity.BINDING["main_executable"])
+
+    def moved(self, base: Path):
+        """As Windows moves the two folders."""
+        base.mkdir(parents=True)
+        for folder in (self.folder, self.program):
+            folder.rename(base / folder.name)
+        self.base = base
+        return self
+
+    def names(self, place: Path):
+        """The records that name this place."""
+        return [path.name for folder in (self.folder, self.program) for path in folder.rglob("*.json")
+                if str(place).replace(chr(92), "/") in path.read_text("utf-8").replace(chr(92) * 2, "/")]
+
+
+@pytest.fixture
+def copy(short_folder):
+    return UpdatedCopy(short_folder / "a")
+
+
+def copy_opens(copy):
+    return opened(SimpleNamespace(exe=copy.exe))
+
+
+@pytest.mark.parametrize("to", ["b", "a/Memorive/deeper"])  # elsewhere, or into a folder with the name it had
+def test_an_updated_portable_copy_that_was_moved_opens_its_data(copy, short_folder, to):
+    assert copy_opens(copy) == copy.data
+    before, webviews = copy.base, short_folder / "v"  # as of another user
+    aside = copy.moved(short_folder / "aside").moved(short_folder / to)
+    assert copy_opens(aside) != copy.data
+    switch.follow_moved_copy(copy.program, webviews)
+    assert copy_opens(copy) == copy.data and (copy.data / "mine.txt").exists()
+    if to == "b":
+        assert copy.names(before) == []
+    current = json.loads((copy.program / "current.json").read_text("utf-8"))
+    assert current["webview_root"] == str(switch.webview_folder(webviews, copy.data))
+    as_it_is = records(copy)
+    switch.follow_moved_copy(copy.program, webviews)
+    assert records(copy) == as_it_is
+
+
+@pytest.mark.parametrize("after", range(10))
+def test_the_records_of_a_moved_copy_are_changed_again_after_an_interruption(copy, short_folder, monkeypatch, after):
+    copy.moved(short_folder / "b")
+    went = interrupted(monkeypatch, lambda: switch.follow_moved_copy(copy.program, short_folder / "w"), after)
+    assert went == (after < 9)
+    binding = json.loads((copy.program / "updates/binding.json").read_text("utf-8"))
+    assert (Path(binding["program_root"]) == copy.program) == (not went)  # which tells the entry that it is not done
+    switch.follow_moved_copy(copy.program, short_folder / "w")
+    assert copy_opens(copy) == copy.data and copy.names(short_folder / "a") == []
+
+
+def test_the_copy_it_was_made_from_stays_as_it_is(copy, short_folder):
+    before = content(copy.base)
+    shutil.copytree(copy.base, short_folder / "b")
+    twin = object.__new__(UpdatedCopy)
+    twin.base = short_folder / "b"
+    switch.follow_moved_copy(twin.program, short_folder / "w")
+    assert copy_opens(twin) == twin.data and content(copy.base) == before
+    assert copy_opens(copy) == copy.data
+
+
+def test_an_update_that_has_to_be_recovered_keeps_the_place_it_names(copy, short_folder):
+    save(copy.program / "updates/activation-gate.json", {})
+    copy.moved(short_folder / "b")
+    before = content(copy.base)
+    with pytest.raises(RuntimeError, match="UPDATE_RECOVERY_REQUIRED"):
+        switch.follow_moved_copy(copy.program, short_folder / "w")
+    assert content(copy.base) == before
+
+
+def test_a_portable_copy_that_was_moved_can_look_for_updates(tmp_path):
+    """It was not updated yet: it starts as it is, but the update helper takes only a binding to the place it is at."""
+    program, folder = tmp_path / "b/Memorive.managed", tmp_path / "b/Memorive"
+    save(program / "install-owner.json", {"owner": OWNER, "root": str(tmp_path / "a/Memorive.managed")})
+    save(program / "updates/binding.json", {
+        "schema": "MemoriveUpdateBinding-v1", "program_root": str(tmp_path / "a/Memorive.managed"), "portable": True,
+        "data_root": str(tmp_path / "a/Memorive/sandbox_profile"), "state_root": str(tmp_path / "a/Memorive/sandbox_profile/s"),
+        "source_app": str(tmp_path / "a/Memorive"), "legacy_entry": str(tmp_path / "a/Memorive/Memorive.exe")})
+    save(folder / "sandbox_profile/data-owner.json", {"owner": OWNER, "data_root": str(tmp_path / "a/Memorive/sandbox_profile")})
+    service = object.__new__(UpdateService)
+    service._context = lambda: (None, program, folder / "sandbox_profile", folder, True)
+    service._ensure_binding()
+    text = "".join(path.read_text("utf-8") for path in tmp_path.rglob("*.json"))
+    assert json.dumps(str(tmp_path / "a"))[1:-1] not in text
+    binding = json.loads((program / "updates/binding.json").read_text("utf-8"))
+    assert binding["program_root"] == str(program) and binding["legacy_entry"] == str(folder / "Memorive.exe")
 
 
 # ── what may take the data ──

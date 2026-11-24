@@ -1,7 +1,6 @@
 """<program>/data-moves.json: the move that is under way, and where the data of this installation was before.
 
-It is in the program folder, which stays where it is. An agent may still name an old place, and records of updates do
-(installer/windows/update_transaction.cs).
+It is in the program folder, which stays where it is. An agent may still name an old place.
 
 A move goes through these stages: REQUESTED (the window asked for it), COPYING, COPIED, SWITCHING, SWITCHED (the
 program was not seen at the new place yet). Until SWITCHING the data is where it was, from SWITCHED on it is at the new

@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 import product_identity
-from active_place import active_place
+from active_place import active_place, portable_folder
 from update_service import UpdateService
 
 OWNER = product_identity.INSTALL_OWNER
@@ -75,6 +75,11 @@ def portable(tmp_path):
 def environment(exe, tmp_path, namespace=None):
     values = {"TEMP": str(tmp_path / "temp")}
     return product_identity.sandbox_environment(exe, values, namespace), values
+
+
+def test_a_portable_copy_is_found_from_its_records(portable):
+    assert active_place(portable.exe).program == portable.program
+    assert portable_folder(portable.program) == portable.exe.parent
 
 
 def test_an_installed_program_uses_the_data_folder_current_json_names(installed, tmp_path):

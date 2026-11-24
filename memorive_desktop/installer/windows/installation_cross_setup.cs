@@ -144,8 +144,14 @@ static class Engine {
     public const string RegPath=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Memorive";
     public static JavaScriptSerializer Json=new JavaScriptSerializer{MaxJsonLength=16*1024*1024};
     public static string Self {get{return Application.ExecutablePath;}}
-    public static string DefaultProgram {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Memorive");}}
-    public static string DefaultData {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Memorive-Data");}}
+    // A new installation is one folder, with the program and the data in it.
+    // COMPATIBILITY (兼容): before v2.00 they were two folders in LocalApplicationData; what is there stays there.
+    static string DefaultPlace(string name,string former,string owner) {
+        string old=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),former);
+        return File.Exists(Path.Combine(old,owner))?old:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Memorive",name);
+    }
+    public static string DefaultProgram {get{return DefaultPlace("App",@"Programs\Memorive","install-owner.json");}}
+    public static string DefaultData {get{return DefaultPlace("Data","Memorive-Data","data-owner.json");}}
     // What the desktop keeps in a data folder: its state and its logs ("evidence"); product/desktop/active_place.py.
     public static string DesktopFolder(string data) {return Path.Combine(data,@"localappdata\Memorive\desktop-review");}
     public static string StateFolder(string data) {return Path.Combine(DesktopFolder(data),"state");}
@@ -361,6 +367,6 @@ static class Program {
         if(result!=null)Engine.Save(result,new{status="FAIL",error=ex.Message,details=ex.ToString()});
         else if(args.Contains("--json"))using(var output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false))){output.WriteLine(Engine.Json.Serialize(new{schema="MemoriveUpdateIPC-v1",status="FAIL",error=ex is UpdateError?ex.Message:"UPDATE_OPERATION_FAILED",diagnostic_type=ex.GetType().Name}));}
         else if(args.Any(x=>x.StartsWith("--memo-",StringComparison.Ordinal)))using(var output=new StreamWriter(Console.OpenStandardError(),new UTF8Encoding(false))){output.WriteLine(ex is UpdateError?ex.Message:"UPDATE_LAUNCH_FAILED");}
-        else NativeNoticeWindow.Run("error.generic",ex,args);return 1;}}
+        else NativeNoticeWindow.Run(InstallerLocale.Message(ex),ex,args);return 1;}}
     static string Get(string[] a,string key){int i=Array.IndexOf(a,key);return i>=0&&i+1<a.Length?a[i+1]:null;}
 }

@@ -112,6 +112,7 @@ for older imports.
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder` in `installer/windows/installation_cross_setup.cs` |
+| Where the data of an installation is; where it was before, and a move that is under way | `current.json` and the other records in the program folder (`product/desktop/data_move/switch.py` lists them); `data-moves.json` there (`record.py`) |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
 | Storage locations: the folders on other drives that hold products of papers, and which job's products are in which | the register `core_jobs/storage.sqlite3`, `memorive/platform/folders/storage.py`; written by the desktop service only (`memorive/documents/storage`) |
 | Runtime log | `memorive/platform/logs` |
@@ -225,7 +226,10 @@ can ask again from the window.
 | Which material a conversation draws on; files added in the window | `scope_ids`, `configure`, `attach` in `memorive/research/workspace/attachments.py` | `test_attachments.py`, `test_workspace_vision_and_handoffs.py` |
 | Agent settings; the folder prepared for a desktop agent app, with the memo-research Skill copied in | `memorive/research/workspace/agents.py`; its texts in `memorive/platform/language/handoff.py` | `test_research_workspace_inputs.py`, `test_workspace_vision_and_handoffs.py`, `test_memo_research_skill.py` |
 | The command with which agents, plugins and the Skill's scripts start Memorive | `program_command` in `memorive/platform/program_entry.py`; the entry it names: `StableLaunch` in `installer/windows/update_entry.cs`; which research workspace an agent opens: `workspace_arguments` there and `product/desktop/integrated_agent.py` | `test_program_entry.py`, `test_agent_workspace.py` |
-| Which processes hold the update lock of the user's data, and which version may open it | `product/desktop/update_startup.py`; those that need it alone: `update_transaction.cs` in `installer/windows` | `test_update_startup.py` |
+| Which processes hold the update lock of the user's data, and which version may open it | `product/desktop/update_startup.py`; those that need it alone: `update_transaction.cs` in `installer/windows`, a move of the data | `test_update_startup.py` |
+| Moving the data folder to another place: what may take it, the copy, the records, the page, the old folder | `product/desktop/data_move/` (its docstring lists the parts); the settings' calls: `product/desktop/data_location.py` | `test_data_move.py`, `test_data_move_run.py` |
+| A portable copy that was moved after an update: its records name the new place again | `follow_moved_copy` in `product/desktop/data_move/switch.py`; `StableLaunch.Records` in `installer/windows/update_entry.cs` starts it | `test_data_move.py` |
+| The folders Setup proposes | `Engine.DefaultProgram`, `DefaultData` in `installation_cross_setup.cs`; `InstallPathPolicy` in `html_host.cs` (both in `installer/windows`) | No test |
 | Which processed papers can be added to a research project | `memorive/research/workspace/library_bridge.py` | `test_library_for_research.py` |
 | Connected apps: bringing papers in, outputs, note write-back, the companion's calls | `memorive/research/workspace/connections.py` | `test_connections.py` |
 | What a connected device is shown when its document is processed | `job_results` in `memorive/research/workspace/desktop_connections.py` | `test_library_for_research.py` |
@@ -330,6 +334,7 @@ print and write on the same hand-off.
 | The profile of an earlier version during an update | `product/desktop/update_maintenance.py`, `product_identity.py`, `tools/import_local_settings.py` | `test_update_maintenance.py` |
 | The program as it is registered to start with Windows | `WindowsAutostartManager.renew` in `product/desktop/application_behavior.py` | `test_program_entry.py` |
 | The workspace an agent's configuration names by its path, after the data was moved | `workspace_now` in `product/desktop/integrated_agent.py` | `test_agent_workspace.py` |
+| An installation in the two folders that were proposed before v2.00, and data an uninstall left there | `Engine.DefaultPlace` in `installer/windows/installation_cross_setup.cs` | No test |
 
 ### For code that imports an earlier name
 

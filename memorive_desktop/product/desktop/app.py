@@ -281,6 +281,15 @@ if __name__ == "__main__":
         configure_resource_imports(resource_root())
         from data_move.run import main as move_data
         raise SystemExit(move_data())
+    if sys.argv[1:2] == ['--memo-moved-copy']:  # from StableLaunch (installer/windows/update_entry.cs)
+        from active_place import active_place
+        from data_move.switch import follow_moved_copy
+        from product_identity import _owned_path
+        try:
+            follow_moved_copy(active_place(_owned_path(sys.executable)).program, Path(sys.argv[2]))
+        except (OSError, RuntimeError, ValueError):
+            raise SystemExit(1) from None  # not a window of its own: the entry says that the copy cannot be started
+        raise SystemExit(0)
     if not any(value in sys.argv for value in ('--memo-update-maintenance', '--memo-install-health')):
         from update_startup import acquire as acquire_update_instance
         try:

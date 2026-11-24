@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 
+_RECORDS = ".managed"  # after the name of a portable copy's folder: the folder of its records
 DATA_MOVES = "data-moves.json"  # in the program folder: where the data was before (data_move/record.py)
 
 
@@ -30,7 +31,12 @@ def active_place(executable) -> ActivePlace:
     version = app.parent
     if app.name.lower() == "app" and version.parent.name.lower() == "versions":
         return ActivePlace(app, version, version.parent.parent)
-    return ActivePlace(app, None, app.parent / (app.name + ".managed"))
+    return ActivePlace(app, None, app.parent / (app.name + _RECORDS))
+
+
+def portable_folder(program: Path) -> Path:
+    """The folder of the portable copy whose records are in this one."""
+    return program.with_name(program.name.removesuffix(_RECORDS))
 
 
 def portable_data(app: Path, namespace: str | None = None) -> Path:
