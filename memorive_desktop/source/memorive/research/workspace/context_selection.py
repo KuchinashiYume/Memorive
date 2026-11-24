@@ -12,8 +12,10 @@ import re
 import unicodedata
 from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
+from memorive.research.workspace.store import CONTEXT_CHARS
 
 REVISION = 'found-parts-then-source-result-constraint-design-budget-v4'
+LOCAL_CHARS = 24000
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
     r'(results?(?:\s+and\s+discussion)?|discussion|conclusions?|'
@@ -43,6 +45,13 @@ DESIGN_CONTEXT = tuple(re.compile(pattern,re.I) for pattern in (
     r'\b(?:controls?|treatments?|untreated)\b|对照|处理组|未处理',
     r'\b(?:temperature|dosage|dose|pH|HRT|SRT)\b|温度|剂量|停留时间',
     r'\b(?:independent|replicat\w*|random\w*)\b|独立|重复|随机'))
+
+def request_chars(settings, model):
+    """How many characters a request to this model may hold. The number the user set counts; with the default, a local
+    model gets less, because how much it reads in one request depends on the computer."""
+    chars = settings['context_chars']
+    return LOCAL_CHARS if chars == CONTEXT_CHARS and (model or {}).get('profile_kind') == 'LOCAL' else chars
+
 
 def _scoring_text(text):
     # Normalize only the scoring view. Supplied text and all source locators

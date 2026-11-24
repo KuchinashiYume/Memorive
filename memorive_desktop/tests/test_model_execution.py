@@ -119,6 +119,97 @@ def test_a_research_question_is_not_tried_again_after_a_lasting_failure(tmp_path
     assert result["status"] == "FAILED" and len(runner.calls) == 1 and waits == []
 
 
+# A reply to a research question that cannot be used
+
+ANSWER = {"type": "object", "required": ["answer", "citations"], "properties": {
+    "answer": {"type": "string"}, "citations": {"type": "array", "items": {"type": "string", "enum": ["ev_a", "ev_b"]}},
+    "knowledge_draft": {"type": "object"}}}
+GOOD = {"answer": "It rose [1].", "citations": ["ev_a"]}
+
+
+def replied(value):
+    return dict(PASS, response=value)
+
+
+def failed(reason, **diagnostic):
+    return {"status": "FAILED", "reason": reason, "execution_receipt": {"transport_diagnostic": diagnostic}}
+
+
+def ask(tmp_path, *results, schema=ANSWER):
+    runner = Runner(*results)
+    controller = make_controller(tmp_path, runner)
+    counted = []
+    controller.research_chat_execution.count_calls = counted.append
+    frozen = controller.research_chat_freeze(run_id=RUN_ID, profile_ref="local:chat")
+    result = controller.research_chat_execute(snapshot_id=frozen["snapshot_id"], prompt="What changed?", response_schema=schema)
+    return result, [request["prompt"] for _, request in runner.calls], counted
+
+
+@pytest.mark.parametrize("reply, code, said", [
+    ("text", "CHAT_RESPONSE_INVALID", "not a JSON object"),
+    ({"citations": []}, "CHAT_RESPONSE_INVALID", '"answer" was missing'),
+    ({"answer": ["It rose."], "citations": []}, "CHAT_RESPONSE_INVALID", '"answer" was missing or not a text'),
+    ({"answer": "It rose."}, "CHAT_RESPONSE_INVALID", '"citations" was missing'),
+    ({"answer": "It rose.", "citations": "ev_a"}, "CHAT_RESPONSE_INVALID", "not a list"),
+    ({"answer": "It rose.", "citations": ["ev_a", "ev_c"]}, "CHAT_CITATION_NOT_IN_CONTEXT", "no supplied excerpt"),
+    ({"answer": "It rose.", "citations": [1]}, "CHAT_CITATION_NOT_IN_CONTEXT", "no supplied excerpt"),
+    ({"answer": "  ", "citations": []}, "CHAT_RESPONSE_EMPTY", "was empty"),
+])
+def test_a_reply_that_cannot_be_used_is_asked_for_again_with_what_was_wrong(tmp_path, waits, reply, code, said):
+    result, prompts, counted = ask(tmp_path, replied(reply), replied(GOOD))
+    assert result["response"] == GOOD and len(prompts) == 2 and len(counted) == 2
+    assert prompts[0] == "What changed?" and prompts[1].startswith("What changed?") and said in prompts[1]
+    assert [(a["status"], a["reason"]) for a in result["recovery_attempts"]] == [("PASS", code), ("PASS", "OK")]
+
+
+def test_it_is_asked_at_most_three_times_whatever_goes_wrong(tmp_path, waits):
+    bad = {"answer": "", "citations": []}
+    result, prompts, counted = ask(tmp_path, transient_failure(), replied(bad), replied(bad), replied(GOOD))
+    assert result["response"] == bad and len(prompts) == 3 and len(counted) == 3  # the last reply, for the caller to refuse
+    # After a failed connection nothing is wrong with what was asked.
+    assert prompts[1] == "What changed?" and "was empty" in prompts[2]
+
+
+def test_a_reply_that_is_not_complete_json_is_asked_for_again_with_that(tmp_path, waits):
+    result, prompts, _ = ask(tmp_path, failed("STRUCTURED_CHAT_RESPONSE_INVALID"), replied(GOOD))
+    assert result["response"] == GOOD and "not one complete JSON object" in prompts[1]
+
+
+def test_an_answer_that_was_cut_off_is_asked_for_once_more_and_shorter(tmp_path, waits):
+    cut = failed("STRUCTURED_CHAT_RESPONSE_INVALID", finish_reason="length")
+    result, prompts, _ = ask(tmp_path, cut, replied(GOOD))
+    assert result["response"] == GOOD and "Write a shorter answer" in prompts[1]
+    result, prompts, _ = ask(tmp_path / "again", cut, cut, replied(GOOD))
+    assert result["status"] == "FAILED" and len(prompts) == 2
+
+
+def test_a_draft_that_is_not_as_it_should_be_costs_no_answer(tmp_path, waits):
+    reply = dict(GOOD, knowledge_draft="nothing", research_notes=7)
+    result, prompts, _ = ask(tmp_path, replied(reply), replied(GOOD))
+    assert result["response"] == reply and len(prompts) == 1
+
+
+def test_only_an_answer_is_looked_at(tmp_path, waits):
+    words = {"type": "object", "properties": {"words": {"type": "array"}}, "required": ["words"]}
+    result, prompts, _ = ask(tmp_path, replied({"words": 5}), replied({"words": []}), schema=words)
+    assert result["response"] == {"words": 5} and len(prompts) == 1
+
+
+def test_a_cancelled_question_is_not_asked_for_again(tmp_path, waits):
+    from memorive.models.calls.ledger import ExecutionControlSignal, execution_control
+
+    def checks():
+        yield
+        raise ExecutionControlSignal("CANCELLED")
+    check = checks()
+    runner = Runner(replied({"answer": "", "citations": []}), replied(GOOD))
+    controller = make_controller(tmp_path, runner)
+    frozen = controller.research_chat_freeze(run_id=RUN_ID, profile_ref="local:chat")
+    with pytest.raises(ExecutionControlSignal), execution_control(lambda: next(check)):
+        controller.research_chat_execute(snapshot_id=frozen["snapshot_id"], prompt="What changed?", response_schema=ANSWER)
+    assert len(runner.calls) == 1
+
+
 def test_a_profile_that_is_not_available_is_refused(tmp_path):
     controller = make_controller(tmp_path, Runner())
     with pytest.raises(ValueError, match="REPORT_MODEL_UNAVAILABLE"):

@@ -422,9 +422,9 @@ class EvidenceIndex:
                 unavailable[artifact['id']]={'content_hash':artifact['content_hash'],'reason':'SOURCE_UNAVAILABLE'}
         return unavailable
 
-    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None):
+    def search(self,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False):
         from memorive.research.ranking.research_ranking import search
-        return search(self,query,project,limit,artifact_ids,policy_config,record,words,per_document)
+        return search(self,query,project,limit,artifact_ids,policy_config,record,words,per_document,may_send)
 
     # In use, in spite of the name: the claim check, answer coverage and agent hand-offs search with it,
     # by words only and without the ranking policy of search().

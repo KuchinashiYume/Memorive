@@ -10,6 +10,7 @@ from memorive.platform.language.text import choose
 from memorive.platform.language.evidence import generated, followup
 from memorive.research.workspace.store import digest,uid,now,packed
 from memorive.research.workspace import answer_coverage as coverage
+from memorive.research.workspace.context_selection import request_chars
 from memorive.documents.card_review.atomic_review import split_free_text
 from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_scope_compatibility,validate_claim_evidence_review
 from memorive.documents.card_review.reviewer_routing import classify_delta_risk,reviewer_mode_for_risk
@@ -352,7 +353,7 @@ class AnswerEvidence:
         payload=self._review_payload(check,claim_ids)
         payload['language_context']=language_context
         # Do not silently crop the review evidence or enlarge the user's budget.
-        if len(packed(payload))>self.ws.settings()['context_chars']:
+        if len(packed(payload))>request_chars(self.ws.settings(),option):
             raise ValueError('REVIEW_CONTEXT_TOO_LARGE')
         with self.ws.lock:
             if self.ws.closed:
@@ -468,7 +469,7 @@ class AnswerEvidence:
                     'Select evidence using exact IDs from this pack, including contrary conditions. The backend attaches the complete original fragment; do not transcribe or normalize source text. '
                     'Return one review for every selected claim. Never treat missing, cancellation, error or unreviewed as supported. '
                     "Write concise reasons and conditions according to language_context.instruction. Use the JSON schema.\n"+packed(payload))
-                if len(prompt)>self.ws.settings()['context_chars']:
+                if len(prompt)>request_chars(self.ws.settings(),option):
                     raise ValueError('REVIEW_CONTEXT_TOO_LARGE')
                 checkpoint()
                 result=self.ws.model(profile_ref=option['profile_ref'],prompt=prompt,job_id=identity,response_schema=_review_schema(payload))

@@ -45,7 +45,7 @@ from memorive.research.workspace import answer_coverage, answer_versions, search
 from memorive.research.workspace.answer_versions import MAX_SELECTED_MATERIAL
 from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.research.workspace.store import digest, now, packed, uid
-from memorive.research.workspace.topic import TOPIC_PART
+from memorive.research.workspace.topic import topic_share
 
 # What the question asks for. A comparison may draw on one paper (methods or results inside it);
 # two papers are required only when the question explicitly asks across documents.
@@ -106,6 +106,7 @@ class AnswerJob:
         self.engine = None           # the model's name, or 'evidence_only' without a model
         self.handoff = None          # whether the question asks to hand the work to an agent
         self.usage = {}              # what the model call used; kept even when the job fails
+        self.tries = 0               # how often the model was asked until it gave this answer
 
     def elapsed_ms(self):
         return round((time.monotonic() - self.started) * 1000)
@@ -202,7 +203,9 @@ class AnswerJob:
         coverage_plan['hash'] = digest({k: v for k, v in coverage_plan.items() if k != 'hash'})
         words, receipts, warnings = self.search_words()
         result = self.ws.index.search(question, project, limit=FOUND_EXCERPTS, per_document=FOUND_PER_DOCUMENT, words=words,
-                                      artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'))
+                                      artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'),
+                                      # A conversation with a local model, or without one, keeps the question on this computer.
+                                      may_send=(self.job.get('model_binding') or {}).get('profile_kind') in {'API', 'CLI'})
         found = result['results'] or self.citations_of_previous_answer()
         self.search = {k: v for k, v in result.items() if k != 'results'}
         self.search.update(words=words, warnings=warnings + self.search.get('warnings', []),
@@ -229,7 +232,7 @@ class AnswerJob:
         self.evidence_context = {'question': question, 'coverage': self.coverage_snapshot, 'retained': self.refs,
                                  'read': [r['id'] for r in found + read]}
         coverage = self.search.get('vector_coverage')
-        if coverage and coverage['with_vector'] < coverage['pieces']:
+        if not coverage or coverage['with_vector'] < coverage['pieces']:
             self.ws.make_vectors(project)  # for the next question; this one is answered with those there are
         self.checkpoint()
         # The context budget may have dropped one of the papers the question compares.
@@ -256,14 +259,14 @@ class AnswerJob:
         withheld = set((self.job.get('topic_snapshot') or {}).get('withheld_message_ids', []))
         earlier = [m['text'] for m in self.thread['messages'] if m['role'] == 'user' and m['id'] not in withheld][-2:]
         try:
-            words, receipt = search_words.write(self.ws, profile_ref=profile, question=self.question, earlier=earlier,
-                                                project=self.thread['project'], artifact_ids=self.artifact_ids, job_id=self.job_id)
+            words, receipts = search_words.write(self.ws, profile_ref=profile, question=self.question, earlier=earlier,
+                                                 project=self.thread['project'], artifact_ids=self.artifact_ids, job_id=self.job_id)
         except Exception as exc:  # noqa: BLE001 - the question is then searched by its own words
             self.checkpoint()
             receipt = getattr(exc, 'execution_receipt', None)
             return [], [receipt] if receipt else [], [{'component': 'Words', 'code': str(exc)[:120], 'fallback': 'question'}]
         self.checkpoint()
-        return words, [receipt] if receipt else [], []
+        return words, [r for r in receipts if r], []
 
     def question_intent(self):
         """What the question asks for: a comparison, knowledge to keep, or an answer."""
@@ -364,11 +367,11 @@ class AnswerJob:
             payload['source_scope']['unavailable_sources'] = coverage_plan['unavailable_sources']
             payload['source_scope']['notice'] += (' Excluded knowledge has unavailable source versions; its saved review state '
                                                   'is unchanged. Do not treat it as current evidence or infer scientific rejection.')
-        # The research topic gets what the rest leaves of the budget, and at most a sixth of it: the material is what answers.
+        # The research topic gets what the rest leaves of the budget, and a small share at most: the material is what answers.
         structural = dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[], research_topic={})
         topic_budget = max(0, budget - len(packed(structural)) + 2)
         shown_ids = {r['artifact_id'] for r in found + read}
-        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=budget // TOPIC_PART,
+        payload['research_topic'] = ws.topic.context(topic_snapshot, topic_budget, optional_limit=topic_share(budget),
                                                       artifact_ids=shown_ids, thread_id=thread['id'])
 
         fixed = len(packed(dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[])))
@@ -463,6 +466,7 @@ class AnswerJob:
                            response_schema=self.response_schema)
         self.value = result['response']
         self.usage = result.get('execution_receipt', {})
+        self.tries = len(result.get('recovery_attempts') or [])
         self.engine = result.get('model_name', 'configured_model')
         if self.no_material:
             from memorive.research.workspace import no_material
@@ -484,16 +488,14 @@ class AnswerJob:
                 self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
 
     def check_answer(self):
-        """The answer must have text, and cite only excerpts the model was shown."""
-        value = self.value
-        if not isinstance(value, dict) or not isinstance(value.get('answer'), str) or not isinstance(value.get('citations'), list):
-            raise ValueError('CHAT_RESPONSE_INVALID')
-        if any(not isinstance(c, str) or c not in self.admitted for c in value['citations']):
-            raise ValueError('CHAT_CITATION_NOT_IN_CONTEXT')
-        self.text = value['answer']
-        self.citations = value['citations']
-        if not self.text.strip():
-            raise ValueError('CHAT_RESPONSE_EMPTY')
+        """The answer must have text, and cite only excerpts the model was shown. Where it did not, the model was asked
+        again (models/execution/retry.py); this is what it wrote last."""
+        from memorive.models.execution.retry import answer_fault
+        fault = answer_fault(self.response_schema, self.value)
+        if fault:
+            raise ValueError(fault[0])
+        self.text = self.value['answer']
+        self.citations = self.value['citations']
 
     def excerpt_list(self):
         """The reply without a model: the excerpts found, said in the conversation's language."""
@@ -627,6 +629,8 @@ class AnswerJob:
         }
         if self.no_material_record:
             answer['no_material'] = self.no_material_record
+        if self.tries > 1:
+            answer['model_tries'] = self.tries
         if self.received and not job.get('sent_request'):
             # Received before a restart by a version that did not keep what it sent: the evidence and prompt
             # recorded here were gathered again and may differ from what the model was given.

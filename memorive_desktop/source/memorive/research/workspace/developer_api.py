@@ -201,7 +201,7 @@ class DeveloperAPI:
             if 'model' not in c['scopes']:
                 config=copy.deepcopy(self.ws.weights.settings(p['project'])['config'])
                 config.update(semantic_enabled=False,semantic_profile_ref=None,embedding_profile_ref=None,rule_enrichment=False)
-            return self.ws.index.search(**p,policy_config=config)
+            return self.ws.index.search(**p,policy_config=config,may_send='model' in c['scopes'])
         if method in {'memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method=='memo.events':

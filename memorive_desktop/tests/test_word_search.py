@@ -84,6 +84,14 @@ def test_joining_by_rank_favours_what_both_rankings_like():
     assert fused([by_words])[2] == 0  # not found by words: no rank
 
 
+def test_an_excerpt_a_route_says_nothing_about_has_its_rank_by_another_one_there():
+    by_words, by_vectors = np.asarray([9., 8., 7., 1.]), np.asarray([0., .9, .8, .7])
+    assert list(np.argsort(-fused([by_words, by_vectors])))[0] == 1  # the first by words comes after, for want of a vector
+    assert list(np.argsort(-fused([by_words, (by_vectors, by_words)])))[:2] == [0, 1]
+    every = np.asarray([.6, .9, .8, .7])
+    assert list(fused([by_words, (every, by_words)])) == list(fused([by_words, every]))
+
+
 def test_the_index_of_the_same_excerpts_is_made_once():
     class Owner:
         pass

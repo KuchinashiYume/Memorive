@@ -114,6 +114,16 @@ def test_material_added_later_is_found_by_words_until_it_has_vectors(project):
     assert titles(found)[0] == "Soil study" and found["vector_coverage"]["with_vector"] < found["vector_coverage"]["pieces"]
 
 
+@pytest.mark.parametrize("words", [["charred mass", "biochar"], []])
+def test_material_without_vectors_does_not_come_after_all_that_have_one(project, words):
+    for n in range(30):
+        add(project, f"Other {n}", f"{FILLER} The charred sample {n} was kept for an hour.")
+    use_vectors(project)
+    project.make_vectors = lambda *a, **b: False  # the note gets none
+    add(project, "Note", f"The charred mass of biochar held water for {FILLER}")
+    assert titles(project.index.search("charred mass of biochar held water", project.project, words=words))[0] == "Note"
+
+
 def test_each_result_names_the_part_the_question_was_found_in(project):
     text = "\n".join([FILLER] * 4 + ["The overpotential was 87 mV here."])
     add(project, "Long study", text)
@@ -171,7 +181,7 @@ def test_the_weight_preview_searches_by_words_only(project):
 def test_the_pieces_given_to_the_vectors_are_those_searched(project):
     use_vectors(project)
     found = project.index.search("overpotential", project.project)
-    assert len(research_ranking.piece_texts(project.index, project.project)) == found["vector_coverage"]["pieces"]
+    assert len(research_ranking.project_pieces(project.index, project.project)) == found["vector_coverage"]["pieces"]
 
 
 def test_old_vectors_kept_per_excerpt_are_removed_once_the_new_are_there(project):
@@ -183,7 +193,7 @@ def test_old_vectors_kept_per_excerpt_are_removed_once_the_new_are_there(project
 
 def test_the_settings_page_sees_the_state_and_starts_and_stops(project):
     call = lambda action: project.call("memo.vectors", {"project": project.project, "action": action}, desktop=True)
-    assert call("status")["state"] == "OFF"
+    assert call("status")["state"] == "UNAVAILABLE"  # step 02 has no vector model here
     use_vectors(project)
     state = call("status")
     assert (state["state"], state["profile_kind"], state["done"]) == ("IDLE", "LOCAL", state["total"]) and state["total"] > 0

@@ -2,6 +2,7 @@
 import re,time
 from memorive.research.workspace.store import uid,now,packed
 from memorive.research.workspace.answer_evidence import CONTRACT
+from memorive.research.workspace.context_selection import request_chars
 from memorive.research.workspace.answer_intents import intent,language,say,pending_target
 
 STATUSES={'SUPPORTED':'有支持','PARTIAL':'部分支持','UNSUPPORTED':'缺少支持','CONFLICT':'存在冲突','NEEDS_REVIEW':'需复核','NOT_REVIEWED':'未审核'}
@@ -149,7 +150,7 @@ def _start_review(ws,identity,job,check,request,source,question):
     payload=ws.answer_evidence._review_payload(check,selected)
     payload['question']=question
     payload['language_context']=job.get('language_context')
-    if len(packed(payload))>ws.settings()['context_chars']:
+    if len(packed(payload))>request_chars(ws.settings(),profile):
         raise ValueError('REVIEW_CONTEXT_TOO_LARGE')
     with ws.store.tx() as db:
         latest=_active_job(ws,identity,db)

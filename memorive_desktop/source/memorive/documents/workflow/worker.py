@@ -961,6 +961,9 @@ class CoreVerticalWorker:
         self._dispatch_state  # initialize before entering pool threads
         if hasattr(self, "task_control_store"):
             self._reconcile_rollback_lifecycle()
+        keep_earlier_vectors = getattr(self.executor, 'keep_earlier_vectors', None)
+        if keep_earlier_vectors is not None:
+            await asyncio.to_thread(keep_earlier_vectors, stop_event.is_set)  # before any job has Chroma open
         pool = ThreadPoolExecutor(max_workers=CORE_WORKER_CAPACITY, thread_name_prefix='MemoCore')
         active = set()
         try:

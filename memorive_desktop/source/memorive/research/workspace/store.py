@@ -4,6 +4,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+CONTEXT_CHARS=40000  # how many characters a research question's request may hold, unless the user sets another number
+
 def now(): return datetime.now(timezone.utc).isoformat()
 def uid(prefix): return prefix+uuid.uuid4().hex
 def packed(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))
@@ -30,10 +32,15 @@ class Store:
             db.execute('BEGIN IMMEDIATE')
             from memorive.research.workspace.conversation_storage import bootstrap
             bootstrap(db,self.lifecycle_clock())
-            if self.get('settings','default',db=db) is None:
+            settings=self.get('settings','default',db=db)
+            if settings is None:
                 self.put('settings','default','',{'profile_ref':None,'memory_enabled':True,'use_recent_interests':False,
-                    'context_chars':24000,'recent_messages':8,'agent':'codex','default_project':'default',
+                    'context_chars':CONTEXT_CHARS,'context_default':CONTEXT_CHARS,'recent_messages':8,'agent':'codex','default_project':'default',
                     'bridge_enabled':False,'bridge_port':0},db=db)
+            elif 'context_default' not in settings:
+                # COMPATIBILITY (兼容): the default was 24000 before; it moves once, a number the user set stays.
+                self.put('settings','default','',dict(settings,context_default=CONTEXT_CHARS,
+                    context_chars=CONTEXT_CHARS if settings['context_chars']==24000 else settings['context_chars']),db=db)
             if self.get('project','default',db=db) is None:
                 self.put('project','default','default',{'name':'默认研究项目','vault':None,'index_epoch':0},db=db)
 
@@ -108,14 +115,16 @@ class Store:
             ids=[r[0] for r in db.execute("SELECT id FROM objects WHERE kind=? AND json_extract(body,'$.status') IN ('QUEUED','RUNNING')",(kind,))]
         return [self.get(kind,identity,db=db) for identity in ids]
 
-    def active_jobs(self,thread_id,project):
-        with self.read() as db:
-            complete=db.execute('SELECT complete FROM conversation_migration WHERE id=1').fetchone()['complete']
-            if complete:
-                ids=[r['id'] for r in db.execute("SELECT id FROM conversation_jobs WHERE kind='job' AND thread_id=? AND project=? AND status IN ('RUNNING','QUEUED')",(thread_id,project))]
-            else:
-                ids=[r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='job' AND project=? AND json_extract(body,'$.thread_id')=? AND json_extract(body,'$.status') IN ('RUNNING','QUEUED')",(project,thread_id))]
-            return [self.get('job',identity,db=db) for identity in ids]
+    def active_jobs(self,thread_id,project,*,db=None):
+        if db is None:
+            with self.read() as conn:
+                return self.active_jobs(thread_id,project,db=conn)
+        complete=db.execute('SELECT complete FROM conversation_migration WHERE id=1').fetchone()['complete']
+        if complete:
+            ids=[r['id'] for r in db.execute("SELECT id FROM conversation_jobs WHERE kind='job' AND thread_id=? AND project=? AND status IN ('RUNNING','QUEUED')",(thread_id,project))]
+        else:
+            ids=[r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='job' AND project=? AND json_extract(body,'$.thread_id')=? AND json_extract(body,'$.status') IN ('RUNNING','QUEUED')",(project,thread_id))]
+        return [self.get('job',identity,db=db) for identity in ids]
 
     def put(self,kind,identity,project,value,*,expected=None,db=None):
         if db is None:
