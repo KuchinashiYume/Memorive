@@ -52,13 +52,13 @@
     },
     {
       "path": "integrations/README.en.md",
-      "sha256": "da360a8a2d3789f3fbda23142eebe03dd80c04ea18425e8fa0656430a0605396",
-      "bytes": 3467
+      "sha256": "9cc6b1409af2525db70479533f7afdcdf7a0a8e60599dbaf7b25baeafb326b21",
+      "bytes": 3463
     },
     {
       "path": "integrations/README.ja.md",
-      "sha256": "9e1fb928948cc04ad39983ffa574fd529830902ada39ec9c26e790637c163521",
-      "bytes": 4548
+      "sha256": "f99272b79804bf867d9754ff31ffc1a205e99c1483dca5b17169aa6599f43593",
+      "bytes": 4555
     },
     {
       "path": "integrations/README.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "integrations/obsidian/memorive-companion/main.js",
-      "sha256": "bbc10dfc4184f3dcb56e50e16d008efe184075a1e49ebb6e7c060a56a0179367",
-      "bytes": 75090
+      "sha256": "e23853296a405c0bc6f42b71c78ff7cbcf9d9f5f2f070464b197850266108d93",
+      "bytes": 75166
     },
     {
       "path": "integrations/obsidian/memorive-companion/manifest.json",
@@ -137,8 +137,8 @@
     },
     {
       "path": "integrations/shared/strings.js",
-      "sha256": "e813d1f4eacc602ed9ad2b4d4aeab5f3c203b07eaad8c7487e6307b5caeec8f8",
-      "bytes": 24213
+      "sha256": "4d5ea014781fb9662d6162cf223c0d32136c462bf5d33c16813dd700d08ef643",
+      "bytes": 24289
     },
     {
       "path": "integrations/skills/memo-feedback/SKILL.md",
@@ -397,8 +397,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "88934dfde9458104830040a8e0c090621ec2d226ccb4a20f7153fab95a13e65c",
-      "bytes": 2635111
+      "sha256": "92bea2d4fa49770f559dfc9db397673f5e1a9cb9722eefadc21e361e14dcab20",
+      "bytes": 2635203
     },
     {
       "path": "product/desktop/console_expressions.py",

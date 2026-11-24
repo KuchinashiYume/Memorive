@@ -130,7 +130,7 @@
       render();
     },'memo-connection-item');
     const sent=data.previews.filter(p=>p.connection_id===c.id).length;
-    b.append(make('strong',c.name),make('small',(names[c.provider]?t(names[c.provider]):c.provider)+' · '+t(c.enabled?'已启用':'已暂停')+(sent?' · '+t('待确认')+' '+sent:'')));
+    b.append(make('strong',c.name),make('small',(names[c.provider]?t(names[c.provider]):c.provider)+' · '+t(c.enabled?'已启用':'已暂停')+(sent?' · '+t('有资料待确认'):'')));
     b.setAttribute('aria-current',String(c.id===connection?.id));
     list.append(b);
   }
