@@ -148,6 +148,7 @@
     const inline = make('span', 'desktop-settings-inline');
     inline.append(...actions(location));
     line.append(dot, words, marks, inline);
+    if (location.built_in && data.changeable()) line.append(data.block);
     return line;
   };
 

@@ -1,9 +1,10 @@
 /* Settings › Documents and external viewing › storage locations: where the program's own data is and changing that
-   (data_location.*, product/desktop/data_location.py). The built-in location's row gets the path, the size and the
-   button; the side panel says from where to where and what stands in the way, and begins the move, for which the
-   program closes (product/desktop/data_move shows the progress). Under the list: a move that did not end, the folders
-   that were the data before, and for a portable copy how it is moved. Publishes Memorive.dataLocation.show, which
-   storage-locations.js calls with its own helpers. */
+   (data_location.*, product/desktop/data_location.py). The built-in location's row gets the path, the size and a
+   button; below the row opens the rest: the folder to move to, what stands in the way, the start, and how far the move
+   is (product/desktop/data_move/run.py). Meanwhile nothing else on the page can be used: the service is stopped, and the
+   window opens anew when the move is over. Under the list: a move that did not end, the folders that were the data
+   before, and for a portable copy how it is moved. Publishes Memorive.dataLocation.show, which storage-locations.js
+   calls with its own helpers. */
 (() => {
   'use strict';
   const { i18n } = Memorive;
@@ -39,84 +40,157 @@
       }
     };
 
-    // ── the side panel ──
-    const fact = (key, value) => {
+    // ── below the row ──
+    const block = make('div', 'desktop-data-change');
+    const body = make('div', 'desktop-data-change-body');
+    block.append(body);
+    let folder = null;   // the one that was chosen
+    let found = null;    // what the check said of it
+    const isOpen = () => block.dataset.open === 'true';
+    const open = (wanted) => {
+      block.dataset.open = String(wanted);
+      body.inert = !wanted;
+      block.parentElement?.querySelector('.desktop-data-change-button')?.setAttribute('aria-expanded', String(wanted));
+    };
+    const fact = (key, value, ...more) => {
       const name = make('dt');
       i18n.set(name, key);
-      return [name, Object.assign(make('dd'), { textContent: value })];
+      const said = make('dd');
+      if (typeof value === 'string') said.append(Object.assign(make('span'), { textContent: value }));
+      else said.append(value);
+      said.append(...more);
+      return [name, said];
+    };
+    const words = (key, values = null, cls = '') => {
+      const element = make('span', cls);
+      i18n.set(element, key, values);
+      return element;
+    };
+    const status = make('div', 'desktop-storage-status');
+    status.setAttribute('role', 'status');
+    const tell = (key, values = null, error = false) => {
+      i18n.set(status, key, values);
+      status.dataset.error = String(error);
+      status.hidden = !key;
+    };
+    const trouble = (error) => tell('storage.said.failed', { reason: reason(String(error?.message || error).match(/DATA_[A-Z_]+/)?.[0] || error) }, true);
+    const ask = async (path) => {
+      folder = path;
+      found = null;
+      draw();
+      tell('storage.data.checking');
+      const answer = await call('check', { folder: path });
+      if (folder !== path) return;
+      found = answer;
+      tell(null);
+      draw();
+    };
+    const choose = async () => {
+      const path = await pick();
+      if (path) await ask(path);
+    };
+    const begin = async () => {
+      if (Memorive.settingsBridge.getEditState().dirty || Memorive.chat?.hasUnsavedEdits?.()) {
+        tell('storage.data.unsaved', null, true);
+        return;
+      }
+      const answer = await call('move', { folder: found.target });
+      if (answer.status === 'REFUSED') {
+        found = answer;
+        draw();
+      } else follow();
+    };
+    // The move, asked for again and again; everything else on the page rests.
+    const follow = () => {
+      Memorive.service.hold('data_location.');
+      for (let node = block; !node.matches('.desktop-workspace'); node = node.parentElement) {
+        for (const other of node.parentElement.children) if (other !== node) {
+          other.inert = true;
+          other.dataset.held = 'true';
+        }
+      }
+      const facts = make('dl');
+      facts.dataset.desktopNoTranslate = 'true';
+      facts.append(...fact('storage.data.to', found.target));
+      const bar = make('progress');
+      const choices = make('div', 'desktop-data-choices');
+      const doing = make('div', 'desktop-data-doing');
+      doing.setAttribute('role', 'status');
+      const choice = { cancel: ['storage.data.cancel', 'soft-button'], go_back: ['storage.data.go-back', 'soft-button'], reopen: ['storage.data.reopen', 'primary-button'] };
+      body.replaceChildren(facts, bar, doing, choices, status);
+      tell(null);
+      let offered = null;
+      const look = async () => {
+        const now = await call('progress');
+        const key = now.phase === 'WAITING' && now.users.length ? 'USERS' : now.phase;
+        const done = Math.min(now.copied, now.total);
+        const percent = now.total ? Math.floor(done / now.total * 100) : 0;
+        i18n.set(doing, `storage.data.move.${key}`, {
+          users: now.users.join(Memorive.i18n.language() === 'en-US' ? ', ' : '、'), copied: storage.size(done), total: storage.size(now.total), percent,
+          reason: reason(now.error, now.detail || ''),
+        });
+        bar.hidden = now.phase !== 'COPYING';
+        bar.max = now.total || 1;
+        bar.value = done;
+        const wanted = { STOPPING: 'cancel', WAITING: 'cancel', COPYING: 'cancel', NOT_SEEN: 'go_back', FAILED: 'reopen' }[now.phase] || null;
+        if (wanted !== offered) {
+          offered = wanted;
+          choices.replaceChildren(...(wanted ? [button(...choice[wanted], () => call(wanted))] : []));
+        }
+        setTimeout(() => void look().catch(() => {}), 400);
+      };
+      void look().catch(trouble);
     };
     const button = (key, cls, action) => {
       const element = make('button', cls);
       element.type = 'button';
       i18n.set(element, key);
-      element.addEventListener('click', () => action(element));
+      element.addEventListener('click', () => Memorive.controls.busy(element, async () => action()).catch(trouble));
       return element;
     };
-    const openPanel = (origin, folder) => {
-      const { body, pane } = Memorive.research.openPane(i18n.text('storage.data.title'), origin);
-      body.classList.add('desktop-data-move');
-      const status = make('p', 'desktop-storage-status');
-      status.setAttribute('role', 'status');
-      const tell = (key, values = null, error = false) => {
-        i18n.set(status, key, values);
-        status.dataset.error = String(error);
-      };
-      const ask = async (path) => {
-        folder = path;
-        tell('storage.data.checking');
-        body.replaceChildren(status);
-        const found = await call('check', { folder });
-        if (pane.isConnected) draw(found);
-      };
-      const trouble = (error) => tell('storage.said.failed', { reason: reason(String(error?.message || error).match(/DATA_[A-Z_]+/)?.[0] || error) }, true);
-      const begin = async (found) => {
-        if (Memorive.settingsBridge.getEditState().dirty || Memorive.chat?.hasUnsavedEdits?.()) return tell('storage.data.unsaved', null, true);
-        const answer = await call('move', { folder: found.target });
-        if (answer.status === 'REFUSED') return draw(answer);
-        tell('storage.data.closing');
-        body.querySelectorAll('button').forEach((element) => { element.disabled = true; });
-        return null;
-      };
-      const draw = (found) => {
-        const facts = make('dl');
-        facts.dataset.desktopNoTranslate = 'true';
-        facts.append(...fact('storage.data.from', found.from), ...fact('storage.data.to', found.target));
-        if (found.bytes) facts.append(...fact('storage.data.bytes', storage.size(found.bytes)), ...fact('storage.data.free', storage.size(found.free_bytes)));
-        const how = make('p', 'desktop-research-muted');
-        i18n.set(how, 'storage.data.how');
-        const refusals = make('div', 'desktop-data-refusals');
-        refusals.append(...found.refusals.map((refusal) => {
-          const line = make('div');
-          const words = make('span');
-          const why = reason(refusal.code, refusal.detail);
-          i18n.set(words, why.key, why.values);
-          line.append(make('span', 'status-dot red'), words);
-          line.dataset.desktopNoTranslate = 'true';
-          return line;
-        }));
-        const choices = make('div', 'desktop-data-choices');
-        const another = button('storage.data.other', 'soft-button', (element) => Memorive.controls.busy(element, async () => {
-          const path = await pick();
-          if (path) await ask(path);
-        }).catch(trouble));
-        const go = found.refusals.length
-          ? button('storage.data.check-again', 'soft-button', (element) => Memorive.controls.busy(element, () => ask(folder)).catch(trouble))
-          : button(state?.unfinished?.target === found.target ? 'storage.data.resume' : 'storage.data.start', 'primary-button',
-            (element) => Memorive.controls.busy(element, () => begin(found)).catch(trouble));
-        choices.append(another, go);
-        status.textContent = '';
-        i18n.set(status, null);
-        body.replaceChildren(facts, ...(found.refusals.length ? [refusals] : [how]), choices, status);
-      };
-      ask(folder).catch(trouble);
+    const small = (key, name, action) => {
+      const element = icon(key, name, action);
+      element.classList.add('desktop-data-change-pick');
+      return element;
+    };
+    const draw = () => {
+      const facts = make('dl');
+      facts.dataset.desktopNoTranslate = 'true';
+      const to = found?.target || folder;
+      const size = found?.bytes || state.bytes;
+      facts.append(...fact('storage.data.to', to || words('storage.data.none', null, 'desktop-data-none'),
+        small(to ? 'storage.data.other' : 'storage.data.pick', 'folder-open', () => choose().catch(trouble))),
+      ...fact('storage.data.bytes', size == null ? '—' : storage.size(size)), ...fact('storage.data.free', found?.free_bytes ? storage.size(found.free_bytes) : '—'));
+      const refusals = make('div', 'desktop-data-refusals');
+      refusals.append(...(found?.refusals || []).map((refusal) => {
+        const line = make('div');
+        line.dataset.desktopNoTranslate = 'true';
+        const why = reason(refusal.code, refusal.detail);
+        line.append(make('span', 'status-dot red'), words(why.key, why.values));
+        return line;
+      }));
+      const how = make('small');
+      i18n.set(how, 'storage.data.how');
+      const choices = make('div', 'desktop-data-choices');
+      if (refusals.children.length) choices.append(button('storage.data.check-again', 'soft-button', () => ask(folder)));
+      else {
+        const go = button(state.unfinished?.target === found?.target ? 'storage.data.resume' : 'storage.data.start', 'primary-button', begin);
+        go.disabled = !found;
+        choices.append(go);
+      }
+      body.replaceChildren(facts, ...(refusals.children.length ? [refusals] : [how]), choices, status);
     };
     const changeButton = () => {
-      const element = icon('storage.data.change', 'library-switch', async () => {
-        const path = await pick();
-        if (path) openPanel(element, path);
+      const element = icon('storage.data.change', 'library-switch', () => {
+        if (!isOpen()) draw();
+        open(!isOpen());
       });
+      element.classList.add('desktop-data-change-button');
+      element.setAttribute('aria-expanded', String(isOpen()));
       return element;
     };
+    tell(null);
+    open(false);
 
     // ── under the list ──
     const line = (key, values, ...buttons) => {
@@ -129,7 +203,11 @@
     };
     const sure = (key, name) => (element) => Memorive.controls.confirmAction(element, name, i18n.text(key));
     const unfinished = ({ target, error }) => {
-      const go = icon('storage.data.resume', 'redo', async () => openPanel(go, target));
+      const go = icon('storage.data.resume', 'redo', () => {
+        open(true);
+        block.scrollIntoView({ block: 'nearest' });
+        return ask(target).catch(trouble);
+      });
       const drop = icon('storage.data.discard', 'trash desktop-storage-remove', async () => {
         took(await call('discard'));
         say('storage.data.said.discarded');
@@ -158,7 +236,7 @@
     };
 
     return Object.freeze({
-      load, changeButton, changeable: () => Boolean(state?.changeable),
+      load, changeButton, block, changeable: () => Boolean(state?.changeable),
       path: () => (state?.changeable || state?.why_not === 'DATA_LOCATION_PORTABLE' ? state.path : null), bytes: () => state?.bytes ?? null,
     });
   };

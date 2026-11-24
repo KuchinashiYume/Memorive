@@ -498,6 +498,7 @@ Memorive.productName="Memorive";
 
   const activate = (route) => {
     const normalized = normalizeRoute(route);
+    if (Memorive.service.held()) return inspectRoute(activeRoute);   // the data is being moved; the page shows that
     if (activeRoute === normalized && document.body.dataset.desktopActiveRoute === normalized) {
       // SAME_ROUTE_ALREADY_ACTIVE: preserve the mounted page and every open draft/panel.
       return inspectRoute(normalized);

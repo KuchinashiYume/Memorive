@@ -17,10 +17,23 @@
 #desktop-settings-preview .desktop-data-lines .desktop-storage-moving>button{flex:0 0 auto}
 #desktop-settings-preview .desktop-data-lines{display:grid;gap:8px}
 #desktop-settings-preview .desktop-data-lines[hidden]{display:none}
-#desktop-settings-preview .desktop-data-move dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0;font-size:var(--memo-size-small);line-height:1.5}
-#desktop-settings-preview .desktop-data-move dt{color:var(--text-secondary)}
-#desktop-settings-preview .desktop-data-move dd{margin:0;overflow-wrap:anywhere}
-#desktop-settings-preview .desktop-data-move>p{margin:0;line-height:1.5}
+/* What changes the place of the data opens below its row, as the other blocks of the settings that open. */
+#desktop-settings-preview .desktop-storage-location:has(>.desktop-data-change){flex-wrap:wrap}
+#desktop-settings-preview .desktop-data-change{flex:1 0 100%;display:grid;min-width:0;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 170ms ease,opacity 140ms ease,visibility 0s linear 170ms}
+#desktop-settings-preview .desktop-data-change[data-open="true"]{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+#desktop-settings-preview .desktop-data-change-body{display:grid;min-width:0;min-height:0;gap:12px;overflow:hidden}
+#desktop-settings-preview .desktop-data-change-body>*{min-width:0}
+#desktop-settings-preview .desktop-data-change-body>dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0;padding-top:12px;border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview .desktop-data-change dt{display:flex;align-items:center;color:var(--text-secondary)}
+#desktop-settings-preview .desktop-data-change dd{display:flex;align-items:center;gap:10px;min-width:0;margin:0}
+#desktop-settings-preview .desktop-data-change dd>span{min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .desktop-data-change .desktop-data-none{color:var(--text-muted,var(--text-secondary))}
+#desktop-settings-preview .desktop-data-change small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .desktop-data-change .desktop-storage-status[hidden]{display:none}
+[data-held="true"]{opacity:.45 !important;transition:opacity 160ms ease}
+#desktop-settings-preview .desktop-data-change progress{width:100%;height:6px;accent-color:var(--action-primary,#8f5334)}
+#desktop-settings-preview .desktop-data-change progress[hidden],#desktop-settings-preview .desktop-data-choices:empty{display:none}
+@media (prefers-reduced-motion:reduce){#desktop-settings-preview .desktop-data-change{transition:none}}
 #desktop-settings-preview .desktop-data-refusals{display:grid;gap:8px}
 #desktop-settings-preview .desktop-data-refusals>div{display:flex;align-items:baseline;gap:8px;margin:0;font-size:var(--memo-size-small);line-height:1.5;overflow-wrap:anywhere}
 #desktop-settings-preview .desktop-data-refusals .status-dot{flex:0 0 auto}
