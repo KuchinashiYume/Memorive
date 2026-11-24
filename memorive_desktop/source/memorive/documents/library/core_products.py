@@ -2,22 +2,67 @@
 
 ProductApi builds one CoreProducts at startup. LibraryProductController lists rows() among its
 entries (core_artifact_provider); research's periodic reports read job_rows() (ResearchHost).
-It asks the settings service for the jobs and their bindings and checks each delivered file in the
-job folders (Core_JOBS); a job whose files cannot be shown gets one row saying so, written to
-<state folder>/library/core-unavailable.
+It asks the settings service for the jobs and their bindings and looks for the delivered files where
+MaterialPlaces has them; a job whose files cannot be shown gets one row saying so, written to
+<state folder>/library/core-unavailable. The content of a file is compared with the job's record when
+it is opened (LibraryProductController.read_core_entry_file), not when it is listed. What is known of a
+job is kept until its version changes: the library page asks for all rows on every click.
 """
 from __future__ import annotations
 
 from copy import deepcopy
+import functools
 import hashlib
 import importlib
 import json
 from pathlib import Path
 import re
 import stat
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, NamedTuple
 
 from memorive.platform.folders import MaterialPlaces, product_relative
+
+
+_REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
+# COMPATIBILITY (兼容): jobs of earlier versions kept their products in one folder per step;
+# memorive/platform/folders/migration.py projects them into a paper folder.
+_STEP_FOLDERS = frozenset({"analysis", "card", "context", "document", "review", "verification"})
+_KIND_NAMES = {
+    "CORE_DATA_REVIEW": "数据分析摘要", "CORE_LOGIC_REVIEW": "逻辑分析报告",
+    "CORE_DATA_REVIEW_RECORD": "数据核查记录", "CORE_LOGIC_REVIEW_RECORD": "逻辑核查记录",
+    "CORE_SOURCE_DOCUMENT": "原始文献",
+    "CORE_RAW_DOCUMENT": "原始转换文档",
+    "CORE_CLEAN_DOCUMENT": "清洗文档",
+    "CORE_CHUNKS": "Chunks",
+    "CORE_CARD": "Card",
+    "CORE_CONTEXT_PACK": "Context Pack",
+    "CORE_ANALYSIS": "Analysis",
+    "CORE_JUDGMENT_REVIEW": "判断类异源校对",
+    "CORE_HUMAN_REVIEW": "人工最终复核包",
+    "CORE_FOLDER_MANIFEST": "文件夹清单",
+}
+
+
+class _Job(NamedTuple):
+    """What is kept of a document job."""
+
+    version: Any  # of the job when it was read
+    row: Mapping[str, Any] | None  # its row in job_rows(); None: it has delivered nothing
+    bindings: list  # its products: artifact_id, locator, sha256
+    input_locator: str  # of its file in the inbox
+    source_sha256: str  # of its source document, as the job's input has it
+
+
+class _Files(NamedTuple):
+    """The files of a job as the library shows them."""
+
+    root: Path  # the folder of the products
+    products: list  # (artifact id, file, sha256, size), in the job's order
+    source: Path | None  # the source document
+    source_root: Path | None
+    source_sha256: str
+    source_error: str | None  # why there is no source document
+    source_looked_for: Path | None
 
 
 class CoreProducts:
@@ -33,16 +78,21 @@ class CoreProducts:
         self.state_dir = state_dir
         self.write_json_file = write_json_file
         self.is_reparse_point = is_reparse_point
+        self._jobs: dict[str, _Job] = {}
+        self._files: dict[str, tuple[Any, Path, _Files]] = {}  # job id: version, products folder, files
+        self._reviews: Any = None
+        self._reports: dict[str, dict[str, Any]] = {}  # published review reports, which do not change
 
     def rows(self, job_id: str | None = None) -> list[dict[str, Any]]:
         """Project every job (or only job_id) independently so one legacy defect cannot fail the page."""
 
         rows: list[dict[str, Any]] = []
-        for core_job in self.job_rows(job_id):
+        review_states = functools.cache(lambda: {state["job_id"]: state for state in self._reviews.states()})
+        for job in self._delivered(job_id):
             try:
-                rows.extend(self.rows_for_jobs([core_job]))
+                rows.extend(self._rows_of(job, review_states))
             except (OSError, RuntimeError, ValueError) as error:
-                rows.append(self.unavailable_row(core_job, error))
+                rows.append(self.unavailable_row(job.row, error))
         return rows
 
     def failed_job_rows(self) -> list[dict[str, Any]]:
@@ -70,11 +120,16 @@ class CoreProducts:
         retention policy.
         """
 
+        return [dict(job.row) for job in self._delivered(only_job_id)]
+
+    def _delivered(self, only_job_id: str | None = None) -> list[_Job]:
+        """The jobs that delivered something (every one, or only only_job_id), the newest first."""
+
         projection = self.service.call("list_jobs", {})
         source = projection.get("jobs", []) if isinstance(projection, Mapping) else []
         if not isinstance(source, list):
             raise RuntimeError("Core_LIBRARY_JOB_LIST_INVALID")
-        rows: list[dict[str, Any]] = []
+        jobs: list[_Job] = []
         for status in source:
             if not isinstance(status, Mapping) or status.get("job_type") != "memorive-core":
                 continue
@@ -83,415 +138,350 @@ class CoreProducts:
                 raise RuntimeError("Core_JOB_ID_INVALID")
             if only_job_id is not None and job_id != only_job_id:
                 continue
-            job = self.service.call("get_job", {"job_id": job_id})
-            bindings = job.get("artifact_bindings") or []
-            if not isinstance(bindings, list) or not bindings:
-                continue
-            completed = str(job.get("control_state") or "").upper() == "SUCCEEDED"
-            has_review = any(isinstance(binding, Mapping) and
-                str(binding.get('artifact_id') or '').startswith(('core-data-review-','core-logic-review-'))
-                for binding in bindings)
-            if not completed and not has_review:
-                continue
-            # An E2 report is independently published. Incomplete jobs expose
-            # only those immutable reports, never legacy partial folder output.
-            resolved = (
-                job.get("snapshots", {})
-                .get("resolved_task_input", {})
-                .get("content", {})
-            )
-            if not isinstance(resolved, Mapping):
-                resolved = {}
-            rows.append(
-                {
-                    "job_id": job_id,
-                    "attempt_id": str(job.get("attempt_id") or status.get("attempt_id") or ""),
-                    "control_state": str(
-                        job.get("control_state")
-                        or status.get("job_control_state")
-                        or "UNKNOWN"
-                    ).upper(),
-                    "display_name": str(
-                        resolved.get("display_name")
-                        or status.get("display_name")
-                        or job_id
-                    )[:180],
-                    "source_sha256": str(
-                        resolved.get("content_sha256")
-                        or job.get("source_sha256")
-                        or ""
-                    ).upper(),
-                    "created_at": job.get("created_at") or status.get("created_at"),
-                    "updated_at": job.get("updated_at") or status.get("updated_at"),
-                    "artifact_count": len(bindings),
-                    "context_pack": None,
-                    "review_only": not completed,
-                    "raw_private_content_included": False,
-                }
-            )
-        rows.sort(
-            key=lambda row: (
-                str(row.get("updated_at") or ""),
-                str(row.get("job_id") or ""),
+            version = status.get("observed_version")
+            job = self._jobs.get(job_id)
+            if job is None or version is None or job.version != version:
+                job = self._jobs[job_id] = self._read_job(job_id, status)
+            if job.row is not None:
+                jobs.append(job)
+        jobs.sort(
+            key=lambda job: (
+                str(job.row.get("updated_at") or ""),
+                str(job.row.get("job_id") or ""),
             ),
             reverse=True,
         )
-        return rows
+        return jobs
 
-    def rows_for_jobs(
-        self, core_jobs: list[Mapping[str, Any]]
-    ) -> list[dict[str, Any]]:
-        """Resolve selected Core bindings to verified controlled files."""
+    def _read_job(self, job_id: str, status: Mapping[str, Any]) -> _Job:
+        """Ask the service for a job and keep what its rows need."""
+
+        job = self.service.call("get_job", {"job_id": job_id})
+        bindings = job.get("artifact_bindings") or []
+        resolved = (
+            job.get("snapshots", {})
+            .get("resolved_task_input", {})
+            .get("content", {})
+        )
+        if not isinstance(resolved, Mapping):
+            resolved = {}
+        nothing = _Job(status.get("observed_version"), None, [], "", "")
+        if not isinstance(bindings, list) or not bindings:
+            return nothing
+        bindings = [dict(binding) for binding in bindings if isinstance(binding, Mapping)]
+        completed = str(job.get("control_state") or "").upper() == "SUCCEEDED"
+        has_review = any(
+            str(binding.get("artifact_id") or "").startswith(_REVIEW_PREFIXES) for binding in bindings
+        )
+        if not completed and not has_review:
+            return nothing
+        # An E2 report is independently published. Incomplete jobs expose
+        # only those immutable reports, never legacy partial folder output.
+        row = {
+            "job_id": job_id,
+            "attempt_id": str(job.get("attempt_id") or status.get("attempt_id") or ""),
+            "control_state": str(
+                job.get("control_state")
+                or status.get("job_control_state")
+                or "UNKNOWN"
+            ).upper(),
+            "display_name": str(
+                resolved.get("display_name")
+                or status.get("display_name")
+                or job_id
+            )[:180],
+            "source_sha256": str(
+                resolved.get("content_sha256")
+                or job.get("source_sha256")
+                or ""
+            ).upper(),
+            "created_at": job.get("created_at") or status.get("created_at"),
+            "updated_at": job.get("updated_at") or status.get("updated_at"),
+            "artifact_count": len(bindings),
+            "context_pack": None,
+            "review_only": not completed,
+            "raw_private_content_included": False,
+        }
+        return _Job(status.get("observed_version"), row, bindings,
+                    str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"])
+
+    def _files_of(self, job: _Job) -> _Files:
+        """The files of a job. They are looked for again when the job changed or its products are in another place."""
+
+        job_id = job.row["job_id"]
+        products = self.places.products(job_id).resolve(strict=False)
+        known = self._files.get(job_id)
+        if known is not None and job.version is not None and known[:2] == (job.version, products):
+            return known[2]
+        files = self._find_files(job, products)
+        self._files[job_id] = (job.version, products, files)
+        return files
+
+    def _find_files(self, job: _Job, products: Path) -> _Files:
+        job_id = job.row["job_id"]
+        review_only = job.row["review_only"]
+        root = products.resolve(strict=True)
+        found = []
+        for binding in job.bindings:
+            artifact_id = str(binding.get("artifact_id") or "")
+            if review_only and not artifact_id.startswith(_REVIEW_PREFIXES) and artifact_id != "core-source-document":
+                continue
+            found.append((artifact_id, *self._bound_file(job_id, binding, products, root)))
+
+        originals = [row for row in found if row[0] == "core-source-document"]
+        if len(originals) > 1:
+            raise RuntimeError("Core_LIBRARY_SOURCE_CARDINALITY_INVALID")
+        # A job of this version has a folder manifest, and its original among its products: its input need
+        # not be in the inbox any more.
+        current = any(row[0] == "core-folder-manifest" for row in found)
+        in_inbox, missing, looked_for = None, None, None
+        if not originals or not (current or review_only):
+            in_inbox, missing, looked_for = self._original_in_inbox(job)
+        projection = None
+        if not review_only and not current and found and (
+            in_inbox is not None
+            or any(relative.split("/", 1)[0] in _STEP_FOLDERS for _id, _file, _sha, relative in found)
+        ):
+            projection = self._projection(job, products, found, in_inbox)
+
+        source, source_root, source_sha256 = None, root, ""
+        if projection is not None and projection.get("source_document") is not None:
+            shown = projection["canonical_path_by_artifact_id"].get("core-source-document")
+            source_sha256 = str(projection["source_document"].get("sha256") or "").upper()
+            source = Path(shown).resolve(strict=True) if shown else None
+        # Canonical jobs already carry the original PDF as an artifact. Bind every product to that PDF,
+        # never to a display title or to its own (different) artifact hash.
+        if source is None and originals:
+            _id, source, source_sha256, _relative = originals[0]
+            if job.source_sha256 and job.source_sha256 != source_sha256:
+                raise RuntimeError("Core_LIBRARY_SOURCE_HASH_MISMATCH")
+        if source is None and review_only and in_inbox is not None:
+            source, source_sha256 = Path(in_inbox["private_path"]), in_inbox["sha256"]
+            source_root = Path(in_inbox["source_root"])
+
+        shown_by_id = (projection or {}).get("canonical_path_by_artifact_id", {})
+        shown_files = []
+        for artifact_id, file, sha256, _relative in found:
+            if artifact_id in shown_by_id:
+                file = Path(shown_by_id[artifact_id]).resolve(strict=True)
+            shown_files.append((artifact_id, file, sha256, file.stat().st_size))
+        return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for)
+
+    def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
+        """The file a binding names, its recorded sha256, and its path below the products."""
+
+        relative = product_relative(job_id, str(binding.get("locator") or ""))
+        if relative is None:
+            raise RuntimeError("Core_LIBRARY_ARTIFACT_LOCATOR_INVALID")
+        relative = relative.replace("\\", "/")
+        parts = relative.split("/")
+        if (
+            not relative
+            or relative.startswith("/")
+            or any(part in {"", ".", ".."} for part in parts)
+            or any(":" in part for part in parts)
+        ):
+            raise RuntimeError("Core_LIBRARY_ARTIFACT_RELATIVE_PATH_INVALID")
+        target = products.joinpath(*parts).resolve(strict=True)
+        if (
+            not target.is_relative_to(root)
+            or not target.is_file()
+            or target.is_symlink()
+            or self.is_reparse_point(target)
+        ):
+            raise RuntimeError("Core_LIBRARY_ARTIFACT_PATH_INVALID")
+        sha256 = str(binding.get("sha256") or "").upper()
+        if not re.fullmatch(r"[A-F0-9]{64}", sha256):
+            raise RuntimeError("Core_LIBRARY_ARTIFACT_HASH_MISMATCH")
+        return target, sha256, relative
+
+    def _original_in_inbox(self, job: _Job) -> tuple[dict[str, str] | None, str | None, Path | None]:
+        """The inbox's copy of the document a job was made from, or why it cannot be used; and where it was looked for."""
         from memorive.documents.inbox.contracts import IMPORTABLE_EXTENSIONS
 
-        kind_names = {
-            "CORE_DATA_REVIEW":"数据分析摘要", "CORE_LOGIC_REVIEW":"逻辑分析报告",
-            "CORE_DATA_REVIEW_RECORD":"数据核查记录", "CORE_LOGIC_REVIEW_RECORD":"逻辑核查记录",
-            "CORE_SOURCE_DOCUMENT": "原始文献",
-            "CORE_RAW_DOCUMENT": "原始转换文档",
-            "CORE_CLEAN_DOCUMENT": "清洗文档",
-            "CORE_CHUNKS": "Chunks",
-            "CORE_CARD": "Card",
-            "CORE_CONTEXT_PACK": "Context Pack",
-            "CORE_ANALYSIS": "Analysis",
-            "CORE_JUDGMENT_REVIEW": "判断类异源校对",
-            "CORE_HUMAN_REVIEW": "人工最终复核包",
-            "CORE_FOLDER_MANIFEST": "文件夹清单",
-        }
+        locator, sha256 = job.input_locator, job.source_sha256
+        if not locator and not sha256:
+            return None, None, None
+        parts = locator.split("/")
+        if (
+            not locator
+            or locator.startswith("/")
+            or any(part in {"", ".", ".."} or ":" in part for part in parts)
+            or re.fullmatch(r"[A-F0-9]{64}", sha256) is None
+        ):
+            return None, "Core_LIBRARY_SOURCE_BINDING_INVALID", None
+        inbox = self.profile_path("INBOX").resolve(strict=True)
+        candidate = inbox.joinpath(*parts)
+        try:
+            attributes = candidate.lstat()
+            target = candidate.resolve(strict=True)
+        except OSError as error:
+            code = ("Core_LIBRARY_LEGACY_PATH_UNAVAILABLE" if getattr(error, "winerror", None) in {206, 3}
+                    else "Core_LIBRARY_SOURCE_UNAVAILABLE")
+            return None, code, candidate
+        reparse_mask = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        if (
+            candidate.is_symlink()
+            or bool(getattr(attributes, "st_file_attributes", 0) & reparse_mask)
+            or not target.is_relative_to(inbox)
+            or not target.is_file()
+            or target.suffix.casefold() not in (IMPORTABLE_EXTENSIONS if job.row["review_only"] else {".pdf"})
+        ):
+            return None, "Core_LIBRARY_SOURCE_PATH_INVALID", candidate
+        if hashlib.sha256(target.read_bytes()).hexdigest().upper() != sha256:
+            return None, "Core_LIBRARY_SOURCE_HASH_MISMATCH", candidate
+        return {"source_root": str(inbox), "private_path": str(target), "sha256": sha256}, None, candidate
+
+    def _projection(self, job: _Job, products: Path, found: list, in_inbox: dict[str, str] | None) -> dict[str, Any]:
+        """The paper folder of a job without one (a job of an earlier version)."""
+
+        job_id = job.row["job_id"]
+        summary: dict[str, Any] = {}
+        summary_path = self.places.job(job_id) / "core_execution_summary.json"
+        if summary_path.is_file() and not summary_path.is_symlink():
+            try:
+                parsed = json.loads(summary_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise RuntimeError("Core_FOLDER_PROJECTION_SUMMARY_INVALID") from error
+            if isinstance(parsed, dict):
+                summary = parsed
+        folder_module = importlib.import_module("memorive.platform.folders")
+        return folder_module.ensure_legacy_core_projection(
+            artifact_root=products,
+            job_id=job_id,
+            paper_id=str(summary.get("paper_id") or ""),
+            title=str(job.row["display_name"]),
+            source_sha256=job.source_sha256 or None,
+            source_document=in_inbox,
+            bindings=[
+                {"artifact_id": artifact_id, "relative_path": relative, "sha256": sha256}
+                for artifact_id, _file, sha256, relative in found
+                # E2 supplements have their own immutable registry. They
+                # do not rewrite the completed mainline folder manifest.
+                if not artifact_id.startswith((*_REVIEW_PREFIXES, "core-structure-"))
+            ],
+        )
+
+    def _rows_of(self, job: _Job, review_states: Callable[[], dict]) -> list[dict[str, Any]]:
+        """The library rows of one job."""
+
+        core_job = job.row
+        job_id = core_job["job_id"]
+        review_only = core_job["review_only"]
+        files = self._files_of(job)
         rows: list[dict[str, Any]] = []
-        for core_job in core_jobs:
-            job_id = core_job["job_id"]
-            review_only = core_job.get('review_only') is True
-            review_prefixes = ('core-data-review-', 'core-logic-review-')
-            job = self.service.call("get_job", {"job_id": job_id})
-            artifact_root = self.places.products(job_id).resolve(strict=False)
-            root = artifact_root.resolve(strict=True)
-            resolved_input = (
-                job.get("snapshots", {})
-                .get("resolved_task_input", {})
-                .get("content", {})
-            )
-            source_document: dict[str, Any] | None = None
-            legacy_source_error_code: str | None = None
-            legacy_source_candidate: Path | None = None
-            legacy_source_sha256 = ""
-            if isinstance(resolved_input, Mapping):
-                source_locator = str(resolved_input.get("bound_locator") or "").replace(
-                    "\\", "/"
-                )
-                source_sha256 = str(
-                    resolved_input.get("content_sha256")
-                    or core_job.get("source_sha256")
-                    or job.get("source_sha256")
-                    or ""
-                ).upper()
-                legacy_source_sha256 = source_sha256
-                if source_locator or source_sha256:
-                    source_parts = source_locator.split("/")
-                    if (
-                        not source_locator
-                        or source_locator.startswith("/")
-                        or any(
-                            part in {"", ".", ".."} or ":" in part
-                            for part in source_parts
-                        )
-                        or re.fullmatch(r"[A-F0-9]{64}", source_sha256) is None
-                    ):
-                        legacy_source_error_code = "Core_LIBRARY_SOURCE_BINDING_INVALID"
-                    else:
-                        inbox_root = self.profile_path("INBOX").resolve(strict=True)
-                        source_candidate = inbox_root.joinpath(*source_parts)
-                        legacy_source_candidate = source_candidate
-                        try:
-                            source_attributes = source_candidate.lstat()
-                            source_target = source_candidate.resolve(strict=True)
-                        except OSError as error:
-                            legacy_source_error_code = (
-                                "Core_LIBRARY_LEGACY_PATH_UNAVAILABLE"
-                                if getattr(error, "winerror", None) in {206, 3}
-                                else "Core_LIBRARY_SOURCE_UNAVAILABLE"
-                            )
-                        else:
-                            reparse_mask = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
-                            if (
-                                source_candidate.is_symlink()
-                                or bool(
-                                    getattr(source_attributes, "st_file_attributes", 0)
-                                    & reparse_mask
-                                )
-                                or not source_target.is_relative_to(inbox_root)
-                                or not source_target.is_file()
-                                or source_target.suffix.casefold() not in (IMPORTABLE_EXTENSIONS if review_only else {'.pdf'})
-                            ):
-                                legacy_source_error_code = "Core_LIBRARY_SOURCE_PATH_INVALID"
-                            else:
-                                observed_source_sha256 = hashlib.sha256(
-                                    source_target.read_bytes()
-                                ).hexdigest().upper()
-                                if observed_source_sha256 != source_sha256:
-                                    legacy_source_error_code = "Core_LIBRARY_SOURCE_HASH_MISMATCH"
-                                else:
-                                    source_document = {
-                                        "source_root": str(inbox_root),
-                                        "private_path": str(source_target),
-                                        "sha256": source_sha256,
-                                    }
-            verified_bindings: list[dict[str, Any]] = []
-            for binding in job.get("artifact_bindings") or []:
-                if not isinstance(binding, Mapping):
-                    continue
-                source_artifact_id = str(binding.get("artifact_id") or "")
-                if review_only and not source_artifact_id.startswith(review_prefixes) and source_artifact_id != 'core-source-document':
-                    continue
-                relative = product_relative(job_id, str(binding.get("locator") or ""))
-                if relative is None:
-                    raise RuntimeError("Core_LIBRARY_ARTIFACT_LOCATOR_INVALID")
-                relative = relative.replace("\\", "/")
-                parts = relative.split("/")
-                if (
-                    not relative
-                    or relative.startswith("/")
-                    or any(part in {"", ".", ".."} for part in parts)
-                    or any(":" in part for part in parts)
-                ):
-                    raise RuntimeError("Core_LIBRARY_ARTIFACT_RELATIVE_PATH_INVALID")
-                target = artifact_root.joinpath(*parts).resolve(strict=True)
-                if (
-                    not target.is_relative_to(root)
-                    or not target.is_file()
-                    or target.is_symlink()
-                    or self.is_reparse_point(target)
-                ):
-                    raise RuntimeError("Core_LIBRARY_ARTIFACT_PATH_INVALID")
-                observed = hashlib.sha256(target.read_bytes()).hexdigest().upper()
-                expected = str(binding.get("sha256") or "").upper()
-                if not re.fullmatch(r"[A-F0-9]{64}", expected) or observed != expected:
-                    raise RuntimeError("Core_LIBRARY_ARTIFACT_HASH_MISMATCH")
-                verified_bindings.append(
-                    {
-                        "binding": binding,
-                        "artifact_id": source_artifact_id,
-                        "relative_path": relative,
-                        "target": target,
-                        "sha256": observed,
-                    }
-                )
-
-            # COMPATIBILITY (兼容): jobs of earlier versions kept their products in one folder per step;
-            # memorive/platform/folders/migration.py projects them into a paper folder.
-            legacy_stage_directories = {
-                "analysis", "card", "context", "document", "review", "verification"
-            }
-            projection: dict[str, Any] | None = None
-            if not review_only and verified_bindings and (
-                source_document is not None
-                or any(
-                str(row["relative_path"]).split("/", 1)[0] in legacy_stage_directories
-                for row in verified_bindings
-                )
-            ):
-                summary: dict[str, Any] = {}
-                summary_path = self.places.job(job_id) / "core_execution_summary.json"
-                if summary_path.is_file() and not summary_path.is_symlink():
-                    try:
-                        parsed = json.loads(summary_path.read_text(encoding="utf-8"))
-                    except (OSError, json.JSONDecodeError) as error:
-                        raise RuntimeError("Core_FOLDER_PROJECTION_SUMMARY_INVALID") from error
-                    if isinstance(parsed, dict):
-                        summary = parsed
-                folder_module = importlib.import_module("memorive.platform.folders")
-                projection = folder_module.ensure_legacy_core_projection(
-                    artifact_root=artifact_root,
-                    job_id=job_id,
-                    paper_id=str(
-                        summary.get("paper_id")
-                        or core_job.get("paper_id")
-                        or ""
-                    ),
-                    title=str(core_job["display_name"]),
-                    source_sha256=(
-                        str(core_job.get("source_sha256") or job.get("source_sha256") or "")
-                        or None
-                    ),
-                    source_document=source_document,
-                    bindings=[
-                        {
-                            "artifact_id": row["artifact_id"],
-                            "relative_path": row["relative_path"],
-                            "sha256": row["sha256"],
-                        }
-                        for row in verified_bindings
-                        # E2 supplements have their own immutable registry. They
-                        # do not rewrite the completed mainline folder manifest.
-                        if not str(row['artifact_id']).startswith(('core-data-review-','core-logic-review-','core-structure-'))
-                    ],
-                )
-
-            source_target: Path | None = None
-            source_content_sha256 = ""
-            if projection is not None and projection.get("source_document") is not None:
-                source_value = projection["canonical_path_by_artifact_id"].get(
-                    "core-source-document"
-                )
-                source_content_sha256 = str(
-                    projection["source_document"].get("sha256") or ""
-                ).upper()
-                if source_value:
-                    source_target = Path(source_value).resolve(strict=True)
-                    if (
-                        not source_target.is_relative_to(root)
-                        or not source_target.is_file()
-                        or source_target.is_symlink()
-                        or hashlib.sha256(source_target.read_bytes()).hexdigest().upper()
-                        != source_content_sha256
-                    ):
-                        raise RuntimeError("Core_FOLDER_PROJECTION_SOURCE_INVALID")
-
-            # Canonical jobs already carry the original PDF as a hash-verified
-            # artifact. Their input snapshot need not retain an inbox locator.
-            # Bind every product to that PDF, never to a display title or to its
-            # own (different) artifact hash.
-            if source_target is None:
-                originals = [row for row in verified_bindings
-                             if row["artifact_id"] == "core-source-document"]
-                if len(originals) > 1:
-                    raise RuntimeError("Core_LIBRARY_SOURCE_CARDINALITY_INVALID")
-                if originals:
-                    source_target = originals[0]["target"]
-                    source_content_sha256 = originals[0]["sha256"]
-                    expected_source = str(core_job.get("source_sha256") or job.get("source_sha256") or "").upper()
-                    if expected_source and expected_source != source_content_sha256:
-                        raise RuntimeError("Core_LIBRARY_SOURCE_HASH_MISMATCH")
-
-            source_root = root
-            if review_only and source_target is None and source_document is not None:
-                source_target = Path(source_document['private_path'])
-                source_content_sha256 = source_document['sha256']
-                source_root = Path(source_document['source_root'])
-            job_rows: list[dict[str, Any]] = []
-            for verified in verified_bindings:
-                binding = verified["binding"]
-                source_artifact_id = str(verified["artifact_id"])
-                if review_only and not source_artifact_id.startswith(review_prefixes):
-                    continue
-                relative = str(verified["relative_path"])
-                target = Path(verified["target"])
-                observed = str(verified["sha256"])
-                canonical_target = target
-                if projection is not None:
-                    canonical_value = projection["canonical_path_by_artifact_id"].get(
-                        source_artifact_id
-                    )
-                    if canonical_value:
-                        canonical_target = Path(canonical_value).resolve(strict=True)
-                        if (
-                            not canonical_target.is_relative_to(artifact_root.resolve(strict=True))
-                            or not canonical_target.is_file()
-                            or canonical_target.is_symlink()
-                            or hashlib.sha256(canonical_target.read_bytes()).hexdigest().upper()
-                            != observed
-                        ):
-                            raise RuntimeError("Core_FOLDER_PROJECTION_TARGET_INVALID")
-                canonical_relative = canonical_target.relative_to(artifact_root).as_posix()
-                artifact_id = "core-product-" + hashlib.sha256(
-                    f"{job_id}\0{source_artifact_id}".encode("utf-8")
-                ).hexdigest()[:24]
-                # E10 sidecars are reviewed through the source-bound structure dialog.
-                if source_artifact_id.startswith('core-structure-'):
-                    continue
-                artifact_kind = source_artifact_id.replace("core-", "Core_").replace("-", "_").upper()
-                review_meta=None
-                review_unpublished=False
-                for prefix,kind in [('core-data-review-record-','CORE_DATA_REVIEW_RECORD'),('core-logic-review-record-','CORE_LOGIC_REVIEW_RECORD'),
-                                    ('core-data-review-','CORE_DATA_REVIEW'),('core-logic-review-','CORE_LOGIC_REVIEW')]:
-                    if source_artifact_id.startswith(prefix):
-                        artifact_kind=kind
-                        from memorive.documents.data_review.store import ReviewStore
-                        reviews=ReviewStore(self.places.jobs)
-                        report_id=source_artifact_id[len(prefix):]
-                        try:
-                            report=reviews.report(report_id)
-                        except ValueError as error:
-                            if str(error)=="REVIEW_REPORT_NOT_PUBLISHED":
-                                review_unpublished=True
-                                break
-                            raise
-                        review_meta={k:report.get(k) for k in ('report_id','kind','status','color','scope','report_sha256')}
-                        state=reviews.get(job_id) or {}
-                        review_meta.update(reviews.source_status(report),derived_opinion=True,raw_evidence_eligible=False)
-                        break
-                if review_unpublished:
-                    continue
-                display_name = kind_names.get(artifact_kind, source_artifact_id or target.stem)
-                job_rows.append(
-                    {
-                        "artifact_id": artifact_id,
-                        "source_artifact_id": source_artifact_id,
-                        "literature_review":review_meta,
-                        "partial_result":review_only,
-                        "source_task_state":str(job.get('control_state') or 'UNKNOWN'),
-                        "artifact_kind": artifact_kind,
-                        "job_id": job_id,
-                        "display_name": f"{core_job['display_name']} · {display_name}",
-                        "kind": display_name,
-                        "content_sha256": observed,
-                        "relative_path": f"core/{job_id}/{canonical_relative}",
-                        "private_path": str(canonical_target),
-                        "artifact_root": str(root),
-                        "updated_at": core_job.get("updated_at") or core_job.get("created_at"),
-                        "size_bytes": canonical_target.stat().st_size,
-                        "context_pack": (
-                            deepcopy(core_job.get("context_pack"))
-                            if source_artifact_id == "core-context-pack"
-                            and isinstance(core_job.get("context_pack"), Mapping)
-                            else None
-                        ),
-                        "raw_private_content_included": False,
-                    }
-                )
-            product_files = [
+        for source_artifact_id, file, sha256, size in files.products:
+            if review_only and not source_artifact_id.startswith(_REVIEW_PREFIXES):
+                continue
+            # E10 sidecars are reviewed through the source-bound structure dialog.
+            if source_artifact_id.startswith('core-structure-'):
+                continue
+            artifact_kind = source_artifact_id.replace("core-", "Core_").replace("-", "_").upper()
+            review_kind, review_meta = self._review_meta(source_artifact_id, review_states)
+            if review_kind is not None:
+                if review_meta is None:
+                    continue  # not published yet
+                artifact_kind = review_kind
+            display_name = _KIND_NAMES.get(artifact_kind, source_artifact_id or file.stem)
+            rows.append(
                 {
-                    "artifact_id": row["artifact_id"],
-                    "kind": row["kind"],
-                    "file_name": Path(row["private_path"]).name,
+                    "artifact_id": "core-product-" + hashlib.sha256(
+                        f"{job_id}\0{source_artifact_id}".encode("utf-8")
+                    ).hexdigest()[:24],
+                    "source_artifact_id": source_artifact_id,
+                    "literature_review": review_meta,
+                    "partial_result": review_only,
+                    "source_task_state": core_job["control_state"],
+                    "artifact_kind": artifact_kind,
+                    "job_id": job_id,
+                    "display_name": f"{core_job['display_name']} · {display_name}",
+                    "kind": display_name,
+                    "content_sha256": sha256,
+                    "relative_path": f"core/{job_id}/{file.relative_to(files.root).as_posix()}",
+                    "private_path": str(file),
+                    "artifact_root": str(files.root),
+                    "updated_at": core_job.get("updated_at") or core_job.get("created_at"),
+                    "size_bytes": size,
+                    "context_pack": (
+                        deepcopy(core_job.get("context_pack"))
+                        if source_artifact_id == "core-context-pack"
+                        and isinstance(core_job.get("context_pack"), Mapping)
+                        else None
+                    ),
+                    "raw_private_content_included": False,
                 }
-                for row in job_rows
-            ]
-            if source_target is not None:
-                for row in job_rows:
-                    row.update(
-                        {
-                            "source_file_name": source_target.name,
-                            "source_private_path": str(source_target),
-                            "source_root": str(source_root),
-                            "source_content_sha256": source_content_sha256,
-                            "source_file_exists": True,
-                        }
-                    )
-            elif legacy_source_error_code is not None:
-                unavailable_root = self.profile_path("INBOX").resolve(strict=False)
-                unavailable_source = legacy_source_candidate or (unavailable_root / "bound" / "source-unavailable.pdf")
-                unavailable_sha256 = legacy_source_sha256
-                if re.fullmatch(r"[A-F0-9]{64}", unavailable_sha256) is None:
-                    unavailable_sha256 = hashlib.sha256(
-                        f"unavailable\0{job_id}".encode("utf-8")
-                    ).hexdigest().upper()
-                for row in job_rows:
-                    row.update(
-                        {
-                            "source_file_name": unavailable_source.name,
-                            "source_private_path": str(unavailable_source),
-                            "source_root": str(unavailable_root),
-                            "source_content_sha256": unavailable_sha256,
-                            "source_file_exists": False,
-                            "source_error_code": legacy_source_error_code,
-                            "projection_status": "SOURCE_UNAVAILABLE",
-                        }
-                    )
-            for row in job_rows:
-                row["product_files"] = deepcopy(product_files)
-            rows.extend(job_rows)
+            )
+        product_files = [
+            {
+                "artifact_id": row["artifact_id"],
+                "kind": row["kind"],
+                "file_name": Path(row["private_path"]).name,
+            }
+            for row in rows
+        ]
+        source = self._source_fields(job, files)
+        for row in rows:
+            row.update(source)
+            row["product_files"] = deepcopy(product_files)
         return rows
+
+    def _review_meta(
+        self, artifact_id: str, review_states: Callable[[], dict]
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """The kind and state of a review report; the state is None while the report is not published.
+        (None, None) for another product."""
+
+        for prefix, kind in (('core-data-review-record-', 'CORE_DATA_REVIEW_RECORD'),
+                             ('core-logic-review-record-', 'CORE_LOGIC_REVIEW_RECORD'),
+                             ('core-data-review-', 'CORE_DATA_REVIEW'), ('core-logic-review-', 'CORE_LOGIC_REVIEW')):
+            if artifact_id.startswith(prefix):
+                if self._reviews is None:
+                    from memorive.documents.data_review.store import ReviewStore
+                    self._reviews = ReviewStore(self.places.jobs)
+                report_id = artifact_id[len(prefix):]
+                report = self._reports.get(report_id)
+                if report is None:
+                    try:
+                        published = self._reviews.report(report_id)
+                    except ValueError as error:
+                        if str(error) == "REVIEW_REPORT_NOT_PUBLISHED":
+                            return kind, None
+                        raise
+                    report = self._reports[report_id] = {k: published.get(k) for k in (
+                        'report_id', 'kind', 'status', 'color', 'scope', 'report_sha256', 'source_id', 'data_report_id')}
+                meta = {k: report[k] for k in ('report_id', 'kind', 'status', 'color', 'scope', 'report_sha256')}
+                state = review_states().get(report["source_id"])
+                meta.update(self._reviews.source_status(report, state), derived_opinion=True, raw_evidence_eligible=False)
+                return kind, meta
+        return None, None
+
+    def _source_fields(self, job: _Job, files: _Files) -> dict[str, Any]:
+        """What the rows of a job say of its source document."""
+
+        if files.source is not None:
+            return {
+                "source_file_name": files.source.name,
+                "source_private_path": str(files.source),
+                "source_root": str(files.source_root),
+                "source_content_sha256": files.source_sha256,
+                "source_file_exists": True,
+            }
+        if files.source_error is None:
+            return {}
+        inbox = self.profile_path("INBOX").resolve(strict=False)
+        missing = files.source_looked_for or (inbox / "bound" / "source-unavailable.pdf")
+        sha256 = job.source_sha256
+        if re.fullmatch(r"[A-F0-9]{64}", sha256) is None:
+            sha256 = hashlib.sha256(f"unavailable\0{job.row['job_id']}".encode("utf-8")).hexdigest().upper()
+        return {
+            "source_file_name": missing.name,
+            "source_private_path": str(missing),
+            "source_root": str(inbox),
+            "source_content_sha256": sha256,
+            "source_file_exists": False,
+            "source_error_code": files.source_error,
+            "projection_status": "SOURCE_UNAVAILABLE",
+        }
 
     def unavailable_row(
         self, core_job: Mapping[str, Any], error: BaseException

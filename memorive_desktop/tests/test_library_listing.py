@@ -1,0 +1,167 @@
+"""The library lists the files of finished document jobs without reading them.
+
+The library page asks for every row on each click. What the listing knows of a job (CoreProducts) is kept until
+the job's version changes; a file's content is compared with the job's record when the file is opened.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from memorive.documents.data_review.store import ReviewStore, digest
+from memorive.documents.library import LibraryProductController, LibraryProductError
+from memorive.documents.library.core_products import CoreProducts
+
+JOB = "job-1"
+PAPER = b"%PDF synthetic"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest().upper()
+
+
+class Desk:
+    """A profile with one finished job, and the service that knows it."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.folder = root / "core_jobs" / JOB / "artifacts" / "[DOC_1] Paper"
+        self.folder.mkdir(parents=True)
+        (root / "inbox").mkdir()
+        self.job = {"job_id": JOB, "job_type": "memorive-core", "control_state": "SUCCEEDED", "version": 5,
+                    "artifact_bindings": [],
+                    "snapshots": {"resolved_task_input": {"content": {
+                        "display_name": "Paper", "content_sha256": sha(PAPER), "bound_locator": "bound/gone.pdf"}}}}
+        for artifact_id, name, data in (("core-source-document", "[PDF] Paper.pdf", PAPER),
+                                        ("core-card", "[Card] Paper.md", b"# Card"),
+                                        ("core-folder-manifest", "[FolderManifest] Paper.json", b"{}")):
+            self.add(artifact_id, name, data)
+        self.calls = []
+        self.products = CoreProducts(
+            service=self, profile_path=lambda name: root / {"Core_JOBS": "core_jobs", "INBOX": "inbox"}[name],
+            state_dir=root / "state", write_json_file=self.write, is_reparse_point=lambda path: False)
+
+    def add(self, artifact_id, name, data):
+        (self.folder / name).write_bytes(data)
+        self.job["artifact_bindings"].append(
+            {"artifact_id": artifact_id, "locator": f"core-artifact:{JOB}:[DOC_1] Paper/{name}", "sha256": sha(data)})
+
+    @staticmethod
+    def write(path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+    def call(self, method, params):
+        self.calls.append(method)
+        if method == "list_jobs":
+            return {"jobs": [{"job_id": JOB, "job_type": "memorive-core", "observed_version": self.job["version"]}]}
+        return json.loads(json.dumps(self.job))
+
+    def shown(self):
+        return {row["source_artifact_id"]: row for row in self.products.rows()}
+
+
+@pytest.fixture
+def desk(tmp_path):
+    return Desk(tmp_path)
+
+
+@pytest.fixture
+def no_reading(monkeypatch):
+    """Opening a file fails from here on."""
+    def refuse(self, *args, **kwargs):
+        raise AssertionError(f"opened {self.name}")
+
+    def start():
+        monkeypatch.setattr(Path, "read_bytes", refuse)
+        monkeypatch.setattr(Path, "open", refuse)
+    return start
+
+
+def test_a_listing_opens_no_file(desk, no_reading):
+    no_reading()
+    rows = desk.shown()
+    assert set(rows) == {"core-source-document", "core-card", "core-folder-manifest"}
+    card = rows["core-card"]
+    assert (card["content_sha256"], card["size_bytes"]) == (sha(b"# Card"), 6)
+    assert (card["source_content_sha256"], card["source_file_name"]) == (sha(PAPER), "[PDF] Paper.pdf")
+
+
+def test_a_job_that_did_not_change_is_not_asked_for_again(desk):
+    first = desk.shown()
+    desk.calls.clear()
+    assert desk.shown() == first
+    assert desk.calls == ["list_jobs"]
+
+
+def test_a_job_that_changed_is_read_again(desk):
+    desk.shown()
+    desk.add("core-analysis", "[Analysis] Paper.md", b"# Analysis")
+    assert "core-analysis" not in desk.shown()
+    desk.job["version"] += 1
+    assert desk.shown()["core-analysis"]["content_sha256"] == sha(b"# Analysis")
+
+
+def test_a_file_that_changed_is_listed_and_refused_when_opened(desk):
+    (desk.folder / "[Card] Paper.md").write_bytes(b"# Other")
+    card = desk.shown()["core-card"]
+    assert card["content_sha256"] == sha(b"# Card")
+    with pytest.raises(LibraryProductError, match="HASH_MISMATCH"):
+        LibraryProductController.read_core_entry_file(
+            card, root_field="artifact_root", path_field="private_path", sha256_field="content_sha256",
+            error_scope="ARTIFACT")
+
+
+def test_files_that_are_missing_are_looked_for_again(desk):
+    card = desk.folder / "[Card] Paper.md"
+    card.rename(desk.root / "away.md")
+    [row] = desk.products.rows()
+    assert row["source_error_code"] == "Core_LIBRARY_FILENOTFOUNDERROR"
+    (desk.root / "away.md").rename(card)
+    assert "core-card" in desk.shown()
+
+
+def test_the_rows_say_when_a_review_no_longer_holds(desk):
+    """The state of a review changes without its document job changing."""
+    reviews = ReviewStore(desk.root / "core_jobs")
+
+    def report(report_id):
+        value = {"report_id": report_id, "kind": "DATA", "source_id": JOB, "status": "PASS", "color": "GREEN", "scope": "ALL"}
+        value["report_sha256"] = digest({k: v for k, v in value.items()})
+        with reviews.connect() as db:
+            db.execute("INSERT INTO review_reports VALUES(?,?,?,?,?)", (report_id, JOB, "DATA", "PUBLISHED", json.dumps(value)))
+
+    report("data-" + "a" * 24)
+    with reviews.connect() as db:
+        db.execute("INSERT INTO review_jobs VALUES(?,?,?)", (JOB, 1, json.dumps(
+            {"job_id": JOB, "revision": 1, "data_report_id": "data-" + "a" * 24})))
+    desk.add("core-data-review-data-" + "a" * 24, "data-a.md", b"# Review")
+    review = desk.shown()["core-data-review-data-" + "a" * 24]["literature_review"]
+    assert (review["status"], review["stale"]) == ("PASS", False)
+    reviews.update(JOB, "NEW_REPORT", {"data_report_id": "data-" + "b" * 24})
+    desk.calls.clear()
+    review = desk.shown()["core-data-review-data-" + "a" * 24]["literature_review"]
+    assert (review["status"], review["stale"]) == ("PASS", True)
+    assert desk.calls == ["list_jobs"]
+
+
+def test_a_job_of_an_earlier_version_is_shown_in_a_paper_folder(desk):
+    """Such a job has one folder per step and no manifest; its original is in the inbox only."""
+    products = desk.folder.parent
+    (products / "card").mkdir()
+    (products / "card" / "card.md").write_bytes(b"# Old card")
+    (desk.root / "inbox" / "bound").mkdir()
+    (desk.root / "inbox" / "bound" / "gone.pdf").write_bytes(PAPER)
+    desk.job["artifact_bindings"] = [
+        {"artifact_id": "core-card", "locator": f"core-artifact:{JOB}:card/card.md", "sha256": sha(b"# Old card")}]
+    card = desk.shown()["core-card"]
+    shown = Path(card["private_path"])
+    assert (shown.read_bytes(), shown.parent.parent.name, card["content_sha256"]) == (b"# Old card", "artifacts", sha(b"# Old card"))
+    original = Path(card["source_private_path"])
+    assert (original.read_bytes(), original.parent, card["source_content_sha256"]) == (PAPER, shown.parent, sha(PAPER))
+    assert (products / "card" / "card.md").exists()  # the files of the earlier version stay
+    desk.calls.clear()
+    assert desk.shown()["core-card"] == card and desk.calls == ["list_jobs"]

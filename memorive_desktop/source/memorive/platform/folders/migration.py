@@ -3,8 +3,7 @@ into the current one-folder-per-paper layout.
 
 COMPATIBILITY (兼容): for jobs of earlier versions, whose products lie in one folder per step (analysis, card,
 context, document, review, verification). The originals stay where they are.
-In use as well: memorive/documents/library/core_products.py calls it for every job, and for a job of
-this version (one with a core-folder-manifest) it only checks the files and returns their places.
+memorive/documents/library/core_products.py calls it for a job without a folder manifest.
 """
 from __future__ import annotations
 
@@ -181,55 +180,6 @@ def ensure_legacy_core_projection(
     entries: list[dict[str, Any]] = []
     canonical_by_id: dict[str, str] = {}
     source_projection: dict[str, Any] | None = None
-
-    # Current-format jobs already own an immutable folder manifest. Validate
-    # and return their bindings; running legacy migration would overwrite it.
-    bindings = [dict(item) for item in bindings if isinstance(item, Mapping)]
-    current_manifests = [item for item in bindings
-                         if item.get("artifact_id") == "core-folder-manifest"]
-    if current_manifests:
-        if len(current_manifests) != 1:
-            raise ValueError("FOLDER_PROJECTION_MANIFEST_COUNT_INVALID")
-        verified = {}
-        for binding in bindings:
-            artifact_id = str(binding.get("artifact_id") or "")
-            if artifact_id not in _ARTIFACT_KIND_BY_ID and artifact_id != "core-folder-manifest":
-                raise ValueError(f"FOLDER_MIGRATION_ARTIFACT_KIND_UNKNOWN:{artifact_id}")
-            if artifact_id in verified:
-                raise ValueError("FOLDER_PROJECTION_ARTIFACT_DUPLICATE")
-            relative, source = _relative_source(root, binding)
-            observed = _sha256(source)
-            if str(binding.get("sha256") or "").upper() != observed:
-                raise RuntimeError("FOLDER_MIGRATION_SOURCE_HASH_MISMATCH")
-            verified[artifact_id] = (source, observed)
-        manifest_path = verified["core-folder-manifest"][0]
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if (manifest.get("schema_version") != "DesktopDocumentFolderManifest-v1"
-                or manifest.get("job_id") != str(job_id)
-                or manifest.get("paper_id") != canonical_id):
-            raise ValueError("FOLDER_PROJECTION_MANIFEST_IDENTITY_MISMATCH")
-        manifest_files = manifest.get("files")
-        if not isinstance(manifest_files, list):
-            raise ValueError("FOLDER_PROJECTION_MANIFEST_FILES_INVALID")
-        declared = {item.get("artifact_id"): item for item in manifest_files if isinstance(item, dict)}
-        if (len(declared) != len(manifest_files)
-                or set(declared) != set(verified) - {"core-folder-manifest"}):
-            raise ValueError("FOLDER_PROJECTION_MANIFEST_BINDINGS_MISMATCH")
-        for artifact_id, item in declared.items():
-            source, observed = verified[artifact_id]
-            if (source.parent != manifest_path.parent or item.get("name") != source.name
-                    or str(item.get("sha256") or "").upper() != observed
-                    or item.get("bytes") != source.stat().st_size):
-                raise ValueError("FOLDER_PROJECTION_MANIFEST_FILE_MISMATCH")
-        return {
-            "schema_version": "DesktopLegacyCoreFolderProjectionReceipt-v1",
-            "job_id": str(job_id), "paper_id": canonical_id,
-            "display_title": canonical_title, "document_folder": str(manifest_path.parent),
-            "manifest_path": str(manifest_path), "manifest_sha256": _sha256(manifest_path),
-            "canonical_path_by_artifact_id": {key: str(value[0]) for key, value in verified.items()},
-            "source_document": None, "artifact_count": len(verified),
-            "original_files_preserved": True, "settings_files_touched": 0, "status": "PASS",
-        }
 
     if source_document is not None:
         source_root, source, expected_sha256 = _controlled_external_source(source_document)
