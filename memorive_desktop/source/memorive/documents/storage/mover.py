@@ -16,7 +16,7 @@ import time
 from typing import Any, Mapping
 
 from memorive.documents.storage.copies import PaperCopies
-from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, remove_folder
+from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, final_name, remove_folder
 from memorive.documents.storage.papers import ENDED, PaperJobs
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 
@@ -25,7 +25,7 @@ WAITING, COPYING, OFFLINE, NO_SPACE, FAILED = "WAITING", "COPYING", "OFFLINE", "
 
 
 class _Stopped(Exception):
-    """The user stopped the move."""
+    """The user stopped the move, or removed the location."""
 
 
 class PaperMover:
@@ -38,6 +38,7 @@ class PaperMover:
         self.states: dict[str, dict[str, Any]] = {}  # sha256: what the window shows of a move
         self._due: dict[str, float] = {}  # sha256: when to look at the paper
         self._stopped: set[str] = set()
+        self._connected: set[str] = set()  # locations that were looked at since they are online
         self._wake = threading.Condition()
 
     # ── what the service asks ──
@@ -90,7 +91,7 @@ class PaperMover:
 
     def run(self, stopping: threading.Event) -> None:
         """Move papers until the service stops."""
-        started = False
+        started, look_at_drives = False, 0.0
         while not stopping.is_set():
             try:
                 if not started and self.storage.register().locations:
@@ -102,14 +103,16 @@ class PaperMover:
                 with self._wake:
                     now = time.monotonic()
                     due = [paper for paper, when in self._due.items() if when <= now]
-                    if not due:
+                    if not due and now < look_at_drives:
                         self._wake.wait(1)
                         continue
+                look_at_drives = now + 15
                 self.work_off(due, stopping)
             except Exception:  # the register or the jobs could not be read: the program is closing, or busy
                 stopping.wait(10)
 
     def work_off(self, due: list[str], stopping: threading.Event) -> None:
+        self._look_at_drives()
         jobs: dict[str, dict[str, str]] | None = None
         for paper in due:
             if stopping.is_set():
@@ -173,17 +176,30 @@ class PaperMover:
             self._show(sha256, target, NO_SPACE, total=sum(sizes.values()))
             return 60
         self._show(sha256, target, COPYING, total=sum(sizes.values()))
-        if target == BUILT_IN:
-            self.copies.fetch_original(sha256)  # a paper in the data has its original in the inbox
+        targets = {job: self.places.products_in_data(job) if target == BUILT_IN else locations[target].products(job)
+                   for job in moving}
         try:
+            if target == BUILT_IN:
+                self.copies.fetch(sha256)  # a paper in the data has its original and its working copy there
             for job, folder in moving.items():
-                self._copy(sha256, job, folder, self._folder(job, target))
-        except Exception:  # the jobs that were copied before: their copies would stay there
+                self._copy(sha256, job, folder, targets[job])
+            self._switch(sha256, target, sizes)
+        except Exception:  # what was brought there before would stay
             for job, folder in moving.items():
-                clear(self._folder(job, target), [folder])
+                if self._location(job) != target:
+                    clear(targets[job], [folder])
+            if target == BUILT_IN:
+                self.copies.clear(sha256, jobs)
             raise
+        self._settled(sha256, target)
+        return self._clear(sha256, jobs)
+
+    def _switch(self, sha256: str, target: str, sizes: Mapping[str, int]) -> None:
+        """Write to the register that the products of these jobs are at the target."""
         with self.storage.writing() as db:
-            for job in moving:
+            if target != BUILT_IN and not db.execute("SELECT 1 FROM locations WHERE id=? AND removed=0", (target,)).fetchone():
+                raise _Stopped  # it was removed while the paper was copied
+            for job in sizes:
                 former = self._location(job)
                 if target == BUILT_IN:
                     db.execute("DELETE FROM products WHERE job_id=?", (job,))
@@ -192,8 +208,6 @@ class PaperMover:
                 db.execute("INSERT OR IGNORE INTO cleanups VALUES(?, ?)", (job, former))
                 db.execute("DELETE FROM cleanups WHERE job_id=? AND location=?", (job, target))
             db.execute("DELETE FROM papers WHERE sha256=? AND location=?", (sha256, target))
-        self._settled(sha256, target)
-        return self._clear(sha256, jobs)
 
     def _copy(self, sha256: str, job: str, source: Path, target: Path) -> None:
         def copied(size: int) -> None:
@@ -243,19 +257,32 @@ class PaperMover:
     def remove_remains(self) -> None:
         """Copies that were interrupted: their folders have names of their own."""
         self.copies.remove_remains()
-        for location in self.storage.register().locations.values():
-            if self.storage.online(location, now=True):
-                for folder in location.products("x").parent.glob("*" + TEMPORARY):
-                    self._remove_remain(folder, folder.name, location.id)
         for folder in self.places.jobs.glob("*/*" + TEMPORARY):
             self._remove_remain(folder, folder.parent.name, BUILT_IN)
+        self._connected.clear()
+        self._look_at_drives()
 
-    def _remove_remain(self, folder: Path, name: str, location: str) -> None:
-        job = name.removesuffix(TEMPORARY).rsplit(".", 1)[0] if location != BUILT_IN else name
-        final = folder.with_name(folder.name.removesuffix(TEMPORARY).rsplit(".", 1)[0])
+    def _look_at_drives(self) -> None:
+        """Remove the remains in the locations that came online."""
+        for location in self.storage.register().locations.values():
+            if not self.storage.online(location, now=True):
+                self._connected.discard(location.id)
+            elif location.id not in self._connected:
+                try:
+                    for folder in location.products("x").parent.glob("*" + TEMPORARY):
+                        self._remove_remain(folder, final_name(folder).name, location.id)
+                except OSError:  # the drive went, or a file is open: the next time
+                    continue
+                self._connected.add(location.id)
+
+    def _remove_remain(self, folder: Path, job: str, location: str) -> None:
+        final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
-            # The register was written after the copy was whole; its name did not reach the disk before the power
-            # went. It may be all there is of the paper.
+            # The register was written after the copy was whole; its name, and that of the file copied last, did not
+            # reach the disk before the power went or the drive was pulled. It may be all there is of the paper.
+            for file in files_in(folder).values():
+                if file.name.endswith(TEMPORARY) and not final_name(file).exists():
+                    file.rename(final_name(file))
             folder.rename(final)
         else:
             remove_folder(folder)

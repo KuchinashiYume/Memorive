@@ -15,6 +15,11 @@ from memorive.platform.folders import StorageError
 TEMPORARY = ".moving"  # the ending of a file or folder that is still being copied
 
 
+def final_name(temporary: Path) -> Path:
+    """The file or folder that a temporary one is to become."""
+    return temporary.with_name(temporary.name.removesuffix(TEMPORARY).rsplit(".", 1)[0])
+
+
 def sha256_of(file: Path) -> str:
     with file.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest().upper()

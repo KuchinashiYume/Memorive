@@ -7,6 +7,7 @@ paper elsewhere has in the data (the inbox's original, the working copy) is clea
 from __future__ import annotations
 
 import hashlib
+import json
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -30,8 +31,9 @@ def sha(data):
 
 PAPER = sha(PDF)
 FOLDER = f"[DOC_{PAPER[:16]}] Paper"
+CHUNK = json.dumps({"paper_id": f"DOC_{PAPER[:16]}", "chunk_id": "c1", "text": "Raw"}).encode() + b"\n"
 TEXTS = {"core-source-document": ("[PDF] Paper.pdf", PDF), "core-raw-document": ("[RawMD] Paper.md", b"# Raw"),
-         "core-clean-document": ("[CleanMD] Paper.md", b"# Clean"), "core-chunks": ("[Chunks] Paper.jsonl", b'{"chunk": 1}\n'),
+         "core-clean-document": ("[CleanMD] Paper.md", b"# Clean"), "core-chunks": ("[Chunks] Paper.jsonl", CHUNK),
          "core-card": ("[Card] Paper.md", b"# Card")}
 
 
@@ -144,7 +146,25 @@ def test_a_paper_goes_to_another_location_and_back_into_the_data(desk):
     assert desk.move(BUILT_IN) is None
     assert desk.places.products("job-1") == desk.places.products_in_data("job-1") and desk.products() == WHOLE
     assert not (second / "job-1").exists() and desk.storage.register().products == {}
-    assert desk.inbox_file.read_bytes() == PDF  # a paper in the data has its original in the inbox
+    assert desk.inbox_file.read_bytes() == PDF  # a paper in the data has its original and its working copy there
+    assert {path.name: path.read_bytes() for path in desk.working_copy.iterdir()} == dict(TEXTS.values())
+
+
+@pytest.mark.parametrize("to", ["drive", BUILT_IN])
+def test_a_later_node_can_be_repeated(desk, to):
+    """The executor refuses a job whose first node is done and whose working copy is missing."""
+    from memorive.documents.workflow.executor import CorePipelineExecutor
+    executor = object.__new__(CorePipelineExecutor)
+    executor.sandbox_root = desk.working
+    run = SimpleNamespace(completed={"01_DOCUMENT_INGEST"}, paper_id=f"DOC_{PAPER[:16]}")
+    executor._ingest_document(run)
+    desk.move()
+    with pytest.raises(RuntimeError, match="ARTIFACTS_MISSING"):
+        executor._ingest_document(run)
+    if to == BUILT_IN:
+        desk.move(BUILT_IN)
+    desk.copies.fetch(PAPER)  # before every job
+    executor._ingest_document(run)
 
 
 def test_all_jobs_of_a_paper_go_together(desk):
@@ -230,6 +250,75 @@ def test_a_move_can_be_called_off_while_it_copies(desk, monkeypatch):
     assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"] and desk.storage.register().papers == {}
 
 
+def test_a_move_back_that_is_called_off_leaves_nothing_in_the_data(desk, monkeypatch):
+    desk.move()
+    real = files.copy_folder
+
+    def copy_then_stop(source, target, copied):
+        desk.service.call("storage.stop", {"papers": [PAPER]})
+        return real(source, target, copied)
+
+    monkeypatch.setattr(mover_module, "copy_folder", copy_then_stop)
+    assert desk.move(BUILT_IN) is None
+    assert desk.places.products("job-1").samefile(desk.drive / "job-1") and desk.products() == WHOLE
+    assert not desk.inbox_file.exists() and not desk.working_copy.exists()
+    assert not desk.places.products_in_data("job-1").exists()
+
+
+@pytest.mark.parametrize("copied", [1, len(TEXTS), len(TEXTS) + 1, 2 * len(TEXTS)])  # files of two jobs
+@pytest.mark.parametrize("in_use", [False, True])
+def test_a_location_removed_while_a_paper_is_copied_to_it(desk, monkeypatch, copied, in_use):
+    """The register must not name a location that is not on the list: the whole library could not be listed."""
+    desk.add_job("job-2")
+    if in_use:  # by another paper: the location is marked as removed then, not deleted
+        with desk.storage.writing() as db:
+            db.execute("INSERT INTO products VALUES('job-9', ?, ?, 1)", ("E" * 64, desk.location.id))
+    real, calls = files.copy_file, []
+
+    def remove_the_location(*args, **kwargs):
+        result = real(*args, **kwargs)
+        calls.append(1)
+        if len(calls) == copied:
+            desk.service.call("storage.remove", {"location_id": desk.location.id})
+        return result
+
+    monkeypatch.setattr(files, "copy_file", remove_the_location)
+    assert desk.move() is None
+    assert desk.storage.register().papers == {} and not {"job-1", "job-2"} & set(desk.storage.register().products)
+    assert desk.products("job-1") == desk.products("job-2") == WHOLE
+    assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"]
+    assert desk.inbox_file.exists() and desk.working_copy.exists()
+    monkeypatch.undo()
+    desk.storage.add(desk.drive)
+    assert desk.move() is None and desk.products("job-2") == WHOLE
+    assert desk.places.products("job-2").samefile(desk.drive / "job-2")
+
+
+def test_a_register_that_cannot_be_written_leaves_no_copy(desk, monkeypatch):
+    real = desk.mover._switch
+
+    def refuse(*args):
+        real(*args)
+        raise OSError("the data drive is full")
+
+    @contextmanager
+    def rolled_back():
+        with writing() as db:
+            yield db
+            raise OSError("the data drive is full")
+
+    writing = desk.storage.writing
+    desk.mover.send([PAPER], desk.location.id)
+    monkeypatch.setattr(desk.storage, "writing", rolled_back)
+    assert desk.work_off()["error"] == "OSError"
+    assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"] and desk.storage.register().products == {}
+    monkeypatch.setattr(desk.storage, "writing", writing)
+    # written, and an error after it: what the register names is not cleared
+    monkeypatch.setattr(desk.mover, "_switch", refuse)
+    assert desk.work_off()["error"] == "OSError"
+    assert desk.places.products("job-1").samefile(desk.drive / "job-1") and desk.products() == WHOLE
+
+
 def test_what_was_copied_before_a_failure_does_not_stay(desk, monkeypatch):
     """The first of two jobs was copied; the second cannot be."""
     desk.add_job("job-2")
@@ -306,10 +395,69 @@ def test_a_whole_copy_whose_name_did_not_reach_the_disk_is_not_removed(desk, to)
     desk.move()
     if to == BUILT_IN:
         desk.move(BUILT_IN)
-    folder = desk.places.products("job-1")
-    folder.rename(folder.with_name(folder.name + ".ab12cd34.moving"))
+    lose_the_names(desk.places.products("job-1"))
     desk.mover.remove_remains()
     assert desk.products() == WHOLE
+
+
+def lose_the_names(folder):
+    """The folder, and the file copied last, have their names from after the last time the disk was made to write."""
+    last = sorted((folder / FOLDER).iterdir())[-1]
+    last.rename(last.with_name(last.name + ".cd34ef56.moving"))
+    folder.rename(folder.with_name(folder.name + ".ab12cd34.moving"))
+
+
+def test_a_drive_that_comes_back_is_looked_at(desk):
+    """It was pulled right after a move; the program goes on."""
+    desk.move()
+    lose_the_names(desk.places.products("job-1"))
+    (desk.drive / "job-7.ab12cd34.moving").mkdir()  # of a job that is in the data: a copy that was interrupted
+    desk.unplug()
+    desk.mover.work_off([], threading.Event())
+    desk.plug_in()
+    desk.mover.work_off([], threading.Event())
+    assert desk.products() == WHOLE
+    assert sorted(path.name for path in desk.drive.iterdir()) == ["job-1", "memorive-storage.json"]
+
+
+def test_a_drive_that_comes_back_is_noticed_while_nothing_is_to_be_moved(desk, monkeypatch):
+    desk.move()
+    folder = desk.places.products("job-1")
+    lose_the_names(folder)
+    clock, looks, stopping = [0.0], [], threading.Event()
+    monkeypatch.setattr(mover_module, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+
+    def wait(_seconds):
+        clock[0] += 1
+        if clock[0] > 60:
+            stopping.set()
+
+    def online(location, *, now=False):  # away when the program starts, and the next time
+        looks.append(clock[0])
+        return len(looks) > 3
+
+    monkeypatch.setattr(desk.mover._wake, "wait", wait)
+    monkeypatch.setattr(desk.storage, "online", online)
+    desk.mover.run(stopping)
+    monkeypatch.undo()
+    assert desk.products() == WHOLE
+    assert 4 <= len(looks) < 12  # not each second
+
+
+def test_a_drive_that_cannot_be_read_does_not_keep_papers_from_moving(desk, monkeypatch):
+    second = desk.root / "second drive"
+    second.mkdir()
+    other = desk.storage.add(second)
+    (desk.drive / "job-7.ab12cd34.moving").mkdir()
+
+    def broken(*_):
+        raise OSError("the drive has an error")
+
+    monkeypatch.setattr(desk.mover, "_remove_remain", broken)
+    assert desk.move(other.id) is None and desk.products() == WHOLE
+    monkeypatch.undo()
+    desk.mover.work_off([], threading.Event())
+    assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"]
 
 
 def test_a_copy_that_was_whole_before_the_register_was_written(desk, monkeypatch):
