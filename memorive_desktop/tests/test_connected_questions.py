@@ -3,6 +3,8 @@ opens in, and an answer as a note. The model is a stand-in; nothing is sent.
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from memorive.models.gateway.research_prompt_cache import decode_research_prompt
@@ -90,6 +92,52 @@ def test_excerpts_are_found_in_one_paper_or_in_all(desk):
     assert {(r["title"], r["material"], r["mine"]) for r in both} == {("meeting", "note", True), ("coated", "document", True)}
     one = desk.connections.search(desk.notes["id"], "pressure rise", source_ids=[desk.ids["coated"]])["results"]
     assert {r["title"] for r in one} == {"coated"} and one[0]["page"] == 2
+
+
+class Services:
+    """Stand-ins of what a search may ask: the model chosen to rank excerpts, the vector model chosen, the DOI services. The vectors
+    put what doubts next to what is sceptical, which have no word in common. asked: which of them were."""
+
+    def __init__(self, desk, kind):
+        self.asked, ws = [], desk.ws
+        ws.index.profile_identity = lambda ref: ref
+        ws.index.rank_model = self.rank
+        ws.index.refresh_rule_metadata = lambda ids, config=None: self.asked.append("doi")
+        ws.embedding_catalog = lambda: [{"profile_ref": "x:vectors", "eligible": True, "profile_kind": kind, "binding_hash": "v", "model_name": "v"}]
+        ws.embedding_model = self.vectors
+        settings = ws.weights.settings(None)
+        ws.weights.save(dict(settings["config"], semantic_profile_ref="api:chat", embedding_profile_ref="x:vectors"), settings["revision"])
+        ws.vectors.request("default", by_user=True)
+        until = time.monotonic() + 30
+        while ws.vectors.status("default")["state"] == "RUNNING" and time.monotonic() < until:
+            time.sleep(.05)
+        assert ws.vectors.status("default")["done"] == ws.vectors.status("default")["total"] > 0
+        self.asked.clear()
+
+    def rank(self, *, profile_ref, prompt, job_id, response_schema):
+        self.asked.append("ranking")
+        ids = response_schema["properties"]["scores"]["items"]["properties"]["id"]["enum"]
+        return {"execution_receipt": {"status": "PASS", "behavior_sha256": "b", "token_usage": {"input_tokens": 1}},
+                "response": {"scores": [{"id": i, "score": .5, "counterevidence": False, "facet": "results"} for i in ids]}}
+
+    def vectors(self, *, profile_ref, inputs, job_id):
+        self.asked.append("vectors")
+        return {"status": "PASS", "execution_receipt": {"status": "PASS", "behavior_sha256": "b", "token_usage": {}},
+                "embeddings": [[1., .1] if "doubted" in text or "sceptical" in text else [.1, 1.] for text in inputs]}
+
+
+def test_a_search_from_an_app_asks_no_service(desk):
+    services = Services(desk, "API")
+    found = desk.connections.search(desk.notes["id"], "pressure rise")["results"]
+    assert {r["title"] for r in found} == {"meeting", "coated"} and services.asked == []
+    desk.ws.index.search("pressure rise", "default")  # that of the desktop asks all that were chosen
+    assert set(services.asked) == {"doi", "vectors", "ranking"}
+
+
+def test_a_search_from_an_app_uses_a_vector_model_of_this_computer(desk):
+    services = Services(desk, "LOCAL")
+    found = desk.connections.search(desk.notes["id"], "sceptical colleagues")["results"]
+    assert found[0]["title"] == "meeting" and services.asked == ["vectors"]
 
 
 def test_an_excerpt_opens_in_its_place(desk):

@@ -831,8 +831,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "5339329f9bd1deb44cc9ea12683dbbfc8b815f04f672bf1b5b173a8ef955fc02",
-      "bytes": 76222
+      "sha256": "9a53a7771c1b5b7e4a80bc8017347bc4379ef9a29f22cd119eaac2f596736eae",
+      "bytes": 76214
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -3941,7 +3941,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "398ebba9a6619631c56505bc978381e4fdf74e982e1199d6625006c707a7c6c8",
+      "sha256": "b8aa75bcba899c3470dfb51ac932a206d6daf4ef4c32cf662a7ef6ddf6ba5b72",
       "bytes": 287593
     },
     {
@@ -8351,8 +8351,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_ranking.py",
-      "sha256": "038fe084127aa62dfc165981d0e7560a07a528cf164320466d618773489a4c9f",
-      "bytes": 17331
+      "sha256": "4a4febf920fbe842c15a4ba9d8bbc230cd24b0c37b4cc9e8f4058ba1da1bbba2",
+      "bytes": 17637
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_rule.py",
@@ -8401,8 +8401,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/piece_vectors.py",
-      "sha256": "a9185ce3c4d5731821fa078b3f04694691e7fa0fdda6a6a59b6d05787be3eb28",
-      "bytes": 18766
+      "sha256": "cde596d67676f2339b0bd6594e5f1545e7e7bd588a528789e86b458118483a13",
+      "bytes": 18876
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/word_search.py",
@@ -8751,8 +8751,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connections.py",
-      "sha256": "db2965ad34c151a07d336f04f361bcf360d74c776c99ce46e87852223ef33dfc",
-      "bytes": 69293
+      "sha256": "7801c8a066063d94f0095c6b40a5a2cbe3e9c8a476c1a42e8a087326a12f8430",
+      "bytes": 69318
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/context_selection.py",
@@ -8801,8 +8801,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/evidence.py",
-      "sha256": "ff81c24a8f65dbfa10b18aea4a1bd2201e690cd2f8ddaa0d14f9778b3a4ed621",
-      "bytes": 28304
+      "sha256": "646d7d87e6954403ce1eb53cd73d95ea8c0ea7b55785f36895515e37a1f05bbc",
+      "bytes": 28322
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/handoffs.py",
@@ -10531,8 +10531,8 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
-      "sha256": "011a2711e0b43943dcbda52c828ab5fbb96904e364a49da3263fe1aef16d9520",
-      "bytes": 24794
+      "sha256": "a4cd7a61d295120d6bad1e34e4e294bf1fc3615695d9895b8070e7a704bee3ce",
+      "bytes": 24786
     },
     {
       "path": "memorive_desktop/integrations/shared/bridge.js",

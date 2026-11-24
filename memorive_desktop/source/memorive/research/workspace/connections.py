@@ -867,10 +867,10 @@ class Connections:
                 'path': binding.get('relative_path') if mine else None, 'link': self._link(connection, found), 'file': found['path']}
 
     def search(self, connection_id, query, limit=8, source_ids=None):
-        """Excerpts of the project, or of some papers of it, found by the words of the query; no model is asked."""
+        """Excerpts of the project, or of some papers of it, found on this computer: what the companions say of their search."""
         connection = self.connection(connection_id)
         chosen = self._materials(connection, source_ids) if source_ids else None
-        found = self.ws.index.search(query, connection['project'], limit, artifact_ids=chosen)
+        found = self.ws.index.search(query, connection['project'], limit, artifact_ids=chosen, local=True)
         rows = []
         for r in found['results']:
             rows.append({**{k: r.get(k) for k in ('id', 'artifact_id', 'text', 'content_hash', 'material', 'annotation', 'source_uri')},

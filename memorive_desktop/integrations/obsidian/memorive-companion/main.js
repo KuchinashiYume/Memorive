@@ -37,7 +37,7 @@ const MEMO_STRINGS = {
   'action.askThis': ['就这段提问', 'Ask about this', 'この部分を質問'],
   'tip.update': ['重新读取已加入、有变化的资料', 'Read again what was added and has changed', '追加済みで変更のある資料を読み直します'],
   'tip.process': ['交给 Memo 的文献处理流程，使用保存的模型设置', "Goes through Memo's paper workflow, with the saved model settings", 'Memo の文献処理に渡します。保存したモデル設定を使います'],
-  'tip.search': ['只在本机找原文，不用模型（Enter）', 'Finds excerpts on this computer, without a model (Enter)', 'この PC 内で原文を探します。モデルは使いません（Enter）'],
+  'tip.search': ['只在本机找原文，不花钱（Enter）', 'Finds excerpts on this computer, at no cost (Enter)', 'この PC 内で原文を探します。料金はかかりません（Enter）'],
   'tip.ask': ['用 Memo 的问答模型回答，可能产生费用（Ctrl+Enter）', "Answered by Memo's chat model, which may cost money (Ctrl+Enter)", 'Memo の質問モデルが答えます。料金がかかる場合があります（Ctrl+Enter）'],
   'tip.agent': ['交给 Memo 里设置的 Agent，适合长任务', 'For longer work: handed to the agent set in Memo', '長い作業向け：Memo で設定したエージェントに渡します'],
   'tip.draft': ['送到 Memo 等你审核，不会直接进入知识库', 'Goes to Memo for your review; it does not become knowledge by itself', 'Memo に送り、確認を待ちます。すぐに知識にはなりません'],

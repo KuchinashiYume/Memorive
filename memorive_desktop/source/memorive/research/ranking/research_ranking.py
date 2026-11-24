@@ -67,10 +67,12 @@ def spread(rows,limit,per_document):
             taken.append(row)
     return (taken+later)[:limit]
 
-def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False):
+def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False,local=False):
     """The excerpts that fit a question best. words: the search words a chat model wrote for it. per_document: at most
     so many of one document while others have some (spread). may_send: the query may be sent to the service step 02 uses
-    (piece_vectors.py). Each result carries 'matched', the parts of its text the question was found in."""
+    (piece_vectors.py). local: nothing leaves this computer and no chat model is asked, whatever the settings have; what is
+    known of the papers already is used, and the vectors of a model of this computer. Each result carries 'matched', the
+    parts of its text the question was found in."""
     if not isinstance(query,str) or not query.strip() or len(query)>8000:
         raise ValueError('QUERY_INVALID')
     if artifact_ids is not None and (not isinstance(artifact_ids,list) or any(not isinstance(i,str) for i in artifact_ids)):
@@ -78,6 +80,8 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
     policy=ResearchPolicy(index.store)
     settings=policy.settings(project)
     config=policy_config or settings['config']
+    if local:
+        config=dict(config,semantic_profile_ref=None)
     policy_hash=digest(config)
     selected=None if artifact_ids is None else set(artifact_ids)
     limit=max(1,min(int(limit),24))
@@ -85,14 +89,14 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
     artifacts,chunks,fields,field_index,stale_at_start=material(index,project,selected)
     dimensions=dimension_profile(query,fields)
     rule_warnings=list(field_index['warnings'])
-    if record and artifacts and config['weights'].get('Rule',0)>0 and getattr(index,'refresh_rule_metadata',None):
+    if record and not local and artifacts and config['weights'].get('Rule',0)>0 and getattr(index,'refresh_rule_metadata',None):
         try:
             index.refresh_rule_metadata(list(artifacts),config)
         except Exception:
             rule_warnings.append({'component':'Rule','code':'METADATA_UNAVAILABLE','fallback':'unknown'})
     warnings=rule_warnings
     receipts=[]
-    relevance,matched,engine,vector_coverage=_find(index,query,project,words,config.get('embedding_profile_ref'),may_send,artifacts,chunks,warnings,receipts)
+    relevance,matched,engine,vector_coverage=_find(index,query,project,words,config.get('embedding_profile_ref'),may_send,local,artifacts,chunks,warnings,receipts)
     candidates=[]
     seen=set()
     def add(row):
@@ -189,7 +193,7 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             'derived_count':len(derived),'top_count':len(top),'displaced_parent_ids':sorted(set(displaced))},db)
     return {'results':top,'engine':engine+('_semantic' if semantic else '')+('_card_fields' if field_index['counts'] else ''),'policy_hash':policy_hash,'stale_excluded':stale,'warnings':warnings,'ranking_receipts':receipts,'vector_coverage':vector_coverage,'card_fields':{'documents':len(field_index['counts']),'fields':sum(field_index['counts'].values()),'dimension_profile':dimensions,'namespace':'USER_SELECTED_RESEARCH_MATERIAL'}}
 
-def _find(index,query,project,words,profile,may_send,artifacts,chunks,warnings,receipts):
+def _find(index,query,project,words,profile,may_send,local,artifacts,chunks,warnings,receipts):
     """How well each excerpt fits the question (0 to 1, by excerpt id), the parts of it that do, the engine's name and,
     with a vector model, how many pieces have a vector."""
     import numpy as np
@@ -206,7 +210,7 @@ def _find(index,query,project,words,profile,may_send,artifacts,chunks,warnings,r
             if index.vectors is None:
                 raise ValueError('EMBEDDING_PROFILE_UNAVAILABLE')
             texts=[word_search.piece_text(title(chunks[e]),chunks[e]['text'],p) for e,p in zip(pieces.excerpt_of,pieces.piece)]
-            close,have,receipt=index.vectors.scores(project,profile,query,texts,may_send)
+            close,have,receipt=index.vectors.scores(project,profile,query,texts,may_send,local)
             # What step 02 made is used where there is any, and not missed where there is none.
             coverage={'pieces':len(texts),'with_vector':have} if have or profile!=PROCESSING else None
             receipts+=[receipt] if receipt else []

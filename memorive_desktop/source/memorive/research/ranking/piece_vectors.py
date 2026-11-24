@@ -12,7 +12,7 @@ Where they come from is the research weights setting embedding_profile_ref:
                             the user presses start, because the text of the project is sent to that service.
   None                      none are used.
 The question itself is always sent to the vector model, of step 02 or the one chosen; to a service step 02 uses only when
-the search says it may. Material of a temporary conversation gets none.
+the search says it may, and to none when the search is one on this computer. Material of a temporary conversation gets none.
 
 They are kept in a file of their own next to the workspace's database (research_vectors.sqlite3), as half-precision
 numbers of length 1. The file holds nothing that cannot be made again. A vector belongs to a space: the model's name
@@ -87,13 +87,13 @@ class PieceVectors:
 
     # --- what a question uses ---------------------------------------------------------------------
 
-    def scores(self, project, profile_ref, query, texts, may_send=False):
+    def scores(self, project, profile_ref, query, texts, may_send=False, local=False):
         """(closeness of each text to the query, how many texts have a vector, the receipt of the one call made).
         Only a text without a vector scores 0. texts: the pieces, as pieces_of gives them. may_send: the query may be sent
-        to a service that nobody chose for this search, only for step 02."""
+        to a service that nobody chose for this search, only for step 02. local: it is sent to no service."""
         import numpy as np
         model = self.model_of(profile_ref) if profile_ref == PROCESSING else self._model(profile_ref)
-        if not model or profile_ref == PROCESSING and model['profile_kind'] != 'LOCAL' and not may_send:
+        if not model or model['profile_kind'] != 'LOCAL' and (local or profile_ref == PROCESSING and not may_send):
             return np.zeros(len(texts)), 0, None  # searched by words
         stored, matrix = self._matrix(project, self._space(profile_ref, model))
         at = [stored.get(key_of(text), -1) for text in texts]
