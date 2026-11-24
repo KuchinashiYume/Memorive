@@ -3357,8 +3357,8 @@
     },
     {
       "path": "source/memorive/documents/processing/__init__.py",
-      "sha256": "608493baaac6706909e402f7cf949510e72fe90f214d7881b36764a3a7a5729d",
-      "bytes": 2221
+      "sha256": "8111a5edbfd771dfa7336e9e52ac1045ff132679f96266ccf82d68675c0df5b1",
+      "bytes": 2298
     },
     {
       "path": "source/memorive/documents/processing/chinese_structure.py",
@@ -6382,8 +6382,8 @@
     },
     {
       "path": "source/memorive/research/ranking/__init__.py",
-      "sha256": "3bd6589848c9ade1d92a19519a1856286dc0f2f6a884f09f60f539e8ffa85f5f",
-      "bytes": 2783
+      "sha256": "084b8c43843c670c03e2f8f4e2a3adc8789569dfe657f9a6edd1506c9307c29a",
+      "bytes": 2840
     },
     {
       "path": "source/memorive/research/ranking/__main__.py",
