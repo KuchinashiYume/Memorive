@@ -7,6 +7,7 @@ import importlib.util
 import json
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -45,7 +46,10 @@ class Desk(Questions):
             end = time.monotonic() + 150
             while process.poll() is None and time.monotonic() < end:
                 if open_:
-                    self.connections.pump()
+                    try:
+                        self.connections.pump()
+                    except sqlite3.Error:  # as the desktop's own loop does (desktop_connections.py)
+                        pass
                 time.sleep(.05)
             if process.poll() is None:
                 process.kill()
