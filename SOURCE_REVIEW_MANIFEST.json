@@ -3936,8 +3936,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "80e1d1bc736ac22495a40b8fd318a0b3f1ec3b176080e92be7a2d35f1b51a287",
-      "bytes": 284347
+      "sha256": "e6a26925367a595e21d4e8bb3ccd32f73a7c5c35bf0afd7a191e1e4c955fffde",
+      "bytes": 284348
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -8661,8 +8661,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_entry.py",
-      "sha256": "41c6e1fc9471b6d6c2a981b26bb5db0e1c71d23f7b45a7c4c5e560f2dbd863d0",
-      "bytes": 4153
+      "sha256": "e3c431ad2ca11a9aec053288606995a89fc4710c244738cba091dbda7ca24856",
+      "bytes": 4626
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_protocol.py",
@@ -8856,8 +8856,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/companion.py",
-      "sha256": "f7e325a37646e9465eb4c480b5377530c41e7b786f889272fce66b6d7f577672",
-      "bytes": 9208
+      "sha256": "4accd8762ff33c00da20eab0b28ef6ce02ef0b88962cfc8ab0056233cf88f82e",
+      "bytes": 10667
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connected_notes.py",

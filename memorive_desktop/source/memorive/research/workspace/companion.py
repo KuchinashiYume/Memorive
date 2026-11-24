@@ -1,10 +1,17 @@
 """What the companion in a connected app (Obsidian, Zotero) may call, and the answers it gets.
 
-call(connections, method, params) serves the connector.* methods. Every call is a process of its own, and the companion
-holds what it shows: so one call answers all a panel needs (connector.view), without the long parts of the records, and a
-part the companion already has is answered by its stamp alone. Anything a call names (a preview, a job, an action, a
-conversation) must belong to its connection; a temporary conversation is never given out.
+call(connections, method, params) serves the connector.* methods. One call answers all a panel needs (connector.view), without
+the long parts of the records, and a part the companion already has is answered by its stamp alone. Anything a call names (a
+preview, a job, an action, a conversation) must belong to its connection; a temporary conversation is never given out.
+
+serve() answers calls line by line while the reader is at it: starting the program takes most of a call's time. It ends soon
+after the last call, and with the app, so that it stands in nobody's way (moving the data folder and updates need every
+process of the program to end).
 """
+import json
+import queue
+import threading
+
 from memorive.research.workspace import answer_versions
 from memorive.research.workspace.store import digest
 
@@ -15,6 +22,7 @@ METHODS = frozenset({
     'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
+IDLE_SECONDS, MOST = 20, 8 * 1024 * 1024  # serve() ends when no call came for so long; characters of one call
 PARTS = ('documents', 'tasks', 'threads', 'thread')
 
 
@@ -55,6 +63,35 @@ def call(connections, method, params):
            'connector.search': connections.search, 'connector.open': connections.open, 'connector.answer': connections.answer,
            'connector.update': connections.update, 'connector.moved': connections.moved, 'connector.remove': connections.remove}
     return own[method](connection['id'], **p)
+
+
+def serve(connections, source, sink, error_code, idle=IDLE_SECONDS):
+    """Answer {"id", "method", "params"} lines with {"id", "result"} or {"id", "error"} lines."""
+    lines = queue.Queue()
+
+    def read():
+        while True:
+            line = source.readline(MOST + 1)
+            lines.put(line)
+            if not line or len(line) > MOST:
+                return
+
+    threading.Thread(target=read, name='memo-companion-calls', daemon=True).start()
+    while True:
+        try:
+            line = lines.get(timeout=idle)
+        except queue.Empty:
+            return
+        if not line or len(line) > MOST:
+            return
+        asked = None
+        try:
+            asked = json.loads(line)
+            answer = {'result': call(connections, asked['method'], asked.get('params') or {})}
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            answer = {'error': error_code(exc)}
+        sink.write(json.dumps({'id': asked.get('id') if isinstance(asked, dict) else None, **answer}, ensure_ascii=False) + '\n')
+        sink.flush()
 
 
 def of_project(connections, project=None):

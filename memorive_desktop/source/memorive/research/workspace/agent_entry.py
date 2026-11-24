@@ -21,6 +21,7 @@ def main():
     mode.add_argument('--mcp',action='store_true')
     mode.add_argument('--call')
     mode.add_argument('--connector-call')
+    mode.add_argument('--connector-serve',action='store_true',help='answer connector calls, one per line, until none comes for a while')
     args=parser.parse_args()
     # A misspelled workspace must not silently create an empty alternate knowledge base.
     if not (args.workspace/'research_workspace_v1.sqlite3').is_file():
@@ -33,8 +34,12 @@ def main():
     try:
         from memorive.research.workspace.headless_models import bind
         bind(ws)
-        if args.client and args.connector_call:
+        if args.client and (args.connector_call or args.connector_serve):
             raise ValueError('SCOPED_CLIENT_USES_API_CALL')
+        if args.connector_serve:
+            from memorive.research.workspace import companion
+            companion.serve(ws.connections,sys.stdin,sys.stdout,error_code)
+            return 0
         if args.mcp and args.client:
             from memorive.research.workspace.developer_protocol import serve as scoped_serve
             scoped_serve(ws,args.client)
@@ -66,19 +71,22 @@ def _write_error(code):
         except (OSError,ValueError):
             pass
 
+def error_code(exc):
+    """What a caller is told of an error: a code, never a message that may hold a path or a text."""
+    if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError):
+        message=str(exc)
+        if re.fullmatch(r'[A-Z][A-Z0-9_]{1,95}',message):
+            return message
+        if message.startswith('CLIENT_SCOPE_DENIED:') and message.split(':',1)[1] in {'read','events','import','draft','export','writeback','automation','model'}:
+            return message
+    return 'MEMO_IO_ERROR' if isinstance(exc,OSError) else 'TOOL_ARGUMENTS_INVALID'
+
 def entrypoint(run=None):
     """Shared process boundary for source scripts and the windowed EXE."""
     try:
         return (run or main)()
     except (ValueError,KeyError,TypeError,OSError) as exc:
-        code='MEMO_IO_ERROR' if isinstance(exc,OSError) else 'TOOL_ARGUMENTS_INVALID'
-        if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError):
-            message=str(exc)
-            if re.fullmatch(r'[A-Z][A-Z0-9_]{1,95}',message):
-                code=message
-            elif message.startswith('CLIENT_SCOPE_DENIED:') and message.split(':',1)[1] in {'read','events','import','draft','export','writeback','automation','model'}:
-                code=message
-        _write_error(code)
+        _write_error(error_code(exc))
         return 2
     except KeyboardInterrupt:
         _write_error('MEMO_AGENT_INTERRUPTED')

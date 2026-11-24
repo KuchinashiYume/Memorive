@@ -3,7 +3,13 @@ and no temporary conversation. No model: questions are answered by a stand-in.
 """
 from __future__ import annotations
 
+import io
 import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
 
 import pytest
 
@@ -121,6 +127,47 @@ def test_connections_of_all_projects_are_listed_with_their_names(desk, tmp_path)
     listed = desk.ws.connections.companion("connector.connections", {})["connections"]
     assert {(c["name"], c["project_name"]) for c in listed} == {("Notes", "默认研究项目"), ("Library", "Membranes")}
     assert [c["name"] for c in desk.ws.connections.companion("connector.connections", {"project": other})["connections"]] == ["Library"]
+
+
+def test_calls_are_answered_line_by_line_by_one_process(desk, tmp_path):
+    source = Path(__file__).resolve().parents[1] / "source"
+    started = time.monotonic()
+    process = subprocess.Popen([sys.executable, "-X", "utf8", str(source / "memorive/research/workspace/agent_entry.py"), "--workspace",
+                                str(desk.ws.store.root), "--connector-serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               text=True, encoding="utf-8", env=dict(os.environ, PYTHONUTF8="1"))
+
+    def ask(number, method, **params):
+        process.stdin.write(json.dumps({"id": number, "method": "connector." + method, "params": dict(params, connection_id=desk.connection["id"])}) + "\n")
+        process.stdin.flush()
+        return json.loads(process.stdout.readline())
+
+    try:
+        first = ask(1, "view")
+        begun = time.monotonic() - started
+        assert first["id"] == 1 and first["result"]["documents"]["items"][0]["title"] == "k12"
+        assert ask(2, "chat", thread_id="chat_other") == {"id": 2, "error": "THREAD_NOT_FOUND"}
+        asked = time.monotonic()
+        for number in range(3, 13):
+            assert ask(number, "search", query="growth", limit=2)["result"]["results"]
+        assert time.monotonic() - asked < 10 * begun  # only the first has to start the program
+        process.stdin.write("not json\n")
+        process.stdin.flush()
+        assert json.loads(process.stdout.readline()) == {"id": None, "error": "TOOL_ARGUMENTS_INVALID"}
+    finally:
+        process.stdin.close()
+        assert process.wait(20) == 0  # it ends with the app
+
+
+def test_it_ends_when_nothing_is_asked(desk):
+    from memorive.research.workspace import companion
+
+    class Silent:
+        def readline(self, most):
+            time.sleep(30)
+
+    started = time.monotonic()
+    companion.serve(desk.ws.connections, Silent(), io.StringIO(), str, idle=.3)
+    assert time.monotonic() - started < 10
 
 
 def test_version_1_of_the_plugins_is_still_answered(desk):
