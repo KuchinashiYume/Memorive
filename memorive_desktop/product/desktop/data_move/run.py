@@ -1,8 +1,8 @@
-"""The move itself: Memorive.exe --memo-move-data, started by the window (data_location.py) that then closes.
+"""The move itself. The window makes it while its page shows it (data_location.py): what uses the data is ended first.
 
-It waits until nothing has the data open, copies it, changes the records and starts the program. Until the records are
-changed the data is where it was, whatever happens; afterwards the user can go back as long as the program was not seen
-at the new place.
+It waits until nothing has the data open, copies it, changes the records and starts the program anew. Until the records
+are changed the data is where it was, whatever happens; afterwards the user can go back as long as the program was not
+seen at the new place. If the window is closed meanwhile, the move stops there, and the next start can go on with it.
 """
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ from contextlib import ExitStack
 import ctypes
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
-import sys
 import threading
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from data_move import former, record, switch
 from data_move.check import check, incoming, unfinished_copy
@@ -24,8 +24,8 @@ from data_move.processes import users_of
 from memorive.platform.windows_paths import windows_io_path
 from update_startup import lock_file
 
-WAITING, COPYING, SWITCHING, STARTING, NOT_SEEN, DONE, FAILED, CANCELLED = (
-    "WAITING", "COPYING", "SWITCHING", "STARTING", "NOT_SEEN", "DONE", "FAILED", "CANCELLED")
+STOPPING, WAITING, COPYING, SWITCHING, STARTING, NOT_SEEN, DONE, FAILED, CANCELLED = (
+    "STOPPING", "WAITING", "COPYING", "SWITCHING", "STARTING", "NOT_SEEN", "DONE", "FAILED", "CANCELLED")
 SEEN_WITHIN_SECONDS = 180
 
 
@@ -34,7 +34,7 @@ class Cancelled(Exception):
 
 
 def environment(program: Path) -> dict[str, str]:
-    """That of a process beside the data: the window's own names folders in it."""
+    """That of the program that is started anew: the window's own names folders in the data."""
     scratch = program / "data-move" / "temp"
     scratch.mkdir(parents=True, exist_ok=True)
     values = {name: value for name, value in os.environ.items() if not name.startswith("MEMORIVE_")}
@@ -47,23 +47,28 @@ def start_program(program: Path) -> None:
 
 
 class Move:
-    """The move as its window shows it. keep_out: the other storage locations."""
+    """The move as the window shows it.
 
-    def __init__(self, program: Path, *, keep_out: list[Path] = [], start: Callable[[Path], None] = start_program,
+    keep_out: the other storage locations. stop: ends what uses the data. alone: told when nothing else has it open.
+    over: closes this window, another one of the program is open."""
+
+    def __init__(self, program: Path, *, stop: Callable[[], None], alone: Callable[[], None], over: Callable[[], None],
+                 keep_out: Iterable[Path] = (), start: Callable[[Path], None] | None = None,
                  seen_within: float = SEEN_WITHIN_SECONDS):
         self.program = program
-        self._keep_out = keep_out
-        self._start = start
+        self._stop, self._alone, self._over = stop, alone, over
+        self._keep_out = list(keep_out)
+        self._start = start or start_program
         self._seen_within = seen_within
         self._cancel = threading.Event()
         self._undo = threading.Event()
         self._lock = threading.Lock()
         move = record.move_under_way(program)
         self._data, self._target = Path(move["data_root"]), Path(move["target"])
-        self._shown: dict[str, Any] = {"phase": WAITING, "from": str(self._data), "to": str(self._target), "copied": 0, "total": 0,
+        self._shown: dict[str, Any] = {"phase": STOPPING, "from": str(self._data), "to": str(self._target), "copied": 0, "total": 0,
                                        "users": [], "error": None, "detail": None}
 
-    # ── the window ──
+    # ── the page ──
 
     def state(self) -> dict[str, Any]:
         with self._lock:
@@ -74,6 +79,11 @@ class Move:
 
     def go_back(self) -> None:
         self._undo.set()
+
+    def reopen(self) -> None:
+        """Start the program anew; this window ends."""
+        self._start(self.program)
+        self._over()
 
     def _show(self, **values) -> None:
         with self._lock:
@@ -86,26 +96,28 @@ class Move:
             with ExitStack() as held:
                 held.callback(ctypes.windll.kernel32.SetThreadExecutionState, 0x80000000)
                 ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # the computer does not go to sleep meanwhile
+                self._stop()
+                self._show(phase=WAITING)
                 self._hold(held, self.program / "data-move.lock")
                 self._hold(held, self.program / "transaction.lock")
                 if (self.program / "updates").is_dir():
                     self._hold(held, self.program / "updates" / "operation.lock")
                 self._hold(held, self._data / ".memorive-update.lock")
+                self._alone()
                 self._copy()
                 self._show(phase=SWITCHING)
                 self._appear()
                 switch.switch(self.program)
         except Cancelled:
-            self._drop()
+            drop(self.program)
             self._show(phase=CANCELLED)
+            self.reopen()
         except Exception as error:  # the data is where it was; what is copied stays for another attempt
-            code = error.code if isinstance(error, DataMoveError) else getattr(error, "code", type(error).__name__)
+            code = getattr(error, "code", None) or (str(error) if re.fullmatch("[A-Z0-9_]+", str(error)) else type(error).__name__)
             record.advance(self.program, record.move_under_way(self.program)["stage"], error=str(code))
             self._show(phase=FAILED, error=str(code), detail=str(getattr(error, "detail", "") or getattr(error, "filename", "") or ""))
         else:
             self._see()
-            return
-        self._start(self.program)
 
     def _hold(self, held: ExitStack, path: Path) -> None:
         """Wait until no other process has it."""
@@ -149,9 +161,6 @@ class Move:
                     raise
                 time.sleep(0.25)
 
-    def _drop(self) -> None:
-        drop(self.program)
-
     def _see(self) -> None:
         """Start the program at the new place and wait until its window was seen (switch.confirm)."""
         self._show(phase=STARTING)
@@ -166,6 +175,7 @@ class Move:
                 self._show(phase=NOT_SEEN, users=users_of(self.program))
             time.sleep(0.3)
         self._show(phase=DONE, users=[])
+        self._over()
 
     def _back(self) -> bool:
         """To the old place, once nothing has the new one open."""
@@ -178,7 +188,7 @@ class Move:
             self._show(users=users_of(self.program))
             return False
         self._show(phase=CANCELLED)
-        self._start(self.program)
+        self.reopen()
         return True
 
 
@@ -191,13 +201,3 @@ def drop(program: Path) -> None:
     if copy is not None:
         shutil.rmtree(windows_io_path(copy), ignore_errors=True)
     record.end(program)
-
-
-def main() -> int:
-    from active_place import active_place
-    from data_move.window import show
-    program = active_place(sys.executable).program
-    move = record.move_under_way(program)
-    if move is None:
-        return 2
-    return show(Move(program, keep_out=[Path(folder) for folder in move.get("keep_out", [])]), move)

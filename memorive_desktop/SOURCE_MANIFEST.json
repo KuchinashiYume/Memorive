@@ -257,8 +257,8 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "f9e2283229f9e0eaece506d22a0a51d657f5b9056d7cfa18dc6d874ace196d21",
-      "bytes": 16267
+      "sha256": "8b9565b03fdcda48cf7423060286e29b84748adc7235d32762ed80cd945acb9a",
+      "bytes": 16204
     },
     {
       "path": "product/desktop/app_files.py",
@@ -377,13 +377,13 @@
     },
     {
       "path": "product/desktop/data_location.py",
-      "sha256": "6e9aa1e95affd8d73dd1522fe097064aa121ade9b85d8e5da42d198f5c8d5bf9",
-      "bytes": 7665
+      "sha256": "8681d801b472b87e93d5e61767ffce739bd7b2542025ff975ddcd0e7e002f4ea",
+      "bytes": 8876
     },
     {
       "path": "product/desktop/data_move/__init__.py",
-      "sha256": "8e9623c6b02115d4f9b116a6e08bbdeb24ce6eca9764551d036636bdffd9032b",
-      "bytes": 1000
+      "sha256": "9d0ab0f8e51c617b04125ec14b72bd0d6e455d76103e3aa6c2bf7f88b819bad2",
+      "bytes": 980
     },
     {
       "path": "product/desktop/data_move/check.py",
@@ -402,8 +402,8 @@
     },
     {
       "path": "product/desktop/data_move/processes.py",
-      "sha256": "185156f0803164d32703fc1eba15f32a78c8a086dd4b9aeff5ce700fb3aac515",
-      "bytes": 3236
+      "sha256": "baf0e541e911e6b5e474162b44f2719c66eabaccbabcef21c31e0db57f472c00",
+      "bytes": 4332
     },
     {
       "path": "product/desktop/data_move/record.py",
@@ -412,23 +412,13 @@
     },
     {
       "path": "product/desktop/data_move/run.py",
-      "sha256": "5ab2e5383691613200f89efffac1d759cdc7dece08ad01613421ef0b41396228",
-      "bytes": 8685
+      "sha256": "da242c0f364e87e27bc4381d4e4dbc99ba981a8c6d55794e184f778aaf89d266",
+      "bytes": 9024
     },
     {
       "path": "product/desktop/data_move/switch.py",
-      "sha256": "9f09929aa747a08f940664870a148cb04c5fe7f404bc24554318874cabee3c98",
-      "bytes": 7098
-    },
-    {
-      "path": "product/desktop/data_move/texts.py",
-      "sha256": "a84634dc7901b2b794112aa0df2297e56c18d00dadfff29e1c8a239a3c7addc2",
-      "bytes": 6150
-    },
-    {
-      "path": "product/desktop/data_move/window.py",
-      "sha256": "edda7c264d0d45d825a33c6e1de9b3b892c20f5e6b7ece88eb132553cb495168",
-      "bytes": 8131
+      "sha256": "5a8eabe2213b508901484f1f3e4ee8a0d0a1c7f166ccb48acf4901098ef791dc",
+      "bytes": 7139
     },
     {
       "path": "product/desktop/desk_assistant/__init__.py",
@@ -2082,8 +2072,8 @@
     },
     {
       "path": "product/desktop/main_window.py",
-      "sha256": "b9a8fadcd378b19f283e7a97d5434c3d04ee500f6b9ccb4ad05807e15bd4fac4",
-      "bytes": 12602
+      "sha256": "8740fd381e34af40d62c4e03ca2176d5c374ca4dce3261b57298bd52bf2b45b7",
+      "bytes": 12678
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",
@@ -2187,8 +2177,8 @@
     },
     {
       "path": "product/desktop/startup_notice.py",
-      "sha256": "a8631c7adeb12fb69c32208bdc5be64e11ec12e4d6a2f8a82ff6fd64c7534f45",
-      "bytes": 11741
+      "sha256": "a443ff8e45b100ae879bb42a668c867cf3acc23de964b56cdd3cab7c2695e177",
+      "bytes": 11395
     },
     {
       "path": "product/desktop/update_maintenance.py",
@@ -2207,8 +2197,8 @@
     },
     {
       "path": "product/desktop/update_startup.py",
-      "sha256": "256d34b2196df93ae05ec65f91e867eb08d85c199f2dbc88dc5a681edef72177",
-      "bytes": 10032
+      "sha256": "1142889a8820d6885476a5a119003690f5063352124b36bcf2dad00897ab8ddb",
+      "bytes": 10272
     },
     {
       "path": "product/desktop/webview_startup.py",
@@ -2352,8 +2342,8 @@
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
-      "sha256": "d70dd723f1afcec018b8cb42c86469f35acf686e7d03596442a9504403cf3fa4",
-      "bytes": 42537
+      "sha256": "1563ae9ef7ef568b36687474306acbc0cf367daa996e377baad71a2377679b5a",
+      "bytes": 43206
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",
@@ -2372,8 +2362,8 @@
     },
     {
       "path": "source/memorive/desktop/api/window.py",
-      "sha256": "cac488d73bc2d6bf37785ec40e5d81d2291f98cf572bb9c0c4aa0d75ff6fa0b9",
-      "bytes": 11310
+      "sha256": "f13d8c48241a2665bd9319743d2a1a348db4d052ec11873dcabd241ec3e4abb6",
+      "bytes": 11873
     },
     {
       "path": "source/memorive/desktop/assistant/__init__.py",

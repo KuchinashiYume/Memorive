@@ -315,11 +315,11 @@ def test_the_old_folder_gets_another_name_once_the_program_was_seen(installation
     switch.switch(installation.program)
     before = content(installation.old)
     with (installation.old / "installer-default-language.json").open("rb"):  # a file of it is open
-        switch.confirm(installation.program)
+        assert switch.confirm(installation.program) is False
         assert installation.old.is_dir() and record.move_under_way(installation.program) is None  # it is over all the same
         assert record.read(installation.program)["former"][-1]["kept_as"] == str(installation.old)
     installation.old.with_name(f"{installation.old.name}.moved-{switch.date.today():%Y%m%d}").mkdir()  # of an earlier move
-    switch.confirm(installation.program)
+    assert switch.confirm(installation.program) is True
     assert record.move_under_way(installation.program) is None and not installation.old.exists()
     kept = Path(record.read(installation.program)["former"][-1]["kept_as"])
     assert kept.name.endswith("-2") and content(kept) == before

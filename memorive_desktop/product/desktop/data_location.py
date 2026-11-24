@@ -1,23 +1,25 @@
 """data_location.*: where the data is, and moving it to another place (data_move), as the settings show it."""
 from __future__ import annotations
 
-import os
+import logging
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import threading
 from typing import Any, Mapping
 
+import update_startup
 from active_place import active_place
 from data_move import former, record
 from data_move.check import Refusal, check
 from data_move.copying import DataMoveError, tree
-from data_move.run import drop, environment
+from data_move.processes import users_of
+from data_move.run import FAILED, Move, drop
 from memorive.documents.storage.mover import COPYING
 from product_identity import _owned_path, data_root, profile_namespace
 
-METHODS = frozenset("data_location." + name for name in ("status", "check", "move", "discard", "remove_former"))
+METHODS = frozenset("data_location." + name for name in (
+    "status", "check", "move", "progress", "cancel", "go_back", "reopen", "discard", "remove_former"))
 
 
 class DataLocation:
@@ -27,6 +29,7 @@ class DataLocation:
         self.api = api
         self._lock = threading.Lock()
         self._sizes: dict[str, int | None] = {}  # of folders, as they were measured; None: being measured
+        self._move: Move | None = None
 
     def call(self, method: str, params: Mapping[str, Any]) -> Any:
         fields = {"check": {"folder"}, "move": {"folder"}, "remove_former": {"folder"}}.get(method.removeprefix("data_location."), set())
@@ -111,27 +114,54 @@ class DataLocation:
         research = getattr(self.api, "_research", None)
         if research is not None and research.has_active_run():
             refusals.append(Refusal("DATA_MOVE_RESEARCH_RUNNING"))
+        users = users_of(self._place().program)
+        if users:
+            refusals.append(Refusal("DATA_MOVE_PROGRAMS_CONNECTED", ", ".join(users)))
         return {"from": str(self._data()), "target": str(found.target), "bytes": found.bytes, "free_bytes": found.free,
                 "refusals": [{"code": refusal.code, "detail": refusal.detail} for refusal in refusals]}, keep_out
 
     def move(self, folder: str) -> dict[str, Any]:
-        """Ask for the move and close the program; the move begins when nothing has the data open any more."""
+        """Begin the move. Everything else ends: from now on only progress, cancel, go_back and reopen are answered."""
         found, keep_out = self._check(folder)
         if found["refusals"]:
             return {"status": "REFUSED", **found}
-        program, preferences = self._place().program, self.api._current_preferences()
-        record.begin(program, self._data(), Path(found["target"]), keep_out=[str(location) for location in keep_out],
-                     language=preferences.get("language", "zh-CN"), font_scale_percent=preferences.get("font_scale_percent", 100),
-                     placement=self._window_placement())
-        mover = subprocess.Popen([sys.executable, "--memo-move-data"], cwd=str(program), close_fds=True, env=environment(program))
-        record.advance(program, record.REQUESTED, pid=mover.pid)
-        self.api.exit_application({})
-        return {"status": "WAITING_FOR_APPLICATION_EXIT", **found}
+        program, data = self._place().program, self._data()
+        record.begin(program, data, Path(found["target"]))
+        self._move = Move(program, keep_out=keep_out, stop=lambda: self._stop(data), alone=self.api._single_instance.release,
+                          over=lambda: self.api._window.destroy())
+        threading.Thread(target=self._move.run, name="memorive-data-move", daemon=True).start()
+        return {"status": "MOVING", **found}
 
-    def _window_placement(self) -> list[int] | None:
-        from data_move.window import placement
-        chrome = getattr(self.api, "_main_chrome", None)
-        return placement(chrome.hwnd) if chrome is not None and chrome.installed else None
+    def _stop(self, data: Path) -> None:
+        self.api.stop_for_data_move()
+        for logger in (logging.getLogger(), *map(logging.getLogger, list(logging.root.manager.loggerDict))):
+            for handler in list(logger.handlers):
+                if isinstance(handler, logging.FileHandler) and record.below(handler.baseFilename, data) is not None:
+                    logger.removeHandler(handler)  # what it is told from now on would not be in the copy
+                    handler.close()
+        update_startup.release()
+
+    def progress(self) -> dict[str, Any]:
+        return self._move.state() if self._move is not None else {"phase": None}
+
+    def cancel(self) -> dict[str, Any]:
+        return self._tell("cancel")
+
+    def go_back(self) -> dict[str, Any]:
+        """To the old place, while the program has not opened at the new one."""
+        return self._tell("go_back")
+
+    def reopen(self) -> dict[str, Any]:
+        """After a move that was not made: the program opens again, and this window closes."""
+        if self.progress()["phase"] != FAILED:
+            raise ValueError("DATA_MOVE_NOT_FAILED")
+        return self._tell("reopen")
+
+    def _tell(self, what: str) -> dict[str, Any]:
+        if self._move is None:
+            raise ValueError("DATA_MOVE_NOT_UNDER_WAY")
+        getattr(self._move, what)()
+        return self.progress()
 
     def discard(self) -> dict[str, Any]:
         """Delete what was copied of a move that did not go on."""

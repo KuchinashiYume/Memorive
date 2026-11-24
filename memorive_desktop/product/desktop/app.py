@@ -1,8 +1,7 @@
 """Memorive.exe: which part of the program a start runs, and the start of the desktop program itself.
 
-The background service, the agents' and Skill's command lines, the PDF worker, a move of the data, an update's
-maintenance and the installer's check are the same file with an option of their own (the end of this file and the start
-of main).
+The background service, the agents' and Skill's command lines, the PDF worker, an update's maintenance and the
+installer's check are the same file with an option of their own (the end of this file and the start of main).
 """
 from __future__ import annotations
 
@@ -11,6 +10,7 @@ import ctypes
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -247,7 +247,11 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
         if getattr(sys, "frozen", False) and not args.desktop_test_mode:
             from active_place import active_place
             from data_move.switch import confirm
-            confirm(active_place(sys.executable).program)  # the data was moved and is open at its new place
+            program = active_place(sys.executable).program
+            if not confirm(program):  # the data was moved; the window that did it may still be closing
+                later = threading.Timer(30, confirm, [program])
+                later.daemon = True
+                later.start()
 
     window.events.loaded += on_product_loaded
     if args.desktop_test_mode:
@@ -277,10 +281,6 @@ def run_windows(args: argparse.Namespace, places: Places, api: ProductApi, webvi
 
 
 if __name__ == "__main__":
-    if '--memo-move-data' in sys.argv:
-        configure_resource_imports(resource_root())
-        from data_move.run import main as move_data
-        raise SystemExit(move_data())
     if sys.argv[1:2] == ['--memo-moved-copy']:  # from StableLaunch (installer/windows/update_entry.cs)
         from active_place import active_place
         from data_move.switch import follow_moved_copy
@@ -297,10 +297,10 @@ if __name__ == "__main__":
         except RuntimeError as error:
             if str(error) != 'UPDATE_MAINTENANCE_IN_PROGRESS' or sys.argv[1:]:
                 raise
-            configure_resource_imports(resource_root())
             from active_place import active_place
-            from data_move.window import wait_for_maintenance
-            raise SystemExit(wait_for_maintenance(active_place(sys.executable).program))
+            from data_move.processes import to_front
+            to_front(active_place(sys.executable).program)
+            raise SystemExit(3)
     if '--memo-native-pdf' in sys.argv:
         root = resource_root()
         configure_resource_imports(root)

@@ -3,7 +3,9 @@ the old folder, and the window's calls (data_location.*)."""
 from __future__ import annotations
 
 from concurrent.futures import Future
+import functools
 import json
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -18,9 +20,8 @@ import pytest
 import data_location
 import product_identity
 import update_startup
-from data_move import check, copying, former, processes, record, run, switch, texts, window
-from memorive.desktop.api import settings_page
-from startup_notice import app_page
+from data_move import check, copying, former, processes, record, run, switch
+from memorive.desktop.api import ProductApi, settings_page
 from test_active_place import installed, save, short_folder  # noqa: F401 (fixtures)
 from test_data_move import content
 
@@ -48,7 +49,12 @@ class Place:
             self.starts.append(self.opened())
             if seen:
                 switch.confirm(program)  # what the program does when its window is there
-        return run.Move(self.program, start=start, **options)
+
+        def told(what):
+            return lambda: self.told.append(what)
+
+        self.told = []
+        return run.Move(self.program, **{"start": start, "stop": told("stop"), "alone": told("alone"), "over": told("over"), **options})
 
     def opened(self):
         return product_identity.installed_environment(str(self.exe), {})
@@ -91,6 +97,7 @@ def test_the_data_is_moved_and_opened_at_its_new_place(place):
     move = place.move()
     move.run()
     assert move.state()["phase"] == run.DONE and place.starts == [place.new] and place.opened() == place.new
+    assert place.told == ["stop", "alone", "over"]
     assert place.mine(place.new) == place.files and not any((place.new / "temp").iterdir())  # made by the start
     kept = Path(record.read(place.program)["former"][0]["kept_as"])
     assert not place.old.exists() and place.mine(kept) == place.files
@@ -112,10 +119,9 @@ def test_it_waits_until_nothing_has_the_data_open(place, monkeypatch):
     move = place.move()
     thread = beside(move)
     until(lambda: move.state()["users"] == ["codex.exe"])
-    assert move.state()["phase"] == run.WAITING and place.starts == [] and not place.new.parent.exists()
-    assert "codex.exe" in texts.view(move.state(), "zh-CN")["notice"]
+    assert move.state()["phase"] == run.WAITING and place.starts == [] and not place.new.parent.exists() and place.told == ["stop"]
     release()
-    thread.join()
+    ended(thread)
     assert move.state()["phase"] == run.DONE
 
 
@@ -130,8 +136,30 @@ def test_nothing_else_opens_the_data_or_changes_the_installation_meanwhile(place
     (place.program / "updates").mkdir()
     real, seen = run.copy_data, []
     monkeypatch.setattr(run, "copy_data", lambda *arguments: (seen.append(refused()), real(*arguments))[1])
-    place.move().run()
-    assert seen == [True]
+    place.move(alone=lambda: seen.append(refused())).run()  # from then on it need not be the one window of the data
+    assert seen == [True, True]
+
+
+def test_what_uses_the_data_is_ended_before_anything_is_held(place):
+    def stop():
+        update_startup.lock_file(place.old / ".memorive-update.lock", share=False)()
+        assert not check.incoming(place.new).exists()
+
+    move = place.move(stop=stop)
+    move.run()
+    assert move.state()["phase"] == run.DONE
+
+
+def test_a_program_that_does_not_end_is_said(place):
+    def stop():
+        raise RuntimeError("RESEARCH_EXECUTION_STILL_QUIESCING")
+
+    move = place.move(stop=stop)
+    ended(beside(move))
+    assert move.state()["phase"] == run.FAILED and move.state()["error"] == "RESEARCH_EXECUTION_STILL_QUIESCING"
+    assert place.opened() == place.old and place.starts == []
+    move.reopen()
+    assert place.starts == [place.old] and place.told == ["over"]
 
 
 @pytest.mark.parametrize("phase", [run.WAITING, run.COPYING])
@@ -148,7 +176,7 @@ def test_it_can_be_cancelled(place, monkeypatch, phase):
         real = copying.copy_file
         monkeypatch.setattr(copying, "copy_file", lambda *arguments, **more: (move.cancel(), real(*arguments, **more))[1])
         ended(beside(move))
-    assert move.state()["phase"] == run.CANCELLED and place.starts == [place.old]
+    assert move.state()["phase"] == run.CANCELLED and place.starts == [place.old] and place.told[-1] == "over"
     assert content(place.old).keys() >= place.before.keys() and place.mine(place.old) == place.files
     assert not place.new.exists() and not check.incoming(place.new).exists() and record.move_under_way(place.program) is None
 
@@ -159,7 +187,9 @@ def test_what_stands_in_the_way_by_now_is_said(place):
     move = place.move(seen=False)
     move.run()
     assert move.state()["phase"] == run.FAILED and move.state()["error"] == "DATA_MOVE_TARGET_NOT_EMPTY"
-    assert place.starts == [place.old] and record.move_under_way(place.program)["error"] == "DATA_MOVE_TARGET_NOT_EMPTY"
+    assert place.starts == [] and record.move_under_way(place.program)["error"] == "DATA_MOVE_TARGET_NOT_EMPTY"
+    move.reopen()  # the user read it
+    assert place.starts == [place.old] and place.told[-1] == "over"
     assert [file.name for file in place.new.iterdir()] == ["mine.txt"]
 
 
@@ -168,7 +198,7 @@ def test_a_place_that_is_full_by_now_takes_nothing(place, monkeypatch):
     move = place.move(seen=False)
     ended(beside(move))
     assert move.state()["phase"] == run.FAILED and move.state()["error"] == "DATA_MOVE_NO_SPACE"
-    assert not check.incoming(place.new).exists() and place.starts == [place.old]
+    assert not check.incoming(place.new).exists() and place.starts == []
 
 
 def test_a_program_that_looks_at_the_copy_holds_it_up_for_a_moment(place, monkeypatch):
@@ -198,8 +228,8 @@ def test_a_failure_leaves_the_data_where_it_was_and_the_next_attempt_goes_on(pla
         patch.setattr(copying, "copy_file", copy_file)
         move = place.move(seen=False)
         move.run()
-    assert move.state()["phase"] == run.FAILED and "论文.pdf" in texts.view(move.state(), "en-US")["notice"]
-    assert place.starts == [place.old] and place.mine(place.old) == place.files
+    assert move.state()["phase"] == run.FAILED and "论文.pdf" in move.state()["detail"] and move.state()["error"] == "PermissionError"
+    assert place.starts == [] and place.mine(place.old) == place.files
     assert (check.incoming(place.new) / "workspace/a.txt").exists()  # what is copied stays for another attempt
     place.ask()
     again = place.move()
@@ -261,7 +291,7 @@ def test_a_program_that_does_not_open_there_can_go_back(place, monkeypatch):
     move = place.move(seen=False, seen_within=0)
     thread = beside(move)
     until(lambda: move.state()["phase"] == run.NOT_SEEN)
-    assert place.opened() == place.new and texts.view(move.state(), "ja-JP")["buttons"][0]["action"] == "go_back"
+    assert place.opened() == place.new and place.told == ["stop", "alone"]
     release = update_startup._share_lock(place.new)  # it hangs, with the data open
     move.go_back()
     time.sleep(0.5)
@@ -270,6 +300,7 @@ def test_a_program_that_does_not_open_there_can_go_back(place, monkeypatch):
     move.go_back()
     thread.join()
     assert move.state()["phase"] == run.CANCELLED and place.starts == [place.new, place.old] and place.opened() == place.old
+    assert place.told[-1] == "over"
     assert record.move_under_way(place.program) is None and record.former_data(place.program) == []
 
 
@@ -347,69 +378,19 @@ def test_the_programs_that_have_memorive_open_are_named(place):
 
 
 def test_neither_this_process_nor_those_that_led_to_it_are_named(place, monkeypatch):
-    """The window that asked for the move, its entry, an agent's Memorive and the agent."""
+    """The window, what it started, its entry, an agent's Memorive and the agent."""
     own, exe = os.getpid(), place.program / "versions/v1/app/Memorive.exe"
     table = [(1, 0, "explorer.exe"), (2, 1, "Memorive.exe"), (3, 2, "Memorive.exe"), (own, 3, "Memorive.exe"),
+             (4, own, "Memorive.exe"), (8, 4, "Memorive.exe"),  # the service and what it started
              (5, 1, "codex.exe"), (6, 5, "Memorive.exe"), (7, 6, "Memorive.exe")]
     monkeypatch.setattr(processes, "running", lambda: {pid: processes.Process(pid, parent, name) for pid, parent, name in table})
     monkeypatch.setattr(processes, "_file", lambda pid: exe)
     assert processes.users_of(place.program) == ["codex.exe"]
 
 
-# ── the window ──
+# ── what it is made in ──
 
-@pytest.mark.parametrize("phase, closes", [(run.WAITING, False), (run.COPYING, False), (run.SWITCHING, False), (run.STARTING, False),
-                                           (run.NOT_SEEN, False), (run.DONE, True), (run.CANCELLED, True), (run.FAILED, True)])
-def test_the_window_closes_when_the_move_is_over(phase, closes):
-    cancelled = []
-    move = SimpleNamespace(state=lambda: {"phase": phase}, cancel=lambda: cancelled.append(phase))
-    assert window.closing(move) == closes
-    assert bool(cancelled) == (phase in (run.WAITING, run.COPYING))
-
-
-@pytest.mark.parametrize("language", sorted(texts.TITLE))
-def test_every_state_has_a_text(language):
-    base = {"from": "C:/a", "to": "D:/b", "copied": 1536, "total": 3 * 1024 ** 3, "users": [], "error": None, "detail": None}
-    for phase in (run.WAITING, run.COPYING, run.SWITCHING, run.STARTING, run.NOT_SEEN, run.DONE, run.FAILED, run.CANCELLED):
-        shown = texts.view({**base, "phase": phase, "error": "SOMETHING_NEW"}, language)
-        assert shown["notice"] and "{" not in shown["notice"] and shown["folders"] == "C:/a  →  D:/b"
-        assert (shown["percent"] is not None) == (phase == run.COPYING)
-    for error in texts._REASONS:
-        assert "{" not in texts.view({**base, "phase": run.FAILED, "error": error, "detail": "file"}, language)["notice"]
-    assert texts.size(1536) == "2 KB" and texts.size(3 * 1024 ** 3) == "3.0 GB"
-
-
-def test_the_page_has_the_apps_styles_and_no_dialog():
-    page = app_page(ROOT / "product/desktop/bundle_integrated.html", "ja-JP", 120, window._STYLE + '<main id="data-move"></main>', window._SCRIPT)
-    assert '<main id="data-move">' in page and ".desktop-close-button" in page and "<dialog" not in page
-
-
-def test_the_place_of_the_main_window_is_known():
-    clr = pytest.importorskip("clr")
-    clr.AddReference("System.Windows.Forms")
-    clr.AddReference("System.Drawing")
-    from System.Drawing import Rectangle
-    from System.Windows.Forms import Form, FormStartPosition
-    main = Form()  # never shown
-    try:
-        main.StartPosition = FormStartPosition.Manual
-        main.Bounds = Rectangle(140, 160, 900, 640)
-        maximized, left, top, right, bottom = window.placement(main.Handle.ToInt64())
-        assert (maximized, right - left, bottom - top) == (0, 900, 640)
-    finally:
-        main.Dispose()
-
-
-def test_only_a_button_that_is_shown_can_be_pressed():
-    pressed = []
-    page = window._Api(lambda: {"buttons": [{"action": "cancel"}]}, {"cancel": lambda: pressed.append("cancel"), "go_back": lambda: pressed.append("no")})
-    page.press("cancel")
-    page.press("go_back")
-    page.press("anything")
-    assert pressed == ["cancel"]
-
-
-def test_the_moves_process_has_no_folder_in_the_data(place, monkeypatch):
+def test_the_program_is_started_anew_without_a_folder_in_the_data(place, monkeypatch):
     for name in ("TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "MEMORIVE_WORKSPACE_ROOT"):
         monkeypatch.setenv(name, str(place.old / name))
     values = run.environment(place.program)
@@ -426,13 +407,14 @@ def location(place, monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(place.exe))
     started = []
-    monkeypatch.setattr(data_location.subprocess, "Popen", lambda command, **more: started.append((command, more)) or SimpleNamespace(pid=4711))
+    monkeypatch.setattr(run, "start_program", lambda program: (started.append("started"), switch.confirm(program)))
+    monkeypatch.setattr(data_location, "users_of", lambda program: [])
     service = {"storage.list": {"locations": [{"path": str(place.old), "built_in": True}, {"path": str(place.new.parent / "Library"), "built_in": False}],
                                 "moving": 2}, "list_jobs": {"jobs": [{"job_control_state": "PAUSED"}]},
                "storage.moves": {"moves": [{"paper": "a", "state": "WAITING"}, {"paper": "b", "state": "OFFLINE"}]}}
     api = SimpleNamespace(_service=SimpleNamespace(call=lambda method, params: service[method]), _state_dir=place.old / "state",
-                          _sample_job=lambda job: bool(job.get("sample")), _current_preferences=lambda: {"language": "ja-JP", "font_scale_percent": 120},
-                          exit_application=lambda params: started.append("closed"))
+                          _sample_job=lambda job: bool(job.get("sample")), _single_instance=SimpleNamespace(release=lambda: started.append("no longer the one")),
+                          _window=SimpleNamespace(destroy=lambda: started.append("closed")), stop_for_data_move=lambda: started.append("stopped"))
     return _Location(place, service, started, data_location.DataLocation(api), api)
 
 
@@ -502,14 +484,95 @@ def test_a_storage_location_is_opened(monkeypatch, tmp_path):
         settings_page.SettingsPageMixin.open_storage_location(api, "b")
 
 
-def test_the_move_is_asked_for_and_the_program_closes(location):
+def test_the_window_makes_the_move(location, monkeypatch):
+    place, released = location.place, []
+    monkeypatch.setattr(update_startup, "release", lambda: released.append(list(location.started)))
+    log = logging.getLogger("a log of the window")
+    log.addHandler(logging.FileHandler(place.old / "workspace/window.log", encoding="utf-8"))
+    log.error("before")
+    assert location.call("progress") == {"phase": None}
+    for method in ("cancel", "go_back"):
+        with pytest.raises(ValueError, match="DATA_MOVE_NOT_UNDER_WAY"):
+            location.call(method)
+    assert location.call("move", folder=str(place.new))["status"] == "MOVING"
+    until(lambda: location.call("progress")["phase"] == run.DONE)
+    until(lambda: location.started[-1] == "closed")
+    log.error("after")
+    assert location.started == ["stopped", "no longer the one", "started", "closed"] and released == [["stopped"]]
+    assert place.opened() == place.new and place.mine(place.new).keys() == {*place.files, "workspace/window.log"}
+    assert (place.new / "workspace/window.log").read_text("utf-8").strip() == "before" and not log.handlers
+    assert location.call("progress")["from"] == str(place.old)
+
+
+def test_a_move_that_is_not_made_is_read_before_the_program_opens_again(location, monkeypatch):
     place = location.place
-    assert location.call("move", folder=str(place.new))["status"] == "WAITING_FOR_APPLICATION_EXIT"
-    (command, more), closed = location.started
-    assert command == [str(place.exe), "--memo-move-data"] and closed == "closed" and more["cwd"] == str(place.program)
-    asked = record.move_under_way(place.program)
-    assert asked["pid"] == 4711 and asked["language"] == "ja-JP" and asked["keep_out"] == [str(place.new.parent / "Library")]
-    assert Path(asked["data_root"]) == place.old and Path(asked["target"]) == place.new and place.opened() == place.old
+    monkeypatch.setattr(location.api, "stop_for_data_move", lambda: 1 / 0)
+    assert location.call("move", folder=str(place.new))["status"] == "MOVING"
+    until(lambda: location.call("progress")["phase"] == run.FAILED)
+    assert location.call("progress")["error"] == "ZeroDivisionError" and location.started == []
+    assert location.call("reopen")["phase"] == run.FAILED and location.started == ["started", "closed"]
+    location.call("cancel")
+    monkeypatch.setattr(location._calls, "_move", SimpleNamespace(state=lambda: {"phase": run.COPYING}))
+    with pytest.raises(ValueError, match="DATA_MOVE_NOT_FAILED"):
+        location.call("reopen")
+
+
+def test_programs_that_are_connected_are_closed_first(location, monkeypatch):
+    monkeypatch.setattr(data_location, "users_of", lambda program: ["codex.exe", "claude.exe"])
+    assert location.call("check", folder=str(location.place.new))["refusals"] == [
+        {"code": "DATA_MOVE_PROGRAMS_CONNECTED", "detail": "codex.exe, claude.exe"}]
+
+
+# ── the window's program ──
+
+def test_while_the_data_is_moved_only_the_move_is_answered():
+    api = SimpleNamespace(_data_moving=True, _lock=threading.RLock(), _data_location=SimpleNamespace(call=lambda method, params: (method, params)))
+    assert ProductApi.call(api, "data_location.progress", {}) == ("data_location.progress", {})
+    for method in ("settings.get_state", "updates.status", "memo.library_list", None):
+        with pytest.raises(RuntimeError, match="DATA_MOVE_UNDER_WAY"):
+            ProductApi.call(api, method, {})
+
+
+def test_the_window_has_nothing_of_the_data_open_when_it_moves(tmp_path, monkeypatch):
+    """The real program with its service. Afterwards every file can be opened alone, and stays as it is."""
+    monkeypatch.setenv("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION", "DISABLED")
+    monkeypatch.setenv("MEMORIVE_TEST_CONSOLE_SESSION_ID", "data-move")
+    api = ProductApi(tmp_path / "localappdata/state", ROOT / "source", ROOT / "source/facade_method_binding.json",
+                     session_source_roots={"codex_home": tmp_path / "no codex", "claude_home": tmp_path / "no claude"})
+    pet = []
+    api._desk_assistant = SimpleNamespace(window=SimpleNamespace(destroy=lambda: pet.append("gone")), main_window=None)
+
+    def files():
+        return {path: path.stat().st_mtime_ns for path in tmp_path.rglob("*") if path.is_file()}
+
+    try:
+        for method in ("settings.get_state", "library.list_artifacts", "current_task.list", "messages.list", "memo.library_list", "storage.list"):
+            api.call(method, {})
+        api.stop_for_data_move()
+        assert pet == ["gone"]
+        api._window = SimpleNamespace(destroy=lambda: pet.append("window"))
+        assert api.exit_application({})["already_requested"] is False
+        until(lambda: "window" in pet)  # it can be closed
+        instance = api._single_instance.lock_path
+        with pytest.raises(RuntimeError, match="UPDATE_MAINTENANCE_IN_PROGRESS"):
+            update_startup.lock_file(instance, share=False)  # still the one window of the data
+        api._single_instance.release()
+        for path in files():
+            update_startup.lock_file(path, share=False)()
+        before = files()
+        assert api.close()["already_closed"] and files() == before
+    finally:
+        api.close()
+
+
+def test_the_lock_of_the_data_is_given_up_once(tmp_path, monkeypatch):
+    closed = []
+    release = functools.partial(closed.append, "lock")
+    update_startup.atexit.register(release)
+    monkeypatch.setattr(update_startup, "_lease", release)
+    update_startup.release()
+    update_startup.release()
+    assert closed == ["lock"] and update_startup._lease is None
 
 
 def test_a_move_that_is_refused_changes_nothing(location):
@@ -577,36 +640,3 @@ def test_only_an_installation_moves_its_data(location, monkeypatch, tmp_path):
 def test_other_calls_are_refused(location, method, params):
     with pytest.raises(ValueError, match="DATA_LOCATION_PARAMS_INVALID"):
         location.call(method, **params)
-
-
-def test_a_second_start_shows_the_window_of_the_move(place, monkeypatch):
-    opened = []
-    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work, may_close: opened.append((look()["notice"], may_close())))
-    monkeypatch.setattr(window, "_to_front", lambda pid: pid == 4711)
-    record.advance(place.program, record.COPYING, pid=4711, language="ja-JP")
-    assert window.wait_for_maintenance(place.program) == 3 and opened == []
-    record.end(place.program)  # an update, then: it waits
-    window.wait_for_maintenance(place.program)
-    assert opened == [(texts.MAINTENANCE["zh-CN"], True)]
-
-
-def test_a_start_during_an_update_opens_the_program_when_it_is_done(place, monkeypatch):
-    waited, started, closed = [], [], []
-
-    def acquire():
-        waited.append(1)
-        if len(waited) < 3:
-            raise RuntimeError("UPDATE_MAINTENANCE_IN_PROGRESS")
-
-    record.end(place.program)
-    monkeypatch.setattr(update_startup, "acquire", acquire)
-    monkeypatch.setattr(window.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(window.subprocess, "Popen", lambda command, **more: started.append(command))
-    shown = SimpleNamespace(native=SimpleNamespace(IsDisposed=False), destroy=lambda: closed.append(True))
-    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work, may_close: work(shown))
-    window.wait_for_maintenance(place.program)
-    assert len(waited) == 3 and started == [[sys.executable]] and closed == [True]
-    shown.native.IsDisposed = True  # the user closed it
-    started.clear()
-    window.wait_for_maintenance(place.program)
-    assert started == []

@@ -131,18 +131,17 @@ def follow_moved_copy(program: Path, webviews: Path | None = None) -> None:
                                          folder / "memorive-launch.json", *_of_data(data), *_of_program(program)])
 
 
-def confirm(program: Path) -> None:
+def confirm(program: Path) -> bool:
     """The program is open: if its data was moved, the move is over, and the old folder gets another name, so that
-    nothing takes it for the data. If a file in it is open, it keeps its name until the next start."""
+    nothing takes it for the data. If a file in it is open, it keeps its name for now, and this returns False."""
     move = record.move_under_way(program)
     if move is not None and move["stage"] == record.SWITCHED:
         record.end(program, kept_as=move["data_root"])
-    for former in record.read(program)["former"]:
-        if former.get("kept_as") == former["data_root"]:
-            _rename(program, Path(former["data_root"]))
+    return all([_rename(program, Path(former["data_root"])) for former in record.read(program)["former"]
+                if former.get("kept_as") == former["data_root"]])
 
 
-def _rename(program: Path, old: Path) -> None:
+def _rename(program: Path, old: Path) -> bool:
     name = f"{old.name}.moved-{date.today():%Y%m%d}"
     kept = next(folder for number in count(1)
                 if not (folder := old.with_name(name if number == 1 else f"{name}-{number}")).exists())
@@ -151,5 +150,6 @@ def _rename(program: Path, old: Path) -> None:
     except FileNotFoundError:
         kept = None
     except OSError:
-        return
+        return False
     record.keep_as(program, old, kept)
+    return True

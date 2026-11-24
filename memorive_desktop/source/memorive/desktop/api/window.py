@@ -44,6 +44,19 @@ class WindowMixin:
                 'forced_kill':False,'system_session_end':True})
             raise
 
+    def stop_for_data_move(self) -> None:
+        """End everything that uses the data. The window stays: its page shows the move (product/desktop/data_location.py),
+        and the program is started anew when that is over."""
+        self._data_moving = True
+        self._core_event_stop.set()
+        assistant = self._desk_assistant.window
+        if assistant is not None:
+            try:
+                assistant.destroy()
+            except Exception:  # it was closed meanwhile
+                pass
+        self.close(keep_instance=True)
+
     def exit_application(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
         accepted = dict(request or {})
         if accepted:

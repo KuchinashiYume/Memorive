@@ -125,6 +125,7 @@ class ProductApi(
         self._core_event_previous_snapshot: dict[str, Any] | None = None
         self._core_event_last_receipt: dict[str, Any] | None = None
         self._exit_requested = False
+        self._data_moving = False
         self._network_runner = network_runner
         self._network_test_count = 0
         self._system_effects_enabled = bool(system_effects_enabled)
@@ -446,6 +447,8 @@ class ProductApi(
             return self._service.call(method, params)
 
     def call(self, method: str, params: dict[str, Any] | None = None) -> Any:
+        if self._data_moving and not str(method).startswith('data_location.'):
+            raise RuntimeError('DATA_MOVE_UNDER_WAY')
         from update_service import METHODS as UPDATE_METHODS
         if method in UPDATE_METHODS:
             with self._lock:
@@ -716,7 +719,15 @@ class ProductApi(
                 "credential_value_reads": 0,
             }
 
-    def close(self, *, graceful_service: bool = True) -> dict[str, Any]:
+    def close(self, *, graceful_service: bool = True, keep_instance: bool = False) -> dict[str, Any]:
+        """keep_instance: this is still the one window of the data (data_location.py releases it)."""
+        with self._lock:
+            if self._closed:
+                return {
+                    "schema_version": "WorkLogProductShutdownReceipt-v1",
+                    "already_closed": True,
+                    "status": "STOPPED",
+                }
         bridge = getattr(self, '_console_bridge', None)
         if bridge is not None:
             bridge._stop.set()
@@ -734,13 +745,15 @@ class ProductApi(
                     "status": "STOPPED",
                 }
             service_receipt = self._service.close(graceful=True) if graceful_service or getattr(self,'_system_session_ending',False) else self._service.close()
+            self._sessions.session_archive.close()
             # Window lifetime belongs to exit_application / the native loop.
             # A synchronous GUI call here can wait on a loop already torn down.
-            self._single_instance.release()
+            if not keep_instance:
+                self._single_instance.release()
             self._closed = True
             return {
                 "schema_version": "WorkLogProductShutdownReceipt-v1",
                 "service": service_receipt,
-                "single_instance_released": True,
+                "single_instance_released": not keep_instance,
                 "status": "STOPPED",
             }

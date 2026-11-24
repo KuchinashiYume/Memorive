@@ -116,13 +116,23 @@ def _function_source(page: str, head: str) -> str:
 
 
 def notice_page(bundle: Path, language: str, text: Mapping[str, str], font_scale_percent: int = 100) -> str:
-    """The notice as a page: the close dialog's markup."""
-    glyph = _CLOSE_GLYPH.search(Path(bundle).read_text(encoding="utf-8"))
-    if glyph is None:
+    """The notice as a page: the app's style sheets and typography, and the close dialog's markup."""
+    page = Path(bundle).read_text(encoding="utf-8")
+    styles = _STYLE_BLOCK.findall(page)
+    glyph = _CLOSE_GLYPH.search(page)
+    body = _BODY_TAG.search(page)
+    if not styles or glyph is None or body is None or ".desktop-close-dialog" not in "".join(styles):
         raise ValueError("STARTUP_NOTICE_PAGE_PARTS_MISSING")
+    typography = "\n".join(_function_source(page, head) for head in _TYPOGRAPHY)
     e = lambda key: html.escape(text[key], quote=True)
-    return app_page(
-        bundle, language, font_scale_percent,
+    setup = (
+        "const typedElements = new WeakSet();\n" + typography + "\n"
+        f"document.body.dataset.desktopLanguage = {json.dumps(language)};\n"
+        f"applyFontScale({int(font_scale_percent)});\n"
+    )
+    return (
+        f'<!doctype html>\n<html lang="{html.escape(language, quote=True)}">\n<head>\n<meta charset="utf-8">\n'
+        f"<title>Memorive</title>\n" + "\n".join(styles) + f"\n</head>\n{body.group(0)}\n"
         '<dialog class="desktop-close-dialog" id="desktop-close-dialog" data-desktop-no-translate="true"'
         ' aria-labelledby="desktop-close-title" aria-describedby="desktop-close-notice">'
         f'<header class="desktop-close-header"><h2 id="desktop-close-title">{e("title")}</h2>'
@@ -134,27 +144,8 @@ def notice_page(bundle: Path, language: str, text: Mapping[str, str], font_scale
         f'<button type="button" class="desktop-close-button" data-window-action="folder">{e("folder")}</button>'
         '<div class="desktop-close-choices">'
         f'<button type="button" class="desktop-close-button desktop-close-primary" data-window-action="exit">{e("exit")}</button>'
-        "</div></footer></dialog>\n",
-        _SCRIPT)
-
-
-def app_page(bundle: Path, language: str, font_scale_percent: int, body_markup: str, script: str) -> str:
-    """A page of its own with the app's style sheets and typography."""
-    page = Path(bundle).read_text(encoding="utf-8")
-    styles = _STYLE_BLOCK.findall(page)
-    body = _BODY_TAG.search(page)
-    if not styles or body is None or ".desktop-close-dialog" not in "".join(styles):
-        raise ValueError("STARTUP_NOTICE_PAGE_PARTS_MISSING")
-    typography = "\n".join(_function_source(page, head) for head in _TYPOGRAPHY)
-    setup = (
-        "const typedElements = new WeakSet();\n" + typography + "\n"
-        f"document.body.dataset.desktopLanguage = {json.dumps(language)};\n"
-        f"applyFontScale({int(font_scale_percent)});\n"
-    )
-    return (
-        f'<!doctype html>\n<html lang="{html.escape(language, quote=True)}">\n<head>\n<meta charset="utf-8">\n'
-        f"<title>Memorive</title>\n" + "\n".join(styles) + f"\n</head>\n{body.group(0)}\n{body_markup}"
-        f"<script>(() => {{\n{setup}{script}}})();</script>\n</body>\n</html>\n"
+        "</div></footer></dialog>\n"
+        f"<script>(() => {{\n{setup}{_SCRIPT}}})();</script>\n</body>\n</html>\n"
     )
 
 

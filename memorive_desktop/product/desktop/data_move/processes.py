@@ -1,4 +1,4 @@
-"""Which programs have this installation's Memorive open, so that the user can close them."""
+"""Which programs have this installation's Memorive open, so that the user can close them; and their windows."""
 from __future__ import annotations
 
 import ctypes
@@ -55,9 +55,28 @@ def _file(pid: int) -> Path | None:
         kernel.CloseHandle(process)
 
 
+def to_front(program: Path) -> None:
+    """The data is being moved or updated, and the program was started meanwhile: the window that shows it comes to the
+    front, Memorive's own or that of the update or Setup."""
+    user = ctypes.WinDLL("user32", use_last_error=True)
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(handle, _):
+        owner = wintypes.DWORD()
+        user.GetWindowThreadProcessId(wintypes.HWND(handle), ctypes.byref(owner))
+        if user.IsWindowVisible(wintypes.HWND(handle)) and owner.value != os.getpid():
+            file = _file(owner.value)
+            if file is not None and file.name.casefold().startswith("memorive") and (
+                    file.name.casefold() != "memorive.exe" or file.is_relative_to(program)):
+                user.SetForegroundWindow(wintypes.HWND(handle))
+        return True
+
+    user.EnumWindows(look, 0)
+
+
 def users_of(program: Path) -> list[str]:
     """The names of the programs that started this installation's Memorive: an agent, or Memorive itself where the
-    user did. Not those that led to this process."""
+    user did. Not those that led to this process, nor those it started."""
     processes, own = running(), {os.getpid()}
     pid = os.getpid()
     while (process := processes.get(pid)) is not None and process.parent not in own:
@@ -73,6 +92,10 @@ def users_of(program: Path) -> list[str]:
         starter = process
         while (parent := processes.get(starter.parent)) is not None and parent.name.casefold() == "memorive.exe":
             starter = parent
+            if starter.pid == os.getpid():
+                break
+        if starter.pid == os.getpid():
+            continue
         parent = processes.get(starter.parent)
         name = parent.name if parent is not None and parent.name.casefold() not in ("explorer.exe", "svchost.exe") else starter.name
         if name not in found:

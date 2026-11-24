@@ -116,6 +116,15 @@ def acquire():
     return active
 
 
+def release():
+    """Give up the lock of the data before this process ends: a move of the data needs it for itself."""
+    global _lease
+    if _lease is not None:
+        atexit.unregister(_lease)
+        _lease()
+        _lease = None
+
+
 def _activated(place, binding, data, profile):
     """The profile an activated update selected, None if there was no update yet; stops a program that is not
     the active version."""
