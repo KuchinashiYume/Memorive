@@ -18,12 +18,12 @@
 #desktop-settings-preview .desktop-data-lines{display:grid;gap:8px}
 #desktop-settings-preview .desktop-data-lines[hidden]{display:none}
 /* What changes the place of the data opens below its row, as the other blocks of the settings that open. */
-#desktop-settings-preview .desktop-storage-location:has(>.desktop-data-change){flex-wrap:wrap}
+#desktop-settings-preview .desktop-storage-location:has(>.desktop-data-change){flex-wrap:wrap;row-gap:0}
 #desktop-settings-preview .desktop-data-change{flex:1 0 100%;display:grid;min-width:0;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 170ms ease,opacity 140ms ease,visibility 0s linear 170ms}
 #desktop-settings-preview .desktop-data-change[data-open="true"]{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
 #desktop-settings-preview .desktop-data-change-body{display:grid;min-width:0;min-height:0;gap:12px;overflow:hidden}
 #desktop-settings-preview .desktop-data-change-body>*{min-width:0}
-#desktop-settings-preview .desktop-data-change-body>dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0;padding-top:12px;border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview .desktop-data-change-body>dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border-subtle)}
 #desktop-settings-preview .desktop-data-change dt{display:flex;align-items:center;color:var(--text-secondary)}
 #desktop-settings-preview .desktop-data-change dd{display:flex;align-items:center;gap:10px;min-width:0;margin:0}
 #desktop-settings-preview .desktop-data-change dd>span{min-width:0;overflow-wrap:anywhere}

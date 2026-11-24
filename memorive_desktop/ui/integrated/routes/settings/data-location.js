@@ -132,7 +132,7 @@
         bar.hidden = now.phase !== 'COPYING';
         bar.max = now.total || 1;
         bar.value = done;
-        const wanted = { STOPPING: 'cancel', WAITING: 'cancel', COPYING: 'cancel', NOT_SEEN: 'go_back', FAILED: 'reopen' }[now.phase] || null;
+        const wanted = { WAITING: 'cancel', COPYING: 'cancel', NOT_SEEN: 'go_back', FAILED: 'reopen' }[now.phase] || null;
         if (wanted !== offered) {
           offered = wanted;
           choices.replaceChildren(...(wanted ? [button(...choice[wanted], () => call(wanted))] : []));
@@ -174,7 +174,8 @@
       const choices = make('div', 'desktop-data-choices');
       if (refusals.children.length) choices.append(button('storage.data.check-again', 'soft-button', () => ask(folder)));
       else {
-        const go = button(state.unfinished?.target === found?.target ? 'storage.data.resume' : 'storage.data.start', 'primary-button', begin);
+        const again = found && state.unfinished?.target === found.target;
+        const go = button(again ? 'storage.data.resume' : 'storage.data.start', 'primary-button', begin);
         go.disabled = !found;
         choices.append(go);
       }
