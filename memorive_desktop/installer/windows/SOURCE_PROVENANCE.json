@@ -9,12 +9,12 @@
     {
       "path": "html_host.cs",
       "baseline_sha256": "2b26481dc24536835382e9472cd3184447e522ff8b968251fb6da11a04b7b88d",
-      "candidate_sha256": "5caddc4cbd857b4b70e9e65fd0c6ab55fa7cdbadcbb59c350bfb8293fcbc876e"
+      "candidate_sha256": "9f781876162b171997aa96c16f11a47437ce8ed175885c299da3843c8120a618"
     },
     {
       "path": "install.html",
       "baseline_sha256": "deda0c5920f546496a190e1b9bb970ca3f56782b2fe356668e5ef87ac8e3f9f9",
-      "candidate_sha256": "9b2172b8a1aacd06774f9c813595c581bfa0d3dd16123568e82933e76d72352f"
+      "candidate_sha256": "8d60ff0236cfece39ef778fbe091b08bb481e6e580b9a4a2081174c1abb4267f"
     },
     {
       "path": "install_bridge.js",
@@ -39,7 +39,7 @@
     {
       "path": "uninstall.html",
       "baseline_sha256": "3c8a97ed7a8b6d1c5ddefd98d6ff67459dedb90a8d41d144eaa7bedb2e6baa4f",
-      "candidate_sha256": "a05c4279370107c62c12b1add12499e6efd6da83fd5029b8ba6471d51163d4ad"
+      "candidate_sha256": "a91807790d7218ac9fe42020bef886371ae368bf3553e6bcfa8a3c0ce95a4f79"
     },
     {
       "path": "uninstall_bridge.js",
@@ -73,7 +73,7 @@
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "00f3bc31ee69171810067ad1e7474f9d927b97867b153dd6c0df3a2b413fde86"
+      "candidate_sha256": "11295c34fea2fd99f5036a9e22d02ccdd30488ce715d95e2823ef7f6f0377fa2"
     },
     {
       "path": "update_trust.json",
