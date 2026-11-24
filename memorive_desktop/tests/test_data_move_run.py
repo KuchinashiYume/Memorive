@@ -18,7 +18,7 @@ import data_location
 import product_identity
 import update_startup
 from data_move import check, copying, former, processes, record, run, switch, texts, window
-from startup_notice import dialog_page
+from startup_notice import app_page
 from test_active_place import installed, save, short_folder  # noqa: F401 (fixtures)
 from test_data_move import content
 
@@ -324,16 +324,40 @@ def test_every_state_has_a_text(language):
     for phase in (run.WAITING, run.COPYING, run.SWITCHING, run.STARTING, run.NOT_SEEN, run.DONE, run.FAILED, run.CANCELLED):
         shown = texts.view({**base, "phase": phase, "error": "SOMETHING_NEW"}, language)
         assert shown["notice"] and "{" not in shown["notice"] and shown["folders"] == "C:/a  →  D:/b"
-        assert shown["over"] == (phase in (run.DONE, run.CANCELLED))
+        assert (shown["percent"] is not None) == (phase == run.COPYING)
     for error in texts._REASONS:
         assert "{" not in texts.view({**base, "phase": run.FAILED, "error": error, "detail": "file"}, language)["notice"]
     assert texts.size(1536) == "2 KB" and texts.size(3 * 1024 ** 3) == "3.0 GB"
 
 
-def test_the_windows_page_is_made_of_the_apps_dialog():
-    page = dialog_page(ROOT / "product/desktop/bundle_integrated.html", "ja-JP", 120, title=texts.TITLE["ja-JP"], notice="", leave="x",
-                       actions="", script=window._SCRIPT)
-    assert texts.TITLE["ja-JP"] in page and "desktop-close-dialog" in page and "call('view')" in page
+def test_the_page_has_the_apps_styles_and_no_dialog():
+    page = app_page(ROOT / "product/desktop/bundle_integrated.html", "ja-JP", 120, window._STYLE + '<main id="data-move"></main>', window._SCRIPT)
+    assert '<main id="data-move">' in page and ".desktop-close-button" in page and "<dialog" not in page
+
+
+def test_the_place_of_the_main_window_is_known():
+    clr = pytest.importorskip("clr")
+    clr.AddReference("System.Windows.Forms")
+    clr.AddReference("System.Drawing")
+    from System.Drawing import Rectangle
+    from System.Windows.Forms import Form, FormStartPosition
+    main = Form()  # never shown
+    try:
+        main.StartPosition = FormStartPosition.Manual
+        main.Bounds = Rectangle(140, 160, 900, 640)
+        maximized, left, top, right, bottom = window.placement(main.Handle.ToInt64())
+        assert (maximized, right - left, bottom - top) == (0, 900, 640)
+    finally:
+        main.Dispose()
+
+
+def test_only_a_button_that_is_shown_can_be_pressed():
+    pressed = []
+    page = window._Api(lambda: {"buttons": [{"action": "cancel"}]}, {"cancel": lambda: pressed.append("cancel"), "go_back": lambda: pressed.append("no")})
+    page.press("cancel")
+    page.press("go_back")
+    page.press("anything")
+    assert pressed == ["cancel"]
 
 
 def test_the_moves_process_has_no_folder_in_the_data(place, monkeypatch):
@@ -446,13 +470,33 @@ def test_other_calls_are_refused(location, method, params):
 
 
 def test_a_second_start_shows_the_window_of_the_move(place, monkeypatch):
-    said = []
-    monkeypatch.setattr("startup_notice._native_message", lambda title, text: said.append(text))
+    opened = []
+    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work: opened.append((look()["notice"], work)))
     monkeypatch.setattr(window, "_to_front", lambda pid: pid == 4711)
     record.advance(place.program, record.COPYING, pid=4711, language="ja-JP")
-    assert window.say_maintenance(place.program) == 3 and said == []
-    record.advance(place.program, record.COPYING, pid=1)
-    window.say_maintenance(place.program)
-    record.end(place.program)  # an update, then
-    window.say_maintenance(place.program)
-    assert said[0] == texts.MAINTENANCE["ja-JP"] and all(text in said[1] for text in texts.MAINTENANCE.values())
+    assert window.wait_for_maintenance(place.program) == 3 and opened == []
+    record.end(place.program)  # an update, then: it waits
+    window.wait_for_maintenance(place.program)
+    assert opened[0][0] == texts.MAINTENANCE["zh-CN"]
+
+
+def test_a_start_during_an_update_opens_the_program_when_it_is_done(place, monkeypatch):
+    waited, started, closed = [], [], []
+
+    def acquire():
+        waited.append(1)
+        if len(waited) < 3:
+            raise RuntimeError("UPDATE_MAINTENANCE_IN_PROGRESS")
+
+    record.end(place.program)
+    monkeypatch.setattr(update_startup, "acquire", acquire)
+    monkeypatch.setattr(window.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(window.subprocess, "Popen", lambda command, **more: started.append(command))
+    shown = SimpleNamespace(native=SimpleNamespace(IsDisposed=False), destroy=lambda: closed.append(True))
+    monkeypatch.setattr(window, "_open", lambda program, asked, look, actions, work: work(shown))
+    window.wait_for_maintenance(place.program)
+    assert len(waited) == 3 and started == [[sys.executable]] and closed == [True]
+    shown.native.IsDisposed = True  # the user closed it
+    started.clear()
+    window.wait_for_maintenance(place.program)
+    assert started == []

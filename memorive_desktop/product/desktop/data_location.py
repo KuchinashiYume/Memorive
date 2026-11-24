@@ -112,11 +112,17 @@ class DataLocation:
             return {"status": "REFUSED", **found}
         program, preferences = self._place().program, self.api._current_preferences()
         record.begin(program, self._data(), Path(found["target"]), keep_out=[str(location) for location in keep_out],
-                     language=preferences.get("language", "zh-CN"), font_scale_percent=preferences.get("font_scale_percent", 100))
+                     language=preferences.get("language", "zh-CN"), font_scale_percent=preferences.get("font_scale_percent", 100),
+                     placement=self._window_placement())
         mover = subprocess.Popen([sys.executable, "--memo-move-data"], cwd=str(program), close_fds=True, env=environment(program))
         record.advance(program, record.REQUESTED, pid=mover.pid)
         self.api.exit_application({})
         return {"status": "WAITING_FOR_APPLICATION_EXIT", **found}
+
+    def _window_placement(self) -> list[int] | None:
+        from data_move.window import placement
+        chrome = getattr(self.api, "_main_chrome", None)
+        return placement(chrome.hwnd) if chrome is not None and chrome.installed else None
 
     def discard(self) -> dict[str, Any]:
         """Delete what was copied of a move that did not go on."""

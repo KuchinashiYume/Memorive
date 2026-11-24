@@ -38,9 +38,10 @@ _REASONS = {
     "FileNotFoundError": {"zh-CN": "新位置的盘不在了，或者有文件不见了（{detail}）", "en-US": "the drive or a file is no longer there ({detail})", "ja-JP": "ドライブまたはファイルが見つかりません（{detail}）"},
     "PermissionError": {"zh-CN": "有文件打不开或写不进（{detail}）", "en-US": "a file could not be opened or written ({detail})", "ja-JP": "ファイルを開けないか書き込めません（{detail}）"},
 }
-MAINTENANCE = {"zh-CN": "Memorive 正在更新，或者正在换资料的位置，请等它做完再打开。",
-               "en-US": "Memorive is being updated or its data is being moved. Please open it again when that is done.",
-               "ja-JP": "Memorive は更新中、またはデータの場所を変更中です。終わってから開いてください。"}
+MAINTENANCE = {"zh-CN": "Memorive 正在更新，完成以后会自动打开。",
+               "en-US": "Memorive is being updated and opens when that is done.",
+               "ja-JP": "Memorive は更新中です。完了すると自動的に開きます。"}
+OVER = (run.DONE, run.CANCELLED)
 
 
 def size(value: int) -> str:
@@ -61,5 +62,5 @@ def view(state: dict[str, Any], language: str) -> dict[str, Any]:
                                          copied=size(done), total=size(total), percent=100 * done // total if total else 0, reason=reason)
     buttons = {run.WAITING: ["cancel"], run.COPYING: ["cancel"], run.NOT_SEEN: ["go_back"], run.FAILED: ["close"]}.get(phase, [])
     return {"phase": phase, "notice": text, "folders": f"{state['from']}  →  {state['to']}",
-            "buttons": [{"action": action, "label": _BUTTONS[action][language]} for action in buttons],
-            "over": phase in (run.DONE, run.CANCELLED)}
+            "percent": 100 * done // total if phase == run.COPYING and total else None,
+            "buttons": [{"action": action, "label": _BUTTONS[action][language]} for action in buttons]}

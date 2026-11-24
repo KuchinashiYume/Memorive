@@ -290,8 +290,8 @@ if __name__ == "__main__":
                 raise
             configure_resource_imports(resource_root())
             from active_place import active_place
-            from data_move.window import say_maintenance
-            raise SystemExit(say_maintenance(active_place(sys.executable).program))
+            from data_move.window import wait_for_maintenance
+            raise SystemExit(wait_for_maintenance(active_place(sys.executable).program))
     if '--memo-native-pdf' in sys.argv:
         root = resource_root()
         configure_resource_imports(root)
