@@ -42,10 +42,10 @@ def bring_in(workspace, connection, *paths):
 def test_a_picked_file_is_previewed_then_brought_in(workspace, vault):
     connection = workspace.connections.save("default", "Notes", "obsidian", str(vault), writeback=True)
     preview, job = bring_in(workspace, connection, "k12.md")
-    assert preview["counts"] == {"new": 1, "updated": 0, "unchanged": 0}
+    assert preview["counts"] == {"new": 1, "updated": 0, "unchanged": 0, "blocked": 0}
     assert job["status"] == "COMPLETE"
     [document] = workspace.store.list("connector_document", "default")
-    assert document["state"] == "active" and len(document["artifact_ids"]) == 2  # the file and its bibliography note
+    assert document["state"] == "active" and len(document["artifact_ids"]) == 1  # it has no bibliography
     assert document["file_hash"] == hashlib.sha256(PAPER.encode("utf-8")).hexdigest()
     again = workspace.connections.preview(connection["id"], paths=["k12.md"])
     assert again["counts"]["unchanged"] == 1

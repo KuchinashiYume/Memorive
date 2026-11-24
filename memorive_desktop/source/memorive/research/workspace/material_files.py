@@ -49,6 +49,20 @@ def safe_path(root, path):
     return resolved
 
 
+def connected_path(connection, path):
+    """A file an app keeps its papers in (connections.py): below the connection's folder, as the user chose it or where
+    that leads, or below one of the folders the user added for attachments kept elsewhere (Zotero's linked files)."""
+    reason = None
+    for root in (connection.get('root_as_chosen') or connection['root'], *connection.get('attachment_roots', [])):
+        try:
+            return safe_path(root, path)
+        except ValueError as error:
+            if str(error) != 'SOURCE_OUTSIDE_VAULT' and str(error) != 'SOURCE_ROOT_UNAVAILABLE':
+                raise
+            reason = reason or error
+    raise reason
+
+
 class MaterialFiles:
     """The files of the artifacts in one research workspace (its Store)."""
 

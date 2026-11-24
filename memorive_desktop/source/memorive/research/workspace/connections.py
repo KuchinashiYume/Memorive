@@ -2,9 +2,11 @@
 
 A connection is a folder of one project that an app keeps its papers in (save). Bringing papers in
 takes two steps: preview() reads what the app sends (items) or what is picked (paths, a bibliography)
-and shows what is new, updated or unchanged; commit() indexes the chosen ones in a resumable job
-(_run, _ingest). Each paper becomes a connector_document; its file and a note of its bibliography and
-annotations become material of the project.
+and shows what is new, updated or unchanged, and which ones cannot be brought in and why; commit() indexes
+the chosen ones in a resumable job (_run, _ingest). Each paper becomes a connector_document. Its file, its
+bibliography, its annotations (each an excerpt of its own) and a reading note are separate material of the
+project, with a word on what they are (source_binding.material): paper, document, note, annotation,
+bibliography.
 
 The companion in the app calls connector.* methods (companion.py). Everything it sends is checked here (_item) and there
 (what it names must be of its connection), since it comes from outside. It can read results for a paper (outputs), write a
@@ -18,14 +20,17 @@ from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
 from memorive.research.workspace import companion
-from memorive.research.workspace.material_files import safe_path
+from memorive.research.workspace.evidence import PART_MARKER
+from memorive.research.workspace.material_files import connected_path
 from memorive.research.workspace.bibliography import parse
+from memorive.platform.windows_paths import windows_io_path
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
 DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
-             'annotations','warnings','attachment_suggestions'}
+             'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem'}
+MAX_ANNOTATIONS,MAX_ANNOTATION_CHARS=2000,8000
 MAX_FILE_BYTES=24*1024*1024
 MAX_NOTE_CHARS=2*1024*1024
 
@@ -34,6 +39,19 @@ def limited(value, maximum=1000):
     if not isinstance(value, str) or len(value) > maximum:
         raise ValueError('CONNECTOR_TEXT_INVALID')
     return value
+
+
+def shortened(value, maximum, warnings):
+    """A text of the app, cut to what is kept of it."""
+    if not isinstance(value, str):
+        raise ValueError('CONNECTOR_TEXT_INVALID')
+    if len(value) > maximum:
+        warnings.append('FIELD_SHORTENED')
+    return value[:maximum]
+
+
+class Blocked(ValueError):
+    """One paper cannot be brought in, for a reason its user can do something about; the others can."""
 
 
 def immutable_file(path, text):
@@ -81,6 +99,22 @@ def managed_block(source_id):
     return '<!-- memo:' + source_id + ':start -->', '<!-- memo:' + source_id + ':end -->'
 
 
+def annotations_text(row, language):
+    """(the annotations of a paper as one text, {first line: the annotation}): each is an excerpt of its own, with its page."""
+    highlighted = choose(language, '原文高亮：', 'Highlighted in the paper: ', '原文のハイライト：')
+    comment = choose(language, '读者评论：', "Reader's comment: ", '読者のコメント：')
+    lines, places = [], {}
+    for annotation in row['annotations']:
+        said = [highlighted + annotation['text']] if annotation['text'].strip() else []
+        said += [comment + annotation['comment']] if annotation['comment'].strip() else []
+        if not said:
+            continue
+        lines.append('<!-- memorive:page:' + str(annotation['page']) + ' -->' if annotation['page'] else PART_MARKER)
+        places[str(len(lines) + 1)] = {'key': annotation['id'], 'highlight': annotation['text'], 'comment': annotation['comment']}
+        lines += [line for text in said for line in text.splitlines()]
+    return '\n'.join(lines) + '\n', places
+
+
 class Connections:
     def __init__(self, workspace):
         self.ws = workspace
@@ -99,8 +133,10 @@ class Connections:
             raise ValueError('CONNECTION_DISABLED')
         return row
 
-    def save(self, project, name, provider, root, connection_id=None, expected_revision=0, enabled=True, writeback=False):
-        """Create or change a connection. Its folder, project and app cannot change; make a new one."""
+    def save(self, project, name, provider, root, connection_id=None, expected_revision=0, enabled=True, writeback=False,
+             attachment_roots=None):
+        """Create or change a connection. Its folder, project and app cannot change; make a new one. attachment_roots:
+        folders outside its own where the app keeps attachments as well (Zotero's linked files)."""
         if not self.store.get('project', project):
             raise ValueError('PROJECT_NOT_FOUND')
         if provider not in PROVIDERS or type(enabled) is not bool or type(writeback) is not bool:
@@ -111,6 +147,12 @@ class Connections:
         name = limited(name, 160).strip()
         if not name:
             raise ValueError('CONNECTION_NAME_REQUIRED')
+        added = []
+        for other in attachment_roots or []:
+            other = Path(other).resolve(strict=True)
+            if provider != 'zotero' or not other.is_dir() or other.parent == other or other.name.startswith('.'):
+                raise ValueError('CONNECTION_ROOT_INVALID')
+            added.append(str(other))
         identity = connection_id or uid('conn_')
         old = self.store.get('connection', identity)
         if old and (old['root'] != str(folder) or old['project'] != project or old['provider'] != provider):
@@ -121,6 +163,8 @@ class Connections:
                         'scientific_approval': False}
         return self.store.put('connection', identity, project, {
             'project': project, 'name': name, 'provider': provider, 'root': str(folder), 'enabled': enabled,
+            # The app may name its files through a folder link the user chose (safe_path takes both).
+            'root_as_chosen': str(Path(root).absolute()), 'attachment_roots': added,
             'writeback': writeback, 'created_at': (old or {}).get('created_at', now()), 'capabilities': capabilities},
             expected=expected_revision)
 
@@ -159,67 +203,106 @@ class Connections:
         path = Path(path)
         if not path.is_absolute():
             path = Path(connection['root']) / path
-        return safe_path(connection['root'], path)
+        return connected_path(connection, path)
 
-    def _item(self, connection, value):
-        """One paper as the app or a pick describes it, checked and in the stored form."""
+    def _key(self, connection, path):
+        """How a file of the app is known: by its place below the connection's folder, or as it is."""
+        path = Path(path)
+        return str(path.relative_to(connection['root']) if path.is_relative_to(connection['root']) else path)
+
+    def known(self, connection):
+        """{source key: document id} of what was brought in through a connection. A document keeps its id when its file is
+        renamed (moved)."""
+        return {d['source_key']: d['id'] for d in self.store.list('connector_document', connection['project'])
+                if d['connection_id'] == connection['id']}
+
+    def _item(self, connection, value, known=None):
+        """One paper as the app or a pick describes it, checked and in the stored form. known: as known() gives it."""
         if not isinstance(value, dict):
             raise ValueError('CONNECTOR_ITEM_INVALID')
         if set(value) - ITEM_FIELDS:
             raise ValueError('CONNECTOR_ITEM_FIELDS_INVALID')
-        row = {k: copy.deepcopy(v) for k, v in value.items() if k in ITEM_FIELDS}
-        row['title'] = limited(row.get('title', ''), 1000).strip()
+        row = {k: copy.deepcopy(v) for k, v in value.items() if k in ITEM_FIELDS and k != 'problem'}
+        warnings = row['warnings'] = list(row.get('warnings', []))[:20]
+        row['title'] = shortened(row.get('title', ''), 1000, warnings).strip()
         if not row['title']:
             raise ValueError('CONNECTOR_TITLE_REQUIRED')
-        row['source_key'] = limited(str(row.get('source_key') or row.get('item_key') or digest(row)[:24]), 200)
-        for field, maximum in [('abstract', 40000), ('doi', 300), ('year', 40)]:
-            row[field] = limited(row.get(field, ''), maximum)
-        if not isinstance(row.get('authors', []), list) or len(row.get('authors', [])) > 100:
-            raise ValueError('CONNECTOR_AUTHORS_INVALID')
-        row['authors'] = [limited(v, 500) for v in row.get('authors', [])]
+        for field, maximum in [('abstract', 40000), ('doi', 300), ('year', 40), ('citation_key', 200)]:
+            row[field] = shortened(row.get(field, ''), maximum, warnings)
+        for field, maximum in [('authors', 100), ('tags', 60)]:
+            values = row.get(field, [])
+            if not isinstance(values, list):
+                raise ValueError('CONNECTOR_AUTHORS_INVALID')
+            if len(values) > maximum:
+                warnings.append('FIELD_SHORTENED')
+            row[field] = [shortened(v, 500, warnings) for v in values[:maximum]]
         if connection['provider'] == 'zotero':
-            for key in ('item_key', 'attachment_key'):
+            for key in ('item_key', 'attachment_key', 'note_key'):
                 if row.get(key) and not re.fullmatch('[A-Z0-9]{8}', row[key]):
                     raise ValueError('ZOTERO_KEY_INVALID')
             row['library_id'] = str(row.get('library_id', '1'))
-            if not row['library_id'].isdigit():
+            row['group_id'] = str(row.get('group_id') or '')
+            if not row['library_id'].isdigit() or row['group_id'] and not row['group_id'].isdigit():
                 raise ValueError('ZOTERO_LIBRARY_INVALID')
-        annotations = row.get('annotations', [])
-        if not isinstance(annotations, list) or len(annotations) > 500:
+        row['note'] = shortened(row.get('note', ''), MAX_NOTE_CHARS, warnings)
+        row['annotations'] = self._annotations(row.get('annotations', []), warnings)
+        row['path'], row['file_hash'] = row.get('path') or None, None
+        if value.get('problem'):
+            raise Blocked(limited(value['problem'], 80))
+        if row['path']:
+            path = self._readable(connection, row['path'])
+            row['path'] = str(path)
+            row['file_hash'] = digest(windows_io_path(path).read_bytes())
+            if connection['provider'] in {'obsidian', 'folder'}:
+                row['source_key'] = self._key(connection, path)
+        row['source_key'] = limited(str(row.get('source_key') or row.get('item_key') or digest(row)[:24]), 1000)
+        if not row['path'] and not row['note']:
+            warnings.append('METADATA_ONLY_ATTACH_PDF_TO_PROCESS')
+        row['warnings'] = list(dict.fromkeys(warnings))[:20]
+        row['source_id'] = (known or {}).get(row['source_key']) or 'src_' + digest([connection['id'], row['source_key']])[:28]
+        row['fingerprint'] = digest({k: v for k, v in row.items() if k not in {'warnings', 'fingerprint'} and v not in ('', [], None)})
+        previous = self.store.get('connector_document', row['source_id'])
+        if previous and previous['fingerprint'] == row['fingerprint'] and previous['state'] == 'active':
+            row['change'] = 'unchanged'
+        else:
+            row['change'] = 'updated' if previous and previous['state'] != 'removed' else 'new'
+        return row
+
+    @staticmethod
+    def _annotations(values, warnings):
+        if not isinstance(values, list):
             raise ValueError('ANNOTATIONS_INVALID')
-        row['annotations'] = []
-        for annotation in annotations:
+        if len(values) > MAX_ANNOTATIONS:
+            warnings.append('ANNOTATIONS_SHORTENED')
+        kept = []
+        for annotation in values[:MAX_ANNOTATIONS]:
             if not isinstance(annotation, dict) or set(annotation) - {'id', 'text', 'comment', 'page'}:
                 raise ValueError('ANNOTATION_INVALID')
             page = annotation.get('page')
             if page is not None and (type(page) is not int or not 1 <= page <= 50000):
                 raise ValueError('ANNOTATION_PAGE_INVALID')
-            row['annotations'].append({'id': limited(annotation.get('id', ''), 200), 'text': limited(annotation.get('text', ''), 8000),
-                                       'comment': limited(annotation.get('comment', ''), 8000), 'page': page})
-        row['file_hash'] = None
-        row['path'] = row.get('path') or None
-        if row['path']:
-            path = self._path(connection, row['path'])
-            if path.suffix.lower() not in FORMATS:
-                raise ValueError('CONNECTOR_FILE_FORMAT_UNSUPPORTED')
-            if path.stat().st_size > MAX_FILE_BYTES:
-                raise ValueError('SOURCE_TOO_LARGE')
-            row['path'] = str(path)
-            row['file_hash'] = digest(path.read_bytes())
-        row['warnings'] = list(row.get('warnings', []))[:20]
-        if not row['path']:
-            row['warnings'].append('METADATA_ONLY_ATTACH_PDF_TO_PROCESS')
-        row['source_id'] = 'src_' + digest([connection['id'], row['source_key']])[:28]
-        row['fingerprint'] = digest({k: v for k, v in row.items() if k not in {'warnings', 'fingerprint'}})
-        previous = self.store.get('connector_document', row['source_id'])
-        if previous and previous['fingerprint'] == row['fingerprint'] and previous['state'] == 'active':
-            row['change'] = 'unchanged'
-        else:
-            row['change'] = 'updated' if previous else 'new'
-        return row
+            kept.append({'id': limited(annotation.get('id', ''), 200), 'page': page,
+                         **{k: shortened(annotation.get(k, ''), MAX_ANNOTATION_CHARS, warnings) for k in ('text', 'comment')}})
+        return kept
 
-    def preview(self, connection_id, paths=None, items=None, bibliography=None, attachment_map=None):
-        """What bringing these papers in would do; nothing is indexed yet."""
+    def _readable(self, connection, path):
+        """A file of the app that can be brought in."""
+        try:
+            path = self._path(connection, path)
+            size = windows_io_path(path).stat().st_size
+        except ValueError as error:
+            raise Blocked(str(error)) from None
+        except OSError:
+            raise Blocked('ATTACHMENT_MISSING') from None
+        if path.suffix.lower() not in FORMATS:
+            raise Blocked('CONNECTOR_FILE_FORMAT_UNSUPPORTED')
+        if size > MAX_FILE_BYTES:
+            raise Blocked('SOURCE_TOO_LARGE')
+        return path
+
+    def preview(self, connection_id, paths=None, items=None, bibliography=None, attachment_map=None, confirm_in_app=False):
+        """What bringing these papers in would do; nothing is indexed yet. One that cannot be brought in is listed with
+        the reason and does not stop the others. confirm_in_app: the window asks whether to bring them in (state)."""
         connection = self.connection(connection_id)
         values, bindings = [], []
         if bibliography:
@@ -234,22 +317,29 @@ class Connections:
             if not isinstance(paths, list):
                 raise ValueError('CONNECTOR_PATHS_INVALID')
             for value in paths:
-                path = self._path(connection, value)
-                values.append({'title': path.stem, 'source_key': str(path.relative_to(connection['root'])), 'path': str(path)})
+                values.append({'title': Path(str(value)).stem, 'path': str(value),
+                               'source_key': self._key(connection, Path(connection['root']) / str(value))})
         if items:
             if not isinstance(items, list):
                 raise ValueError('CONNECTOR_ITEMS_INVALID')
             values.extend(items)
         if not 1 <= len(values) <= 2000:
             raise ValueError('CONNECTOR_SELECTION_REQUIRED')
-        rows = [self._item(connection, v) for v in values]
-        if len({v['source_id'] for v in rows}) != len(rows):
-            raise ValueError('CONNECTOR_DUPLICATE_SELECTION')
+        rows, known = {}, self.known(connection)
+        for value in values:
+            try:
+                row = self._item(connection, value, known)
+            except Blocked as blocked:
+                key = str(value.get('source_key') or value.get('path') or value['title'])[:1000]
+                row = {'source_id': 'blocked_' + digest([connection['id'], key])[:28], 'source_key': key, 'title': value['title'][:1000],
+                       'path': str(value.get('path') or '') or None, 'change': 'blocked', 'problem': str(blocked), 'warnings': []}
+            rows.setdefault(row['source_id'], row)
+        rows = list(rows.values())
         return self.store.put('connector_preview', uid('preview_'), connection['project'], {
             'connection_id': connection['id'], 'project': connection['project'], 'connection_revision': connection['revision'],
             'items': rows, 'bindings': bindings, 'created_at': now(), 'preview_hash': digest(rows),
-            'counts': {kind: sum(r['change'] == kind for r in rows) for kind in ('new', 'updated', 'unchanged')},
-            'external_calls': 0})
+            'counts': {kind: sum(r['change'] == kind for r in rows) for kind in ('new', 'updated', 'unchanged', 'blocked')},
+            'external_calls': 0, **({'waits': True} if confirm_in_app is True else {})})
 
     def commit(self, preview_id, preview_hash, selected_ids=None):
         """Bring in the chosen papers of a preview (all by default) as one job."""
@@ -259,7 +349,7 @@ class Connections:
         connection = self.connection(preview['connection_id'])
         if connection['revision'] != preview['connection_revision']:
             raise ValueError('CONNECTION_CHANGED_REPREVIEW')
-        offered = {r['source_id'] for r in preview['items']}
+        offered = {r['source_id'] for r in preview['items'] if r['change'] != 'blocked'}
         selected = set(selected_ids) if selected_ids is not None else offered
         if not selected or selected - offered:
             raise ValueError('PREVIEW_SELECTION_INVALID')
@@ -272,17 +362,20 @@ class Connections:
                 if digest(self._path(connection, binding['path']).read_bytes()) != binding['hash']:
                     raise ValueError('PREVIEW_SOURCE_CHANGED')
             steps = [{'source_id': r['source_id'], 'status': 'QUEUED', 'attempts': 0} for r in preview['items'] if r['source_id'] in selected]
+            if preview.pop('waits', None):
+                self.store.put('connector_preview', preview_id, connection['project'], preview, db=db)
             job = self.store.put('connector_job', identity, connection['project'], {
                 'connection_id': connection['id'], 'project': connection['project'], 'preview_id': preview_id,
                 'created_at': now(), 'status': 'QUEUED', 'external_calls': 0, 'api_cost': 0, 'currency': 'USD', 'steps': steps}, db=db)
         return self._run(job, connection, preview)
 
     def _ingest(self, connection, row):
-        """Index one paper: its file (when it has one) and a note of its bibliography and annotations."""
+        """Index one paper: its file (when it has one), its bibliography, its annotations and a reading note, each when there
+        is any. A part that stayed the same keeps its excerpts, so what cites them still opens."""
         # First, before anything is reused or written: the file must still be the one previewed. The
         # later check in add_library_file is not enough: a paper brought in before returns early, and a
         # file swapped for a PDF without text would only be marked as needing OCR.
-        if row['path'] and digest(self._path(connection, row['path']).read_bytes()) != row['file_hash']:
+        if row['path'] and digest(windows_io_path(self._path(connection, row['path'])).read_bytes()) != row['file_hash']:
             raise ValueError('PREVIEW_SOURCE_CHANGED')
         old = self.store.get('connector_document', row['source_id'])
         if old and old['fingerprint'] == row['fingerprint'] and old['state'] == 'active':
@@ -290,38 +383,65 @@ class Connections:
         related = next((d for d in self.store.list('connector_document', connection['project'])
                         if row['file_hash'] and d.get('file_hash') == row['file_hash']), None)
         document_id = (old or related or {}).get('document_id') or uid('doc_')
-        text = '# ' + row['title'] + '\n\n' + '; '.join(row['authors']) + '\n' + row['year'] + '\nDOI: ' + row['doi'] + '\n\n' + row['abstract']
-        for annotation in row['annotations']:
-            text += '\n\n## 批注 · ' + str(annotation['page'] or '页码未知') + '\n' + annotation['text'] + '\n个人批注：' + annotation['comment']
-        note = immutable_file(self.store.root / 'connector_sources' / row['source_id'] / (row['fingerprint'] + '.md'), text)
-        ids = []
-        needs_ocr = False
+        described = bool(row['authors'] or row['year'] or row['doi'] or row['abstract'])
+        ids, needs_ocr, parts = {}, False, {}
         if row['path']:
+            roots = [connection['root'], *connection.get('attachment_roots', [])]
             try:
-                artifact = self.ws.index.add_library_file(connection['project'], path=row['path'], root=connection['root'],
-                                                          external_id=document_id + ':' + connection['id'],
-                                                          expected_hash=row['file_hash'], title=row['title'])
-                ids.append(artifact['id'])
+                artifact = self.ws.index.add_library_file(
+                    connection['project'], path=row['path'], expected_hash=row['file_hash'], title=row['title'],
+                    root=next(r for r in roots if Path(row['path']).is_relative_to(r)), external_id=document_id + ':' + connection['id'])
+                ids[artifact['id']] = ('paper' if described and row['path'].lower().endswith('.pdf') else
+                                       'document' if row['path'].lower().endswith('.pdf') else 'note')
             except ValueError as exc:
                 if str(exc) != 'SOURCE_REQUIRES_EXISTING_OCR':
                     raise
                 needs_ocr = True
-        artifact = self.ws.index.add_library_file(connection['project'], path=note, root=self.store.root,
-                                                  external_id=row['source_id'] + ':metadata',
-                                                  expected_hash=digest(note.read_bytes()), title=row['title'] + ' · 书目与批注')
-        ids.append(artifact['id'])
-        binding = {k: row.get(k) for k in ('item_key', 'attachment_key', 'library_id', 'version')}
+        if described or row['tags'] or not (row['path'] or row['note']):
+            parts['metadata'] = ('bibliography', self._bibliography(row), {})
+        language = freeze(self.ws.language_settings_get())
+        if row['annotations']:
+            parts['annotations'] = ('annotation', *annotations_text(row, language))
+        if row['note']:
+            parts['note'] = ('note', row['note'], {})
+        names = {'metadata': choose(language, '书目', 'Bibliography', '書誌'), 'annotations': choose(language, '批注', 'Annotations', '注釈'),
+                 'note': choose(language, '笔记', 'Note', 'ノート')}
+        for part, (material, text, places) in parts.items():
+            note = immutable_file(self.store.root / 'connector_sources' / row['source_id'] / (digest([part, text]) + '.md'), text)
+            artifact = self.ws.index.add_library_file(
+                connection['project'], path=note, root=self.store.root, external_id=row['source_id'] + ':' + part,
+                expected_hash=digest(note.read_bytes()), title=row['title'] if part == 'note' else row['title'] + ' · ' + names[part])
+            ids[artifact['id']] = material
+            if places:
+                parts[part] = (material, text, {artifact['id']: places})
+        binding = {k: row[k] for k in ('item_key', 'attachment_key', 'note_key', 'group_id', 'library_id', 'version') if row.get(k)}
+        inside = row['path'] and Path(row['path']).is_relative_to(connection['root'])
         binding.update(provider=connection['provider'], connection_id=connection['id'], document_id=document_id,
-                       source_id=row['source_id'], vault_name=Path(connection['root']).name,
-                       relative_path=str(Path(row['path']).relative_to(connection['root'])) if row['path'] else None)
+                       source_id=row['source_id'], vault_name=Path(connection.get('root_as_chosen') or connection['root']).name,
+                       relative_path=str(Path(row['path']).relative_to(connection['root'])) if inside else None)
+        gone = {'art_' + digest([connection['project'], 'library', row['source_id'] + ':' + part])[:32]
+                for part in ('metadata', 'annotations', 'note') if part not in parts}
         with self.store.tx() as db:
-            for identity in ids:
-                material = self.store.get('artifact', identity, db=db)
-                self.store.put('artifact', identity, connection['project'], dict(material, source_binding=binding), db=db)
+            for identity, material in ids.items():
+                kept = self.store.get('artifact', identity, db=db)
+                places = next((p[2][identity] for p in parts.values() if identity in p[2]), None)
+                kept.pop('annotation_places', None)
+                self.store.put('artifact', identity, connection['project'],
+                               dict(kept, source_binding=dict(binding, material=material), **({'annotation_places': places} if places else {})), db=db)
+            for identity in gone:  # a part it no longer has; an earlier version made an empty one of every file
+                kept = self.store.get('artifact', identity, db=db)
+                if kept and kept['state'] == 'active':
+                    self.store.put('artifact', identity, connection['project'], dict(kept, state='unavailable'), db=db)
             processing = (old or {}).get('processing') if old and old.get('file_hash') == row['file_hash'] else None
             value = dict(row, connection_id=connection['id'], project=connection['project'], document_id=document_id,
-                         state='active', artifact_ids=ids, needs_ocr=needs_ocr, processing=processing, updated_at=now())
+                         state='active', artifact_ids=list(ids), needs_ocr=needs_ocr, processing=processing, updated_at=now())
             return self.store.put('connector_document', row['source_id'], connection['project'], value, db=db)
+
+    @staticmethod
+    def _bibliography(row):
+        lines = ['# ' + row['title'], '; '.join(row['authors']), row['year'], 'DOI: ' + row['doi'] if row['doi'] else '',
+                 row['citation_key'] and '@' + row['citation_key'], ', '.join(row['tags']), row['abstract']]
+        return '\n\n'.join(line for line in lines if line) + '\n'
 
     def _run(self, job, connection, preview):
         """Run the job's steps that are not complete; a step that fails is kept for retry()."""

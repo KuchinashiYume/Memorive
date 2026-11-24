@@ -21,7 +21,7 @@ Where those files are now, and which files may be read at all, is in material_fi
 import collections, contextlib, contextvars, math, os, re
 from pathlib import Path
 from urllib.parse import quote
-from memorive.research.workspace.material_files import DENY_DIRS,MaterialFiles,safe_path
+from memorive.research.workspace.material_files import DENY_DIRS,MaterialFiles,connected_path,safe_path
 from memorive.research.workspace.store import digest,packed,now
 from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
@@ -29,6 +29,7 @@ from memorive.documents.processing.document_chunk_chunk import PAGE_MARKER
 
 EXTENSIONS={'.md','.txt','.json','.pdf'}
 LAYERS={'original','cleaned','card','analysis','unknown'}
+PART_MARKER='<!-- memorive:part -->'  # a line of its own in a text of several parts (connections.py)
 EXCERPT_CHARS=1800  # an excerpt ends with the first line that brings it to this many characters
 # The files already hashed in the current checking_each_file_once() block: (path, hash) -> unchanged.
 _checked=contextvars.ContextVar('evidence_files_checked',default=None)
@@ -98,7 +99,8 @@ def excerpts_of(identity, project, raw, pages):
     (excerpt id, artifact id, project, text, first line, last line, page, hash of the text).
 
     A file read as text is one page without a number (source_pages); in it a page marker line ends
-    the excerpt before it, sets the page of the lines after it and stays out of the excerpt text."""
+    the excerpt before it, sets the page of the lines after it and stays out of the excerpt text, and
+    so does a part marker line (connections.py), after which there is no page."""
     document_hash = digest(raw)
     rows = []
 
@@ -113,10 +115,10 @@ def excerpts_of(identity, project, raw, pages):
         taken, size, start = [], 0, 1
         for number, line in enumerate(lines, 1):
             marker = PAGE_MARKER.match(line) if reads_markers else None
-            if marker:
+            if marker or reads_markers and line == PART_MARKER:
                 if taken:
                     add(page, taken, start, number - 1)
-                page, taken, size, start = int(marker.group(1)), [], 0, number + 1
+                page, taken, size, start = int(marker.group(1)) if marker else None, [], 0, number + 1
                 continue
             taken.append(line)
             size += len(line) + 1
@@ -124,6 +126,31 @@ def excerpts_of(identity, project, raw, pages):
                 add(page, taken, start, number)
                 taken, size, start = [], 0, number + 1
     return rows
+
+
+def annotation_of(artifact, row):
+    """The annotation an excerpt of an annotations text holds: its key, the words highlighted and the reader's comment."""
+    places = artifact.get('annotation_places')
+    if not places:
+        return None
+    first = max((int(line) for line in places if int(line) <= (row['line_start'] or 0)), default=None)
+    return places.get(str(first))
+
+
+def place_in_app(binding, page, annotation):
+    """The link that opens an excerpt in the app it came from."""
+    if binding.get('provider') == 'zotero':
+        library = 'groups/' + str(binding['group_id']) if binding.get('group_id') else 'library'
+        if binding.get('note_key'):
+            return 'zotero://select/' + library + '/items/' + binding['note_key']
+        if binding.get('attachment_key'):
+            where = [k + '=' + str(v) for k, v in (('page', page), ('annotation', (annotation or {}).get('key'))) if v]
+            return 'zotero://open-pdf/' + library + '/items/' + binding['attachment_key'] + ('?' + '&'.join(where) if where else '')
+        return 'zotero://select/' + library + '/items/' + binding['item_key'] if binding.get('item_key') else None
+    if binding.get('provider') == 'obsidian' and binding.get('relative_path'):
+        return ('obsidian://open?vault=' + quote(binding['vault_name'], safe='')
+                + '&file=' + quote(binding['relative_path'].replace('\\', '/'), safe=''))
+    return None
 
 
 def replace_excerpts(db, identity, rows):
@@ -322,12 +349,8 @@ class EvidenceIndex:
         self._check_files(artifact, binding, project, db, seen)
         if expected_hash and expected_hash != artifact['content_hash']:
             raise ValueError('EVIDENCE_VERSION_CONFLICT')
-        uri = None
-        if binding.get('provider') == 'zotero' and binding.get('attachment_key'):
-            uri = 'zotero://open-pdf/library/items/' + binding['attachment_key'] + ('?page=' + str(row['page']) if row['page'] else '')
-        elif binding.get('provider') == 'obsidian' and binding.get('relative_path'):
-            uri = ('obsidian://open?vault=' + quote(binding['vault_name'], safe='')
-                   + '&file=' + quote(binding['relative_path'].replace('\\', '/'), safe=''))
+        annotation = annotation_of(artifact, row)
+        uri = place_in_app(binding, row['page'], annotation)
         # A card field shown as its own excerpt must belong to this version of the card.
         field = self.store.get('research_field', evidence_id, db=db)
         if field and (field['content_hash'] != artifact['content_hash'] or field['text_hash'] != row['hash']):
@@ -348,7 +371,8 @@ class EvidenceIndex:
             'document_id':binding.get('document_id',artifact.get('document_id',artifact['id'])),'source_uri':uri,'source_binding':binding,
             'material_layer':material_layer(artifact),'source_content_hash':source_document_hash(artifact),**review,
             **({'line_basis':'rawmd_global','source_warnings':artifact['skill_source']['warnings']} if artifact.get('skill_source') else {}),
-            **({'structure_refs':structure_refs} if structure_refs else {})}
+            **({'structure_refs':structure_refs} if structure_refs else {}),
+            **({'material':binding['material']} if binding.get('material') else {}), **({'annotation':annotation} if annotation else {})}
 
     def _check_files(self, artifact, binding, project, db, seen):
         """Raise unless every file the excerpt rests on still has its recorded hash."""
@@ -358,7 +382,7 @@ class EvidenceIndex:
             if not connection or not connection['enabled'] or not document or document['state'] != 'active':
                 raise ValueError('EVIDENCE_INACTIVE')
             if document.get('path'):
-                original = safe_path(connection['root'], document['path'])
+                original = connected_path(connection, document['path'])
                 if not file_unchanged(original, document['file_hash']):
                     raise ValueError('EVIDENCE_STALE')
         path = self.files.document(artifact)

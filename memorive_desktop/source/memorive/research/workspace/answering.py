@@ -52,6 +52,9 @@ from memorive.research.workspace.topic import topic_share
 COMPARISON = re.compile(r'比较|对比|异同|差异|张力|矛盾|冲突|compare|comparison|differ|tension|conflict', re.I)
 CROSS_DOCUMENT = re.compile(r'跨篇|跨文献|不同文献|两篇|多篇|这些研究|这些文献|这些论文|between\s+(?:the\s+)?(?:papers|documents|studies)'
                             r'|across\s+(?:papers|documents|studies)', re.I)
+# When some of the excerpts are the reader's own (a note, an annotation of a connected app).
+READERS_OWN = ("\nAn excerpt whose material is note or annotation holds the reader's own words; of an annotation, the highlighted "
+               "part is the paper's. Say whose words they are, and do not present the reader's view as a finding of a paper.")
 KNOWLEDGE = re.compile(r'回流|保存.*知识|整理.*结论|save.*knowledge', re.I)
 # Discussion depth is not a reason to hand off; only a concrete request for external or long-running work is.
 HANDOFF = re.compile(r'^(?:请|帮我)?(?:交给|转交).{0,16}(?:Agent|智能体)|^(?:请|帮我)?(?:持续|自动|跨应用|跨仓库).{0,24}(?:执行|运行|抓取|监控)'
@@ -398,7 +401,7 @@ class AnswerJob:
         """An excerpt as the model is shown it. Hashes and the places in the page layout (up to 16, longer than the text
         itself) are left out: they say nothing to it and cost room. The saved answer keeps them."""
         fields = ('id', 'artifact_id', 'document_id', 'title', 'page', 'line_start', 'line_end')
-        optional = ('material_layer', 'knowledge_review', 'line_basis', 'source_warnings')
+        optional = ('material_layer', 'material', 'knowledge_review', 'line_basis', 'source_warnings')
         return {**{k: ref.get(k) for k in fields}, 'text': text, **{k: ref[k] for k in optional if k in ref}}
 
     # --- 3. request -------------------------------------------------------------------------------
@@ -409,7 +412,8 @@ class AnswerJob:
         from memorive.research.workspace.skill_bridge import METHOD_RULES
         self.response_schema = None
         response_contract = None
-        rules = CHAT_RULES
+        own = READERS_OWN if any(e.get('material') in {'note', 'annotation'} for e in self.context['evidence']) else ''
+        rules = CHAT_RULES + own
         evidence_ids = [e['id'] for e in self.context['evidence']]
         # With no excerpt to answer from, the model is asked only what is missing (no_material.py).
         self.no_material = bool(self.settings['profile_ref']) and not evidence_ids and self.job.get('kind') != 'agent'
@@ -425,7 +429,7 @@ class AnswerJob:
                 # (citation marks, language, knowledge draft).
                 from memorive.research.opportunities.research_opportunities import instructions, schema
                 base_schema = schema()
-                rules = instructions() + '\n' + CHAT_RULES
+                rules = instructions() + '\n' + CHAT_RULES + own
             self.response_schema = bind_evidence(base_schema, evidence_ids)
             response_contract = {'revision': REVISION, 'schema_sha256': digest(self.response_schema), 'evidence_ids': evidence_ids}
         self.store.put('job', self.job_id, self.job['project'], dict(self.ws.job_status(self.job_id),
