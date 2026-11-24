@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Memorive Companion",
-  "version": "1.0.0",
-  "description": "将选中的文献与批注连接到 Memo，检索证据并回写研究结果。",
+  "version": "2.0.0",
+  "description": "Use your Memorive research project in Zotero: search with links back, ask about a paper or the whole project, keep answers as notes.",
   "applications": {
     "zotero": {
       "id": "memorive-companion@memorive",

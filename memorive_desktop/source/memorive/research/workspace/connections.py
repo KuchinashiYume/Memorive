@@ -795,7 +795,7 @@ class Connections:
         found = self.ws.index.read(evidence_id, connection['project'], expected_hash=expected_hash)
         binding = found.get('source_binding') or {}
         mine = binding.get('connection_id') == connection['id']
-        return {'title': found['title'], 'uri': found.get('source_uri'), 'page': found.get('page'), 'text': found['text'],
+        return {'title': self._title(found), 'uri': found.get('source_uri'), 'page': found.get('page'), 'text': found['text'],
                 'material': found.get('material'), 'annotation': found.get('annotation'), 'content_hash': found['content_hash'],
                 'path': binding.get('relative_path') if mine else None, 'link': self._link(connection, found), 'file': found['path']}
 
@@ -806,10 +806,15 @@ class Connections:
         found = self.ws.index.search(query, connection['project'], limit, artifact_ids=chosen)
         rows = []
         for r in found['results']:
-            rows.append({**{k: r.get(k) for k in ('id', 'artifact_id', 'title', 'text', 'page', 'line_start', 'line_end', 'content_hash',
-                                                  'material', 'annotation', 'source_uri')},
+            rows.append({**{k: r.get(k) for k in ('id', 'artifact_id', 'text', 'content_hash', 'material', 'annotation', 'source_uri')},
+                         **companion.place(r), 'title': self._title(r),
                          'mine': (r.get('source_binding') or {}).get('connection_id') == connection['id']})
         return {'results': rows}
+
+    def _title(self, evidence):
+        """The title of the paper an excerpt is of; that it is an annotation, a note is said apart (material)."""
+        document = self.store.get('connector_document', (evidence.get('source_binding') or {}).get('source_id') or '')
+        return (document or evidence)['title']
 
     def _materials(self, connection, source_ids):
         """The material of some papers of a connection."""

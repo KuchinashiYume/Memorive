@@ -1,179 +1,1009 @@
-const memoCompanionFeature=(()=>{const module={exports:{}};
+/* Made by tools/package_companions.py from integrations/shared and plugin.source.js: change those. */
 'use strict';
-const {ItemView,Modal,Notice,MarkdownView,TFile}=require('obsidian');
-const path=require('path'),{createHash,randomUUID}=require('crypto');
-const TYPE='memorive-research-sidebar';
-const hash=text=>createHash('sha256').update(JSON.stringify(text),'utf8').digest('hex');
-const labels={COMPLETE:'已完成',PARTIAL:'部分完成',ERROR:'需要处理',QUEUED:'等待 Memo',RUNNING:'处理中',DISPATCHED:'已提交',INTERRUPTED:'已中断',active:'可检索',changed:'来源已变化',unavailable:'来源不可用'};
-function button(root,text,fn){const b=root.createEl('button',{text});b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){new Notice(e.message);}finally{b.disabled=false;}};return b;}
-function modal(plugin,title){const m=new Modal(plugin.app);m.contentEl.createEl('h2',{text:title});return m;}
-
-function install(plugin,invoke,ResearchModal){
- plugin.connector=(method,params={})=>{
-  if(!plugin.settings.connection)throw Error('请在插件设置中选择 Memo 连接');
-  return invoke(plugin.settings,method,{connection_id:plugin.settings.connection,...params});
- };
- plugin.openWorkbench=async()=>{let leaf=plugin.app.workspace.getLeavesOfType(TYPE)[0];if(!leaf){leaf=plugin.app.workspace.getRightLeaf(false);await leaf.setViewState({type:TYPE,active:true});}plugin.app.workspace.revealLeaf(leaf);return leaf.view;};
- plugin.previewFiles=async files=>{
-  const base=plugin.app.vault.adapter.getBasePath(),paths=files.filter(f=>f instanceof TFile&&['md','txt','pdf'].includes(f.extension)).map(f=>path.join(base,f.path));
-  if(!paths.length)throw Error('请选择 PDF 或文本笔记');
-  const p=await plugin.connector('connector.preview',{paths}),m=modal(plugin,'预览送往 Memo 的资料'),choices=[];
-  m.contentEl.createEl('p',{text:`新资料 ${p.counts.new} · 更新 ${p.counts.updated} · 未变化 ${p.counts.unchanged}`});
-  for(const row of p.items){const label=m.contentEl.createEl('label',{cls:'memorive-choice'}),check=label.createEl('input',{type:'checkbox'});check.checked=true;label.createSpan({text:row.title});choices.push([check,row.source_id]);}
-  button(m.contentEl,'确认导入',async()=>{const r=await plugin.connector('connector.commit',{preview_id:p.id,preview_hash:p.preview_hash,selected_ids:choices.filter(([x])=>x.checked).map(([,id])=>id)});new Notice(labels[r.status]||r.status);m.close();const view=await plugin.openWorkbench();await view.refresh();});m.open();return m;
- };
- plugin.writeResult=async(source_id,output_ids,targetPath)=>{
-  const folder=(plugin.settings.outputFolder||'Memorive').replace(/\\/g,'/');
-  if(folder.startsWith('/')||folder.split('/').some(p=>!p||p==='..'||p.startsWith('.')))throw Error('结果文件夹必须位于当前 Vault 内');
-  const target=targetPath||folder+'/'+source_id+'.md';
-  if(target.startsWith('/')||target.includes('..')||!target.endsWith('.md'))throw Error('笔记路径无效');
-  let file=plugin.app.vault.getAbstractFileByPath(target);const current=file?await plugin.app.vault.read(file):'';
-  const plan=await plugin.connector('connector.writeback_prepare',{source_id,external_note_id:target,existing_text:current,output_ids});
-  if(plan.status==='CONFLICT'){
-   const m=modal(plugin,'检测到笔记修改');m.contentEl.createEl('p',{text:'memo 管理的内容已被修改。原笔记已保留，可以将结果另存为新笔记。'});m.contentEl.createEl('pre',{text:plan.proposed_markdown});
-   button(m.contentEl,'另存为新笔记',async()=>{await plugin.writeResult(source_id,output_ids,folder+'/'+source_id+'-'+Date.now()+'.md');m.close();});m.open();return {status:'CONFLICT'};
-  }
-  if(file){await plugin.app.vault.process(file,text=>{if(hash(text)!==plan.expected_text_hash)throw Error('笔记在预览后又发生修改，请重试');return plan.text;});}
-  else{
-   const parts=target.split('/');parts.pop();let dir='';for(const part of parts){dir=dir?dir+'/'+part:part;if(!plugin.app.vault.getAbstractFileByPath(dir))await plugin.app.vault.createFolder(dir);}
-   file=await plugin.app.vault.create(target,plan.text);
-  }
-  const written=await plugin.app.vault.read(file);
-  if(hash(written)!==plan.text_hash)throw Error('写入后的笔记发生变化，请检查结果');
-  await plugin.connector('connector.writeback_ack',{plan_id:plan.id,text_hash:hash(written)});
-  new Notice('结果已回写，个人笔记内容保留');return {status:'SYNCED',path:target};
- };
- class Workbench extends ItemView{
-  constructor(leaf){super(leaf);this.inflight=false;this.lastAction=null;this.threadId=null;this.lastChat='';}
-  getViewType(){return TYPE;}getDisplayText(){return 'Memo 研究';}getIcon(){return 'book-open-check';}
-  async onOpen(){
-   this.contentEl.empty();this.contentEl.addClass('memorive-workbench');this.contentEl.createEl('h3',{text:'Memo 研究'});
-   const toolbar=this.contentEl.createDiv({cls:'memorive-toolbar'});button(toolbar,'刷新',()=>this.refresh());button(toolbar,'发送当前笔记',async()=>{const f=plugin.app.workspace.getActiveFile();if(!f)throw Error('请先打开笔记');await plugin.previewFiles([f]);});button(toolbar,'草稿与张力',()=>new ResearchModal(plugin.app,plugin,'').open());
-   this.status=this.contentEl.createEl('p',{cls:'memorive-status'});this.threads=this.contentEl.createEl('select');this.threads.setAttribute('aria-label','Memo 会话');this.threads.onchange=()=>{this.threadId=this.threads.value||null;this.lastChat='';this.refresh().catch(e=>this.status.textContent=e.message);};
-   this.question=this.contentEl.createEl('textarea',{attr:{placeholder:'在当前项目中检索或简短提问',rows:'3'}});
-   const askbar=this.contentEl.createDiv({cls:'memorive-toolbar'});button(askbar,'检索证据',()=>this.search());button(askbar,'简短提问',async()=>{const a=await plugin.connector('connector.queue',{kind:'ask',question:this.question.value,thread_id:this.threadId,request_id:randomUUID()});this.lastAction=a.id;this.status.textContent='问题已提交；Memo 打开后使用已配置的问答模型';await this.refresh();});
-   button(askbar,'交给 Agent',async()=>{const a=await plugin.connector('connector.queue',{kind:'agent',question:this.question.value,thread_id:this.threadId,request_id:randomUUID()});this.lastAction=a.id;this.status.textContent='已提交，结果将回到同一会话';await this.refresh();});
-   this.results=this.contentEl.createDiv();this.chat=this.contentEl.createDiv();this.contentEl.createEl('h4',{text:'资料与结果'});this.docs=this.contentEl.createDiv();this.contentEl.createEl('h4',{text:'导入与任务'});this.jobs=this.contentEl.createDiv();await this.refresh();
-   this.interval=window.setInterval(()=>this.refresh().catch(e=>this.status.textContent=e.message),2500);
-  }
-  async onClose(){if(this.interval)window.clearInterval(this.interval);}
-  async search(){
-   const out=await plugin.connector('connector.search',{query:this.question.value,limit:8});this.results.empty();
-   for(const ref of out.results){const card=this.results.createDiv({cls:'memorive-source'});card.createEl('strong',{text:ref.title});card.createEl('p',{text:ref.text});card.createEl('small',{text:ref.page?'第 '+ref.page+' 页':'第 '+ref.line_start+'–'+ref.line_end+' 行'});
-    button(card,'插入带出处的引用',async()=>{const r=await plugin.connector('connector.read',{evidence_id:ref.id,expected_hash:ref.content_hash});const editor=plugin.app.workspace.getActiveViewOfType(MarkdownView)?.editor;if(!editor)throw Error('请打开要插入的笔记');const link=r.source_uri||'file:///'+r.path.replace(/\\/g,'/').split('/').map(encodeURIComponent).join('/');editor.replaceSelection('\n> '+r.text.replace(/\n/g,'\n> ')+'\n\n[来源 · '+r.title.replace(/[\[\]]/g,'')+']('+link+') · '+r.id+' · '+r.content_hash+'\n');});
-   }this.status.textContent=out.results.length+' 条证据';
-  }
-  async refresh(){
-   if(this.inflight||!this.status)return;this.inflight=true;
-   try{
-    const state=await plugin.connector('connector.state');this.status.textContent=state.desktop_online?'Memo 已连接':'本地资料可检索；问答与主线处理等待 Memo 打开';
-    const a=state.actions.find(a=>a.id===this.lastAction);if(a?.result?.thread_id){this.threadId=a.result.thread_id;this.lastAction=null;}if(a?.error)this.status.textContent=a.error;
-    const threads=await plugin.connector('connector.chat');this.threads.empty();this.threads.createEl('option',{value:'',text:'新会话'});for(const t of threads.threads)this.threads.createEl('option',{value:t.id,text:t.title});this.threads.value=this.threadId||'';
-    if(this.threadId){const thread=await plugin.connector('connector.chat',{thread_id:this.threadId});const key=String(thread.revision);if(key!==this.lastChat){this.chat.empty();for(const m of thread.messages.slice(-8)){const div=this.chat.createDiv({cls:'memorive-message'});div.createEl('strong',{text:m.role==='user'?'你':'Memo'});div.createEl('p',{text:m.text});if(m.usage)div.createEl('small',{text:'用时 '+(m.elapsed_ms||0)+' ms · '+(m.engine||'')});}this.lastChat=key;}}
-    this.docs.empty();plugin.knownSources=new Set(state.documents.map(d=>d.path).filter(Boolean));
-    for(const d of state.documents){const row=this.docs.createDiv({cls:'memorive-source'});row.createEl('strong',{text:d.title});row.createEl('small',{text:labels[d.state]||d.state});if(d.processing)row.createEl('p',{text:'主线：'+(d.processing.state||'')});
-     button(row,'查看 / 回写结果',async()=>{const out=await plugin.connector('connector.outputs',{source_id:d.id}),m=modal(plugin,d.title),checks=[];for(const item of out.items){const label=m.contentEl.createEl('label',{cls:'memorive-choice'}),check=label.createEl('input',{type:'checkbox'});check.checked=true;label.createSpan({text:item.title+' · '+item.kind});m.contentEl.createEl('pre',{text:item.markdown});checks.push([check,item.id]);}button(m.contentEl,'回写到专属结果笔记',async()=>{const result=await plugin.writeResult(d.id,checks.filter(([c])=>c.checked).map(([,id])=>id));if(result.status==='SYNCED')m.close();});m.open();});
-     if(d.path&&!d.processing)button(row,'交给主线处理',async()=>{await plugin.connector('connector.queue',{kind:'process',source_id:d.id,request_id:randomUUID()});new Notice('已提交主线，使用 Memo 中保存的模型与审核设置');await this.refresh();});
-     if(d.processing?.state==='FAILED')button(row,'只重试失败步骤',()=>plugin.connector('connector.queue',{kind:'process_retry',source_id:d.id,request_id:randomUUID()}));
-    }
-    this.jobs.empty();for(const j of state.jobs){const row=this.jobs.createDiv({cls:'memorive-source'});row.createEl('p',{text:(labels[j.status]||j.status)+' · '+j.steps.filter(s=>s.status==='COMPLETE').length+'/'+j.steps.length+' · '+(j.elapsed_ms||0)+' ms'});for(const s of j.steps.filter(s=>s.error))row.createEl('small',{text:s.error});if(['ERROR','PARTIAL','INTERRUPTED'].includes(j.status))button(row,'只重试未完成资料',async()=>{await plugin.connector('connector.retry',{job_id:j.id});await this.refresh();});}
-    for(const a of state.actions.filter(a=>['ERROR','INTERRUPTED','QUEUED'].includes(a.status))){const row=this.jobs.createDiv({cls:'memorive-source'});row.createEl('p',{text:(labels[a.status]||a.status)+' · '+a.kind});if(a.error)row.createEl('small',{text:a.error});if(a.status!=='QUEUED')button(row,'重试此请求',()=>plugin.connector('connector.action_retry',{action_id:a.id}));}
-   }finally{this.inflight=false;}
-  }
- }
- plugin.registerView(TYPE,leaf=>new Workbench(leaf));
- plugin.addCommand({id:'open-workbench',name:'打开 Memo 研究侧栏',callback:()=>plugin.openWorkbench().catch(e=>new Notice(e.message))});
- plugin.addCommand({id:'send-current-note',name:'将当前笔记送往 Memo（预览）',callback:()=>{const f=plugin.app.workspace.getActiveFile();if(f)plugin.previewFiles([f]).catch(e=>new Notice(e.message));}});
- plugin.registerEvent(plugin.app.workspace.on('file-menu',(menu,file)=>{if(file instanceof TFile&&['md','txt','pdf'].includes(file.extension))menu.addItem(item=>item.setTitle('送往 Memo（预览）').setIcon('book-open-check').onClick(()=>plugin.previewFiles([file]).catch(e=>new Notice(e.message))));}));
- let debounce;for(const event of ['modify','rename','delete'])plugin.registerEvent(plugin.app.vault.on(event,(file,oldPath)=>{const base=plugin.app.vault.adapter.getBasePath();if(plugin.knownSources?.has(path.join(base,oldPath||file.path))){clearTimeout(debounce);debounce=setTimeout(()=>plugin.connector('connector.refresh').catch(()=>{}),500);}}));
- plugin.register(()=>clearTimeout(debounce));
- return {TYPE};
+/* The texts of the companions in Chinese, English and Japanese; a plugin follows the language of its app. */
+const MEMO_STRINGS = {
+  // panel
+  'panel.connecting': ['正在连接 Memo', 'Connecting to Memo', 'Memo に接続しています'],
+  'panel.online': ['Memo 已打开，可以提问和处理', 'Memo is open: questions and processing work', 'Memo は起動中です。質問と処理ができます'],
+  'panel.offline': ['Memo 没有打开：可以检索，提问和处理会等它打开', 'Memo is closed: search works, questions and processing wait for it', 'Memo は起動していません。検索はできますが、質問と処理は起動後に始まります'],
+  'view.title': ['Memo 研究', 'Memo research', 'Memo リサーチ'],
+  'scope.paper': ['这篇', 'This paper', 'この文献'],
+  'scope.note': ['这份', 'This file', 'このファイル'],
+  'scope.project': ['整个项目', 'Whole project', 'プロジェクト全体'],
+  'now.none': ['没有选中资料，下面的检索和提问针对整个项目', 'Nothing is selected: search and questions are about the whole project', '資料が選ばれていません。検索と質問はプロジェクト全体が対象です'],
+  'now.parts': ['共 {n} 份：正文、附件和笔记', '{n} parts: text, attachments and notes', '{n} 件：本文、添付、ノート'],
+  // states
+  'state.none': ['未加入', 'Not in the project', '未追加'],
+  'state.active': ['可检索', 'Searchable', '検索できます'],
+  'state.changed': ['来源已变化', 'The source changed', '出典が変更されています'],
+  'state.unavailable': ['找不到来源', 'The source is missing', '出典が見つかりません'],
+  'state.processing': ['处理中', 'Being processed', '処理中'],
+  'state.processed': ['已处理', 'Processed', '処理済み'],
+  'state.failed': ['处理未完成', 'Processing failed', '処理未完了'],
+  'state.ocr': ['扫描件，需要 OCR', 'A scan: needs OCR', 'スキャン文書：OCR が必要'],
+  // actions
+  'action.import': ['加入项目', 'Add to the project', 'プロジェクトに追加'],
+  'action.more': ['查看可加入的', 'See what can be added', '追加できるものを見る'],
+  'action.process': ['处理成卡片和分析', 'Make a card and an analysis', 'カードと分析を作る'],
+  'action.retry': ['重试', 'Try again', '再試行'],
+  'action.again': ['再试一次', 'Try again', 'もう一度'],
+  'action.update': ['更新资料', 'Update', '更新'],
+  'action.openMemo': ['打开 Memo', 'Open Memo', 'Memo を開く'],
+  'action.cancel': ['取消', 'Cancel', 'キャンセル'],
+  'action.copy': ['复制', 'Copy', 'コピー'],
+  'action.draft': ['提交为知识草稿', 'Submit as a knowledge draft', '知識の下書きとして提出'],
+  'action.remove': ['移出', 'Remove', '外す'],
+  'action.askThis': ['就这段提问', 'Ask about this', 'この部分を質問'],
+  'tip.update': ['重新读取已加入、有变化的资料', 'Read again what was added and has changed', '追加済みで変更のある資料を読み直します'],
+  'tip.process': ['交给 Memo 的文献处理流程，使用保存的模型设置', "Goes through Memo's paper workflow, with the saved model settings", 'Memo の文献処理に渡します。保存したモデル設定を使います'],
+  'tip.search': ['只在本机找原文，不用模型（Enter）', 'Finds excerpts on this computer, without a model (Enter)', 'この PC 内で原文を探します。モデルは使いません（Enter）'],
+  'tip.ask': ['用 Memo 的问答模型回答，可能产生费用（Ctrl+Enter）', "Answered by Memo's chat model, which may cost money (Ctrl+Enter)", 'Memo の質問モデルが答えます。料金がかかる場合があります（Ctrl+Enter）'],
+  'tip.agent': ['交给 Memo 里设置的 Agent，适合长任务', 'For longer work: handed to the agent set in Memo', '長い作業向け：Memo で設定したエージェントに渡します'],
+  'tip.draft': ['送到 Memo 等你审核，不会直接进入知识库', 'Goes to Memo for your review; it does not become knowledge by itself', 'Memo に送り、確認を待ちます。すぐに知識にはなりません'],
+  'tip.remove': ['从研究项目移出，原文件不动', 'Takes it out of the research project; the file stays', '研究プロジェクトから外します。元のファイルはそのままです'],
+  // asking
+  'ask.placeholder': ['检索或提问…', 'Search or ask…', '検索または質問…'],
+  'ask.search': ['检索', 'Search', '検索'],
+  'ask.ask': ['提问', 'Ask', '質問'],
+  'ask.agent': ['交给 Agent', 'Hand to agent', 'エージェントへ'],
+  'ask.searching': ['正在检索…', 'Searching…', '検索中…'],
+  'ask.sent': ['已提问，正在等回答…', 'Asked; waiting for the answer…', '質問しました。回答を待っています…'],
+  'ask.agentSent': ['已交给 Agent，结果会回到这个会话', 'Handed to the agent; the result comes back to this conversation', 'エージェントに渡しました。結果はこの会話に戻ります'],
+  'found.some': ['找到 {n} 段', '{n} excerpts', '{n} 件見つかりました'],
+  'found.none': ['没有找到', 'Nothing found', '見つかりませんでした'],
+  'found.hint': ['换成论文里的写法试试；也可以直接提问，模型会先写检索词再找。', "Try the paper's own words. Or ask: the model first writes search words.", '論文中の表現で試してください。質問すれば、モデルがまず検索語を作ります。'],
+  'place.page': ['第 {page} 页', 'p. {page}', '{page} ページ'],
+  'place.lines': ['第 {from}–{to} 行', 'lines {from}–{to}', '{from}–{to} 行'],
+  'annotation.comment': ['我的评论：', 'My comment: ', '自分のコメント：'],
+  'material.paper': ['论文原文', 'Paper', '論文本文'],
+  'material.document': ['原始文档', 'Document', '原本'],
+  'material.note': ['我的笔记', 'My note', '自分のノート'],
+  'material.annotation': ['我的批注', 'My annotation', '自分の注釈'],
+  'material.bibliography': ['书目', 'Bibliography', '書誌'],
+  'material.other': ['项目资料', 'Project material', 'プロジェクト資料'],
+  'thread.choose': ['选择会话', 'Choose a conversation', '会話を選ぶ'],
+  'thread.new': ['新会话', 'New conversation', '新しい会話'],
+  'thread.busy': ['正在回答…', 'Answering…', '回答中…'],
+  // bringing in
+  'offer.looking': ['正在查看…', 'Looking…', '確認しています…'],
+  'offer.unchanged': ['已加入，没有变化', 'Added, unchanged', '追加済み（変更なし）'],
+  'offer.annotations': ['{n} 条批注', '{n} annotations', '注釈 {n} 件'],
+  'offer.noFile': ['只有书目，没有全文', 'Bibliography only, no full text', '書誌のみ（全文なし）'],
+  'offer.confirm': ['加入所选', 'Add the selected', '選択を追加'],
+  'offer.done': ['已加入 {n} 份', '{n} added', '{n} 件を追加しました'],
+  'offer.partly': ['{n} 份没有加入：', '{n} could not be added: ', '{n} 件を追加できませんでした：'],
+  'offer.inApp': ['已送到 Memo，请在「连接与同步」里确认（{n} 份）', 'Sent to Memo: confirm it under Connections and sync ({n})', 'Memo に送りました。「接続と同期」で確認してください（{n} 件）'],
+  'warn.FIELD_SHORTENED': ['过长的书目已截短', 'a long field was shortened', '長い項目を短縮しました'],
+  'warn.ANNOTATIONS_SHORTENED': ['批注太多，只取前 2000 条', 'too many annotations: the first 2000', '注釈が多いため先頭の 2000 件のみ'],
+  'update.reading': ['正在更新…', 'Updating…', '更新中…'],
+  'update.done': ['已更新，{n} 份有变化', 'Up to date; {n} had changed', '更新しました（変更 {n} 件）'],
+  // results
+  'outputs.title': ['卡片和分析', 'Card and analysis', 'カードと分析'],
+  'outputs.none': ['还没有。加入项目并处理以后出现在这里。', 'Nothing yet. Add the paper and have it processed.', 'まだありません。追加して処理すると、ここに表示されます。'],
+  'outputs.keepNote': ['写进结果笔记', 'Write into the results note', '結果ノートに書き込む'],
+  'outputs.keepChild': ['写进子笔记', 'Write into a child note', '子ノートに書き込む'],
+  'outputs.kept': ['已写入，你自己写的内容没有动', 'Written; your own text was left as it is', '書き込みました。自分で書いた部分はそのままです'],
+  'outputs.conflict': ['这份笔记里由 Memo 写的部分被改过，没有覆盖，已另存一份', "The part Memo keeps was edited, so it was not overwritten: a new note was made", 'Memo の部分が編集されていたため上書きせず、別に保存しました'],
+  'answer.insert': ['写进笔记', 'Write into a note', 'ノートに書く'],
+  'answer.child': ['存进子笔记', 'Save as a child note', '子ノートに保存'],
+  'answer.saved': ['已存成笔记', 'Saved as a note', 'ノートに保存しました'],
+  'answer.inserted': ['已写进当前笔记', 'Written into the open note', '開いているノートに書き込みました'],
+  'quote.insert': ['插入引用', 'Insert quotation', '引用を挿入'],
+  'quote.copy': ['复制引用', 'Copy quotation', '引用をコピー'],
+  'quote.inserted': ['引用已插入', 'Quotation inserted', '引用を挿入しました'],
+  'done.copied': ['已复制', 'Copied', 'コピーしました'],
+  'done.removed': ['已移出：{title}', 'Removed: {title}', '外しました：{title}'],
+  'done.sent': ['已提交', 'Sent', '送信しました'],
+  'done.processing': ['已开始处理，用 Memo 里保存的模型与审核设置', "Processing has begun, with Memo's saved settings", '処理を始めました。Memo の設定を使います'],
+  'draft.claim': ['结论', 'Claim', '結論'],
+  'draft.scope': ['适用范围', 'Scope', '適用範囲'],
+  'draft.limitations': ['局限与待核实', 'Limitations', '限界・要確認事項'],
+  'draft.unstated': ['未写明', 'Not stated', '記載なし'],
+  'draft.submit': ['提交草稿', 'Submit the draft', '下書きを提出'],
+  'draft.done': ['已提交，请在 Memo 的知识回流里审核', "Submitted: review it under knowledge in Memo", '提出しました。Memo の知識の確認で審査してください'],
+  // lists
+  'documents.title': ['项目里的资料', 'In the project', 'プロジェクトの資料'],
+  'documents.filter': ['按标题筛选', 'Filter by title', 'タイトルで絞り込む'],
+  'documents.more': ['还有 {n} 份，请筛选', '{n} more: use the filter', 'ほか {n} 件。絞り込んでください'],
+  'tasks.title': ['需要留意', 'Needs attention', '確認が必要'],
+  'tasks.import': ['导入 {done} / {total}', 'Added {done} of {total}', '追加 {done} / {total}'],
+  'tasks.ask': ['提问', 'Question', '質問'],
+  'tasks.agent': ['Agent 任务', 'Agent task', 'エージェントの作業'],
+  'tasks.process': ['文献处理', 'Processing', '文献処理'],
+  'tasks.process_retry': ['重试处理', 'Processing again', '処理の再試行'],
+  'tasks.waiting': ['正在排队', 'Queued', '待機中'],
+  'tasks.needsMemo': ['等 Memo 打开以后开始', 'Begins when Memo is open', 'Memo の起動後に始まります'],
+  // connecting
+  'connect.choose': ['选择要用的连接：', 'Choose a connection:', '使う接続を選んでください：'],
+  'connect.none': ['还没有连接。在 Memo 的「设置 → 研究问答与连接 → 连接与同步」里添加一个，再回来。', 'No connection yet. Add one in Memo under Settings → Research and connections → Connections and sync, then come back.', '接続がまだありません。Memo の「設定 → 研究質問と接続 → 接続と同期」で追加してください。'],
+  'connect.settings': ['打开插件设置', 'Open the plugin settings', 'プラグイン設定を開く'],
+  // settings
+  'settings.program': ['Memorive.exe', 'Memorive.exe', 'Memorive.exe'],
+  'settings.programHelp': ['安装版会自动找到，便携版请填路径', 'An installed Memorive is found by itself; for a portable one give its path', 'インストール版は自動で見つかります。ポータブル版は場所を入力してください'],
+  'settings.found': ['已找到：{path}', 'Found: {path}', '見つかりました：{path}'],
+  'settings.notFound': ['没有找到，请填路径', 'Not found: give its path', '見つかりません。場所を入力してください'],
+  'settings.connection': ['连接', 'Connection', '接続'],
+  'settings.connectionHelp': ['在 Memo 的「连接与同步」里创建。模型和会话由 Memo 管理，插件不保存密钥。', 'Made in Memo under Connections and sync. Models and conversations are kept by Memo; the plugin keeps no key.', 'Memo の「接続と同期」で作成します。モデルと会話は Memo が管理し、プラグインは鍵を保存しません。'],
+  'settings.choose': ['选择', 'Choose', '選ぶ'],
+  'settings.none': ['未选择', 'None chosen', '未選択'],
+  'settings.folder': ['结果笔记的文件夹', 'Folder for result notes', '結果ノートのフォルダー'],
+  'settings.workspace': ['研究工作区', 'Research workspace', '研究ワークスペース'],
+  'settings.workspaceHelp': ['一般不用填', 'Usually left empty', '通常は空欄のままで構いません'],
+  'settings.check': ['检测', 'Check', '確認'],
+  'settings.ok': ['已连接，{n} 个连接可用', 'Connected, {n} connections', '接続しました（{n} 件）'],
+  'settings.saved': ['已保存', 'Saved', '保存しました'],
+  // the app's commands and menus
+  'command.open': ['打开 Memo 侧栏', 'Open the Memo panel', 'Memo パネルを開く'],
+  'command.search': ['用选中的文字在 Memo 里检索', 'Search Memo for the selected text', '選択した文字を Memo で検索'],
+  'command.ask': ['就选中的文字提问', 'Ask about the selected text', '選択した文字について質問'],
+  'command.add': ['把当前文件加入 Memo 项目', 'Add this file to the Memo project', 'このファイルを Memo プロジェクトに追加'],
+  'menu.add': ['加入 Memo 项目', 'Add to the Memo project', 'Memo プロジェクトに追加'],
+  'menu.addMany': ['加入 Memo 项目（{n} 份）', 'Add to the Memo project ({n})', 'Memo プロジェクトに追加（{n} 件）'],
+  'menu.search': ['在 Memo 项目里找', 'Find in the Memo project', 'Memo プロジェクトで探す'],
+  'menu.ask': ['就这句提问', 'Ask about this', 'この文について質問'],
+  'column.title': ['Memo', 'Memo', 'Memo'],
+  // what went wrong
+  'error.other': ['没有完成：{code}', 'It did not work: {code}', '完了できませんでした：{code}'],
+  'error.PROGRAM_NOT_FOUND': ['没有找到 Memorive，请在插件设置里填写程序路径', 'Memorive was not found: give its path in the plugin settings', 'Memorive が見つかりません。プラグイン設定で場所を指定してください'],
+  'error.PROGRAM_TIMEOUT': ['Memorive 没有响应，请重试', 'Memorive did not answer, try again', 'Memorive が応答しません。もう一度お試しください'],
+  'error.PROGRAM_ENDED': ['Memorive 没有完成这次请求，请确认版本是 2.00 或更新', 'Memorive did not complete the request: version 2.00 or newer is needed', 'Memorive が要求を完了できませんでした。2.00 以降が必要です'],
+  'error.MEMO_WORKSPACE_NOT_INITIALIZED': ['还没有研究工作区，请先打开一次 Memo', 'There is no research workspace yet: open Memo once', '研究ワークスペースがありません。先に Memo を一度開いてください'],
+  'error.CONNECTION_NOT_FOUND': ['这个连接已不存在，请重新选择', 'This connection is gone, choose another', 'この接続はなくなりました。選び直してください'],
+  'error.CONNECTION_DISABLED': ['连接已暂停，请在 Memo 的「连接与同步」里启用', 'The connection is paused: switch it on in Memo under Connections and sync', '接続は停止中です。Memo の「接続と同期」で有効にしてください'],
+  'error.CONNECTION_CHANGED_REPREVIEW': ['连接设置变了，请重新查看一次', 'The connection changed, look again', '接続の設定が変わりました。もう一度確認してください'],
+  'error.PREVIEW_CONFLICT': ['这次预览已过期，请重新查看', 'This preview is out of date, look again', 'この確認は古くなりました。やり直してください'],
+  'error.PREVIEW_SELECTION_INVALID': ['请至少勾选一份', 'Tick at least one', '一つ以上選んでください'],
+  'error.PREVIEW_SOURCE_CHANGED': ['文件在预览以后变了，请重新查看', 'The file changed after you looked, look again', '確認後にファイルが変わりました。やり直してください'],
+  'error.OUTPUT_SELECTION_INVALID': ['请至少勾选一项', 'Tick at least one', '一つ以上選んでください'],
+  'error.CONNECTOR_SELECTION_REQUIRED': ['这里没有可以加入的资料', 'There is nothing here that can be added', '追加できる資料がありません'],
+  'error.CONNECTOR_FILE_FORMAT_UNSUPPORTED': ['不支持这种文件（可用 PDF、Markdown、TXT）', 'This kind of file is not supported (PDF, Markdown and TXT are)', 'この形式には対応していません（PDF、Markdown、TXT のみ）'],
+  'error.SOURCE_TOO_LARGE': ['文件超过 24 MB', 'The file is larger than 24 MB', 'ファイルが 24 MB を超えています'],
+  'error.SOURCE_OUTSIDE_VAULT': ['文件不在允许的文件夹里。附件放在别处时，请在 Memo 的连接里添加附件文件夹', 'The file is outside the allowed folders. If attachments are kept elsewhere, add that folder to the connection in Memo', '許可したフォルダーの外にあります。添付を別の場所に置いている場合は、Memo の接続にそのフォルダーを追加してください'],
+  'error.SOURCE_ROOT_UNAVAILABLE': ['资料文件夹现在打不开', 'The folder cannot be reached now', 'フォルダーを開けません'],
+  'error.SOURCE_PRIVATE_DIRECTORY': ['隐藏的文件夹不会读取', 'Hidden folders are not read', '隠しフォルダーは読み取りません'],
+  'error.SOURCE_LINK_REJECTED': ['不读取指向别处的链接', 'Links to other places are not read', '別の場所へのリンクは読み取りません'],
+  'error.SOURCE_PDF_UNREADABLE': ['PDF 损坏，读不出来', 'The PDF is damaged', 'PDF が壊れています'],
+  'error.PDF_PASSWORD_REQUIRED': ['PDF 有密码', 'The PDF has a password', 'PDF にパスワードがあります'],
+  'error.ATTACHMENT_MISSING': ['文件不在本机，请先下载', 'The file is not on this computer: download it first', 'ファイルがこの PC にありません。先にダウンロードしてください'],
+  'error.ATTACHMENT_REQUIRED': ['没有可以处理的 PDF', 'There is no PDF to process', '処理できる PDF がありません'],
+  'error.DOCUMENT_SOURCE_CHANGED': ['来源已变化，请先「更新资料」', 'The source changed: update first', '出典が変更されています。先に「更新」してください'],
+  'error.RESULT_SOURCE_CHANGED': ['处理结果的文件变了，请在 Memo 里查看', 'The result files changed, see Memo', '結果のファイルが変わっています。Memo で確認してください'],
+  'error.PAPER_NOT_IN_PROJECT': ['这份还没有加入项目。先加入，或切到「整个项目」', 'This is not in the project yet. Add it, or switch to the whole project', 'まだ追加されていません。追加するか「プロジェクト全体」に切り替えてください'],
+  'error.QUESTION_INVALID': ['先写点什么', 'Write something first', '先に入力してください'],
+  'error.THREAD_NOT_FOUND': ['这个会话不存在，或是临时会话', 'The conversation is gone, or a temporary one', 'この会話は存在しないか、一時的な会話です'],
+  'error.THREAD_BUSY': ['这个会话正在回答，请稍等', 'This conversation is being answered, wait a little', 'この会話は回答中です。少しお待ちください'],
+  'error.THREAD_ARCHIVED': ['这个会话已归档', 'The conversation is archived', 'この会話はアーカイブ済みです'],
+  'error.CHAT_MODEL_UNAVAILABLE': ['Memo 里的问答模型不可用', "Memo's chat model is not available", 'Memo の質問モデルが使えません'],
+  'error.AGENT_MODEL_UNAVAILABLE': ['Memo 里还没有可用的 Agent', 'No agent is available in Memo', 'Memo に使えるエージェントがありません'],
+  'error.AGENT_RUNNER_UNAVAILABLE': ['Memo 里还没有可用的 Agent', 'No agent is available in Memo', 'Memo に使えるエージェントがありません'],
+  'error.WRITEBACK_DISABLED': ['请在 Memo 的「连接与同步」里打开「允许插件回写」', 'Allow writing back in Memo under Connections and sync', 'Memo の「接続と同期」で書き戻しを許可してください'],
+  'error.WRITEBACK_HOST_NORMALIZATION_CONFLICT': ['笔记保存以后和预期不同，请重试', 'The note was saved differently, try again', 'ノートの保存結果が想定と異なります。もう一度お試しください'],
+  'error.NOTE_CHANGED': ['笔记刚刚被修改，请重试', 'The note was just edited, try again', 'ノートが編集されました。もう一度お試しください'],
+  'error.NOTE_FOLDER_INVALID': ['结果文件夹必须在当前仓库里', 'The folder must be inside this vault', 'フォルダーは現在の保管庫の中にしてください'],
+  'error.EVIDENCE_STALE': ['来源已变化，这段原文不再对得上', 'The source changed, the excerpt no longer matches', '出典が変更され、この箇所は一致しません'],
+  'error.EVIDENCE_VERSION_CONFLICT': ['来源已变化，这段原文不再对得上', 'The source changed, the excerpt no longer matches', '出典が変更され、この箇所は一致しません'],
+  'error.EVIDENCE_INACTIVE': ['来源已变化或已移出', 'The source changed or was removed', '出典が変更されたか、外されています'],
+  'error.EVIDENCE_NOT_FOUND': ['原版本当前无法定位', 'The version that was cited cannot be found now', '引用した版は現在見つかりません'],
+  'error.MEMO_DESKTOP_PROCESSOR_REQUIRED': ['请先打开 Memo', 'Open Memo first', '先に Memo を開いてください'],
+  'error.DATA_MOVE_UNDER_WAY': ['Memo 正在搬资料，请稍后', 'Memo is moving its data, try later', 'Memo がデータを移動しています。しばらくお待ちください'],
+};
+function memoTexts(language) {
+  const at = /^zh/i.test(language) ? 0 : /^ja/i.test(language) ? 2 : 1;
+  return (key, values) => {
+    const row = MEMO_STRINGS[key];
+    let text = row ? row[at] : key;
+    for (const [k, v] of Object.entries(values || {})) text = text.split('{' + k + '}').join(String(v));
+    return text;
+  };
 }
-module.exports={install,hash};
+/* What the reader is told of an error: the sentence for its code, or the code. */
+function memoExplain(t, error) {
+  const code = String((error && error.message) || error || '').trim().split(':')[0];
+  if (MEMO_STRINGS['error.' + code]) return t('error.' + code);
+  return /^[A-Z][A-Z0-9_]+$/.test(code) ? t('error.other', { code }) : String((error && error.message) || error);
+}
+/* The panel of the Memorive companions, the same in Obsidian and in Zotero: the paper at hand, questions about it or about
+   the whole project, what was found and answered with links back, and what the project holds. It asks Memorive when it is
+   opened, when the reader does something or the app says something changed, and again and again only while it waits for an
+   answer. What did not change is not drawn again, so a choice being made, a text being written and the place scrolled to stay.
 
-return module.exports;})();
-'use strict';
-const {Plugin,PluginSettingTab,Setting,Modal,Notice,MarkdownView,ItemView,TFile}=require('obsidian');
-const {spawn}=require('child_process');
-const fs=require('fs'),path=require('path');
+   MemoPanel(root, host). The host is the app's side of it:
+     call(method, params)      a connector.* call (bridge)
+     t(key, values)            a text of strings.js
+     current()                 the paper at hand: {title, keys: [source keys it can be known by], item_key?, can_import} or null
+     offer()                   what bringing it in would send: {items: [...]} for connector.preview
+     open(found)               show an excerpt in its place (the answer of connector.open)
+     insert(quote) / quoteLabel     put a quotation into the reader's text; null when there is no place for one
+     saveAnswer(note)          keep an answer as a note of the app; its format is host.format
+     keepOutputs(document, output_ids)   write results into the note Memorive keeps for a paper
+     markdown(element, text)   show markdown
+     copy(text), openMemo(), settings(), visible() */
+function MemoPanel(root, host) {
+  const doc = root.ownerDocument, win = doc.defaultView || globalThis, t = host.t;
+  const state = { scope: 'paper', have: {}, documents: [], tasks: { jobs: [], actions: [] }, threads: [], thread: null, threadId: null,
+    waiting: null, busy: 0, connection: null, online: false, timer: null, closed: false, outputsOf: null, preview: null, shown: 'none' };
+  const STATES = { active: 'state.active', changed: 'state.changed', unavailable: 'state.unavailable' };
 
-function invoke(config,method,params){
-  return new Promise((resolve,reject)=>{
-    if(!config.helper||!config.workspace)return reject(Error('请先配置 Memorive 工具与工作区'));
-    if(!path.isAbsolute(config.helper)||!fs.existsSync(config.helper))return reject(Error('工具路径无效'));
-    const child=spawn(config.helper,['--memo-agent','--workspace',config.workspace,method.startsWith('connector.')?'--connector-call':'--call',method],{windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
-    let output='',error='';const timer=setTimeout(()=>{child.kill();reject(Error('Memorive 工具超时'));},90000);
-    child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
-    child.stdout.on('data',b=>{output+=b;if(output.length>8*1024*1024){child.kill();reject(Error('结果过大'));}});
-    child.stderr.on('data',b=>{error=(error+b).slice(0,1000);});
-    child.on('error',e=>{clearTimeout(timer);reject(e);});
-    child.on('close',code=>{clearTimeout(timer);if(code)return reject(Error(error||'Memorive 工具未完成'));try{resolve(JSON.parse(output));}catch(e){reject(e);}});
-    child.stdin.end(JSON.stringify(params));
+  function el(parent, tag, text, cls, attrs) {
+    const e = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
+    if (text != null) e.textContent = text;
+    if (cls) e.className = cls;
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    if (parent) parent.append(e);
+    return e;
+  }
+  function button(parent, text, act, cls, tip) {
+    const b = el(parent, 'button', text, cls || 'memo-button', { type: 'button', ...(tip ? { title: tip } : {}) });
+    b.addEventListener('click', async event => {
+      event.preventDefault();
+      b.disabled = true;
+      try { await act(b); } catch (e) { say(e); } finally { b.disabled = false; }
+    });
+    return b;
+  }
+  function clear(e) { while (e.firstChild) e.firstChild.remove(); return e; }
+  function say(what, quiet) {
+    const text = what instanceof Error || (what && what.message) ? host.explain(what) : what;
+    ui.status.textContent = text || '';
+    ui.status.className = 'memo-status' + (what && what.message && !quiet ? ' memo-warn' : '');
+  }
+
+  // ---- the parts of the panel
+  root.classList.add('memo-panel');
+  const ui = {};
+  ui.head = el(root, 'div', null, 'memo-head');
+  ui.project = el(ui.head, 'span', t('panel.connecting'), 'memo-project');
+  ui.tools = el(ui.head, 'span', null, 'memo-tools');
+  button(ui.tools, t('action.update'), () => update(), 'memo-link', t('tip.update'));
+  button(ui.tools, t('action.openMemo'), () => host.openMemo(), 'memo-link');
+  ui.connect = el(root, 'div', null, 'memo-connect');
+  ui.body = el(root, 'div', null, 'memo-body');
+  ui.now = el(ui.body, 'div', null, 'memo-now');
+  ui.offer = el(ui.body, 'div', null, 'memo-offer');
+  ui.scope = el(ui.body, 'div', null, 'memo-scope', { role: 'group' });
+  ui.scopes = { paper: button(ui.scope, host.paperLabel, () => scope('paper'), 'memo-choice'), project: button(ui.scope, t('scope.project'), () => scope('project'), 'memo-choice') };
+  ui.question = el(ui.body, 'textarea', null, 'memo-question', { rows: '2', placeholder: t('ask.placeholder'), 'aria-label': t('ask.placeholder') });
+  ui.question.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    (event.ctrlKey || event.metaKey ? ask('ask') : search()).catch(say);
   });
+  ui.question.addEventListener('input', () => { ui.question.rows = Math.min(8, Math.max(2, ui.question.value.split('\n').length)); });
+  ui.ask = el(ui.body, 'div', null, 'memo-row');
+  button(ui.ask, t('ask.search'), () => search(), 'memo-button', t('tip.search'));
+  button(ui.ask, t('ask.ask'), () => ask('ask'), 'memo-button memo-main', t('tip.ask'));
+  button(ui.ask, t('ask.agent'), () => ask('agent'), 'memo-button', t('tip.agent'));
+  ui.threads = el(ui.body, 'select', null, 'memo-threads', { 'aria-label': t('thread.choose') });
+  ui.threads.addEventListener('change', () => { state.threadId = ui.threads.value || null; state.have.thread = null; state.thread = null; show('thread'); refresh(['thread']).catch(say); });
+  ui.status = el(ui.body, 'p', '', 'memo-status', { role: 'status' });
+  ui.found = el(ui.body, 'div', null, 'memo-found');
+  ui.thread = el(ui.body, 'div', null, 'memo-thread');
+  ui.outputs = section('outputs.title', () => outputs());
+  ui.documents = section('documents.title', () => drawDocuments());
+  ui.tasks = section('tasks.title', () => drawTasks());
+
+  function section(title, opened) {
+    const box = el(ui.body, 'details', null, 'memo-section'), head = el(box, 'summary', t(title));
+    const body = el(box, 'div');
+    box.addEventListener('toggle', () => { if (box.open) Promise.resolve(opened()).catch(say); });
+    return { box, head, body, title };
+  }
+
+  // ---- what it shows
+  function mine() {
+    const now = host.current();
+    if (!now) return [];
+    return state.documents.filter(d => now.keys.includes(d.source_key) || (now.item_key && d.item_key === now.item_key));
+  }
+  function usable(documents) { return documents.filter(d => d.state === 'active'); }
+  function scope(value) {
+    state.scope = value;
+    for (const [k, b] of Object.entries(ui.scopes)) { b.classList.toggle('memo-on', k === value); b.setAttribute('aria-pressed', String(k === value)); }
+  }
+  function show(what) {
+    state.shown = what;
+    ui.found.hidden = what !== 'found';
+    ui.thread.hidden = what !== 'thread';
+  }
+  function chip(parent, text, kind) { return el(parent, 'span', text, 'memo-chip' + (kind ? ' memo-chip-' + kind : '')); }
+  function stage(d) {
+    if (d.state !== 'active') return [t(STATES[d.state] || 'state.changed'), 'warn'];
+    const p = d.processing;
+    if (p && p.control_state === 'SUCCEEDED') return [t('state.processed'), 'good'];
+    if (p && (p.state === 'FAILED' || p.control_state === 'FAILED')) return [t('state.failed'), 'warn'];
+    if (p) return [t('state.processing'), ''];
+    return d.needs_ocr ? [t('state.ocr'), 'warn'] : [t('state.active'), 'good'];
+  }
+  function drawNow() {
+    const now = host.current(), docs = mine(), box = clear(ui.now);
+    if (!now) { el(box, 'p', t('now.none'), 'memo-muted'); ui.scopes.paper.hidden = true; scope('project'); return; }
+    ui.scopes.paper.hidden = false;
+    const line = el(box, 'div', null, 'memo-title');
+    el(line, 'span', now.title, 'memo-name', { title: now.title });
+    if (docs.length) chip(line, ...stage(docs.find(d => d.path) || docs[0])); else chip(line, t('state.none'));
+    const row = el(box, 'div', null, 'memo-row');
+    if (now.can_import) button(row, t(docs.length ? 'action.more' : 'action.import'), () => offer(), 'memo-button' + (docs.length ? '' : ' memo-main'));
+    const paper = docs.find(d => d.path && /\.pdf$/i.test(d.path));
+    if (paper && paper.state === 'active' && !paper.processing) button(row, t('action.process'), () => act({ kind: 'process', source_id: paper.id }), 'memo-button', t('tip.process'));
+    if (paper && paper.processing && stage(paper)[0] === t('state.failed')) button(row, t('action.retry'), () => act({ kind: 'process_retry', source_id: paper.id }));
+    if (!docs.length) scope('project'); else if (state.follow !== now.title) scope('paper');
+    state.follow = docs.length ? now.title : null;
+    const sub = docs.filter(d => d !== docs[0]);
+    if (sub.length) el(box, 'p', t('now.parts', { n: docs.length }), 'memo-muted');
+  }
+  function drawHead() {
+    const c = state.connection;
+    ui.project.textContent = c ? c.project_name || c.name : t('panel.connecting');
+    ui.project.title = c ? t(state.online ? 'panel.online' : 'panel.offline') : '';
+    ui.project.className = 'memo-project ' + (state.online ? 'memo-live' : 'memo-off');
+  }
+  function drawThreads() {
+    if (doc.activeElement === ui.threads) return; // a choice is being made
+    clear(ui.threads);
+    el(ui.threads, 'option', t('thread.new'), null, { value: '' });
+    const known = state.threads.some(x => x.id === state.threadId);
+    if (state.threadId && !known && state.thread) el(ui.threads, 'option', state.thread.title, null, { value: state.threadId });
+    for (const x of state.threads) el(ui.threads, 'option', x.title, null, { value: x.id });
+    ui.threads.value = state.threadId || '';
+  }
+  function drawThread() {
+    const th = state.thread, box = clear(ui.thread);
+    if (!th) return;
+    for (const m of th.messages) {
+      const card = el(box, 'article', null, 'memo-message memo-' + m.role);
+      if (m.role === 'user') { el(card, 'p', m.text, 'memo-asked'); continue; }
+      const body = el(card, 'div', null, 'memo-answer');
+      host.markdown(body, m.text);
+      sources(card, m.citations || []);
+      const row = el(card, 'div', null, 'memo-row');
+      button(row, host.saveLabel, async () => { say(await host.saveAnswer(await host.call('answer', { thread_id: th.id, message_id: m.id, format: host.format }))); });
+      button(row, t('action.copy'), async () => { host.copy((await host.call('answer', { thread_id: th.id, message_id: m.id, format: 'markdown' })).text); say(t('done.copied')); }, 'memo-link');
+      if ((m.citations || []).length) button(row, t('action.draft'), () => draft(card, m, th), 'memo-link', t('tip.draft'));
+    }
+    if (th.busy) el(box, 'p', t('thread.busy'), 'memo-muted memo-wait');
+    const last = box.lastElementChild;
+    if (last && state.jump) { state.jump = false; last.scrollIntoView({ block: 'nearest' }); }
+  }
+  function place(r) {
+    return r.page ? t('place.page', { page: r.page }) : r.line_start ? t('place.lines', { from: r.line_start, to: r.line_end }) : '';
+  }
+  function sources(parent, list) {
+    if (!list.length) return;
+    const box = el(parent, 'ol', null, 'memo-sources');
+    list.forEach((c, i) => {
+      const li = el(box, 'li');
+      button(li, '[' + (i + 1) + '] ' + c.title + (place(c) ? ' · ' + place(c) : ''), () => go(c), 'memo-link', c.text.slice(0, 300));
+    });
+  }
+  async function go(ref) {
+    try { await host.open(await host.call('open', { evidence_id: ref.id, expected_hash: ref.content_hash })); } catch (e) { say(e); }
+  }
+  function drawFound(rows, query) {
+    const box = clear(ui.found);
+    el(box, 'p', t(rows.length ? 'found.some' : 'found.none', { n: rows.length }), 'memo-muted');
+    for (const r of rows) {
+      const card = el(box, 'article', null, 'memo-card'), line = el(card, 'div', null, 'memo-title');
+      chip(line, t('material.' + (r.material || 'other')), r.material === 'note' || r.material === 'annotation' ? 'own' : '');
+      button(line, r.title, () => go(r), 'memo-link memo-name');
+      if (place(r)) el(line, 'span', place(r), 'memo-muted');
+      if (r.annotation) {
+        if (r.annotation.highlight) el(card, 'p', r.annotation.highlight, 'memo-quote');
+        if (r.annotation.comment) el(card, 'p', t('annotation.comment') + r.annotation.comment);
+      } else el(card, 'p', r.text.length > 420 ? r.text.slice(0, 420) + '…' : r.text, 'memo-text');
+      const row = el(card, 'div', null, 'memo-row');
+      button(row, host.quoteLabel, async () => { const f = await host.call('open', { evidence_id: r.id, expected_hash: r.content_hash }); say(await host.insert(f)); }, 'memo-link');
+      button(row, t('action.askThis'), () => { quote(r.annotation ? r.annotation.highlight || r.annotation.comment : r.text.slice(0, 300)); }, 'memo-link');
+    }
+    if (!rows.length && query) el(box, 'p', t('found.hint'), 'memo-muted');
+    show('found');
+  }
+  function drawDocuments() {
+    const list = state.documents, s = ui.documents;
+    s.head.textContent = t(s.title) + ' · ' + list.length;
+    if (!s.box.open) return;
+    if (!s.filter) {
+      s.filter = el(s.body, 'input', null, 'memo-filter', { type: 'search', placeholder: t('documents.filter') });
+      s.filter.addEventListener('input', drawDocuments);
+      s.list = el(s.body, 'div');
+    }
+    const words = s.filter.value.toLowerCase(), rows = list.filter(d => d.title.toLowerCase().includes(words));
+    clear(s.list);
+    for (const d of rows.slice(0, 200)) {
+      const row = el(s.list, 'div', null, 'memo-item');
+      button(row, d.title, () => host.reveal(d), 'memo-link memo-name', d.path || d.title);
+      chip(row, ...stage(d));
+      button(row, t('action.remove'), async () => { await host.call('remove', { source_ids: [d.id] }); say(t('done.removed', { title: d.title })); await refresh(['documents']); }, 'memo-link memo-quiet', t('tip.remove'));
+    }
+    if (rows.length > 200) el(s.list, 'p', t('documents.more', { n: rows.length - 200 }), 'memo-muted');
+  }
+  function drawTasks() {
+    const s = ui.tasks, { jobs, actions } = state.tasks;
+    const bad = jobs.filter(j => ['ERROR', 'PARTIAL', 'INTERRUPTED'].includes(j.status)),
+      open = actions.filter(a => ['QUEUED', 'RUNNING', 'ERROR', 'INTERRUPTED'].includes(a.status));
+    s.box.hidden = !bad.length && !open.length;
+    s.head.textContent = t(s.title) + ' · ' + (bad.length + open.length);
+    if (!s.box.open) return;
+    clear(s.body);
+    for (const j of bad) {
+      const card = el(s.body, 'article', null, 'memo-card');
+      el(card, 'p', t('tasks.import', { done: j.done, total: j.total }));
+      for (const e of j.errors.slice(0, 5)) el(card, 'p', (state.documents.find(d => d.id === e.source_id) || {}).title ? state.documents.find(d => d.id === e.source_id).title + '：' + host.explain(Error(e.error)) : host.explain(Error(e.error)), 'memo-muted');
+      button(card, t('action.retry'), async () => { await host.call('retry', { job_id: j.id }); await refresh(); });
+    }
+    for (const a of open) {
+      const card = el(s.body, 'article', null, 'memo-card');
+      el(card, 'p', t('tasks.' + a.kind) + (a.question ? '：' + a.question : ''));
+      el(card, 'p', a.error ? host.explain(Error(a.error)) : t(state.online ? 'tasks.waiting' : 'tasks.needsMemo'), 'memo-muted');
+      if (['ERROR', 'INTERRUPTED'].includes(a.status)) button(card, t('action.retry'), async () => { await host.call('action_retry', { action_id: a.id }); await refresh(); });
+      if (a.status === 'QUEUED' && !state.online) button(card, t('action.openMemo'), () => host.openMemo());
+    }
+  }
+
+  // ---- what the reader does
+  async function offer(what) {
+    const box = clear(ui.offer);
+    el(box, 'p', t('offer.looking'), 'memo-muted');
+    let p;
+    try { p = await host.call('preview', await (what || host.offer)()); } catch (e) { clear(box); throw e; }
+    state.preview = p;
+    clear(box);
+    const boxes = [];
+    for (const row of p.items) {
+      const label = el(box, 'label', null, 'memo-pick'), check = el(label, 'input', null, null, { type: 'checkbox' });
+      check.checked = row.change === 'new' || row.change === 'updated';
+      check.disabled = row.change === 'blocked';
+      const said = el(label, 'span');
+      el(said, 'span', row.title);
+      const parts = [];
+      if (row.change === 'blocked') parts.push(host.explain(Error(row.problem)));
+      else {
+        if (row.change === 'unchanged') parts.push(t('offer.unchanged'));
+        if (row.annotations && row.annotations.length) parts.push(t('offer.annotations', { n: row.annotations.length }));
+        if (!row.path && !row.note) parts.push(t('offer.noFile'));
+        for (const w of row.warnings || []) if (w === 'FIELD_SHORTENED' || w === 'ANNOTATIONS_SHORTENED') parts.push(t('warn.' + w));
+      }
+      if (parts.length) el(said, 'small', parts.join(' · '), row.change === 'blocked' ? 'memo-warn' : 'memo-muted');
+      boxes.push([check, row.source_id]);
+    }
+    const line = el(box, 'div', null, 'memo-row');
+    button(line, t('offer.confirm'), async () => {
+      const chosen = boxes.filter(([c]) => c.checked).map(([, id]) => id);
+      if (!chosen.length) throw Error('PREVIEW_SELECTION_INVALID');
+      const job = await host.call('commit', { preview_id: p.id, preview_hash: p.preview_hash, selected_ids: chosen });
+      clear(box);
+      const wrong = job.steps.filter(s => s.error);
+      say(wrong.length ? t('offer.partly', { n: wrong.length }) + host.explain(Error(wrong[0].error)) : t('offer.done', { n: job.steps.length }));
+      await refresh();
+    }, 'memo-button memo-main');
+    button(line, t('action.cancel'), () => { clear(box); }, 'memo-link');
+  }
+  function chosen() {
+    if (state.scope !== 'paper') return undefined;
+    const ids = usable(mine()).map(d => d.id);
+    if (!ids.length) throw Error('PAPER_NOT_IN_PROJECT');
+    return ids;
+  }
+  function words() {
+    const text = ui.question.value.trim();
+    if (!text) { ui.question.focus(); throw Error('QUESTION_INVALID'); }
+    return text;
+  }
+  async function search() {
+    const query = words();
+    say(t('ask.searching'));
+    const r = await host.call('search', { query, limit: 8, ...(chosen() ? { source_ids: chosen() } : {}) });
+    say('');
+    drawFound(r.results, query);
+  }
+  async function act(params) {
+    const a = await host.call('queue', { ...params, request_id: host.random() });
+    say(t(state.online ? 'done.sent' : 'tasks.needsMemo'));
+    state.waiting = a.id;
+    await refresh(['tasks', 'documents']);
+    return a;
+  }
+  async function ask(kind) {
+    const question = words(), ids = chosen();
+    show('thread');
+    await act({ kind, question, thread_id: state.threadId, ...(ids ? { source_ids: ids } : {}) });
+    ui.question.value = '';
+    ui.question.rows = 2;
+    say(t(state.online ? kind === 'agent' ? 'ask.agentSent' : 'ask.sent' : 'tasks.needsMemo'));
+  }
+  function quote(text, go_) {
+    ui.question.value = text.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
+    ui.question.rows = Math.min(8, ui.question.value.split('\n').length);
+    ui.question.focus();
+    if (ui.question.setSelectionRange) ui.question.setSelectionRange(ui.question.value.length, ui.question.value.length);
+    if (go_) return search();
+  }
+  function draft(card, m, th) {
+    if (card.querySelector('.memo-draft')) return;
+    const form = el(card, 'div', null, 'memo-draft'), picked = String(win.getSelection ? win.getSelection() : '').trim();
+    const field = (key, value, rows) => {
+      const area = el(form, 'textarea', null, 'memo-question', { rows: String(rows), placeholder: t(key), 'aria-label': t(key) });
+      area.value = value;
+      return area;
+    };
+    const claim = field('draft.claim', picked || m.text.replace(/\[\d+\]/g, '').slice(0, 600), 3), where = field('draft.scope', '', 1), limits = field('draft.limitations', '', 1);
+    const line = el(form, 'div', null, 'memo-row');
+    button(line, t('draft.submit'), async () => {
+      await host.call('draft', { title: th.title.slice(0, 100), claim: claim.value, scope: where.value || t('draft.unstated'), limitations: limits.value || t('draft.unstated'), evidence_ids: m.citations.map(c => c.id) });
+      form.remove();
+      say(t('draft.done'));
+    }, 'memo-button memo-main');
+    button(line, t('action.cancel'), () => form.remove(), 'memo-link');
+  }
+  async function outputs() {
+    const s = ui.outputs, d = mine().find(x => x.path) || mine()[0], body = clear(s.body);
+    if (!d) { el(body, 'p', t('outputs.none'), 'memo-muted'); return; }
+    const found = await host.call('outputs', { source_id: d.id }), items = found.items.filter(i => !i.empty);
+    clear(body);
+    if (!items.length) { el(body, 'p', t('outputs.none'), 'memo-muted'); return; }
+    const boxes = [];
+    for (const i of items) {
+      const part = el(body, 'details', null, 'memo-output'), head = el(part, 'summary'), check = el(head, 'input', null, null, { type: 'checkbox', 'aria-label': i.title });
+      check.checked = true;
+      check.addEventListener('click', event => event.stopPropagation());
+      el(head, 'span', i.title);
+      host.markdown(el(part, 'div', null, 'memo-answer'), i.markdown);
+      boxes.push([check, i.id]);
+    }
+    button(el(body, 'div', null, 'memo-row'), host.keepLabel, async () => {
+      const ids = boxes.filter(([c]) => c.checked).map(([, id]) => id);
+      if (!ids.length) throw Error('OUTPUT_SELECTION_INVALID');
+      say(await host.keepOutputs(d, ids));
+    }, 'memo-button memo-main');
+  }
+  async function update() {
+    say(t('update.reading'));
+    const changed = await host.catchUp();
+    await refresh();
+    say(t('update.done', { n: changed }));
+  }
+
+  // ---- what it asks, and when
+  async function refresh(parts) {
+    if (state.closed) return;
+    parts = parts || ['documents', 'tasks', 'threads', 'thread'];
+    if (!host.connected()) { await connect(); return; }
+    const v = await host.call('view', { parts, have: Object.fromEntries(Object.entries(state.have).filter(([, s]) => s)), ...(state.threadId ? { thread_id: state.threadId } : {}) });
+    if (state.closed) return;
+    state.connection = v.connection;
+    state.online = v.desktop_online;
+    ui.connect.hidden = true;
+    ui.body.hidden = false;
+    drawHead();
+    let documents = false;
+    for (const part of parts) {
+      if (!v[part]) continue;
+      state.have[part] = v[part].stamp;
+      if (!('items' in v[part])) continue;
+      state[part] = v[part].items;
+      if (part === 'documents') documents = true;
+      else ({ tasks: drawTasks, threads: drawThreads, thread: drawThread })[part]();
+    }
+    if (documents) { host.known(state.documents); drawNow(); drawDocuments(); }
+    await followed();
+    plan();
+  }
+  async function followed() {
+    const a = state.waiting && state.tasks.actions.find(x => x.id === state.waiting);
+    if (!a) return;
+    if (a.status === 'ERROR') { state.waiting = null; say(Error(a.error)); return; }
+    if (a.kind === 'process' || a.kind === 'process_retry') { if (a.status === 'DISPATCHED') { state.waiting = null; say(t('done.processing')); } return; }
+    if (a.thread_id && a.thread_id !== state.threadId) { state.threadId = a.thread_id; state.have.thread = null; state.jump = true; await refresh(['threads', 'thread']); }
+    if (a.answer === 'COMPLETE') { state.waiting = null; state.jump = true; say(''); state.have.thread = null; await refresh(['thread', 'threads']); }
+    else if (a.answer && !['QUEUED', 'RUNNING'].includes(a.answer)) { state.waiting = null; say(Error(a.answer_error || a.answer)); }
+  }
+  function plan() {
+    if (state.timer) win.clearTimeout(state.timer);
+    state.timer = null;
+    const following = state.documents.some(d => d.processing && !['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(d.processing.control_state) && d.processing.state !== 'FAILED');
+    const pause = state.waiting || (state.thread && state.thread.busy) ? state.online ? 1500 : 6000 : following ? 10000 : 0;
+    if (!pause || state.closed) return;
+    state.timer = win.setTimeout(() => {
+      state.timer = null;
+      if (!host.visible()) return plan();
+      refresh(following ? ['tasks', 'thread', 'documents'] : ['tasks', 'thread']).catch(e => { say(e); plan(); });
+    }, pause);
+  }
+  async function connect() {
+    ui.body.hidden = true;
+    ui.connect.hidden = false;
+    const box = clear(ui.connect);
+    drawHead();
+    const found = await host.look();
+    clear(box);
+    if (found.error) {
+      el(box, 'p', host.explain(found.error), 'memo-warn');
+      button(box, t('connect.settings'), () => host.settings());
+      button(box, t('action.again'), () => refresh(), 'memo-link');
+      return;
+    }
+    if (found.chosen) return refresh();
+    el(box, 'p', t(found.connections.length ? 'connect.choose' : 'connect.none'));
+    for (const c of found.connections) button(el(box, 'div', null, 'memo-item'), c.name + ' · ' + c.project_name, async () => { await host.choose(c); await refresh(); }, 'memo-button', c.root);
+    const row = el(box, 'div', null, 'memo-row');
+    button(row, t('action.openMemo'), () => host.openMemo());
+    button(row, t('action.again'), () => refresh(), 'memo-link');
+  }
+
+  show('none');
+  scope('paper');
+  return {
+    state, ui, refresh, search, quote, connect, offer,
+    changed() { drawNow(); if (ui.outputs.box.open) outputs().catch(say); },
+    ask(text, now) { scope('project'); return quote(text, now); },
+    say,
+    close() { state.closed = true; if (state.timer) win.clearTimeout(state.timer); clear(root); },
+  };
+}
+/* Many items as the parts several calls take. */
+function memoParts(items) {
+  const parts = [];
+  let size = 0;
+  for (const item of items) {
+    const n = JSON.stringify(item).length, last = parts[parts.length - 1];
+    if (last && last.length < 500 && size + n < 3000000) { last.push(item); size += n; } else { parts.push([item]); size = n; }
+  }
+  return parts;
+}
+/* The Obsidian side of the Memorive companion: the panel (shared/panel.js) in the right sidebar, commands and menus, and what
+   the vault does followed in Memorive. main.js is made of shared/strings.js, shared/panel.js and this file
+   (tools/package_companions.py). It starts Memorive.exe on this computer and sends nothing anywhere itself. */
+const { Plugin, PluginSettingTab, Setting, Notice, MarkdownView, MarkdownRenderer, ItemView, TFile, TFolder, Component, getLanguage, normalizePath } = require('obsidian');
+const { spawn, execFile } = require('child_process');
+const fs = require('fs'), path = require('path'), { createHash, randomUUID } = require('crypto');
+const VIEW = 'memorive-research-sidebar', FORMATS = ['md', 'txt', 'pdf'];
+const textHash = text => createHash('sha256').update(JSON.stringify(text), 'utf8').digest('hex');
+
+/* Calls to Memorive as lines to one process, which ends by itself soon after the last (companion.serve). */
+class Bridge {
+  constructor(options) { this.options = options; this.child = null; this.open = new Map(); this.number = 0; this.rest = ''; }
+  start() {
+    const { program, workspace } = this.options();
+    if (!program || !path.isAbsolute(program) || !fs.existsSync(program)) throw Error('PROGRAM_NOT_FOUND');
+    const child = spawn(program, ['--memo-agent', ...(workspace ? ['--workspace', workspace] : []), '--connector-serve'], { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+    let said = '';
+    this.rest = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', b => { said = (said + b).slice(-400); });
+    child.stdout.on('data', b => {
+      this.rest += b;
+      for (let at; (at = this.rest.indexOf('\n')) >= 0;) {
+        const line = this.rest.slice(0, at);
+        this.rest = this.rest.slice(at + 1);
+        let answer;
+        try { answer = JSON.parse(line); } catch (e) { continue; }
+        const waiting = this.open.get(answer.id);
+        if (!waiting) continue;
+        this.open.delete(answer.id);
+        clearTimeout(waiting.timer);
+        if (answer.error) waiting.reject(Error(answer.error)); else waiting.resolve(answer.result);
+      }
+    });
+    const ended = () => {
+      if (this.child === child) this.child = null;
+      const code = (said.trim().match(/[A-Z][A-Z0-9_]{3,}$/) || [])[0];
+      for (const [id, w] of this.open) if (w.child === child) { this.open.delete(id); clearTimeout(w.timer); w.reject(Error(code || 'PROGRAM_ENDED')); }
+    };
+    child.on('error', ended);
+    child.on('close', ended);
+    child.stdin.on('error', () => {});
+    this.child = child;
+    return child;
+  }
+  call(method, params, minutes = 2) {
+    return new Promise((resolve, reject) => {
+      let child;
+      try { child = this.child || this.start(); } catch (e) { reject(e); return; }
+      const id = ++this.number, timer = setTimeout(() => { this.open.delete(id); reject(Error('PROGRAM_TIMEOUT')); child.kill(); }, minutes * 60000);
+      this.open.set(id, { resolve, reject, timer, child });
+      child.stdin.write(JSON.stringify({ id, method: 'connector.' + method, params: params || {} }) + '\n');
+    });
+  }
+  stop() { if (this.child) { this.child.stdin.end(); this.child = null; } }
 }
 
-class ResearchModal extends Modal {
-  constructor(app,plugin,selection){super(app);this.plugin=plugin;this.selection=selection||'';}
-  onOpen(){
-    const root=this.contentEl;root.createEl('h2',{text:'Memo 研究检索'});
-    const query=root.createEl('textarea',{attr:{placeholder:'在当前项目中检索…',rows:'3'}});query.value=this.selection.slice(0,4000);
-    const status=root.createEl('p');const results=root.createDiv();let refs=[];const selected=new Set();
-    const search=root.createEl('button',{text:'检索证据'});
-    search.onclick=async()=>{search.disabled=true;status.textContent='正在检索…';try{
-      const r=await invoke(this.plugin.settings,'memo.search',{query:query.value,project:this.plugin.settings.project,limit:8});refs=r.results;results.empty();selected.clear();
-      for(const ref of refs){
-        const card=results.createDiv({cls:'memorive-source'}),choice=card.createEl('input',{type:'checkbox'});choice.type='checkbox';choice.onchange=()=>choice.checked?selected.add(ref.id):selected.delete(ref.id);
-        card.createEl('h4',{text:ref.title});card.createEl('p',{text:ref.text});
-        card.createEl('small',{text:(ref.page?'p. '+ref.page:'L'+ref.line_start+'–'+ref.line_end)+' · '+ref.id});
-        const insert=card.createEl('button',{text:'将引用插入当前笔记'});insert.onclick=async()=>{try{
-          const fresh=await invoke(this.plugin.settings,'memo.read_evidence',{evidence_id:ref.id,project:this.plugin.settings.project,expected_hash:ref.content_hash});
-          const editor=this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;if(!editor)throw Error('请先打开笔记');
-          editor.replaceSelection('\n> '+fresh.text.replace(/\n/g,'\n> ')+'\n\n来源：'+fresh.title+' · '+fresh.id+' · SHA256 '+fresh.content_hash+'\n');
-          new Notice('引用已插入当前笔记');
-          }catch(e){new Notice(e.message);}
-        };
-      }status.textContent=refs.length+' 条证据';
-    }catch(e){status.textContent=e.message;}finally{search.disabled=false;}};
-    const tension=root.createEl('button',{text:'准备张力分析材料'});tension.onclick=async()=>{try{
-      const ids=selected.size?[...selected]:refs.map(r=>r.id);
-      const pack=await invoke(this.plugin.settings,'memo.prepare_tension',{project:this.plugin.settings.project,evidence_ids:ids});
-      const view=new Modal(this.app);view.contentEl.createEl('h2',{text:'张力分析材料 · 交给 Agent 继续'});
-      view.contentEl.createEl('pre',{text:JSON.stringify(pack,null,2)});
-      const insert=view.contentEl.createEl('button',{text:'将材料插入当前笔记'});insert.onclick=()=>{try{
-        const editor=this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;if(!editor)throw Error('请先打开笔记');
-        editor.replaceSelection('\n## Memo 张力分析材料\n\n```json\n'+JSON.stringify(pack,null,2)+'\n```\n');new Notice('材料已插入');view.close();
-      }catch(e){new Notice(e.message);}};view.open();
-    }catch(e){status.textContent=e.message;}};
-    root.createEl('h3',{text:'向 Memo 提交草稿'});
-    const claim=root.createEl('textarea',{attr:{placeholder:'可复用结论',rows:'3'}}),scope=root.createEl('input',{attr:{placeholder:'适用范围'}}),limitations=root.createEl('input',{attr:{placeholder:'局限与待核实事项'}});
-    const submit=root.createEl('button',{text:'提交待审核草稿'});submit.onclick=async()=>{try{
-      const r=await invoke(this.plugin.settings,'memo.submit_draft',{project:this.plugin.settings.project,title:query.value.slice(0,100),claim:claim.value,scope:scope.value,limitations:limitations.value,evidence_ids:selected.size?[...selected]:refs.map(r=>r.id)});
-      status.textContent='已提交 '+r.id+'，请在 Memo 的知识回流审核中确认。';
-    }catch(e){status.textContent=e.message;}};
-  }
-  onClose(){this.contentEl.empty();}
+/* Where Setup put Memorive, as Windows knows it. */
+function installed() {
+  return new Promise(resolve => execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Memorive', '/v', 'InstallLocation'], { windowsHide: true, timeout: 8000 }, (error, out) => {
+    const found = !error && /InstallLocation\s+REG_SZ\s+(.+)/.exec(out), file = found && path.join(found[1].trim(), 'Memorive.exe');
+    resolve(file && fs.existsSync(file) ? file : '');
+  }));
 }
-class Settings extends PluginSettingTab {
-  constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
-  display(){
-    this.containerEl.empty();this.containerEl.createEl('h2',{text:'Memorive Companion'});
-    this.containerEl.createEl('p',{text:'从 Memo → 研究问答与连接 → Agent 接入配置复制路径。仅调用本地工具，不保存 API 密钥。'});
-    for(const [key,label,placeholder] of [['helper','Memorive.exe','绝对路径'],['workspace','Memo 研究工作区','绝对路径'],['project','项目 ID','default'],['connection','连接 ID','在 Memo 的连接与同步中创建'],['outputFolder','结果笔记文件夹','Memorive']]){
-      new Setting(this.containerEl).setName(label).addText(t=>t.setPlaceholder(placeholder).setValue(this.plugin.settings[key]).onChange(async value=>{this.plugin.settings[key]=value;await this.plugin.saveData(this.plugin.settings);}));
+
+class MemoView extends ItemView {
+  constructor(leaf, plugin) { super(leaf); this.plugin = plugin; }
+  getViewType() { return VIEW; }
+  getDisplayText() { return this.plugin.t('view.title'); }
+  getIcon() { return 'book-open-check'; }
+  async onOpen() {
+    this.contentEl.empty();
+    this.panel = MemoPanel(this.contentEl.createDiv(), this.plugin.host(this));
+    this.panel.refresh().catch(e => this.panel.say(e));
+  }
+  async onClose() { if (this.panel) this.panel.close(); this.panel = null; }
+}
+
+class MemoSettings extends PluginSettingTab {
+  constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
+  display() {
+    const { containerEl, plugin } = this, t = plugin.t, s = plugin.settings;
+    containerEl.empty();
+    const program = new Setting(containerEl).setName(t('settings.program')).setDesc(t('settings.programHelp'));
+    program.addText(x => x.setPlaceholder(plugin.found || '').setValue(s.helper).onChange(async v => { s.helper = v.trim(); plugin.bridge.stop(); await plugin.saveData(s); }));
+    program.addButton(b => b.setButtonText(t('settings.check')).onClick(async () => {
+      try {
+        plugin.found = await installed();
+        const list = await plugin.connections();
+        new Notice(t('settings.ok', { n: list.length }));
+        this.display();
+      } catch (e) { new Notice(plugin.explain(e)); }
+    }));
+    program.setDesc(t('settings.programHelp') + ' ' + (s.helper ? '' : plugin.found ? t('settings.found', { path: plugin.found }) : t('settings.notFound')));
+    const connection = new Setting(containerEl).setName(t('settings.connection')).setDesc(t('settings.connectionHelp'));
+    connection.addDropdown(d => {
+      d.addOption(s.connection || '', s.connectionName || t('settings.none'));
+      plugin.connections().then(list => { for (const c of list) if (c.id !== s.connection) d.addOption(c.id, c.name + ' · ' + c.project_name); }).catch(() => {});
+      d.setValue(s.connection || '').onChange(async id => { const c = (await plugin.connections()).find(x => x.id === id); if (c) { await plugin.choose(c); plugin.eachPanel(p => p.refresh()); } });
+    });
+    new Setting(containerEl).setName(t('settings.folder')).addText(x => x.setValue(s.outputFolder).onChange(async v => { s.outputFolder = v; await plugin.saveData(s); }));
+    new Setting(containerEl).setName(t('settings.workspace')).setDesc(t('settings.workspaceHelp')).addText(x => x.setValue(s.workspace).onChange(async v => { s.workspace = v.trim(); plugin.bridge.stop(); await plugin.saveData(s); }));
+  }
+}
+
+module.exports = class MemoriveCompanion extends Plugin {
+  async onload() {
+    this.settings = Object.assign({ helper: '', workspace: '', connection: '', connectionName: '', outputFolder: 'Memorive' }, await this.loadData());
+    const language = typeof getLanguage === 'function' ? getLanguage() : (window.localStorage && window.localStorage.getItem('language')) || 'en';
+    this.t = memoTexts(language);
+    this.explain = error => memoExplain(this.t, error);
+    this.found = await installed();
+    this.base = this.app.vault.adapter.getBasePath();
+    this.sources = new Map();
+    this.bridge = new Bridge(() => ({ program: this.settings.helper || this.found, workspace: this.settings.workspace }));
+    this.register(() => this.bridge.stop());
+    this.registerView(VIEW, leaf => new MemoView(leaf, this));
+    this.addSettingTab(new MemoSettings(this.app, this));
+    this.addRibbonIcon('book-open-check', this.t('view.title'), () => this.openPanel());
+    this.commands();
+    this.follow();
+  }
+
+  // ---- the panel's side of Obsidian
+  host(view) {
+    const plugin = this, t = this.t;
+    const component = new Component();
+    component.load();
+    view.register(() => component.unload());
+    return {
+      t, explain: this.explain, format: 'markdown', paperLabel: t('scope.note'), saveLabel: t('answer.insert'), keepLabel: t('outputs.keepNote'),
+      get quoteLabel() { return plugin.editor() ? t('quote.insert') : t('quote.copy'); },
+      call: (method, params) => plugin.call(method, params),
+      random: () => randomUUID(),
+      connected: () => !!plugin.settings.connection,
+      look: () => plugin.look(),
+      choose: c => plugin.choose(c),
+      known: documents => plugin.know(documents),
+      current() {
+        const file = plugin.current();
+        return file && { title: file.basename, keys: [plugin.key(file.path)], can_import: true };
+      },
+      offer: async () => ({ items: [await plugin.item(plugin.current())] }),
+      open: found => plugin.openFound(found),
+      reveal: document => plugin.reveal(document),
+      insert: found => plugin.insertQuote(found),
+      saveAnswer: note => plugin.saveAnswer(note),
+      keepOutputs: (document, ids) => plugin.keepOutputs(document, ids),
+      catchUp: async () => (await plugin.call('refresh')).changed.length,
+      markdown: (element, text) => { MarkdownRenderer.render(plugin.app, text, element, plugin.current() ? plugin.current().path : '', component); },
+      copy: text => navigator.clipboard.writeText(text),
+      openMemo: () => plugin.openMemo(),
+      settings: () => { plugin.app.setting.open(); plugin.app.setting.openTabById(plugin.manifest.id); },
+      visible: () => view.contentEl.isShown ? view.contentEl.isShown() : true,
+    };
+  }
+  async openPanel() {
+    const { workspace } = this.app;
+    let leaf = workspace.getLeavesOfType(VIEW)[0];
+    if (!leaf) { leaf = workspace.getRightLeaf(false); await leaf.setViewState({ type: VIEW, active: true }); }
+    workspace.revealLeaf(leaf);
+    return leaf.view && leaf.view.panel;
+  }
+  eachPanel(act) { for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) if (leaf.view && leaf.view.panel) Promise.resolve(act(leaf.view.panel)).catch(e => leaf.view.panel.say(e)); }
+  editor() { const view = this.app.workspace.getActiveViewOfType(MarkdownView) || this.lastMarkdown; return view && view.editor && view.file ? view.editor : null; }
+  current() { const file = this.app.workspace.getActiveFile(); return file && FORMATS.includes(file.extension) ? file : null; }
+
+  // ---- Memorive
+  call(method, params, minutes) {
+    if (!this.settings.connection) return Promise.reject(Error('CONNECTION_NOT_FOUND'));
+    return this.bridge.call(method, { connection_id: this.settings.connection, ...(params || {}) }, minutes);
+  }
+  async connections() { return (await this.bridge.call('connections')).connections.filter(c => c.provider === 'obsidian' && c.enabled); }
+  async look() {
+    try {
+      const all = await this.connections(), same = all.filter(c => this.isVault(c.root));
+      if (same.length === 1) { await this.choose(same[0]); return { chosen: true }; }
+      return { connections: same.length ? same : all };
+    } catch (error) { return { error }; }
+  }
+  isVault(folder) {
+    const real = p => { try { return fs.realpathSync.native(p).toLowerCase(); } catch (e) { return path.resolve(p).toLowerCase(); } };
+    return real(folder) === real(this.base);
+  }
+  async choose(c) { Object.assign(this.settings, { connection: c.id, connectionName: c.name + ' · ' + c.project_name }); await this.saveData(this.settings); }
+  openMemo() {
+    const program = this.settings.helper || this.found;
+    if (!program) throw Error('PROGRAM_NOT_FOUND');
+    spawn(program, [], { detached: true, stdio: 'ignore' }).unref();
+  }
+
+  // ---- files
+  key(p) { return p.split('/').join('\\'); }
+  know(documents) { this.sources = new Map(documents.map(d => [d.source_key, d])); }
+  /* A file as it is brought in: a note with what its properties say. */
+  async item(file) {
+    if (!file) throw Error('CONNECTOR_SELECTION_REQUIRED');
+    const item = { title: file.basename, path: path.join(this.base, file.path) };
+    const cache = file.extension === 'md' && this.app.metadataCache.getFileCache(file), p = (cache && cache.frontmatter) || {};
+    const one = v => (v == null || typeof v === 'object' ? '' : String(v)), many = v => (Array.isArray(v) ? v : v ? String(v).split(/[;,、]/) : []).map(x => one(x).trim()).filter(Boolean);
+    const title = one(p.title).trim();
+    if (title) item.title = title;
+    const authors = many(p.authors || p.author), year = one(p.year || p.date).slice(0, 10), doi = one(p.doi || p.DOI), key = one(p.citekey || p.citationKey || p['citation-key']);
+    const tags = many(p.tags || p.tag).map(x => x.replace(/^#/, ''));
+    return { ...item, ...(authors.length ? { authors } : {}), ...(year ? { year } : {}), ...(doi ? { doi } : {}), ...(key ? { citation_key: key } : {}), ...(tags.length ? { tags } : {}) };
+  }
+  files(list) {
+    const found = new Map(), add = f => {
+      if (f instanceof TFile) { if (FORMATS.includes(f.extension)) found.set(f.path, f); }
+      else if (f instanceof TFolder) for (const c of f.children) if (!c.name.startsWith('.')) add(c);
+    };
+    for (const f of list) add(f);
+    return [...found.values()];
+  }
+  async add(list) {
+    const files = this.files(list);
+    if (!files.length) throw Error('CONNECTOR_SELECTION_REQUIRED');
+    const panel = await this.openPanel();
+    if (!this.settings.connection) { await panel.refresh(); if (!this.settings.connection) return; }
+    const items = await Promise.all(files.map(f => this.item(f)));
+    if (files.length <= 100) { await panel.offer(async () => ({ items })); return; }
+    // A large folder is looked through in Memorive's window, which has the room for it.
+    panel.say(this.t('offer.looking'));
+    let n = 0;
+    for (const part of memoParts(items)) {
+      const { counts } = await this.call('preview', { items: part, confirm_in_app: true }, 30);
+      n += counts.new + counts.updated;
     }
-    new Setting(this.containerEl).setName('验证连接').addButton(b=>b.setButtonText('检测').onClick(async()=>{try{const r=await invoke(this.plugin.settings,'memo.capabilities',{});new Notice('已连接 · '+r.projects.length+' 个项目');}catch(e){new Notice(e.message);}}));
-    new Setting(this.containerEl).setName('选择已授权的连接').addButton(b=>b.setButtonText('获取连接').onClick(async()=>{try{const r=await invoke(this.plugin.settings,'connector.connections',{project:this.plugin.settings.project});const m=new Modal(this.app);m.contentEl.createEl('h3',{text:'选择 Memo 连接'});for(const c of r.connections.filter(c=>c.provider==='obsidian')){const pick=m.contentEl.createEl('button',{text:c.name});pick.onclick=async()=>{this.plugin.settings.connection=c.id;await this.plugin.saveData(this.plugin.settings);m.close();this.display();};}m.open();}catch(e){new Notice(e.message);}}));
+    panel.say(this.t(n ? 'offer.inApp' : 'offer.unchanged', { n }));
+    if (n) this.openMemo();
   }
-}
-module.exports=class MemoriveCompanion extends Plugin{
-  async onload(){
-    this.settings=Object.assign({helper:'',workspace:'',project:'default',connection:'',outputFolder:'Memorive'},await this.loadData());
-    this.addSettingTab(new Settings(this.app,this));
-    this.addRibbonIcon('search','Memo 研究检索',()=>new ResearchModal(this.app,this,'').open());
-    this.addCommand({id:'research-selection',name:'在 Memo 中检索选中文本',editorCallback:editor=>new ResearchModal(this.app,this,editor.getSelection()).open()});
-    this.addCommand({id:'research-search',name:'检索 Memo 研究资料',callback:()=>new ResearchModal(this.app,this,'').open()});
-    const base=this.app.vault.adapter.getBasePath();
-    memoCompanionFeature.install(this,invoke,ResearchModal);
+  follow() {
+    const changed = new Set(), moves = [];
+    let timer = null;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => send().catch(() => {}), 1500); };
+    const send = async () => {
+      const moved = moves.splice(0), edited = [...changed];
+      changed.clear();
+      if (!this.settings.connection) return;
+      if (moved.length) await this.call('moved', { moves: moved });
+      const files = edited.map(p => this.app.vault.getAbstractFileByPath(p)).filter(f => f instanceof TFile);
+      if (files.length) await this.call('update', { items: await Promise.all(files.map(f => this.item(f))) });
+      if (edited.length > files.length) await this.call('refresh');
+      this.eachPanel(p => p.refresh(['documents']));
+    };
+    const mine = p => this.sources.has(this.key(p));
+    this.registerEvent(this.app.vault.on('modify', f => { if (mine(f.path)) { changed.add(f.path); soon(); } }));
+    this.registerEvent(this.app.vault.on('delete', f => { if (mine(f.path)) { changed.add(f.path); soon(); } }));
+    this.registerEvent(this.app.vault.on('rename', (f, old) => {
+      if (!(f instanceof TFile) || !mine(old)) return;
+      const d = this.sources.get(this.key(old));
+      this.sources.delete(this.key(old));
+      this.sources.set(this.key(f.path), d);
+      moves.push({ from: old, to: f.path });
+      soon();
+    }));
+    this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => {
+      if (leaf && leaf.view instanceof MarkdownView) this.lastMarkdown = leaf.view;
+      this.eachPanel(p => p.changed());
+    }));
+    this.registerEvent(this.app.workspace.on('file-open', () => this.eachPanel(p => p.changed())));
+    this.register(() => clearTimeout(timer));
+    // What changed while Obsidian was closed: once, a little after it opened.
+    this.app.workspace.onLayoutReady(() => {
+      const later = setTimeout(async () => {
+        if (!this.settings.connection) return;
+        try { await this.call('refresh'); this.know((await this.call('view', { parts: ['documents'] })).documents.items); } catch (e) { /* the panel says it when it is opened */ }
+      }, 6000);
+      this.register(() => clearTimeout(later));
+    });
+  }
+
+  // ---- showing and writing
+  async openFound(found) {
+    if (found.path) { await this.app.workspace.openLinkText(found.path.split('\\').join('/') + (found.page && /\.pdf$/i.test(found.path) ? '#page=' + found.page : ''), '', false); return; }
+    if (found.uri) { window.open(found.uri); return; }
+    require('electron').shell.openPath(found.file);
+  }
+  reveal(document) {
+    const file = document.source_key && this.app.vault.getAbstractFileByPath(document.source_key.split('\\').join('/'));
+    if (!(file instanceof TFile)) throw Error('ATTACHMENT_MISSING');
+    return this.app.workspace.getLeaf(false).openFile(file);
+  }
+  quotation(found) {
+    const name = found.title + (found.page ? ', ' + this.t('place.page', { page: found.page }) : ''), said = found.annotation ? found.annotation.highlight || found.annotation.comment : found.text;
+    const link = !found.link ? name : found.link.startsWith('[[') ? found.link + '|' + name.replace(/[|\]]/g, '/') + ']]' : '[' + name.replace(/[[\]]/g, '') + '](' + found.link + ')';
+    return '> ' + said.trim().split('\n').join('\n> ') + '\n>\n> — ' + link + '\n';
+  }
+  async insertQuote(found) {
+    const editor = this.editor(), text = this.quotation(found);
+    if (!editor) { await navigator.clipboard.writeText(text); return this.t('done.copied'); }
+    editor.replaceSelection('\n' + text + '\n');
+    return this.t('quote.inserted');
+  }
+  async saveAnswer(note) {
+    const editor = this.editor();
+    if (editor) { editor.replaceSelection('\n' + note.text.replace(/^# /, '## ') + '\n'); return this.t('answer.inserted'); }
+    const file = await this.newNote(note.title, note.text);
+    await this.app.workspace.getLeaf(true).openFile(file);
+    return this.t('answer.saved');
+  }
+  folder() {
+    const folder = normalizePath(this.settings.outputFolder || 'Memorive');
+    if (folder === '/' || folder.split('/').some(p => !p || p === '..' || p.startsWith('.'))) throw Error('NOTE_FOLDER_INVALID');
+    return folder;
+  }
+  async newNote(title, text) {
+    const folder = this.folder(), name = title.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Memo';
+    await this.makeFolder(folder);
+    let target = folder + '/' + name + '.md';
+    for (let n = 2; this.app.vault.getAbstractFileByPath(target); n++) target = folder + '/' + name + ' ' + n + '.md';
+    return this.app.vault.create(target, text);
+  }
+  async makeFolder(folder) {
+    let at = '';
+    for (const part of folder.split('/')) { at = at ? at + '/' + part : part; if (!this.app.vault.getAbstractFileByPath(at)) await this.app.vault.createFolder(at); }
+  }
+  async keepOutputs(document, output_ids, other) {
+    const vault = this.app.vault, folder = this.folder(), name = document.title.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const target = other || folder + '/' + name + ' (Memo).md';
+    const file = vault.getAbstractFileByPath(target), existing = file ? await vault.read(file) : '';
+    const plan = await this.call('writeback_prepare', { source_id: document.id, external_note_id: target, existing_text: existing, output_ids });
+    if (plan.status === 'CONFLICT') {
+      if (other) throw Error('NOTE_CHANGED');
+      await this.keepOutputs(document, output_ids, folder + '/' + name + ' (Memo ' + Date.now() + ').md');
+      return this.t('outputs.conflict');
+    }
+    if (file) await vault.process(file, text => { if (textHash(text) !== plan.expected_text_hash) throw Error('NOTE_CHANGED'); return plan.text; });
+    else { await this.makeFolder(folder); await vault.create(target, plan.text); }
+    const written = await vault.read(vault.getAbstractFileByPath(target));
+    if (textHash(written) !== plan.text_hash) throw Error('NOTE_CHANGED');
+    await this.call('writeback_ack', { plan_id: plan.id, text_hash: plan.text_hash });
+    return this.t('outputs.kept');
+  }
+
+  // ---- commands and menus
+  commands() {
+    const t = this.t, fail = e => new Notice(this.explain(e));
+    const selected = async (editor, now) => { const text = editor.getSelection().trim(), panel = await this.openPanel(); if (text && panel) await panel.ask(text, now); };
+    this.addCommand({ id: 'open-workbench', name: t('command.open'), callback: () => this.openPanel().catch(fail) });
+    this.addCommand({ id: 'research-selection', name: t('command.search'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, true).catch(fail); return has; } });
+    this.addCommand({ id: 'ask-selection', name: t('command.ask'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, false).catch(fail); return has; } });
+    this.addCommand({ id: 'send-current-note', name: t('command.add'), checkCallback: checking => { const file = this.current(); if (file && !checking) this.add([file]).catch(fail); return !!file; } });
+    const menu = (m, list) => {
+      const n = this.files(list).length;
+      if (n) m.addItem(i => i.setTitle(n > 1 ? t('menu.addMany', { n }) : t('menu.add')).setIcon('book-open-check').onClick(() => this.add(list).catch(fail)));
+    };
+    this.registerEvent(this.app.workspace.on('file-menu', (m, file) => menu(m, [file])));
+    this.registerEvent(this.app.workspace.on('files-menu', (m, files) => menu(m, files)));
+    this.registerEvent(this.app.workspace.on('editor-menu', (m, editor) => {
+      if (!editor.getSelection().trim()) return;
+      m.addItem(i => i.setTitle(t('menu.search')).setIcon('search').onClick(() => selected(editor, true).catch(fail)));
+      m.addItem(i => i.setTitle(t('menu.ask')).setIcon('message-circle').onClick(() => selected(editor, false).catch(fail)));
+    }));
   }
 };
-module.exports.invoke=invoke;
+module.exports.Bridge = Bridge;

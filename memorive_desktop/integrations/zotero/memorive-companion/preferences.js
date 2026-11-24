@@ -1,11 +1,25 @@
-window.memoLoadPreferences=function(){
- const doc=document,api=Zotero.MemoriveCompanion;
- const get=id=>doc.getElementById("memo-pref-"+id);
- for(const key of ["helper","workspace","project"])get(key).value=api.pref(key)||(key==="project"?"default":"");
- const option=doc.createElementNS("http://www.w3.org/1999/xhtml","option");option.value=api.pref("connection")||"";option.textContent=option.value||"请先读取连接";get("connection").append(option);
- const save=()=>{for(const key of ["helper","workspace","project","connection"])api.pref(key,get(key).value.trim());};
- get("save").onclick=()=>{save();get("status").textContent="设置已保存";};
- get("detect").onclick=async()=>{try{save();const value=await api.invoke("connector.connections",{project:get("project").value});get("connection").replaceChildren();
- for(const c of value.connections.filter(c=>c.provider==="zotero")){const o=doc.createElementNS("http://www.w3.org/1999/xhtml","option");o.value=c.id;o.textContent=c.name+" · "+c.root;get("connection").append(o);}get("status").textContent="请选择连接并保存";
- }catch(e){get("status").textContent=e.message;}};
+window.memoLoadPreferences = function () {
+  const doc = document, api = Zotero.MemoriveCompanion, t = api.t, get = id => doc.getElementById("memo-pref-" + id);
+  for (const e of doc.querySelectorAll("[data-memo]")) e.textContent = t(e.getAttribute("data-memo"));
+  const option = (value, text) => { const o = doc.createElementNS("http://www.w3.org/1999/xhtml", "option"); o.value = value; o.textContent = text; get("connection").append(o); };
+  const program = () => { const found = api.installed(); get("found").textContent = t("settings.programHelp") + " " + (found ? t("settings.found", { path: found }) : t("settings.notFound")); };
+  option(api.pref("connection") || "", api.pref("connectionName") || t("settings.none"));
+  for (const key of ["helper", "workspace"]) {
+    get(key).value = api.pref(key) || "";
+    get(key).addEventListener("change", () => { api.pref(key, get(key).value.trim()); get("status").textContent = t("settings.saved"); });
+  }
+  let list = [];
+  const read = async () => {
+    list = await api.connections();
+    const chosen = api.pref("connection");
+    get("connection").replaceChildren();
+    if (!list.some(c => c.id === chosen)) option(chosen || "", api.pref("connectionName") || t("settings.none"));
+    for (const c of list) option(c.id, c.name + " \u00b7 " + c.project_name);
+    get("connection").value = chosen || "";
+    return list.length;
+  };
+  get("connection").addEventListener("change", () => { const c = list.find(x => x.id === get("connection").value); if (c) { api.choose(c); api.eachPanel(p => p.refresh()); get("status").textContent = t("settings.saved"); } });
+  get("check").addEventListener("click", async () => { try { program(); get("status").textContent = t("settings.ok", { n: await read() }); } catch (e) { get("status").textContent = api.explain(e); } });
+  program();
+  read().catch(() => {});
 };

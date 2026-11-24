@@ -1,116 +1,442 @@
 "use strict";
-var Memorive={
- windows:new Map(),known:new Map(),sourceDocs:new Map(),menus:[],
- pref(key,value){const name="extensions.memorive."+key;if(value!==undefined)Zotero.Prefs.set(name,value,true);return Zotero.Prefs.get(name,true);},
- async init(info){
-  Object.assign(this,info);Zotero.MemoriveCompanion=this;
-  for(const target of ["main/library/item","main/menubar/tools"])this.menus.push(Zotero.MenuManager.registerMenu({menuID:"memo-"+target.replaceAll("/","-"),pluginID:info.id,target,menus:[
-   {menuType:"menuitem",onShowing:(e,c)=>{c.menuElem.label="Memo 研究";},onCommand:()=>this.open(Zotero.getMainWindow())},
-   {menuType:"menuitem",onShowing:(e,c)=>{c.menuElem.label="送往 Memo（预览）";},onCommand:()=>this.previewSelected(Zotero.getMainWindow()).catch(e=>this.error(e))}]}));
-  this.observer=Zotero.Notifier.registerObserver({notify:async(event,type,ids)=>{
-   if(type!=="item"||!["add","modify","delete","trash"].includes(event))return;
-   const affected=new Set();for(const id of ids){for(const source of this.known.get(id)||[])affected.add(source);const item=Zotero.Items.get(id);if(item?.parentID)for(const source of this.known.get(item.parentID)||[])affected.add(source);}
-   if(affected.size)try{await this.validateSources(affected);}catch(e){Zotero.debug("Memo source notification failed: "+e.message);}
-  }},"item","memorive");
- },
- async invoke(method,params){
-  const helper=this.pref("helper"),workspace=this.pref("workspace");if(!helper||!workspace)throw Error("请先在 Zotero 设置 → Memorive 连接中填写路径");
-  const {Subprocess}=ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
-  const proc=await Subprocess.call({command:helper,arguments:["--memo-agent","--workspace",workspace,"--connector-call",method],stderr:"pipe"});
-  const {setTimeout,clearTimeout}=ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs"),timer=setTimeout(()=>proc.kill(),90000);
-  const read=async pipe=>{let text="",chunk;while((chunk=await pipe.readString())){text+=chunk;if(text.length>8*1024*1024){proc.kill();throw Error("Memo 响应超出大小限制");}}return text;};
-  try{await proc.stdin.write(JSON.stringify(params));await proc.stdin.close();const [out,err,result]=await Promise.all([read(proc.stdout),read(proc.stderr),proc.wait()]);
-   if(result.exitCode)throw Error(err||"Memo 工具未完成");const value=JSON.parse(out);if(value.error)throw Error(value.error);return value;
-  }finally{clearTimeout(timer);}
- },
- call(method,params={}){const connection_id=this.pref("connection");if(!connection_id)throw Error("请先选择 Memo 连接");return this.invoke("connector."+method,{connection_id,...params});},
- el(root,tag,text,cls){const e=root.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml",tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;root.append(e);return e;},
- button(root,text,fn,cls){const b=this.el(root,"button",text,cls);b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){this.error(e,root.ownerDocument.defaultView);}finally{b.disabled=false;}};return b;},
- error(e,win=Zotero.getMainWindow()){const v=this.windows.get(win);if(v)v.status.textContent=e.message||String(e);else Zotero.alert(win,"Memo",e.message||String(e));},
- label(s){return ({COMPLETE:"已完成",PARTIAL:"部分完成",ERROR:"需要处理",QUEUED:"等待 Memo",RUNNING:"处理中",DISPATCHED:"已提交",INTERRUPTED:"已中断",active:"可检索",changed:"来源已变化",unavailable:"来源不可用"})[s]||s;},
- addToWindow(win){if(!win.ZoteroPane||win.document.getElementById("memo-z-style"))return;const link=this.el(win.document.documentElement,"link");link.id="memo-z-style";link.rel="stylesheet";link.href=this.rootURI+"style.css";},
- removeFromWindow(win){const v=this.windows.get(win);if(v){win.clearInterval(v.timer);v.panel.remove();this.windows.delete(win);}win.document.getElementById("memo-z-style")?.remove();},
- shutdown(){for(const w of Zotero.getMainWindows())this.removeFromWindow(w);if(this.observer)Zotero.Notifier.unregisterObserver(this.observer);for(const id of this.menus)Zotero.MenuManager.unregisterMenu(id);delete Zotero.MemoriveCompanion;},
- async selectedRecords(win){
-  const parents=new Map();for(let i of win.ZoteroPane.getSelectedItems()){if(i.parentID)i=Zotero.Items.get(i.parentID);if(i?.isRegularItem())parents.set(i.id,i);}
-  if(!parents.size)throw Error("请选择文献条目或其 PDF");return this.records(parents);
- },
- async records(parents){
-  const rows=[];
-  for(const i of parents.values()){
-   if(i.libraryID!==Zotero.Libraries.userLibraryID)throw Error("本版支持个人文献库；群组库请导出书目与有权使用的附件");
-   const base={item_key:i.key,library_id:String(i.libraryID),title:i.getField("title")||"未命名文献",authors:i.getCreators().map(a=>a.name||[a.firstName,a.lastName].filter(Boolean).join(" ")),year:i.getField("date")||"",doi:i.getField("DOI")||"",abstract:i.getField("abstractNote")||"",version:String(i.version||0)};
-   const attachments=Zotero.Items.get(i.getAttachments()).filter(a=>a.isPDFAttachment());
-   if(!attachments.length)rows.push({...base,source_key:i.key,annotations:[]});
-   for(const a of attachments){const file=await a.getFilePathAsync();if(!file)throw Error("附件尚未下载："+a.getField("title"));
-    const annotations=[];for(const n of a.getAnnotations()){let page=null;try{page=JSON.parse(n.annotationPosition).pageIndex+1;}catch(e){}annotations.push({id:n.key,text:n.annotationText||"",comment:n.annotationComment||"",page});}
-    rows.push({...base,source_key:i.key+":"+a.key,attachment_key:a.key,path:file,annotations});
-   }
-  }return rows;
- },
- signature(r){return JSON.stringify([r.source_key,r.title,r.authors,r.year,r.doi,r.abstract,(r.path||"").replaceAll("\\","/"),[...(r.annotations||[])].sort((a,b)=>a.id.localeCompare(b.id)).map(a=>[a.id,a.text,a.comment,a.page])]);},
- bindSources(documents){
-  this.known.clear();this.sourceDocs=new Map(documents.map(d=>[d.id,d]));const bind=(id,source)=>{if(!this.known.has(id))this.known.set(id,new Set());this.known.get(id).add(source);};
-  for(const d of documents){const i=Zotero.Items.getByLibraryAndKey(Number(d.library_id),d.item_key);if(!i)continue;bind(i.id,d.id);for(const id of i.getAttachments()){bind(id,d.id);for(const a of Zotero.Items.get(id).getAnnotations?.()||[])bind(a.id,d.id);}}
- },
- async validateSources(ids){
-  const changed=[];for(const id of ids){const d=this.sourceDocs.get(id);if(!d||d.state!=="active")continue;const parent=Zotero.Items.getByLibraryAndKey(Number(d.library_id),d.item_key);
-   if(!parent||parent.deleted){changed.push(id);continue;}const rows=await this.records(new Map([[parent.id,parent]])),current=rows.find(r=>r.source_key===d.source_key);
-   if(!current||this.signature(current)!==this.signature(d))changed.push(id);
-  }if(changed.length){await this.call("source_changed",{source_ids:changed});for(const id of changed)this.sourceDocs.get(id).state="changed";}return changed;
- },
- async previewSelected(win){
-  const items=await this.selectedRecords(win),p=await this.call("preview",{items}),v=await this.open(win);v.detail.replaceChildren();this.el(v.detail,"h3","预览选中文献");this.el(v.detail,"p","新增 "+p.counts.new+" · 更新 "+p.counts.updated+" · 未变化 "+p.counts.unchanged);const choices=[];
-  for(const row of p.items){const label=this.el(v.detail,"label"),c=this.el(label,"input");c.type="checkbox";c.checked=true;this.el(label,"span",row.title);choices.push([c,row.source_id]);this.el(v.detail,"small",row.path||"仅书目，无可处理的 PDF");}
-  this.button(v.detail,"确认导入",async()=>{const r=await this.call("commit",{preview_id:p.id,preview_hash:p.preview_hash,selected_ids:choices.filter(([c])=>c.checked).map(([,id])=>id)});v.detail.replaceChildren();await this.refresh(v);v.status.textContent=this.label(r.status);},"memo-primary");return p;
- },
- async open(win){
-  if(this.windows.has(win))return this.windows.get(win);this.addToWindow(win);const panel=this.el(win.document.documentElement,"section",undefined,"memo-z-panel");panel.id="memo-z-panel";panel.setAttribute("aria-label","Memo 研究");
-  const v={win,panel,threadId:null,lastChat:"",busy:false};this.windows.set(win,v);this.el(panel,"h2","Memo 研究");const bar=this.el(panel,"div");
-  this.button(bar,"关闭",()=>{win.clearInterval(v.timer);panel.remove();this.windows.delete(win);});this.button(bar,"发送选中文献",()=>this.previewSelected(win));this.button(bar,"刷新",()=>this.refresh(v));
-  v.status=this.el(panel,"p","","memo-status");v.detail=this.el(panel,"div");v.threads=this.el(panel,"select");v.threads.setAttribute("aria-label","共享 Memo 会话");v.threads.onchange=()=>{v.threadId=v.threads.value||null;v.lastChat="";this.refresh(v).catch(e=>this.error(e,win));};
-  v.question=this.el(panel,"textarea");v.question.rows=3;v.question.placeholder="检索项目证据或简短提问";
-  const ask=this.el(panel,"div");this.button(ask,"检索证据",()=>this.search(v));this.button(ask,"简短提问",async()=>{const a=await this.call("queue",{kind:"ask",question:v.question.value,thread_id:v.threadId,request_id:Zotero.Utilities.randomString(24)});v.lastAction=a.id;v.status.textContent="已提交，由 Memo 使用保存的问答设置执行";},"memo-primary");
-  this.button(ask,"交给 Agent",async()=>{const a=await this.call("queue",{kind:"agent",question:v.question.value,thread_id:v.threadId,request_id:Zotero.Utilities.randomString(24)});v.lastAction=a.id;v.status.textContent="已提交，结果将回到同一会话";});
-  v.results=this.el(panel,"div");v.chat=this.el(panel,"div");this.el(panel,"h3","文献与结果");v.docs=this.el(panel,"div");this.el(panel,"h3","导入与任务");v.jobs=this.el(panel,"div");
-  try{await this.refresh(v);}catch(e){this.error(e,win);}v.timer=win.setInterval(()=>this.refresh(v).catch(e=>this.error(e,win)),3000);return v;
- },
- async refresh(v){
-  if(v.busy)return;v.busy=true;
-  try{let state=await this.call("state");this.bindSources(state.documents);if((await this.validateSources(this.sourceDocs.keys())).length)state=await this.call("state");v.status.textContent=state.desktop_online?"Memo 已连接":"资料可检索；问答和主线任务等待 Memo 打开";
-   const action=state.actions.find(a=>a.id===v.lastAction);if(action?.result?.thread_id){v.threadId=action.result.thread_id;v.lastAction=null;}if(action?.error)v.status.textContent=action.error;
-   const chats=await this.call("chat");v.threads.replaceChildren();this.el(v.threads,"option","新会话").value="";for(const t of chats.threads)this.el(v.threads,"option",t.title).value=t.id;v.threads.value=v.threadId||"";
-   if(v.threadId){const t=await this.call("chat",{thread_id:v.threadId});if(v.lastChat!==String(t.revision)){v.chat.replaceChildren();for(const m of t.messages.slice(-8)){const card=this.el(v.chat,"div",undefined,"memo-z-card");this.el(card,"strong",m.role==="user"?"你":"Memo");this.el(card,"p",m.text);}v.lastChat=String(t.revision);}}
-   v.docs.replaceChildren();for(const d of state.documents){
-    const card=this.el(v.docs,"div",undefined,"memo-z-card");this.el(card,"strong",d.title);this.el(card,"small",this.label(d.state)+(d.processing?" · 主线："+d.processing.state:""));
-    this.button(card,"结果 / 回写",()=>this.showOutputs(v,d));if(d.path&&!d.processing)this.button(card,"主线处理",()=>this.call("queue",{kind:"process",source_id:d.id,request_id:Zotero.Utilities.randomString(24)}));
-    if(d.processing?.state==="FAILED")this.button(card,"只重试失败步骤",()=>this.call("queue",{kind:"process_retry",source_id:d.id,request_id:Zotero.Utilities.randomString(24)}));
-   }
-   v.jobs.replaceChildren();for(const j of state.jobs){const card=this.el(v.jobs,"div",undefined,"memo-z-card");this.el(card,"p",this.label(j.status)+" · "+j.steps.filter(s=>s.status==="COMPLETE").length+"/"+j.steps.length+" · "+(j.elapsed_ms||0)+" ms");for(const s of j.steps.filter(s=>s.error))this.el(card,"small",s.error);if(["ERROR","PARTIAL","INTERRUPTED"].includes(j.status))this.button(card,"重试未完成资料",async()=>{await this.call("retry",{job_id:j.id});await this.refresh(v);});}
-   for(const a of state.actions.filter(a=>["ERROR","INTERRUPTED","QUEUED"].includes(a.status))){const card=this.el(v.jobs,"div",undefined,"memo-z-card");this.el(card,"p",this.label(a.status)+" · "+a.kind);if(a.error)this.el(card,"small",a.error);if(a.status!=="QUEUED")this.button(card,"重试此请求",()=>this.call("action_retry",{action_id:a.id}));}
-  }finally{v.busy=false;}
- },
- async search(v){
-  const r=await this.call("search",{query:v.question.value,limit:8});v.results.replaceChildren();for(const ref of r.results){const card=this.el(v.results,"div",undefined,"memo-z-card");this.el(card,"strong",ref.title);this.el(card,"p",ref.text);this.el(card,"small",ref.page?"第 "+ref.page+" 页":"第 "+ref.line_start+"–"+ref.line_end+" 行");
-   this.button(card,"打开出处",async()=>{const x=await this.call("read",{evidence_id:ref.id,expected_hash:ref.content_hash});if(!x.source_uri?.startsWith("zotero://"))throw Error("此来源属于其他资料库，请在 Memo 中查看");Zotero.launchURL(x.source_uri);});
-   this.button(card,"复制带出处引用",async()=>{const x=await this.call("read",{evidence_id:ref.id,expected_hash:ref.content_hash});Zotero.Utilities.Internal.copyTextToClipboard(x.text+"\n\n"+x.title+" · "+x.id+" · SHA256 "+x.content_hash+"\n"+(x.source_uri||""));v.status.textContent="引用已复制";});
-  }v.status.textContent=r.results.length+" 条证据";
- },
- async showOutputs(v,d){
-  const out=await this.call("outputs",{source_id:d.id});v.detail.replaceChildren();this.el(v.detail,"h3",d.title);const choices=[];
-  for(const i of out.items){const label=this.el(v.detail,"label"),c=this.el(label,"input");c.type="checkbox";c.checked=true;this.el(label,"span",i.title+" · "+i.kind);choices.push([c,i.id]);this.el(v.detail,"pre",i.markdown);}
-  const selected=()=>choices.filter(([c])=>c.checked).map(([,id])=>id);
-  this.button(v.detail,"回写到专属子笔记",async()=>{const r=await this.writeResult(d,selected());if(r.status==="CONFLICT"){this.el(v.detail,"p","检测到结果笔记被修改，原内容已保留。");this.button(v.detail,"另存新的子笔记",async()=>{await this.writeResult(d,selected(),true);v.status.textContent="新结果笔记已创建";});}else{v.status.textContent="结果已回写";v.detail.replaceChildren();}},"memo-primary");
- },
- async writeResult(d,output_ids,saveAs=false){
-  const parent=Zotero.Items.getByLibraryAndKey(Number(d.library_id),d.item_key);if(!parent)throw Error("原文献不存在");
-  const pref="note."+this.pref("connection")+"."+d.id,stored=this.pref(pref);let note=!saveAs&&stored?Zotero.Items.getByLibraryAndKey(parent.libraryID,stored):null;
-  if(note&&(!note.isNote()||note.parentID!==parent.id))throw Error("结果笔记归属发生变化，请另存");
-  const fresh=!note;if(!note){note=new Zotero.Item("note");note.libraryID=parent.libraryID;note.parentID=parent.id;}
-  const current=fresh?"":note.getNote(),external=fresh?parent.key+":new:"+Zotero.Utilities.randomString(24):note.key;
-  const p=await this.call("writeback_prepare",{source_id:d.id,external_note_id:external,existing_text:current,output_ids,format:"html"});if(p.status==="CONFLICT")return p;
-  if(!fresh&&note.getNote()!==current)throw Error("笔记刚刚被修改，请重试");
-  await Zotero.DB.executeTransaction(async()=>{note.setNote(p.text);await note.save();});
-  const written=note.getNote();await this.call("writeback_ack",{plan_id:p.id,text_hash:p.text_hash,host_text:written,host_note_id:note.key});this.pref(pref,note.key);return {status:"SYNCED",note_key:note.key,note_id:note.id};
- }
+/* The Zotero side of the Memorive companion: the panel (shared/panel.js) as a section of Zotero's own item pane, in the library
+   and beside an open paper, entries in the menus and in the reader's text popup, a column that says what is in the project, and
+   what changes in the library followed in Memorive. It starts Memorive.exe on this computer and sends nothing anywhere itself.
+   strings.js and panel.js are loaded before this file (bootstrap.js). */
+var Memorive = {
+  panels: new Map(), windows: new Set(), byItem: new Map(), documents: [], menus: [], open: new Map(), number: 0, rest: "", child: null,
+  TAG: "Memorive",
+
+  pref(key, value) { const name = "extensions.memorive." + key; if (value !== undefined) Zotero.Prefs.set(name, value, true); return Zotero.Prefs.get(name, true); },
+  explain(error) { return memoExplain(this.t, error); },
+  async init({ id, version, rootURI }) {
+    Object.assign(this, { id, version, rootURI, t: memoTexts(Zotero.locale || "en-US") });
+    Zotero.MemoriveCompanion = this;
+    this.pane = Zotero.ItemPaneManager.registerSection({
+      paneID: "memorive-panel", pluginID: id,
+      header: { l10nID: "memorive-pane-header", icon: rootURI + "icon.svg" },
+      sidenav: { l10nID: "memorive-pane-sidenav", icon: rootURI + "icon.svg" },
+      onItemChange: ({ item, setEnabled }) => { setEnabled(!!this.paperOf(item)); return true; },
+      onRender: ({ body, item }) => this.render(body, item),
+      onToggle: ({ body, item }) => this.render(body, item),
+      onDestroy: ({ body }) => this.forget(body),
+    });
+    const add = { menuType: "menuitem", l10nID: "memorive-menu-add", icon: rootURI + "icon.svg" };
+    for (const [target, gather] of [["main/library/item", c => c.items || []], ["main/library/collection", c => this.ofCollections(c)]])
+      this.menus.push(Zotero.MenuManager.registerMenu({ menuID: "memorive-" + target.replaceAll("/", "-"), pluginID: id, target,
+        menus: [{ ...add, onCommand: (event, context) => this.add(gather(context)).catch(e => this.notice(this.explain(e))) }] }));
+    Zotero.Reader.registerEventListener("renderTextSelectionPopup", event => this.popup(event), id);
+    this.column = await Zotero.ItemTreeManager.registerColumn({ dataKey: "memorive", label: this.t("column.title"), pluginID: id,
+      dataProvider: item => this.stateOf(item), zoteroPersist: ["width", "hidden", "sortDirection"] });
+    this.observer = Zotero.Notifier.registerObserver({ notify: (event, type, ids) => { if (type === "item") this.noticed(event, ids); } }, ["item"], "memorive");
+    this.later = this.timeout(() => this.catchUp().catch(e => Zotero.debug("Memorive: " + e.message)), 8000);
+  },
+  shutdown() {
+    for (const body of [...this.panels.keys()]) this.forget(body);
+    for (const w of [...this.windows]) this.removeFromWindow(w);
+    if (this.observer) Zotero.Notifier.unregisterObserver(this.observer);
+    this.clear(this.later);
+    this.clear(this.soon);
+    if (this.child) this.child.stdin.close().catch(() => {});
+    delete Zotero.MemoriveCompanion;
+  },
+  timeout(act, ms) { const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs"); return setTimeout(act, ms); },
+  clear(timer) { if (timer) ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs").clearTimeout(timer); },
+  addToWindow(win) {
+    if (!win.ZoteroPane || win.document.getElementById("memorive-style")) return;
+    this.windows.add(win);
+    if (win.MozXULElement) win.MozXULElement.insertFTLIfNeeded("memorive.ftl");
+    for (const [id, file] of [["memorive-style", "style.css"], ["memorive-panel-style", "panel.css"]]) {
+      const link = win.document.createElementNS("http://www.w3.org/1999/xhtml", "link");
+      Object.assign(link, { id, rel: "stylesheet", href: this.rootURI + file });
+      win.document.documentElement.append(link);
+    }
+  },
+  removeFromWindow(win) {
+    this.windows.delete(win);
+    for (const body of [...this.panels.keys()]) if (body.ownerDocument === win.document) this.forget(body);
+    for (const id of ["memorive-style", "memorive-panel-style"]) win.document.getElementById(id)?.remove();
+    win.document.querySelector('[href="memorive.ftl"]')?.remove();
+  },
+
+  // ---- the panel in the item pane
+  render(body, item) {
+    let shown = this.panels.get(body);
+    if (!shown) {
+      const root = body.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "div");
+      body.replaceChildren(root);
+      shown = { body, item };
+      this.panels.set(body, shown);
+      shown.panel = MemoPanel(root, this.host(shown));
+    }
+    shown.item = item;
+    shown.panel.changed();
+    // Going through the list asks Memorive nothing: what the project holds is the same for every paper.
+    if (!body.getClientRects().length || Date.now() - (shown.asked || 0) < 15000) return;
+    shown.asked = Date.now();
+    shown.panel.refresh().catch(e => { shown.asked = 0; shown.panel.say(e); });
+  },
+  forget(body) { const shown = this.panels.get(body); if (shown) { shown.panel.close(); this.panels.delete(body); } },
+  eachPanel(act) { for (const s of this.panels.values()) Promise.resolve(act(s.panel)).catch(e => s.panel.say(e)); },
+  panelIn(win) {
+    const here = [...this.panels.values()].filter(s => s.body.ownerDocument === win.document && s.body.isConnected);
+    return (here.find(s => s.body.getClientRects().length) || here[here.length - 1] || {}).panel;
+  },
+  host(shown) {
+    const t = this.t;
+    return {
+      t, explain: e => this.explain(e), format: "html", paperLabel: t("scope.paper"), saveLabel: t("answer.child"), keepLabel: t("outputs.keepChild"), quoteLabel: t("quote.copy"),
+      call: (method, params) => this.call(method, params),
+      random: () => Zotero.Utilities.randomString(24),
+      connected: () => !!this.pref("connection"),
+      look: () => this.look(),
+      choose: c => this.choose(c),
+      known: documents => this.know(documents),
+      current: () => this.currentOf(shown.item),
+      offer: async () => ({ items: await this.records([shown.item]) }),
+      open: found => this.openFound(found),
+      reveal: document => this.reveal(document),
+      insert: async found => { this.copy(this.quotation(found)); return t("done.copied"); },
+      saveAnswer: note => this.saveAnswer(shown.item, note),
+      keepOutputs: (document, ids) => this.keepOutputs(document, ids),
+      catchUp: () => this.catchUp(),
+      markdown: (element, text) => this.markdown(element, text),
+      copy: text => this.copy(text),
+      openMemo: () => this.openMemo(),
+      settings: () => Zotero.Utilities.Internal.openPreferences("memorive-connection-pane"),
+      visible: () => shown.body.isConnected && shown.body.getClientRects().length > 0,
+    };
+  },
+  /* Headings, lists, emphasis and paragraphs, built as elements. */
+  markdown(root, text) {
+    const doc = root.ownerDocument, make = (parent, tag, said) => {
+      const e = doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+      for (const part of String(said || "").split(/(\*\*[^*]+\*\*|\[[^[\]]+\]\((?:https?|zotero):\/\/[^()\s]+\))/)) {
+        const strong = /^\*\*([^*]+)\*\*$/.exec(part), link = /^\[([^[\]]+)\]\(([^()\s]+)\)$/.exec(part);
+        if (strong) make(e, "strong", strong[1]);
+        else if (link) { const a = make(e, "a", link[1]); a.setAttribute("href", link[2]); a.addEventListener("click", event => { event.preventDefault(); Zotero.launchURL(link[2]); }); }
+        else if (part) e.append(part);
+      }
+      parent.append(e);
+      return e;
+    };
+    let list = null;
+    for (const block of text.split(/\n{2,}/)) {
+      list = null;
+      let paragraph = [];
+      const flush = () => { if (paragraph.length) make(root, "p", paragraph.join("\n")).style.whiteSpace = "pre-wrap"; paragraph = []; };
+      for (const line of block.split("\n")) {
+        const point = /^\s*(?:[-*+]|\d+[.)])\s+(.*)/.exec(line), head = /^#{1,6}\s+(.*)/.exec(line);
+        if (point) { flush(); list = list || make(root, "ul"); make(list, "li", point[1]); }
+        else if (head) { flush(); list = null; make(root, "p", "**" + head[1].replaceAll("*", "") + "**"); }
+        else if (line.trim()) { list = null; paragraph.push(line); }
+      }
+      flush();
+    }
+  },
+
+  // ---- Memorive
+  async program() {
+    const own = this.pref("helper");
+    if (own) return own;
+    if (this.foundProgram === undefined) this.foundProgram = this.installed();
+    if (!this.foundProgram) throw Error("PROGRAM_NOT_FOUND");
+    return this.foundProgram;
+  },
+  /* Where Setup put Memorive, as Windows knows it. */
+  installed() {
+    try {
+      const key = Cc["@mozilla.org/windows-registry-key;1"].createInstance(Ci.nsIWindowsRegKey);
+      key.open(key.ROOT_KEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Memorive", key.ACCESS_READ);
+      try { return PathUtils.join(key.readStringValue("InstallLocation"), "Memorive.exe"); } finally { key.close(); }
+    } catch (e) { return ""; }
+  },
+  async start() {
+    const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs"), workspace = this.pref("workspace");
+    const child = await Subprocess.call({ command: await this.program(), arguments: ["--memo-agent", ...(workspace ? ["--workspace", workspace] : []), "--connector-serve"], stderr: "pipe" })
+      .catch(() => { throw Error("PROGRAM_NOT_FOUND"); });
+    this.child = child;
+    this.rest = "";
+    let said = "";
+    (async () => { for (let chunk; (chunk = await child.stderr.readString());) said = (said + chunk).slice(-400); })().catch(() => {});
+    (async () => {
+      let chunk;
+      while ((chunk = await child.stdout.readString())) {
+        this.rest += chunk;
+        for (let at; (at = this.rest.indexOf("\n")) >= 0;) {
+          const line = this.rest.slice(0, at);
+          this.rest = this.rest.slice(at + 1);
+          let answer;
+          try { answer = JSON.parse(line); } catch (e) { continue; }
+          const waiting = this.open.get(answer.id);
+          if (!waiting) continue;
+          this.open.delete(answer.id);
+          if (answer.error) waiting.reject(Error(answer.error)); else waiting.resolve(answer.result);
+        }
+      }
+    })().catch(() => {}).finally(() => {
+      if (this.child === child) this.child = null;
+      const code = (said.trim().match(/[A-Z][A-Z0-9_]{3,}$/) || [])[0];
+      for (const [id, w] of this.open) if (w.child === child) { this.open.delete(id); w.reject(Error(code || "PROGRAM_ENDED")); }
+    });
+    return child;
+  },
+  async ask(method, params, minutes = 2) {
+    if (!this.child) this.starting = this.starting || this.start().finally(() => { this.starting = null; });
+    const child = this.child || await this.starting, id = ++this.number;
+    let timer;
+    const answer = new Promise((resolve, reject) => {
+      this.open.set(id, { resolve, reject, child });
+      timer = this.timeout(() => { this.open.delete(id); reject(Error("PROGRAM_TIMEOUT")); child.kill(); }, minutes * 60000);
+    });
+    child.stdin.write(JSON.stringify({ id, method: "connector." + method, params: params || {} }) + "\n").catch(() => {});
+    try { return await answer; } finally { this.clear(timer); }
+  },
+  call(method, params, minutes) {
+    const connection_id = this.pref("connection");
+    if (!connection_id) return Promise.reject(Error("CONNECTION_NOT_FOUND"));
+    return this.ask(method, { connection_id, ...(params || {}) }, minutes);
+  },
+  async connections() { return (await this.ask("connections")).connections.filter(c => c.provider === "zotero" && c.enabled); },
+  async look() {
+    try {
+      const all = await this.connections(), same = all.filter(c => c.root.toLowerCase() === Zotero.DataDirectory.dir.toLowerCase());
+      if (same.length === 1 || all.length === 1) { this.choose(same[0] || all[0]); return { chosen: true }; }
+      return { connections: same.length ? same : all };
+    } catch (error) { return { error }; }
+  },
+  choose(c) { this.pref("connection", c.id); this.pref("connectionName", c.name + " · " + c.project_name); },
+  async openMemo() {
+    const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
+    await Subprocess.call({ command: await this.program(), arguments: [] });
+  },
+  copy(text) { Zotero.Utilities.Internal.copyTextToClipboard(text); },
+  notice(text) {
+    const w = new Zotero.ProgressWindow({ closeOnClick: true });
+    w.changeHeadline("Memo");
+    w.addDescription(text);
+    w.show();
+    w.startCloseTimer(6000);
+  },
+
+  // ---- papers
+  paperOf(item) {
+    if (!item || item.isFeedItem) return null;
+    if (item.isRegularItem()) return item;
+    return item.isAttachment() ? item.parentItem || item : item.isNote() && item.parentItem ? item.parentItem : null;
+  },
+  group(item) { const library = Zotero.Libraries.get(item.libraryID); return library && library.isGroup ? String(library.groupID) : ""; },
+  key(item, child) { const g = this.group(item); return (g ? g + ":" : "") + item.key + (child ? (child.isNote() ? ":note:" : ":") + child.key : ""); },
+  children(item) {
+    if (!item.isRegularItem()) return { files: [item], notes: [] };
+    return { files: Zotero.Items.get(item.getAttachments()).filter(a => a.isPDFAttachment()),
+      notes: Zotero.Items.get(item.getNotes()).filter(n => !n.hasTag(this.TAG)) };
+  },
+  currentOf(item) {
+    const paper = this.paperOf(item);
+    if (!paper) return null;
+    const { files, notes } = this.children(paper);
+    return { title: paper.getField("title") || paper.getDisplayTitle(), can_import: true,
+      keys: [this.key(paper), ...[...files, ...notes].map(c => this.key(paper, c === paper ? null : c))] };
+  },
+  /* What is chosen, as Memorive is told of it: a paper with its PDFs and reading notes, or the one chosen of them. */
+  async records(items) {
+    const wanted = new Map();
+    for (const item of items) {
+      const paper = this.paperOf(item);
+      if (!paper) continue;
+      const only = item !== paper ? item : null, before = wanted.get(paper.id);
+      wanted.set(paper.id, { paper, only: before && !before.only ? null : only ? [...((before && before.only) || []), only] : null });
+    }
+    if (!wanted.size) throw Error("CONNECTOR_SELECTION_REQUIRED");
+    const rows = [];
+    for (const { paper, only } of wanted.values()) rows.push(...await this.recordsOf(paper, only));
+    return rows;
+  },
+  async recordsOf(paper, only) {
+    const field = name => { try { return paper.getField(name) || ""; } catch (e) { return ""; } };
+    const about = { item_key: paper.key, library_id: String(paper.libraryID), version: String(paper.version || 0), title: field("title") || paper.getDisplayTitle() || "?",
+      ...(this.group(paper) ? { group_id: this.group(paper) } : {}) };
+    const bibliography = paper.isRegularItem() ? { authors: paper.getCreators().map(a => a.name || [a.firstName, a.lastName].filter(Boolean).join(" ")).filter(Boolean),
+      year: String(Zotero.Date.strToDate(field("date")).year || field("date") || ""), doi: field("DOI"), abstract: field("abstractNote"), citation_key: field("citationKey"),
+      tags: paper.getTags().map(x => x.tag).slice(0, 60) } : {};
+    const { files, notes } = this.children(paper), mine = c => !only || only.includes(c);
+    const rows = [];
+    for (const a of files.filter(mine)) {
+      const row = { ...about, ...bibliography, source_key: this.key(paper, a === paper ? null : a), attachment_key: a.key }, path = await a.getFilePathAsync();
+      if (files.length > 1) row.title = about.title + " · " + (a.getField("title") || a.attachmentFilename || "");
+      rows.push(path ? { ...row, path, annotations: this.annotations(a) } : { title: row.title, source_key: row.source_key, problem: "ATTACHMENT_MISSING" });
+    }
+    if (!files.length && !only && paper.isRegularItem()) rows.push({ ...about, ...bibliography, source_key: this.key(paper), annotations: [] });
+    for (const n of notes.filter(mine)) {
+      const text = Zotero.Utilities.unescapeHTML(n.getNote().replace(/<\/(p|h\d|li|div|blockquote|tr)>|<br\s*\/?>/gi, "\n")).replace(/\n{3,}/g, "\n\n").trim();
+      if (text) rows.push({ ...about, source_key: this.key(paper, n), note_key: n.key, title: about.title + " · " + (n.getNoteTitle() || this.t("material.note")).slice(0, 120), note: text });
+    }
+    return rows;
+  },
+  annotations(attachment) {
+    return attachment.getAnnotations().map(n => {
+      let page = null;
+      try { page = JSON.parse(n.annotationPosition).pageIndex + 1; } catch (e) { /* not of a page */ }
+      return { id: n.key, text: n.annotationText || "", comment: n.annotationComment || "", page: Number.isInteger(page) && page > 0 ? page : null };
+    });
+  },
+  ofCollections(context) {
+    const found = new Map();
+    for (const row of context.collectionTreeRows || []) if (row.isCollection && row.isCollection()) for (const item of row.ref.getChildItems()) found.set(item.id, item);
+    return [...found.values()];
+  },
+  async add(items) {
+    const papers = [...new Map(items.map(i => this.paperOf(i)).filter(Boolean).map(p => [p.id, p])).values()];
+    if (!papers.length) throw Error("CONNECTOR_SELECTION_REQUIRED");
+    if (!this.pref("connection")) { const found = await this.look(); if (!found.chosen) throw found.error || Error("CONNECTION_NOT_FOUND"); }
+    const panel = papers.length === 1 && this.panelIn(Zotero.getMainWindow());
+    if (panel) { await panel.offer(async () => ({ items: await this.records(items) })); return; }
+    // Several papers: they are looked through in Memorive's window, which has the room for it.
+    this.notice(this.t("offer.looking"));
+    const rows = await this.records(items);
+    let n = 0;
+    for (const items of memoParts(rows)) {
+      const { counts } = await this.call("preview", { items, confirm_in_app: true }, 30);
+      n += counts.new + counts.updated;
+    }
+    this.notice(this.t(n ? "offer.inApp" : "offer.unchanged", { n }));
+    if (n) await this.openMemo();
+  },
+
+  // ---- what is in the project, and what changes
+  know(documents) {
+    this.documents = documents;
+    this.byItem = new Map();
+    for (const d of documents) if (d.item_key) { const k = (d.source_key.includes(":") && /^\d+:/.test(d.source_key) ? d.source_key.split(":")[0] : "") + "/" + d.item_key; this.byItem.set(k, [...(this.byItem.get(k) || []), d]); }
+    if (Zotero.ItemTreeManager.refreshColumns) Zotero.ItemTreeManager.refreshColumns();
+  },
+  documentsOf(item) { const paper = this.paperOf(item); return (paper && this.byItem.get(this.group(paper) + "/" + paper.key)) || []; },
+  stateOf(item) {
+    const docs = this.documentsOf(item);
+    if (!docs.length) return "";
+    if (docs.some(d => d.processing && d.processing.control_state === "SUCCEEDED")) return this.t("state.processed");
+    return this.t(docs.some(d => d.state === "active") ? "state.active" : "state.changed");
+  },
+  noticed(event, ids) {
+    if (!["add", "modify", "delete", "trash"].includes(event) || !this.byItem.size) return;
+    this.touched = this.touched || new Map();
+    for (const id of ids) {
+      let item = Zotero.Items.get(id);
+      if (item && item.isAnnotation && item.isAnnotation()) item = item.parentItem;
+      if (item && item.isNote && item.isNote() && item.hasTag(this.TAG)) continue; // what Memorive wrote itself
+      const paper = item && this.paperOf(item);
+      if (paper && this.documentsOf(paper).length) this.touched.set(paper.id, paper);
+    }
+    if (!this.touched.size) return;
+    this.clear(this.soon);
+    this.soon = this.timeout(() => { const papers = [...this.touched.values()]; this.touched.clear(); this.follow(papers).catch(e => Zotero.debug("Memorive: " + e.message)); }, 2000);
+  },
+  /* Tell Memorive of papers that changed, as they are now. */
+  async follow(papers) {
+    const items = [];
+    for (const paper of papers) {
+      const now = paper.deleted ? [] : await this.recordsOf(paper, null), known = this.documentsOf(paper);
+      items.push(...now.filter(r => known.some(d => d.source_key === r.source_key)));
+      for (const d of known) if (d.state === "active" && !now.some(r => r.source_key === d.source_key)) items.push({ title: d.title, source_key: d.source_key, problem: "ATTACHMENT_MISSING" });
+    }
+    if (!items.length) return 0;
+    const done = [];
+    for (const part of memoParts(items)) done.push(...(await this.call("update", { items: part }, 30)).items);
+    this.know((await this.call("view", { parts: ["documents"] })).documents.items);
+    this.eachPanel(p => p.refresh(["documents"]));
+    return done.filter(i => i.change !== "unchanged").length;
+  },
+  /* What changed while Zotero was closed: papers touched since the last time. */
+  async catchUp() {
+    if (!this.pref("connection")) return 0;
+    this.know((await this.call("view", { parts: ["documents"] })).documents.items);
+    const since = this.pref("lastLook") || "", papers = [];
+    let latest = since;
+    for (const d of new Map(this.documents.filter(x => x.item_key).map(x => [x.item_key, x])).values()) {
+      const library = /^\d+:/.test(d.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(d.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
+      const paper = Zotero.Items.getByLibraryAndKey(library, d.item_key);
+      if (!paper) continue;
+      const { files, notes } = this.children(paper);
+      const when = [paper, ...files, ...notes, ...files.flatMap(a => a.getAnnotations())].map(i => i.dateModified || "").sort().pop();
+      if (when > latest) latest = when;
+      if (when > since) papers.push(paper);
+    }
+    const changed = papers.length ? await this.follow(papers) : 0;
+    this.pref("lastLook", latest);
+    return changed;
+  },
+
+  // ---- the reader's text popup
+  popup({ reader, doc, params, append }) {
+    const text = (params.annotation && params.annotation.text || "").trim();
+    if (!text) return;
+    const box = doc.createElement("div");
+    box.style.cssText = "display:flex;gap:4px;padding:4px";
+    for (const [key, now] of [["menu.search", true], ["menu.ask", false]]) {
+      const b = doc.createElement("button");
+      b.textContent = this.t(key);
+      b.style.cssText = "flex:1;padding:3px 6px;border-radius:5px;border:1px solid #8886;background:transparent;color:inherit;font:inherit";
+      b.addEventListener("click", () => this.fromReader(text, now).catch(e => this.notice(this.explain(e))));
+      box.append(b);
+    }
+    append(box);
+  },
+  async fromReader(text, now) {
+    const win = Zotero.getMainWindow(), pane = win.ZoteroContextPane;
+    if (pane && pane.collapsed) pane.collapsed = false;
+    const panel = this.panelIn(win);
+    if (!panel) throw Error("CONNECTION_NOT_FOUND");
+    if (panel.ui.body.scrollIntoView) panel.ui.question.scrollIntoView({ block: "center" });
+    await panel.ask(text, now);
+  },
+
+  // ---- showing and writing
+  openFound(found) {
+    if (found.uri) Zotero.launchURL(found.uri);
+    else Zotero.launchFile(found.file);
+  },
+  reveal(document) {
+    const library = /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
+    const item = document.item_key && Zotero.Items.getByLibraryAndKey(library, document.item_key);
+    if (!item) throw Error("ATTACHMENT_MISSING");
+    return Zotero.getMainWindow().ZoteroPane.selectItem(item.id);
+  },
+  quotation(found) {
+    const said = found.annotation ? found.annotation.highlight || found.annotation.comment : found.text;
+    return said.trim() + "\n— " + found.title + (found.page ? ", " + this.t("place.page", { page: found.page }) : "") + (found.uri ? "\n" + found.uri : "");
+  },
+  async newNote(parent, text) {
+    const note = new Zotero.Item("note");
+    note.libraryID = parent.libraryID;
+    if (parent.isRegularItem()) note.parentID = parent.id;
+    note.setNote(text);
+    note.addTag(this.TAG, 1);
+    await note.saveTx();
+    return note;
+  },
+  async saveAnswer(item, note) {
+    await this.newNote(this.paperOf(item) || item, note.text);
+    return this.t("answer.saved");
+  },
+  async keepOutputs(document, output_ids, fresh) {
+    const library = /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
+    const parent = Zotero.Items.getByLibraryAndKey(library, document.item_key);
+    if (!parent) throw Error("ATTACHMENT_MISSING");
+    const pref = "note." + this.pref("connection") + "." + document.id, stored = this.pref(pref);
+    let note = !fresh && stored ? Zotero.Items.getByLibraryAndKey(library, stored) : null;
+    if (note && (note.deleted || !note.isNote() || note.parentID !== parent.id)) note = null;
+    const before = note ? note.getNote() : "", external = note ? note.key : parent.key + ":new:" + Zotero.Utilities.randomString(24);
+    const plan = await this.call("writeback_prepare", { source_id: document.id, external_note_id: external, existing_text: before, output_ids, format: "html" });
+    if (plan.status === "CONFLICT") { await this.keepOutputs(document, output_ids, true); return this.t("outputs.conflict"); }
+    if (note) {
+      if (note.getNote() !== before) throw Error("NOTE_CHANGED");
+      note.setNote(plan.text);
+      if (!note.hasTag(this.TAG)) note.addTag(this.TAG, 1);
+      await note.saveTx();
+    } else note = await this.newNote(parent, plan.text);
+    await this.call("writeback_ack", { plan_id: plan.id, text_hash: plan.text_hash, host_text: note.getNote(), host_note_id: note.key });
+    this.pref(pref, note.key);
+    return this.t("outputs.kept");
+  },
 };

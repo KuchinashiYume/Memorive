@@ -166,8 +166,13 @@ def thread(connections, connection, thread_id):
 
 def citation(ref):
     """An excerpt an answer cites, as it was when it was cited."""
-    return {'id': ref['id'], 'title': ref['title'], 'content_hash': ref['content_hash'], 'text': ref['text'][:QUOTE],
-            **{k: ref.get(k) for k in ('page', 'line_start', 'line_end')}}
+    return {'id': ref['id'], 'title': ref['title'], 'content_hash': ref['content_hash'], 'text': ref['text'][:QUOTE], **place(ref)}
+
+
+def place(ref):
+    """The page or the lines of an excerpt. The lines of a text Memorive made itself (a bibliography, annotations) say nothing."""
+    return {'page': ref.get('page'), **({} if ref.get('material') in {'bibliography', 'annotation'} else
+                                        {k: ref.get(k) for k in ('line_start', 'line_end')})}
 
 
 def state(connections, connection):
