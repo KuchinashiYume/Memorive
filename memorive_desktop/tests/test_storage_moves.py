@@ -6,6 +6,7 @@ paper elsewhere has in the data (the inbox's original, the working copy) is clea
 """
 from __future__ import annotations
 
+import _winapi
 import hashlib
 import json
 import threading
@@ -552,6 +553,38 @@ def test_only_what_the_new_place_has_is_removed(desk):
         mover_module.copy_folder = real
     assert sorted(path.name for path in former.iterdir()) == ["[Card] Paper.md", "my notes.txt"]
     assert desk.products() == WHOLE and desk.storage.register().cleanups == (("job-1", BUILT_IN),)
+
+
+def test_what_a_folder_junction_leads_to_is_left_alone(desk, tmp_path):
+    """The user put a junction to a folder of their own among the products."""
+    outside = tmp_path / "mine"
+    (outside / "below").mkdir(parents=True)
+    (outside / "empty").mkdir()
+    (outside / "a.txt").write_text("mine")
+    (outside / "below" / "b.txt").write_text("mine too")
+    former = desk.places.products_in_data("job-1")
+    _winapi.CreateJunction(str(outside), str(former / FOLDER / "link"))
+    _winapi.CreateJunction(str(outside), str(former / "link"))
+
+    def theirs():
+        return sorted((path.relative_to(outside).as_posix(), path.read_text() if path.is_file() else None) for path in outside.rglob("*"))
+
+    before = theirs()
+    assert desk.move() is None and desk.products() == WHOLE
+    assert theirs() == before and len(before) == 4
+    assert sorted(path.name for path in desk.drive.rglob("*")) == sorted(
+        ["job-1", FOLDER, "memorive-storage.json", *(name for name, _data in TEXTS.values())])
+    assert [path.relative_to(former).as_posix() for path in sorted(former.glob("*")) + sorted((former / FOLDER).glob("*"))] == [
+        FOLDER, "link", f"{FOLDER}/link"]  # the products are cleared, the junctions stay
+    assert (former / "link" / "a.txt").read_text() == (former / FOLDER / "link" / "a.txt").read_text() == "mine"
+
+    move = desk.move(BUILT_IN)  # what stayed there is not written into
+    assert (move["state"], move["error"]) == ("FAILED", "STORAGE_TARGET_EXISTS") and desk.products() == WHOLE
+    (former / "link").rmdir()
+    (former / FOLDER / "link").rmdir()
+    assert desk.move(BUILT_IN) is None and desk.products() == WHOLE
+    assert desk.places.products("job-1") == former and not (desk.drive / "job-1").exists()
+    assert theirs() == before
 
 
 def test_a_folder_of_another_is_not_written_into(desk):

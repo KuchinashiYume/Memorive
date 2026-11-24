@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import stat
 import time
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Iterator
 import uuid
 
 from memorive.platform.folders import StorageError
@@ -25,6 +25,14 @@ def sha256_of(file: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest().upper()
 
 
+def _folders_in(folder: Path, onerror: Callable[[OSError], None] | None = None) -> Iterator[tuple[str, list[str]]]:
+    """The folder and those below it, each with the names of its files. What a folder junction in it leads to belongs
+    elsewhere (os.walk goes into one)."""
+    for parent, folders, names in os.walk(folder, onerror=onerror):
+        folders[:] = [name for name in folders if not os.path.isjunction(os.path.join(parent, name))]
+        yield parent, names
+
+
 def files_in(folder: Path) -> dict[str, Path]:
     """The files below a folder by their path in it. A folder that is missing or cannot be listed is an error: two
     folders that cannot be listed must not seem equal."""
@@ -34,7 +42,7 @@ def files_in(folder: Path) -> dict[str, Path]:
     if not folder.is_dir():
         raise FileNotFoundError(folder)
     return {Path(parent, name).relative_to(folder).as_posix(): Path(parent, name)
-            for parent, _folders, names in os.walk(folder, onerror=stop) for name in names}
+            for parent, names in _folders_in(folder, stop) for name in names}
 
 
 def copy_file(source: Path, target: Path, sha256: str | None = None, copied: Callable[[int], None] = lambda size: None) -> str:
@@ -93,7 +101,7 @@ def remove_folder(folder: Path) -> None:
 def clear(folder: Path, equal_in: Iterable[Path], *, whole: bool = False) -> bool:
     """Remove the files of a folder that have an equal file, by the path in it, in one of the other folders, and the
     folders that are empty then. whole: nothing is removed unless every file has one. Returns whether the folder is
-    gone; a file that is open, or has no equal one, stays."""
+    gone; a file that is open, or has no equal one, stays, and so does a folder junction."""
     if not folder.is_dir():
         return True
     others = list(equal_in)
@@ -103,7 +111,7 @@ def clear(folder: Path, equal_in: Iterable[Path], *, whole: bool = False) -> boo
         return False
     for file in spare.values():
         remove_file(file)
-    for parent, _folders, _names in os.walk(folder, topdown=False):
+    for parent in reversed([parent for parent, _names in _folders_in(folder)]):  # those below first
         try:
             os.rmdir(parent)
         except OSError:  # not empty
