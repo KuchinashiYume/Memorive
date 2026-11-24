@@ -402,8 +402,8 @@
     },
     {
       "path": "product/desktop/data_move/processes.py",
-      "sha256": "baf0e541e911e6b5e474162b44f2719c66eabaccbabcef21c31e0db57f472c00",
-      "bytes": 4332
+      "sha256": "08663c72771552dcafe606a5a3d7895c5177d9cafa2b4117684f80ea6c52845f",
+      "bytes": 4490
     },
     {
       "path": "product/desktop/data_move/record.py",
@@ -412,8 +412,8 @@
     },
     {
       "path": "product/desktop/data_move/run.py",
-      "sha256": "da242c0f364e87e27bc4381d4e4dbc99ba981a8c6d55794e184f778aaf89d266",
-      "bytes": 9024
+      "sha256": "a9bd89c1bf353e15051946d6d8c6b56ab0e514fd9acb45e1a3307023edbe07c2",
+      "bytes": 9130
     },
     {
       "path": "product/desktop/data_move/switch.py",

@@ -159,7 +159,7 @@ def test_a_program_that_does_not_end_is_said(place):
     assert move.state()["phase"] == run.FAILED and move.state()["error"] == "RESEARCH_EXECUTION_STILL_QUIESCING"
     assert place.opened() == place.old and place.starts == []
     move.reopen()
-    assert place.starts == [place.old] and place.told == ["over"]
+    assert place.starts == [place.old] and place.told == ["alone", "over"]  # it would take this window for the open one
 
 
 @pytest.mark.parametrize("phase", [run.WAITING, run.COPYING])
@@ -176,7 +176,8 @@ def test_it_can_be_cancelled(place, monkeypatch, phase):
         real = copying.copy_file
         monkeypatch.setattr(copying, "copy_file", lambda *arguments, **more: (move.cancel(), real(*arguments, **more))[1])
         ended(beside(move))
-    assert move.state()["phase"] == run.CANCELLED and place.starts == [place.old] and place.told[-1] == "over"
+    assert move.state()["phase"] == run.CANCELLED and place.starts == [place.old]
+    assert place.told[-2:] == ["alone", "over"]  # it would take this window for the open one
     assert content(place.old).keys() >= place.before.keys() and place.mine(place.old) == place.files
     assert not place.new.exists() and not check.incoming(place.new).exists() and record.move_under_way(place.program) is None
 
@@ -510,7 +511,7 @@ def test_a_move_that_is_not_made_is_read_before_the_program_opens_again(location
     assert location.call("move", folder=str(place.new))["status"] == "MOVING"
     until(lambda: location.call("progress")["phase"] == run.FAILED)
     assert location.call("progress")["error"] == "ZeroDivisionError" and location.started == []
-    assert location.call("reopen")["phase"] == run.FAILED and location.started == ["started", "closed"]
+    assert location.call("reopen")["phase"] == run.FAILED and location.started == ["no longer the one", "started", "closed"]
     location.call("cancel")
     monkeypatch.setattr(location._calls, "_move", SimpleNamespace(state=lambda: {"phase": run.COPYING}))
     with pytest.raises(ValueError, match="DATA_MOVE_NOT_FAILED"):

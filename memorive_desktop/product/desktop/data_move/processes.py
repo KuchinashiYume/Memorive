@@ -68,6 +68,8 @@ def to_front(program: Path) -> None:
             file = _file(owner.value)
             if file is not None and file.name.casefold().startswith("memorive") and (
                     file.name.casefold() != "memorive.exe" or file.is_relative_to(program)):
+                if user.IsIconic(wintypes.HWND(handle)):
+                    user.ShowWindow(wintypes.HWND(handle), 9)  # as it was before it was minimised
                 user.SetForegroundWindow(wintypes.HWND(handle))
         return True
 

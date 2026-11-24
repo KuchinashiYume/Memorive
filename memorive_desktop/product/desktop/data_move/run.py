@@ -49,8 +49,8 @@ def start_program(program: Path) -> None:
 class Move:
     """The move as the window shows it.
 
-    keep_out: the other storage locations. stop: ends what uses the data. alone: told when nothing else has it open.
-    over: closes this window, another one of the program is open."""
+    keep_out: the other storage locations. stop: ends what uses the data. alone: told when this need not be the one
+    window of the data any more. over: closes this window, another one of the program is open."""
 
     def __init__(self, program: Path, *, stop: Callable[[], None], alone: Callable[[], None], over: Callable[[], None],
                  keep_out: Iterable[Path] = (), start: Callable[[Path], None] | None = None,
@@ -81,7 +81,8 @@ class Move:
         self._undo.set()
 
     def reopen(self) -> None:
-        """Start the program anew; this window ends."""
+        """Start the program anew; this window ends. The new one is the one window of the data from now on."""
+        self._alone()
         self._start(self.program)
         self._over()
 
