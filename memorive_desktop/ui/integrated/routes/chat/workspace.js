@@ -1196,6 +1196,7 @@ const collapsed=new Set();
     details.append(create('summary',t('使用的上下文'),'desktop-settings-disclosure'),create('p',facts.join(' · '),'memo-context-summary'));
     if(message.search_words?.length)details.append(create('p',t('检索词')+' · '+message.search_words.join('、'),'memo-context-summary'));
     if(message.vector_coverage)details.append(create('p',t('向量')+' · '+message.vector_coverage.with_vector+' / '+message.vector_coverage.pieces,'memo-context-summary'));
+    if(message.model_tries>1)details.append(create('p',t('回答请求次数')+' · '+message.model_tries,'memo-context-summary'));
     for(const m of g?.context.confirmed_memory||state.memories.filter(m=>ids.has(m.id))){
       const current=state.memories.find(row=>row.id===m.id);
       details.append(create('pre',current&&current.revision===m.revision?m.text:t('此记忆已变化或已遗忘')));
