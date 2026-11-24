@@ -88,9 +88,21 @@ class BrowserCompanionDesktop:
 
     def _browser_companion_export_root(self) -> Path:
         # Browser-facing files are public generated assets, not the private state.
-        # Use a short, stable, per-profile namespace outside sandbox nesting.
+        # Use a short, stable, per-profile namespace outside sandbox nesting. It is named after the first place of the
+        # data folder and keeps that name: a browser knows an unpacked extension by its folder.
+        bridge = (Path.home() / "AppData" / "Local" / "Memorive" / "Bridge").resolve()
+        prepared = self._prepared_extension_path()
+        if prepared is not None and prepared.parent.parent == bridge:
+            return prepared.parent
         owner = hashlib.sha256(str(self.profile_root.resolve()).casefold().encode()).hexdigest()[:10]
-        return (Path.home() / "AppData" / "Local" / "Memorive" / "Bridge" / owner).resolve()
+        return bridge / owner
+
+    def _prepared_extension_path(self) -> Path | None:
+        """Where the extension was prepared last, which may be a folder of another computer."""
+        try:
+            return Path(json.loads(self._browser_companion_state_path().read_text(encoding="utf-8"))["extension_path"]).resolve()
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
 
     def _check_browser_companion_destination(self, destination: Path) -> None:
         resolved = destination.resolve()
@@ -232,16 +244,8 @@ class BrowserCompanionDesktop:
         current_version = self._browser_companion_manifest_projection()[
             "extension_version"
         ]
-        prepared_path = state.get("extension_path")
-        destination = (
-            Path(prepared_path) if isinstance(prepared_path, str) and prepared_path
-            else self.profile_path("BROWSER_COMPANION") / "extension-v1"
-        ).resolve()
-        self._check_browser_companion_destination(destination)
-        short_destination = self._browser_companion_export_root() / (browser_family(state.get('preferred_browser') or state.get('connected_browser')) or 'browser').lower()
-        path_changed = destination != short_destination
-        if path_changed:
-            destination = short_destination
+        destination = self._browser_companion_export_root() / (browser_family(state.get('preferred_browser') or state.get('connected_browser')) or 'browser').lower()
+        path_changed = self._prepared_extension_path() != destination
         if (
             state.get("package_sha256") == package_sha256
             and self._browser_companion_installed_version(destination) == current_version
