@@ -130,6 +130,21 @@ def test_setup_can_check_a_new_version_over_the_installed_one(tmp_path, prepare)
     assert start(installation.program("new"), *service(probe)) == {"active": None, "lock": False}
 
 
+def test_an_interrupted_move_of_the_data_is_finished_before_anything_is_opened(tmp_path):
+    """data_move/switch.py. The lock that is held afterwards is that of the data at its new place."""
+    installation = Installation(tmp_path, versions=["old"], active="old")
+    new = tmp_path / "other drive" / "Memorive-Data"
+    (new / "localappdata/Memorive/desktop-review/state").mkdir(parents=True)
+    current = json.loads((installation.root / "current.json").read_text(encoding="utf-8"))
+    save(installation.root / "data-moves.json", {"schema": "MemoriveDataMoves-v1", "former": [], "move": {
+        "stage": "SWITCHING", "data_root": str(installation.data), "target": str(new), "before": {},
+        "after": {str(installation.root / "current.json"): {**current, "data_root": str(new)}}}})
+    assert start(installation.program("old")) == {"active": None, "lock": True}
+    assert (new / ".memorive-update.lock").exists() and not (installation.data / ".memorive-update.lock").exists()
+    moves = json.loads((installation.root / "data-moves.json").read_text(encoding="utf-8"))
+    assert moves["move"]["stage"] == "SWITCHED" and moves["former"][0]["data_root"] == str(installation.data)
+
+
 def test_service_of_the_users_profile_holds_the_update_lock(tmp_path):
     installation = Installation(tmp_path, versions=["old"], active="old")
     for prepare in (lambda: None, installation.bind):

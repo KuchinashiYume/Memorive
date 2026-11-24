@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 
+DATA_MOVES = "data-moves.json"  # in the program folder: where the data was before (data_move/record.py)
+
+
 class ActivePlace(NamedTuple):
     app: Path               # the folder of the program file
     version: Path | None    # the installed version; None for a portable copy

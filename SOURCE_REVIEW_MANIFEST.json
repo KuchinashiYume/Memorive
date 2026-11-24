@@ -2721,8 +2721,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_startup.py",
-      "sha256": "6d0d6d48e8288049379aa3127399c12c899fbb193c421c958af8c00040c54229",
-      "bytes": 9625
+      "sha256": "256d34b2196df93ae05ec65f91e867eb08d85c199f2dbc88dc5a681edef72177",
+      "bytes": 10032
     },
     {
       "path": "memorive_desktop/product/desktop/window_chrome.py",
@@ -3936,8 +3936,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6c265dd1564fc3552ea4bbc94f1a7d820b58a650fdb8c8fa31772221442d415a",
-      "bytes": 283930
+      "sha256": "e7b1cd35f34749fc50658d0cd6481292ef248ea4dc1cd498515e92b2ade854fd",
+      "bytes": 284456
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -10186,8 +10186,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/active_place.py",
-      "sha256": "cb975fe14588aa0a78d04219b32926951d144d739fe9793518b4d0dfb1264a0a",
-      "bytes": 1916
+      "sha256": "0fd26e0f5c823784f397b47b98d228a52744739d7426d52b1d69401800aa6b44",
+      "bytes": 2026
     },
     {
       "path": "memorive_desktop/product/desktop/app_files.py",
@@ -10426,13 +10426,28 @@
     },
     {
       "path": "memorive_desktop/product/desktop/data_move/__init__.py",
-      "sha256": "d65d5e0a8abca9b4a48ba21ebbb87b151f15f84e1310448dbc0a97ac5b5d2faa",
-      "bytes": 160
+      "sha256": "d8ecd46d57e670444295aec63791b1614cb2126ac6cca277c167454277acc868",
+      "bytes": 703
     },
     {
       "path": "memorive_desktop/product/desktop/data_move/record.py",
-      "sha256": "5436646647fa2aef17481b547c8d1bdc32fae97f13e29cfa25331eef2181996d",
-      "bytes": 1339
+      "sha256": "f78b4888a9f116a4f3d4b240e7f8b760049dabecf7aaac3ef884273b4d5694d2",
+      "bytes": 3679
+    },
+    {
+      "path": "memorive_desktop/product/desktop/data_move/check.py",
+      "sha256": "24c5d1cb5b5e7f0179863d5c8c6aef6117261bea3edaa075cf15346ce780bcf1",
+      "bytes": 5459
+    },
+    {
+      "path": "memorive_desktop/product/desktop/data_move/copying.py",
+      "sha256": "d19d2b81687a31c5d9c88eccfff8e78820ceb0e7d80800f87dbd05794e0a5991",
+      "bytes": 3763
+    },
+    {
+      "path": "memorive_desktop/product/desktop/data_move/switch.py",
+      "sha256": "0b24809e42460b526fb1bafc6c295431378369a4324a8318d930a0f3639e634e",
+      "bytes": 5624
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/__init__.py",
