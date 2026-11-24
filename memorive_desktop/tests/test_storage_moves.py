@@ -791,6 +791,7 @@ def test_a_paper_goes_where_it_was_imported_for(inbox, desk, tmp_path, default, 
     """It waits in the data until it is processed."""
     ids = {"drive": desk.location.id}
     desk.storage.set_default(ids.get(default, default))
+    desk.storage.set_import_to(desk.location.id)  # an import that names no location goes to the default one
     inbox.mover = desk.mover
     desk.copies.inbox = inbox
     item = inbox.import_paths([tmp_path / "source" / "paper.md"], request_id="first",

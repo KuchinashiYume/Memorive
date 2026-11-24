@@ -12,8 +12,8 @@ from memorive.documents.storage.mover import WAITING, PaperMover
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
-STORAGE_METHODS = ("storage.list", "storage.add", "storage.rename", "storage.set_default", "storage.remove",
-                   "storage.point_to", "storage.move", "storage.moves", "storage.stop")
+STORAGE_METHODS = ("storage.list", "storage.add", "storage.rename", "storage.set_default", "storage.set_import_to",
+                   "storage.remove", "storage.point_to", "storage.move", "storage.moves", "storage.stop")
 
 
 def _owner(start: Path, marker: str) -> Path | None:
@@ -56,7 +56,7 @@ class StorageService:
             "default": register.default == location.id, "papers": len(papers.get(location.id, ())),
             "bytes": sizes.get(location.id, 0), **self._space(location.path),
         } for location in register.locations.values())],
-            "moving": len(self._on_their_way()), "to_clear": len(register.cleanups)}
+            "import_to": register.import_to, "moving": len(self._on_their_way()), "to_clear": len(register.cleanups)}
 
     @staticmethod
     def _space(folder: Path) -> dict[str, int | None]:
@@ -74,6 +74,10 @@ class StorageService:
 
     def set_default(self, location_id: str) -> dict[str, Any]:
         self.storage.set_default(location_id)
+        return self._changed(location_id)
+
+    def set_import_to(self, location_id: str) -> dict[str, Any]:
+        self.storage.set_import_to(location_id)
         return self._changed(location_id)
 
     def remove(self, location_id: str) -> dict[str, Any]:

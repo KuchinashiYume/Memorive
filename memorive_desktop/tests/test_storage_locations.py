@@ -162,6 +162,34 @@ def test_a_location_without_papers_leaves_the_register(storage, drive):
         storage.rename(location.id, "x")
 
 
+def test_the_inbox_offers_the_location_that_was_chosen_there(storage, tmp_path, drive):
+    assert storage.register().import_to is None
+    location = storage.add(drive)
+    for chosen in (location.id, BUILT_IN, location.id):
+        storage.set_import_to(chosen)
+        assert storage.register().import_to == chosen and storage.register().default == BUILT_IN
+        assert StorageLocations(lambda: tmp_path / "data" / "core_jobs" / "storage.sqlite3").register().import_to == chosen
+    storage.set_default(location.id)  # the inbox follows it until a location is chosen there again
+    assert (storage.register().import_to, storage.register().default) == (None, location.id)
+    storage.set_import_to(BUILT_IN)
+    storage.remove(location.id)
+    assert storage.register().import_to == BUILT_IN
+
+
+@pytest.mark.parametrize("has_papers", [True, False])
+def test_a_location_taken_off_the_list_is_not_offered_in_the_inbox(storage, drive, has_papers):
+    location = storage.add(drive)
+    if has_papers:
+        put(storage, JOB, location)
+    storage.set_import_to(location.id)
+    storage.remove(location.id)
+    assert storage.register().import_to is None
+    for unknown in (location.id, "loc-of-another"):
+        with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
+            storage.set_import_to(unknown)
+    assert storage.add(drive).id == location.id and storage.register().import_to is None
+
+
 def test_another_process_sees_what_was_written(storage, tmp_path, drive):
     reader = StorageLocations(lambda: tmp_path / "data" / "core_jobs" / "storage.sqlite3")
     assert reader.register().locations == {}
@@ -466,7 +494,12 @@ def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
     built_in, location = service.call("storage.list", {})["locations"]
     assert built_in["built_in"] and built_in["default"] and built_in["free_bytes"] > 0
     assert (location["id"], location["papers"], location["bytes"], location["online"]) == (desk.location.id, 1, 10, True)
+    assert service.call("storage.list", {})["import_to"] is None
+    chosen = service.call("storage.set_import_to", {"location_id": desk.location.id})
+    assert (chosen["location_id"], chosen["import_to"]) == (desk.location.id, desk.location.id)
+    assert service.call("storage.rename", {"location_id": desk.location.id, "name": "Archive"})["import_to"] == desk.location.id
     assert service.call("storage.set_default", {"location_id": desk.location.id})["locations"][1]["default"]
+    assert service.call("storage.list", {})["import_to"] is None
     desk.unplug()
     away = service.call("storage.list", {})["locations"][1]
     assert (away["online"], away["free_bytes"], away["papers"]) == (False, None, 1)
