@@ -6947,13 +6947,13 @@
     },
     {
       "path": "source/memorive/research/workspace/companion.py",
-      "sha256": "e7978d8ff38889caa5ffcad8e15ea7974f5cb892ff707ca473c0a89c574752d8",
-      "bytes": 8918
+      "sha256": "4a6d7f84de9a741d2c1f84506d50b9726e7082a5b3940e0786ac9385ad07e31b",
+      "bytes": 9148
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "fc622323537e40f7462d7d514dddf6a56eed4133d3a5431d1cd64c488eb3cc87",
-      "bytes": 51878
+      "sha256": "6c3988a5c7a48d196694976901da35068ff2a14baa9bb4399477b2462ffdc868",
+      "bytes": 57430
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",

@@ -146,7 +146,8 @@ def test_outputs_and_a_changed_file(workspace, vault):
         workspace.connections.outputs(connection["id"], document["id"])
     refreshed = workspace.connections.refresh(connection["id"])
     assert refreshed["changed"] == [document["id"]]
-    assert workspace.store.get("connector_document", document["id"])["state"] == "changed"
+    assert workspace.store.get("connector_document", document["id"])["state"] == "active"  # it was read again
+    assert workspace.connections.outputs(connection["id"], document["id"])["items"]
 
 
 def test_a_managed_block_is_written_once_and_a_user_edit_is_kept(workspace, vault):

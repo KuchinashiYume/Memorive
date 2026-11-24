@@ -12,7 +12,7 @@ METHODS = frozenset({
     'connector.connections', 'connector.view', 'connector.state', 'connector.preview', 'connector.commit', 'connector.retry',
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
-    'connector.source_changed', 'connector.action_retry'})
+    'connector.source_changed', 'connector.action_retry', 'connector.update', 'connector.moved', 'connector.remove'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 PARTS = ('documents', 'tasks', 'threads', 'thread')
@@ -53,7 +53,8 @@ def call(connections, method, params):
         return ws.submit_draft(project=connection['project'], **p)
     own = {'connector.refresh': connections.refresh, 'connector.source_changed': connections.source_changed,
            'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
-           'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue}
+           'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue,
+           'connector.update': connections.update, 'connector.moved': connections.moved, 'connector.remove': connections.remove}
     return own[method](connection['id'], **p)
 
 
@@ -87,7 +88,8 @@ def documents(connections, connection):
     return [{'id': d['id'], 'title': d['title'], 'state': d['state'], 'path': d.get('path'), 'source_key': d.get('source_key'),
              **{k: d[k] for k in ('item_key', 'attachment_key', 'library_id', 'needs_ocr') if d.get(k)},
              'processing': {k: v for k, v in (d.get('processing') or {}).items() if k in {'state', 'control_state', 'job_id', 'error'}} or None}
-            for d in connections.store.list('connector_document', connection['project']) if d['connection_id'] == connection['id']]
+            for d in connections.store.list('connector_document', connection['project'])
+            if d['connection_id'] == connection['id'] and d['state'] != 'removed']
 
 
 def tasks(connections, connection):

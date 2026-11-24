@@ -27,7 +27,7 @@ from memorive.platform.windows_paths import windows_io_path
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
-DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry'.split())
+DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connection_waiting memo.connection_dismiss memo.connection_remove'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
              'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem'}
 MAX_ANNOTATIONS,MAX_ANNOTATION_CHARS=2000,8000
@@ -190,7 +190,10 @@ class Connections:
                     if current['status'] == 'RUNNING' and current.get('owner_identity') == job.get('owner_identity'):
                         self.store.put('connector_job', job['id'], project, dict(current, status='INTERRUPTED'), db=db)
         return {'connections': connections,
-                'documents': [r for r in self.store.list('connector_document', project) if r['connection_id'] in accepted],
+                'documents': [r for r in self.store.list('connector_document', project)
+                              if r['connection_id'] in accepted and r['state'] != 'removed'],
+                'previews': [{k: r[k] for k in ('id', 'connection_id', 'counts', 'created_at')}
+                             for r in self.store.list('connector_preview', project) if r.get('waits') and r['connection_id'] in accepted],
                 'jobs': [r for r in self.store.list('connector_job', project) if r['connection_id'] in accepted][:60],
                 'actions': [r for r in self.store.list('connector_action', project) if r['connection_id'] in accepted][:40],
                 'desktop_online': self.desktop_online(),
@@ -341,6 +344,19 @@ class Connections:
             'counts': {kind: sum(r['change'] == kind for r in rows) for kind in ('new', 'updated', 'unchanged', 'blocked')},
             'external_calls': 0, **({'waits': True} if confirm_in_app is True else {})})
 
+    def waiting(self, preview_id):
+        """A preview made in an app that waits for the window's yes."""
+        preview = self.store.get('connector_preview', preview_id)
+        if not preview or not preview.get('waits'):
+            raise ValueError('PREVIEW_CONFLICT')
+        return preview
+
+    def dismiss(self, preview_id):
+        preview = self.waiting(preview_id)
+        preview.pop('waits')
+        self.store.put('connector_preview', preview_id, preview['project'], preview)
+        return {'status': 'DISMISSED'}
+
     def commit(self, preview_id, preview_hash, selected_ids=None):
         """Bring in the chosen papers of a preview (all by default) as one job."""
         preview = self.store.get('connector_preview', preview_id)
@@ -478,21 +494,89 @@ class Connections:
         return self._run(job, self.connection(job['connection_id']), self.store.get('connector_preview', job['preview_id']))
 
     def refresh(self, connection_id):
-        """Look whether the connection's papers changed on disk; changed or missing ones become unavailable."""
+        """Look whether the connection's papers changed on disk (while the app was closed) and read those again that did;
+        one that is not there any more, or cannot be read again, becomes unavailable."""
         connection = self.connection(connection_id)
         changed, missing = [], []
         for document in self.store.list('connector_document', connection['project']):
-            if document['connection_id'] != connection['id'] or not document['path']:
+            if document['connection_id'] != connection['id'] or not document['path'] or document['state'] == 'removed':
                 continue
             try:
-                current = digest(self._path(connection, document['path']).read_bytes())
+                current = digest(windows_io_path(self._path(connection, document['path'])).read_bytes())
             except (OSError, ValueError):
                 current = None
-            if current != document['file_hash']:
-                self._mark_unavailable(connection, document, 'changed' if current else 'unavailable')
-                (changed if current else missing).append(document['id'])
-        return {'status': 'REFRESHED', 'changed': changed, 'missing': missing, 'action': 'select_changed_sources_to_preview',
-                'external_calls': 0}
+            if current != document['file_hash'] or current and document['state'] != 'active':
+                if current and self._again(connection, {k: v for k, v in document.items() if k in ITEM_FIELDS})['change'] == 'updated':
+                    changed.append(document['id'])
+                elif not current:
+                    self._mark_unavailable(connection, document, 'unavailable')
+                    missing.append(document['id'])
+        return {'status': 'REFRESHED', 'changed': changed, 'missing': missing, 'external_calls': 0}
+
+    def update(self, connection_id, items=None, paths=None):
+        """Read again what the app changed, of what was brought in before: that was agreed to, so it needs no preview.
+        What was not brought in is left alone."""
+        connection = self.connection(connection_id)
+        values = [{'title': Path(str(p)).stem, 'path': str(p), 'source_key': self._key(connection, Path(connection['root']) / str(p))}
+                  for p in paths or []] + list(items or [])
+        if not 1 <= len(values) <= 2000:
+            raise ValueError('CONNECTOR_SELECTION_REQUIRED')
+        return {'items': [self._again(connection, value) for value in values]}
+
+    def _again(self, connection, value):
+        known = self.known(connection)
+        key = value.get('source_key') or ''
+        if value.get('path') and connection['provider'] in {'obsidian', 'folder'}:
+            key = self._key(connection, Path(connection['root']) / value['path'])
+        document = self.store.get('connector_document', known.get(key, ''))
+        if not document or document['state'] == 'removed':
+            return {'source_key': key, 'change': 'unknown'}
+        # The app tells what it knows; what it does not send of a paper stays as it was.
+        whole = {**{k: document[k] for k in ITEM_FIELDS if k in document and k not in {'warnings', 'title'}},
+                 'title': document['title'], **value}
+        if 'title' in value and value['title'] == Path(str(value.get('path') or '')).stem != document['title'] and len(value) <= 3:
+            whole['title'] = document['title']  # a path alone names the file, not the paper
+        try:
+            row = self._item(connection, whole, known)
+            change = row['change']
+            if change != 'unchanged':
+                self._ingest(connection, row)
+                change = 'updated'
+            return {'source_key': key, 'source_id': document['id'], 'change': change}
+        except (ValueError, OSError, UnicodeError) as error:
+            # Its text is not what was read before, and cannot be read now.
+            self._mark_unavailable(connection, document, 'changed')
+            return {'source_key': key, 'source_id': document['id'], 'change': 'blocked', 'problem': str(error)[:200]}
+
+    def moved(self, connection_id, moves):
+        """Files the app renamed or moved: a paper keeps its id, its material and its excerpts, so what cites it still
+        opens, in its new place."""
+        connection = self.connection(connection_id)
+        if not isinstance(moves, list) or len(moves) > 2000:
+            raise ValueError('CONNECTOR_PATHS_INVALID')
+        done = []
+        for move in moves:
+            old, new = (str(Path(limited(move[k], 1000))) for k in ('from', 'to'))
+            document = self.store.get('connector_document', self.known(connection).get(old, ''))
+            if not document or document['state'] == 'removed':
+                done.append({'from': old, 'change': 'unknown'})
+                continue
+            title = Path(new).stem if document['title'] == Path(old).stem else document['title']
+            with self.store.tx() as db:
+                document = self.store.put('connector_document', document['id'], connection['project'], dict(
+                    document, source_key=new, title=title, path=str(Path(connection['root']) / new)), db=db)
+            done.append(dict(self._again(connection, {'path': new, 'title': title, 'source_key': new}), **{'from': old}))
+        return {'items': done}
+
+    def remove(self, connection_id, source_ids):
+        """Take papers out of the project again. Their files in the app stay; what answers cite of them is kept with the
+        answers, and bringing a paper in again brings it back."""
+        connection = self.connection(connection_id)
+        if not isinstance(source_ids, list) or len(source_ids) > 2000:
+            raise ValueError('SOURCE_IDS_INVALID')
+        for document in [self.document(connection, s) for s in source_ids]:
+            self._mark_unavailable(connection, document, 'removed')
+        return {'status': 'REMOVED', 'source_ids': source_ids}
 
     def _mark_unavailable(self, connection, document, state):
         with self.store.tx() as db:
@@ -796,5 +880,6 @@ class Connections:
         methods = {'memo.connections_state': self.state, 'memo.connection_save': self.save, 'memo.connection_preview': self.preview,
                    'memo.connection_commit': self.commit, 'memo.connection_retry': self.retry, 'memo.connection_refresh': self.refresh,
                    'memo.connection_export': self.export, 'memo.connection_queue': self.queue, 'memo.connection_outputs': self.outputs,
-                   'memo.connection_action_retry': self.action_retry}
+                   'memo.connection_action_retry': self.action_retry, 'memo.connection_waiting': self.waiting,
+                   'memo.connection_dismiss': self.dismiss, 'memo.connection_remove': self.remove}
         return methods[method](**p)
