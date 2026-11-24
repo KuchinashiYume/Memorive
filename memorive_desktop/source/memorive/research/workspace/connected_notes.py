@@ -83,9 +83,15 @@ def listed(value, depth=0):
         yield pad + '- ' + str(value)
 
 
+def inert(text):
+    """A text of a model as markdown an app may show: a picture or an HTML element in it would be fetched, from wherever it says
+    and with whatever it says, as soon as it is shown. A space makes a link of a picture, and words of an element."""
+    return re.sub(r'<(?!/?(?:sub|sup|br|b|i|em|strong)\s*/?>)(?=[a-zA-Z/])', '< ', re.sub(r'!(?=\[)', '! ', text))
+
+
 def answer_note(question, answer, sources, language):
     """One answer as markdown: what was asked, what was answered, and its sources, [{title, place, link}]."""
-    lines = ['# ' + ' '.join(question.split())[:200], '', answer.strip(), '']
+    lines = ['# ' + ' '.join(question.split())[:200], '', inert(answer.strip()), '']
     if sources:
         lines += ['**' + choose(language, '来源', 'Sources', '出典') + '**', '']
         for n, source in enumerate(sources, 1):
@@ -100,7 +106,7 @@ def answer_note(question, answer, sources, language):
 # ── HTML for Zotero ──
 
 def inline(text):
-    kept = []
+    kept, text = [], text.replace('\x00', '')
 
     def keep(piece):
         kept.append(piece)
@@ -112,7 +118,8 @@ def inline(text):
     text = html.escape(text, quote=False)
     text = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', text)
     text = re.sub(r'(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])', r'<em>\1</em>', text)
-    return re.sub(r'\x00(\d+)\x00', lambda m: kept[int(m[1])], text)
+    back = lambda m: re.sub(r'\x00(\d+)\x00', back, kept[int(m[1])])  # code in the words of a link
+    return re.sub(r'\x00(\d+)\x00', back, text)
 
 
 def to_html(markdown):
@@ -121,7 +128,7 @@ def to_html(markdown):
     point = re.compile(r'(\s*)([-*+]|\d+[.)])\s+(.*)')
     while at < len(lines):
         line = lines[at]
-        heading = re.match(r'(#{1,6})\s+(.*)', line)
+        heading = re.match(r'\s*(#{1,6})\s+(.*)', line)
         fence = re.match(r'\s*(```|\$\$)(.*)', line)
         if not line.strip():
             at += 1
@@ -182,9 +189,10 @@ def to_html(markdown):
             out.append('<table><tbody>' + ''.join('<tr>' + ''.join('<' + t + '>' + c + '</' + t + '>' for c in r) + '</tr>'
                                                   for r, t in zip(cells, ['th'] + ['td'] * len(cells))) + '</tbody></table>')
         else:
-            taken = []
+            taken = [inline(line.strip())]
+            at += 1
             while (at < len(lines) and lines[at].strip() and not re.match(r'\s*(#{1,6}\s|```|\$\$|>)', lines[at])
-                   and not (taken and point.match(lines[at]))):
+                   and not point.match(lines[at])):
                 taken.append(inline(lines[at].strip()))
                 at += 1
             out.append('<p>' + '<br>'.join(taken) + '</p>')
@@ -192,7 +200,8 @@ def to_html(markdown):
 
 
 def plain(markup):
-    """The text of HTML, without its form."""
+    """What HTML shows, without its form: its text, and its pictures by the key Zotero keeps them under."""
+    markup = re.sub(r'<img\b[^>]*?(?:data-attachment-key="([^"]*)"[^>]*)?>', lambda m: ' [image ' + (m[1] or '') + '] ', markup)
     return ' '.join(html.unescape(re.sub(r'<[^>]*>', ' ', markup)).split())
 
 

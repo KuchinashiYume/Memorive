@@ -304,6 +304,7 @@ var Memorive = {
   noticed(event, ids) {
     if (!["add", "modify", "delete", "trash"].includes(event) || !this.byItem.size) return;
     this.touched = this.touched || new Map();
+    if (event === "delete") this.lost = true; // what is erased (an annotation, a note) is not there any more to be asked whose it was
     for (const id of ids) {
       let item = Zotero.Items.get(id);
       if (item && item.isAnnotation && item.isAnnotation()) item = item.parentItem;
@@ -311,21 +312,25 @@ var Memorive = {
       const paper = item && this.paperOf(item);
       if (paper && this.documentsOf(paper).length) this.touched.set(paper.id, paper);
     }
-    if (!this.touched.size) return;
+    if (!this.touched.size && !this.lost) return;
     this.clear(this.soon);
     this.soon = this.timeout(() => this.settle().catch(e => Zotero.debug("Memorive: " + e.message)), 2000);
   },
   /* Tell Memorive at once of the papers that changed. */
   async settle() {
     this.clear(this.soon);
+    if (this.lost) {
+      this.lost = false;
+      await this.catchUp().catch(e => { this.lost = true; throw e; });
+    }
     if (!this.touched || !this.touched.size) return;
     const papers = [...this.touched.values()];
     this.touched.clear();
     await this.follow(papers);
   },
-  /* Tell Memorive of papers that changed, as they are now. */
-  async follow(papers) {
-    const items = [];
+  /* Tell Memorive of papers that changed, as they are now, and of documents whose paper is not there any more. */
+  async follow(papers, gone = []) {
+    const items = gone.map(d => ({ title: d.title, source_key: d.source_key, problem: "ATTACHMENT_MISSING" }));
     for (const paper of papers) {
       const now = paper.deleted ? [] : await this.recordsOf(paper, null), known = this.documentsOf(paper);
       items.push(...now.filter(r => known.some(d => d.source_key === r.source_key)));
@@ -339,24 +344,28 @@ var Memorive = {
     return done.filter(i => i.change !== "unchanged").length;
   },
   libraryOf(document) { return /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID; },
-  /* What changed while Zotero was closed: papers touched since the last time. */
+  /* What changed while Zotero was closed, and what was erased: papers touched since the last time, and those of which Memorive has
+     something that is not there any more. */
   async catchUp() {
     if (!this.pref("connection")) return 0;
     this.know((await this.call("view", { parts: ["documents"] })).documents.items);
-    const since = this.pref("lastLook") || "", papers = [];
+    const kept = await this.call("annotations"), since = this.pref("lastLook") || "", papers = [], gone = [];
     let latest = since;
-    for (const d of new Map(this.documents.filter(x => x.item_key).map(x => [x.source_key.split(":")[0] + x.item_key, x])).values()) {
-      const library = Zotero.Libraries.get(this.libraryOf(d));
+    for (const docs of this.byItem.values()) {
+      const library = Zotero.Libraries.get(this.libraryOf(docs[0]));
       if (!library) continue; // a group that was left
       await library.waitForDataLoad("item");
-      const paper = Zotero.Items.getByLibraryAndKey(library.libraryID, d.item_key);
-      if (!paper) continue;
-      const { files, notes } = this.children(paper);
-      const when = [paper, ...files, ...notes, ...files.flatMap(a => a.getAnnotations())].map(i => i.dateModified || "").sort().pop();
+      const paper = Zotero.Items.getByLibraryAndKey(library.libraryID, docs[0].item_key);
+      if (!paper) { gone.push(...docs.filter(d => d.state === "active")); continue; }
+      const { files, notes } = this.children(paper), marks = new Map(files.map(a => [a.key, a.getAnnotations()]));
+      const when = [paper, ...files, ...notes, ...[...marks.values()].flat()].map(i => i.dateModified || "").sort().pop();
       if (when > latest) latest = when;
-      if (when > since) papers.push(paper);
+      const keys = paper.deleted ? [] : [...(files.length ? files : [paper]), ...notes].map(c => this.key(paper, c === paper ? null : c));
+      const same = d => keys.includes(d.source_key) === (d.state === "active")
+        && (!marks.has(d.attachment_key) || marks.get(d.attachment_key).map(n => n.key).sort().join() === [...(kept[d.id] || [])].sort().join());
+      if (when > since || !docs.every(same)) papers.push(paper);
     }
-    const changed = papers.length ? await this.follow(papers) : 0;
+    const changed = papers.length || gone.length ? await this.follow(papers, gone) : 0;
     this.pref("lastLook", latest);
     return changed;
   },

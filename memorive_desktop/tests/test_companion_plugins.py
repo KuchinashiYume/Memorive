@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_connected_questions import CHAT, Desk as Questions
+from tests.test_connected_questions import Desk as Questions
 from tests.test_connected_sources import pdf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -298,6 +298,21 @@ def test_a_folder_is_added_after_a_look_and_one_bad_file_does_not_stop_it(desk):
     assert out["said"] == "1 could not be added: The PDF is damaged" and {"a", "b"} < set(out["now"]) and "damaged" in out["tasks"][0]
 
 
+def test_the_whole_vault_is_added_without_what_memorive_wrote_and_an_answer_runs_nothing(desk):
+    (desk.vault / "Memorive").mkdir()
+    (desk.vault / "Memorive" / "How much.md").write_text("# How much\n\nThe rise was 1.8 kPa [1].\n", encoding="utf-8")
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {}, paths = list => h.plugin.files(list).map(f => f.path).sort();
+        out.whole = paths([h.find('')]);
+        out.own = paths([h.find('Memorive')]);
+        const el = p.ui.status;
+        h.plugin.host({ register() {}, contentEl: {} }).markdown(el, 'Look:\\n```dataviewjs\\nrun()\\n```\\ndone');
+        out.shown = el.textContent;
+        return out;""")["out"]
+    assert out["whole"] == ["meeting.md", "papers/coated.pdf"] and out["own"] == ["Memorive/How much.md"]
+    assert out["shown"] == "Look:\n```\nrun()\n```\ndone"
+
+
 def test_the_results_note_keeps_what_the_reader_wrote(desk):
     (desk.vault / "lin.md").write_text("# Lin\n\nFibres.\n", encoding="utf-8")
     desk.bring(desk.notes, items=[{"title": "Lin on fibres", "path": "lin.md", "authors": ["Lin"], "year": "2024"}])
@@ -516,6 +531,38 @@ def test_what_changed_while_zotero_was_closed_is_read_once(desk):
         out.sent = sent;
         return out;""", items=library(desk))["out"]
     assert out["first"] == 1 and out["second"] == 0 and out["sent"].count("update") == 1
+
+
+def test_what_is_erased_in_zotero_is_not_found_any_more(desk):
+    """Zotero erases an annotation at once: it tells of the attachment ('refresh'), then of the annotation, which is not there any more."""
+    added(desk)
+    out = desk.plugin("zotero", """
+        const p = await h.open(h.byKey('ITEM0001')), out = {}, mine = () => p.state.documents.filter(d => d.item_key === 'ITEM0001');
+        const search = async words => { p.ui.question.value = words; await p.root.button('Search').click(); return p.root.lines('memo-card').filter(c => c.startsWith('My')); };
+        await h.until(() => mine().length === 1);
+        await h.plugin.catchUp();
+        const annotation = h.byKey('ANNO0001');
+        out.before = await search('doubt this number');
+        h.items.delete(annotation.id);
+        await h.changed('refresh', h.byKey('PDF00001'));
+        await h.changed('delete', annotation);
+        out.after = await search('doubt this number');  // at once
+        out.again = await h.plugin.catchUp();
+        // While Zotero was closed, by a sync: nothing that is left is newer.
+        h.items.set(annotation.id, annotation);
+        await h.changed('add', annotation);
+        await h.plugin.settle();
+        out.back = await search('doubt this number');
+        h.items.delete(annotation.id);
+        out.later = [await h.plugin.catchUp(), await search('doubt this number')];
+        // The paper itself is erased.
+        for (const key of ['NOTE0001', 'NOTE0002', 'PDF00001', 'ITEM0001']) h.items.delete(h.byKey(key).id);
+        out.gone = await h.plugin.catchUp();
+        await h.until(() => mine().every(d => d.state !== 'active'), 'the paper that was erased');
+        return out;""", items=library(desk))["out"]
+    assert len(out["before"]) == 1 and out["after"] == [] and out["again"] == 0
+    assert len(out["back"]) == 1 and out["later"] == [1, []]
+    assert out["gone"] == 1
 
 
 def test_several_papers_are_looked_through_in_memorive(desk):

@@ -14,13 +14,15 @@ import sqlite3
 import threading
 
 from memorive.research.workspace import answer_versions
+from memorive.research.workspace.connected_notes import inert
 from memorive.research.workspace.store import digest
 
 METHODS = frozenset({
     'connector.connections', 'connector.view', 'connector.state', 'connector.preview', 'connector.commit', 'connector.retry',
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
-    'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove'})
+    'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove',
+    'connector.annotations'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 IDLE_SECONDS, MOST = 20, 8 * 1024 * 1024  # serve() ends when no call came for so long; characters of one call
@@ -35,8 +37,9 @@ def call(connections, method, params):
     if method == 'connector.connections':
         return {'connections': of_project(connections, p.get('project'))}
     connection = connections.connection(p.pop('connection_id'))
-    if method in {'connector.view', 'connector.state', 'connector.chat'}:
-        return {'connector.view': view, 'connector.state': state, 'connector.chat': chat}[method](connections, connection, **p)
+    if method in {'connector.view', 'connector.state', 'connector.chat', 'connector.annotations'}:
+        return {'connector.view': view, 'connector.state': state, 'connector.chat': chat,
+                'connector.annotations': annotations}[method](connections, connection, **p)
     if method == 'connector.preview':
         return connections.preview(connection['id'], **p)
     if method == 'connector.commit':
@@ -129,6 +132,12 @@ def documents(connections, connection):
             if d['connection_id'] == connection['id'] and d['state'] != 'removed']
 
 
+def annotations(connections, connection):
+    """{document id: the keys of the annotations it was read with}, by which the companion sees that one was deleted."""
+    return {d['id']: [a['id'] for a in d['annotations']] for d in connections.store.list('connector_document', connection['project'])
+            if d['connection_id'] == connection['id'] and d['state'] != 'removed' and d['annotations']}
+
+
 def tasks(connections, connection):
     """What was brought in and asked for last, and how it went."""
     mine = lambda kind: [r for r in connections.store.list(kind, connection['project']) if r['connection_id'] == connection['id']]
@@ -158,7 +167,7 @@ def thread(connections, connection, thread_id):
     for m in row['messages'][-MESSAGES:]:
         said = {'id': m['id'], 'role': m['role'], 'text': m['text'][:TEXT], 'created_at': m.get('created_at')}
         if m['role'] == 'assistant':
-            said.update(citations=[citation(c) for c in m.get('citations') or []], elapsed_ms=m.get('elapsed_ms'),
+            said.update(text=inert(said['text']), citations=[citation(c) for c in m.get('citations') or []], elapsed_ms=m.get('elapsed_ms'),
                         engine=m.get('engine'), usage=bool(m.get('usage')), model_tries=m.get('model_tries'))
         messages.append(said)
     return {'id': row['id'], 'title': row['title'], 'project': row['project'], 'revision': row['revision'], 'messages': messages,

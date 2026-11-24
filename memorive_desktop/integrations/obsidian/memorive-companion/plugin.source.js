@@ -79,6 +79,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     this.explain = error => memoExplain(this.t, error);
     this.found = await installed();
     this.base = this.app.vault.adapter.getBasePath();
+    try { this.real = fs.realpathSync.native(this.base); } catch (e) { this.real = this.base; }  // where a folder link leads, as Memorive knows it
     this.sources = new Map();
     this.bridge = new MemoBridge((heard, ended) => begin(this.settings.helper || this.found, this.settings.workspace, heard, ended), { setTimeout: (act, ms) => setTimeout(act, ms), clearTimeout: timer => clearTimeout(timer) });
     this.register(() => this.bridge.stop());
@@ -116,7 +117,8 @@ module.exports = class MemoriveCompanion extends Plugin {
       keepOutputs: (document, ids) => plugin.keepOutputs(document, ids),
       settle: () => plugin.settle(),
       catchUp: async () => (await plugin.call('refresh')).changed.length,
-      markdown: (element, text) => { MarkdownRenderer.render(plugin.app, text, element, plugin.current() ? plugin.current().path : '', component); },
+      // Without the languages of code blocks: for some of them another plugin would run what a model wrote (dataviewjs).
+      markdown: (element, text) => { MarkdownRenderer.render(plugin.app, text.replace(/^(\s*(?:`{3,}|~{3,})).*$/gm, '$1'), element, plugin.current() ? plugin.current().path : '', component); },
       copy: text => navigator.clipboard.writeText(text),
       openMemo: () => plugin.openMemo(),
       settings: () => { plugin.app.setting.open(); plugin.app.setting.openTabById(plugin.manifest.id); },
@@ -168,7 +170,7 @@ module.exports = class MemoriveCompanion extends Plugin {
   /* A file as it is brought in: a note with what its properties say. */
   async item(file) {
     if (!file) throw Error('CONNECTOR_SELECTION_REQUIRED');
-    const item = { title: file.basename, path: path.join(this.base, file.path) };
+    const item = { title: file.basename, path: path.join(this.real, file.path) };
     const cache = file.extension === 'md' && this.app.metadataCache.getFileCache(file), p = (cache && cache.frontmatter) || {};
     const one = v => (v == null || typeof v === 'object' ? '' : String(v)), many = v => (Array.isArray(v) ? v : v ? String(v).split(/[;,、]/) : []).map(x => one(x).trim()).filter(Boolean);
     const title = one(p.title).trim();
@@ -178,9 +180,11 @@ module.exports = class MemoriveCompanion extends Plugin {
     return { ...item, ...(authors.length ? { authors } : {}), ...(year ? { year } : {}), ...(doi ? { doi } : {}), ...(key ? { citation_key: key } : {}), ...(tags.length ? { tags } : {}) };
   }
   files(list) {
+    // What Memorive wrote itself is brought in only when its folder or a note of it is chosen: it is no note of the reader's.
+    const own = normalizePath(this.settings.outputFolder || 'Memorive');
     const found = new Map(), add = f => {
       if (f instanceof TFile) { if (FORMATS.includes(f.extension)) found.set(f.path, f); }
-      else if (f instanceof TFolder) for (const c of f.children) if (!c.name.startsWith('.')) add(c);
+      else if (f instanceof TFolder) for (const c of f.children) if (!c.name.startsWith('.') && c.path !== own) add(c);
     };
     for (const f of list) add(f);
     return [...found.values()];

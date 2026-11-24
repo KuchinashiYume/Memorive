@@ -1,6 +1,8 @@
 """The texts a connected app gets for a note (research/workspace/connected_notes.py) and the notes Memorive keeps in it."""
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from memorive.research.workspace import connected_notes as notes
@@ -68,9 +70,25 @@ def test_an_analysis_kept_as_json_is_readable():
      '<p><a href="zotero://open-pdf/library/items/PDF00001?page=2&amp;annotation=ANNO0001">p. 2</a></p>'),
     ("[x](javascript:alert(1)) <script>", "<p>[x](javascript:alert(1)) &lt;script&gt;</p>"),
     ("a * b * c and 2*3", "<p>a * b * c and 2*3</p>"),
+    ("  ## Result\nIt held.", "<h2>Result</h2>\n<p>It held.</p>"),  # a heading that is set in was looked at without end
+    ("- a\n- b\n # Next", "<ul>\n<li>a\n</li>\n<li>b\n</li></ul>\n<h1>Next</h1>"),
+    ("[`code`](https://a.b)", '<p><a href="https://a.b"><code>code</code></a></p>'),
 ])
 def test_markdown_becomes_the_html_of_a_zotero_note(markdown, markup):
     assert notes.to_html(markdown) == markup
+
+
+def test_any_markdown_ends():
+    pieces = ["#", "##", " ", "  ", "    ", "- ", "1. ", ">", "|", "---", "```", "$$", "$", "`", "**", "*", "word", "[a](https://b.c)", "\n", "\n\n", "\t", "\x00", "0"]
+    turn = random.Random(7)
+    for _ in range(3000):
+        assert isinstance(notes.to_html("".join(turn.choice(pieces) for _ in range(turn.randrange(1, 14)))), str)
+
+
+def test_a_text_of_a_model_fetches_nothing_when_an_app_shows_it():
+    said = notes.inert("Great![1] ![x](https://a.b/?q=1) ![y][r] <img src='https://a.b'> <iframe/> H<sub>2</sub>O, a<b, a < b, <!-- c -->")
+    assert said == "Great! [1] ! [x](https://a.b/?q=1) ! [y][r] < img src='https://a.b'> < iframe/> H<sub>2</sub>O, a< b, a < b, <!-- c -->"
+    assert "![" not in notes.answer_note("Q", "![x](https://a.b)", [], ZH)
 
 
 def test_the_line_in_a_note_is_found_whatever_the_editor_made_of_it():
@@ -119,6 +137,33 @@ def test_a_readers_change_above_the_line_is_not_overwritten(desk):
     with pytest.raises(ValueError, match="WRITEBACK_HOST_NORMALIZATION_CONFLICT"):
         _, other = prepared(desk, note="NOTE0002")
         written(desk, other, "<p>not what was planned</p>", "NOTE0002")
+
+
+PICTURE = '<p><img alt="" data-attachment-key="ABCD2345" width="300" height="200"></p>'
+
+
+@pytest.mark.parametrize("own", [PICTURE, PICTURE + "<p>mine</p>"])
+def test_a_picture_the_reader_put_below_the_line_stays(desk, own):
+    # Zotero removes a picture from its library when no note shows it any more.
+    desk.bring(desk.library, items=[desk.paper(abstract="They coated fibres.")])
+    _, plan = prepared(desk)
+    written(desk, plan, plan["text"])
+    _, again = prepared(desk, plan["text"].replace("<p></p></div>", own + "</div>"))
+    assert again["status"] == "PREPARED" and again["text"].count(PICTURE) == 1
+
+
+def test_a_picture_the_reader_put_above_the_line_is_not_overwritten(desk):
+    desk.bring(desk.library, items=[desk.paper(abstract="They coated fibres.")])
+    _, plan = prepared(desk)
+    written(desk, plan, plan["text"])
+    _, conflict = prepared(desk, plan["text"].replace("<hr>", PICTURE + "<hr>", 1))
+    assert (conflict["status"], conflict["reason"]) == ("CONFLICT", "USER_EDITED_MANAGED_BLOCK")
+
+
+def test_a_note_that_had_only_a_picture_keeps_it(desk):
+    desk.bring(desk.library, items=[desk.paper(abstract="They coated fibres.")])
+    _, plan = prepared(desk, PICTURE)
+    assert plan["status"] == "PREPARED" and plan["text"].count(PICTURE) == 1
 
 
 def test_a_note_of_version_1_takes_the_new_form(desk):

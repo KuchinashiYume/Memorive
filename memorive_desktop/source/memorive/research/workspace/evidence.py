@@ -128,6 +128,11 @@ def excerpts_of(identity, project, raw, pages):
     return rows
 
 
+def library_artifact(project, external_id):
+    """The id of the material that add_library_file() makes of a file known by this id."""
+    return 'art_' + digest([project, 'library', external_id])[:32]
+
+
 def annotation_of(artifact, row):
     """The annotation an excerpt of an annotations text holds: its key, the words highlighted and the reader's comment."""
     places = artifact.get('annotation_places')
@@ -217,7 +222,7 @@ class EvidenceIndex:
         if structure_bundle is not None:
             structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash, job_id)
         snapshot = self._snapshot(raw, raw_hash, path.suffix.lower())
-        identity = 'art_' + digest([project, 'library', external_id])[:32]
+        identity = library_artifact(project, external_id)
         # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
         # saved answers cite them by id,
         # and an earlier version may have cut it otherwise (before page markers were read, or with another PDF

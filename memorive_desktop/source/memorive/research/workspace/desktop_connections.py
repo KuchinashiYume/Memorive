@@ -122,9 +122,13 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                 library.refresh_core_products()
 
     def pump():
+        parted = False
         while not workspace.connector_stop.is_set():
             try:
                 workspace.conversations.maintain()
+                if not parted:
+                    workspace.connections.part_shared()
+                    parted = True
                 workspace.connections.pump()
                 follow()
             except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:

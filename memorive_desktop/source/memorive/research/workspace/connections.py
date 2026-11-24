@@ -14,7 +14,7 @@ managed block into a note in the app (writeback_prepare, writeback_ack), and que
 hand to an agent, or process the PDF. pump() runs those actions on the desktop's background thread
 (desktop_connections.py).
 """
-import copy,html,os,re,sqlite3,time
+import collections,copy,itertools,os,re,sqlite3,time
 from datetime import datetime,timezone
 from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
@@ -22,7 +22,7 @@ from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
 from memorive.research.workspace import companion
 from memorive.research.workspace import answer_versions,connected_notes
-from memorive.research.workspace.evidence import PART_MARKER,place_in_app
+from memorive.research.workspace.evidence import PART_MARKER,library_artifact,place_in_app
 from memorive.research.workspace.material_files import connected_path
 from memorive.research.workspace.bibliography import parse
 from memorive.platform.windows_paths import windows_io_path
@@ -166,8 +166,9 @@ class Connections:
                         'scientific_approval': False}
         return self.store.put('connection', identity, project, {
             'project': project, 'name': name, 'provider': provider, 'root': str(folder), 'enabled': enabled,
-            # The app may name its files through a folder link the user chose (safe_path takes both).
-            'root_as_chosen': str(Path(root).absolute()), 'attachment_roots': added,
+            # The app may name its files through a folder link the user chose (safe_path takes both). The window gives an edited
+            # connection's folder as it is stored, which is where the link leads.
+            'root_as_chosen': (old or {}).get('root_as_chosen') or str(Path(root).absolute()), 'attachment_roots': added,
             'writeback': writeback, 'created_at': (old or {}).get('created_at', now()), 'capabilities': capabilities},
             expected=expected_revision)
 
@@ -211,15 +212,17 @@ class Connections:
         return connected_path(connection, path)
 
     def _key(self, connection, path):
-        """How a file of the app is known: by its place below the connection's folder, or as it is."""
+        """How a file of the app is known: by its place below the connection's folder (also when it is named through the link
+        the folder was chosen by), or as it is."""
         path = Path(path)
-        return str(path.relative_to(connection['root']) if path.is_relative_to(connection['root']) else path)
+        below = next((r for r in (connection['root'], connection.get('root_as_chosen')) if r and path.is_relative_to(r)), None)
+        return str(path.relative_to(below) if below else path)
 
     def known(self, connection):
         """{source key: document id} of what was brought in through a connection. A document keeps its id when its file is
-        renamed (moved)."""
-        return {d['source_key']: d['id'] for d in self.store.list('connector_document', connection['project'])
-                if d['connection_id'] == connection['id']}
+        renamed (moved), also to the name of one that was taken out or deleted: the one that is there has the name."""
+        mine = [d for d in self.store.list('connector_document', connection['project']) if d['connection_id'] == connection['id']]
+        return {d['source_key']: d['id'] for d in sorted(mine, key=lambda d: (d['state'] == 'active', d['state'] != 'removed'))}
 
     def _item(self, connection, value, known=None):
         """One paper as the app or a pick describes it, checked and in the stored form. known: as known() gives it."""
@@ -264,7 +267,7 @@ class Connections:
         if not row['path'] and not row['note']:
             warnings.append('METADATA_ONLY_ATTACH_PDF_TO_PROCESS')
         row['warnings'] = list(dict.fromkeys(warnings))[:20]
-        row['source_id'] = (known or {}).get(row['source_key']) or 'src_' + digest([connection['id'], row['source_key']])[:28]
+        row['source_id'] = (known or {}).get(row['source_key']) or self._new_id(connection, row['source_key'])
         row['fingerprint'] = digest({k: v for k, v in row.items() if k not in {'warnings', 'fingerprint'} and v not in ('', [], None)})
         previous = self.store.get('connector_document', row['source_id'])
         if previous and previous['fingerprint'] == row['fingerprint'] and previous['state'] == 'active':
@@ -272,6 +275,14 @@ class Connections:
         else:
             row['change'] = 'updated' if previous and previous['state'] != 'removed' else 'new'
         return row
+
+    def _new_id(self, connection, key):
+        """The id of a document that is brought in for the first time. The one that had this name first may have been renamed (moved)."""
+        for n in itertools.count():
+            identity = 'src_' + digest([connection['id'], key] + ([n] if n else []))[:28]
+            taken = self.store.get('connector_document', identity)
+            if not taken or taken['source_key'] == key:
+                return identity
 
     @staticmethod
     def _annotations(values, warnings):
@@ -422,19 +433,24 @@ class Connections:
         old = self.store.get('connector_document', row['source_id'])
         if old and old['fingerprint'] == row['fingerprint'] and old['state'] == 'active':
             return old
+        # The same PDF in two places is one paper; two notes of the same text (made from one template) are two.
+        pdf = bool(row['path']) and row['path'].lower().endswith('.pdf')
         related = next((d for d in self.store.list('connector_document', connection['project'])
-                        if row['file_hash'] and d.get('file_hash') == row['file_hash']), None)
+                        if pdf and d.get('file_hash') == row['file_hash']), None)
         document_id = (old or related or {}).get('document_id') or uid('doc_')
         described = bool(row['authors'] or row['year'] or row['doi'] or row['abstract'])
         ids, needs_ocr, parts = {}, False, {}
         if row['path']:
             roots = [connection['root'], *connection.get('attachment_roots', [])]
+            # COMPATIBILITY (兼容): a file brought in by an earlier version keeps its excerpts' ids, for what cites them
+            # (they were named after the paper; see part_shared).
+            former = document_id + ':' + connection['id']
+            file_id = former if old and library_artifact(connection['project'], former) in old['artifact_ids'] else row['source_id'] + ':file'
             try:
                 artifact = self.ws.index.add_library_file(
                     connection['project'], path=row['path'], expected_hash=row['file_hash'], title=row['title'],
-                    root=next(r for r in roots if Path(row['path']).is_relative_to(r)), external_id=document_id + ':' + connection['id'])
-                ids[artifact['id']] = ('paper' if described and row['path'].lower().endswith('.pdf') else
-                                       'document' if row['path'].lower().endswith('.pdf') else 'note')
+                    root=next((r for r in roots if Path(row['path']).is_relative_to(r)), connection['root']), external_id=file_id)
+                ids[artifact['id']] = 'note' if not pdf else 'paper' if described else 'document'
             except ValueError as exc:
                 if str(exc) != 'SOURCE_REQUIRES_EXISTING_OCR':
                     raise
@@ -461,7 +477,7 @@ class Connections:
         binding.update(provider=connection['provider'], connection_id=connection['id'], document_id=document_id,
                        source_id=row['source_id'], vault_name=Path(connection.get('root_as_chosen') or connection['root']).name,
                        relative_path=str(Path(row['path']).relative_to(connection['root'])) if inside else None)
-        gone = {'art_' + digest([connection['project'], 'library', row['source_id'] + ':' + part])[:32]
+        gone = {library_artifact(connection['project'], row['source_id'] + ':' + part)
                 for part in ('metadata', 'annotations', 'note') if part not in parts}
         with self.store.tx() as db:
             for identity, material in ids.items():
@@ -539,6 +555,28 @@ class Connections:
                     missing.append(document['id'])
         return {'status': 'REFRESHED', 'changed': changed, 'missing': missing, 'external_calls': 0}
 
+    def part_shared(self):
+        """COMPATIBILITY (兼容): earlier versions gave two files of the same content in one connection one material, which was cited for
+        both. Each of them is read again as its own (the desktop does it once when it starts)."""
+        with self.store.tx() as db:
+            documents = self.store.list('connector_document', db=db)
+            of = collections.Counter(i for d in documents for i in d['artifact_ids'])
+            shared = [d for d in documents if any(of[i] > 1 for i in d['artifact_ids'])]
+            for document in shared:
+                note = document['path'] and not document['path'].lower().endswith('.pdf')
+                self.store.put('connector_document', document['id'], document['project'], dict(
+                    document, artifact_ids=[i for i in document['artifact_ids'] if of[i] == 1],
+                    state='changed' if document['state'] == 'active' else document['state'],
+                    document_id=uid('doc_') if note else document['document_id']), db=db)
+            for identity in [i for i, n in of.items() if n > 1]:
+                material = self.store.get('artifact', identity, db=db)
+                if material:
+                    self.store.put('artifact', identity, material['project'], dict(material, state='unavailable'), db=db)
+        for document in shared:
+            connection = self.store.get('connection', document['connection_id'])
+            if document['state'] == 'active' and connection and connection['enabled']:
+                self._again(connection, {k: v for k, v in document.items() if k in ITEM_FIELDS})
+
     def update(self, connection_id, items=None, paths=None):
         """Read again what the app changed, of what was brought in before: that was agreed to, so it needs no preview.
         What was not brought in is left alone."""
@@ -588,6 +626,9 @@ class Connections:
                 done.append({'from': old, 'change': 'unknown'})
                 continue
             title = Path(new).stem if document['title'] == Path(old).stem else document['title']
+            replaced = self.store.get('connector_document', self.known(connection).get(new, ''))
+            if replaced and replaced['id'] != document['id'] and replaced['state'] == 'active':
+                self._mark_unavailable(connection, replaced, 'unavailable')
             with self.store.tx() as db:
                 document = self.store.put('connector_document', document['id'], connection['project'], dict(
                     document, source_key=new, title=title, path=str(Path(connection['root']) / new)), db=db)
@@ -687,6 +728,7 @@ class Connections:
                             + '\n\n' + choose(draft_language, '局限：', 'Limitations: ', '限界：') + draft.get('limitations', ''))
                 items.append({'id': draft['id'], 'title': draft.get('title', '研究草稿'), 'kind': 'KNOWLEDGE_' + str(draft.get('state', 'DRAFT')),
                               'markdown': markdown})
+        items = [dict(i, markdown=connected_notes.inert(i['markdown'])) for i in items]
         return {'document': document, 'items': items, 'language_context': language}
 
     def _body(self, connection, source_id, output_ids):

@@ -27,7 +27,7 @@ The companions find Memorive and their connection by themselves. For a portable 
 
 Notes, attachments and annotations that were added are read again when they change, and followed when they are renamed or moved. What you no longer want can be removed from the project; the file stays.
 
-If Zotero's attachments are kept elsewhere (linked files), add that folder to the connection. Group libraries work. Notes the companion writes have the tag `Memorive` and are not read in again.
+If Zotero's attachments are kept elsewhere (linked files), add that folder to the connection. Group libraries work. Notes the companion writes have the tag `Memorive` and are not read in again; when a whole folder is added in Obsidian, the folder that answers are kept in is left out. Pictures from outside that an answer names are not shown, only linked.
 
 ## Privacy
 

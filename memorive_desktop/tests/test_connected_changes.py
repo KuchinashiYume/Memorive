@@ -3,6 +3,9 @@ was brought in is read again; what stayed the same keeps its excerpts, so the an
 """
 from __future__ import annotations
 
+import shutil
+import sys
+
 import pytest
 
 from tests.test_connected_sources import ANNOTATIONS, Desk
@@ -77,6 +80,147 @@ def test_a_note_renamed_and_edited_is_followed_too(desk):
     (desk.vault / "b.md").write_text("# B\n\nPolydopamine held.\n", encoding="utf-8")
     desk.connections.moved(desk.notes["id"], [{"from": "a.md", "to": "b.md"}])
     assert desk.found("polydopamine") == [("b", "note")] and len(desk.documents()) == 1
+
+
+def search(desk, query, *keys):
+    ids = {d["source_key"]: d["id"] for d in desk.documents() if d["state"] == "active"}
+    found = desk.connections.search(desk.notes["id"], query, source_ids=[ids[k] for k in keys] or None)["results"]
+    return {(r["title"], "graphene" in r["text"].lower(), "zeolite" in r["text"].lower()) for r in found}
+
+
+def write(desk, name, text):
+    (desk.vault / name).write_text(text, encoding="utf-8")
+
+
+TEMPLATE = "# Reading note\n\nQuestion and method:\n"
+
+
+def test_two_notes_made_from_one_template_are_two(desk):
+    # They had one material: what was written into the one was cited for the other.
+    write(desk, "one.md", TEMPLATE)
+    write(desk, "two.md", TEMPLATE)
+    desk.bring(desk.notes, paths=["one.md", "two.md"])
+    write(desk, "one.md", TEMPLATE + "Zeolite adsorbed ammonia.\n")
+    desk.connections.update(desk.notes["id"], paths=["one.md"])
+    assert search(desk, "zeolite method", "two.md") == {("two", False, False)}
+    write(desk, "two.md", TEMPLATE + "Graphene conducted heat.\n")
+    desk.connections.update(desk.notes["id"], paths=["two.md"])
+    assert search(desk, "graphene zeolite method", "one.md") == {("one", False, True)}
+    assert search(desk, "graphene zeolite method") == {("one", False, True), ("two", True, False)}
+    one, two = (d for d in desk.documents() if d["source_key"] in {"one.md", "two.md"})
+    assert one["document_id"] != two["document_id"]
+    desk.connections.remove(desk.notes["id"], [d["id"] for d in (one, two) if d["source_key"] == "one.md"])
+    assert search(desk, "graphene zeolite method") == {("two", True, False)}
+
+
+def test_the_same_pdf_at_two_items_leads_to_each_and_one_can_go(desk):
+    one = desk.paper(annotations=[])
+    path = desk.storage / "PDF00002" / "coated.pdf"
+    path.parent.mkdir()
+    shutil.copy(one["path"], path)
+    two = desk.paper(item_key="ITEM0002", attachment_key="PDF00002", source_key="ITEM0002:PDF00002", path=str(path), title="The duplicate", annotations=[])
+    desk.bring(desk.library, items=[one, two])
+    links = {r["source_uri"].split("?")[0][-8:] for r in desk.connections.search(desk.library["id"], "pressure rise kPa per day")["results"] if r["material"] == "paper"}
+    assert links == {"PDF00001", "PDF00002"} and len({d["document_id"] for d in desk.documents()}) == 1  # one paper all the same
+    desk.connections.update(desk.library["id"], items=[{"title": "The duplicate", "source_key": "ITEM0002:PDF00002", "problem": "ATTACHMENT_MISSING"}])
+    assert ("Coated fibres", "paper") in desk.found("pressure rise kPa per day")
+
+
+def test_what_an_earlier_version_gave_two_notes_in_common_is_parted(desk):
+    for name in ("one.md", "two.md", "gone.md"):
+        write(desk, name, TEMPLATE)
+    desk.bring(desk.notes, paths=["a.md", "one.md", "two.md", "gone.md"])
+    documents = {d["source_key"]: d for d in desk.documents()}
+    shared = documents["one.md"]["artifact_ids"]
+    before = documents["a.md"]["artifact_ids"]
+    for key, changed in [("two.md", {}), ("gone.md", {"state": "removed"})]:
+        desk.ws.store.put("connector_document", documents[key]["id"], "default",
+                          dict(documents[key], artifact_ids=shared, document_id=documents["one.md"]["document_id"], **changed))
+    write(desk, "one.md", TEMPLATE + "Zeolite adsorbed ammonia.\n")
+    write(desk, "two.md", TEMPLATE + "Graphene conducted heat.\n")
+    desk.connections.part_shared()
+    assert search(desk, "graphene zeolite method") == {("one", False, True), ("two", True, False)}
+    documents = {d["source_key"]: d for d in desk.documents()}
+    assert len({d["document_id"] for d in documents.values()}) == 4 and documents["gone.md"]["state"] == "removed"
+    assert documents["a.md"]["artifact_ids"] == before and desk.found("coating fouling") == [("a", "note")]
+    made = {k: d["revision"] for k, d in documents.items()}
+    desk.connections.part_shared()  # the next start finds nothing to part
+    assert {d["source_key"]: d["revision"] for d in desk.documents()} == made
+
+
+def test_a_file_of_an_earlier_version_keeps_the_ids_of_its_excerpts(desk, monkeypatch):
+    from memorive.research.workspace.evidence import EvidenceIndex
+    real = EvidenceIndex.add_library_file
+
+    def former(self, project, *, external_id, **more):
+        if external_id.endswith(":file"):
+            external_id = "doc_former:" + desk.notes["id"]
+        return real(self, project, external_id=external_id, **more)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(EvidenceIndex, "add_library_file", former)
+        desk.bring(desk.notes, paths=["a.md"])
+    [document] = desk.documents()
+    desk.ws.store.put("connector_document", document["id"], "default", dict(document, document_id="doc_former"))
+    write(desk, "a.md", "# A\n\nThe coating slowed fouling. Polydopamine held.\n")
+    desk.connections.update(desk.notes["id"], paths=["a.md"])
+    assert [d["artifact_ids"] for d in desk.documents()] == [document["artifact_ids"]] and desk.found("polydopamine coating") == [("a", "note")]
+
+
+def test_a_note_can_take_the_name_of_one_that_was_taken_out_or_deleted(desk):
+    for go in ("remove", "delete", "replace"):
+        write(desk, "draft.md", "# Draft\n\nZeolite adsorbed ammonia.\n")
+        write(desk, "final.md", "# Final\n\nOld words.\n")
+        desk.bring(desk.notes, paths=["draft.md", "final.md"])
+        if go == "remove":
+            desk.connections.remove(desk.notes["id"], [d["id"] for d in desk.documents() if d["source_key"] == "final.md"])
+        (desk.vault / "final.md").unlink()
+        if go == "delete":
+            desk.connections.refresh(desk.notes["id"])
+        (desk.vault / "draft.md").rename(desk.vault / "final.md")
+        [moved] = desk.connections.moved(desk.notes["id"], [{"from": "draft.md", "to": "final.md"}])["items"]
+        assert moved["change"] in {"updated", "unchanged"}
+        write(desk, "final.md", "# Draft\n\nZeolite adsorbed ammonia and methane.\n")
+        [done] = desk.connections.update(desk.notes["id"], paths=["final.md"])["items"]
+        assert done["change"] == "updated" and search(desk, "zeolite methane") == {("final", False, True)}
+        assert [d["state"] for d in desk.documents() if d["source_key"] == "final.md"].count("active") == 1
+        desk.connections.refresh(desk.notes["id"])
+        assert search(desk, "zeolite methane") == {("final", False, True)} and not search(desk, "old words")
+        desk.connections.remove(desk.notes["id"], [d["id"] for d in desk.documents() if d["state"] != "removed"])
+
+
+def test_a_new_note_can_have_the_name_another_had_before(desk):
+    write(desk, "draft.md", "# Draft\n\nZeolite adsorbed ammonia.\n")
+    desk.bring(desk.notes, paths=["draft.md"])
+    for n in (1, 2):
+        (desk.vault / "draft.md").rename(desk.vault / f"final {n}.md")
+        desk.connections.moved(desk.notes["id"], [{"from": "draft.md", "to": f"final {n}.md"}])
+        write(desk, "draft.md", f"# Draft {n}\n\nGraphene conducted heat.\n")
+        desk.bring(desk.notes, paths=["draft.md"])
+    assert sorted(d["source_key"] for d in desk.documents() if d["state"] == "active") == ["draft.md", "final 1.md", "final 2.md"]
+    assert search(desk, "zeolite ammonia") == {("final 1", False, True)}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="a folder link of Windows")
+def test_a_vault_opened_through_a_link_is_followed_and_stays_when_its_connection_is_edited(desk):
+    import _winapi
+    link = desk.root / "link"
+    _winapi.CreateJunction(str(desk.vault), str(link))
+    connection = desk.connections.save("default", "Linked", "obsidian", str(link))
+    item = {"title": "a", "path": str(link / "a.md")}  # as the plugin names it
+    desk.bring(connection, items=[item])
+    write(desk, "a.md", "# A\n\nZeolite adsorbed ammonia.\n")
+    [done] = desk.connections.update(connection["id"], items=[item])["items"]
+    assert done["change"] == "updated" and desk.found("zeolite ammonia") == [("a", "note")]
+    connection = desk.connections.save("default", "Another name", "obsidian", connection["root"], connection["id"], connection["revision"])
+    write(desk, "a.md", "# A\n\nGraphene conducted heat.\n")
+    [done] = desk.connections.update(connection["id"], items=[item])["items"]
+    assert done["change"] == "updated" and desk.found("graphene heat") == [("a", "note")]
+    write(desk, "b.md", "# B\n\nMembranes.\n")
+    preview = desk.connections.preview(connection["id"], items=[{"title": "b", "path": str(link / "b.md")}])
+    assert preview["counts"]["new"] == 1
+    link.rmdir()  # the link alone is gone: the folder is where it was
+    assert desk.connections.preview(connection["id"], paths=["b.md"])["counts"]["new"] == 1
 
 
 def test_a_title_the_user_gave_stays_when_the_file_is_renamed(desk):
