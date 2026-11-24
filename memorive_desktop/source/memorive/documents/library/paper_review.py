@@ -17,6 +17,7 @@ class PaperReview:
         self.library = library
         self.path = library.state_root / 'paper_review_state.json'
         self.lock = threading.RLock()
+        self._compared = {}  # paper and version: when its files had been written when they were last compared
 
     def _load(self):
         if not self.path.exists():
@@ -55,6 +56,14 @@ class PaperReview:
                     sha256_field='content_sha256',error_scope='ARTIFACT')
         return logical, digest, manifest, required, kinds == {'CORE_CARD','CORE_ANALYSIS'}
 
+    def _written(self, logical):
+        """When the files of a paper were written, and their sizes."""
+        entries = self.library.core_entries_by_artifact_id
+        paths = {entries[logical]['source_private_path'], *(
+            value['private_path'] for key,value in entries.items()
+            if value['job_id'] == entries[logical]['job_id'] and key != logical)}
+        return {path:(found.st_mtime_ns, found.st_size) for path in paths for found in [os.stat(path)]}
+
     def metadata(self, artifact_id):
         with self.lock:
             logical,digest,manifest,required,complete = self.snapshot(artifact_id)
@@ -63,7 +72,11 @@ class PaperReview:
             storage = self.library.core_entries_by_artifact_id[logical]['row'].get('storage')
             if row and (storage is None or storage['online']):
                 try:
-                    self.snapshot(artifact_id, verify=True)
+                    # Asked for every paper of the list: the files are read again when one of them was written.
+                    written = self._written(logical)
+                    if self._compared.get(logical + ':' + digest) != written:
+                        self.snapshot(artifact_id, verify=True)
+                        self._compared[logical + ':' + digest] = written
                 except (OSError, ValueError):
                     valid = False
             opened = valid and complete and required.issubset(set(row.get('opened_files',{})))

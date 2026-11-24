@@ -148,6 +148,28 @@ def test_the_rows_say_when_a_review_no_longer_holds(desk):
     assert desk.calls == ["list_jobs"]
 
 
+def test_a_reviewed_paper_is_read_again_when_a_file_was_written(desk, no_reading, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from memorive.desktop.service.control_store import ControlStore
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=desk.products.rows)
+    card = desk.shown()["core-card"]["artifact_id"]
+    library.refresh_core_products()
+    library.paper_review.open(card)
+    assert library.get_artifact(card)["review_files_valid"] is True
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", lambda self: pytest.fail(f"opened {self.name}"))
+        assert library.get_artifact(card)["review_files_valid"] is True
+    (desk.folder / "[Card] Paper.md").write_bytes(b"# Changed")
+    assert library.get_artifact(card)["review_files_valid"] is False
+    (desk.folder / "[Card] Paper.md").unlink()
+    assert library.get_artifact(card)["review_files_valid"] is False
+    (desk.folder / "[Card] Paper.md").write_bytes(b"# Card")
+    assert library.get_artifact(card)["review_files_valid"] is True
+
+
 def test_a_job_of_an_earlier_version_is_shown_in_a_paper_folder(desk):
     """Such a job has one folder per step and no manifest; its original is in the inbox only."""
     products = desk.folder.parent

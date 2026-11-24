@@ -246,9 +246,22 @@ class PaperMover:
         for location in self.storage.register().locations.values():
             if self.storage.online(location, now=True):
                 for folder in location.products("x").parent.glob("*" + TEMPORARY):
-                    remove_folder(folder)
+                    self._remove_remain(folder, folder.name, location.id)
         for folder in self.places.jobs.glob("*/*" + TEMPORARY):
+            self._remove_remain(folder, folder.parent.name, BUILT_IN)
+
+    def _remove_remain(self, folder: Path, name: str, location: str) -> None:
+        job = name.removesuffix(TEMPORARY).rsplit(".", 1)[0] if location != BUILT_IN else name
+        final = folder.with_name(folder.name.removesuffix(TEMPORARY).rsplit(".", 1)[0])
+        if self._location(job) == location and not final.exists() and job in self._known_jobs():
+            # The register was written after the copy was whole; its name did not reach the disk before the power
+            # went. It may be all there is of the paper.
+            folder.rename(final)
+        else:
             remove_folder(folder)
+
+    def _known_jobs(self) -> set[str]:
+        return {job for jobs in self.papers.all().values() for job in jobs}
 
     # ── places ──
 

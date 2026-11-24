@@ -300,6 +300,18 @@ def test_an_interrupted_copy_is_removed_and_done_again(desk, monkeypatch):
     assert desk.work_off() is None and desk.products() == WHOLE
 
 
+@pytest.mark.parametrize("to", ["drive", BUILT_IN])
+def test_a_whole_copy_whose_name_did_not_reach_the_disk_is_not_removed(desk, to):
+    """The register says it is there, and the former place was cleared: it is all there is of the paper."""
+    desk.move()
+    if to == BUILT_IN:
+        desk.move(BUILT_IN)
+    folder = desk.places.products("job-1")
+    folder.rename(folder.with_name(folder.name + ".ab12cd34.moving"))
+    desk.mover.remove_remains()
+    assert desk.products() == WHOLE
+
+
 def test_a_copy_that_was_whole_before_the_register_was_written(desk, monkeypatch):
     real = desk.storage.writing
 
