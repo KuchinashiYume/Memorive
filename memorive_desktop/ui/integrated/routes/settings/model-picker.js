@@ -1599,29 +1599,6 @@
     });
     qa('[data-local-switch]').forEach((button) => button.addEventListener('click', () => markDirty()));
     primary.addEventListener('change', (event) => { if (!event.target.closest('#settings-network-error')) markDirty(); });
-    q('#settings-library-provider').addEventListener('change', () => {
-      const provider = q('#settings-library-provider').value;
-      const configured = provider !== 'NONE';
-      q('#settings-library-name').disabled = !configured;
-      q('#settings-library-root').disabled = !configured;
-      q('#settings-library-browse').disabled = !configured;
-      q('#settings-library-test').disabled = !configured;
-      if (configured && !q('#settings-library-name').value.trim()) {
-        q('#settings-library-name').value = {
-          OBSIDIAN: 'Obsidian Vault', LOGSEQ: 'Logseq Graph', ZOTERO: 'Zotero Library', CUSTOM: '外部资料库'
-        }[provider] || '外部资料库';
-      }
-      q('#settings-library-root-help').textContent = {
-        OBSIDIAN: '请选择包含 .obsidian 文件夹的 Vault 根目录。',
-        LOGSEQ: '请选择包含 logseq 文件夹的 Graph 根目录。',
-        ZOTERO: '请选择包含 zotero.sqlite 的 Zotero 数据目录。',
-        CUSTOM: '请选择由外部程序实际管理的资料库根目录。'
-      }[provider] || '选择资料库类型后，再选择对应根目录。';
-      q('#settings-library-status').textContent = configured ? '待检测' : '未检测';
-      q('#settings-library-copy').textContent = configured ? '请先完成真实本地检测，再保存设置' : '尚未配置';
-      q('#settings-library-dot').className = 'status-dot yellow';
-      markDirty();
-    });
     q('#settings-proxy-mode').addEventListener('change', () => {
       q('#settings-custom-proxy-fields').hidden = q('#settings-proxy-mode').value !== 'custom';
     });
