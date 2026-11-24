@@ -535,6 +535,11 @@ def test_the_old_folder_is_shown_until_it_is_deleted(location):
     place.move().run()
     kept = record.read(place.program)["former"][0]["kept_as"]
     assert [former["path"] for former in location.call("status")["former"]] == [kept]
+    (Path(kept) / "workspace/a.txt").write_bytes(b"changed since")
+    until(lambda: location.call("status")["former"][0]["bytes"])
+    assert location.call("remove_former", folder=kept)["left"] == ["workspace/a.txt"]
+    until(lambda: location.call("status")["former"][0]["bytes"] == len(b"changed since"))
+    (Path(kept) / "workspace/a.txt").unlink()
     assert location.call("remove_former", folder=kept)["former"] == [] and not Path(kept).exists()
 
 

@@ -344,6 +344,19 @@ def test_data_that_is_back_where_it_was_is_no_old_folder(installation):
         former.remove(installation.program, installation.old)
 
 
+def test_data_that_was_moved_back_keeps_its_name(installation):
+    """What was the data before has another name since, and this place is the data again."""
+    switch.switch(installation.program)
+    switch.confirm(installation.program)
+    copying.copy_data(installation.new, installation.old, lambda size: None)
+    record.begin(installation.program, installation.new, installation.old)
+    switch.switch(installation.program)
+    for _start in range(2):
+        switch.confirm(installation.program)
+        assert opened(installation) == installation.old
+    assert len(record.former_data(installation.program)) == 2 and not installation.new.exists()
+
+
 def test_an_old_folder_that_is_gone_is_no_error(installation):
     switch.switch(installation.program)
     shutil.rmtree(installation.old)
@@ -590,7 +603,7 @@ def test_a_place_where_a_path_would_be_too_long(ask):
     """For a database: its journal, whose name is longer, has to have room too. Every other file has the long form."""
     name = "x" * (251 - len(str(ask.data)) - len("/.sqlite3")) + ".sqlite3"
     (ask.data / name).write_bytes(b"")
-    (ask.data / ("y" * 200)).write_bytes(b"")
+    (ask.data / ("w" * (len(name) - 5) + ".json")).write_bytes(b"")
     assert len(str(ask.data / name)) == 251
     same, longer = ask.folder / "D" / ("a" * (len(str(ask.data)) - len(str(ask.folder)) - 3)), ask.folder / "a much longer name than the other"
     assert len(str(same)) == len(str(ask.data)) and codes(ask.check(same)) == []
