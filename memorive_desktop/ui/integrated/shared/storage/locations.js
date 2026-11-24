@@ -28,7 +28,7 @@
     }).finally(() => { loading = null; });
     return loading;
   };
-  // add, rename, set_default, remove, point_to: each answers with the whole list.
+  // add, rename, set_default, set_import_to, remove, point_to: each answers with the whole list.
   const change = async (method, params) => {
     list = await call(`storage.${method}`, params);
     changed();
@@ -62,6 +62,8 @@
   const byId = (id) => locations().find((location) => location.id === id);
   const several = () => locations().some((location) => !location.built_in);
   const preferred = () => locations().find((location) => location.default)?.id || BUILT_IN;
+  // Where the next imports of the inbox go: the location chosen there last, else the default one.
+  const importTo = () => (usable().some((location) => location.id === list?.import_to) ? list.import_to : preferred());
 
   // The name of a location (of the list, or {id, name, path} as a library row has it): a message for the built-in
   // one, else what the user called it or its path.
@@ -261,7 +263,7 @@
   else window.addEventListener('pywebviewready', start, { once: true });
 
   Memorive.storage = Object.freeze({
-    BUILT_IN, load, change, move, stop, loadMoves, locations, usable, byId, several, preferred,
+    BUILT_IN, load, change, move, stop, loadMoves, locations, usable, byId, several, preferred, importTo,
     moves: () => moves, list: () => list, moveOf: (paper) => moves.find((row) => row.paper === paper) || null,
     nameOf, nameText, showName, size, problem, moveMessage, moveTone, menu, showMoves,
   });

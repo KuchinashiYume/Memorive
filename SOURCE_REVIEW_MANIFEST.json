@@ -1061,8 +1061,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "ca98031bae55b5e79f65cf41392b34377bdc6a1b839ea223b697f1ab52cf29d2",
-      "bytes": 2674431
+      "sha256": "db2e5994dafc435bd3da640a0aee8a2644bad9d89abd9d65455a234f36d17d0f",
+      "bytes": 2674714
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3931,12 +3931,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "c7e57a068ddcb9364fcb43372525d4f6b945fd5ab1bb83ad7cf3cf1e0c1c6549",
+      "sha256": "a36bfc21244a48857b1b1d92e105c316ad5bcae003202b115d2148de9ee44b3f",
       "bytes": 134663
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ce7a4820580d6be49d1dbfcb5750251f57fa56b8f1434878a045a5aebdaf654e",
+      "sha256": "db6cae4e1f6e56ddc8b956bbaa4072fc3db4e07d93f724e8dccbdbb24134604e",
       "bytes": 282296
     },
     {
@@ -4536,8 +4536,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/storage.js",
-      "sha256": "f6b05088c6cd2c575ddc91fed6b0b77fcb1f206ab6cd03b45be15e1e84110849",
-      "bytes": 4489
+      "sha256": "c0e0d0c7ddc6535f91c12af7838a2995d0e4887f447de7a8e48a4690e23cd9f3",
+      "bytes": 4424
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/leaderboard/currency.js",
@@ -10446,13 +10446,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/locations.css",
-      "sha256": "b7d4128da96456d8c5547a16233d9e3dd28e2461fed6ae632bcf2dcb00f5539c",
-      "bytes": 6685
+      "sha256": "93fa52da9306c97dc6efbf513e391586bef96449089471e7bc40e2d9efd21c60",
+      "bytes": 6787
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/locations.js",
-      "sha256": "1aed21fe70ca2b04ed5c61a40e71aa620e863e0befa11f82d25a3027a915ad69",
-      "bytes": 12895
+      "sha256": "fef5907d651bf012fa82d87d769a3ec53f232eab5660560207ed731d3b6c0337",
+      "bytes": 13141
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/storage/messages.js",

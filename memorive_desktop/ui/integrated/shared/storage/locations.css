@@ -2,6 +2,7 @@
    batch bar and its line about papers on the move, and the side panel with them. Rows, buttons, badges, dots and the
    panel are the shared ones; the menu and the bar look like the library's filter menu and the inbox's batch bar. */
 #desktop-settings-preview .desktop-storage-section #settings-storage-list{display:grid;gap:8px}
+#desktop-settings-preview .desktop-storage-section>header>.desktop-settings-inline{flex:0 0 auto}
 #desktop-settings-preview .desktop-storage-location>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
 #desktop-settings-preview .desktop-storage-location>.status-dot{flex:0 0 auto}
 #desktop-settings-preview .desktop-storage-marks{flex:0 0 auto;gap:6px}
@@ -47,7 +48,7 @@
 #desktop-library-preview .desktop-library-check{width:16px;height:16px;margin:0;accent-color:var(--action-primary)}
 #desktop-library-preview .desktop-library-moving{display:flex;align-items:center;gap:10px;margin:0;padding:8px 18px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.35}
 #desktop-library-preview .desktop-library-moving[hidden]{display:none}
-#desktop-library-preview .desktop-library-storage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+#desktop-library-preview .desktop-library-storage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}
 #desktop-library-preview .desktop-library-storage-row>p{flex:1 1 100%;margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
 #desktop-inbox-preview .desktop-inbox-storage-row{margin-top:10px}
 

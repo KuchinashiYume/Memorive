@@ -1,5 +1,6 @@
-/* The storage locations on the inbox page: which one the next imports go to, where each item goes once it is processed
-   (a card's second line and the details), and another choice for the open item or for several. Nothing of it shows
+/* The storage locations on the inbox page: which one the next imports go to (the one chosen last, also after a
+   restart, else the default), where each item goes once it is processed (a card's second line and the details), and
+   another choice for the open item or for several. Nothing of it shows
    while there is only the built-in location. bridge.js draws the cards and tells when it did
    (desktop:inbox-rendered); what the locations are is in shared/storage/locations.js. Publishes Memorive.inboxStorage
    (params, for importing). */
@@ -15,11 +16,10 @@
   const isFile = (card) => card?.dataset.itemKind === 'FILE' && Boolean(card.dataset.storageLocation) && card.dataset.state !== '导入中';
   const openCard = () => root.querySelector('.desktop-inbox-card[data-item-id][aria-selected="true"]');
   const selected = () => cards().filter((card) => card.querySelector('.desktop-inbox-check')?.checked && isFile(card)).map((card) => card.dataset.itemId);
-  let chosen = null;    // where the next imports go; null: the default location
 
   const say = (copy) => Memorive.inboxBridge.showToast(copy);
   const failed = (error) => say(i18n.text('storage.said.failed', { reason: storage.problem(error) }));
-  const target = () => (storage.usable().some((location) => location.id === chosen) ? chosen : storage.preferred());
+  const target = () => storage.importTo();
 
   const mark = (card) => {
     card.querySelector('.desktop-inbox-place')?.remove();
@@ -50,10 +50,7 @@
   storage.menu({
     button: q('#inbox-import-to'),
     current: target,
-    choose: (id) => {
-      chosen = id;
-      refresh();
-    },
+    choose: (id) => void storage.change('set_import_to', { location_id: id }).catch(failed),
   });
   storage.menu({
     button: q('#inbox-storage-button'),
