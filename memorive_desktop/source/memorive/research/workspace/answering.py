@@ -106,6 +106,7 @@ class AnswerJob:
         self.engine = None           # the model's name, or 'evidence_only' without a model
         self.handoff = None          # whether the question asks to hand the work to an agent
         self.usage = {}              # what the model call used; kept even when the job fails
+        self.tries = 0               # how often the model was asked until it gave this answer
 
     def elapsed_ms(self):
         return round((time.monotonic() - self.started) * 1000)
@@ -463,6 +464,7 @@ class AnswerJob:
                            response_schema=self.response_schema)
         self.value = result['response']
         self.usage = result.get('execution_receipt', {})
+        self.tries = len(result.get('recovery_attempts') or [])
         self.engine = result.get('model_name', 'configured_model')
         if self.no_material:
             from memorive.research.workspace import no_material
@@ -484,16 +486,14 @@ class AnswerJob:
                 self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
 
     def check_answer(self):
-        """The answer must have text, and cite only excerpts the model was shown."""
-        value = self.value
-        if not isinstance(value, dict) or not isinstance(value.get('answer'), str) or not isinstance(value.get('citations'), list):
-            raise ValueError('CHAT_RESPONSE_INVALID')
-        if any(not isinstance(c, str) or c not in self.admitted for c in value['citations']):
-            raise ValueError('CHAT_CITATION_NOT_IN_CONTEXT')
-        self.text = value['answer']
-        self.citations = value['citations']
-        if not self.text.strip():
-            raise ValueError('CHAT_RESPONSE_EMPTY')
+        """The answer must have text, and cite only excerpts the model was shown. Where it did not, the model was asked
+        again (models/execution/retry.py); this is what it wrote last."""
+        from memorive.models.execution.retry import answer_fault
+        fault = answer_fault(self.response_schema, self.value)
+        if fault:
+            raise ValueError(fault[0])
+        self.text = self.value['answer']
+        self.citations = self.value['citations']
 
     def excerpt_list(self):
         """The reply without a model: the excerpts found, said in the conversation's language."""
@@ -627,6 +627,8 @@ class AnswerJob:
         }
         if self.no_material_record:
             answer['no_material'] = self.no_material_record
+        if self.tries > 1:
+            answer['model_tries'] = self.tries
         if self.received and not job.get('sent_request'):
             # Received before a restart by a version that did not keep what it sent: the evidence and prompt
             # recorded here were gathered again and may differ from what the model was given.

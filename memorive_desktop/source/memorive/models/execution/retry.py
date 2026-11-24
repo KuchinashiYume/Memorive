@@ -72,6 +72,46 @@ def research_chat_should_retry(result: Mapping[str, Any]) -> bool:
     return is_temporary_failure(result)
 
 
+def answer_fault(schema: Mapping[str, Any], answer: Any) -> tuple[str, str] | None:
+    """(code, what is wrong in words) of a finished reply that cannot be used as the answer to a research question; None
+    when it can, or when the schema is not that of an answer. Only what an answer cannot do without is looked at: a
+    knowledge draft or a note that is not as it should be is left out later and costs no answer."""
+    fields = schema.get('properties') or {}
+    if not {'answer', 'citations'} <= set(fields):
+        return None
+    if not isinstance(answer, Mapping):
+        return 'CHAT_RESPONSE_INVALID', 'It was not a JSON object.'
+    if not isinstance(answer.get('answer'), str):
+        return 'CHAT_RESPONSE_INVALID', '"answer" was missing or not a text.'
+    if not isinstance(answer.get('citations'), list):
+        return 'CHAT_RESPONSE_INVALID', '"citations" was missing or not a list.'
+    supplied = fields['citations'].get('items', {}).get('enum', [])  # response_contract.bind_evidence
+    if any(citation not in supplied for citation in answer['citations']):
+        return 'CHAT_CITATION_NOT_IN_CONTEXT', '"citations" held an ID that no supplied excerpt has.'
+    if not answer['answer'].strip():
+        return 'CHAT_RESPONSE_EMPTY', '"answer" was empty.'
+    return None
+
+
+CUT_OFF = ('It was longer than you may write and was cut off. Write a shorter answer that keeps the conclusions and their '
+           'citations, and leave out drafts and notes.')
+
+
+def research_chat_correction(result: Mapping[str, Any], schema: Mapping[str, Any], said: Any = ()) -> tuple[str, str] | None:
+    """(code, what to tell the model) when a research question is to be sent again, None when its result stands. said:
+    what the model was told before; that it wrote too much it is told once."""
+    if result.get('status') == 'PASS':
+        return answer_fault(schema, result.get('response'))
+    reason = str(result.get('reason') or '')
+    diagnostic = (result.get('execution_receipt') or {}).get('transport_diagnostic') or {}
+    if result.get('status') == 'FAILED' and str(diagnostic.get('finish_reason') or '').lower() == 'length':
+        return None if CUT_OFF in said else (reason, CUT_OFF)
+    if not research_chat_should_retry(result):
+        return None
+    incomplete = reason in {'STRUCTURED_CHAT_RESPONSE_INVALID', 'STRUCTURED_CHAT_RESPONSE_EMPTY'}
+    return reason, 'It was not one complete JSON object.' if incomplete else ''
+
+
 def wait_before_retry(retry_index: int) -> None:
     """Wait 1, 2, 4 ... seconds (at most 30) before try number retry_index + 2, stopping at once
     when the task is paused, cancelled or the app shuts down."""

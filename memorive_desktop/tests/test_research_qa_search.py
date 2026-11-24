@@ -129,6 +129,27 @@ def test_the_topic_takes_no_more_of_a_large_request_than_of_a_small_one():
     assert [topic_share(n) for n in (12000, 24000, 40000, 64000)] == [2000, 4000, 4000, 4000]
 
 
+# An answer the model gave only when asked again
+
+def test_an_answer_says_how_often_the_model_was_asked_for_it(desk):
+    desk.many(3)
+    once, plain = desk.ask("held kPa?")[1], desk.ws.model
+    desk.ws.model = lambda **call: dict(plain(**call), recovery_attempts=[{"attempt": 1}, {"attempt": 2}])
+    assert "model_tries" not in once and desk.ask("held kPa again?")[1]["model_tries"] == 2
+
+
+@pytest.mark.parametrize("reply, error", [
+    ({"answer": "See [1].", "citations": ["ev_" + "0" * 32]}, "CHAT_CITATION_NOT_IN_CONTEXT"),
+    ({"answer": " ", "citations": []}, "CHAT_RESPONSE_EMPTY"), ({"answer": 3, "citations": []}, "CHAT_RESPONSE_INVALID"),
+    ({"answer": "See [1]."}, "CHAT_RESPONSE_INVALID")])
+def test_an_answer_that_cannot_be_used_is_refused_as_before(desk, reply, error):
+    desk.many(3)
+    plain = desk.ws.model
+    desk.ws.model = lambda **call: plain(**call) if "words" in call["response_schema"]["properties"] else dict(plain(**call), response=reply)
+    job, answer = desk.ask("held kPa?")
+    assert job["error"] == error and answer is None
+
+
 # The search words
 
 def test_the_words_find_an_english_paper_for_a_chinese_question_and_are_kept_with_the_answer(desk):
