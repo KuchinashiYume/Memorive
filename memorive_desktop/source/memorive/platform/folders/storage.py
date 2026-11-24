@@ -167,19 +167,26 @@ class StorageLocations:
                 raise StorageError("STORAGE_FOLDER_IN_USE")
         if own is None:
             own = self._mark(chosen)
+        self._refuse_copy(own, chosen)
         with self.writing() as db:
             db.execute("INSERT INTO locations(id, name, path) VALUES(?, '', ?) ON CONFLICT(id) DO UPDATE SET "
                        "path=excluded.path, removed=0", (own, str(chosen)))
         return self.register().locations[own]
 
+    def _has_lost_its_mark(self, location_id: str, folder: Path) -> bool:
+        """Whether a folder without a mark has the papers of a location: the mark was deleted, or not restored."""
+        return not (windows_io_path(folder) / MARKER).exists() and any(
+            (windows_io_path(folder) / job).is_dir()
+            for job, (_paper, location, _bytes) in self.register().products.items() if location == location_id)
+
     @staticmethod
-    def _mark(folder: Path) -> str:
-        own = "loc-" + uuid.uuid4().hex[:20]
+    def _mark(folder: Path, own: str | None = None) -> str:
         io_folder = windows_io_path(folder)
         try:
             io_folder.mkdir(exist_ok=True)
-            if any(io_folder.iterdir()):
+            if own is None and any(io_folder.iterdir()):
                 raise StorageError("STORAGE_FOLDER_NOT_EMPTY")
+            own = own or "loc-" + uuid.uuid4().hex[:20]
             with (io_folder / MARKER).open("x", encoding="utf-8") as stream:
                 json.dump({"id": own, "note": "Papers of Memorive are kept in this folder. Memorive knows the folder by this file."},
                           stream, ensure_ascii=False, indent=1)
@@ -187,12 +194,23 @@ class StorageLocations:
             raise StorageError("STORAGE_FOLDER_NOT_WRITABLE") from error
         return own
 
+    def _refuse_copy(self, location_id: str, folder: Path) -> None:
+        """A folder copied to another drive has the id of the one it was copied from."""
+        known = self.register().locations.get(location_id)
+        if known is not None and known.path != folder and self.online(known, now=True):
+            raise StorageError("STORAGE_FOLDER_IS_A_COPY")
+
     def point_to(self, location_id: str, folder: Path | str) -> Location:
         """The location is at another path now (the drive has another letter, the folder was moved)."""
+        self._known(location_id)
         chosen = plain_path(folder).resolve(strict=False)
         found = next((f for f in (chosen, chosen / FOLDER) if identity(f) == location_id), None)
-        if found is None or location_id not in self.register().locations:
-            raise StorageError("STORAGE_OTHER_LOCATION")
+        if found is None:
+            found = next((f for f in (chosen, chosen / FOLDER) if self._has_lost_its_mark(location_id, f)), None)
+            if found is None:
+                raise StorageError("STORAGE_OTHER_LOCATION")
+            self._mark(found, location_id)
+        self._refuse_copy(location_id, found)
         with self.writing() as db:
             db.execute("UPDATE locations SET path=?, removed=0 WHERE id=?", (str(found), location_id))
         return self.register().locations[location_id]

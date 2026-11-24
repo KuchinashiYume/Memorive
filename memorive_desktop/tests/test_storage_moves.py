@@ -230,6 +230,48 @@ def test_a_move_can_be_called_off_while_it_copies(desk, monkeypatch):
     assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"] and desk.storage.register().papers == {}
 
 
+def test_what_was_copied_before_a_failure_does_not_stay(desk, monkeypatch):
+    """The first of two jobs was copied; the second cannot be."""
+    desk.add_job("job-2")
+    real, calls = files.copy_folder, []
+
+    def second_fails(source, target, copied):
+        calls.append(target.name)
+        if len(calls) == 2:
+            raise OSError("the drive has an error")
+        return real(source, target, copied)
+
+    monkeypatch.setattr(mover_module, "copy_folder", second_fails)
+    assert desk.move()["error"] == "OSError"
+    assert [path.name for path in desk.drive.iterdir()] == ["memorive-storage.json"]
+    assert desk.products("job-1") == WHOLE and desk.storage.register().products == {}
+
+
+def test_the_thread_goes_on_when_the_jobs_cannot_be_read(desk, monkeypatch):
+    real, calls = desk.papers.all, []
+
+    def busy():
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("busy")
+        return real()
+
+    stopping = threading.Event()
+    monkeypatch.setattr(desk.papers, "all", busy)
+    monkeypatch.setattr(stopping, "wait", lambda _seconds: None)
+    thread = threading.Thread(target=desk.mover.run, args=(stopping,))
+    desk.service.call("storage.move", {"papers": [PAPER], "location_id": desk.location.id})
+    thread.start()
+    deadline = threading.Event()
+    for _ in range(100):
+        if desk.storage.of_job("job-1") is not None:
+            break
+        deadline.wait(.05)
+    stopping.set()
+    thread.join(5)
+    assert len(calls) >= 2 and desk.products() == WHOLE and desk.storage.of_job("job-1") is not None
+
+
 # ── interruptions ──
 
 def interrupt(monkeypatch, place, name, call=1):
@@ -417,7 +459,7 @@ def test_without_its_drive_a_job_does_not_start(desk):
 
 
 def test_a_paper_in_the_data_keeps_its_copies(desk):
-    desk.copies.clear(PAPER, ["job-1"])
+    desk.copies.clear(PAPER, {"job-1": "SUCCEEDED"})
     assert desk.inbox_file.exists() and desk.working_copy.exists()
     desk.copies.check_reachable(PAPER)
 

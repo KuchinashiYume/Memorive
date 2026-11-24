@@ -90,32 +90,39 @@ class PaperMover:
 
     def run(self, stopping: threading.Event) -> None:
         """Move papers until the service stops."""
-        if self.storage.register().locations:
-            self.remove_remains()
-            register = self.storage.register()
-            self.look(*register.papers, *(paper for paper, _location, _bytes in register.products.values()),
-                      *(self.papers.paper_of(job) for job, _location in register.cleanups))
+        started = False
         while not stopping.is_set():
-            with self._wake:
-                now = time.monotonic()
-                due = [paper for paper, when in self._due.items() if when <= now]
-                if not due:
-                    self._wake.wait(1)
-                    continue
-            self.work_off(due, stopping)
+            try:
+                if not started and self.storage.register().locations:
+                    self.remove_remains()
+                    register = self.storage.register()
+                    self.look(*register.papers, *(paper for paper, _location, _bytes in register.products.values()),
+                              *(self.papers.paper_of(job) for job, _location in register.cleanups))
+                started = True
+                with self._wake:
+                    now = time.monotonic()
+                    due = [paper for paper, when in self._due.items() if when <= now]
+                    if not due:
+                        self._wake.wait(1)
+                        continue
+                self.work_off(due, stopping)
+            except Exception:  # the register or the jobs could not be read: the program is closing, or busy
+                stopping.wait(10)
 
     def work_off(self, due: list[str], stopping: threading.Event) -> None:
         jobs: dict[str, dict[str, str]] | None = None
         for paper in due:
             if stopping.is_set():
                 return
-            with self._wake:
-                self._due.pop(paper, None)
             state = self.states.get(paper)
             if state is not None and state["state"] == OFFLINE and not self._reachable(state["waits_for"]):
                 again = 15  # no need to read the jobs
+                with self._wake:
+                    self._due.pop(paper, None)
             else:
                 jobs = self.papers.all() if jobs is None else jobs
+                with self._wake:
+                    self._due.pop(paper, None)
                 try:
                     again = self.step(paper, jobs.get(paper, {}))
                 except Exception as error:  # one paper must not keep the others from moving
@@ -168,8 +175,13 @@ class PaperMover:
         self._show(sha256, target, COPYING, total=sum(sizes.values()))
         if target == BUILT_IN:
             self.copies.fetch_original(sha256)  # a paper in the data has its original in the inbox
-        for job, folder in moving.items():
-            self._copy(sha256, job, folder, self._folder(job, target))
+        try:
+            for job, folder in moving.items():
+                self._copy(sha256, job, folder, self._folder(job, target))
+        except Exception:  # the jobs that were copied before: their copies would stay there
+            for job, folder in moving.items():
+                clear(self._folder(job, target), [folder])
+            raise
         with self.storage.writing() as db:
             for job in moving:
                 former = self._location(job)

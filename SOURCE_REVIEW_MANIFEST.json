@@ -4006,7 +4006,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "67192ab9a5bbc1478490a12755ef9095dc386776dbbbc55e074845d47384db2c",
+      "sha256": "a36474c0de044b6a3ad95a0dc37da6988567b0cc8be48625699713bd2af0f89e",
       "bytes": 280853
     },
     {
@@ -5506,13 +5506,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/folders/places.py",
-      "sha256": "33fd1e38e481ba7ef5d66893a7fe154e7fd1ba0d69b1dce13cf29cc85a739a3b",
-      "bytes": 5092
+      "sha256": "4ea3b0dc1f5d60d6fdc4d3d8b245b8de55c8c7a8958364a90755d5943d80d097",
+      "bytes": 5137
     },
     {
       "path": "memorive_desktop/source/memorive/platform/folders/storage.py",
-      "sha256": "3ba7695c355fa9c34b9fc3eece01719def2629e3f508efa252a5d8a96a1066fa",
-      "bytes": 11325
+      "sha256": "435b611cccfdb257f2e2c87f38a69d88926ebe7a5decca169d01a5f3aed4ccd6",
+      "bytes": 12428
     },
     {
       "path": "memorive_desktop/source/memorive/platform/jcs.py",
@@ -7021,7 +7021,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/core_products.py",
-      "sha256": "2f62dc543eb5895423c97a0ebf687666f51e9799b2eebf46fa74f7a6ce4de4f6",
+      "sha256": "dd4b11c99862071653be650e3265144b23de43af4a8d10578b96b66d789f085c",
       "bytes": 29381
     },
     {
@@ -10386,8 +10386,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/copies.py",
-      "sha256": "a45ec60fe966eb2e7529bb496c5e45c8f382a9ed527815110fb8048a5f101afc",
-      "bytes": 8645
+      "sha256": "1c53517c62363f4995aad16db6dd672d865f4a7b1229b1c896f1ce3103462b23",
+      "bytes": 8532
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/files.py",
@@ -10396,8 +10396,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/mover.py",
-      "sha256": "92af9c48d494b3121a4432c56482c741bed0c939916a96bb7db2e29ca53b6f4f",
-      "bytes": 13392
+      "sha256": "194c59346d46dba00758d8318d994c3793917152ef1864a3d153d472ba8d16b5",
+      "bytes": 14017
     },
     {
       "path": "memorive_desktop/source/memorive/documents/storage/papers.py",

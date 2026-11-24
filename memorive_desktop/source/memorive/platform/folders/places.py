@@ -11,6 +11,7 @@ Titles make long paths: the folders come in the long Windows form where policy.p
 """
 from __future__ import annotations
 
+from functools import cached_property
 from pathlib import Path
 from typing import Callable
 
@@ -45,7 +46,7 @@ class MaterialPlaces:
             return None
         return cls(folders.path_for) if folders.path_for("WORKSPACE") / "research_workspace" == workspace else None
 
-    @property
+    @cached_property
     def jobs(self) -> Path:
         """The folder the job folders are in; records of all jobs (reviews, structures) lie in it too."""
         return self._profile_path("Core_JOBS")

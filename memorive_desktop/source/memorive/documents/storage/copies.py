@@ -8,7 +8,7 @@ from the products, so that nothing is converted, or paid for, a second time.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Mapping
 import uuid
 
 import yaml
@@ -62,11 +62,6 @@ class PaperCopies:
             for path in originals:
                 copy_file(source, path, recorded)
 
-    def original(self, sha256: str) -> Path | None:
-        """The original of a paper among its products."""
-        found = self._delivered(sha256).get("core-source-document")
-        return found[0] if found else None
-
     def _fetch_working_copy(self, sha256: str) -> None:
         self.check_reachable(sha256)
         delivered = self._delivered(sha256)
@@ -96,12 +91,12 @@ class PaperCopies:
 
     # ── clearing ──
 
-    def clear(self, sha256: str, jobs: Iterable[str]) -> None:
-        """Remove the copies of a paper at rest whose products are in another location. Only what equals a product."""
-        jobs = list(jobs)
+    def clear(self, sha256: str, jobs: Mapping[str, str]) -> None:
+        """Remove the copies of a paper at rest whose products are in another location. Only what equals a product.
+        jobs: those of the paper, as PaperJobs gives them."""
         if not self.elsewhere(sha256) or any(self.places.offline(job) for job in jobs):
             return
-        delivered = self._delivered(sha256)
+        delivered = self._delivered(sha256, jobs)
         if "core-source-document" not in delivered:
             return
         equal = {artifact_id: sha256_of(file) for artifact_id, (file, _recorded) in delivered.items()
@@ -163,10 +158,10 @@ class PaperCopies:
                        for item in self.inbox.store.active_content_items(sha256, exclude_item_id="")
                        if item.get("bound_locator")})
 
-    def _delivered(self, sha256: str) -> dict[str, tuple[Path, str]]:
+    def _delivered(self, sha256: str, jobs: Mapping[str, str] | None = None) -> dict[str, tuple[Path, str]]:
         """The products of the newest job of the paper that succeeded, those of a working copy above all."""
         delivered = {}
-        for job, state in self.papers.all().get(sha256, {}).items():
+        for job, state in (self.papers.all().get(sha256, {}) if jobs is None else jobs).items():
             if state == "SUCCEEDED":
                 products = self.papers.products(job)
                 if _WORKING_COPY.keys() <= products.keys():

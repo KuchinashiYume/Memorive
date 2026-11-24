@@ -210,13 +210,13 @@ class CoreProducts:
         """The files of a job. They are looked for again when the job changed or its products are in another place."""
 
         job_id = job.row["job_id"]
-        products = self.places.products(job_id).resolve(strict=False)
+        products = self.places.products(job_id)
         known = self._files.get(job_id)
         if known is not None and job.version is not None and known[:2] == (job.version, products):
             return known[2]
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
-        files = self._find_files(job, products)
+        files = self._find_files(job, products.resolve(strict=False))
         self._files[job_id] = (job.version, products, files)
         return files
 
