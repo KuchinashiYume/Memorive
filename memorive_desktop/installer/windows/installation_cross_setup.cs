@@ -231,7 +231,7 @@ static class Engine {
         if(String.IsNullOrEmpty(text)||!System.Text.RegularExpressions.Regex.IsMatch(text,@"^(?:[0-9]+\.[0-9]{2,}(?:\.[0-9]{2,})?|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$"))throw new Exception("RELEASE_VERSION_INVALID");
         string[] p=text.Split('.');return new Version(Int32.Parse(p[0]),Int32.Parse(p[1]),p.Length>=3?Int32.Parse(p[2]):0,p.Length==4?Int32.Parse(p[3]):0);
     }
-    public static State Install(string package,string root,string data,bool desktop,bool sandbox,string fault,Action<int,string> progress) {
+    public static State Install(string package,string root,string data,bool desktop,bool expressions,bool sandbox,string fault,Action<int,string> progress) {
         root=RootPath(root);data=RootPath(data);if(sandbox){Sandbox(root);Sandbox(data);}else if(!String.IsNullOrEmpty(fault))throw new Exception("FAULT_TEST_ONLY");
         RequirePlatform();CheckRoots(root,data);CheckRunning(root);
         using(var b=new Bundle(package)) {
@@ -247,6 +247,8 @@ static class Engine {
             if(!File.Exists(Path.Combine(data,"data-owner.json")))Save(Path.Combine(data,"data-owner.json"),new{owner=Owner,data_root=data});
             InstallerLocale.Remember(root);
             if(old==null&&!File.Exists(Path.Combine(data,"installer-default-language.json")))Save(Path.Combine(data,"installer-default-language.json"),new{owner=Owner,data_root=data,language=InstallerLocale.Current});
+            // The program begins without the expression pack it comes with, unless the user has chosen one (update_startup.py).
+            if(old==null){string expressionsOff=Path.Combine(data,"installer-default-expressions.json");if(!expressions)Save(expressionsOff,new{expressions=false});else if(File.Exists(expressionsOff))File.Delete(expressionsOff);}
             using(var transaction=new FileStream(LongFile.N(Path.Combine(root,"transaction.lock")),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
                 if(File.Exists(Path.Combine(root,"current.json"))?(old==null||ReadState(root).version!=old.version):old!=null)throw new Exception("ACTIVE_VERSION_CHANGED_DURING_PREFLIGHT");
                 string id=b.manifest.package_id+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
@@ -354,7 +356,7 @@ static class Program {
         if(args.Contains("--signature")){Engine.Save(result,new{status=Trust.Verify(Get(args,"--package"))==0?"PASS":"FAIL"});return 0;}
         if(args.Contains("--render"))throw new Exception("RENDER_ONLY_IS_NOT_GUI_EVIDENCE");
         if(args.Contains("--launch")){Engine.Launch(root);return 0;}
-        if(args.Contains("--install")){bool vm=args.Contains("--vm-test");if(vm)throw new Exception("NEW_CANDIDATE_VM_AUTHORIZATION_REQUIRED");if(!sandbox&&!vm)throw new Exception("NONINTERACTIVE_INSTALL_REQUIRES_SANDBOX_OR_AUTHORIZED_VM");if(vm){if(sandbox)throw new Exception("TEST_SCOPE_AMBIGUOUS");Engine.VmTest(root,Get(args,"--data"));}State s=Engine.Install(Get(args,"--package")??Engine.Self,root,Get(args,"--data"),vm,sandbox,Get(args,"--fault"),(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
+        if(args.Contains("--install")){bool vm=args.Contains("--vm-test");if(vm)throw new Exception("NEW_CANDIDATE_VM_AUTHORIZATION_REQUIRED");if(!sandbox&&!vm)throw new Exception("NONINTERACTIVE_INSTALL_REQUIRES_SANDBOX_OR_AUTHORIZED_VM");if(vm){if(sandbox)throw new Exception("TEST_SCOPE_AMBIGUOUS");Engine.VmTest(root,Get(args,"--data"));}State s=Engine.Install(Get(args,"--package")??Engine.Self,root,Get(args,"--data"),vm,true,sandbox,Get(args,"--fault"),(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
         if(args.Contains("--rollback")){if(!sandbox)throw new Exception("NONINTERACTIVE_ROLLBACK_REQUIRES_SANDBOX");Engine.Sandbox(root);var s=Engine.Rollback(root,(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
         if(args.Contains("--remove")){string parent=Get(args,"--parent");if(parent!=null)try{using(var p=Process.GetProcessById(Int32.Parse(parent))){if(!p.WaitForExit(10000))throw new Exception("UNINSTALL_PARENT_RUNNING");}}catch(ArgumentException){}Engine.Remove(root,sandbox);if(result!=null)Engine.Save(result,new{status="PASS",data_preserved=true});return 0;}
         UiBootstrap.Configure(args);if(args.Contains("--manage")||args.Contains("--uninstall")){UiBootstrap.UninstallWorker(args);return 0;}
