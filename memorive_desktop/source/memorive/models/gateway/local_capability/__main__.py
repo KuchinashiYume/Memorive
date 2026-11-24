@@ -32,7 +32,7 @@ def _status() -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m model_gateway.local_capability")
+    parser = argparse.ArgumentParser(prog="python -m memorive.models.gateway.local_capability")
     parser.add_argument("command", choices=("local-status", "local-preflight", "local-diagnose"))
     args = parser.parse_args(argv)
     value = _status()

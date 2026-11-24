@@ -4772,8 +4772,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_capability/__main__.py",
-      "sha256": "e09aa59e6f15fc471d3f98381eba2e8f81a283594347f73e64e79d80436f8952",
-      "bytes": 1528
+      "sha256": "8512811f80e225292cc23a01353c92ee16cc54030ad1c364a59c8db99bbac7a0",
+      "bytes": 1538
     },
     {
       "path": "source/memorive/models/gateway/local_capability/adapters/__init__.py",
