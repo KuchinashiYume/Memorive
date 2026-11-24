@@ -150,6 +150,17 @@ def test_what_uses_the_data_is_ended_before_anything_is_held(place):
     assert move.state()["phase"] == run.DONE
 
 
+def test_a_lock_that_was_given_up_is_not_closed_again_at_the_end(monkeypatch):
+    """Its handle may be another file's by then."""
+    done = []
+    lease = functools.partial(done.append, "closed")
+    monkeypatch.setattr(update_startup, "_lease", lease)
+    monkeypatch.setattr(update_startup, "atexit", SimpleNamespace(unregister=lambda function: done.append(function is lease)))
+    update_startup.release()
+    update_startup.release()
+    assert done == [True, "closed"]
+
+
 def test_a_program_that_does_not_end_is_said(place):
     def stop():
         raise RuntimeError("RESEARCH_EXECUTION_STILL_QUIESCING")
