@@ -3941,7 +3941,7 @@
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "3e2ec1332a99039b550b983c57916b3da59ba753f2ff425c21cb8cf7f3aefa59",
+      "sha256": "356701a2899bcd325a0dc0014539fc023b7a746360bd0debbec6ea23c989edfc",
       "bytes": 3735
     },
     {
@@ -3956,8 +3956,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
-      "sha256": "5caddc4cbd857b4b70e9e65fd0c6ab55fa7cdbadcbb59c350bfb8293fcbc876e",
-      "bytes": 36558
+      "sha256": "9f781876162b171997aa96c16f11a47437ce8ed175885c299da3843c8120a618",
+      "bytes": 36584
     },
     {
       "path": "memorive_desktop/installer/windows/install.html",
