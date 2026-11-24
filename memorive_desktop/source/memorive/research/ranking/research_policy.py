@@ -7,6 +7,7 @@ COMPATIBILITY (兼容): policies saved by earlier versions are read as they are
 """
 import math,copy,re
 from datetime import datetime,timezone
+from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.workspace.store import digest,now,packed
 
 WEIGHTS={'Similarity':.45,'Semantic':.20,'Manual':.15,'Rule':.10,'Note':.07,'Citation':.03}
@@ -21,11 +22,18 @@ PRESETS=[
     {'id':'compare','label':'跨篇比较','description':'关注不同表述之间的联系','weights':[40,30,10,10,5,5]},
     {'id':'reuse','label':'积累复用','description':'增加已标记资料的参考作用','weights':[35,25,20,10,7,3]},
 ]
-DEFAULT={'weights':WEIGHTS,'penalties':PENALTIES,'words_profile_ref':'conversation','semantic_profile_ref':None,'embedding_profile_ref':None,'semantic_enabled':True,
+DEFAULT={'weights':WEIGHTS,'penalties':PENALTIES,'words_profile_ref':'conversation','semantic_profile_ref':None,'embedding_profile_ref':PROCESSING,'semantic_enabled':True,
          'review_days':180,'interest_days':30,'interest_half_life':7,'interest_boost':.08,'keep_counterevidence':True,'rule_enrichment':True,'rule_credential_env':'OPENALEX_API_KEY'}
 
 # Settings added since the first version; a configuration saved without one has this value.
 ADDED_LATER={key:DEFAULT[key] for key in ('rule_enrichment','rule_credential_env','words_profile_ref')}
+
+def as_read(config):
+    """A saved configuration with the settings added since. COMPATIBILITY (兼容): before there were search words no vector
+    model was what one had without choosing; it stands for the vectors of step 02 now."""
+    if 'words_profile_ref' not in config and config.get('embedding_profile_ref') is None:
+        config={**config,'embedding_profile_ref':PROCESSING}
+    return {**ADDED_LATER,**config}
 
 def validate(config,*,enforce_limits=True):
     if isinstance(config,dict):
@@ -93,7 +101,7 @@ class ResearchPolicy:
             global_row=self.store.get('weight_policy','global',db=db)
             local=self.store.get('weight_policy',project,db=db) if project else None
             row=local if local and not local.get('inherit') else global_row
-            config={**ADDED_LATER,**copy.deepcopy((row or {}).get('config',DEFAULT))}
+            config=as_read(copy.deepcopy((row or {}).get('config',DEFAULT)))
             return {'config':config,'revision':(local if project else global_row or {}).get('revision',0) if (local if project else global_row) else 0,
                     'global_revision':(global_row or {}).get('revision',0),'project':project,'inherited':bool(project and (not local or local.get('inherit'))),
                     'policy_hash':digest(config),'defaults':copy.deepcopy(DEFAULT),'limits':copy.deepcopy(WEIGHT_LIMITS),

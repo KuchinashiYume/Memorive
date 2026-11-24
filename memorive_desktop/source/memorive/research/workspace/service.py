@@ -30,6 +30,7 @@ from memorive.research.workspace.connections import Connections,DESKTOP as CONNE
 from memorive.research.workspace.answer_evidence import AnswerEvidence,METHODS as ANSWER_EVIDENCE_METHODS
 from memorive.research.workspace.answer_saves import AnswerSaves,METHODS as ANSWER_SAVE_METHODS
 from memorive.research.workspace.agents import CLI_ADAPTERS,agent_matches,desktop_agent,desktop_handoff,validate_agent_settings  # noqa: F401 (desktop_handoff: runtime.py)
+from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.workspace import answer_coverage
 from memorive.research.workspace import answer_versions
 from memorive.platform.language import freeze as freeze_language
@@ -70,6 +71,8 @@ class ResearchWorkspace:
         self.model = model
         self.catalog = catalog or (lambda: [])
         self.embedding_catalog = lambda: []
+        self.processing_embedding = lambda: None  # the vector model of step 02; set by desktop.py and headless_models.py
+        self.chunk_vectors = None  # the file of the vectors it made (documents/processing/chunk_vectors.py); set as well
         self.embedding_model = None  # runs a vector model; set by desktop.py and headless_models.py
         self.interest_get = interest_get
         self.interest_set = interest_set
@@ -89,9 +92,10 @@ class ResearchWorkspace:
         self.weights = ResearchPolicy(self.store)
         self.vectors = self.index.vectors = PieceVectors(
             self.store.root, embed=lambda **call: self.embedding_model(**call),
-            model_of=lambda ref: next((r for r in self.embedding_catalog() if r['profile_ref'] == ref and r['eligible']), None),
-            pieces_of=self._pieces_of, profile_of=lambda project: self.weights.settings(project)['config']['embedding_profile_ref'],
-            busy=lambda: any(not future.done() for future in self.futures.values()), on_stored=self._forget_old_vectors)
+            model_of=self.vector_model, pieces_of=self._pieces_of,
+            profile_of=lambda project: self.weights.settings(project)['config']['embedding_profile_ref'],
+            busy=lambda: any(not future.done() for future in self.futures.values()), on_stored=self._forget_old_vectors,
+            papers_of=self._processed_papers, chunks_of=self._chunks_of, state_of=self._state_of_vectors)
         self.attachments = Attachments(self)
         self.conversations = Conversations(self)
         self.connections = Connections(self)
@@ -442,9 +446,29 @@ class ResearchWorkspace:
             raise ValueError('VECTOR_ACTION_INVALID')
         return self.vectors.status(project)
 
+    def vector_model(self, ref):
+        """The row of a vector model in the catalog, or that of step 02; None when it cannot be used now."""
+        if ref == PROCESSING:
+            return self.processing_embedding()
+        return next((r for r in self.embedding_catalog() if r['profile_ref'] == ref and r['eligible']), None)
+
     def _pieces_of(self, project):
-        from memorive.research.ranking.research_ranking import piece_texts
-        return piece_texts(self.index, project)
+        from memorive.research.ranking.research_ranking import project_pieces
+        return project_pieces(self.index, project)
+
+    def _processed_papers(self, sources):
+        from memorive.documents.processing import chunk_vectors
+        return chunk_vectors.papers_of_sources(self.chunk_vectors, sources) if self.chunk_vectors else {}
+
+    def _chunks_of(self, paper):
+        from memorive.documents.processing import chunk_vectors
+        return chunk_vectors.of_paper(self.chunk_vectors, paper) if self.chunk_vectors else None
+
+    def _state_of_vectors(self, project):
+        from memorive.documents.processing import chunk_vectors
+        with self.store.read() as db:
+            material = tuple(db.execute('SELECT COUNT(*),MAX(rowid) FROM chunks WHERE project=?', (project,)).fetchone())
+        return material, sorted(chunk_vectors.papers(self.chunk_vectors).items()) if self.chunk_vectors else None
 
     def _forget_old_vectors(self, project):
         """COMPATIBILITY (兼容): earlier versions kept a vector per excerpt as JSON in the database; nothing reads them now."""

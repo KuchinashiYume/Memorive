@@ -25,9 +25,16 @@ def profile_options(settings_state, local_models, capability='CHAT'):
     saved settings (as settings.get_state returns them) and the recognized local models. A profile is
     eligible when it is connected and its credential is stored; a local model must also be eligible to
     run and have an exact identity."""
+    return _options(_snapshot(settings_state, local_models), capability)
+
+
+def _snapshot(settings_state, local_models):
     from memorive.desktop.current_task.workflow_mapping import build_core_execution_snapshot
-    snapshot = build_core_execution_snapshot(settings_state['settings'], settings_revision=settings_state['revision'],
-                                             local_model_profiles=local_models)
+    return build_core_execution_snapshot(settings_state['settings'], settings_revision=settings_state['revision'],
+                                         local_model_profiles=local_models)
+
+
+def _options(snapshot, capability):
     options = []
     for row in snapshot['profile_catalog']:
         if row.get('capability') != capability:
@@ -42,11 +49,24 @@ def profile_options(settings_state, local_models, capability='CHAT'):
     return options
 
 
+def processing_embedding(service, local_models):
+    """The vector model step 02 of the workflow uses, as profile_options describes it; None when it has none, or none
+    that can be used, or not the one whose vectors it keeps."""
+    from memorive.models.gateway import CANONICAL_EMBED_MODEL, canonical_embed_model
+    snapshot = _snapshot(service.call('settings.get_state', {}), _recognized(local_models))
+    ref = snapshot['workflow_config']['nodes']['02_CHUNK_EMBEDDING'].get('profile_ref')
+    return next((o for o in _options(snapshot, 'EMBEDDING') if o['profile_ref'] == ref and o['eligible']
+                 and canonical_embed_model(o['model_name']) == CANONICAL_EMBED_MODEL), None)
+
+
+def _recognized(local_models):
+    return local_models.call('local_models.list', {}).get('recognized_models', []) if local_models else []
+
+
 def profiles_offered(service, local_models, capability='CHAT'):
     """profile_options read from the settings service and the local model registry (None when there
     is none). The research workspace, the window-less process and the research runtime all use it."""
-    local = local_models.call('local_models.list', {}).get('recognized_models', []) if local_models else []
-    return profile_options(service.call('settings.get_state', {}), local, capability)
+    return profile_options(service.call('settings.get_state', {}), _recognized(local_models), capability)
 
 
 def catalog(runtime, capability='CHAT'):

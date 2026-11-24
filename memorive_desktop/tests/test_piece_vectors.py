@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from memorive.research.ranking.piece_vectors import PieceVectors, space_of
+from memorive.research.ranking.piece_vectors import Piece, PieceVectors, space_of
 
 LOCAL = {"profile_ref": "local:bge", "profile_kind": "LOCAL", "model_name": "bge-m3:latest", "display_name": "bge-m3", "eligible": True}
 CLOUD = {"profile_ref": "api:bge", "profile_kind": "API", "model_name": "BAAI/bge-m3", "display_name": "bge-m3 (cloud)", "eligible": True}
@@ -40,7 +40,7 @@ class Setting:
 
     def open(self, root):
         return PieceVectors(root, embed=self.embedding, model_of=lambda ref: self.model if self.model and ref == self.model["profile_ref"] else None,
-                            pieces_of=lambda project: list(self.texts), profile_of=lambda project: self.model and self.model["profile_ref"],
+                            pieces_of=lambda project: [Piece(t, t, None) for t in self.texts], profile_of=lambda project: self.model and self.model["profile_ref"],
                             busy=lambda: self.busy, on_stored=self.stored.append)
 
     def wait(self, state="IDLE"):
@@ -146,7 +146,7 @@ class Choice:
     def __init__(self, root, model):
         self.model, self.sent, self.go = model, [], threading.Event()
         self.vectors = PieceVectors(root, embed=self.embed, model_of=lambda ref: {m["profile_ref"]: m for m in (LOCAL, CLOUD, OTHER_CLOUD)}.get(ref),
-                                    pieces_of=lambda project: [f"{project} text {n}" for n in range(70)], profile_of=lambda project: self.model["profile_ref"])
+                                    pieces_of=lambda project: [Piece(f"{project} text {n}", "", None) for n in range(70)], profile_of=lambda project: self.model["profile_ref"])
 
     def embed(self, *, profile_ref, inputs, job_id):
         self.sent.append(profile_ref)

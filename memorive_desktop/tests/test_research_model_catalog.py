@@ -60,3 +60,43 @@ def test_a_profile_is_eligible_when_connected_with_a_key_and_a_local_one_when_ve
 def test_each_capability_has_its_own_list(snapshot):
     options = report_models.profile_options({"settings": {}, "revision": 0}, [], "EMBEDDING")
     assert [o["profile_ref"] for o in options] == ["api:embed"]
+
+
+@pytest.mark.parametrize("node, profiles, found", [
+    ("api:bge", {}, "api:bge"), ("local:bge", {}, "local:bge"), (None, {}, None), ("api:other", {}, None), ("missing", {}, None),
+    ("api:bge", {"status": "UNAVAILABLE"}, None), ("api:bge", {"credential": False}, None)])
+def test_the_vector_model_of_step_02_is_the_one_its_node_names_when_it_can_be_used(monkeypatch, node, profiles, found):
+    import memorive.desktop.current_task.workflow_mapping as mapping
+
+    def named(ref, kind, model, **more):
+        row = profile(ref, kind, capability="EMBEDDING", **more)
+        row["execution_profile"]["model"]["model_name"] = model
+        return row
+    catalog = [named("api:bge", "API", "BAAI/bge-m3", **profiles), named("api:other", "API", "text-embedding-3-small"),
+               named("local:bge", "LOCAL", "bge-m3:latest", runnable=True, exact=True), profile("api:ok", "API")]
+    monkeypatch.setattr(mapping, "build_core_execution_snapshot", lambda settings, **more: {
+        "profile_catalog": catalog, "workflow_config": {"nodes": {"02_CHUNK_EMBEDDING": {"profile_ref": node}}}})
+
+    class Service:
+        def call(self, method, params):
+            assert method == "settings.get_state"
+            return {"settings": {}, "revision": 1}
+    option = report_models.processing_embedding(Service(), None)
+    assert (option and option["profile_ref"]) == found
+
+
+def test_the_vectors_of_step_02_are_looked_for_where_the_workflow_keeps_them(tmp_path, monkeypatch):
+    import os
+    from memorive.documents.processing import chunk_vectors
+    from memorive.documents.workflow.executor import CorePipelineExecutor
+    from memorive.documents.processing import config
+    before = dict(os.environ)
+    roots = {name: getattr(config, name) for name in ("VAULT_ROOT", "OPS_ROOT", "SANDBOX_ROOT", "CHROMA_ROOT")}
+    try:
+        CorePipelineExecutor(validation_runner=None, runtime_root=tmp_path / "runtime")
+        assert chunk_vectors.file_for("sandbox") == chunk_vectors.file_in((tmp_path / "runtime").resolve())
+    finally:
+        os.environ.clear()
+        os.environ.update(before)
+        for name, value in roots.items():
+            setattr(config, name, value)

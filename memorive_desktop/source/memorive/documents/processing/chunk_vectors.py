@@ -16,12 +16,18 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from memorive.documents.processing.config import COLLECTION, chroma_dir, now_iso
+from memorive.platform.naming import paper_id_of_source
 
 FILE = 'chunk_vectors.sqlite3'
 
 
 def file_for(target: str = 'sandbox') -> Path:
     return chroma_dir(target).parent / FILE
+
+
+def file_in(runtime_root: Path) -> Path:
+    """The same file as another process finds it: CorePipelineExecutor keeps Chroma in this folder of its runtime root."""
+    return runtime_root / 'vector-store' / FILE
 
 
 @contextmanager
@@ -59,15 +65,24 @@ def forget(file: Path, paper_id: str) -> None:
             db.execute('COMMIT')
 
 
-def papers(file: Path) -> dict[str, str]:
-    """{paper id: when its vectors were kept}; nothing when there is no file yet or it cannot be read."""
+def papers(file: Path) -> dict[str, tuple[str | None, str]]:
+    """{paper id: (the hash of its source file, when its vectors were kept)}; nothing when there is no file yet or it
+    cannot be read."""
     if not file.is_file():
         return {}
     try:
         with _open(file) as db:
-            return dict(db.execute('SELECT paper_id,kept_at FROM papers'))
+            return {paper: (source, at) for paper, source, at in db.execute('SELECT paper_id,source_sha256,kept_at FROM papers')}
     except sqlite3.Error:
         return {}
+
+
+def papers_of_sources(file: Path, sources) -> dict[str, str]:
+    """{hash of a source file: the paper made from it}, of those whose vectors are kept."""
+    known = papers(file)
+    by_source = {source.lower(): paper for paper, (source, _) in known.items() if source}
+    of = {source: by_source.get(source.lower(), paper_id_of_source(source)) for source in sources}
+    return {source: paper for source, paper in of.items() if paper in known}
 
 
 def of_paper(file: Path, paper_id: str):
@@ -88,7 +103,7 @@ def copy_from_chroma(target: str = 'sandbox', *, stopped=lambda: False) -> int:
     database, file = chroma_dir(target) / 'chroma.sqlite3', file_for(target)
     if not database.is_file():
         return 0
-    with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
+    with closing(sqlite3.connect(database)) as db:
         stored = {row[0] for row in db.execute(
             "SELECT DISTINCT m.string_value FROM collections AS c JOIN segments AS s ON s.collection = c.id "
             "JOIN embeddings AS e ON e.segment_id = s.id JOIN embedding_metadata AS m ON m.id = e.id "

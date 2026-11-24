@@ -181,7 +181,7 @@ def test_the_weight_preview_searches_by_words_only(project):
 def test_the_pieces_given_to_the_vectors_are_those_searched(project):
     use_vectors(project)
     found = project.index.search("overpotential", project.project)
-    assert len(research_ranking.piece_texts(project.index, project.project)) == found["vector_coverage"]["pieces"]
+    assert len(research_ranking.project_pieces(project.index, project.project)) == found["vector_coverage"]["pieces"]
 
 
 def test_old_vectors_kept_per_excerpt_are_removed_once_the_new_are_there(project):
@@ -193,7 +193,7 @@ def test_old_vectors_kept_per_excerpt_are_removed_once_the_new_are_there(project
 
 def test_the_settings_page_sees_the_state_and_starts_and_stops(project):
     call = lambda action: project.call("memo.vectors", {"project": project.project, "action": action}, desktop=True)
-    assert call("status")["state"] == "OFF"
+    assert call("status")["state"] == "UNAVAILABLE"  # step 02 has no vector model here
     use_vectors(project)
     state = call("status")
     assert (state["state"], state["profile_kind"], state["done"]) == ("IDLE", "LOCAL", state["total"]) and state["total"] > 0

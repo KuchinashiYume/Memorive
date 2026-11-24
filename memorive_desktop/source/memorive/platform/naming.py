@@ -39,6 +39,11 @@ def make_paper_id(surname: str, year: str | int, suffix: str = "") -> str:
     return f"{surname}{year}{suffix}"
 
 
+def paper_id_of_source(source_sha256: str) -> str:
+    """The paper id the desktop gives a processed file: by its content, before an author and year are known."""
+    return f"DOC_{source_sha256[:16].upper()}"
+
+
 def folder_name(paper_id: str, display: str) -> str:
     """Folder name: [paper_id] title (display is already sanitized and truncated)."""
     return f"[{paper_id}] {display}"

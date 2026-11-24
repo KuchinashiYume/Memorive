@@ -19,6 +19,7 @@ from typing import Any, Iterable, Mapping
 import uuid
 
 from memorive.platform.folders.policy import document_artifact_path, load_folder_management_policy
+from memorive.platform.naming import paper_id_of_source
 
 
 _ARTIFACT_KIND_BY_ID = {
@@ -47,7 +48,7 @@ def _sha256(path: Path) -> str:
 def _canonical_paper_id(paper_id: str, source_sha256: str | None) -> str:
     source_digest = str(source_sha256 or "").upper()
     if _SHA256.fullmatch(source_digest):
-        return "DOC_" + source_digest[:16]
+        return paper_id_of_source(source_digest)
     match = _LEGACY_DEVELOPMENT_PAPER_ID.fullmatch(str(paper_id or ""))
     if match is not None:
         return "DOC_" + match.group(1).upper()

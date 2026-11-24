@@ -22,7 +22,7 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     desktop_call       ProductApi.call: the inbox and current task methods a connected app's files go through
     stage_inbox_paths  ProductApi.stage_inbox_paths: copies a connected app's file for the inbox
     """
-    from memorive.research.reports.models import profiles_offered
+    from memorive.research.reports.models import processing_embedding,profiles_offered
     def interest_get():
         return service.call('settings.research_get',{})['config']['use_recent_interests']
     def interest_set(enabled):
@@ -60,6 +60,10 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     workspace.index.rank_model=execute
     workspace.embedding_model=embedding
     workspace.embedding_catalog=embedding_catalog
+    workspace.processing_embedding=lambda: processing_embedding(service,local_models)
+    from memorive.documents.processing.chunk_vectors import file_in
+    from memorive.platform.folders.policy import ProfileFolderManager
+    workspace.chunk_vectors=file_in(ProfileFolderManager(profile_root).path_for('Core_RUNTIME'))
     workspace.index.profile_identity=lambda ref: next((r['binding_hash'] for r in catalog()+embedding_catalog() if r['profile_ref']==ref and r['eligible']),None)
     import json
     (workspace.store.root/'desktop_binding.json').write_text(json.dumps({'profile_root':str(profile_root)},ensure_ascii=False),encoding='utf-8')

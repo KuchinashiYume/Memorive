@@ -203,7 +203,9 @@ class AnswerJob:
         coverage_plan['hash'] = digest({k: v for k, v in coverage_plan.items() if k != 'hash'})
         words, receipts, warnings = self.search_words()
         result = self.ws.index.search(question, project, limit=FOUND_EXCERPTS, per_document=FOUND_PER_DOCUMENT, words=words,
-                                      artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'))
+                                      artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'),
+                                      # A conversation with a local model, or without one, keeps the question on this computer.
+                                      may_send=(self.job.get('model_binding') or {}).get('profile_kind') in {'API', 'CLI'})
         found = result['results'] or self.citations_of_previous_answer()
         self.search = {k: v for k, v in result.items() if k != 'results'}
         self.search.update(words=words, warnings=warnings + self.search.get('warnings', []),
@@ -230,7 +232,7 @@ class AnswerJob:
         self.evidence_context = {'question': question, 'coverage': self.coverage_snapshot, 'retained': self.refs,
                                  'read': [r['id'] for r in found + read]}
         coverage = self.search.get('vector_coverage')
-        if coverage and coverage['with_vector'] < coverage['pieces']:
+        if not coverage or coverage['with_vector'] < coverage['pieces']:
             self.ws.make_vectors(project)  # for the next question; this one is answered with those there are
         self.checkpoint()
         # The context budget may have dropped one of the papers the question compares.

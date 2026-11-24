@@ -43,6 +43,7 @@ from memorive.documents.workflow.segmented_distill import CoreSegmentedDistiller
 from memorive.documents.workflow.task_controls import TaskControlStore
 from memorive.documents.workflow.scheduling import PIPELINE_LANES
 from memorive.platform import pickle_compat
+from memorive.platform.naming import paper_id_of_source
 from memorive.platform.folders import (
     document_artifact_path,
     document_folder,
@@ -493,7 +494,7 @@ class CorePipelineExecutor:
         # stable neutral fallback and never leak phase/build identifiers into
         # user artifact names. A later confirmed rename must go through the
         # Core registry and durable binding migration.
-        return f"DOC_{context.source_sha256[:16].upper()}"
+        return paper_id_of_source(context.source_sha256)
 
     @staticmethod
     def _question(context: CoreExecutionContext, source_language: str) -> str:

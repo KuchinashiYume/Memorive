@@ -8,6 +8,7 @@ rank is the "Similarity" signal; the user's weights (research_policy.py) and an 
 import collections,copy,math
 from memorive.research.workspace.store import digest,now,packed
 from memorive.research.ranking import word_search
+from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.ranking.research_policy import ResearchPolicy
 
 SEMANTIC_SCHEMA={'type':'object','properties':{'scores':{'type':'array','items':{'type':'object','properties':{
@@ -41,10 +42,14 @@ def material(index,project,selected=None):
         chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if r['artifact_id'] in artifacts and (r['id'] in field_ids if r['artifact_id'] in field_index['counts'] else not r['id'].startswith('evf_'))]
     return artifacts,chunks,fields,field_index,stale
 
-def piece_texts(index,project):
-    """The texts of all pieces of a project, as search() passes them to the vectors (piece_vectors.py)."""
+def project_pieces(index,project):
+    """All pieces of a project, their texts as search() passes them to the vectors (piece_vectors.py)."""
+    from memorive.research.ranking.piece_vectors import Piece
+    from memorive.research.workspace.evidence import source_document_hash
     artifacts,chunks,_,_,_=material(index,project)
-    return [word_search.piece_text(artifacts[c['artifact_id']]['title'],c['text'],p) for c in chunks for p in word_search.pieces(c['text'])]
+    source={aid:source_document_hash(a) for aid,a in artifacts.items()}
+    return [Piece(word_search.piece_text(artifacts[c['artifact_id']]['title'],c['text'],p),c['text'][p[0]:p[1]],source[c['artifact_id']])
+            for c in chunks for p in word_search.pieces(c['text'])]
 
 def spread(rows,limit,per_document):
     """The first rows, but of one document at most per_document, and a passage once (a paper's original and its
@@ -62,10 +67,10 @@ def spread(rows,limit,per_document):
             taken.append(row)
     return (taken+later)[:limit]
 
-def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None):
+def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False):
     """The excerpts that fit a question best. words: the search words a chat model wrote for it. per_document: at most
-    so many of one document while others have some (spread). Each result carries 'matched', the parts of its text the
-    question was found in."""
+    so many of one document while others have some (spread). may_send: the query may be sent to the service step 02 uses
+    (piece_vectors.py). Each result carries 'matched', the parts of its text the question was found in."""
     if not isinstance(query,str) or not query.strip() or len(query)>8000:
         raise ValueError('QUERY_INVALID')
     if artifact_ids is not None and (not isinstance(artifact_ids,list) or any(not isinstance(i,str) for i in artifact_ids)):
@@ -87,7 +92,7 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             rule_warnings.append({'component':'Rule','code':'METADATA_UNAVAILABLE','fallback':'unknown'})
     warnings=rule_warnings
     receipts=[]
-    relevance,matched,engine,vector_coverage=_find(index,query,project,words,config.get('embedding_profile_ref'),artifacts,chunks,warnings,receipts)
+    relevance,matched,engine,vector_coverage=_find(index,query,project,words,config.get('embedding_profile_ref'),may_send,artifacts,chunks,warnings,receipts)
     candidates=[]
     seen=set()
     def add(row):
@@ -184,7 +189,7 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             'derived_count':len(derived),'top_count':len(top),'displaced_parent_ids':sorted(set(displaced))},db)
     return {'results':top,'engine':engine+('_semantic' if semantic else '')+('_card_fields' if field_index['counts'] else ''),'policy_hash':policy_hash,'stale_excluded':stale,'warnings':warnings,'ranking_receipts':receipts,'vector_coverage':vector_coverage,'card_fields':{'documents':len(field_index['counts']),'fields':sum(field_index['counts'].values()),'dimension_profile':dimensions,'namespace':'USER_SELECTED_RESEARCH_MATERIAL'}}
 
-def _find(index,query,project,words,profile,artifacts,chunks,warnings,receipts):
+def _find(index,query,project,words,profile,may_send,artifacts,chunks,warnings,receipts):
     """How well each excerpt fits the question (0 to 1, by excerpt id), the parts of it that do, the engine's name and,
     with a vector model, how many pieces have a vector."""
     import numpy as np
@@ -196,13 +201,14 @@ def _find(index,query,project,words,profile,artifacts,chunks,warnings,receipts):
     asked=word_search.words(query)
     wanted=asked+[w for phrase in words or [] for w in word_search.words(phrase)]
     vectors=coverage=None
-    if profile:
+    if profile and (index.vectors is not None or profile!=PROCESSING):
         try:
             if index.vectors is None:
                 raise ValueError('EMBEDDING_PROFILE_UNAVAILABLE')
             texts=[word_search.piece_text(title(chunks[e]),chunks[e]['text'],p) for e,p in zip(pieces.excerpt_of,pieces.piece)]
-            close,have,receipt=index.vectors.scores(project,profile,query,texts)
-            coverage={'pieces':len(texts),'with_vector':have}
+            close,have,receipt=index.vectors.scores(project,profile,query,texts,may_send)
+            # What step 02 made is used where there is any, and not missed where there is none.
+            coverage={'pieces':len(texts),'with_vector':have} if have or profile!=PROCESSING else None
             receipts+=[receipt] if receipt else []
             vectors=close if have else None
         except Exception as exc:
