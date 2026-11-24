@@ -69,7 +69,7 @@
     },
     {
       "path": "installer_locale.cs",
-      "candidate_sha256": "939030fc4e659b9728e06142ae3897df0100045f46875d035289709113e13de8"
+      "candidate_sha256": "8fbf4da051cbd1049000510fbf95f65f75f444cf35381e98377f60057becdd90"
     },
     {
       "path": "installer-catalog.json",
