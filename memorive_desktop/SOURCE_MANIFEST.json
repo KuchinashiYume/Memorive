@@ -3371,6 +3371,11 @@
       "bytes": 14716
     },
     {
+      "path": "source/memorive/documents/processing/chunk_vectors.py",
+      "sha256": "3277e9c5882822eb1bfb0134db82282d09b950beeb27db329ed47e118cdeb3df",
+      "bytes": 5681
+    },
+    {
       "path": "source/memorive/documents/processing/config.py",
       "sha256": "b4a8a0f751250d377b847c2184c7e4f7eae0f8043bc573481caf43269a87a979",
       "bytes": 7844
@@ -3437,8 +3442,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_embed_embed.py",
-      "sha256": "3312df2a21a89982a59cffd4a935cada21b31cef868b8f1aa2e25d07d0d3e0db",
-      "bytes": 28664
+      "sha256": "93bb57236a0b0c436a5af3c8b8d9580bd78f9638cf15ba7f6d380664af47210a",
+      "bytes": 29708
     },
     {
       "path": "source/memorive/documents/processing/document_ingest_ingest.py",
@@ -3877,8 +3882,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/executor.py",
-      "sha256": "8197ba0f09a4c6e61ac29219b2f43780aed1b41543b8a75deee6d86846a5e1b1",
-      "bytes": 74305
+      "sha256": "fefbe66b700662626f1c2cd1fafd14a26f2207e18766ef9a3bf173b835d71db4",
+      "bytes": 75042
     },
     {
       "path": "source/memorive/documents/workflow/model_bridge.py",
@@ -3902,8 +3907,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/worker.py",
-      "sha256": "12826b115eb628aa1594416b6c677eb29d77763f58deffdfdf0c57f47400fe3d",
-      "bytes": 50509
+      "sha256": "90d9b1223f761481efb81c7bc287bbf802e6a039a6a10cc92c273b5e4cd8b4b7",
+      "bytes": 50752
     },
     {
       "path": "source/memorive/exams/__init__.py",

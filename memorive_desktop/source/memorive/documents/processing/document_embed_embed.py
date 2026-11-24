@@ -22,7 +22,7 @@ The steps:
       write leaves nothing written. A chunk's checkpoint on disk is written only after the model that
       answered is known to be bge-m3. The write goes in batches of at most 5000 (Chroma's limit) and is
       checked after; a failure while writing deletes this run's vectors by embedding_run_id, so nothing
-      is left, and raises.
+      is left, and raises. Then they are kept once more for the research search (chunk_vectors.py).
 
 Chroma 1.5.9 ignores an id that is already stored, keeping the old value, and raises
 DuplicateIDError for a repeated id within one add; that is why step (1) checks uniqueness itself.
@@ -51,6 +51,7 @@ from memorive.models.gateway import canonical_embed_model
 from memorive.models.gateway import embed as model_gateway_embed
 from memorive.models.gateway import healthcheck as model_gateway_healthcheck
 
+from memorive.documents.processing import chunk_vectors
 from memorive.documents.processing.config import COLLECTION, chroma_dir
 from memorive.documents.processing.errors import (EmbedLocalNotReadyError, DocumentProcessingError, OwnershipMissingError,
                      OwnershipRouteError, VectorDuplicateError,
@@ -351,6 +352,18 @@ def _vector_metadata(r: dict, *, ownership: str, provider_model_id: str,
     return metadata
 
 
+def _keep_for_research(target, paper_id, recs, vectors) -> None:
+    """Keep the vectors for the research search (chunk_vectors.py). When that fails the paper is searched there by its
+    words, and the service copies the vectors from Chroma at its next start."""
+    source = (recs[0].get("source_anchor") or {}).get("source_sha256")
+    try:
+        chunk_vectors.keep(chunk_vectors.file_for(target), paper_id, [r["text"] for r in recs], vectors,
+                           model=CANON_EMBED_MODEL, source_sha256=source)
+    except Exception as exc:  # noqa: BLE001 - the step itself is done
+        log_error("M1e", "向量未能另存给研究检索", context={
+            "step": "embed/另存", "paper_id": str(paper_id), "error": f"{type(exc).__name__}: {exc}"})
+
+
 def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     """Embed one paper's [Chunks].jsonl and write the vectors; returns a summary of the run."""
     p = Path(chunks_jsonl)
@@ -483,6 +496,7 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
 
     if outdated:
         drop_embedding_checkpoint(p, target=target, paper_id=paper_id)
+        chunk_vectors.forget(chunk_vectors.file_for(target), paper_id)
         _remove_outdated(col, outdated, paper_id)
     _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_id)
     try:
@@ -501,6 +515,7 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
             f"[{paper_id}] 嵌入完成检查点落盘失败，本批已回滚:{type(exc).__name__}"
         ) from exc
     _remove_spool(spool_root, target)
+    _keep_for_research(target, paper_id, recs, vectors)
 
     log("M1e", "嵌入完成", data={
         "paper_id": paper_id, "collection": col_name, "backend": backend, "chunks": len(recs),

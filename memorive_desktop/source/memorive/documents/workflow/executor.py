@@ -390,6 +390,18 @@ class CorePipelineExecutor:
 
         self.chroma_startup_recovery = ensure_chroma_writable("sandbox")
 
+    def keep_earlier_vectors(self, stopped=lambda: False) -> int:
+        """Keep the vectors of papers an earlier version processed for the research search (chunk_vectors.py). A store
+        that cannot be read is left as it is; those papers are searched by their words."""
+        from memorive.documents.processing.chunk_vectors import copy_from_chroma
+        from memorive.platform.logs import log_error
+
+        try:
+            return copy_from_chroma("sandbox", stopped=stopped)
+        except Exception as error:  # noqa: BLE001 - jobs go on without it
+            log_error("M1e", "旧向量未能另存给研究检索", context={"step": "copy", "error": f"{type(error).__name__}: {error}"})
+            return 0
+
     def _bind_environment(self) -> None:
         values = {
             "MEMORIVE_VAULT_ROOT": str(self.runtime_root / "vault-disabled"),
