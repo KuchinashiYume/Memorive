@@ -18,7 +18,7 @@ DESCRIPTIONS={**RESEARCH,
     'memo.job_submit':'Queue a question, an agent task or the processing of a PDF for the desktop program.',
     'memo.job_cancel':'Cancel a job this client submitted.',
     'memo.events':'What happened in the projects of this client since a cursor.'}
-OFF='This access is switched off in Memorive, or is not known there any more. The user can switch it on in the settings of Memorive (research chat and connections).'
+OFF='This access is switched off in Memorive, or is not known there any more. The user can switch it on in Memorive: Settings, Research Chat & Connections, Agents & connections, Developer access.'
 
 class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):
