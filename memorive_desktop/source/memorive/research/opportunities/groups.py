@@ -25,7 +25,7 @@ from memorive.documents.inbox.contracts import start_key
 from memorive.platform.language.policy import from_settings
 from memorive.platform.language.text import choose
 from memorive.research.common import read, write, sealed, now
-from memorive.research.opportunities.facts import card_fields
+from memorive.research.opportunities.facts import card_fields, reachable
 
 METHODS = frozenset({'opportunities.papers', 'opportunities.groups', 'opportunities.group_save',
                      'opportunities.group_delete', 'opportunities.group_add_files', 'opportunities.preferences',
@@ -38,8 +38,9 @@ def library_papers(core_artifacts: dict, resolve) -> dict[str, dict]:
     """job id -> {job_id, title, name, processed_at, card_status} of every processed paper, newest first.
 
     card_status is the card's review status: active (it can be compared), pending (waiting for
-    review) or quarantined (taken out of use); missing when the job left no card. name is the
-    source file's name in the library, title the card's title (the name when the card has none)."""
+    review) or quarantined (taken out of use); missing when the job left no card, offline when the
+    paper's storage location cannot be reached now. name is the source file's name in the library,
+    title the card's title (the name when the card has none or cannot be read)."""
     names = {record['job_id']: record['row'].get('display_name') for record in core_artifacts.values()
              if record['artifact_kind'] == 'CORE_DOCUMENT'}
     papers = {}
@@ -47,7 +48,7 @@ def library_papers(core_artifacts: dict, resolve) -> dict[str, dict]:
         if record['artifact_kind'] != 'CORE_CARD':
             continue
         job_id = record['job_id']
-        card = card_fields(resolve(artifact_id))
+        card = card_fields(resolve(artifact_id)) if reachable(record) else {'review_status': 'offline'}
         name = names.get(job_id) or record['row'].get('display_name') or job_id
         papers[job_id] = {'job_id': job_id, 'title': ' '.join(str(card.get('title') or '').split()) or name,
                           'name': name, 'processed_at': record['row'].get('updated_at'),

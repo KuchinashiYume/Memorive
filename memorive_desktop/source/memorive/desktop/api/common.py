@@ -10,6 +10,7 @@ import sys
 from typing import Any, Mapping
 from memorive.platform.json_files import lenient_sha256 as _sha256_json
 from memorive.documents.data_review.service import REVIEW_METHODS as _REVIEW_METHODS
+from memorive.documents.storage.service import STORAGE_METHODS as _STORAGE_METHODS
 
 
 ALLOWED_EVENTS = frozenset({
@@ -54,6 +55,7 @@ ACCOUNTING_METHODS = frozenset({
 
 
 REVIEW_METHODS=frozenset(_REVIEW_METHODS)
+STORAGE_METHODS=frozenset(_STORAGE_METHODS)
 
 
 INBOX_METHODS = frozenset({

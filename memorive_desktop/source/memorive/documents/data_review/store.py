@@ -165,8 +165,9 @@ class ReviewStore:
         with self.connect() as db:
             rows=db.execute('SELECT payload FROM review_dispositions WHERE report_id=? ORDER BY created_at,operation_id',(report_id,)).fetchall()
         return [json.loads(row['payload']) for row in rows]
-    def source_status(self,report):
-        state=self.get(report['source_id']) or {}
+    def source_status(self,report,state=None):
+        """Whether a report still holds. state: its job's, if the caller has it (states())."""
+        state=state or self.get(report['source_id']) or {}
         latest=state.get('data_report_id' if report['kind']=='DATA' else 'logic_report_id')
         data_changed=report['kind']=='LOGIC' and report.get('data_report_id')!=state.get('data_report_id')
         return {'stale':bool(state.get('stale') or (latest and latest!=report['report_id']) or data_changed),

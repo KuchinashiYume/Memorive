@@ -89,7 +89,7 @@ class Opportunities:
         library = self.r.host.library
         cards = set()
         for artifact_id, record in library.core_artifacts().items():
-            if record['artifact_kind'] != 'CORE_CARD':
+            if record['artifact_kind'] != 'CORE_CARD' or not facts.reachable(record):
                 continue
             sha = record['content_sha256']
             if sha not in self._card_status:
