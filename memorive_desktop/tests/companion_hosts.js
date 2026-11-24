@@ -69,7 +69,7 @@ async function obsidian() {
   const base = request.vault, doc = page(), abs = p => path.join(base, p), events = { vault: {}, workspace: {} }, notices = [], opened = [], leaves = [];
   class TFile { constructor(p) { Object.assign(this, { path: p, name: p.split("/").pop() }); this.extension = this.name.split(".").pop(); this.basename = this.name.replace(/\.[^.]*$/, ""); } }
   class TFolder { constructor(p) { Object.assign(this, { path: p, name: p.split("/").pop() }); this.children = fs.readdirSync(abs(p)).map(n => find(p ? p + "/" + n : n)); } }
-  class MarkdownView { constructor(file) { this.file = file; this.editor = { replaceSelection: text => fs.appendFileSync(abs(file.path), text), getSelection: () => app.selected }; } }
+  class MarkdownView { constructor(file) { this.file = file; this.getMode = () => app.mode; this.editor = { replaceSelection: text => fs.appendFileSync(abs(file.path), text), getSelection: () => app.selected }; } }
   class Component { load() {} unload() {} }
   class ItemView { constructor(leaf) { this.leaf = leaf; this.contentEl = new El(doc, "div"); } register() {} }
   class Plugin {
@@ -87,7 +87,7 @@ async function obsidian() {
     MarkdownRenderer: { render: (a, text, element) => { element.textContent = text; } }, getLanguage: () => request.language || "en", normalizePath: p => p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "") || "/" };
   const find = p => { const a = abs(p); return fs.existsSync(a) ? (fs.statSync(a).isDirectory() ? new TFolder(p) : new TFile(p)) : null; };
   const on = where => (name, act) => { (events[where][name] = events[where][name] || []).push(act); return {}; };
-  const app = { views: {}, writing: [], active: null, selected: "", setting: { open() {}, openTabById() {} },
+  const app = { views: {}, writing: [], mode: "source", active: null, selected: "", setting: { open() {}, openTabById() {} },
     metadataCache: { getFileCache: f => (request.properties || {})[f.path] ? { frontmatter: request.properties[f.path] } : null },
     vault: { adapter: { getBasePath: () => base }, getAbstractFileByPath: find, on: on("vault"),
       read: async f => fs.readFileSync(abs(f.path), "utf8"),
@@ -98,7 +98,7 @@ async function obsidian() {
       getLeavesOfType: type => (type === "markdown" ? app.writing.map(view => ({ view })) : leaves.filter(l => l.type === type)),
       getRightLeaf: () => { const leaf = { async setViewState(s) { leaf.type = s.type; leaf.view = app.views[s.type](leaf); await leaf.view.onOpen(); } }; leaves.push(leaf); return leaf; },
       getLeaf: () => ({ openFile: async f => opened.push(f.path) }),
-      getActiveViewOfType: cls => (cls === MarkdownView && app.active && app.active.endsWith(".md") ? new MarkdownView(find(app.active)) : null),
+      getMostRecentLeaf: () => ({ view: app.active && app.active.endsWith(".md") ? new MarkdownView(find(app.active)) : null }),
       openLinkText: async link => opened.push(link) } };
   const load = Module._load;
   Module._load = function (name, ...rest) {
@@ -150,7 +150,7 @@ async function zotero() {
   const Zotero = { locale: request.language || "en-US", DataDirectory: { dir: request.library },
     Prefs: { get: n => prefs[n], set: (n, v) => { prefs[n] = v; } }, debug() {}, launchURL: u => { if (u.startsWith("zotero:")) throw Error("NS_ERROR_ILLEGAL_VALUE"); opened.push(u); }, launchFile: f => opened.push(f), logError() {},
     Items: { get: ids => (Array.isArray(ids) ? ids.map(i => items.get(i)) : items.get(ids)), getByLibraryAndKey: (library, key) => [...items.values()].find(i => i.libraryID === library && i.key === key) || false },
-    Libraries: { userLibraryID: 1, get: id => (id === 1 ? { isGroup: false } : { isGroup: true, groupID: 777 }) }, Groups: { getLibraryIDFromGroupID: () => 2 },
+    Libraries: { userLibraryID: 1, get: id => ({ libraryID: id, waitForDataLoad: async () => {}, ...(id === 1 ? { isGroup: false } : { isGroup: true, groupID: 777 }) }) }, Groups: { getLibraryIDFromGroupID: () => 2 },
     Date: { strToDate: d => ({ year: (/\d{4}/.exec(d) || [])[0] }) },
     Utilities: { randomString: n => "abcdefghijklmnopqrstuvwxyz".repeat(2).slice(0, n - 4) + String(1000 + Math.floor(Math.random() * 8999)), unescapeHTML: h => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<"), Internal: { copyTextToClipboard: t => { Zotero.copied = t; }, openPreferences: id => opened.push(id) } },
     ProgressWindow: class { changeHeadline() {} addDescription(t) { notices.push(t); } show() {} startCloseTimer() {} },

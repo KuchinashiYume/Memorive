@@ -831,8 +831,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "843396f5124760dd76b7e59fac231d832fb67b3b6c69269f11bbf610d9244b7a",
-      "bytes": 72901
+      "sha256": "bbc10dfc4184f3dcb56e50e16d008efe184075a1e49ebb6e7c060a56a0179367",
+      "bytes": 75090
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -846,8 +846,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/plugin.source.js",
-      "sha256": "92bf503af925694cfc83d8091621d219f2a43574b3d48033aadaa216ebd94507",
-      "bytes": 22276
+      "sha256": "7f7b2b974ba514a8d807b593dfdd2daac228c32e135cc25115ae2eafc7168088",
+      "bytes": 20742
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/styles.source.css",
@@ -921,13 +921,13 @@
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/bootstrap.js",
-      "sha256": "b72885cf89d9d091c29e9a4391deb453f62b6acbfd9a3728524496dc78c51cd0",
-      "bytes": 800
+      "sha256": "1ae52bc177197905080c977524057d5694a0164c70a5bae31993355656936aa4",
+      "bytes": 813
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/main.js",
-      "sha256": "f7f03fb17eb04202c391abf73351db4fa612d6c0cd040eef07fbda70716f18d3",
-      "bytes": 27346
+      "sha256": "ea49c1dd9a8e292b11e9c08f3048ba7462e1b915cd31d6515f2da22623a73cc9",
+      "bytes": 26083
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/manifest.json",
@@ -3866,8 +3866,8 @@
     },
     {
       "path": "memorive_desktop/tools/package_companions.py",
-      "sha256": "6b81504f108f959f5cab41e26a53d125ca1189e7975595753e80c7a0bdbff6a1",
-      "bytes": 4724
+      "sha256": "cb9ff10e6f28705f819a352e6bf292948aa36f81e178aba6778365de0fdd2ffa",
+      "bytes": 4772
     },
     {
       "path": "memorive_desktop/tools/package_notices.py",
@@ -3941,8 +3941,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "5456a5e4a0fa40936f841f3bf3c04aa0b13cf6ef83c486f1fe902d4f5a3451b2",
-      "bytes": 285850
+      "sha256": "6a3120e2bf083a0987d2b281eabb9644b37fc3548294e0c446aac89a3de84f17",
+      "bytes": 286019
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -10491,13 +10491,18 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/panel.js",
-      "sha256": "0f30c3fbd3901da18c20037ce7ff8d8618305c6e0d633f723b4adfcf8b4e1d45",
-      "bytes": 26512
+      "sha256": "ebe44aea2f641d1708799e5011351b00e79981078ea994630bc594ad4242e4be",
+      "bytes": 26793
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
       "sha256": "e813d1f4eacc602ed9ad2b4d4aeab5f3c203b07eaad8c7487e6307b5caeec8f8",
       "bytes": 24213
+    },
+    {
+      "path": "memorive_desktop/integrations/shared/bridge.js",
+      "sha256": "560cc994c9b116425eb5096656c52018446953e8c28eeb29016f3f53054c9fce",
+      "bytes": 3526
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/locale/en-US/memorive.ftl",

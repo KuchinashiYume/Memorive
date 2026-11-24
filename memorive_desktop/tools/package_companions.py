@@ -12,7 +12,7 @@ SHARED = DESKTOP / 'integrations/shared'
 
 def obsidian_files(folder):
     """The files Obsidian loads, made of the parts both companions share and its own."""
-    parts = [SHARED / 'strings.js', SHARED / 'panel.js', folder / 'plugin.source.js']
+    parts = [SHARED / 'strings.js', SHARED / 'bridge.js', SHARED / 'panel.js', folder / 'plugin.source.js']
     exported = "if (typeof module !== 'undefined') module.exports ="
     main = '/* Made by tools/package_companions.py from integrations/shared and plugin.source.js: change those. */\n'
     for part in parts:
@@ -44,7 +44,7 @@ def package(output):
             raise ValueError('OBSIDIAN_BUNDLE_DIFFERS_FROM_SOURCE')
     for folder in ('obsidian', 'zotero', 'developer', 'skills'):
         shutil.copytree(root / folder, output / folder)
-    for name in ('strings.js', 'panel.js', 'panel.css'):
+    for name in ('strings.js', 'bridge.js', 'panel.js', 'panel.css'):
         shutil.copyfile(SHARED / name, output / 'zotero/memorive-companion' / name)
     for name in ('README.md', 'README.en.md', 'README.ja.md', 'NOTICE.md'):
         shutil.copyfile(root / name, output / name)
@@ -55,7 +55,7 @@ def package(output):
         ('memorive-obsidian-companion.zip', output / 'obsidian',
          ['memorive-companion/' + n for n in ('main.js', 'manifest.json', 'styles.css', 'LICENSE', 'NOTICE.md')]),
         ('zotero/memorive-companion.xpi', output / 'zotero/memorive-companion',
-         ['bootstrap.js', 'main.js', 'manifest.json', 'preferences.js', 'preferences.xhtml', 'strings.js', 'panel.js', 'panel.css', 'style.css',
+         ['bootstrap.js', 'main.js', 'manifest.json', 'preferences.js', 'preferences.xhtml', 'strings.js', 'bridge.js', 'panel.js', 'panel.css', 'style.css',
           'icon.svg', *('locale/' + language + '/memorive.ftl' for language in ('en-US', 'zh-CN', 'ja-JP')), 'LICENSE', 'NOTICE.md']),
     ]
     for name, base, names in archives:

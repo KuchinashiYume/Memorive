@@ -1,6 +1,6 @@
 'use strict';
 /* The Obsidian side of the Memorive companion: the panel (shared/panel.js) in the right sidebar, commands and menus, and what
-   the vault does followed in Memorive. main.js is made of shared/strings.js, shared/panel.js and this file
+   the vault does followed in Memorive. main.js is made of the files of shared/ and this one
    (tools/package_companions.py). It starts Memorive.exe on this computer and sends nothing anywhere itself. */
 const { Plugin, PluginSettingTab, Setting, Notice, MarkdownView, MarkdownRenderer, ItemView, TFile, TFolder, Component, getLanguage, normalizePath } = require('obsidian');
 const { spawn, execFile } = require('child_process');
@@ -8,53 +8,19 @@ const fs = require('fs'), path = require('path'), { createHash, randomUUID } = r
 const VIEW = 'memorive-research-sidebar', FORMATS = ['md', 'txt', 'pdf'];
 const textHash = text => createHash('sha256').update(JSON.stringify(text), 'utf8').digest('hex');
 
-/* Calls to Memorive as lines to one process, which ends by itself soon after the last (companion.serve). */
-class Bridge {
-  constructor(options) { this.options = options; this.child = null; this.open = new Map(); this.number = 0; this.rest = ''; }
-  start() {
-    const { program, workspace } = this.options();
-    if (!program || !path.isAbsolute(program) || !fs.existsSync(program)) throw Error('PROGRAM_NOT_FOUND');
-    const child = spawn(program, ['--memo-agent', ...(workspace ? ['--workspace', workspace] : []), '--connector-serve'], { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
-    let said = '';
-    this.rest = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', b => { said = (said + b).slice(-400); });
-    child.stdout.on('data', b => {
-      this.rest += b;
-      for (let at; (at = this.rest.indexOf('\n')) >= 0;) {
-        const line = this.rest.slice(0, at);
-        this.rest = this.rest.slice(at + 1);
-        let answer;
-        try { answer = JSON.parse(line); } catch (e) { continue; }
-        const waiting = this.open.get(answer.id);
-        if (!waiting) continue;
-        this.open.delete(answer.id);
-        clearTimeout(waiting.timer);
-        if (answer.error) waiting.reject(Error(answer.error)); else waiting.resolve(answer.result);
-      }
-    });
-    const ended = () => {
-      if (this.child === child) this.child = null;
-      const code = (said.trim().match(/[A-Z][A-Z0-9_]{3,}$/) || [])[0];
-      for (const [id, w] of this.open) if (w.child === child) { this.open.delete(id); clearTimeout(w.timer); w.reject(Error(code || 'PROGRAM_ENDED')); }
-    };
-    child.on('error', ended);
-    child.on('close', ended);
-    child.stdin.on('error', () => {});
-    this.child = child;
-    return child;
-  }
-  call(method, params, minutes = 2) {
-    return new Promise((resolve, reject) => {
-      let child;
-      try { child = this.child || this.start(); } catch (e) { reject(e); return; }
-      const id = ++this.number, timer = setTimeout(() => { this.open.delete(id); reject(Error('PROGRAM_TIMEOUT')); child.kill(); }, minutes * 60000);
-      this.open.set(id, { resolve, reject, timer, child });
-      child.stdin.write(JSON.stringify({ id, method: 'connector.' + method, params: params || {} }) + '\n');
-    });
-  }
-  stop() { if (this.child) { this.child.stdin.end(); this.child = null; } }
+/* A process of Memorive (MemoBridge). */
+function begin(program, workspace, heard, ended) {
+  if (!program || !path.isAbsolute(program) || !fs.existsSync(program)) throw Error('PROGRAM_NOT_FOUND');
+  const child = spawn(program, ['--memo-agent', ...(workspace ? ['--workspace', workspace] : []), '--connector-serve'], { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+  let errors = '';
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', heard);
+  child.stderr.on('data', text => { errors = (errors + text).slice(-400); });
+  child.on('error', e => ended(String(e)));
+  child.on('close', () => ended(errors));
+  child.stdin.on('error', () => {});
+  return { write: text => child.stdin.write(text), kill: () => child.kill(), close: () => child.stdin.end() };
 }
 
 /* Where Setup put Memorive, as Windows knows it. */
@@ -114,7 +80,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     this.found = await installed();
     this.base = this.app.vault.adapter.getBasePath();
     this.sources = new Map();
-    this.bridge = new Bridge(() => ({ program: this.settings.helper || this.found, workspace: this.settings.workspace }));
+    this.bridge = new MemoBridge((heard, ended) => begin(this.settings.helper || this.found, this.settings.workspace, heard, ended), { setTimeout: (act, ms) => setTimeout(act, ms), clearTimeout: timer => clearTimeout(timer) });
     this.register(() => this.bridge.stop());
     this.registerView(VIEW, leaf => new MemoView(leaf, this));
     this.addSettingTab(new MemoSettings(this.app, this));
@@ -165,13 +131,17 @@ module.exports = class MemoriveCompanion extends Plugin {
     return leaf.view && leaf.view.panel;
   }
   eachPanel(act) { for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) if (leaf.view && leaf.view.panel) Promise.resolve(act(leaf.view.panel)).catch(e => leaf.view.panel.say(e)); }
-  editor() { const view = this.app.workspace.getActiveViewOfType(MarkdownView) || this.lastMarkdown; return view && view.editor && view.file ? view.editor : null; }
+  /* The note that is being written: the one opened last, not one that is only read. */
+  editor() {
+    const leaf = this.app.workspace.getMostRecentLeaf(), view = leaf && leaf.view;
+    return view instanceof MarkdownView && view.file && view.getMode() === 'source' ? view.editor : null;
+  }
   current() { const file = this.app.workspace.getActiveFile(); return file && FORMATS.includes(file.extension) ? file : null; }
 
   // ---- Memorive
-  call(method, params, minutes) {
+  call(method, params) {
     if (!this.settings.connection) return Promise.reject(Error('CONNECTION_NOT_FOUND'));
-    return this.bridge.call(method, { connection_id: this.settings.connection, ...(params || {}) }, minutes);
+    return this.bridge.call(method, { connection_id: this.settings.connection, ...(params || {}) });
   }
   async connections() { return (await this.bridge.call('connections')).connections.filter(c => c.provider === 'obsidian' && c.enabled); }
   async look() {
@@ -185,7 +155,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     const real = p => { try { return fs.realpathSync.native(p).toLowerCase(); } catch (e) { return path.resolve(p).toLowerCase(); } };
     return real(folder) === real(this.base);
   }
-  async choose(c) { Object.assign(this.settings, { connection: c.id, connectionName: c.name + ' · ' + c.project_name }); await this.saveData(this.settings); }
+  async choose(c) { Object.assign(this.settings, { connection: c ? c.id : '', connectionName: c ? c.name + ' · ' + c.project_name : '' }); await this.saveData(this.settings); }
   openMemo() {
     const program = this.settings.helper || this.found;
     if (!program) throw Error('PROGRAM_NOT_FOUND');
@@ -226,7 +196,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     panel.say(this.t('offer.looking'));
     let n = 0;
     for (const part of memoParts(items)) {
-      const { counts } = await this.call('preview', { items: part, confirm_in_app: true }, 30);
+      const { counts } = await this.call('preview', { items: part, confirm_in_app: true });
       n += counts.new + counts.updated;
     }
     panel.say(this.t(n ? 'offer.inApp' : 'offer.unchanged', { n }));
@@ -264,10 +234,7 @@ module.exports = class MemoriveCompanion extends Plugin {
       moves.push({ from: old, to: f.path });
       soon();
     }));
-    this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => {
-      if (leaf && leaf.view instanceof MarkdownView) this.lastMarkdown = leaf.view;
-      this.eachPanel(p => p.changed());
-    }));
+    this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.eachPanel(p => p.changed())));
     this.registerEvent(this.app.workspace.on('file-open', () => this.eachPanel(p => p.changed())));
     this.register(() => clearTimeout(timer));
     // What changed while Obsidian was closed: once, a little after it opened.
@@ -364,4 +331,3 @@ module.exports = class MemoriveCompanion extends Plugin {
     }));
   }
 };
-module.exports.Bridge = Bridge;

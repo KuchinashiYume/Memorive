@@ -88,7 +88,7 @@ def test_every_text_is_there_in_the_three_languages():
 
 def test_every_refusal_the_plugins_make_is_said_in_words():
     made = set()
-    for path in [SHARED / "panel.js", PLUGINS["obsidian"] / "plugin.source.js", PLUGINS["zotero"] / "main.js"]:
+    for path in [SHARED / "panel.js", SHARED / "bridge.js", PLUGINS["obsidian"] / "plugin.source.js", PLUGINS["zotero"] / "main.js"]:
         made |= set(re.findall(r"Error\(['\"]([A-Z_]{6,})['\"]\)", path.read_text(encoding="utf-8")))
     assert made and not {code for code in made if "error." + code not in texts()}
 
@@ -98,6 +98,69 @@ def test_the_zotero_companion_has_its_names_in_the_three_languages():
     names = [set(re.findall(r"^([\w-]+) =", text, re.M)) for text in said]
     used = set(re.findall(r"l10nID: \"([\w-]+)\"", (PLUGINS["zotero"] / "main.js").read_text(encoding="utf-8")))
     assert names[0] == names[1] == names[2] == used
+
+
+# the calls
+
+def bridge(scenario):
+    """MemoBridge with made-up processes and a made-up clock."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    code = """
+const { MemoBridge } = require(process.argv[1]);
+const begun = [], timers = [];
+const b = new MemoBridge((heard, ended) => {
+  const p = { lines: [], ended, write(t) { this.lines.push(JSON.parse(t)); }, kill() { p.killed = true; ended(''); }, close() { p.closed = true; ended(''); },
+    answer(i, extra) { heard(JSON.stringify({ id: p.lines[i].id, ...extra }) + '\\n'); } };
+  begun.push(p);
+  return p;
+}, { setTimeout: (act, ms) => { timers.push({ act, ms }); return timers.length - 1; }, clearTimeout: i => { if (timers[i]) timers[i].off = true; } });
+const tick = () => new Promise(r => setTimeout(r, 5));
+(async () => {""" + scenario + """})().then(out => console.log(JSON.stringify(out)));"""
+    run = subprocess.run([node, "-e", code, str(SHARED / "bridge.js")], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_bringing_papers_in_holds_up_no_search_and_time_counts_for_the_call_at_hand():
+    assert bridge("""
+  const commit = b.call('commit'), search = b.call('search', { query: 'x' }), view = b.call('view').catch(e => e.message);
+  await tick();
+  const on = () => timers.filter(t => !t.off).map(t => t.ms / 60000);
+  const out = { processes: begun.map(p => p.lines.map(l => l.method)), time: on() };
+  begun[1].answer(0, { result: 1 });
+  out.search = await search;
+  out.after = on();
+  timers.filter(t => !t.off && t.ms < 7200000).forEach(t => t.act());
+  out.view = await view;
+  out.killed = begun.map(p => !!p.killed);
+  begun[0].answer(0, { result: 2 });
+  out.commit = await commit;
+  return out;""") == {"processes": [["connector.commit"], ["connector.search", "connector.view"]], "time": [120, 2], "search": 1, "after": [120, 2],
+                       "view": "PROGRAM_TIMEOUT", "killed": [False, True], "commit": 2}
+
+
+def test_a_call_that_met_the_end_of_the_process_is_made_once_more():
+    assert bridge("""
+  const search = b.call('search');
+  await tick();
+  begun[0].ended('');
+  await tick();
+  const out = { begun: begun.length };
+  begun[1].answer(0, { result: 'found' });
+  out.search = await search;
+  const lost = b.call('search').catch(e => e.message);
+  await tick();
+  begun[1].ended('Error: MEMO_WORKSPACE_NOT_INITIALIZED');
+  out.lost = await lost;
+  const twice = b.call('view').catch(e => e.message);
+  await tick();
+  begun[2].ended('');
+  await tick();
+  begun[3].ended('');
+  out.twice = await twice;
+  return out;""") == {"begun": 2, "search": "found", "lost": "MEMO_WORKSPACE_NOT_INITIALIZED", "twice": "PROGRAM_ENDED"}
 
 
 # Obsidian
@@ -152,7 +215,8 @@ def test_a_note_is_added_found_asked_and_quoted_in_obsidian(desk):
     assert "## How much was the pressure rise?" in out["note"] and out["threads"][0] == "New conversation" and len(out["threads"]) == 2
     document = next(d for d in desk.documents() if d["title"] == "new")
     assert document["authors"] == ["Lin"] and document["source_key"] == "new.md"
-    assert got["started"] == [["--memo-agent", "--workspace", str(desk.ws.store.root), "--connector-serve"]]  # one process for all of it
+    # one process for all of it, and one for what can take long
+    assert got["started"] == 2 * [["--memo-agent", "--workspace", str(desk.ws.store.root), "--connector-serve"]]
 
 
 def test_what_the_vault_does_is_followed(desk):
@@ -265,7 +329,7 @@ def test_a_panel_says_what_is_wrong_and_goes_on_when_it_is_right(desk):
         h.plugin.found = installed + '\\\\Memorive.exe';
         await p.root.button('Try again').click();
         await h.until(() => p.state.connection && p.state.documents.length === 2);
-        h.plugin.bridge.child.kill();
+        h.plugin.bridge.lanes.quick.process.kill();
         await h.wait(300);
         p.ui.question.value = 'pressure';
         await p.root.button('Whole project').click();
@@ -278,6 +342,33 @@ def test_a_panel_says_what_is_wrong_and_goes_on_when_it_is_right(desk):
         return out;""", language="en")["out"]
     assert "Memorive was not found" in out["missing"][0] and out["found"] == 2
     assert out["empty"] == "Write something first" and out["warn"] == "memo-status memo-warn"
+
+
+def test_a_note_that_is_only_read_is_not_written_into(desk):
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {}, before = h.fs.readFileSync(h.abs('meeting.md'), 'utf8');
+        await h.until(() => p.state.documents.length === 2);
+        h.app.mode = 'preview';
+        p.ui.question.value = 'pressure';
+        await p.root.button('Search').click();
+        await p.ui.found.button('Copy quotation').click();
+        out.copied = h.app.copied;
+        out.same = h.fs.readFileSync(h.abs('meeting.md'), 'utf8') === before;
+        return out;""")["out"]
+    assert out["same"] is True and "We doubted" in out["copied"] and "[[meeting.md|meeting]]" in out["copied"]
+
+
+def test_a_connection_that_is_gone_is_chosen_anew(desk):
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {};
+        await h.until(() => p.state.documents.length === 2);
+        out.chosen = h.request.data.connection;
+        h.plugin.settings.connection = 'conn_gone';
+        await p.refresh();
+        await h.until(() => p.state.connection && h.plugin.settings.connection === out.chosen, 'the connection');
+        out.documents = p.state.documents.length;
+        return out;""")["out"]
+    assert out["chosen"] == desk.notes["id"] and out["documents"] == 2
 
 
 def test_with_memo_closed_a_question_waits(desk):
@@ -486,7 +577,6 @@ def test_the_panel_is_for_papers_and_goes_with_the_plugin(desk):
         out.feed = await h.open(folder);
         const p = await h.open(h.byKey('PDF00001'));
         out.chip = p.root.lines('memo-chip')[0];
-        const child = h.plugin.child;
         h.sandbox.shutdown();
         out.left = [p.root.childNodes.length, h.Zotero.MemoriveCompanion === undefined, h.doc.documentElement.childNodes.length];
         h.end = () => {};

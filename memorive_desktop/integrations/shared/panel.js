@@ -371,7 +371,14 @@ function MemoPanel(root, host) {
     if (state.closed) return;
     parts = parts || ['documents', 'tasks', 'threads', 'thread'];
     if (!host.connected()) { await connect(); return; }
-    const v = await host.call('view', { parts, have: Object.fromEntries(Object.entries(state.have).filter(([, s]) => s)), ...(state.threadId ? { thread_id: state.threadId } : {}) });
+    let v;
+    try { v = await host.call('view', { parts, have: Object.fromEntries(Object.entries(state.have).filter(([, s]) => s)), ...(state.threadId ? { thread_id: state.threadId } : {}) }); }
+    catch (e) {
+      if (e.message === 'THREAD_NOT_FOUND') { Object.assign(state, { threadId: null, thread: null }); return refresh(parts); }
+      if (e.message !== 'CONNECTION_NOT_FOUND') throw e;
+      await host.choose(null);
+      return connect();
+    }
     if (state.closed) return;
     state.connection = v.connection;
     state.online = v.desktop_online;

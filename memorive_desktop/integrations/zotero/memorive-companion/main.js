@@ -2,9 +2,9 @@
 /* The Zotero side of the Memorive companion: the panel (shared/panel.js) as a section of Zotero's own item pane, in the library
    and beside an open paper, entries in the menus and in the reader's text popup, a column that says what is in the project, and
    what changes in the library followed in Memorive. It starts Memorive.exe on this computer and sends nothing anywhere itself.
-   strings.js and panel.js are loaded before this file (bootstrap.js). */
+   The files of shared/ are loaded before this one (bootstrap.js). */
 var Memorive = {
-  panels: new Map(), windows: new Set(), byItem: new Map(), documents: [], menus: [], open: new Map(), number: 0, rest: "", child: null,
+  panels: new Map(), windows: new Set(), byItem: new Map(), documents: [], menus: [],
   TAG: "Memorive",
 
   pref(key, value) { const name = "extensions.memorive." + key; if (value !== undefined) Zotero.Prefs.set(name, value, true); return Zotero.Prefs.get(name, true); },
@@ -12,6 +12,7 @@ var Memorive = {
   async init({ id, version, rootURI }) {
     Object.assign(this, { id, version, rootURI, t: memoTexts(Zotero.locale || "en-US") });
     Zotero.MemoriveCompanion = this;
+    this.bridge = new MemoBridge((heard, ended) => this.begin(heard, ended), { setTimeout: (act, ms) => this.timeout(act, ms), clearTimeout: timer => this.clear(timer) });
     this.pane = Zotero.ItemPaneManager.registerSection({
       paneID: "memorive-panel", pluginID: id,
       header: { l10nID: "memorive-pane-header", icon: rootURI + "icon.svg" },
@@ -37,7 +38,7 @@ var Memorive = {
     if (this.observer) Zotero.Notifier.unregisterObserver(this.observer);
     this.clear(this.later);
     this.clear(this.soon);
-    if (this.child) this.child.stdin.close().catch(() => {});
+    this.bridge.stop();
     delete Zotero.MemoriveCompanion;
   },
   timeout(act, ms) { const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs"); return setTimeout(act, ms); },
@@ -162,53 +163,22 @@ var Memorive = {
       try { return PathUtils.join(key.readStringValue("InstallLocation"), "Memorive.exe"); } finally { key.close(); }
     } catch (e) { return ""; }
   },
-  async start() {
+  /* A process of Memorive (MemoBridge). */
+  async begin(heard, ended) {
     const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs"), workspace = this.pref("workspace");
     const child = await Subprocess.call({ command: await this.program(), arguments: ["--memo-agent", ...(workspace ? ["--workspace", workspace] : []), "--connector-serve"], stderr: "pipe" })
       .catch(() => { throw Error("PROGRAM_NOT_FOUND"); });
-    this.child = child;
-    this.rest = "";
-    let said = "";
-    (async () => { for (let chunk; (chunk = await child.stderr.readString());) said = (said + chunk).slice(-400); })().catch(() => {});
-    (async () => {
-      let chunk;
-      while ((chunk = await child.stdout.readString())) {
-        this.rest += chunk;
-        for (let at; (at = this.rest.indexOf("\n")) >= 0;) {
-          const line = this.rest.slice(0, at);
-          this.rest = this.rest.slice(at + 1);
-          let answer;
-          try { answer = JSON.parse(line); } catch (e) { continue; }
-          const waiting = this.open.get(answer.id);
-          if (!waiting) continue;
-          this.open.delete(answer.id);
-          if (answer.error) waiting.reject(Error(answer.error)); else waiting.resolve(answer.result);
-        }
-      }
-    })().catch(() => {}).finally(() => {
-      if (this.child === child) this.child = null;
-      const code = (said.trim().match(/[A-Z][A-Z0-9_]{3,}$/) || [])[0];
-      for (const [id, w] of this.open) if (w.child === child) { this.open.delete(id); w.reject(Error(code || "PROGRAM_ENDED")); }
-    });
-    return child;
+    let errors = "";
+    const read = async (pipe, take) => { for (let text; (text = await pipe.readString());) take(text); };
+    Promise.allSettled([read(child.stdout, heard), read(child.stderr, text => { errors = (errors + text).slice(-400); })]).then(() => ended(errors));
+    return { write: text => { child.stdin.write(text).catch(() => {}); }, kill: () => { child.kill(); }, close: () => { child.stdin.close().catch(() => {}); } };
   },
-  async ask(method, params, minutes = 2) {
-    if (!this.child) this.starting = this.starting || this.start().finally(() => { this.starting = null; });
-    const child = this.child || await this.starting, id = ++this.number;
-    let timer;
-    const answer = new Promise((resolve, reject) => {
-      this.open.set(id, { resolve, reject, child });
-      timer = this.timeout(() => { this.open.delete(id); reject(Error("PROGRAM_TIMEOUT")); child.kill(); }, minutes * 60000);
-    });
-    child.stdin.write(JSON.stringify({ id, method: "connector." + method, params: params || {} }) + "\n").catch(() => {});
-    try { return await answer; } finally { this.clear(timer); }
-  },
-  call(method, params, minutes) {
+  call(method, params) {
     const connection_id = this.pref("connection");
     if (!connection_id) return Promise.reject(Error("CONNECTION_NOT_FOUND"));
-    return this.ask(method, { connection_id, ...(params || {}) }, minutes);
+    return this.bridge.call(method, { connection_id, ...(params || {}) });
   },
-  async connections() { return (await this.ask("connections")).connections.filter(c => c.provider === "zotero" && c.enabled); },
+  async connections() { return (await this.bridge.call("connections")).connections.filter(c => c.provider === "zotero" && c.enabled); },
   async look() {
     try {
       const here = Zotero.DataDirectory.dir.toLowerCase(), all = await this.connections(), same = all.filter(c => [c.root, c.root_as_chosen].some(r => r && r.toLowerCase() === here));
@@ -216,11 +186,9 @@ var Memorive = {
       return { connections: same.length ? same : all };
     } catch (error) { return { error }; }
   },
-  choose(c) { this.pref("connection", c.id); this.pref("connectionName", c.name + " · " + c.project_name); },
-  async openMemo() {
-    const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
-    await Subprocess.call({ command: await this.program(), arguments: [] });
-  },
+  choose(c) { this.pref("connection", c ? c.id : ""); this.pref("connectionName", c ? c.name + " · " + c.project_name : ""); },
+  /* As if it had been opened by hand: what Subprocess starts ends with Zotero. */
+  async openMemo() { Zotero.launchFile(await this.program()); },
   copy(text) { Zotero.Utilities.Internal.copyTextToClipboard(text); },
   notice(text) {
     const w = new Zotero.ProgressWindow({ closeOnClick: true });
@@ -294,7 +262,9 @@ var Memorive = {
   },
   ofCollections(context) {
     const found = new Map();
-    for (const row of context.collectionTreeRows || []) if (row.isCollection && row.isCollection()) for (const item of row.ref.getChildItems()) found.set(item.id, item);
+    for (const row of context.collectionTreeRows || []) if (row.isCollection && row.isCollection()) {
+      for (const item of [...row.ref.getChildItems(), ...Zotero.Items.get(row.ref.getDescendents(false, "item").map(d => d.id))]) found.set(item.id, item);
+    }
     return [...found.values()];
   },
   async add(items) {
@@ -308,7 +278,7 @@ var Memorive = {
     const rows = await this.records(items);
     let n = 0;
     for (const items of memoParts(rows)) {
-      const { counts } = await this.call("preview", { items, confirm_in_app: true }, 30);
+      const { counts } = await this.call("preview", { items, confirm_in_app: true });
       n += counts.new + counts.updated;
     }
     this.notice(this.t(n ? "offer.inApp" : "offer.unchanged", { n }));
@@ -319,7 +289,7 @@ var Memorive = {
   know(documents) {
     this.documents = documents;
     this.byItem = new Map();
-    for (const d of documents) if (d.item_key) { const k = (d.source_key.includes(":") && /^\d+:/.test(d.source_key) ? d.source_key.split(":")[0] : "") + "/" + d.item_key; this.byItem.set(k, [...(this.byItem.get(k) || []), d]); }
+    for (const d of documents) if (d.item_key) { const k = (/^\d+:/.test(d.source_key) ? d.source_key.split(":")[0] : "") + "/" + d.item_key; this.byItem.set(k, [...(this.byItem.get(k) || []), d]); }
     const said = JSON.stringify([...this.byItem].map(([k, docs]) => [k, this.saidOf(docs)]));
     if (said !== this.said) Zotero.ItemTreeManager.refreshColumns();
     this.said = said;
@@ -363,20 +333,23 @@ var Memorive = {
     }
     if (!items.length) return 0;
     const done = [];
-    for (const part of memoParts(items)) done.push(...(await this.call("update", { items: part }, 30)).items);
+    for (const part of memoParts(items)) done.push(...(await this.call("update", { items: part })).items);
     this.know((await this.call("view", { parts: ["documents"] })).documents.items);
     this.eachPanel(p => p.refresh(["documents"]));
     return done.filter(i => i.change !== "unchanged").length;
   },
+  libraryOf(document) { return /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID; },
   /* What changed while Zotero was closed: papers touched since the last time. */
   async catchUp() {
     if (!this.pref("connection")) return 0;
     this.know((await this.call("view", { parts: ["documents"] })).documents.items);
     const since = this.pref("lastLook") || "", papers = [];
     let latest = since;
-    for (const d of new Map(this.documents.filter(x => x.item_key).map(x => [x.item_key, x])).values()) {
-      const library = /^\d+:/.test(d.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(d.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
-      const paper = Zotero.Items.getByLibraryAndKey(library, d.item_key);
+    for (const d of new Map(this.documents.filter(x => x.item_key).map(x => [x.source_key.split(":")[0] + x.item_key, x])).values()) {
+      const library = Zotero.Libraries.get(this.libraryOf(d));
+      if (!library) continue; // a group that was left
+      await library.waitForDataLoad("item");
+      const paper = Zotero.Items.getByLibraryAndKey(library.libraryID, d.item_key);
       if (!paper) continue;
       const { files, notes } = this.children(paper);
       const when = [paper, ...files, ...notes, ...files.flatMap(a => a.getAnnotations())].map(i => i.dateModified || "").sort().pop();
@@ -420,7 +393,7 @@ var Memorive = {
   /* Zotero's own links are opened by its window, others by the system. */
   openLink(uri) { if (uri.startsWith("zotero:")) Zotero.getMainWindow().ZoteroPane.loadURI(uri); else Zotero.launchURL(uri); },
   reveal(document) {
-    const library = /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
+    const library = this.libraryOf(document);
     const item = document.item_key && Zotero.Items.getByLibraryAndKey(library, document.item_key);
     if (!item) throw Error("ATTACHMENT_MISSING");
     return Zotero.getMainWindow().ZoteroPane.selectItem(item.id);
@@ -443,7 +416,7 @@ var Memorive = {
     return this.t("answer.saved");
   },
   async keepOutputs(document, output_ids, fresh) {
-    const library = /^\d+:/.test(document.source_key) ? Zotero.Groups.getLibraryIDFromGroupID(Number(document.source_key.split(":")[0])) : Zotero.Libraries.userLibraryID;
+    const library = this.libraryOf(document);
     const parent = Zotero.Items.getByLibraryAndKey(library, document.item_key);
     if (!parent) throw Error("ATTACHMENT_MISSING");
     const pref = "note." + this.pref("connection") + "." + document.id, stored = this.pref(pref);
