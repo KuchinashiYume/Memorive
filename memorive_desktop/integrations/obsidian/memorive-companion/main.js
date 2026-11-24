@@ -4,6 +4,7 @@
 const MEMO_STRINGS = {
   // panel
   'panel.connecting': ['正在连接 Memo', 'Connecting to Memo', 'Memo に接続しています'],
+  'panel.notConnected': ['还没有连接', 'Not connected', '未接続'],
   'panel.online': ['Memo 已打开，可以提问和处理', 'Memo is open: questions and processing work', 'Memo は起動中です。質問と処理ができます'],
   'panel.offline': ['Memo 没有打开：可以检索，提问和处理会等它打开', 'Memo is closed: search works, questions and processing wait for it', 'Memo は起動していません。検索はできますが、質問と処理は起動後に始まります'],
   'view.title': ['Memo 研究', 'Memo research', 'Memo リサーチ'],
@@ -273,9 +274,9 @@ function MemoPanel(root, host) {
   button(ui.ask, t('ask.search'), () => search(), 'memo-button', t('tip.search'));
   button(ui.ask, t('ask.ask'), () => ask('ask'), 'memo-button memo-main', t('tip.ask'));
   button(ui.ask, t('ask.agent'), () => ask('agent'), 'memo-button', t('tip.agent'));
+  ui.status = el(ui.body, 'p', '', 'memo-status', { role: 'status' });
   ui.threads = el(ui.body, 'select', null, 'memo-threads', { 'aria-label': t('thread.choose') });
   ui.threads.addEventListener('change', () => { state.threadId = ui.threads.value || null; state.have.thread = null; state.thread = null; show('thread'); refresh(['thread']).catch(say); });
-  ui.status = el(ui.body, 'p', '', 'memo-status', { role: 'status' });
   ui.found = el(ui.body, 'div', null, 'memo-found');
   ui.thread = el(ui.body, 'div', null, 'memo-thread');
   ui.outputs = section('outputs.title', () => outputs());
@@ -322,24 +323,24 @@ function MemoPanel(root, host) {
     el(line, 'span', now.title, 'memo-name', { title: now.title });
     if (docs.length) chip(line, ...stage(docs.find(d => d.path) || docs[0])); else chip(line, t('state.none'));
     const row = el(box, 'div', null, 'memo-row');
-    if (now.can_import) button(row, t(docs.length ? 'action.more' : 'action.import'), () => offer(), 'memo-button' + (docs.length ? '' : ' memo-main'));
+    if (now.can_import) button(row, t(docs.length ? 'action.more' : 'action.import'), () => offer(), docs.length ? 'memo-link' : 'memo-button memo-main');
     const paper = docs.find(d => d.path && /\.pdf$/i.test(d.path));
     if (paper && paper.state === 'active' && !paper.processing) button(row, t('action.process'), () => act({ kind: 'process', source_id: paper.id }), 'memo-button', t('tip.process'));
     if (paper && paper.processing && stage(paper)[0] === t('state.failed')) button(row, t('action.retry'), () => act({ kind: 'process_retry', source_id: paper.id }));
     if (!docs.length) scope('project'); else if (state.follow !== now.title) scope('paper');
     state.follow = docs.length ? now.title : null;
-    const sub = docs.filter(d => d !== docs[0]);
-    if (sub.length) el(box, 'p', t('now.parts', { n: docs.length }), 'memo-muted');
+    if (docs.length > 1) el(row, 'span', t('now.parts', { n: docs.length }), 'memo-muted');
   }
   function drawHead() {
     const c = state.connection;
-    ui.project.textContent = c ? c.project_name || c.name : t('panel.connecting');
+    ui.project.textContent = c ? c.project_name || c.name : t(state.chosen === false ? 'panel.notConnected' : 'panel.connecting');
     ui.project.title = c ? t(state.online ? 'panel.online' : 'panel.offline') : '';
     ui.project.className = 'memo-project ' + (state.online ? 'memo-live' : 'memo-off');
   }
   function drawThreads() {
     if (doc.activeElement === ui.threads) return; // a choice is being made
     clear(ui.threads);
+    ui.threads.hidden = !state.threads.length && !state.threadId;
     el(ui.threads, 'option', t('thread.new'), null, { value: '' });
     const known = state.threads.some(x => x.id === state.threadId);
     if (state.threadId && !known && state.thread) el(ui.threads, 'option', state.thread.title, null, { value: state.threadId });
@@ -428,14 +429,15 @@ function MemoPanel(root, host) {
       const card = el(s.body, 'article', null, 'memo-card');
       el(card, 'p', t('tasks.import', { done: j.done, total: j.total }));
       for (const e of j.errors.slice(0, 5)) el(card, 'p', (state.documents.find(d => d.id === e.source_id) || {}).title ? state.documents.find(d => d.id === e.source_id).title + '：' + host.explain(Error(e.error)) : host.explain(Error(e.error)), 'memo-muted');
-      button(card, t('action.retry'), async () => { await host.call('retry', { job_id: j.id }); await refresh(); });
+      button(el(card, 'div', null, 'memo-row'), t('action.retry'), async () => { await host.call('retry', { job_id: j.id }); await refresh(); });
     }
     for (const a of open) {
       const card = el(s.body, 'article', null, 'memo-card');
       el(card, 'p', t('tasks.' + a.kind) + (a.question ? '：' + a.question : ''));
       el(card, 'p', a.error ? host.explain(Error(a.error)) : t(state.online ? 'tasks.waiting' : 'tasks.needsMemo'), 'memo-muted');
-      if (['ERROR', 'INTERRUPTED'].includes(a.status)) button(card, t('action.retry'), async () => { await host.call('action_retry', { action_id: a.id }); await refresh(); });
-      if (a.status === 'QUEUED' && !state.online) button(card, t('action.openMemo'), () => host.openMemo());
+      const row = el(card, 'div', null, 'memo-row');
+      if (['ERROR', 'INTERRUPTED'].includes(a.status)) button(row, t('action.retry'), async () => { await host.call('action_retry', { action_id: a.id }); await refresh(); });
+      if (a.status === 'QUEUED' && !state.online) button(row, t('action.openMemo'), () => host.openMemo());
     }
   }
 
@@ -614,6 +616,8 @@ function MemoPanel(root, host) {
     const box = clear(ui.connect);
     drawHead();
     const found = await host.look();
+    state.chosen = !!found.chosen;
+    drawHead();
     clear(box);
     if (found.error) {
       el(box, 'p', host.explain(found.error), 'memo-warn');

@@ -471,6 +471,7 @@ class ProductApi(
                         local_models=getattr(self,'_local_models',None),profile_root=self._profile_root,
                         workspace_root=self._profile_path('WORKSPACE')/'research_workspace',
                         desktop_call=self.call,stage_inbox_paths=self.stage_inbox_paths)
+                    self._memo.connections.on_waiting=lambda: self._send_page_event('desktop:connections-waiting')
             return self._memo.call(method,dict(params or {}),desktop=True)
         from memorive.research.runtime import METHODS as RESEARCH_METHODS
         if method in RESEARCH_METHODS:

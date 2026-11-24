@@ -117,9 +117,9 @@ def test_the_same_file_twice_is_one_paper(desk):
 def test_a_preview_can_wait_for_the_window(desk):
     (desk.vault / "a.md").write_text("# A\n", encoding="utf-8")
     preview = desk.connections.preview(desk.notes["id"], paths=["a.md"], confirm_in_app=True)
-    assert desk.ws.store.get("connector_preview", preview["id"])["waits"] is True
+    assert desk.connections.waiting(preview["id"])["id"] == preview["id"]
     desk.connections.commit(preview["id"], preview["preview_hash"])
-    assert "waits" not in desk.ws.store.get("connector_preview", preview["id"])
+    assert desk.connections.all_waiting() == []
 
 
 # where the files may lie

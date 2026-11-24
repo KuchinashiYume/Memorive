@@ -1,5 +1,6 @@
 /* The research connections panel in settings: the folders, Obsidian vaults, Zotero libraries and bibliography files a
-   project draws on, their previews, imports and exports (memo.connection_*). Publishes Memorive.researchConnections. */
+   project draws on, their previews, imports and exports (memo.connection_*), and what their companions need: what they sent
+   to be looked through, and getting them installed. Publishes Memorive.researchConnections. */
 (() => {
  'use strict';
  const q=s=>document.querySelector(s),
@@ -24,6 +25,7 @@
    activeTab='documents',
    refreshSequence=0,
    lastNotice=null;
+ const sentSeen=new Set();
  function notice(text,bad=false){
    const e=editing?q('#memo-connection-editor-status'):q('#memo-connection-status');
    if(!e)return;
@@ -34,10 +36,14 @@
    e.dataset.error=String(bad);
  }
  function error(e){
-   const errors={CONNECTION_NAME_REQUIRED:'请填写连接名称',CONNECTION_ROOT_INVALID:'请选择资料文件夹',CONNECTOR_SELECTION_REQUIRED:'请选择需要导入的资料',REVISION_CONFLICT:'连接已变化，请重新打开编辑',CONNECTION_CHANGED_REPREVIEW:'连接已变化，请重新预览资料'};
-   notice(errors[e.message]||e.message||String(e),true);
+   const code=String(e.message||e),errors={CONNECTION_NAME_REQUIRED:'请填写连接名称',CONNECTION_ROOT_INVALID:'请选择资料文件夹',CONNECTOR_SELECTION_REQUIRED:'请选择需要导入的资料',REVISION_CONFLICT:'连接已变化，请重新打开编辑',CONNECTION_CHANGED_REPREVIEW:'连接已变化，请重新预览资料',PREVIEW_CONFLICT:'这批资料已经处理过，请刷新',PREVIEW_SELECTION_INVALID:'请至少勾选一份',VAULT_NOT_OPENED:'这个文件夹还没有用 Obsidian 打开过',COMPANION_FILE_MISSING:'没有找到插件安装文件'};
+   const known=Object.keys(errors).find(k=>code.includes(k));
+   notice(known?errors[known]:problem(code),true);
  }
- const icons={'关闭':'cancel','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy'};
+ // Why one paper could not be brought in.
+ const problems={ATTACHMENT_MISSING:'文件不在本机，请先下载',SOURCE_TOO_LARGE:'文件超过 24 MB',CONNECTOR_FILE_FORMAT_UNSUPPORTED:'不支持这种文件（可用 PDF、Markdown、TXT）',SOURCE_OUTSIDE_VAULT:'文件不在允许的文件夹里，可在编辑连接里添加附件文件夹',SOURCE_ROOT_UNAVAILABLE:'资料文件夹现在打不开',SOURCE_PRIVATE_DIRECTORY:'隐藏的文件夹不会读取',SOURCE_LINK_REJECTED:'不读取指向别处的链接',SOURCE_PDF_UNREADABLE:'PDF 损坏，读不出来',PDF_PASSWORD_REQUIRED:'PDF 有密码',PREVIEW_SOURCE_CHANGED:'文件在预览以后变了，请重新加入',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新'};
+ const problem=code=>{const key=Object.keys(problems).find(k=>String(code).includes(k));return key?t(problems[key]):String(code);};
+ const icons={'关闭':'cancel','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
  function button(text,fn,cls='soft-button'){
    const kind=icons[text],
      e=make('button',kind?null:t(text),kind?'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-'+kind:cls);
@@ -123,7 +129,8 @@
       connection=c;
       render();
     },'memo-connection-item');
-    b.append(make('strong',c.name),make('small',(names[c.provider]?t(names[c.provider]):c.provider)+' · '+t(c.enabled?'已启用':'已暂停')));
+    const sent=data.previews.filter(p=>p.connection_id===c.id).length;
+    b.append(make('strong',c.name),make('small',(names[c.provider]?t(names[c.provider]):c.provider)+' · '+t(c.enabled?'已启用':'已暂停')+(sent?' · '+t('待确认')+' '+sent:'')));
     b.setAttribute('aria-current',String(c.id===connection?.id));
     list.append(b);
   }
@@ -142,6 +149,16 @@
   const controls=make('div',null,'memo-actions');
   controls.append(make('span',t(connection.writeback?'允许结果回写':'结果回写未启用'),'memo-connection-badge'),button('编辑连接',()=>edit(connection)),make('span',t(data.desktop_online?'Memo 已连接':'等待 Memo 处理服务'),'memo-connection-badge'));
   detail.append(controls);
+  for(const p of data.previews.filter(p=>p.connection_id===connection.id)){
+    const row=make('article',null,'memo-connection-row'),actions=make('div',null,'memo-actions');
+    row.append(make('h4',t('插件送来的资料，等你确认')),make('p',countsText(p.counts)+' · '+new Date(p.created_at).toLocaleString()));
+    actions.append(button('查看并确认',()=>reviewSent(p)),button('不加入',async()=>{
+      await call('memo.connection_dismiss',{preview_id:p.id});
+      await refresh();
+    }));
+    row.append(actions);
+    detail.append(row);
+  }
   const docs=q('#memo-connection-documents');
   docs.replaceChildren();
   const rows=data.documents.filter(d=>d.connection_id===connection.id);
@@ -167,6 +184,11 @@
     notice('已排队，使用主线已保存的模型与审核设置。');
     await refresh();
    }));
+   actions.append(button('移出项目',async()=>{
+     await call('memo.connection_remove',{connection_id:d.connection_id,source_ids:[d.id]});
+     await refresh();
+     notice(t('已移出，原文件没有动。')+' '+d.title);
+   }));
     row.append(actions);
     docs.append(row);
   }
@@ -175,7 +197,7 @@
   for(const job of data.jobs.filter(j=>j.connection_id===connection.id)){
     const row=make('article',null,'memo-connection-row'),done=job.steps.filter(s=>s.status==='COMPLETE').length;
     row.append(make('h4',statusLabel(job.status)+' · '+done+'/'+job.steps.length),make('p',t('本地导入')+' · '+(job.elapsed_ms??0)+' ms · '+t('模型 API 费用 0')));
-   for(const s of job.steps.filter(s=>s.status==='ERROR'))row.append(make('p',s.error,'memo-connection-warning'));
+   for(const s of job.steps.filter(s=>s.status==='ERROR'))row.append(make('p',[data.documents.find(d=>d.id===s.source_id)?.title,problem(s.error)].filter(Boolean).join(' · '),'memo-connection-warning'));
    if(['PARTIAL','ERROR','INTERRUPTED'].includes(job.status))row.append(button('重试未完成资料',async()=>{
      await call('memo.connection_retry',{job_id:job.id});
      await refresh();
@@ -210,10 +232,55 @@
   choose.disabled=!!existing;
   root.wrap.classList.add('memo-path-control');
   root.wrap.append(choose);
+  // The folders the two apps use on this computer, so that nobody has to look for them.
+  const found=field('在这台电脑上找到的','','select'),attachments=make('div'),outside=[...existing?.attachment_roots||[]];
+  found.wrap.hidden=true;
+  let places={};
+  const take=place=>{
+    root.el.value=place?.path||'';
+    if(place&&(!name.el.value||name.el.dataset.taken))Object.assign(name.el,{value:place.name}).dataset.taken='1';
+    outside.splice(0,outside.length,...place?.attachments||[]);
+    folders();
+  };
+  function offer(){
+    const list=places[provider.el.value]||[];
+    found.wrap.hidden=!list.length;
+    found.el.replaceChildren();
+    for(const p of list)found.el.add(new Option(p.path,p.path));
+    found.el.add(new Option(t('其他文件夹'),''));
+    root.wrap.hidden=list.length>0;
+    take(list[0]);
+  }
+  found.el.onchange=()=>{
+    const place=(places[provider.el.value]||[]).find(p=>p.path===found.el.value);
+    root.wrap.hidden=!!place;
+    take(place);
+  };
+  name.el.addEventListener('input',()=>delete name.el.dataset.taken);
+  function folders(){
+    attachments.hidden=provider.el.value!=='zotero';
+    attachments.replaceChildren();
+    const line=(path,act)=>{
+      const f=field(attachments.children.length?'':'附件放在别处时的文件夹（链接的附件）',path);
+      f.el.readOnly=true;
+      f.wrap.classList.add('memo-path-control');
+      f.wrap.append(act);
+      attachments.append(f.wrap);
+    };
+    for(const path of outside)line(path,button('移除这个文件夹',()=>{
+      outside.splice(outside.indexOf(path),1);
+      folders();
+    }));
+    line('',button('添加附件文件夹',async()=>{
+      const r=await window.pywebview.api.memo_pick_vault();
+      if(r.path&&!outside.includes(r.path))outside.push(r.path);
+      folders();
+    }));
+  }
   const enabled=make('input'),write=make('input');
   enabled.type=write.type='checkbox';
   enabled.checked=existing?.enabled??true;
-  write.checked=existing?.writeback??false;
+  write.checked=existing?.writeback??true;
   const a=make('label',null,'switch-row'),b=make('label',null,'switch-row');
   for(const input of [enabled,write]){
     input.className='switch memo-settings-toggle';
@@ -221,21 +288,106 @@
   }
   a.append(make('span',t('启用此连接')),enabled);
   b.append(make('span',t('允许插件回写 memo 管理的笔记内容')),write);
-  const syncWrite=()=>{b.hidden=!['obsidian','zotero'].includes(provider.el.value);};
-  provider.el.addEventListener('change',syncWrite);
+  const syncWrite=()=>{
+    b.hidden=!['obsidian','zotero'].includes(provider.el.value);
+    folders();
+  };
+  provider.el.addEventListener('change',()=>{
+    syncWrite();
+    if(!existing)offer();
+  });
   syncWrite();
-  m.body.append(name.wrap,provider.wrap,root.wrap,a,b);
+  m.body.append(provider.wrap,found.wrap,name.wrap,root.wrap,attachments,a,b);
   name.el.focus();
+  if(!existing){
+    places=await window.pywebview.api.memo_companion_places();
+    if(m.d.contains(provider.el))offer();
+  }
   m.foot.append(button('保存连接',async()=>{
     if(!name.el.value.trim()){
       name.el.focus();
       throw Error('CONNECTION_NAME_REQUIRED');
     }
     if(!root.el.value){throw Error('CONNECTION_ROOT_INVALID');}
-    connection=await call('memo.connection_save',{project:currentProject(),name:name.el.value,provider:provider.el.value,root:root.el.value,enabled:enabled.checked,writeback:['obsidian','zotero'].includes(provider.el.value)&&write.checked,connection_id:existing?.id||null,expected_revision:existing?.revision||0});
+    connection=await call('memo.connection_save',{project:currentProject(),name:name.el.value,provider:provider.el.value,root:root.el.value,enabled:enabled.checked,attachment_roots:provider.el.value==='zotero'?outside:[],writeback:['obsidian','zotero'].includes(provider.el.value)&&write.checked,connection_id:existing?.id||null,expected_revision:existing?.revision||0});
     m.d.close();
     await refresh();
+    if(!existing&&['obsidian','zotero'].includes(connection?.provider))await setup();
   },'primary-button'));
+ }
+ const countsText=c=>[['新资料',c.new],['更新',c.updated],['未变化',c.unchanged],['不能加入',c.blocked]].filter(([,n])=>n).map(([k,n])=>t(k)+' '+n).join(' · ');
+ /* The papers of a preview: what bringing each in changes, why one cannot be, and a tick for each. more(item): parts added to its row. */
+ function review(preview,m,more=()=>[]){
+  const checks=new Map(),all=make('label',null,'memo-check'),every=make('input'),list=make('div',null,'memo-connection-preview-list');
+  every.type='checkbox';
+  all.append(every,make('span',countsText(preview.counts)));
+  m.body.replaceChildren(all,list);
+  const said=()=>{
+    const on=[...checks.values()].filter(c=>!c.disabled);
+    every.checked=on.length>0&&on.every(c=>c.checked);
+    every.indeterminate=!every.checked&&on.some(c=>c.checked);
+  };
+  every.onchange=()=>{
+    for(const c of checks.values())if(!c.disabled)c.checked=every.checked;
+    said();
+  };
+  for(const item of preview.items){
+    const row=make('div',null,'memo-connection-preview-item'),check=make('input'),body=make('div'),blocked=item.change==='blocked';
+    check.type='checkbox';
+    check.disabled=blocked;
+    check.checked=item.change==='new'||item.change==='updated';
+    check.onchange=said;
+    check.setAttribute('aria-label',item.title);
+    if(!blocked)checks.set(item.source_id,check);
+    const about=[(item.authors||[]).slice(0,3).join(', '),item.year,item.change==='unchanged'?t('已加入，没有变化'):'',item.annotations?.length?t('批注')+' '+item.annotations.length:'',item.note?t('笔记'):item.path?item.path.split(/[\\/]/).pop():blocked?'':t('仅书目 · 尚未关联全文')];
+    body.append(make('strong',item.title),make('small',about.filter(Boolean).join(' · ')));
+    if(blocked)body.append(make('small',problem(item.problem),'memo-connection-warning'));
+    body.append(...more(item));
+    row.append(check,body);
+    list.append(row);
+  }
+  said();
+  m.d.scrollIntoView({block:'center'});
+  return ()=>[...checks].filter(([,c])=>c.checked).map(([id])=>id);
+ }
+ async function bringIn(preview,chosen,m){
+   const selected_ids=chosen();
+   if(!selected_ids.length)throw Error('PREVIEW_SELECTION_INVALID');
+   const going=call('memo.connection_commit',{preview_id:preview.id,preview_hash:preview.preview_hash,selected_ids});
+   m.d.close();
+   selectTab('jobs');
+   notice(t('正在导入')+' '+selected_ids.length+' '+t('项资料'));
+   const r=await going;
+   await refresh();
+   notice([r.status,' · ',r.steps.length,' ','项资料']);
+   q('#memo-connection-jobs').scrollIntoView({block:'nearest'});
+ }
+ async function reviewSent(p){
+   const preview=await call('memo.connection_waiting',{preview_id:p.id}),m=inlinePanel('插件送来的资料'),chosen=review(preview,m);
+   m.foot.append(button('导入所选资料',()=>bringIn(preview,chosen,m)),button('不加入',async()=>{
+     await call('memo.connection_dismiss',{preview_id:p.id});
+     m.d.close();
+     await refresh();
+   }));
+ }
+ /* What a companion sent a moment ago is shown at once: the reader has just asked for it there. */
+ async function showSent(){
+   const {waiting}=await window.pywebview.api.memo_companions_ready(),fresh=waiting.find(w=>w.age_seconds<180&&!sentSeen.has(w.id));
+   for(const w of waiting)sentSeen.add(w.id);
+   if(opened&&!editing&&waiting.length)await refresh();
+   if(!fresh||editing)return;
+   Memorive.app.activate('settings');
+   q('#memo-settings-category').click();
+   q('[data-memo-settings-category=agent]').click();
+   const projects=q('#memo-settings-project');
+   if(currentProject()!==fresh.project){
+     projects.value=fresh.project;
+     await projects.onchange({target:projects});
+   }
+   open();
+   connection={id:fresh.connection_id};
+   await refresh();
+   if(connection?.id===fresh.connection_id)await reviewSent(fresh);
  }
  async function intake(){
   if(!connection?.enabled)throw Error('请先启用连接');
@@ -249,42 +401,21 @@
   const mapping={};
   if(connection?.id!==owner.id)return;
   const m=inlinePanel('预览导入资料');
-  const checks=new Map();
+  let chosen;
   function show(){
-    m.body.replaceChildren();
-    checks.clear();
-    m.body.append(make('p',t('新资料')+' '+preview.counts.new+' · '+t('更新')+' '+preview.counts.updated+' · '+t('未变化')+' '+preview.counts.unchanged));
-   for(const item of preview.items){
-     const row=make('div',null,'memo-connection-preview-item'),check=make('input'),body=make('div');
-     check.type='checkbox';
-     check.checked=true;
-     checks.set(item.source_id,check);
-     body.append(make('strong',item.title),make('small',item.path||'仅书目 · 尚未关联全文'));
-    if(item.attachment_suggestions?.length)body.append(make('small',t('书目中的附件提示：')+item.attachment_suggestions.join('；')));
-    if(bibliography)body.append(button('关联本地附件',async()=>{
-      const r=await window.pywebview.api.memo_pick_materials();
-      if(r.paths?.[0]){
-        mapping[item.source_key]=r.paths[0];
-        preview=await call('memo.connection_preview',{...params,attachment_map:mapping});
-        show();
-      }
-    }));
-    row.append(check,body);
-     m.body.append(row);
-   }
+    chosen=review(preview,m,item=>[
+      ...item.attachment_suggestions?.length?[make('small',t('书目中的附件提示：')+item.attachment_suggestions.join('；'))]:[],
+      ...bibliography?[button('关联本地附件',async()=>{
+        const r=await window.pywebview.api.memo_pick_materials();
+        if(r.paths?.[0]){
+          mapping[item.source_key]=r.paths[0];
+          preview=await call('memo.connection_preview',{...params,attachment_map:mapping});
+          show();
+        }
+      })]:[]]);
   }
   show();
-  m.foot.append(button('导入所选资料',async()=>{
-    busy=true;
-    try{
-      const r=await call('memo.connection_commit',{preview_id:preview.id,preview_hash:preview.preview_hash,selected_ids:[...checks].filter(([,c])=>c.checked).map(([id])=>id)});
-      m.d.close();
-      await refresh();
-      selectTab('jobs');
-      notice([r.status,' · ',r.steps.length,' ','项资料']);
-      q('#memo-connection-jobs').scrollIntoView({block:'nearest'});
-    }finally{busy=false;}
-  },'primary-button'));
+  m.foot.append(button('导入所选资料',()=>bringIn(preview,chosen,m)));
  }
  async function outputs(d){
    const owner=connection;
@@ -310,19 +441,43 @@
    },'primary-button'));
  }
  async function setup(){
-   const owner=connection,config=await window.pywebview.api.memo_agent_config();
+   const owner=connection,companion=['obsidian','zotero'].includes(owner.provider),
+     [config,state]=await Promise.all([window.pywebview.api.memo_agent_config(),companion?window.pywebview.api.memo_companion_state({connection_id:owner.id}):null]);
    if(connection?.id!==owner?.id)return;
    const m=inlinePanel('插件接入');
+   if(companion){
+     const said=owner.provider==='zotero'?'在 Zotero 的「工具 → 插件」里点右上角的齿轮，选「从文件安装插件」，用下面的安装文件。装好后右侧栏会多出 Memo 一栏，会自动连到这里。'
+       :!state.installed?'插件会装进这个仓库的 .obsidian 文件夹，仓库里的笔记和其他插件不动。'
+       :state.installed===state.shipped?'仓库里已经是这个版本。没有启用的话，在 Obsidian 的「设置 → 第三方插件」里启用 Memorive Companion，点左侧的书本图标打开面板，会自动连到这里。'
+       :'仓库里的插件是旧版本，可以更新。更新后请重新载入一次 Obsidian。';
+     const line=make('div',null,'memo-actions');
+     m.body.append(make('p',t(said)));
+     if(owner.provider==='zotero')line.append(button('显示安装文件',()=>window.pywebview.api.memo_companion_reveal({})));
+     else if(state.installed!==state.shipped)line.append(button(state.installed?'更新插件':'安装到仓库',async()=>{
+       await window.pywebview.api.memo_companion_install({connection_id:owner.id});
+       await setup();
+       notice('已装好');
+     }));
+     line.append(make('span',t('插件版本')+' '+state.shipped+(state.installed&&state.installed!==state.shipped?' · '+t('仓库里')+' '+state.installed:''),'memo-connection-badge'));
+     m.body.append(line);
+   }
    const rows=[['Memorive 工具',config.helper||config.mcpServers?.memo?.command||''],['研究工作区',config.workspace||''],['连接 ID',owner.id],[names[owner.provider]||'插件',owner.provider==='obsidian'?config.obsidian_plugin:owner.provider==='zotero'?config.zotero_plugin:'']];
+   const byHand=make('details',null,'memo-settings-details');
+   const head=make('summary',null,'desktop-settings-disclosure'),sign=make('span','›','desktop-settings-disclosure-icon');
+   sign.setAttribute('aria-hidden','true');
+   head.append(make('span',t('手动填写时用')),sign);
+   byHand.append(head);
+   byHand.open=!companion;
    for(const [label,value] of rows){
      if(!value)continue;
      const f=field(label,value);
      f.el.readOnly=true;
      f.el.dataset.desktopNoTranslate='';
-     m.body.append(f.wrap);
+     byHand.append(f.wrap);
    }
+   m.body.append(byHand);
    const text=rows.filter(([,v])=>v).map(([k,v])=>t(k)+': '+v).join('\n');
-   m.foot.append(button('复制配置',async()=>{
+   byHand.append(button('复制配置',async()=>{
      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{
        const a=make('textarea');
        a.value=text;
@@ -349,7 +504,7 @@
    try{
      const r=await call('memo.connection_refresh',{connection_id:connection.id});
      await refresh();
-     notice(t('来源已更新')+' '+r.changed.length+' · '+t('不可用')+' '+r.missing.length+' · '+t('变化的资料请重新选择并预览。'));
+     notice(t('已重新读取')+' '+r.changed.length+' · '+t('不可用')+' '+r.missing.length);
    }catch(e){error(e);}
  };
  q('#memo-connection-setup').onclick=()=>setup().catch(error);
@@ -365,8 +520,13 @@
      }
    };
  }
- const helpCopy='添加 Obsidian、Zotero、资料文件夹或书目来源后，用导入图标选择材料。资料与结果显示已导入资料及导出内容；导入与任务显示进度、失败和重试。仅读取你选择的材料；回写只修改 Memo 管理的笔记内容。';
+ const helpCopy='添加 Obsidian、Zotero、资料文件夹或书目来源后，用导入图标选择材料，或在 Obsidian、Zotero 的插件里直接加入。插件一次送来很多资料时，在这里看过再确认。资料与结果显示已导入资料及导出内容；导入与任务显示进度、失败和重试。已加入的资料改动后会自动重新读取。仅读取你选择的材料；回写只修改 Memo 管理的笔记内容。';
  Memorive.settingsControls?.help(q('#memo-connections-help'),'连接与同步帮助',helpCopy);
+
+ window.addEventListener('desktop:connections-waiting',()=>showSent().catch(()=>{}));
+ // A moment after the window opened: the companions are answered from then on, and what one sent before is shown.
+ const ready=()=>setTimeout(()=>showSent().catch(()=>{}),3000);
+ if(window.pywebview?.api)ready();else window.addEventListener('pywebviewready',ready,{once:true});
 
  timer=setInterval(()=>{
    if(opened&&q('#memo-connections-panel').getClientRects().length&&!busy&&!editing)refresh().catch(error);

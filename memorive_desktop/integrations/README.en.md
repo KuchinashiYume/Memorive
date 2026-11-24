@@ -1,16 +1,40 @@
-# Memorive companion plugins
+# Memorive companions
 
 [中文](README.md) · [日本語](README.ja.md)
 
-Connect selected Obsidian notes or Zotero items and annotations to Memorive. Preview before import, search cited evidence, submit questions, and write research results back to managed notes. Windows desktop only; plugins call your local Memorive.exe and do not store model API keys. Questions use the desktop model configuration and may incur costs.
+Use your Memorive research project in Obsidian and Zotero: add notes, papers and annotations to it, find excerpts and go back to where they are, ask about one paper or the whole project, and keep answers and results as notes. The companions talk only to Memorive on this computer and store no model keys. Searching happens on this computer; questions go to the chat model set in Memorive and may cost money.
 
-1. Open Memorive and create the appropriate connection in Connections and Sync. Copy the executable path, initialized research workspace path, project ID and connection ID from the desktop connection configuration.
-2. Obsidian: extract `memorive-companion` into the vault's `.obsidian/plugins/` directory, reload the plugin list and enable it. Declared minimum: 1.5.0; historical host verification used 1.13.7, not every supported version.
-3. Zotero: install `zotero/memorive-companion.xpi` from the plugin manager. The declared compatibility is Zotero 10.0.x, personal libraries only. Download PDF attachments before importing them.
-4. Enter the copied paths and IDs in Memorive Companion settings. The research workspace is neither the app installation directory nor the Obsidian vault. Validate the connection; in Zotero, fetch the available connections and save your selection.
-5. Select notes or items, preview changes and confirm import. Search the research sidebar for evidence and its page or line references. Questions and Agent requests wait in the desktop queue; keep Memorive open.
-6. Enable writeback in the desktop connection before saving results. Managed note sections or dedicated Zotero child notes preserve personal content; conflicting edits require saving separately. Try an empty library first.
+For Windows, Obsidian 1.5 or newer and Zotero 10.0, with Memorive 2.00 or newer.
 
-Plugin version 1.0.0 targets Memorive 1.01. Install updates manually; no automatic update service is promised. Private repository downloads require access. Host settings, private libraries and test data are excluded from distribution. Model data handling follows the desktop configuration and provider terms. The plugins do not embed WebView2.
+## Install
 
-See [license and AI development notice](NOTICE.md). Developer SDKs and Agent skills are included. Package audited sources with `python memorive_desktop/tools/package_companions.py --output <new-directory>`. Current host compatibility still requires verification in the host you use.
+1. Open Memorive and add a connection under Settings → Research Q&A and connections → Agent and connections → Connections and sync. The Obsidian vaults and the Zotero data folder of this computer are listed: choose one and save.
+2. **Obsidian**: after saving, click Install into the vault, then enable Memorive Companion in Obsidian under Settings → Community plugins.
+3. **Zotero**: click Show the file to install. In Zotero open Tools → Plugins, click the gear at the top right, choose Install Plugin From File and pick that file.
+
+The companions find Memorive and their connection by themselves. For a portable Memorive, give the path of `Memorive.exe` once in the companion's settings.
+
+## Use
+
+**The panel**: the book icon on the left in Obsidian; the Memo section of the item pane in Zotero, also beside an open PDF.
+
+- **Add to the project**: the paper or note at hand is added in the panel. Several Zotero items, a whole collection or a large Obsidian folder go to Memorive, where you look through them once and confirm. A damaged file or one that is not downloaded is listed with the reason and does not stop the others.
+- **Search**: type and press Enter. Each excerpt says whether it is the paper, your note or your annotation; its title opens the page, the annotation or the note.
+- **Ask**: Ctrl+Enter, about this paper or the whole project. Every source in an answer opens in its place. Longer work goes to the agent. Questions need Memorive to be open.
+- **Marked text**: search or ask from the editor's menu in Obsidian, or from the popup of the Zotero reader.
+- **Card and analysis**: shown in the panel once the paper is processed; they can be written into a results note.
+- **Writing back**: answers are saved as notes, results go into the note Memorive keeps. Your own text stays. If you edited the part Memorive keeps, it is not overwritten: a new note is made.
+
+Notes, attachments and annotations that were added are read again when they change, and followed when they are renamed or moved. What you no longer want can be removed from the project; the file stays.
+
+If Zotero's attachments are kept elsewhere (linked files), add that folder to the connection. Group libraries work. Notes the companion writes have the tag `Memorive` and are not read in again.
+
+## Privacy
+
+The companions' settings hold a connection number and the program's path, in the app's own configuration. The companions do not use the network; what a model receives is decided by Memorive's settings.
+
+See the [licence and AI development notice](NOTICE.md).
+
+## Packages from source
+
+`python memorive_desktop/tools/package_companions.py --output <new folder>` makes the Obsidian ZIP, the Zotero XPI and a list of checksums. `shared` holds the panel and the texts of both; after changing them or Obsidian's `plugin.source.js`, run it with `--build` to make the `main.js` Obsidian loads.

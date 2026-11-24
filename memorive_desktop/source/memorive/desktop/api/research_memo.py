@@ -35,6 +35,54 @@ class ResearchMemoMixin:
         os.startfile(ref['path'])
         return {'status':'OPENED','artifact_id':ref['artifact_id']}
 
+    def memo_open_source(self, request):
+        """An excerpt where it is in the app it came from: Zotero's reader at the page, the note in Obsidian."""
+        self.call('memo.capabilities',{})
+        ref=self._memo.index.read(request['evidence_id'],request['project'],expected_hash=request.get('expected_hash'))
+        uri=ref.get('source_uri') or ''
+        if not uri.startswith(('zotero://','obsidian://')):
+            raise ValueError('EVIDENCE_NOT_FOUND')
+        os.startfile(uri)
+        return {'status':'OPENED','artifact_id':ref['artifact_id']}
+
+    # The companions in Obsidian and Zotero (settings, Connections and sync).
+    def memo_companions_ready(self):
+        """Called once after the window opened: with a connection to Obsidian or Zotero the research workspace is opened too,
+        so that a companion is answered though nobody opened the chat. Says what the apps sent to be looked through."""
+        from memorive.research.workspace.companion_setup import connected
+        if not hasattr(self,'_memo') and not connected(self._profile_path('WORKSPACE')/'research_workspace'):
+            return {'waiting':[]}
+        return self.call('memo.connections_waiting',{})
+
+    def memo_companion_places(self):
+        from memorive.research.workspace.companion_setup import places
+        return places()
+
+    def memo_companion_state(self,request):
+        """Whether the companion is in the vault of a connection, and the version that comes with Memorive."""
+        from memorive.research.workspace.companion_setup import installed
+        self.call('memo.capabilities',{})
+        connection=self._memo.connections.connection(request['connection_id'],False)
+        shipped=json.loads((self._integrations_root()/'obsidian/memorive-companion/manifest.json').read_text('utf-8'))['version']
+        return {'shipped':shipped,'installed':installed(connection['root']) if connection['provider']=='obsidian' else None}
+
+    def memo_companion_install(self,request):
+        from memorive.research.workspace.companion_setup import install_obsidian
+        self.call('memo.capabilities',{})
+        connection=self._memo.connections.connection(request['connection_id'],False)
+        if connection['provider']!='obsidian':
+            raise ValueError('CONNECTION_INVALID')
+        return install_obsidian(self._integrations_root()/'obsidian/memorive-companion',connection['root'])
+
+    def memo_companion_reveal(self,request):
+        """Show the file Zotero installs its companion from."""
+        import subprocess
+        file=self._integrations_root()/'zotero/memorive-companion.xpi'
+        if not file.is_file():
+            raise ValueError('COMPANION_FILE_MISSING')
+        subprocess.Popen(['explorer.exe','/select,',str(file)],shell=False,close_fds=True)
+        return {'status':'SHOWN','path':str(file)}
+
     def memo_open_handoff(self, request):
         self.call('memo.capabilities',{})
         value=self._memo.export_handoff(request['handoff_id'])

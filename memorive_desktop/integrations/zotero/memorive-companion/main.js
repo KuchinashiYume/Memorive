@@ -200,7 +200,7 @@ var Memorive = {
   async connections() { return (await this.ask("connections")).connections.filter(c => c.provider === "zotero" && c.enabled); },
   async look() {
     try {
-      const all = await this.connections(), same = all.filter(c => c.root.toLowerCase() === Zotero.DataDirectory.dir.toLowerCase());
+      const here = Zotero.DataDirectory.dir.toLowerCase(), all = await this.connections(), same = all.filter(c => [c.root, c.root_as_chosen].some(r => r && r.toLowerCase() === here));
       if (same.length === 1 || all.length === 1) { this.choose(same[0] || all[0]); return { chosen: true }; }
       return { connections: same.length ? same : all };
     } catch (error) { return { error }; }

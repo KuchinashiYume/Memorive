@@ -1170,9 +1170,15 @@ const collapsed=new Set();
       check.onchange=()=>check.checked?selected.add(ref.id):selected.delete(ref.id);
       check.hidden=true;
       label.append(check,create('h4',ref.title));
-      card.append(label,create('p',ref.text.slice(0,170)),create('small',(ref.page?'p. '+ref.page:'L'+ref.line_start+'–'+ref.line_end)+' · '+(ref.kind==='derived'?t('已确认知识'):t('原始资料'))),button('查看原文',()=>showEvidence(ref),'memo-quiet-button'));
+      card.append(label,create('p',ref.text.slice(0,170)),create('small',evidencePlace(ref)),button('查看原文',()=>showEvidence(ref),'memo-quiet-button'));
       target.append(card);
     }
+  }
+  /* Where an excerpt is and what it is; the lines of a text Memorive made itself (annotations, a bibliography) say nothing. */
+  function evidencePlace(ref){
+    const made=['annotation','bibliography'].includes(ref.material);
+    return [ref.page?'p. '+ref.page:made||!ref.line_start?'':'L'+ref.line_start+'–'+ref.line_end,
+      t({note:'我的笔记',annotation:'我的批注',bibliography:'书目'}[ref.material]||(ref.kind==='derived'?'已确认知识':'原始资料'))].filter(Boolean).join(' · ');
   }
   async function showEvidence(ref){
     const origin=materialView,owner=project;
@@ -1183,7 +1189,8 @@ const collapsed=new Set();
     list.replaceChildren(button('‹ '+t(origin==='feedback'?'返回知识':'返回引用'),()=>{
       showEvidencePanel(origin==='feedback'?'feedback':'references');
       renderEvidence();
-    },'memo-quiet-button'),create('h4',fresh.title),create('small',fresh.page?t('页 '+fresh.page):'L'+fresh.line_start+'–'+fresh.line_end),create('pre',fresh.text),
+    },'memo-quiet-button'),create('h4',fresh.title),create('small',fresh.page?t('页 '+fresh.page):evidencePlace(fresh)),create('pre',fresh.text),
+      ...fresh.source_uri?[button(fresh.source_uri.startsWith('zotero:')?'在 Zotero 打开':'在 Obsidian 打开',()=>window.pywebview.api.memo_open_source({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button')]:[],
       button('在外部查看',()=>window.pywebview.api.memo_open_evidence({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button'));
   }
   // What an answer was built from: one line of counts, the remembered notes it used, the evidence check (filled in

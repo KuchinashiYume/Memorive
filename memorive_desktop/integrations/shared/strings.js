@@ -3,6 +3,7 @@
 const MEMO_STRINGS = {
   // panel
   'panel.connecting': ['正在连接 Memo', 'Connecting to Memo', 'Memo に接続しています'],
+  'panel.notConnected': ['还没有连接', 'Not connected', '未接続'],
   'panel.online': ['Memo 已打开，可以提问和处理', 'Memo is open: questions and processing work', 'Memo は起動中です。質問と処理ができます'],
   'panel.offline': ['Memo 没有打开：可以检索，提问和处理会等它打开', 'Memo is closed: search works, questions and processing wait for it', 'Memo は起動していません。検索はできますが、質問と処理は起動後に始まります'],
   'view.title': ['Memo 研究', 'Memo research', 'Memo リサーチ'],

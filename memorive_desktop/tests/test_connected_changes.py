@@ -130,3 +130,18 @@ def test_a_preview_of_an_app_waits_in_the_window(desk):
     assert desk.connections.state("default")["previews"] == []
     with pytest.raises(ValueError, match="PREVIEW_CONFLICT"):
         desk.connections.waiting(preview["id"])
+
+
+def test_the_window_is_told_once_of_what_an_app_sent(desk):
+    told = []
+    desk.connections.on_waiting = lambda: told.append(desk.connections.sent()["waiting"])
+    desk.connections.pump()
+    assert told == []
+    preview = desk.connections.preview(desk.notes["id"], paths=["a.md"], confirm_in_app=True)
+    for _ in range(3):
+        desk.connections.pump()
+    [[row]] = told
+    assert (row["id"], row["provider"], row["counts"]["new"]) == (preview["id"], "obsidian", 1) and row["age_seconds"] < 60
+    desk.connections.preview(desk.notes["id"], paths=["a.md"])  # looked at in the app itself
+    desk.connections.pump()
+    assert len(told) == 1

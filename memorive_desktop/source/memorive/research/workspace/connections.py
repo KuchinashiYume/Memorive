@@ -15,6 +15,7 @@ hand to an agent, or process the PDF. pump() runs those actions on the desktop's
 (desktop_connections.py).
 """
 import copy,html,os,re,time
+from datetime import datetime,timezone
 from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
 from pathlib import Path
@@ -28,7 +29,7 @@ from memorive.platform.windows_paths import windows_io_path
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
-DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connection_waiting memo.connection_dismiss memo.connection_remove'.split())
+DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connections_waiting memo.connection_waiting memo.connection_dismiss memo.connection_remove'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
              'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem'}
 MAX_ANNOTATIONS,MAX_ANNOTATION_CHARS=2000,8000
@@ -124,7 +125,8 @@ class Connections:
         self.processing_submit = None
         self.processing_status = None
         self.processing_retry = None
-        self.said_online = float('-inf')
+        self.on_waiting = None  # called by the desktop's pump when an app sent papers to look through (product_api.py)
+        self.said_online, self.said_waiting = float('-inf'), set()
 
     def connection(self, connection_id, enabled=True, db=None):
         row = self.store.get('connection', connection_id, db=db)
@@ -193,8 +195,7 @@ class Connections:
         return {'connections': connections,
                 'documents': [r for r in self.store.list('connector_document', project)
                               if r['connection_id'] in accepted and r['state'] != 'removed'],
-                'previews': [{k: r[k] for k in ('id', 'connection_id', 'counts', 'created_at')}
-                             for r in self.store.list('connector_preview', project) if r.get('waits') and r['connection_id'] in accepted],
+                'previews': [r for r in self.all_waiting() if r['connection_id'] in accepted],
                 'jobs': [r for r in self.store.list('connector_job', project) if r['connection_id'] in accepted][:60],
                 'actions': [r for r in self.store.list('connector_action', project) if r['connection_id'] in accepted][:40],
                 'desktop_online': self.desktop_online(),
@@ -339,24 +340,49 @@ class Connections:
                        'path': str(value.get('path') or '') or None, 'change': 'blocked', 'problem': str(blocked), 'warnings': []}
             rows.setdefault(row['source_id'], row)
         rows = list(rows.values())
-        return self.store.put('connector_preview', uid('preview_'), connection['project'], {
-            'connection_id': connection['id'], 'project': connection['project'], 'connection_revision': connection['revision'],
-            'items': rows, 'bindings': bindings, 'created_at': now(), 'preview_hash': digest(rows),
-            'counts': {kind: sum(r['change'] == kind for r in rows) for kind in ('new', 'updated', 'unchanged', 'blocked')},
-            'external_calls': 0, **({'waits': True} if confirm_in_app is True else {})})
+        counts = {kind: sum(r['change'] == kind for r in rows) for kind in ('new', 'updated', 'unchanged', 'blocked')}
+        with self.store.tx() as db:
+            preview = self.store.put('connector_preview', uid('preview_'), connection['project'], {
+                'connection_id': connection['id'], 'project': connection['project'], 'connection_revision': connection['revision'],
+                'items': rows, 'bindings': bindings, 'created_at': now(), 'preview_hash': digest(rows), 'counts': counts,
+                'external_calls': 0}, db=db)
+            if confirm_in_app is True:  # a small record: a preview holds whole bibliographies and annotations
+                self.store.put('connector_waiting', preview['id'], connection['project'], {
+                    'connection_id': connection['id'], 'project': connection['project'], 'counts': counts,
+                    'created_at': preview['created_at'], 'state': 'WAITING'}, db=db)
+        return preview
+
+    def all_waiting(self):
+        """What apps sent to be looked through in the window, the newest first."""
+        with self.store.read() as db:
+            ids = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_waiting' AND "
+                                               "json_extract(body,'$.state')='WAITING' ORDER BY updated DESC,id")]
+            return [self.store.get('connector_waiting', i, db=db) for i in ids]
 
     def waiting(self, preview_id):
         """A preview made in an app that waits for the window's yes."""
-        preview = self.store.get('connector_preview', preview_id)
-        if not preview or not preview.get('waits'):
+        if (self.store.get('connector_waiting', preview_id) or {}).get('state') != 'WAITING':
             raise ValueError('PREVIEW_CONFLICT')
-        return preview
+        return self.store.get('connector_preview', preview_id)
 
     def dismiss(self, preview_id):
         preview = self.waiting(preview_id)
-        preview.pop('waits')
-        self.store.put('connector_preview', preview_id, preview['project'], preview)
+        with self.store.tx() as db:
+            self._waited(preview_id, preview['project'], 'DISMISSED', db)
         return {'status': 'DISMISSED'}
+
+    def sent(self):
+        """What waits in the window, with the names of the connections and projects it is for."""
+        rows = [(r, self.store.get('connection', r['connection_id'])) for r in self.all_waiting()]
+        return {'waiting': [dict(r, connection_name=c['name'], provider=c['provider'],
+                                 project_name=(self.store.get('project', r['project']) or {}).get('name'),
+                                 age_seconds=(datetime.now(timezone.utc) - datetime.fromisoformat(r['created_at'])).total_seconds())
+                            for r, c in rows if c and c['enabled']]}
+
+    def _waited(self, preview_id, project, state, db):
+        row = self.store.get('connector_waiting', preview_id, db=db)
+        if row:
+            self.store.put('connector_waiting', preview_id, project, dict(row, state=state), db=db)
 
     def commit(self, preview_id, preview_hash, selected_ids=None):
         """Bring in the chosen papers of a preview (all by default) as one job."""
@@ -379,8 +405,7 @@ class Connections:
                 if digest(self._path(connection, binding['path']).read_bytes()) != binding['hash']:
                     raise ValueError('PREVIEW_SOURCE_CHANGED')
             steps = [{'source_id': r['source_id'], 'status': 'QUEUED', 'attempts': 0} for r in preview['items'] if r['source_id'] in selected]
-            if preview.pop('waits', None):
-                self.store.put('connector_preview', preview_id, connection['project'], preview, db=db)
+            self._waited(preview_id, connection['project'], 'DONE', db)
             job = self.store.put('connector_job', identity, connection['project'], {
                 'connection_id': connection['id'], 'project': connection['project'], 'preview_id': preview_id,
                 'created_at': now(), 'status': 'QUEUED', 'external_calls': 0, 'api_cost': 0, 'currency': 'USD', 'steps': steps}, db=db)
@@ -909,6 +934,10 @@ class Connections:
         if time.monotonic() - self.said_online > 3:  # a plugin takes the desktop for closed after 8 seconds
             self.said_online = time.monotonic()
             self.store.put('connector_host', 'desktop', '', {'heartbeat': time.time()})
+        waiting = {r['id'] for r in self.all_waiting()}
+        if waiting - self.said_waiting and self.on_waiting:
+            self.on_waiting()
+        self.said_waiting = waiting
         with self.store.read() as db:
             queued = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_action' AND "
                                                   "json_extract(body,'$.status')='QUEUED' ORDER BY updated,id")]
@@ -970,6 +999,7 @@ class Connections:
         methods = {'memo.connections_state': self.state, 'memo.connection_save': self.save, 'memo.connection_preview': self.preview,
                    'memo.connection_commit': self.commit, 'memo.connection_retry': self.retry, 'memo.connection_refresh': self.refresh,
                    'memo.connection_export': self.export, 'memo.connection_queue': self.queue, 'memo.connection_outputs': self.outputs,
-                   'memo.connection_action_retry': self.action_retry, 'memo.connection_waiting': self.waiting,
+                   'memo.connection_action_retry': self.action_retry, 'memo.connections_waiting': self.sent,
+                   'memo.connection_waiting': self.waiting,
                    'memo.connection_dismiss': self.dismiss, 'memo.connection_remove': self.remove}
         return methods[method](**p)
