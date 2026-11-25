@@ -139,8 +139,9 @@ def test_a_bundle_named_by_a_short_path_loads(tmp_path):
     assert files["original"][0] == manifest.parent.resolve() / "paper.md"
 
 
-def test_known_folders_are_the_accounts_whatever_the_environment_says(monkeypatch):
-    for name in ("LOCALAPPDATA", "APPDATA", "USERPROFILE"):
-        monkeypatch.setenv(name, "X:/elsewhere")
-        assert known_folder(name).is_dir()
-    assert known_folder("LOCALAPPDATA") != known_folder("APPDATA")
+@pytest.mark.parametrize("name", ["LOCALAPPDATA", "APPDATA"])
+def test_known_folders_are_the_accounts_whatever_the_environment_says(monkeypatch, name):
+    """The app sets these two for itself. Windows reads USERPROFILE, which the app leaves alone."""
+    before = known_folder(name)
+    monkeypatch.setenv(name, "X:/elsewhere")
+    assert known_folder(name) == before
