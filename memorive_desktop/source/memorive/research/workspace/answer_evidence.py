@@ -13,7 +13,7 @@ from memorive.research.workspace import answer_coverage as coverage
 from memorive.research.workspace.context_selection import request_chars
 from memorive.research.workspace.search_words import same_language
 from memorive.documents.card_review.atomic_review import split_free_text
-from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_number_tokens,_scope_compatibility,validate_claim_evidence_review
+from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_scope_compatibility,validate_claim_evidence_review
 from memorive.documents.card_review.reviewer_routing import classify_delta_risk,reviewer_mode_for_risk
 from memorive.documents.card_review.segmented_distill_repair import _family
 
@@ -85,20 +85,35 @@ def _volume_units_match(claim,quote):
 # Full-width digits and signs, and raised digits. Not all that NFKC changes: it makes a number of ①, and one of 95，120.
 _PLAIN=str.maketrans('０１２３４５６７８９．＋－−','0123456789.+--')
 _RAISED=str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻','0123456789+-')
+# How a mass or a volume is written after its number (in 由 5 升到 10 the 升 is a verb).
+_UNITS={'ng':'纳克|ナノグラム|nanograms?','ug':'微克|マイクログラム|micrograms?|[µμ]g|mcg','mg':'毫克|ミリグラム|milligrams?',
+    'kg':'千克|公斤|キログラム|kilograms?','g':'克|グラム|grams?','uL':'微升|マイクロリットル|microlit(?:er|re)s?|[µμ][lL]|ul',
+    'mL':'毫升|ミリリットル|millilit(?:er|re)s?|ml','L':'升(?!高?[至到])|リットル|lit(?:er|re)s?|l'}
+# A number with its exponent (10^5); the exponent of a letter (h^-1, R^2) is none.
+_NUMBER=r'(?<![\w.^])(?<!\^[+-])[+-]?\d+(?:[.,]\d+)?(?:\^[+-]?\d+)?'
 
 
 def _numbers_alike(text):
-    # The numbers and volumes of two languages in one writing: an exponent (10⁵, 10^5) as plain digits, 1,200 as 1200, a
-    # range (10–20, 10～20, 10 至 20) as its two ends, a volume in mL or L (in 由 5 升到 10 the 升 is a verb), and a space
-    # between a number and the Han, kana or Hangul letters beside it, where a number is not seen (去除率为95%).
+    # The numbers, masses and volumes of two languages in one writing: an exponent as 10^5 (10⁵, 10<sup>5</sup> as a converted
+    # PDF has it, 10^{5}, the E5 of 2.5E5), 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, a unit by its
+    # symbol, and a space between a number and the Han, kana or Hangul letters beside it, where a number is not seen (为95%).
     text=text.translate(_PLAIN)
-    text=re.sub(r'(?<=\d)(?:\^(?=[+-]?\d)|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)',lambda m:m[0].lstrip('^').translate(_RAISED),text)
+    text=re.sub(r'[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+',lambda m:'^'+m[0].translate(_RAISED),text)
+    text=re.sub(r'<sup>\s*([+-]?\d+)\s*</sup>|\^\s*[{(]\s*([+-]?\d+)\s*[)}]',lambda m:'^'+(m[1] or m[2]),text)
+    text=re.sub(r'(?<=\d)[eE]([+-]?\d+)(?![\w.])',lambda m:f' 10^{int(m[1])}',text)
     text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text)
     text=re.sub(r'(?<=\d)\s*[-–—~～]\s*(?=\d)',' ',text)
-    text=re.sub(r'(?<=\d)[\s-]*(?:毫升|ミリリットル|m[lL]|millilit(?:er|re)s?)(?![A-Za-z])',' mL',text)
-    text=re.sub(r'(?<=\d)[\s-]*(?:升(?!高?[至到])|リットル|[lL]|lit(?:er|re)s?)(?![A-Za-z])',' L',text)
+    for unit,words in _UNITS.items():
+        text=re.sub(rf'(?<=\d)[\s-]*(?:{words}|{unit})(?![A-Za-z])',' '+unit,text)
     letters='[぀-ヿ㐀-鿿가-힯]'
     return re.sub(rf'(?<={letters})(?=[+-]?\d)|(?<=[\dA-Za-z])(?={letters})',' ',text)
+
+
+def _amounts(text):
+    found={}
+    for number,unit in re.findall(rf'({_NUMBER}) ({"|".join(_UNITS)})(?![A-Za-z])',text):
+        found.setdefault(number,set()).add(unit)
+    return found
 
 
 def _compare(claim,quote):
@@ -109,7 +124,11 @@ def _compare(claim,quote):
         codes=list(_scope_compatibility(claim,quote)['reason_codes'])
     else:
         text,quote=_numbers_alike(text),_numbers_alike(quote)
-        codes=[] if set(_number_tokens(text))<=set(_number_tokens(quote)) else ['PRIMARY_VALUE_MISMATCH']
+        codes=[] if set(re.findall(_NUMBER,text))<=set(re.findall(_NUMBER,quote)) else ['PRIMARY_VALUE_MISMATCH']
+        # A number may have its unit elsewhere (from 120 to 15 mg/L, the head of a table), but not another unit.
+        given=_amounts(quote)
+        if any(not units<=given.get(number,units) for number,units in _amounts(text).items()):
+            codes.append('UNIT_MISMATCH')
     if not _volume_units_match(text,quote):
         codes.append('UNIT_MISMATCH')
     return {'ok':not codes,'reason_codes':codes}
