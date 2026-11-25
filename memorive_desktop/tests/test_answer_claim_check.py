@@ -147,7 +147,7 @@ def test_the_reply_of_a_check_in_the_chat(tmp_path):
             response = {"words": ["sleep", "working memory"]}
         elif "reviews" in fields:
             payload = json.loads(prompt[prompt.index("Use the JSON schema.\n") + len("Use the JSON schema.\n"):])
-            response = {"reviews": [{"claim_id": c["id"], "status": "SUPPORTED", "reason": "原文写了。", "conditions": "", "role": "文献报告",
+            response = {"reviews": [{"claim_id": c["id"], "status": "SUPPORTED", "reason": payload["evidence"][0]["id"] + " 写了。", "conditions": "", "role": "文献报告",
                                      "evidence": [{"id": r["id"]} for r in payload["evidence"]]} for c in payload["claims"]]}
         else:
             response = {"answer": "60 岁以上的差别不显著（p = 0.21）[1]。得分低了 40% [1]。", "needs_agent": False,
@@ -177,7 +177,7 @@ def test_the_reply_of_a_check_in_the_chat(tmp_path):
                                                  expected_hash=hashlib.sha256(path.read_bytes()).hexdigest(), title="B", material_layer="cleaned")
         ask("60 岁以上也一样吗？", "question-0001", WRITER)
         first, second = ask("核对上一条回答", "question-0002", CHECKER).split("\n\n")
-        assert "有支持：" in first and "需复核" not in first
+        assert "有支持：[1] 写了。" in first and "需复核" not in first and "ev_" not in first + second
         assert "需复核：" in second and NUMBERS in second
         assert not CODE.search(first + second)
     finally:

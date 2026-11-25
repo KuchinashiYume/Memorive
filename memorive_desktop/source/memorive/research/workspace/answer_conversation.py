@@ -40,6 +40,8 @@ def review_reply(check,rows,question='',language_context=None):
         if row.get('mechanical_issues'):
             from memorive.platform.language.evidence import generated
             line+='\n'+ '；'.join(generated(issue,language_context) for issue in row['mechanical_issues'])
+        for i,ref in enumerate(refs,1):
+            line=re.sub(r'\[?'+re.escape(ref['id'])+r'\]?',f'[{i}]',line)
         if citations:
             line+=' '+''.join(citations)
         lines.append(line)
