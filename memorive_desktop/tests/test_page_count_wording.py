@@ -21,10 +21,11 @@ APP = Path(__file__).resolve().parents[1] / "ui" / "integrated" / "shared" / "ap
 def test_counts_and_page_numbers_read_naturally(tmp_path):
     source = APP.read_text(encoding="utf-8")
     table = next(line for line in source.splitlines() if line.lstrip().startswith("const translations = "))
-    function = re.search(r"\n  const translated = \(source, language\) => \{\n.*?\n  \};\n", source, re.S).group(0)
+    function = re.search(r"\n  const translated = \(source, language, place = ''\) => \{\n.*?\n  \};\n", source, re.S).group(0)
     cases = ["1 轮对话", "3 轮对话", "1 页", "12 页", "页 4"]
     runner = tmp_path / "wording.js"
-    runner.write_text("const Memorive = {};\n" + table + function
+    words = (APP.parent / "words.js").read_text(encoding="utf-8")
+    runner.write_text("const Memorive = {};\n" + words + table + function
                       + f"console.log(JSON.stringify({json.dumps(cases, ensure_ascii=False)}.map(s => "
                         "[translated(s, 'zh-CN'), translated(s, 'en-US'), translated(s, 'ja-JP')])));\n",
                       encoding="utf-8")

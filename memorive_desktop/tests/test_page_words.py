@@ -4,7 +4,11 @@ A wording that is itself a Chinese text of the tables, with another meaning, wou
 changed back (shared/app.js takes the text on the page as Chinese when it knows it)."""
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 SHARED = Path(__file__).resolve().parents[1] / "ui" / "integrated" / "shared"
 TEXT = r"'((?:[^'\\]|\\.)*)'"
@@ -54,3 +58,26 @@ def test_the_places_that_the_pages_name_exist():
                 used.update("".join(value).split())
     assert used and used <= known, used - known
     assert known - used == {"toast"} - used
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_texts_with_parts_and_titles_of_the_user(tmp_path):
+    app = (SHARED / "app.js").read_text(encoding="utf-8")
+    table = next(line for line in app.splitlines() if line.lstrip().startswith("const translations = "))
+    function = re.search(r"\n  const translated = \(source, language, place = ''\) => \{\n.*?\n  \};\n", app, re.S)[0]
+    titles = ["今天 天气怎么样", "切换到暗色模式", "更新 arXiv 的论文", "来源：某篇论文", "精炼模型 怎么选", "状态：未知", "正在定位 a.pdf"]
+    cases = {  # (text, place): English
+        ("行数 7 · 126 B", ""): "Lines 7 · 126 B",
+        ("今天 09:05", ""): "Today 09:05",
+        ("正在定位 a.pdf", "toast"): "Showing a.pdf",
+        ("更新 arXiv · 请先配置凭据", "source"): "Update arXiv · set up the credential first",
+        ("文献处理 · 从 03 继续 · 3/9 节点 · 2 份产物", "parts"): "Document processing · continues from 03 · 3/9 steps · 2 outputs",
+        ("精炼模型  m\n异常原因  X", "inbox lines"): "Refinement model  m\nReason  X",
+        **{(title, ""): title for title in titles},
+    }
+    runner = tmp_path / "words.js"
+    runner.write_text("const Memorive = {};\n" + (SHARED / "words.js").read_text(encoding="utf-8") + table + function
+                      + f"console.log(JSON.stringify({json.dumps(list(cases), ensure_ascii=False)}.map(([s, p]) => translated(s, 'en-US', p))));\n", encoding="utf-8")
+    out = subprocess.run([shutil.which("node"), str(runner)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert dict(zip(cases, json.loads(out.stdout))) == cases
