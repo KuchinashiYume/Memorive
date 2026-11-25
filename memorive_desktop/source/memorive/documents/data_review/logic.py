@@ -1,4 +1,5 @@
-"""Manual cloud analysis through the existing execution and accounting path."""
+"""The logic review a person chooses per paper, by the model of its node (API, command-line tool or local), through
+the existing execution and accounting path."""
 from __future__ import annotations
 from copy import deepcopy
 from itertools import combinations
@@ -14,6 +15,11 @@ GLOBAL_INPUT_CONTRACT='LiteratureGlobalInput-v2-local-coverage'
 GLOBAL_PROMPT_VERSION='LiteratureLogicGlobalPrompt-v7-claim-scope'
 DECISION_POLICY_VERSION='LiteratureLogicDecisionPolicy-v4-quotes-across-lines'
 LOGIC_NODE='E2_LOGIC_REVIEW'
+# A request to a local model: how long it may be, in bytes, and the context the model is loaded with for it, which leaves
+# room for the schema and the answer. What a local program loads by itself is not known beforehand; Ollama often takes
+# 4096 tokens and leaves out the rest of a longer request without a word (_read_in_full).
+LOCAL_INPUT_BYTES=24000
+LOCAL_CONTEXT_TOKENS=16384
 
 def prompt_version(part):
     return GLOBAL_PROMPT_VERSION if part.get('mode')=='GLOBAL_RELATIONS' else PROMPT_VERSION
@@ -44,15 +50,13 @@ GLOBAL_SCHEMA=obj({**RESPONSE_SCHEMA['properties'],'global_relations':obj({'comp
 def response_schema(part):
     return GLOBAL_SCHEMA if part.get('mode')=='GLOBAL_RELATIONS' else LOCAL_SCHEMA if part.get('mode')=='LOCAL_SEGMENT' else RESPONSE_SCHEMA
 
-def cloud_profile(node):
-    if not isinstance(node,Mapping) or node.get('profile_kind') not in {'API','CLI'}:
-        raise ValueError('LOGIC_CLOUD_PROFILE_REQUIRED')
+def model_profile(node):
+    if not isinstance(node,Mapping) or node.get('profile_kind') not in {'API','CLI','LOCAL'}:
+        raise ValueError('LOGIC_MODEL_PROFILE_REQUIRED')
     profile=node.get('execution_profile')
     if not isinstance(profile,Mapping) or not isinstance(profile.get('service'),Mapping) or not isinstance(profile.get('model'),Mapping):
         raise ValueError('LOGIC_PROFILE_NOT_CONFIGURED')
     service,model=profile['service'],profile['model']
-    if (str(node.get('profile_ref','')).startswith('local:') or service.get('endpoint_kind')=='ollama'
-            or service.get('execution_channel') in {'LOCAL_MODEL','LOCAL_INFERENCE'}):raise ValueError('LOGIC_LOCAL_MODEL_NOT_PROVIDED')
     if model.get('connection_status',service.get('connection_status'))!='AVAILABLE':
         raise ValueError('LOGIC_PROFILE_UNAVAILABLE')
     from memorive.models.cli.templates import is_custom,exam_eligible
@@ -61,9 +65,7 @@ def cloud_profile(node):
             raise ValueError('CLI_TEMPLATE_CAPABILITY_NOT_VERIFIED')
         return deepcopy(dict(node))
     if node['profile_kind']=='CLI' and (service.get('enabled') is not True or service.get('adapter_id') not in {'codex_cli','claude_code','gemini_cli','qwen_code','kimi_code','codebuddy_code','github_copilot_cli'}):
-        raise ValueError('LOGIC_CLOUD_CLI_PROFILE_REQUIRED')
-    # localhost can be an explicitly configured cloud proxy; URL shape is not
-    # used to infer a local model. The frozen execution profile is authoritative.
+        raise ValueError('LOGIC_CLI_PROFILE_REQUIRED')
     return deepcopy(dict(node))
 
 def source_packet(lines, selected):
@@ -400,27 +402,40 @@ def validate_response(value,*,text,segment):
         findings.append(f)
     return {**value,'findings':findings}
 
+def _read_in_full(source_prompt,result,context_tokens):
+    """Whether a local model read all of the request: it says how many tokens it read. A text has no fewer than these,
+    and one that filled the context may have been cut off there."""
+    read=(result.get('execution_receipt') or {}).get('token_usage',{}).get('prompt_tokens')
+    data=source_prompt.encode('utf-8')
+    plain=sum(byte<128 for byte in data)
+    return isinstance(read,int) and plain//5+(len(data)-plain)//8<=read and not (context_tokens and read>=context_tokens)
+
+
 def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_prompt,response_schema=None):
     """Existing bridge creates pre/post receipts; its runner retains all cost gates.
 
     Each uncertain network attempt is persisted by the caller and never retried
-    automatically. There is no LOCAL fallback or source-triggered tool use.
+    automatically. There is no fallback to another model or source-triggered tool use.
     """
     from memorive.documents.workflow.model_bridge import CoreModelBridge
     from memorive.models.gateway.resource_limits import resolve_call_limits
     from memorive.models.calls.ledger import call_scope,execution_checkpoint,ExecutionControlSignal
-    node=cloud_profile(node)
+    node=model_profile(node)
     profile=node['execution_profile']
+    service,model=profile['service'],profile['model']
+    local=node['profile_kind']=='LOCAL'
+    if local and resolve_call_limits(profile_kind='LOCAL',service=service,model=model)['capacity']['machine_safe_input_tokens'] is None:
+        model={**model,'runtime_context_tokens':LOCAL_CONTEXT_TOKENS}
     execution_checkpoint()
     schema=response_schema or RESPONSE_SCHEMA
     bridge=CoreModelBridge(workflow_config={'nodes':{LOGIC_NODE:node}},validation_runner=validation_runner,evidence_root=evidence_root)
-    limits=resolve_call_limits(profile_kind=node['profile_kind'],service=profile['service'],model=profile['model'],requested_output_tokens=None)
+    limits=resolve_call_limits(profile_kind=node['profile_kind'],service=service,model=model,requested_output_tokens=None)
     sequence,_=bridge._begin(capability='STRUCTURED_CHAT',task_type='literature_logic_review',node_id=LOGIC_NODE,profile_source_node_id=LOGIC_NODE,
                             behavior={'prompt_sha256':digest(source_prompt.encode('utf-8')),'response_schema_sha256':digest(schema),
                                       'prompt_version':GLOBAL_PROMPT_VERSION if schema==GLOBAL_SCHEMA else PROMPT_VERSION,'review_request_id':request_id,'resource_limits':limits,'retry_index':0,'retry_limit':0})
     try:
         with call_scope(job_id=job_id,node_id=LOGIC_NODE,profile_ref=node['profile_ref'],task_type='literature_logic_review'):
-            result=dict(validation_runner.execute_structured_chat(profile_kind=node['profile_kind'],service=profile['service'],model=profile['model'],
+            result=dict(validation_runner.execute_structured_chat(profile_kind=node['profile_kind'],service=service,model=model,
                          prompt=source_prompt,response_schema=schema,purpose='core_document_processing',
                          max_output_tokens=limits['max_output_tokens'],timeout_seconds=limits['timeout_seconds']))
     except ExecutionControlSignal as signal:
@@ -430,6 +445,8 @@ def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_promp
         bridge._finish(sequence,result={'status':'FAILED','reason':'LOGIC_REQUEST_OUTCOME_UNCERTAIN'},retry_index=0,retry_limit=0)
         raise
     bridge._finish(sequence,result=result,retry_index=0,retry_limit=0)
+    if local and result.get('status')=='PASS' and not _read_in_full(source_prompt,result,limits['capacity']['effective_capacity']['shared_context_tokens']):
+        result.update(status='FAILED',reason='LOGIC_LOCAL_MODEL_READ_ONLY_A_PART')
     # The service must persist this known outcome before observing cancellation.
     return result
 

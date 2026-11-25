@@ -1152,7 +1152,7 @@
     };
 
     const modelOptionsFor = (node) => {
-      if(node.dataset.step==='logic-review')return configuredModelOptions.filter(option=>!String(option.profileRef).startsWith('local:') && (option.capabilities||['CHAT']).includes('CHAT'));
+      if(node.dataset.step==='logic-review')return configuredModelOptions.filter(option=>(option.capabilities||['CHAT']).includes('CHAT'));
       if(reportView() && node.dataset.step==='COMPOSING') return Memorive.reportWorkflow?.options() || [];
       const builtIn = workflowModels[node.dataset.step] || [{ profileRef: node.dataset.profileRef || '', model: node.dataset.model, state: 'green', note: '系统内置路径' }];
       if (node.dataset.modelLocked === 'true') return builtIn;
@@ -1469,7 +1469,7 @@
       q('#settings-retries').value = String(confirmedRetries);
       updateNodeRetryPresentation(node);
       confirmedModel = node.dataset.model || '尚未映射已配置模型';
-      const currentOption = [...(Memorive.reportWorkflow?.options()||[]), ...refinementModelOptions, ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
+      const currentOption = [...modelOptionsFor(node), ...(Memorive.reportWorkflow?.options()||[]), ...refinementModelOptions, ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
         .find((option) => option.profileRef === (node.dataset.profileRef || '') || option.model === confirmedModel);
       confirmedModelState = currentOption?.state || (confirmedModel.startsWith('[默认]') ? 'green' : 'yellow');
       q('#settings-current-model').textContent = confirmedModel.startsWith('尚未') ? '—' : (currentOption?.model || (confirmedModel.startsWith('[默认]') ? confirmedModel : '—'));

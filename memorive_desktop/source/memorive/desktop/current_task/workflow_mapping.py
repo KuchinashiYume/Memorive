@@ -23,7 +23,7 @@ Core_NODES = (
     ("analysis", "07_ANALYSIS", "分析", "基于已选材料生成分析建议"),
     ("judgment_review", "08_JUDGMENT_CROSS_CHECK", "核对分析", "核对分析结论与引用证据"),
     ("human_judgment", "09_HUMAN_FINAL", "人工判断", "完成最终判断与写作"),
-    ("logic_review", "E2_LOGIC_REVIEW", "逻辑分析", "按文献选择的独立云端核查"),
+    ("logic_review", "E2_LOGIC_REVIEW", "逻辑分析", "按文献选择的独立核查"),
 )
 
 BUILTIN_MODELS = {
