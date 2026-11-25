@@ -2,7 +2,7 @@
 
 COMPATIBILITY (兼容): the agents (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode,
 DeepSeek Harness, CodeBuddy) read Skills from folders of their own; this module is how a Skill made
-for one format reaches all of them. Its callers are the settings page (Agent and connections, through
+for one format reaches all of them. Its callers are the settings page (Agent, through
 the window methods memo_skill_targets, memo_skill_install, memo_skill_pick_folder and
 memo_skill_forget in desktop/api/research_memo.py) and desktop_handoff in agents.py (SKILL_FOLDERS).
 DEVELOPING.md lists it under "Compatibility code"; tests/test_skill_install.py installs into every

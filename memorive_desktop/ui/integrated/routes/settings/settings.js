@@ -4158,8 +4158,8 @@
       && ['api', 'cli', 'workflow'].includes(modeScope)) {
       settingsModeDraft = persistedSettingsMode(modeButton.dataset.mode);
     }
-    if((event.target.closest('#settings-mode') && root.querySelector('.desktop-settings-shell')?.dataset.modeScope==='refinement') || event.target.closest('#memo-weights-page, #memo-settings-page') ||
-      (event.target.closest('#settings-mode') && root.querySelector('.desktop-settings-shell')?.dataset.modeScope==='research-weights')){
+    if((event.target.closest('#settings-mode') && ['refinement', 'research-weights', 'research-workspace'].includes(modeScope))
+      || event.target.closest('#memo-weights-page, #memo-settings-page, .memo-rs-pane')){
       syncSaveState();
       return;
     }

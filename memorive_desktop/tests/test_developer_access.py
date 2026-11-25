@@ -66,6 +66,34 @@ def test_a_found_excerpt_is_read_with_its_hash(desk):
     assert agent.call("memo_read_evidence", evidence_id=row["id"], project="default", expected_hash="0" * 64) == (True, "EVIDENCE_VERSION_CONFLICT")
 
 
+def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
+    ws, secret = desk.ws, tmp_path / "secret.md"
+    thread = ws.thread_create(temporary=True)
+    secret.write_text("# Draft\n\n" + "The zanzibar clause of the unpublished contract says forty percent. " * 5, "utf-8")
+    ws.attachments.attach(thread["id"], [str(secret)])
+    for future in list(ws.futures.values()):
+        future.result(timeout=60)
+    material = next(a for a in ws.store.list("artifact") if a.get("temporary_thread"))
+    identity = client(desk, "read", "events", "work")
+    call = lambda method, **p: ws.developer.call(identity, method, p)
+    assert material["id"] not in {e["id"] for e in call("memo.events")["events"]}
+    with ws.store.tx() as db:  # as earlier versions wrote it
+        ws.store.event("MEMO_PUBLIC_ARTIFACT", material["id"], {"project": "default", "kind": "artifact", "state": "active"}, db)
+    told = call("memo.events")
+    assert material["id"] not in {e["id"] for e in told["events"]} and not call("memo.events", cursor=told["next_cursor"])["events"]
+    search = dict(query="zanzibar clause", project="default")
+    assert call("memo.search", **search)["results"] == call("memo.search", **search, artifact_ids=[material["id"]])["results"] == []
+    # The window reads it as before.
+    excerpt = ws.call("memo.search", dict(search, artifact_ids=[material["id"]]), desktop=True)["results"][0]
+    assert "zanzibar" in ws.call("memo.read_evidence", {"evidence_id": excerpt["id"], "project": "default"}, desktop=True)["text"]
+    other = call("memo.search", query="pressure rise", project="default")["results"][0]["id"]
+    for method, p in (("memo.read_evidence", {"evidence_id": excerpt["id"]}), ("memo.prepare_tension", {"evidence_ids": [excerpt["id"], other]}),
+                      ("memo.work_update", {"name": "x", "records": [{"kind": "progress", "text": "x", "evidence_ids": [excerpt["id"]]}]})):
+        with pytest.raises(ValueError, match="EVIDENCE_NOT_FOUND"):
+            call(method, project="default", **p)
+    assert call("memo.read_evidence", evidence_id=other, project="default")["text"]
+
+
 def test_a_client_that_is_switched_off_can_only_be_told_so(desk):
     identity = client(desk, "read")
     agent, saved = Agent(desk, identity), desk.ws.store.get("developer_client", identity)

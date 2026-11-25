@@ -57,6 +57,19 @@ def desk(tmp_path):
     made.ws.close()
 
 
+def test_the_headings_of_a_note_fetch_nothing_when_an_app_shows_them(desk, monkeypatch):
+    outputs = desk.connections.outputs
+    evil = "A ![x](https://a.b) <img src=https://a.b> <b>bold</b>"
+
+    def with_titles(*call):
+        found = outputs(*call)
+        return dict(found, document=dict(found["document"], title=evil), items=[dict(i, title=evil) for i in found["items"]])
+    monkeypatch.setattr(desk.connections, "outputs", with_titles)
+    _, body = desk.connections._body(desk.notes, desk.ids["meeting"], None)
+    heading, section = [line for line in body.split("\n") if line.startswith("#") and "x" in line][:2]
+    assert (heading, section) == ("# A ! [x](https://a.b) < img src=https://a.b> <b>bold</b>", "## A ! [x](https://a.b) < img src=https://a.b> <b>bold</b>")
+
+
 def test_a_question_about_one_paper_is_answered_from_it(desk):
     thread = desk.ask(source_ids=[desk.ids["meeting"]])
     assert desk.shown[-1][0] == {"meeting"}

@@ -1,5 +1,5 @@
-/* The research Q&A part of the settings page (#memo-settings-page): switching between its categories, and its model
-   and agent pickers. Publishes Memorive.researchNavigation (show, renderAgentOptions, renderModelOptions,
+/* The advanced mode of the research Q&A settings (#memo-settings-page; the modes: research-settings/modes.js): its tabs, and the
+   model and agent pickers. Publishes Memorive.researchNavigation (show, renderAgentOptions, renderModelOptions,
    refreshModelPicker, inspect), through which routes/chat/workspace.js fills the pickers. What is chosen is saved
    by the research workspace's own actions. */
 (() => {
@@ -63,6 +63,7 @@
     panels.forEach(item => { item.hidden = item !== panel; });
     if (detail) detail.scrollTop = 0;
     if (focus) panel.querySelector('h3')?.focus({ preventScroll: true });
+    window.dispatchEvent(new CustomEvent('desktop:research-settings-tab', { detail: { tab: name } }));
     return true;
   }
 
@@ -90,7 +91,7 @@
       modelPicker.setOpen(false);
       agentPicker.setOpen(false);
       if (Memorive.researchConnections?.inspect().opened) Memorive.researchConnections.close();
-    }
+    } else if (Memorive.researchSettings?.inspect().mode === 'advanced') show(current);
   });
   show(current);
   refreshModelPicker();

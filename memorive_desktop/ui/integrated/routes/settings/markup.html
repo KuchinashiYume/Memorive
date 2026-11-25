@@ -48,39 +48,69 @@
   </div>
   <button id="memo-save-settings" type="button" hidden>保存设置</button>
   <div class="memo-status memo-settings-save-status" id="memo-settings-status" role="status" aria-live="polite"></div>
+  <p class="memo-rs-notice" id="memo-rs-notice" role="status" hidden><span></span><button class="text-button" type="button" data-i18n="rs.code.back"></button></p>
   <div class="memo-settings-scroll">
-    <nav class="memo-settings-tabs-wrap" aria-label="研究问答设置分组"><div class="segmented memo-settings-tabs">
-      <button type="button" data-memo-settings-category="models" aria-controls="memo-settings-models" aria-current="page" aria-pressed="true">模型与对话</button>
-      <button type="button" data-memo-settings-category="memory" aria-controls="memo-settings-memory" aria-pressed="false">记忆</button>
-      <button type="button" data-memo-settings-category="agent" aria-controls="memo-settings-agent" aria-pressed="false">Agent 与连接</button>
-    </div></nav>
-    <div class="memo-settings-detail">
-      <section id="memo-settings-models" data-memo-settings-panel="models" aria-labelledby="memo-settings-models-title">
-        <div class="memo-settings-section-heading"><h3 id="memo-settings-models-title" tabindex="-1">模型与对话</h3></div>
-        <div class="desktop-settings-form-stack">
+    <div data-memo-mode="normal">
+      <section class="memo-rs-part" aria-labelledby="memo-rs-model-title">
+        <header><h4 id="memo-rs-model-title" data-i18n="rs.model"></h4></header>
+        <div data-memo-slot="model">
+          <div data-memo-part="model">
           <div class="desktop-settings-model-setting">
             <span class="desktop-settings-model-heading" id="memo-model-heading">问答模型</span>
             <select id="memo-model" aria-labelledby="memo-model-heading" hidden></select>
             <div class="desktop-settings-model-choice"><span class="status-dot yellow" id="memo-model-dot" aria-hidden="true"></span><strong id="memo-current-model">—</strong><button class="soft-button" id="memo-adjust-model" type="button" aria-label="调整问答模型" aria-haspopup="menu" aria-controls="memo-model-menu" aria-expanded="false">调整</button></div>
             <div class="desktop-settings-model-menu" id="memo-model-menu" role="menu" aria-labelledby="memo-model-heading" aria-hidden="true" data-open="false"></div>
           </div>
+          </div>
+        </div>
+        <div class="memo-rs-tiles memo-rs-choice" id="memo-rs-answers" role="group" data-i18n-aria-label="rs.answers"></div>
+        <p class="memo-settings-note" id="memo-rs-answers-custom" data-i18n="rs.custom" hidden></p>
+      </section>
+      <section class="memo-rs-part" aria-labelledby="memo-rs-sources-title">
+        <header><span><h4 id="memo-rs-sources-title" data-i18n="rs.sources"></h4><small id="memo-rs-sources-state"></small></span></header>
+        <div class="memo-rs-tiles" id="memo-rs-sources"></div>
+      </section>
+      <section class="memo-rs-part" aria-labelledby="memo-rs-agents-title">
+        <header><span><h4 id="memo-rs-agents-title" data-i18n="rs.agents"></h4><small id="memo-rs-agents-state"></small></span></header>
+        <div class="memo-rs-tiles" id="memo-rs-agents"></div>
+        <div class="memo-rs-access" id="memo-rs-access" hidden></div>
+      </section>
+      <section class="memo-rs-part" aria-labelledby="memo-rs-memory-title">
+        <header><span><h4 id="memo-rs-memory-title" data-i18n="rs.memory"></h4><small id="memo-rs-memory-state"></small></span><button id="memo-rs-memory-manage" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-sliders" type="button" data-i18n-aria-label="rs.memory.manage" data-i18n-tip="rs.memory.manage"></button></header>
+        <div data-memo-slot="switches">
+          <div data-memo-part="switches">
           <label class="switch-row" for="memo-memory-enabled"><span class="switch-copy"><strong>使用已确认的记忆</strong><span>回答时参考保存的偏好和项目背景。</span></span><input class="switch memo-settings-toggle" role="switch" type="checkbox" id="memo-memory-enabled"></label>
           <label class="switch-row" for="memo-interest-enabled"><span class="switch-copy"><strong>近期研究兴趣</strong><span>将主动提问用于更新近期研究兴趣。</span></span><input class="switch memo-settings-toggle" role="switch" type="checkbox" id="memo-interest-enabled"></label>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-context-settings">
-            <summary class="desktop-settings-disclosure"><span>上下文设置</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body"><div class="memo-settings-context-fields"><label class="field-label" for="memo-context"><span>上下文字符预算</span><input class="field" id="memo-context" type="number" min="8000" max="64000" step="1000" inputmode="numeric"></label><label class="field-label" for="memo-recent"><span>最近消息条数</span><input class="field" id="memo-recent" type="number" min="2" max="24" inputmode="numeric"></label></div><p class="memo-settings-note">较早的消息会整理为保留来源的摘要；完整对话仍在，切换模型后可继续提问。</p></div>
-          </details>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div data-memo-mode="advanced" hidden>
+    <nav class="memo-settings-tabs-wrap" data-i18n-aria-label="rs.tabs"><div class="segmented memo-settings-tabs">
+        <button type="button" data-memo-settings-category="models" aria-controls="memo-settings-models" aria-current="page" aria-pressed="true" data-i18n="rs.tab.models"></button>
+        <button type="button" data-memo-settings-category="memory" aria-controls="memo-settings-memory" aria-pressed="false" data-i18n="rs.tab.memory"></button>
+        <button type="button" data-memo-settings-category="agent" aria-controls="memo-settings-agent" aria-pressed="false" data-i18n="rs.tab.agent"></button>
+        <button type="button" data-memo-settings-category="sources" aria-controls="memo-settings-sources" aria-pressed="false" data-i18n="rs.tab.sources"></button>
+        <button type="button" data-memo-settings-category="access" aria-controls="memo-settings-access" aria-pressed="false" data-i18n="rs.tab.access"></button>
+    </div></nav>
+    <div class="memo-settings-detail">
+      <section id="memo-settings-models" data-memo-settings-panel="models" aria-labelledby="memo-settings-models-title">
+        <div class="memo-settings-section-heading"><h3 id="memo-settings-models-title" tabindex="-1" data-i18n="rs.tab.models"></h3></div>
+        <div class="desktop-settings-form-stack">
+          <div data-memo-slot="model"></div>
+          <div class="desktop-settings-form-group"><span class="field-label" data-i18n="rs.context"></span><div class="memo-settings-context-fields"><label class="field-label" for="memo-context"><span>上下文字符预算</span><input class="field" id="memo-context" type="number" min="8000" max="64000" step="1000" inputmode="numeric"></label><label class="field-label" for="memo-recent"><span>最近消息条数</span><input class="field" id="memo-recent" type="number" min="2" max="24" inputmode="numeric"></label></div><p class="memo-settings-note">较早的消息会整理为保留来源的摘要；完整对话仍在，切换模型后可继续提问。</p></div>
+          <div data-memo-slot="switches"></div>
         </div>
       </section>
       <section id="memo-settings-memory" data-memo-settings-panel="memory" aria-labelledby="memo-settings-memory-title" hidden>
-        <div class="memo-settings-section-heading"><h3 id="memo-settings-memory-title" tabindex="-1">记忆</h3><p>保存偏好和项目背景；文献结论请提交到知识审核并保留证据。</p></div>
+        <div class="memo-settings-section-heading"><h3 id="memo-settings-memory-title" tabindex="-1" data-i18n="rs.tab.memory"></h3><p>保存偏好和项目背景；文献结论请提交到知识审核并保留证据。</p></div>
         <div class="desktop-settings-form-stack">
           <div class="desktop-settings-form-group"><label class="field-label" for="memo-memory-text"><span>添加记忆</span><textarea class="field" id="memo-memory-text" rows="3" maxlength="4000" placeholder="例如：回答使用 SI 单位，并保留英文术语。"></textarea></label><label class="field-label" for="memo-memory-scope"><span>生效范围</span><select class="select" id="memo-memory-scope"></select></label></div>
           <div class="memo-settings-saved-head"><h4>已保存的记忆</h4><small>可编辑或遗忘</small></div><p class="memo-settings-note" id="memo-settings-memory-empty">尚未保存记忆。添加一条偏好，或补充项目背景。</p><div id="memo-memory-list" aria-label="已保存的记忆"></div>
         </div>
       </section>
       <section id="memo-settings-agent" data-memo-settings-panel="agent" aria-labelledby="memo-settings-agent-title" hidden>
-        <div class="memo-settings-section-heading"><h3 id="memo-settings-agent-title" tabindex="-1">Agent 与连接</h3></div>
+        <div class="memo-settings-section-heading"><h3 id="memo-settings-agent-title" tabindex="-1" data-i18n="rs.tab.agent"></h3></div>
         <div class="desktop-settings-form-stack">
           <div class="desktop-settings-form-group"><label class="field-label" for="memo-agent"><span>常用 Agent</span><select class="select" id="memo-agent"><option value="codex">Codex CLI</option><option value="claude-code">Claude Code CLI</option><option value="codex-desktop">Codex Desktop</option><option value="claude-desktop">Claude Code Desktop</option><option value="other">其他 Agent</option></select></label></div>
           <div id="memo-built-in-models">
@@ -91,39 +121,27 @@
           </div>
           </div>
           <input id="memo-custom-agents" type="hidden" value="[]"><input id="memo-desktop-agents" type="hidden" value="{}">
-          <details id="memo-agent-editor" class="desktop-settings-local-model-advanced memo-settings-details" hidden>
-            <summary class="desktop-settings-disclosure"><span id="memo-agent-editor-title">添加自定义 Agent</span><button id="memo-remove-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash" type="button" aria-label="删除自定义 Agent" data-desktop-tip="删除自定义 Agent" hidden></button><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body">
+          <section id="memo-agent-editor" class="desktop-settings-form-group" hidden>
+            <div class="memo-dev-heading"><strong id="memo-agent-editor-title">添加自定义 Agent</strong><button id="memo-remove-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash" type="button" aria-label="删除自定义 Agent" data-desktop-tip="删除自定义 Agent" hidden></button></div>
               <div class="memo-settings-context-fields">
                 <label class="field-label" for="memo-custom-name"><span>名称</span><input id="memo-custom-name" class="field" maxlength="60" autocomplete="off"></label>
                 <label class="field-label" for="memo-custom-kind"><span>运行方式</span><select id="memo-custom-kind" class="select"><option value="desktop">桌面应用</option><option value="cli">CLI</option></select></label>
               </div>
               <div id="memo-custom-models"></div>
               <p id="memo-custom-error" class="memo-status" role="alert" hidden></p>
-            </div>
-          </details>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-agent-config-details">
-            <summary class="desktop-settings-disclosure"><span>接入配置与插件</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body"><section data-memo-skill aria-label="memo-research Skill">
+          </section>
+          <section data-memo-skill aria-label="memo-research Skill">
 <div class="memo-dev-heading"><strong>memo-research Skill</strong><span class="desktop-settings-inline"><button id="memo-skill-pick" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-folder-open" type="button" aria-label="安装到其他文件夹" data-desktop-tip="安装到其他文件夹"></button></span></div>
 <p class="memo-settings-note">装进 Agent 的 skills 文件夹后，单独用这个 Agent 读文献时也是这个版本；替换前会先备份原来那份。</p>
 <div id="memo-skill-targets"></div><p id="memo-skill-status" role="status" hidden></p>
-</section><section data-memo-developer="clients" aria-label="开发者接入">
-<div class="memo-dev-heading"><strong>开发者接入</strong><span class="desktop-settings-inline"><button id="memo-dev-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新接入" data-desktop-tip="刷新接入"></button><button id="memo-dev-add" class="icon-button" type="button" aria-label="添加接入" data-desktop-tip="添加接入">＋</button></span></div>
-<div id="memo-dev-clients"></div>
-<div id="memo-dev-editor" class="desktop-settings-form-stack" hidden>
-<div class="memo-dev-heading"><strong>接入权限</strong><button id="memo-dev-cancel" class="icon-button" type="button" aria-label="取消编辑" data-desktop-tip="取消编辑">×</button></div>
-<label class="field-label"><span>接入名称</span><input class="field" id="memo-dev-name" maxlength="100" autocomplete="off"></label>
-<div class="field-label"><span>允许的项目</span><div class="memo-dev-grid" id="memo-dev-projects"></div></div>
-<div class="field-label"><span>允许的资料连接</span><div class="memo-dev-grid" id="memo-dev-connections"></div></div>
-<div class="field-label"><span>允许的操作</span><div class="memo-dev-grid" id="memo-dev-scopes"></div></div>
-</div>
-<pre id="memo-dev-config" class="memo-code" data-desktop-no-translate hidden></pre><p id="memo-dev-status" role="status" hidden></p>
-</section><pre class="memo-code" id="memo-agent-info" aria-live="polite"></pre></div>
-          </details>
-          <div class="desktop-settings-form-group"><label class="field-label" for="memo-opportunity-library"><span>研究机会的第三方资料库</span><select class="select" id="memo-opportunity-library"><option value="">不使用</option></select></label><p class="memo-settings-note" id="memo-opportunity-library-note" hidden>先在下方“连接与同步”里连接 Obsidian、Zotero 或文件夹</p></div>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-connections-details"><summary class="desktop-settings-disclosure" id="memo-connections-open"><span>连接与同步</span><span id="memo-connections-help"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><section class="memo-connections desktop-settings-form-stack" id="memo-connections-panel" aria-label="连接与同步">
-  <div class="memo-connections-toolbar"><button type="button" class="icon-button" id="memo-connection-new" aria-label="添加连接" data-desktop-tip="添加连接">＋</button></div>
+</section>
+        </div>
+      </section>
+      <section id="memo-settings-sources" data-memo-settings-panel="sources" aria-labelledby="memo-settings-sources-title" hidden>
+        <div class="memo-settings-section-heading"><h3 id="memo-settings-sources-title" tabindex="-1" data-i18n="rs.tab.sources"></h3></div>
+        <div class="desktop-settings-form-stack">
+          <section class="memo-connections" id="memo-connections-panel" aria-label="连接与同步">
+  <div class="memo-dev-heading"><span class="desktop-settings-inline"><strong data-i18n="rs.connections"></strong><span id="memo-connections-help"></span></span><button type="button" class="icon-button" id="memo-connection-new" aria-label="添加连接" data-desktop-tip="添加连接">＋</button></div>
   <article id="memo-connection-editor" class="desktop-settings-api-card desktop-settings-draft memo-inline-editor" hidden></article>
   <div class="memo-connections-layout">
     <section class="desktop-settings-form-group memo-connection-sidebar" aria-label="已连接的资料来源"><span class="field-label">资料连接</span><div id="memo-connections-list"></div></section>
@@ -136,9 +154,43 @@
     </div>
   </div>
 </section>
-</div></details>
+          <div class="desktop-settings-form-group"><label class="field-label" for="memo-opportunity-library"><span>研究机会的第三方资料库</span><select class="select" id="memo-opportunity-library"><option value="">不使用</option></select></label><p class="memo-settings-note" id="memo-opportunity-library-note" data-i18n="rs.library.none" hidden></p></div>
         </div>
       </section>
+      <section id="memo-settings-access" data-memo-settings-panel="access" aria-labelledby="memo-settings-access-title" hidden>
+        <div class="memo-settings-section-heading"><h3 id="memo-settings-access-title" tabindex="-1" data-i18n="rs.tab.access"></h3></div>
+        <div class="desktop-settings-form-stack">
+          <section data-memo-developer="clients" aria-labelledby="memo-dev-title">
+            <div class="memo-dev-heading"><strong id="memo-dev-title" data-i18n="rs.clients"></strong><span class="desktop-settings-inline"><button id="memo-dev-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新接入" data-desktop-tip="刷新接入"></button><button id="memo-dev-add" class="icon-button" type="button" aria-label="添加接入" data-desktop-tip="添加接入">＋</button></span></div>
+            <div id="memo-dev-clients"></div>
+            <p id="memo-dev-status" role="status" hidden></p>
+          </section>
+          <section data-memo-developer="automation" aria-labelledby="memo-auto-title">
+            <div class="memo-dev-heading"><strong id="memo-auto-title" data-i18n="rs.automation"></strong></div>
+<div class="switch-row"><span class="switch-copy"><strong>允许自动化提交任务</strong><span>使用已授权的接入与模型设置</span></span><button class="switch" id="memo-auto-enabled" type="button" role="switch" aria-label="允许自动化提交任务" aria-checked="false"></button></div>
+<label class="desktop-settings-control-row"><span>每个接入的排队上限</span><input id="memo-auto-limit" class="field" type="number" min="1" max="100" value="20"></label>
+<div class="memo-dev-heading"><strong>自动化任务</strong><button id="memo-auto-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新任务" data-desktop-tip="刷新任务"></button></div>
+<div id="memo-auto-jobs"></div><p id="memo-auto-status" role="status" hidden></p>
+          </section>
+          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-agent-config-details">
+            <summary class="desktop-settings-disclosure"><span data-i18n="rs.full"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
+            <div class="memo-settings-disclosure-body"><pre class="memo-code" id="memo-agent-info" aria-live="polite" data-desktop-no-translate></pre></div>
+          </details>
+        </div>
+      </section>
+    </div>
+    </div>
+    <div data-memo-mode="developer" hidden>
+      <div class="desktop-settings-form-stack">
+        <p class="memo-rs-status" id="memo-rs-code-status" role="status" hidden></p>
+        <div class="desktop-settings-code-workbench" data-i18n-aria-label="rs.code.title">
+          <header class="desktop-settings-code-head"><div><strong data-i18n="rs.code.title"></strong><small data-i18n="rs.code.help"></small></div><span class="badge">JSON</span></header>
+          <div class="desktop-settings-code-editor"><pre class="desktop-settings-code-line-numbers" id="memo-rs-code-lines" aria-hidden="true">1</pre><div class="desktop-settings-code-stage"><pre class="desktop-settings-code-highlight" id="memo-rs-code-highlight" aria-hidden="true"></pre><textarea class="desktop-settings-code-input" id="memo-rs-code" data-i18n-aria-label="rs.code.label" data-desktop-no-translate spellcheck="false" autocomplete="off" wrap="off" maxlength="200000"></textarea></div></div>
+          <div class="memo-actions"><button class="soft-button" type="button" id="memo-rs-code-format" data-i18n="rs.code.format"></button><button class="soft-button" type="button" id="memo-rs-code-diff-toggle" aria-expanded="false" aria-controls="memo-rs-code-diff" data-i18n="rs.code.diff"></button></div>
+          <div id="memo-rs-code-diff" class="desktop-settings-code-diff" hidden></div>
+        </div>
+        <section class="memo-rs-group"><span class="field-label" data-i18n="rs.code.names"></span><div id="memo-rs-names"></div></section>
+      </div>
     </div>
   </div>
 </div>
@@ -409,14 +461,7 @@
 
                   <div class="desktop-settings-panel" data-panel="behavior" hidden>
                     <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>应用行为</h3></div></div></div>
-                    <div class="desktop-settings-form-stack"><details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-automation-details">
-<summary class="desktop-settings-disclosure"><span>自动化工具</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-<div class="memo-settings-disclosure-body desktop-settings-form-stack" data-memo-developer="automation">
-<div class="switch-row"><span class="switch-copy"><strong>允许自动化提交任务</strong><span>使用已授权的接入与模型设置</span></span><button class="switch" id="memo-auto-enabled" type="button" role="switch" aria-label="允许自动化提交任务" aria-checked="false"></button></div>
-<label class="desktop-settings-control-row"><span>每个接入的排队上限</span><input id="memo-auto-limit" class="field" type="number" min="1" max="100" value="20"></label>
-<div class="memo-dev-heading"><strong>自动化任务</strong><button id="memo-auto-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新任务" data-desktop-tip="刷新任务"></button></div>
-<div id="memo-auto-jobs"></div><p id="memo-auto-status" role="status" hidden></p></div></details>
-                      <article class="desktop-settings-api-card">
+                    <div class="desktop-settings-form-stack">                      <article class="desktop-settings-api-card">
                         <div hidden><span class="switch-copy"><strong>启用桌面助手</strong><span></span></span><button class="switch" id="settings-assistant-enabled" type="button" role="switch" aria-checked="true"></button></div>
                       <section class="desktop-settings-refinement-section desktop-settings-assistant-appearance" aria-labelledby="settings-assistant-appearance-title"><header><div><strong id="settings-assistant-appearance-title">桌面助手</strong><small id="settings-assistant-appearance-help" hidden></small></div><div class="desktop-settings-assistant-header-actions"><span class="desktop-settings-statusline desktop-settings-assistant-statusline" aria-live="polite"><span class="status-dot green" id="settings-assistant-appearance-dot"></span><span id="settings-assistant-appearance-status">已启用</span></span><button class="switch" id="settings-assistant-enabled-appearance" type="button" role="switch" aria-checked="true" aria-label="启用桌面助手"></button></div></header><div class="desktop-settings-action-row"><button class="soft-button" id="settings-assistant-show" type="button">显示</button><button class="soft-button" id="settings-assistant-hide" type="button">隐藏</button></div></section>
                         <div class="desktop-settings-form-stack desktop-settings-shortcut-list">
@@ -496,7 +541,7 @@
 
                   <div class="desktop-settings-panel" data-panel="update" hidden>
                     <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>关于与版本</h3></div></div></div>
-                    <div class="desktop-settings-form-stack"><div class="desktop-settings-control-row" data-about-advanced hidden><span><strong>开发者接口</strong><small data-desktop-no-translate>API 1.0.0 · MCP / stdio</small></span><span class="desktop-settings-inline"><button id="memo-api-sdk" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-external" type="button" aria-label="打开接口目录" data-desktop-tip="打开接口目录"></button><button id="memo-api-clients-link" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-code" type="button" aria-label="开发者接入" data-desktop-tip="开发者接入"></button><button id="memo-api-automation-link" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-auto" type="button" aria-label="自动化工具" data-desktop-tip="自动化工具"></button></span></div>
+                    <div class="desktop-settings-form-stack"><div class="desktop-settings-control-row" data-about-advanced hidden><span><strong>开发者接口</strong><small data-desktop-no-translate>API 1.0.0 · MCP / stdio</small></span><span class="desktop-settings-inline"><button id="memo-api-sdk" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-external" type="button" aria-label="打开接口目录" data-desktop-tip="打开接口目录"></button><button id="memo-api-clients-link" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-code" type="button" aria-label="开发者接入" data-desktop-tip="开发者接入"></button></span></div>
                       <div class="desktop-settings-control-row"><span><strong>当前版本</strong><small></small></span><strong class="mono" data-memo-release-version data-desktop-no-translate>—</strong></div>
                       <div class="desktop-settings-control-row"><span><strong>GitHub 项目页</strong><small></small></span><button class="soft-button" id="settings-project-page" type="button">在浏览器中打开 ↗</button></div>
                       <div class="desktop-settings-control-row"><span><strong>本地网页</strong><small>无需联网</small></span><button class="soft-button" data-local-help="web" type="button">打开网页</button></div>

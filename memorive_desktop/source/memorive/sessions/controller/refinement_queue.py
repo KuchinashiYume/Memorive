@@ -234,7 +234,7 @@ class RefinementQueueMixin:
         task ends here as the worker would have ended it: when its draft had been written, the draft is put in
         the library (as the worker does before it marks success) and the task succeeds; otherwise it ends
         FAILED with SESSION_REFINEMENT_INTERRUPTED. A card still 处理中 whose task has ended, here or before the
-        app closed (between the task's end and the card's), ends the same way as its task.
+        app closed (between the task's end and the card's), ends the same way as its task. A task may have no card.
         """
         manager = self._refinement_task_manager
         processing = {}  # job id -> inbox item id, for the cards still 处理中
@@ -252,6 +252,8 @@ class RefinementQueueMixin:
                 ended.append(job_id)
             elif task["control_state"] == "QUEUED" or job_id not in processing:
                 continue  # not started yet (the queue starts it), or finished with its card closed
+            if job_id not in processing:
+                continue
             error_code = task["error_code"] or (
                 "SESSION_REFINEMENT_CANCELLED" if task["control_state"] == "CANCELLED" else "")
             self._inbox_refinement_call("inbox.complete_session_refinement", {

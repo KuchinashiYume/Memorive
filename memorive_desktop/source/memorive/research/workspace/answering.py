@@ -207,8 +207,7 @@ class AnswerJob:
         words, receipts, warnings = self.search_words()
         result = self.ws.index.search(question, project, limit=FOUND_EXCERPTS, per_document=FOUND_PER_DOCUMENT, words=words,
                                       artifact_ids=artifact_ids, policy_config=(self.job.get('weight_policy') or {}).get('config'),
-                                      # A conversation with a local model, or without one, keeps the question on this computer.
-                                      may_send=(self.job.get('model_binding') or {}).get('profile_kind') in {'API', 'CLI'})
+                                      may_send=self.may_send())
         found = result['results'] or self.citations_of_previous_answer()
         self.search = {k: v for k, v in result.items() if k != 'results'}
         self.search.update(words=words, warnings=warnings + self.search.get('warnings', []),
@@ -250,6 +249,16 @@ class AnswerJob:
         if len(self.artifact_ids) <= MAX_SELECTED_MATERIAL:
             return self.artifact_ids
         return self.job.get('named_ids') or []
+
+    def may_send(self):
+        """Whether the question may be sent to a service for its search. A conversation with a local model, or without one,
+        keeps it on this computer, also when an agent is asked: the agent's own model says nothing of that."""
+        if self.job.get('kind') == 'agent':
+            ref = self.ws.attachments.profile(self.thread)
+            kind = next((o['profile_kind'] for o in self.ws.catalog() if o['profile_ref'] == ref), None)
+        else:
+            kind = (self.job.get('model_binding') or {}).get('profile_kind')
+        return kind in {'API', 'CLI'}
 
     def search_words(self):
         """(the words a chat model writes for the search, the call's receipts, a warning when it could not)."""

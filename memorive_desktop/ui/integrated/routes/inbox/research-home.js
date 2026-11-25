@@ -424,7 +424,7 @@
   const list=document.getElementById('memo-ai-sources');
   list.replaceChildren();
   for(const source of saved.sources){
-    const row=el('label',null,'switch-row'),copy=el('span',null,'switch-copy'),check=el('input',null,'switch');
+    const row=el('label',null,'switch-row'),copy=el('span',null,'switch-copy'),check=el('input',null,'switch memo-settings-toggle');
     check.type='checkbox';
     check.setAttribute('role','switch');
     check.checked=draft.sources.includes(source.id);
@@ -476,9 +476,7 @@
     renderSettings();
     sync();
   }});
-  const detail=el('details',null,'desktop-settings-local-model-advanced memo-settings-details'),
-    summary=el('summary','AI 近况范围','desktop-settings-disclosure'),
-    settingsBody=el('div',null,'memo-settings-disclosure-body');
+  const detail=el('div',null,'desktop-settings-form-group');
   detail.id='memo-ai-range-settings';
   const modeLabel=el('label','日期范围','field-label'),mode=el('select',null,'select');
   mode.id='memo-ai-range-mode';
@@ -518,15 +516,14 @@
     sync();
   }};
   focusLabel.append(focus);
-  settingsBody.append(modeLabel,dateFields,focusLabel);
-  detail.append(summary,settingsBody);
+  detail.append(el('span','AI 近况范围','field-label'),modeLabel,dateFields,focusLabel);
   box.after(detail);
   const panel=document.querySelector('#desktop-settings-preview [data-panel="external-data"]'),
-    sourceBox=el('section',null,'desktop-settings-form-stack');
-  sourceBox.append(el('h3','AI 近况来源'));
-  const list=el('div');
+    sourceBox=el('div',null,'desktop-settings-form-stack memo-ai-source-box'),
+    group=el('section',null,'desktop-settings-source-group'),list=el('div');
   list.id='memo-ai-sources';
-  sourceBox.append(list);
+  group.append(el('h4','AI 近况来源'),list);
+  sourceBox.append(group);
   panel.append(sourceBox);
   Memorive.settingsBridge.registerSaveParticipant('ai-briefing',{isDirty:dirty,validate:()=>!dirty()||((draft.profile_ref===null||saved.model_options.some(o=>o.profile_ref===draft.profile_ref&&o.eligible))&&(draft.range_mode!=='custom'||!!draft.range_start&&!!draft.range_end&&draft.range_start<=draft.range_end&&draft.range_end<=saved.default_window.end)),save:async()=>{
     saved=await api('ai.config_save',{config:draft,expected_revision:saved.revision});

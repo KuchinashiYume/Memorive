@@ -6,13 +6,18 @@ compatible; --client selects the restricted surface. No HTTP listener or keys.
 import json,re,time
 from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
+from memorive.research.workspace.agent_forms import AGENTS,forms
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 VERSION='1.0.0'
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
-DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.automation_save','memo.developer_config'})
+DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
+# What is saved of a client; 'agent' (one of AGENTS, or '') may be left out.
+CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
+# The choices of the settings page's normal mode.
+ACCESS_PRESETS=({'id':'read','scopes':['read','events']},{'id':'continue','scopes':['read','events','work']},{'id':'draft','scopes':['read','events','draft']})
 AUTOMATION_DEFAULT={'enabled':False,'max_queued':20}
 TEXT={'type':'string','minLength':1,'maxLength':16000}
 IDS={'type':'array','items':TEXT,'maxItems':2000}
@@ -57,18 +62,17 @@ class DeveloperAPI:
     def __init__(self,ws):self.ws=ws;self.store=ws.store;self.work=WorkMemory(ws)
     def automation(self):
         return self.store.get('developer_settings','automation') or dict(AUTOMATION_DEFAULT,id='automation',revision=0)
-    def save_automation(self,config,expected_revision):
+    def save_automation(self,config,expected_revision,db=None):
         if not isinstance(config,dict) or set(config)!=set(AUTOMATION_DEFAULT) or type(config['enabled']) is not bool or type(config['max_queued']) is not int or not 1<=config['max_queued']<=100:
             raise ValueError('AUTOMATION_SETTINGS_INVALID')
-        return self.store.put('developer_settings','automation','',config,expected=expected_revision)
+        return self.store.put('developer_settings','automation','',config,expected=expected_revision,db=db)
     def state(self):
         return {'api_version':VERSION,'transport':'stdio','clients':self.store.list('developer_client'),
             'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project')],
             'connections':[{'id':c['id'],'name':c['name'],'project':c['project'],'root':c['root'],'enabled':c['enabled']} for c in self.store.list('connection')],
             'scopes':list(SCOPES),'automation':self.automation(),'jobs':[self.job_projection(j) for j in self.store.list('connector_action') if j.get('client_id')][:40]}
-    def save(self,config,client_id=None,expected_revision=0):
-        fields={'name','enabled','projects','connection_ids','scopes'}
-        if not isinstance(config,dict) or set(config)!=fields:
+    def save(self,config,client_id=None,expected_revision=0,db=None):
+        if not isinstance(config,dict) or set(config)|{'agent'}!=set(CLIENT_FIELDS) or config.get('agent','') not in ('',*AGENTS):
             raise ValueError('CLIENT_SETTINGS_INVALID')
         if not isinstance(config['name'],str) or not config['name'].strip() or len(config['name'])>100 or type(config['enabled']) is not bool:
             raise ValueError('CLIENT_SETTINGS_INVALID')
@@ -85,9 +89,20 @@ class DeveloperAPI:
             if c['project'] not in config['projects']:
                 raise ValueError('CLIENT_CONNECTION_SCOPE_INVALID')
         identity=client_id or uid('client_')
-        if client_id and not self.store.get('developer_client',client_id):
+        old=self.store.get('developer_client',client_id) if client_id else {}
+        if old is None:
             raise ValueError('CLIENT_NOT_FOUND')
-        return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip()),expected=expected_revision)
+        return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip(),agent=config.get('agent',old.get('agent',''))),expected=expected_revision,db=db)
+    def delete(self,client_id,expected_revision,db=None):
+        """An agent that still has its configuration is told that the access is not known any more."""
+        if db is None:
+            with self.store.tx() as conn:
+                return self.delete(client_id,expected_revision,db=conn)
+        old=self.store.get('developer_client',client_id,db=db)
+        if not old or old['revision']!=expected_revision:
+            raise ValueError('REVISION_CONFLICT')
+        db.execute("DELETE FROM objects WHERE kind='developer_client' AND id=?",(client_id,))
+        return {'status':'DELETED'}
     def client(self,identity):
         c=self.store.get('developer_client',identity)
         if not c or not c['enabled']:
@@ -120,7 +135,7 @@ class DeveloperAPI:
         command=program_command('--memo-agent',Path(__file__).with_name('agent_entry.py'))
         command+=[*workspace_arguments(self.store.root),'--client',client_id]
         return {'api_version':VERSION,'command':command,
-            'mcp':{'mcpServers':{'memorive':{'command':command[0],'args':command[1:]+['--mcp']}}},
+            'mcp':{'mcpServers':{'memorive':{'command':command[0],'args':command[1:]+['--mcp']}}},'forms':forms(command+['--mcp']),
             'sdk_relative_path':'integrations/developer','client_id':client_id}
     def job_projection(self,action):
         value={k:action[k] for k in ('id','project','connection_id','client_id','kind','status','created_at','error') if k in action}
@@ -146,6 +161,18 @@ class DeveloperAPI:
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(processing.get('control_state'),
                     'ERROR' if processing.get('state')=='ERROR' else action['status'])
         return value
+    def temporary(self,artifact_id,db):
+        """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
+        return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
+    def keep_temporary_material(self,p):
+        with self.store.read() as db:
+            if 'artifact_ids' in p:
+                p['artifact_ids']=[i for i in p['artifact_ids'] if not self.temporary(i,db)]
+            wanted=[p['evidence_id']] if 'evidence_id' in p else list(p.get('evidence_ids',()))
+            wanted+=[i for r in p.get('records',()) for i in r.get('evidence_ids',())]
+            for row in (db.execute('SELECT artifact_id FROM chunks WHERE id=?',(i,)).fetchone() for i in wanted):
+                if row and self.temporary(row['artifact_id'],db):
+                    raise ValueError('EVIDENCE_NOT_FOUND')
     def own_job(self,c,identity):
         a=self.store.get('connector_action',identity)
         if not a or a.get('client_id')!=c['id']:
@@ -175,9 +202,11 @@ class DeveloperAPI:
                 raise ValueError('EVENT_CURSOR_AHEAD')
             rows=db.execute('SELECT seq,event,object_id,at,body FROM events WHERE seq>? AND event LIKE ? AND json_extract(body,?) IN ('+marks+') ORDER BY seq LIMIT ?',
                 [cursor,'MEMO_PUBLIC_%','$.project',*projects,limit+1]).fetchall()
-        more=len(rows)>limit
-        rows=rows[:limit]
-        return {'events':[{'cursor':r['seq'],'type':r['event'][12:].lower(),'id':r['object_id'],'at':r['at'],**json.loads(r['body'])} for r in rows],
+            more=len(rows)>limit
+            rows=rows[:limit]
+            # Events of earlier versions name the material of temporary conversations.
+            told=[r for r in rows if not self.temporary(r['object_id'],db)]
+        return {'events':[{'cursor':r['seq'],'type':r['event'][12:].lower(),'id':r['object_id'],'at':r['at'],**json.loads(r['body'])} for r in told],
             'next_cursor':rows[-1]['seq'] if more else maximum,'has_more':more}
     def call(self,client_id,method,p=None):
         p=validate(method,dict(p or {}))
@@ -189,6 +218,8 @@ class DeveloperAPI:
         connection=None
         if 'connection_id' in p:
             connection=self.connection(c,p['connection_id'])
+        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update'}:
+            self.keep_temporary_material(p)
         if method=='memo.capabilities':
             return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},
@@ -232,4 +263,4 @@ class DeveloperAPI:
             return self.work.update(by={'client_id':c['id'],'name':c['name']},**p)
         return {'memo.work_resume':self.work.resume,'memo.work_search':self.work.search}[method](**p)
     def desktop(self,method,p):
-        return {'memo.developer_state':self.state,'memo.developer_save':self.save,'memo.automation_save':self.save_automation,'memo.developer_config':self.config}[method](**p)
+        return {'memo.developer_state':self.state,'memo.developer_save':self.save,'memo.developer_delete':self.delete,'memo.automation_save':self.save_automation,'memo.developer_config':self.config}[method](**p)

@@ -1333,7 +1333,7 @@
         beforeAboutMode=null;
         setSettingsMode(previous);
       }
-      const scoped = categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-weights' || categoryKey === 'refinement' || categoryKey === 'update';
+      const scoped = categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-workspace' || categoryKey === 'research-weights' || categoryKey === 'refinement' || categoryKey === 'update';
       q('#settings-mode').hidden = !scoped;
       shell.dataset.modeScope = scoped ? categoryKey : 'none';
       const normalButton = q('#settings-mode button[data-mode="normal"]');

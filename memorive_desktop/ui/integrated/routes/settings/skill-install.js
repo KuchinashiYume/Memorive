@@ -1,4 +1,4 @@
-/* Settings › Agent and connections › integration config and plugins: the memo-research Skill shipped
+/* Settings › Research Chat & Connections › Advanced Configuration › Agent: the memo-research Skill shipped
    with Memorive, installed into the agents' own skills folders (Claude Code, Codex, Cursor, Gemini CLI,
    GitHub Copilot, OpenCode, DeepSeek Harness, CodeBuddy) or into a folder the person chooses.
    Compatibility code: the window methods memo_skill_targets, memo_skill_install, memo_skill_pick_folder
@@ -71,7 +71,7 @@
      render(result);
      status(t('已安装')+' · '+result.path);
    }).catch(fail));
-   q('#memo-agent-config-details').addEventListener('toggle',()=>{if(q('#memo-agent-config-details').open)load().catch(fail);});
+   window.addEventListener('desktop:research-settings-tab',e=>{if(e.detail.tab==='agent')load().catch(fail);});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
