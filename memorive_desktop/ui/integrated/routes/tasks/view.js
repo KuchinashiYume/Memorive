@@ -616,6 +616,7 @@
         node.querySelector('[data-node-purpose]').textContent = copy.purpose;
         node.querySelector('[data-node-model]').textContent = model;
         node.querySelector('.desktop-tasks-node-status').innerHTML = statusIcon(state.tone) + '<span data-flow-state>' + state.label + '</span>';
+        node.dataset.wordsLabel = 'commas';
         node.setAttribute('aria-label', `${copy.name}，${state.label}`);
         Memorive.nodeProgress?.apply(node,definition,binding);
       });
@@ -727,6 +728,7 @@
           hint.textContent=Memorive.review?.pauseHint(node.dataset.node)||('将在'+node.dataset.node+'前暂停');
           node.querySelector('.desktop-tasks-node-status').prepend(hint);
         }
+        node.dataset.wordsLabel = 'commas';
         node.setAttribute('aria-label', `${node.dataset.node}，${state.label}，${model}`);
         Memorive.nodeProgress?.apply(node,definition,binding);
       });
@@ -796,6 +798,7 @@
           if (modelValue) modelValue.textContent = model;
         }
         node.querySelector('.desktop-tasks-node-status').innerHTML = statusIcon(tone) + '<span data-flow-state>' + label + '</span>';
+        node.dataset.wordsLabel = 'commas';
         node.setAttribute('aria-label', (node.dataset.node || '') + '，' + label + (disabled ? '，当前路径绕过此节点' : ''));
         Memorive.nodeProgress?.clear(node);
       });
@@ -1534,10 +1537,13 @@
           task.dataset.presentationSignature = presentationSignature;
           task.replaceChildren();
           const copy = document.createElement('span');
+          copy.dataset.wordsLabel = 'task';
           copy.title = name;
           const title = document.createElement('strong');
+          title.dataset.words = 'task';
           title.textContent = name;
           const meta = document.createElement('small');
+          meta.dataset.words = 'parts';
           meta.textContent = metaCopy;
           copy.append(title, meta);
           const state = document.createElement('span');

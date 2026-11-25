@@ -1,6 +1,6 @@
 /* The main window's application shell: which route is shown (activate), the window-wide preferences (language,
    font size, tooltips, remembered panels), translating the page's text (keyed text through shared/i18n.js, older
-   text from its Chinese wording with the table below), and the type role of every text element (typography.css
+   text from its Chinese wording with shared/words.js and the table below), and the type role of every text element (typography.css
    sizes them). Publishes Memorive.app (activate, applyPreferences, translate,
    inspect, ...), which every route script, memorive/desktop/api/notifications.py, memorive/desktop/assistant/desktop.py
    and app.py's self-test use. */
@@ -60,9 +60,10 @@ Memorive.productName="Memorive";
     restore_last_view: false,
   });
 
-  const translated = (source, language) => {
+  // place: the places of shared/words.js that the text stands in.
+  const translated = (source, language, place = '') => {
     if (language === 'zh-CN') return source;
-    const exact = Memorive.reports?.translateText(source,language) ?? translations[language]?.[source];
+    const exact = Memorive.reports?.translateText(source,language) ?? Memorive.words.text(source, language, place, (part) => translated(part, language, place)) ?? translations[language]?.[source];
     if (exact != null) return exact;
     const ja = language === 'ja-JP';
     const reviewText={'待人工复核':['Awaiting review','確認待ち'],'请先打开 Card.md 和 Analysis.md':['Open Card.md and Analysis.md first','先に Card.md と Analysis.md を開いてください']};
@@ -102,13 +103,13 @@ Memorive.productName="Memorive";
     if ((m=source.match(/^显示 (\d+) 项，共 (\d+) 项$/))) return ja?`${m[2]} 件中 ${m[1]} 件を表示`:`Showing ${m[1]} of ${m[2]}`;
     if ((m=source.match(/^等待批准 (\d+) · 等待执行 (\d+) · 正在执行 (\d+) · 执行异常 (\d+) · 已经结束 (\d+)$/))) return ja?`承認待ち ${m[1]} · 実行待ち ${m[2]} · 実行中 ${m[3]} · エラー ${m[4]} · 終了 ${m[5]}`:`Approval ${m[1]} · Queued ${m[2]} · Running ${m[3]} · Failed ${m[4]} · Finished ${m[5]}`;
     if ((m=source.match(/^当前 (USD|RMB|JPY)，(点击)?切换为 (USD|RMB|JPY)( · 等待有效汇率)?$/))) return ja?`現在 ${m[1]}、${m[3]} に切り替え${m[4]?' · 有効な為替を待機中':''}`:`Current ${m[1]}; switch to ${m[3]}${m[4]?' · Awaiting valid exchange rates':''}`;
-    if ((m=source.match(/^(.+)，作用：(.+)，(就绪|待设置)，模型或执行方式：(.+)$/))) return `${translated(m[1],language)}; ${translated(m[2],language)}; ${translated(m[3],language)}; ${translated(m[4],language)}`;
+    if ((m=source.match(/^(.+)，作用：(.+)，((?!当前路径)[^，]+)(，当前路径绕过此节点)?，模型或执行方式：(.+)$/))) return [m[1],m[2],m[3],m[4]?.slice(1),m[5]].filter(Boolean).map((part)=>translated(part,language)).join(ja?'；':'; ');
     if ((m=source.match(/^(\d+) 个可配置流程节点中 (\d+) 个已完成，无绕过节点；整理分析材料 单源继承 02，卡片准入与人工判断不计入配置分母$/))) return ja?`設定可能な ${m[1]} ノード中 ${m[2]} 完了。迂回なし。分析資料の整理は02を継承し、カード受入と人による判断は対象外です。`:`${m[2]} of ${m[1]} configurable nodes ready; no bypass. Analysis preparation inherits step 02; card admission and human judgment are excluded.`;
-    return source;
+    return Memorive.words.split(source, language, place, (part) => translated(part, language, place)) ?? source;
   };
 
-  const translatedAttribute = (source, language) => {
-    const exact = translated(source, language);
+  const translatedAttribute = (source, language, place = '') => {
+    const exact = translated(source, language, place);
     if (exact !== source || language === 'zh-CN') return exact;
     const selection = source.match(/^选择[:：]?\s*(.+)$/s);
     if (selection) {
@@ -126,14 +127,15 @@ Memorive.productName="Memorive";
     const match = raw.match(/^(\s*)(.*?)(\s*)$/s);
     if (!match || !match[2]) return;
     const current = match[2];
+    const place = Memorive.words.placeOf(node.parentElement);
     let source = textSources.get(node);
-    if (translatableSources.has(current) || translated(current, 'en-US') !== current) {
+    if (translatableSources.has(current) || translated(current, 'en-US', place) !== current) {
       source = current;
       textSources.set(node, source);
-    } else if (!source || (!translatedValues.has(current) && current !== source && !['en-US','ja-JP'].some(lang=>translated(source,lang)===current))) {
+    } else if (!source || (!translatedValues.has(current) && current !== source && !['en-US','ja-JP'].some(lang=>translated(source,lang,place)===current))) {
       return;
     }
-    const desired = i18n.note(translated(source, language), source);
+    const desired = i18n.note(translated(source, language, place), source);
     const next = `${match[1]}${desired}${match[3]}`;
     if (raw !== next) node.nodeValue = next;
   };
@@ -146,19 +148,20 @@ Memorive.productName="Memorive";
       sources = {};
       attributeSources.set(element, sources);
     }
+    const place = Memorive.words.placeOf(element, true);
     translatableAttributes.forEach((name) => {
       if (!element.hasAttribute(name) || i18n.keyed(element, name)) return;
       const current = element.getAttribute(name) || '';
-      if (translatedAttribute(current, 'en-US') !== current || (name === 'aria-label' && /^选择[:：]?\s*/.test(current))) {
+      if (translatedAttribute(current, 'en-US', place) !== current || (name === 'aria-label' && /^选择[:：]?\s*/.test(current))) {
         sources[name] = current;
       }
       const source = sources[name];
       if (!source) return;
-      if(current !== source && !['en-US','ja-JP'].some(lang=>translatedAttribute(source,lang)===current)) {
+      if(current !== source && !['en-US','ja-JP'].some(lang=>translatedAttribute(source,lang,place)===current)) {
         delete sources[name];
         return;
       }
-      const desired = translatedAttribute(source, language);
+      const desired = translatedAttribute(source, language, place);
       if (current !== desired) element.setAttribute(name, desired);
     });
   };
@@ -272,7 +275,7 @@ Memorive.productName="Memorive";
       if(!titleKey&&!nativeTitleSources.has(element)&&element.hasAttribute('title'))nativeTitleSources.set(element,sources.title||element.getAttribute('title'));
       const source=element.getAttribute('data-desktop-dynamic-title') ?? nativeTitleSources.get(element);
       const basic=element.getAttribute('aria-label');
-      const full=titleKey ? i18n.text(titleKey) : source ? translated(source,currentPreferences.language) : null;
+      const full=titleKey ? i18n.text(titleKey) : source ? translated(source,currentPreferences.language,Memorive.words.placeOf(element,true)) : null;
       const desired=value ? (full||basic) : (basic||full);
       if(desired){if(element.getAttribute('title')!==desired)element.setAttribute('title',desired);}
       else element.removeAttribute('title');

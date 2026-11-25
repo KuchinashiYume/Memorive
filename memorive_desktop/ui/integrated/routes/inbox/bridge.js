@@ -591,6 +591,7 @@
     description.textContent = errorCode ? Memorive.refinementStatus.failureText(errorCode) : '排队中';
     const profile = document.createElement('div');
     profile.className = 'desktop-inbox-preview-code';
+    profile.dataset.words = 'inbox lines';
     profile.textContent = [
       `来源会话  ${selectedRefinementProjectionId || '—'}`,
       `精炼模型  ${item?.selected_profile_ref || '—'}`,
@@ -736,6 +737,7 @@
     q('#inbox-detail-id').textContent = item.item_id || '—';
     q('#inbox-preview-heading').textContent = receipt.mode === 'PROPERTY_ONLY' ? '文件属性' : '预览';
     const heading = document.createElement('h5');
+    heading.dataset.words = 'parts';
     heading.textContent = (receipt.sample ? '示例 · ' : '') + ({
       TEXT: '预览', PDF: '预览', IMAGE: '预览',
       PROPERTY_ONLY: 'Office 文件属性', UNSUPPORTED: '文件属性'

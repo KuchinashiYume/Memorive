@@ -151,6 +151,7 @@
       const refresh = el('button', '⟳', 'icon-button');
       refresh.type = 'button';
       refresh.disabled = !c.enabled;
+      refresh.dataset.wordsLabel = 'source';
       refresh.setAttribute('aria-label', `更新 ${c.display_name}`);
       refresh.title = '更新数据';
       enabledBox.append(refresh, enabled, el('span', '›', 'desktop-settings-disclosure-icon'));
@@ -251,6 +252,7 @@
       const headActions=el('span',null,'desktop-settings-source-head-actions');
       const refresh=el('button','⟳','icon-button');
       refresh.type='button';
+      refresh.dataset.wordsLabel='source';
       refresh.setAttribute('aria-label','更新 '+slot.display_name);
       refresh.title='更新数据';
       let receiving=false,availabilityRevision=0;

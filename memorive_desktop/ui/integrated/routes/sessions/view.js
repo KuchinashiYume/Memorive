@@ -298,6 +298,7 @@
     source.className = 'desktop-sessions-source';
     source.textContent = sourceMark(record);
     source.title = card.dataset.sourceName;
+    source.dataset.wordsLabel = 'session';
     source.setAttribute('aria-label', `来源：${card.dataset.sourceName}`);
 
     const copy = document.createElement('span');
@@ -1090,6 +1091,7 @@
       row.append(label, copy);
       if (Array.isArray(item?.limitations) && item.limitations.length) {
         const limitations = document.createElement('small');
+        limitations.dataset.words = 'session';
         limitations.textContent = `限制：${item.limitations.join(' · ')}`;
         row.append(limitations);
       }

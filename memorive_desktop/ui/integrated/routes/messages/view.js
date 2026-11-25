@@ -269,6 +269,7 @@
         const check = document.createElement('input');
         check.className = 'desktop-messages-check';
         check.type = 'checkbox';
+        check.dataset.wordsLabel = 'message';
         check.setAttribute('aria-label', `选择消息：${card.dataset.title}`);
         const star = document.createElement('button');
         star.className = 'desktop-messages-star';

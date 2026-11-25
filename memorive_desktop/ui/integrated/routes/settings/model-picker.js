@@ -1057,7 +1057,7 @@
         }
         const displayModel = node.querySelector('[data-node-model]');
         if (displayModel) displayModel.textContent = mappedOption?.model || (node.dataset.model?.startsWith('[默认]') ? node.dataset.model : '—');
-        const status = node.querySelector('[data-flow-state]').textContent;
+        const status = Memorive.i18n.chinese(node.querySelector('[data-flow-state]').textContent);
         const bypassState = disabled ? '，当前路径绕过此节点' : '';
         const purpose = node.dataset.purpose || node.querySelector('[data-node-purpose]')?.textContent || '作用说明未提供';
         node.setAttribute('aria-label', `${node.dataset.node || node.querySelector('strong').textContent}，作用：${purpose}，${status}${bypassState}，模型或执行方式：${node.dataset.model || '不调用模型'}`);

@@ -81,7 +81,7 @@ The page shows its text in Chinese, English or Japanese. Text gets there in one 
 **Translation by the Chinese wording.** The routes still work this way. When the language is English or Japanese, `shared/app.js` translates every text node and the `title`, `aria-label`, `aria-description`, `placeholder` and `data-desktop-tip` attributes that have no key, except inside `[data-desktop-no-translate]` and user content such as messages and answers:
 
 - `translations` in `shared/app.js` maps each Chinese text to its English and Japanese text.
-- Text that contains a number or a name is matched by a pattern in `translated()` in the same file.
+- `shared/words.js` is asked first: more texts, one row each, and patterns for text that contains a number or a name. A pattern whose fixed part is ordinary words (a conversation could be called that) counts only in its place: put `data-words="<place>"` on the element, or `data-words-label="<place>"` for its attributes. In the places `parts`, `commas` and `lines` a text made of pieces is translated piece by piece. A few older patterns are in `translated()` in `shared/app.js`.
 - Text that a script sets later is translated as it appears; a script that needs the translated string itself calls `Memorive.app.translate(text)`.
 
 Check every new text in all three languages.

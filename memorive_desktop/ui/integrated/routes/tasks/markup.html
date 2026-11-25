@@ -27,9 +27,9 @@
                 </section>
                 <button class="desktop-tasks-pane-resizer" id="tasks-resize-flow" type="button" role="separator" aria-label="调整任务流程边栏宽度" aria-controls="tasks-flow" aria-orientation="vertical" aria-valuemin="420" aria-valuemax="760" aria-valuenow="660" hidden></button>
                 <section class="desktop-tasks-flowpane" id="tasks-flow" aria-label="二级任务流程图" aria-hidden="true" hidden>
-                  <div class="desktop-tasks-pane-head"><div class="desktop-tasks-flow-heading"><button class="icon-button desktop-tasks-back" id="tasks-back-to-list" type="button" aria-label="返回任务列表" data-desktop-tip="返回任务列表" data-desktop-placement="right">‹</button><div class="desktop-tasks-flow-heading-copy"><strong id="tasks-flow-title">任务</strong><details class="desktop-copy-technical"><summary>技术详情</summary><span class="mono muted" id="tasks-flow-run">—</span></details></div></div><span class="badge" id="tasks-flow-source">任务快照</span></div>
+                  <div class="desktop-tasks-pane-head"><div class="desktop-tasks-flow-heading"><button class="icon-button desktop-tasks-back" id="tasks-back-to-list" type="button" aria-label="返回任务列表" data-desktop-tip="返回任务列表" data-desktop-placement="right">‹</button><div class="desktop-tasks-flow-heading-copy"><strong id="tasks-flow-title">任务</strong><details class="desktop-copy-technical"><summary>技术详情</summary><span class="mono muted" id="tasks-flow-run">—</span></details></div></div><span class="badge" id="tasks-flow-source" data-words="flow">任务快照</span></div>
                   <div class="desktop-tasks-flow-legend" aria-label="任务节点状态说明"><span><i class="status-dot green" aria-hidden="true"></i>已完成</span><span><i class="status-dot blue running" aria-hidden="true"></i>执行中</span><span><i class="status-dot yellow" aria-hidden="true"></i>等待批准</span><span><i class="status-dot red" aria-hidden="true"></i>异常</span><span><i class="desktop-tasks-neutral-dot" aria-hidden="true"></i>未开始</span><span><i class="desktop-tasks-disabled-mark" aria-hidden="true"></i>已跳过</span></div>
-                  <p class="desktop-tasks-route-status" id="tasks-route-status" aria-live="polite"><span class="status-dot green" aria-hidden="true"></span><strong>任务路径</strong><span id="tasks-route-copy">01 → 02 → 03 → 04 → 05 → 06 → 07 → 09 · 绕过 08</span></p>
+                  <p class="desktop-tasks-route-status" id="tasks-route-status" aria-live="polite"><span class="status-dot green" aria-hidden="true"></span><strong>任务路径</strong><span id="tasks-route-copy" data-words="parts">01 → 02 → 03 → 04 → 05 → 06 → 07 → 09 · 绕过 08</span></p>
                   <div class="desktop-tasks-flow" aria-label="与设置页一致的文献处理九节点纵向流程">
                     <div class="desktop-tasks-flow-stage" id="tasks-flow-stage">
                       <svg class="desktop-tasks-bypass-layer is-active" id="tasks-bypass-layer" role="img" aria-label="当前从 07 Analysis 绕过 08 核对分析，进入 09 人工判断">
@@ -85,7 +85,7 @@
             </section>
             <section class="inspector-section">
               <h4>当前状态</h4>
-              <dl class="key-value"><dt>节点</dt><dd id="tasks-state-node">—</dd><dt>状态</dt><dd id="tasks-state-text">—</dd><dt>配置来源</dt><dd id="tasks-state-config">—</dd><dt>说明</dt><dd id="tasks-state-summary">—</dd></dl>
+              <dl class="key-value"><dt>节点</dt><dd id="tasks-state-node">—</dd><dt>状态</dt><dd id="tasks-state-text">—</dd><dt>配置来源</dt><dd id="tasks-state-config" data-words="parts">—</dd><dt>说明</dt><dd id="tasks-state-summary">—</dd></dl>
             </section>
             <section class="inspector-section" id="tasks-capacity" hidden>
               <details class="desktop-copy-technical"><summary>容量详情</summary>
@@ -110,7 +110,7 @@
                 </div>
                 <div class="desktop-tasks-model-control" id="tasks-retry-row" hidden>
                   <span><strong>失败后重试次数</strong><small id="tasks-retry-copy" hidden></small></span>
-                  <span class="desktop-tasks-retry-wrap"><span class="desktop-tasks-retry-stepper" id="tasks-retry-stepper"><button class="soft-button" id="tasks-retry-minus" type="button" aria-label="减少重试次数">−</button><strong id="tasks-retry-count">0</strong><button class="soft-button" id="tasks-retry-plus" type="button" aria-label="增加重试次数">＋</button></span><small id="tasks-retry-summary">已配置 0 · 已使用 — · 剩余 —</small></span>
+                  <span class="desktop-tasks-retry-wrap"><span class="desktop-tasks-retry-stepper" id="tasks-retry-stepper"><button class="soft-button" id="tasks-retry-minus" type="button" aria-label="减少重试次数">−</button><strong id="tasks-retry-count">0</strong><button class="soft-button" id="tasks-retry-plus" type="button" aria-label="增加重试次数">＋</button></span><small id="tasks-retry-summary" data-words="parts">已配置 0 · 已使用 — · 剩余 —</small></span>
                 </div>
                 <p class="desktop-tasks-adjust-status" id="tasks-adjust-status" role="status" aria-live="polite" hidden></p>
                 <div class="desktop-tasks-readonly" id="tasks-adjust-footer"><p id="tasks-adjust-copy">仅此任务</p><button class="soft-button" id="tasks-restore-template" type="button" hidden>恢复初始设置</button></div>

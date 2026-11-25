@@ -256,7 +256,7 @@
     const details = data.sources.map(s => {
       const limited=s.last_refresh?.status==='RATE_LIMITED';
       const recovery=limited&&s.last_refresh?.retry_after?uiText(' · 预计恢复 ')+new Date(s.last_refresh.retry_after).toLocaleString():'';
-      return s.name + '：' + (s.retrieved_at ? localDay(s.retrieved_at) : uiText('未更新')) +
+      return (Memorive.app?.translate?.(s.name) || s.name) + '：' + (s.retrieved_at ? localDay(s.retrieved_at) : uiText('未更新')) +
         (s.status === 'CACHED' ? '' : ' · ' + ({DISABLED:uiText('已停用'),STALE:uiText('待更新'),NOT_FETCHED:uiText('尚无数据'),CACHE_INVALID:uiText('缓存异常')}[s.status] || uiText('未知状态'))) +
         (limited?uiText(' · 额度受限，继续使用旧缓存'):'') + recovery;
     });

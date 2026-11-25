@@ -85,6 +85,7 @@
     const choice = browserCompanionDraft ?? (selected || options.find(row => row.installed)?.id || '');
     const busy = ['setup', 'identity'].includes(progressState.mode);
     if (picker) {
+      picker.dataset.words = 'browser';
       picker.replaceChildren(...options.map(row => {
         const option = document.createElement('option');
         option.value = row.id;

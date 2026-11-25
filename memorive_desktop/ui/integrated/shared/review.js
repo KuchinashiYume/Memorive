@@ -72,7 +72,7 @@
       rules.type='button';
       box.append(rules);
     }
-    rules.textContent=t('数值核查规则')+' · '+(item.data_review_bindings||[]).length;
+    rules.textContent='数值核查规则 · '+(item.data_review_bindings||[]).length;
     rules.onclick=()=>openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true);
   };
   q('#inbox-logic-analysis')?.addEventListener('change',async e=>{

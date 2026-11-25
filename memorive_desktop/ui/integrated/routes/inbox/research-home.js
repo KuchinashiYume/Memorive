@@ -466,6 +466,7 @@
   menu.setAttribute('role','menu');
   menu.dataset.open='false';
   attr(adjust,'aria-label','调整 AI 近况模型');
+  attr(adjust,'data-desktop-tip','调整');
   adjust.setAttribute('aria-haspopup','menu');
   adjust.setAttribute('aria-controls',menu.id);
   choice.append(dot,name,adjust);

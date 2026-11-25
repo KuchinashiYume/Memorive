@@ -408,7 +408,7 @@
       Memorive.settingsControls.help(title,label,helpCopies[label]);
       const input=host.querySelector('input');
       if(input?.type==='number'){
-        input.title=input.min+'–'+input.max+' · '+(Memorive.app?.translate?.('整数')||'整数');
+        input.title=input.min+'–'+input.max+' · 整数';
         input.inputMode='numeric';
         input.addEventListener('keydown',event=>{if(['e','E','+','-','.'].includes(event.key))event.preventDefault();});
       }

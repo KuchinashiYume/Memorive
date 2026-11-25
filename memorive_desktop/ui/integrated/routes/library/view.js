@@ -239,6 +239,7 @@
         statusDot.className = `status-dot desktop-library-status-dot ${libraryStatusTone(card.dataset.status)}`;
         statusDot.setAttribute('aria-hidden', 'true');
         badge.append(statusDot, document.createTextNode(card.dataset.status));
+        badge.dataset.wordsLabel = 'library';
         badge.setAttribute('aria-label', `状态：${card.dataset.status}`);
         const arrow = document.createElement('span');
         arrow.textContent = '›';
@@ -268,6 +269,7 @@
       button.className = 'desktop-library-file-action';
       if (value.divider_before === true) button.classList.add('is-support-boundary');
       button.textContent = `${displayName} ↗`;
+      button.dataset.wordsLabel = 'library';
       button.title = `${filename} · 在文件资源管理器中显示`;
       button.setAttribute('aria-label', `${displayName}，在文件资源管理器中显示`);
       button.dataset.filename = filename;
@@ -404,6 +406,7 @@
       const external = q('#library-external');
       external.hidden = isRefinement || !card.dataset.external;
       external.textContent = card.dataset.external ? `${card.dataset.external} ↗` : '';
+      external.dataset.wordsLabel = 'library';
       external.title = card.dataset.external ? `在 ${card.dataset.external} 中打开` : '';
       q('#library-refinement-locate').hidden = !isRefinement;
       q('#library-refinement-open').hidden = !isRefinement;

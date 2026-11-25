@@ -70,7 +70,7 @@
    if(!draft)return;
    const sum=Object.values(draft.weights).reduce((a,b)=>a+b,0),r=draft.weights.Similarity+draft.weights.Semantic;
    const n=q('#memo-weight-total');
-   n.textContent=t('合计')+' '+Math.round(sum*100)+'% · '+t('相关性')+' '+Math.round(r*100)+'%';
+   n.textContent='合计 '+Math.round(sum*100)+'% · 相关性 '+Math.round(r*100)+'%';
    n.dataset.error=String(!Memorive.weightControls.valid(draft.weights,entry.limits,entry.relevance_limits));
  }
  function setRange(input,value){
@@ -149,9 +149,12 @@
     row=el('div',null,'desktop-settings-model-choice'),
     dot=el('span',null,'status-dot'),
     line=el('span',null,'desktop-settings-model-description');
-  line.textContent=name+' · '+(state.state==='UNAVAILABLE'?t(processing?'流程 02 没有可用的向量模型，按词检索':'向量模型暂不可用')
-    :processing?(state.total?t('可用')+' '+state.done+' / '+state.total:t('还没有处理过的论文'))+(state.without?' · '+t('另有')+' '+state.without+' '+t('段按词检索'):'')
-    :t('已算')+' '+state.done+' / '+state.total+(state.state==='ERROR'?' · '+t('没有算完，可以再试'):''));
+  const owner=el('span',name),said=el('span',state.state==='UNAVAILABLE'?(processing?'流程 02 没有可用的向量模型，按词检索':'向量模型暂不可用')
+    :processing?(state.total?'可用 '+state.done+' / '+state.total:'还没有处理过的论文')+(state.without?' · 另有 '+state.without+' 段按词检索':'')
+    :'已算 '+state.done+' / '+state.total+(state.state==='ERROR'?' · 没有算完，可以再试':''));
+  owner.dataset.desktopNoTranslate='true';
+  said.dataset.words='parts';
+  line.append(owner,' · ',said);
   dot.classList.add(state.done<state.total||state.state==='UNAVAILABLE'?'yellow':'green');
   row.append(dot,line);
   host.append(row);
@@ -161,8 +164,8 @@
     const label=running?'停止':'开始计算',
       button=el('button',label,'soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-settings-action desktop-action-'+(running?'cancel':'refresh'));
     button.type='button';
-    button.setAttribute('aria-label',t(label));
-    button.dataset.desktopTip=t(label);
+    button.setAttribute('aria-label',label);
+    button.dataset.desktopTip=label;
     button.dataset.desktopPlacement='bottom';
     button.onclick=()=>vectorState(running?'stop':'start').catch(error);
     row.append(button);
