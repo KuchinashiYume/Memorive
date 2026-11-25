@@ -85,6 +85,13 @@ def _numbers(text: str) -> set[str]:
     return found
 
 
+def _stands_in(number: str, text: str) -> bool:
+    """Whether the number stands in the text by itself, not as a part of a longer number or of a decimal."""
+    alone = re.compile(r"(?<!\d)(?<!\d\.)" + re.escape(number) + r"(?!\d)(?!\.\d)")
+    # A comma stands between thousands, or between the numbers of a list.
+    return bool(alone.search(text) or alone.search(text.replace(",", "")))
+
+
 def _redacted(text: str) -> str:
     return redact_text(text)["redacted_text"].strip()
 
@@ -121,8 +128,8 @@ def make_brief(answer: Any, *, messages: Sequence[Mapping[str, str]],
         item: dict[str, Any] = {"kind": kind, "text": _redacted(text), "message_refs": cited, "flags": []}
         if kind in USER_BACKED_KINDS and not any(by_ref[ref]["role"] == "user" for ref in cited):
             item.update(kind="ai_suggestion", moved_from=kind)
-        source = " ".join(by_ref[ref]["content"] for ref in cited).replace(",", "")
-        if any(number not in source for number in _numbers(text)):
+        source = " ".join(by_ref[ref]["content"] for ref in cited)
+        if not all(_stands_in(number, source) for number in _numbers(text)):
             item["flags"].append(NUMBER_NOT_IN_SOURCE)
         items.append(item)
     items.sort(key=lambda entry: KINDS.index(entry["kind"]))

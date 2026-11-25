@@ -264,6 +264,26 @@ def test_no_other_search_sends_anything_to_a_service(desk):
     assert desk.asked == []
 
 
+@pytest.mark.parametrize("chat, sent", [("API", True), ("CLI", True), ("LOCAL", False), (None, False)])
+def test_a_question_for_an_agent_goes_to_a_service_only_where_the_conversation_has_one(desk, chat, sent):
+    desk.three()
+    desk.settle()
+    desk.ws.processing_embedding = lambda: dict(CLOUD)
+    agent = {"profile_ref": "cli:codex", "eligible": True, "profile_kind": "CLI", "adapter_id": "codex_cli", "binding_hash": "a", "model_name": "agent"}
+    chats = [{"profile_ref": "chat", "eligible": True, "profile_kind": chat, "binding_hash": "x", "model_name": "m"}] if chat else []
+    desk.ws.catalog = lambda: [*chats, agent]
+    desk.ws.model = lambda **call: {"model_name": "m", "execution_receipt": {"status": "PASS"}, "response": {"words": []}}
+    desk.ws.agent_model = lambda **call: {"model_name": "agent", "execution_receipt": {"status": "PASS"}, "response": {
+        "answer": "It rose.", "citations": [], "needs_agent": False, "opportunities": []}}
+    thread = desk.ws.thread_create()
+    if chat:
+        desk.ws.attachments.configure(thread["id"], thread["revision"], {"profile_ref": "chat"})
+    desk.ws.agent_dispatch(thread["id"], "熬夜会怎样？", "request-0001", profile_ref="cli:codex")
+    for future in list(desk.ws.futures.values()):
+        future.result(timeout=60)
+    assert desk.asked == ([("api:embed", ["熬夜会怎样？"])] if sent else [])
+
+
 @pytest.mark.parametrize("chat, step_02, sent", [
     ("API", CLOUD, True), ("CLI", CLOUD, True), ("LOCAL", CLOUD, False), (None, CLOUD, False),
     ("API", STEP_02, True), ("LOCAL", STEP_02, True), (None, STEP_02, True)])

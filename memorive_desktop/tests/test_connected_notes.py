@@ -88,7 +88,9 @@ def test_any_markdown_ends():
 def test_a_text_of_a_model_fetches_nothing_when_an_app_shows_it():
     said = notes.inert("Great![1] ![x](https://a.b/?q=1) ![y][r] <img src='https://a.b'> <iframe/> H<sub>2</sub>O, a<b, a < b, <!-- c -->")
     assert said == "Great! [1] ! [x](https://a.b/?q=1) ! [y][r] < img src='https://a.b'> < iframe/> H<sub>2</sub>O, a< b, a < b, <!-- c -->"
-    assert "![" not in notes.answer_note("Q", "![x](https://a.b)", [], ZH)
+    sources = [{"title": "T <img src=https://a.b> ![z](https://a.b)", "place": "p. 1", "link": link} for link in ("obsidian://open?x", "[[a", None)]
+    note = notes.answer_note("what is ![x](https://a.b) <img src=https://a.b>", "![x](https://a.b)", sources, ZH)
+    assert "![" not in note and "<img" not in note and note.count("obsidian://open?x") == 1
 
 
 def test_the_line_in_a_note_is_found_whatever_the_editor_made_of_it():

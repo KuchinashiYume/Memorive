@@ -291,7 +291,9 @@ class EvidenceIndex:
             failures.append({'name': folder.name, 'code': str(error)[:100]})
 
         for parent, dirs, files in os.walk(root, followlinks=False, onerror=not_listed):
-            dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in DENY_DIRS and not Path(parent, d).is_symlink())
+            # A folder junction is a link as well: what it leads to is not the project's, or is there already.
+            dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in DENY_DIRS
+                             and not Path(parent, d).is_symlink() and not os.path.isjunction(Path(parent, d)))
             for name in sorted(files):
                 path = Path(parent, name)
                 if path.suffix.lower() not in EXTENSIONS or name.startswith('.'):
