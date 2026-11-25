@@ -1,6 +1,6 @@
 # Memorive 角色素材声明 / Character Artwork Notice / キャラクター素材に関する表示
 
-更新日期：2026-11-22。本文落实作者确认的“代码与桌宠、表情等角色素材分开声明”方案。自有代码采用 [AGPL-3.0-only](LICENSE)，范围见 [LICENSING.md](LICENSING.md)，公开分发准备状态见 [发布准备](RELEASE_PREPARATION.md)。
+更新日期：2026-11-25。本文落实作者确认的“代码与桌宠、表情等角色素材分开声明”方案。自有代码从 v2.00 起采用 [MIT](LICENSE)，范围见 [LICENSING.md](LICENSING.md)，公开分发准备状态见 [发布准备](RELEASE_PREPARATION.md)。
 
 ## 中文
 

@@ -14,7 +14,7 @@
     "installer": "Memorive-Setup-{release_version}-{arch}.exe",
     "third_party_preserve_vendor_name_and_signature": true
   },
-  "code_license": "AGPL-3.0-only",
+  "code_license": "MIT",
   "artwork_notice": "ASSET_NOTICE.md",
   "release_authorized": false,
   "distribution_status": "PRIVATE_PREVIEW"

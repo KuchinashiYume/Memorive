@@ -3,7 +3,7 @@
   "version": "2.00",
   "application_package_id": "Memorive-2.00-release001",
   "source_tag": "v2.00",
-  "code_license": "AGPL-3.0-only",
+  "code_license": "MIT; memorive_pdf/ and memorive_console/ AGPL-3.0-only",
   "artwork_license": "See memorive_desktop/ASSET_NOTICE.md",
   "history_policy": "Independent public release repository; prior release history is preserved.",
   "distribution_revision": "v2.00-candidate",

@@ -6,9 +6,9 @@ Code licensing, character artwork, and data use in Memorive.
 
 ## Code license
 
-Code that the author is entitled to license is provided under GNU Affero General Public License version 3 (AGPL-3.0-only). Use, modification, and redistribution, including commercial use, are subject to that license and its applicable corresponding-source obligations. The full license is available offline below.
+Code that the author is entitled to license is provided under the MIT License. You may use, modify, and redistribute it, including commercially, as long as the copyright and license notice stays with it. Versions 1.x keep the AGPL-3.0 they were published under. The full license is available offline below.
 
-The author encourages personal learning, research, and non-commercial use, without commercial support or service guarantees. This preference adds no restriction to the AGPL.
+The author encourages personal learning, research, and non-commercial use, without commercial support or service guarantees. This preference adds no restriction to the MIT License.
 
 ## Character artwork
 
@@ -40,7 +40,7 @@ The bundled HTML and Markdown can be read offline; external reference links requ
 
 ## License text and references
 
-- [GNU AGPL-3.0](../licenses/AGPL-3.0.txt)
+- [MIT License](../licenses/MIT.txt)
 - [GitHub · Memorive](https://github.com/KuchinashiYume/Memorive)
 - [ASSET_NOTICE.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/ASSET_NOTICE.md)
 - [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)

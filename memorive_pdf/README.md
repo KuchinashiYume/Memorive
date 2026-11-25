@@ -27,6 +27,6 @@ python -m pytest tests                                the tests
 python build_component.py ...                         the files of a release; build_component.py says how
 ```
 
-The tables of old fonts are Memorive's (`memorive_desktop/source/memorive/platform/pdf`); `source/memorive_pdf/tables`
-says how they get here. Memorive's side is
+The tables of old fonts are Memorive's (`memorive_desktop/source/memorive/platform/pdf`), under the MIT License
+(Copyright (c) 2026 KuchinashiYume); `source/memorive_pdf/tables` says how they get here. Memorive's side is
 `memorive_desktop/source/memorive/documents/processing/engines/pdf_component.py`.

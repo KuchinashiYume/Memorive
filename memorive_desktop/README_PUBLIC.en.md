@@ -115,6 +115,6 @@ Memorive is an AI-developed project. Its project-specific code was generated, mo
 
 ## License and character artwork
 
-Project-specific code uses [AGPL-3.0-only](../LICENSE); see the [licensing scope](LICENSING.md). The maintainer encourages personal learning, research, and non-commercial use. This preference adds no restrictions to the code license.
+Project-specific code uses the [MIT License](../LICENSE); see the [licensing scope](LICENSING.md). The maintainer encourages personal learning, research, and non-commercial use. This preference adds no restrictions to the code license.
 
 Some character images are AI-assisted fan creations inspired by Blue Archive. Memorive is an unofficial personal project, unaffiliated with Nexon, Nexon Games, or Yostar. Underlying characters, names, and marks belong to their respective rights holders. Desktop-pet images, expressions, and character icons are covered separately by the [asset notice](ASSET_NOTICE.md). Dependencies are listed in the [third-party notices](THIRD_PARTY_NOTICES.md).

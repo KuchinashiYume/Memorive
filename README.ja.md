@@ -128,7 +128,7 @@ flowchart LR
 
 Memorive のコードは自由に変更できます。付属の**テストコンソール**は、自分でビルドした Memorive を一時データ領域で起動し、不具合の再現や動作の確認に使えます。終了すると一時データは削除され、普段のデータはそのまま残ります。実際にモデルを呼び出すテストは事前に許可を求め、費用が発生することがあります。
 
-[コンソールの使い方](memorive_console/README.ja.md) · [中文](memorive_console/README.md) · [English](memorive_console/README.en.md)。コンソールのコードも AGPL-3.0-only です。アイコンの権利については[コンソールの声明](memorive_console/NOTICE.txt)をご覧ください。
+[コンソールの使い方](memorive_console/README.ja.md) · [中文](memorive_console/README.md) · [English](memorive_console/README.en.md)。コンソールのコードは、この版でも AGPL-3.0-only です。アイコンの権利については[コンソールの声明](memorive_console/NOTICE.txt)をご覧ください。
 
 コード自体を変更するときは、まず[開発ガイド](memorive_desktop/DEVELOPING.md)（英語）をご覧ください。コードの各部分の場所、そのまま動かせる例、変更後に実行するテストをまとめています。
 
@@ -142,7 +142,7 @@ Memorive のコードは自由に変更できます。付属の**テストコン
 
 ## ライセンスとキャラクター素材
 
-プロジェクトのコードには [AGPL-3.0-only](LICENSE) を適用します。[適用範囲](memorive_desktop/LICENSING.md)をご確認ください。作者は、個人の学習・研究と非商用での利用を願っています。これはお願いであり、ライセンスの条件はそのままです。
+プロジェクトのコードには v2.00 から [MIT ライセンス](LICENSE)を適用します。v1.x は AGPL-3.0-only のままです。[適用範囲](memorive_desktop/LICENSING.md)をご確認ください。作者は、個人の学習・研究と非商用での利用を願っています。これはお願いであり、ライセンスの条件はそのままです。
 
 一部のキャラクター画像は『ブルーアーカイブ』を参考に AI を用いて制作した二次創作です。Memorive は個人による非公式プロジェクトで、Nexon、Nexon Games、Yostar との関係はありません。原キャラクター、名称、標章などの権利は各権利者に帰属します。デスクトップペット、表情、キャラクターアイコンには[素材に関する声明](memorive_desktop/ASSET_NOTICE.md)を別途適用します。依存コンポーネントは[第三者に関する説明](memorive_desktop/THIRD_PARTY_NOTICES.md)をご覧ください。
 

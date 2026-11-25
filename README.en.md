@@ -128,7 +128,7 @@ Costs are recorded as actual, estimated or unknown; your provider's bill shows w
 
 You are free to modify Memorive. The included **Test Console** starts your own build in a temporary data space so you can reproduce issues and check behavior. The temporary data is cleared when you finish, and your real data stays untouched. Tests that call real models ask for your permission first and may incur charges.
 
-[Console guide](memorive_console/README.en.md) · [中文](memorive_console/README.md) · [日本語](memorive_console/README.ja.md). The console code is also AGPL-3.0-only; see the [console notice](memorive_console/NOTICE.txt) for icon rights.
+[Console guide](memorive_console/README.en.md) · [中文](memorive_console/README.md) · [日本語](memorive_console/README.ja.md). The console code keeps AGPL-3.0-only in this version; see the [console notice](memorive_console/NOTICE.txt) for icon rights.
 
 To change the code itself, start with the [developer guide](memorive_desktop/DEVELOPING.md): where each part of the code is, a runnable example, and which tests to run after a change.
 
@@ -142,7 +142,7 @@ The document-structure work draws on Datalab's [Marker](https://github.com/datal
 
 ## License and character artwork
 
-Project code uses [AGPL-3.0-only](LICENSE); see the [licensing scope](memorive_desktop/LICENSING.md). The maintainer hopes it will be used for personal learning, research and non-commercial purposes; this is a request only, and the license terms stay as written.
+From v2.00 project code uses the [MIT License](LICENSE); versions 1.x keep AGPL-3.0-only. See the [licensing scope](memorive_desktop/LICENSING.md). The maintainer hopes it will be used for personal learning, research and non-commercial purposes; this is a request only, and the license terms stay as written.
 
 Some character images are AI-assisted fan creations inspired by Blue Archive. Memorive is an unofficial personal project, unaffiliated with Nexon, Nexon Games, or Yostar. Underlying characters, names, and marks belong to their respective rights holders. Desktop-pet images, expressions, and character icons are covered by the [asset notice](memorive_desktop/ASSET_NOTICE.md); dependencies are listed in the [third-party notices](memorive_desktop/THIRD_PARTY_NOTICES.md).
 
