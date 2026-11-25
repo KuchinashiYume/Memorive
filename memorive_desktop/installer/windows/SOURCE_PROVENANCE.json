@@ -9,7 +9,7 @@
     {
       "path": "html_host.cs",
       "baseline_sha256": "2b26481dc24536835382e9472cd3184447e522ff8b968251fb6da11a04b7b88d",
-      "candidate_sha256": "a3b9655b7f5d8cf55a53a75559dc9b5c2fd33da780b8048943441ad2dd21a67c"
+      "candidate_sha256": "42c956e8730e1f6c23d4f7058b1ed4d498194e805fb79f944150f45c7ff605d4"
     },
     {
       "path": "install.html",
