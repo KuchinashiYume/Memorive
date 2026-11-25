@@ -1376,8 +1376,8 @@
       categoryScrollPositions.set(shell.dataset.activeCategory, primary.scrollTop);
       categories.forEach((item) => item.setAttribute('aria-selected', String(item === button)));
       const key = button.dataset.category;
+      setModeScope(key);  // before the category is said: a page that opens sets its own mode then
       setActiveCategory(key);
-      setModeScope(key);
       qa('[data-panel]').forEach((panel) => panel.hidden = true);
       const target = q('[data-panel="' + key + '"]');
       target.hidden = false;
