@@ -272,6 +272,8 @@ class WorkLogProductController:
             return {
                 "QUEUED": ("等待执行", "INFO", "排队中"),
                 "RUNNING": ("正在执行", "INFO", "处理中"),
+                "PAUSE_REQUESTED": ("已暂停", "INFO", "暂停中"),
+                "PAUSED": ("已暂停", "INFO", "已暂停"),
                 "SUCCEEDED": ("已经结束", "INFO", "文件已生成，待复核"),
                 "FAILED": ("执行异常", "ERROR", "处理失败"),
                 "CANCELLED": ("已取消", "WARNING", "文献处理任务已取消。"),
@@ -308,6 +310,7 @@ class WorkLogProductController:
                     "COMPLETED": "已完成",
                     "RUNNING": "正在执行",
                     "FAILED": "执行异常",
+                    "PAUSED": "已暂停",
                     "DISABLED": "已禁用",
                     "NOT_STARTED": "未开始",
                 }.get(state, "状态未知")
