@@ -36,7 +36,7 @@
     "message": "Saved when you stop · ends after 10 minutes"
   },
   "unsupportedHint": {
-    "message": "Open a conversation on a supported AI website, or save this page as HTML and import it from the Memo inbox."
+    "message": "Open a conversation on a supported AI website."
   },
   "recordingProgress": {
     "message": "$1 messages · $2 s left"
