@@ -4,16 +4,18 @@ from __future__ import annotations
 import collections
 import re
 
+from memorive.documents.processing.engines.pdfium.tables import _cells
+
 _PAGE_NUMBER = re.compile(r'[-–\s]*\d{1,4}[-–\s]*')
 
 
 def take_out(pages) -> bool:
     """Take the margins out of every page; whether line numbers were among them."""
     numbers = [_line_numbers(page.lines) for page in pages]
-    numbered = sum(bool(found) for found in numbers) * 2 > len(pages)   # a manuscript; on single pages they are table columns
+    numbered = sum(_beside_text(found, page.lines) for found, page in zip(numbers, pages)) * 2 > len(pages)   # a manuscript
     if numbered:
         for page, found in zip(pages, numbers):
-            page.lines = _without(page.lines, found)
+            page.lines = _without(page.lines, {id(w) for w in found})
     heads = _running_heads(pages)
     for page in pages:
         page.lines = [line for line in page.lines if not _in_margin(line, page, heads)]
@@ -21,7 +23,8 @@ def take_out(pages) -> bool:
 
 
 def _line_numbers(lines):
-    """The numbers down the margin of a manuscript, one step per line: the ids of their words."""
+    """The words of twenty or more numbers one below the other, one step per line: the line numbers of a manuscript, or
+    the first or last column of a table."""
     groups = collections.defaultdict(list)
     for line in lines:
         for word in (line.words[0], line.words[-1]):
@@ -32,8 +35,21 @@ def _line_numbers(lines):
         group = sorted(near.values(), key=lambda w: -w.middle)
         steps = [int(b.text) - int(a.text) for a, b in zip(group, group[1:])]
         if len(group) >= 20 and steps.count(1) >= .85 * len(steps):
-            return {id(w) for w in group}
-    return set()
+            return group
+    return []
+
+
+def _beside_text(numbers, lines):
+    """Whether most of what stands at the height of the numbers is running text; beside a table's numbers are cells."""
+    own = {id(w) for w in numbers}
+    words = sorted((w for line in lines for w in line.words if id(w) not in own), key=lambda w: w.x0)
+    runs = []
+    for number in numbers:
+        row = [w for w in words if abs(w.middle - number.middle) < .6 * number.size]
+        if row:
+            runs += _cells(row, 1.5 * max(w.size for w in row))
+    long = sum(run[-1].x1 - run[0].x0 >= 12 * run[0].size for run in runs)
+    return long * 2 > len(runs)
 
 
 def _without(lines, gone):

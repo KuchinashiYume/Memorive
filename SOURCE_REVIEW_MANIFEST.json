@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ac4746dc62ebda12e6bd3ff0115e6c8543383f1ffd9e7c2fbb3acdca370868be",
+      "sha256": "4baeae4de71124aa138a6fce1a10b404e976f8ce14932b6ad43674127470ac29",
       "bytes": 286317
     },
     {
@@ -10431,8 +10431,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/margins.py",
-      "sha256": "ad136c5851b1a78b9d7ce157f2694fff157670639b6a9ef81c3ea37ef4c22c5a",
-      "bytes": 2754
+      "sha256": "276a9bc0b5c04900ab45789a62afadd04b3649396f5bd40b0f5d768cda31693e",
+      "bytes": 3509
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/tables.py",
