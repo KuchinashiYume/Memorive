@@ -36,7 +36,7 @@
     "message": "停止すると保存 · 10 分で自動終了"
   },
   "unsupportedHint": {
-    "message": "対応する AI サイトで会話を開くか、このページを HTML で保存して Memo の受信箱から取り込んでください。"
+    "message": "対応する AI サイトで会話を開いてください。"
   },
   "recordingProgress": {
     "message": "$1 件 · 残り $2 秒"

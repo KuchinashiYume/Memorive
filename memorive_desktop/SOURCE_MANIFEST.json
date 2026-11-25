@@ -7207,18 +7207,18 @@
     },
     {
       "path": "source/memorive/sessions/companion/extension/_locales/en/messages.json",
-      "sha256": "f85c1d0ad0a83e47c5a51d9672e8b1652440c30501adc703c0ca876829b91e09",
-      "bytes": 2572
+      "sha256": "d6336aa68ec9967a9ec821016d5a70b020dcf0cf264dbf854c85b9a8302c69fc",
+      "bytes": 2511
     },
     {
       "path": "source/memorive/sessions/companion/extension/_locales/ja/messages.json",
-      "sha256": "6474b479f81ad0869a7b1bc04aeb73e8e57b8ce6d6946de24e8a9de557e4abbe",
-      "bytes": 3085
+      "sha256": "7b8b69a57fe86b65e0f1ea3422b36f103753d0ad9e1d00948ec3172bd726b050",
+      "bytes": 3004
     },
     {
       "path": "source/memorive/sessions/companion/extension/_locales/zh_CN/messages.json",
-      "sha256": "8abc9b1b3e680a882742d36c73ff5a01dda646dfa9b37e34780aa6b1edf08a3c",
-      "bytes": 2451
+      "sha256": "fab5bef84cc5844966570e09e24b1397612697ea94384da6662b2a6bbc23c88c",
+      "bytes": 2394
     },
     {
       "path": "source/memorive/sessions/companion/extension/background.js",
