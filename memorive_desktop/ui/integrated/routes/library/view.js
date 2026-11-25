@@ -184,7 +184,6 @@
           : ({pending:'pending', complete:'complete', error:'error'}[row.status] || 'all');
         card.dataset.type = String(row.kind || '资料');
         card.dataset.title = String(row.display_name || '未命名资料');
-        card.dataset.meta = `${row.privacy_class || '—'} · ${row.rights_status || '—'}`;
         card.dataset.time = String(row.updated_at || '—');
         card.dataset.status = String(row.status || '—');
         card.dataset.source = Array.isArray(row.lineage) ? row.lineage.join(' · ') : '—';
@@ -229,7 +228,7 @@
         const title = document.createElement('strong');
         title.textContent = card.dataset.title;
         const meta = document.createElement('small');
-        meta.textContent = `${card.dataset.type} · ${card.dataset.meta}`;
+        meta.textContent = card.dataset.type;
         copy.append(title, meta);
         const time = document.createElement('time');
         time.dateTime = card.dataset.time;
@@ -301,7 +300,6 @@
       });
       q('#library-detail-type').textContent = card.dataset.type;
       q('#library-detail-title').textContent = card.dataset.title;
-      q('#library-detail-meta').textContent = card.dataset.meta;
       q('#library-detail-time').textContent = Memorive.i18n.dateTime(card.dataset.time);
       q('#library-detail-status').textContent = card.dataset.status;
       q('#library-detail-id').textContent = card.dataset.id;
