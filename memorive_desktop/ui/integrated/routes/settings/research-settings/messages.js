@@ -31,6 +31,7 @@ Memorive.i18n.define({
   'rs.agent.none': ['点一下接入', 'Click to connect', 'クリックして接続'],
   'rs.agent.on': ['已接入', 'Connected', '接続済み'],
   'rs.agent.off': ['已停用', 'Switched off', '停止中'],
+  'rs.agent.other': ['先点一下 {name} 收起来', 'Click {name} to close it first', '先に {name} をクリックして閉じてください'],
   'rs.access': ['让它能做什么', 'What it may do', '許可すること'],
   'rs.access.read': ['只查资料', 'Read only', '資料の検索のみ'],
   'rs.access.continue': ['查资料，接着做事（测试版）', 'Read, and carry work on (beta)', '検索と作業の引き継ぎ（ベータ版）'],

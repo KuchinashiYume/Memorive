@@ -18,19 +18,40 @@
   // The pane sits in the section of the route it was opened from, so it shows only with that route; the window's
   // workspace makes room for it while that route is open.
   let pane = null, paneRoot = null, timer = null, lastFocus = null;
+  // The right panel button and Ctrl+Alt+B (shared/window-frame.js) are the pane's: they close it, and open it anew if it
+  // came with a way to (again: {root, open}). The route's root says so: data-side-pane is "open" or "again".
+  let again = null;
+  function showButton() {
+    for (const root of document.querySelectorAll('[data-side-pane]')) delete root.dataset.sidePane;
+    if (again) again.root.dataset.sidePane = 'again';
+    if (paneRoot) paneRoot.dataset.sidePane = 'open';
+    window.dispatchEvent(new Event('desktop:side-pane'));
+  }
+  window.addEventListener('desktop:right-button', (event) => {
+    if (pane && paneRoot === event.target) close(false);
+    else if (again?.root === event.target && event.target.dataset.right !== 'true') again.open();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  function forget() {
+    again = null;
+    showButton();
+  }
   const showRoom = () => {
     const workspace = document.querySelector('#desktop-shell .desktop-workspace');
     if (paneRoot && !paneRoot.closest('[hidden]')) workspace.setAttribute('data-research-open', 'true');
     else workspace.removeAttribute('data-research-open');
   };
   window.addEventListener('desktop-integrated-route', showRoom);
-  function close() {
+  function close(focus = true) {
     clearTimeout(timer);
     const gone = pane;
     pane = null;
     paneRoot = null;
     showRoom();
-    lastFocus?.focus();
+    showButton();
+    if (focus) lastFocus?.focus();
     if (!gone) return;
     gone.dispatchEvent(new Event('desktop:pane-closed'));
     // Its column closes with the pane in it, as the right panel's does; where the right panel is open under it the
@@ -40,7 +61,7 @@
     if (document.querySelector('#desktop-shell .desktop-window')?.dataset.right === 'false') setTimeout(() => gone.remove(), 200);
     else gone.remove();
   }
-  function openShell(title, origin) {
+  function openShell(title, origin, reopen = null) {
     close();
     document.querySelectorAll('.desktop-research-pane').forEach((closing) => closing.remove());
     lastFocus=document.activeElement;
@@ -52,14 +73,16 @@
     const back=make('button','‹','icon-button');
     back.type='button';
     back.setAttribute('aria-label','返回');
-    back.onclick=close;
+    back.onclick=()=>close();
     const heading=make('h3',title);
     const actions=make('div',null,'desktop-research-actions');
     head.append(back,heading,actions);
     const body=make('div',null,'desktop-research-body');
     pane.append(head,body);
     paneRoot.append(pane);
+    again = reopen && { root: paneRoot, open: reopen };
     showRoom();
+    showButton();
     back.focus({preventScroll:true});
     pane.addEventListener('keydown',e=>{if(e.key==='Escape'){
       e.stopPropagation();
@@ -680,7 +703,7 @@
   document.querySelector('[data-category="notice"]')?.addEventListener('click',syncNotice);
   window.addEventListener('desktop:research-preferences-saved',syncNotice);
   window.addEventListener('pywebviewready',syncNotice);
-  Memorive.research={open,openPane:openShell,openResult,renderResult,openTask,taskActions,close,mountPreferences,syncNotice};
+  Memorive.research={open,openPane:openShell,openResult,renderResult,openTask,taskActions,close,forget,mountPreferences,syncNotice};
 
   // Reports are scheduled from completed material progress, not a work-log command.
   window.addEventListener('desktop:research-published',()=> {

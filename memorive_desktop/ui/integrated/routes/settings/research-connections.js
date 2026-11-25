@@ -511,10 +511,11 @@
  // The normal mode of the page: the connections of one kind, and connecting another, in a side pane.
  async function openKind(kind,origin){
    if(editing)closeEditor();
-   const title=kind==='folder'?t('资料文件夹'):names[kind],{body,pane}=Memorive.researchSettings.openPane(title,origin),
+   const title=kind==='folder'?t('资料文件夹'):names[kind],
+     {body,pane}=Memorive.researchSettings.openPane(title,origin,{name:kind,own:'#memo-rs-sources',again:()=>openKind(kind,origin).catch(error)}),
      list=make('div'),said=make('p',null,'memo-rs-status'),buttons=make('div',null,'memo-rs-buttons');
    said.setAttribute('role','status');
-   said.hidden=true;
+   list.hidden=buttons.hidden=said.hidden=true;
    const act=(key,fn)=>{
      const b=make('button',null,'soft-button');
      b.type='button';
@@ -540,7 +541,7 @@
        row.append(words,actions);
        return row;
      }));
-     buttons.hidden=!rows.length;
+     list.hidden=buttons.hidden=!rows.length;
    }};
    pane.addEventListener('desktop:pane-closed',()=>{
      if(side!==own)return;

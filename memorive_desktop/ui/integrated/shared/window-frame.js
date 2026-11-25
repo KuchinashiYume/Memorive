@@ -15,7 +15,8 @@
      rightButtonUnavailable(label)  this route has no right panel: the right panel button is off, with this label
      resetSizes()         forget the width the person gave this route's right panel and the bottom panel's height
    plus resetInspectorRatio() on the inbox. The right panel button and Ctrl+Alt+B first send a cancelable
-   'desktop:right-button' event to the open route's root; a route that handles the button itself cancels it. */
+   'desktop:right-button' event to the open route's root; a route that handles the button itself cancels it, and
+   so does a side pane over the route's right panel (shared/research.js; 'desktop:side-pane' says it changed). */
 (() => {
   'use strict';
   const i18n = Memorive.i18n;
@@ -240,17 +241,18 @@
   };
 
   // The right panel button: unavailable on a route without a right panel, and on a route with a detail until
-  // something is selected or the panel is open.
+  // something is selected or the panel is open. A side pane has the button too.
   const showRightButton = () => {
     if (!current) return;
-    rightButton.setAttribute('aria-pressed', String(current.root.dataset.right === 'true'));
-    rightButton.disabled = Boolean(current.unavailableLabel);
-    if (current.unavailableLabel) {
+    const side = current.root.dataset.sidePane;
+    rightButton.setAttribute('aria-pressed', String(current.root.dataset.right === 'true' || side === 'open'));
+    rightButton.disabled = Boolean(current.unavailableLabel) && !side;
+    if (rightButton.disabled) {
       i18n.set(rightButton, null, null, 'aria-label');
       rightButton.setAttribute('aria-label', current.unavailableLabel);
     } else i18n.set(rightButton, 'frame.bar.right', null, 'aria-label');
     if (current.detail) {
-      const available = current.root.dataset.right === 'true' || Boolean(current.root.querySelector(current.detail));
+      const available = current.root.dataset.right === 'true' || Boolean(side) || Boolean(current.root.querySelector(current.detail));
       rightButton.setAttribute('aria-disabled', String(!available));
     } else rightButton.removeAttribute('aria-disabled');
   };
@@ -304,6 +306,8 @@
     setLeft(next);
     if (!next && navigation.contains(document.activeElement)) leftButton.focus();
   };
+
+  window.addEventListener('desktop:side-pane', showRightButton);
 
   // The right panel button and Ctrl+Alt+B: the open route may handle them itself (see the header).
   const toggleRight = () => {

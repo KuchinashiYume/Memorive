@@ -106,7 +106,8 @@
     return box;
   };
   const toggle=(key,item,on)=>change(key,on?[...new Set([...value[key],item])]:value[key].filter(i=>i!==item));
-  const {body,actions,pane:opened}=Memorive.researchSettings.openPane(i18n.text(c?'rs.client.edit':'rs.client.new'),origin);
+  const {body,actions,pane:opened}=Memorive.researchSettings.openPane(i18n.text(c?'rs.client.edit':'rs.client.new'),origin,
+   {name:'client',own:'#settings-save,#settings-revert,#memo-dev-add,#memo-dev-clients .desktop-action-edit',again:()=>editClient(c&&data.clients.find(row=>row.id===id)||null)});
   i18n.set(opened.querySelector('h3'),c?'rs.client.edit':'rs.client.new');
   pane=opened;
   editing=id;
@@ -161,7 +162,7 @@
       if(!Memorive.controls.confirmAction(remove,'client-'+id,i18n.text('rs.client.delete.sure')))return;
       await call('memo.developer_delete',{client_id:id,expected_revision:saved.revision});
       drafts.delete(id);
-      Memorive.research.close();
+      closeEditor();
       sync();
       await load();
     });
@@ -182,7 +183,12 @@
   renderForm().catch(fail);
   name.focus();
  }
- const closeEditor=()=>{if(pane)Memorive.research.close();};
+ // For good: the right panel button does not open it anew.
+ const closeEditor=()=>{
+  if(!pane)return;
+  Memorive.research.close();
+  Memorive.research.forget();
+ };
  function valid(){
   for(const d of drafts.values()){
    if(!d.name.trim()||!d.projects.length||d.connection_ids.some(id=>!d.projects.includes(data.connections.find(c=>c.id===id)?.project)))return false;

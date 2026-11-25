@@ -17,12 +17,13 @@
 #desktop-settings-preview .memo-rs-tile{position:relative;display:grid;align-content:start;justify-items:start;gap:4px;min-height:78px;min-width:0;padding:13px 30px 13px 14px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);text-align:left;color:var(--text-primary);font:inherit;font-size:var(--memo-size-small);line-height:1.4;overflow-wrap:anywhere;cursor:pointer;transition:background .14s ease,border-color .14s ease}
 #desktop-settings-preview .memo-rs-tile strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
 #desktop-settings-preview .memo-rs-tile small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
-#desktop-settings-preview .memo-rs-tile:hover:not(:disabled){background:var(--nav-hover,var(--surface-hover))}
-#desktop-settings-preview .memo-rs-tile[aria-pressed=true]{background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
+#desktop-settings-preview .memo-rs-tile:hover:not([aria-disabled=true]){background:var(--nav-hover,var(--surface-hover))}
+#desktop-settings-preview .memo-rs-tile[aria-disabled=true]{opacity:.43;cursor:not-allowed}
+#desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[aria-expanded=true]){background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
 #desktop-settings-preview .memo-rs-choice .memo-rs-tile[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:13px;color:var(--brand)}
-#desktop-settings-preview .memo-rs-tile[data-on=true] small{color:var(--green-text)}
+#desktop-settings-preview .memo-rs-tile[data-on=true]:not([aria-disabled=true]) small{color:var(--green-text)}
+#desktop-settings-preview #memo-rs-agents .memo-rs-tile{min-height:0}
 #desktop-settings-preview .memo-rs-icon{width:22px;height:22px;margin-bottom:4px;background:var(--brand);-webkit-mask:var(--desktop-action-icon) center/contain no-repeat;mask:var(--desktop-action-icon) center/contain no-repeat}
-.desktop-action-cli{--desktop-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'm6%207.5%204.5%204.5L6%2016.5'%2F%3E%3Cpath%20d%3D'M13.5%2016.5H19'%2F%3E%3C%2Fsvg%3E")}
 /* Three bars, one, two or all of them filled: how much an answer looks at. */
 #desktop-settings-preview .memo-rs-level{display:flex;align-items:flex-end;gap:3px;height:22px;margin-bottom:4px}
 #desktop-settings-preview .memo-rs-level i{width:6px;height:8px;border-radius:2px;background:var(--border-default)}
@@ -55,6 +56,17 @@
 #desktop-settings-preview .memo-rs-delete[data-restart-armed="true"]::before{display:none}
 #desktop-settings-preview #memo-rs-names{display:grid;gap:4px;margin:0;padding:0 2px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5;overflow-wrap:anywhere}
 #desktop-settings-preview #memo-rs-names code{font-family:var(--memo-font-code)}
+/* A pane's head is level with the page header (shared/research.css); its parts begin and end where those of the page do, with
+   one gap between them and no frames of their own. */
+#desktop-settings-preview .memo-rs-pane>.desktop-research-head{gap:8px;padding-inline:16px 28px}
+#desktop-settings-preview .memo-rs-pane>.desktop-research-body{gap:16px;padding:18px 16px}
+#desktop-settings-preview .memo-rs-pane #memo-connection-editor.memo-inline-editor{gap:16px;padding:0;border:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
+#desktop-settings-preview .memo-rs-pane .memo-rs-buttons:not([hidden])~#memo-connection-editor.memo-inline-editor{padding-top:16px;border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview .memo-rs-pane .memo-rs-buttons[hidden]~#memo-connection-editor>.memo-inline-heading{display:none}
+#desktop-settings-preview .memo-rs-pane .desktop-settings-form-stack{gap:16px;padding:0}
+#desktop-settings-preview .memo-rs-pane .desktop-settings-form-stack>.field-label{padding:0;border:0}
+#desktop-settings-preview .memo-rs-pane .desktop-settings-form-stack>.switch-row{min-height:32px;padding:0;border:0}
+#desktop-settings-preview .memo-rs-pane .memo-actions{margin:0}
 #desktop-settings-preview .memo-rs-pane .memo-rs-group{display:grid;align-content:start;gap:4px;min-width:0}
 #desktop-settings-preview .memo-rs-pane .memo-rs-group>small{color:var(--text-secondary);font-size:var(--memo-size-small)}
 #desktop-settings-preview .memo-rs-pane .memo-rs-scopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px}

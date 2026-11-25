@@ -29,7 +29,10 @@
 .memo-research-source-time{display:block;color:var(--text-muted);line-height:1.6;margin-top:5px}
 .memo-research-mainline{line-height:1.8}
 .memo-research-ai-pane .memo-research-mainline a{color:var(--brand)}
-#memo-ai-sources .switch-row{padding:12px 0}
+/* As the literature sources above it on the external data page. */
+#desktop-settings-preview .memo-ai-source-box{padding-top:0}
+#memo-ai-sources{display:grid;gap:10px}
+#desktop-settings-preview #memo-ai-sources .switch-row{padding:18px 20px;border-color:var(--border,#DFD9CF);border-radius:14px}
 @media(max-width:600px){.memo-research-ai-dates{grid-template-columns:1fr}.memo-research-direction{flex-wrap:wrap}.memo-research-home-context{max-width:200px}}
 @media(prefers-reduced-motion:reduce){.memo-research-ai-pane,.memo-research-home-copy{transition:none!important;animation:none!important}}
 

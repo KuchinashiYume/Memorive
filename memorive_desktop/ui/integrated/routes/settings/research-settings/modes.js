@@ -43,7 +43,7 @@
 
   // ── normal mode: cards ──
 
-  const tile = ({ icon, name, about, pressed = null, choose }) => {
+  const tile = ({ icon = null, name, about, pressed = null, choose }) => {
     const button = make('button', 'memo-rs-tile');
     button.type = 'button';
     if (pressed !== null) button.setAttribute('aria-pressed', String(pressed));
@@ -99,16 +99,22 @@
       const card = tile({
         icon: glyph(icon), name: sourceName(provider),
         about: make('small', '', on.length ? 'rs.source.count' : all.length ? 'rs.source.paused' : 'rs.source.none', { count: on.length }),
-        choose: () => Memorive.researchConnections.openKind(provider, card),
+        choose: () => pane?.name === provider ? closePane() : Memorive.researchConnections.openKind(provider, card),
       });
       card.dataset.provider = provider;
       card.dataset.on = String(on.length > 0);
       return card;
     }));
+    showOpened();
   };
+  // The card whose pane is open.
+  function showOpened() {
+    for (const card of q('#memo-rs-sources').children) card.setAttribute('aria-expanded', String(pane?.name === card.dataset.provider));
+  }
 
   // Agents: choosing one opens what it may do; connecting writes at once and shows what goes into the agent's own configuration.
-  const AGENTS = [['codex', 'Codex', 'cli'], ['claude-code', 'Claude Code', 'star'], ['deepseek-harness', 'DeepSeek Harness', 'workflow']];
+  // One at a time: while one is open, the others cannot be chosen.
+  const AGENTS = [['codex', 'Codex'], ['claude-code', 'Claude Code'], ['deepseek-harness', 'DeepSeek Harness']];
   const agentName = (id) => AGENTS.find(([agent]) => agent === id)[1];
   const clientOf = (id) => facts?.config.clients.find((client) => client.agent === id && client.enabled) || facts?.config.clients.find((client) => client.agent === id) || null;
   const sameScopes = (a, b) => a.length === b.length && a.every((scope) => b.includes(scope));
@@ -119,12 +125,13 @@
   const drawAgents = () => {
     const on = AGENTS.filter(([id]) => clientOf(id)?.enabled).map(([, name]) => name);
     i18n.set(q('#memo-rs-agents-state'), on.length ? 'rs.agents.some' : 'rs.agents.none', { names: on.join(', ') });
-    q('#memo-rs-agents').replaceChildren(...AGENTS.map(([id, name, icon]) => {
-      const client = clientOf(id);
+    q('#memo-rs-agents').replaceChildren(...AGENTS.map(([id, name]) => {
+      const client = clientOf(id), other = agent !== null && agent !== id;
       const card = tile({
-        icon: glyph(icon), name: plain(make('strong'), name), pressed: agent === id,
+        name: plain(make('strong'), name), pressed: agent === id,
         about: make('small', '', client ? client.enabled ? 'rs.agent.on' : 'rs.agent.off' : 'rs.agent.none'),
         choose: () => {
+          if (other) return;
           agent = agent === id ? null : id;
           access = null;
           form = null;
@@ -136,6 +143,10 @@
       card.dataset.agent = id;
       card.dataset.on = String(Boolean(client?.enabled));
       card.setAttribute('aria-expanded', String(agent === id));
+      if (other) {
+        card.setAttribute('aria-disabled', 'true');
+        i18n.set(card, 'rs.agent.other', { name: agentName(agent) }, 'tip');
+      }
       return card;
     }));
     drawAccess();
@@ -359,20 +370,38 @@
     view();
     if (mode === 'normal') await loadForm();
   }
-  let pane = null;
-  // A side pane of this page: it closes when the page or its mode is left.
-  function openPane(title, origin) {
-    const opened = Memorive.research.openPane(title, origin);
-    opened.body.classList.add('memo-rs-pane');
+  let pane = null;  // { element, name, own }
+  // A side pane of this page. It closes when the page or its mode is left and when another control of the page is used;
+  // own: the controls that do not close it. again: how the right panel button opens it anew.
+  function openPane(title, origin, { name = '', own = '', again = null } = {}) {
+    const opened = Memorive.research.openPane(title, origin, again);
+    opened.pane.classList.add('memo-rs-pane');
     // Its fields belong to the parts of this page, not to the settings page's own draft.
     for (const event of ['input', 'change']) opened.pane.addEventListener(event, (fired) => fired.stopPropagation());
-    pane = opened.pane;
+    const here = pane = { element: opened.pane, name, own };
+    opened.pane.addEventListener('desktop:pane-closed', () => {
+      if (pane !== here) return;
+      pane = null;
+      showOpened();
+    });
+    showOpened();
     return opened;
   }
-  const closePane = () => {
-    if (pane?.isConnected && pane.dataset.closing !== 'true') Memorive.research.close();
-    pane = null;
+  const closePane = (focus = true) => {
+    if (pane) Memorive.research.close(focus);
   };
+  // Leaving the page, the mode or the tab: the right panel button has nothing to open anew there.
+  const leavePane = () => {
+    closePane(false);
+    Memorive.research.forget();
+  };
+  window.addEventListener('desktop:research-settings-tab', leavePane);
+  // On the window: the settings page takes the clicks on its own buttons on the document (settings.js).
+  window.addEventListener('click', (event) => {
+    const control = pane && !pane.element.contains(event.target)
+      && event.target.closest('#desktop-settings-preview :is(button:not([role=separator]),a,input,select,textarea,summary,label)');
+    if (control && !(pane.own && control.closest(pane.own))) closePane(false);
+  }, true);
   function open(next, tab = null) {
     mode = next;
     Memorive.app.activate('settings');
@@ -391,14 +420,14 @@
   window.addEventListener('desktop:settings-mode-changed', (event) => {
     if (event.detail.scope !== 'research-workspace' || event.detail.mode === mode) return;
     mode = event.detail.mode;
-    closePane();
+    leavePane();
     view();
     document.getElementById('settings-primary').scrollTop = 0;
     if (mode === 'advanced') Memorive.researchNavigation.show(Memorive.researchNavigation.inspect().category);  // its tab loads what it shows
     if (facts) void load().catch(() => {});
   });
   window.addEventListener('desktop:settings-category-changed', (event) => {
-    if (event.detail.category !== 'research-workspace') return closePane();
+    if (event.detail.category !== 'research-workspace') return leavePane();
     Memorive.settingsView?.applySettingsMode(mode);
     view();
     load().catch(() => {});
