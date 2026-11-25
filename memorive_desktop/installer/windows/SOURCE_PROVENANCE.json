@@ -9,7 +9,7 @@
     {
       "path": "html_host.cs",
       "baseline_sha256": "2b26481dc24536835382e9472cd3184447e522ff8b968251fb6da11a04b7b88d",
-      "candidate_sha256": "42c956e8730e1f6c23d4f7058b1ed4d498194e805fb79f944150f45c7ff605d4"
+      "candidate_sha256": "75b56e16825ed29eac30f84284c9af292dd92e19b6a20caa31fe3284631e291e"
     },
     {
       "path": "install.html",
@@ -48,7 +48,7 @@
     },
     {
       "path": "prerequisite_wizard.cs",
-      "candidate_sha256": "5dfea048988651fc031ce23747ca4796c53a88b4af191744afa0320a8e26fdf9",
+      "candidate_sha256": "bf464c5f7308fe2123ac5de807bc0fb739a5dce9eaa8b481c3b25016201fa618",
       "origin": "installer-requirements native prerequisite welcome/check pages"
     },
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "da1d775b51c60af8e47ef380f1fc1c586313f461497810a7101e7f6b747a35e9"
+      "candidate_sha256": "d2b7f414fd4ecdac66a932e5ead2cf722cff090f8c850942aad53300273c12a4"
     },
     {
       "path": "storage_places.cs",

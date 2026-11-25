@@ -52,7 +52,7 @@ static class UiBootstrap {
             case "dotnet48":url="https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48";break;
             case "privacy":url="https://privacy.microsoft.com/privacystatement";break;
             case "edgeprivacy":url="https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper/";break;
-            case "agpl":url="https://www.gnu.org/licenses/agpl-3.0.html";break;
+            case "mit":url="https://opensource.org/license/mit";break;
             case "project":url="https://github.com/KuchinashiYume/Memorive";break;
             default:throw new Exception("OFFICIAL_LINK_NOT_ALLOWED");
         }

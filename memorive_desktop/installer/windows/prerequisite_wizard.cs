@@ -103,8 +103,8 @@ class PrerequisiteWizard:Form {
         license=true;body.SuspendLayout();while(body.Controls.Count>0){var c=body.Controls[0];body.Controls.Remove(c);c.Dispose();}
         title.Text="许可与隐私说明";subtitle.Text="";back.Visible=true;recheck.Visible=false;next.Visible=false;
         var contents=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=Padding.Empty};body.Controls.Add(contents);
-        contents.Controls.Add(Copy("代码采用 AGPL-3.0，角色素材单独声明。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",true));
-        contents.Controls.Add(Copy("作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。"));
+        contents.Controls.Add(Copy("代码采用 MIT 许可证。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",true));
+        contents.Controls.Add(Copy("作者鼓励个人学习、研究与非商业使用，此倡议不限制许可证授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。"));
         contents.Controls.Add(Copy("Microsoft 组件适用其原有许可。SmartScreen 按 Microsoft 隐私声明收集并向 Microsoft 发送相关信息，用于安全检查。"));
         foreach(var pair in new[]{new[]{"代码与素材声明","project"},new[]{"Microsoft 隐私声明","privacy"}}){var b=new MemoAction(pair[0]){Width=Px(240)};string key=pair[1];b.Click+=(o,e)=>Official(key);contents.Controls.Add(b);}
         contents.SizeChanged+=(o,e)=>{foreach(Control c in contents.Controls)if(c is Label)c.MaximumSize=new Size(Math.Max(Px(200),contents.ClientSize.Width-Px(24)),0);};

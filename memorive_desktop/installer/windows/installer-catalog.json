@@ -397,11 +397,11 @@
     "en-US": "Install missing components from Microsoft, then select Recheck.",
     "ja-JP": "不足するコンポーネントを Microsoft 公式サイトからインストールし、「再確認」を選択してください。"
   },
-  "legacy.462cf8e45307": {
-    "source_token": "代码采用 AGPL-3.0，角色素材单独声明。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
-    "zh-CN": "代码采用 AGPL-3.0。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
-    "en-US": "Code is licensed under AGPL-3.0. WebView2 updates automatically and uses Microsoft SmartScreen.",
-    "ja-JP": "コードには AGPL-3.0 が適用されます。WebView2 は自動更新され、Microsoft SmartScreen を使用します。"
+  "legacy.741fe44a2dae": {
+    "source_token": "代码采用 MIT 许可证。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
+    "zh-CN": "代码采用 MIT 许可证。WebView2 会自动更新，并使用 Microsoft SmartScreen 服务。",
+    "en-US": "Code is licensed under the MIT License. WebView2 updates automatically and uses Microsoft SmartScreen.",
+    "ja-JP": "コードには MIT ライセンスが適用されます。WebView2 は自動更新され、Microsoft SmartScreen を使用します。"
   },
   "legacy.be433cfbc39e": {
     "source_token": "例如：My CLI",
@@ -1847,11 +1847,11 @@
     "en-US": "Code and asset notices",
     "ja-JP": "コードと素材の表記"
   },
-  "legacy.2ba0ba98d1ef": {
-    "source_token": "作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
-    "zh-CN": "作者鼓励个人学习、研究与非商业使用，此倡议不限制 AGPL 授予的权利。从 v2.00 起，桌宠和表情是颜文字，程序图标是 Memorive 的书页 M，都不含角色图像。",
-    "en-US": "The author encourages personal learning, research and noncommercial use without limiting AGPL rights. From v2.00, the desktop pet and expressions are kaomoji and the program icon is the book-page M of Memorive; none of them contains character artwork.",
-    "ja-JP": "作者は個人学習、研究、非商用利用を推奨しますが、AGPL で認められた権利を制限しません。v2.00 以降、デスクトップペットと表情は顔文字、プログラムアイコンは Memorive の本のページ形の M で、キャラクター画像は含みません。"
+  "legacy.b8b37783aaf4": {
+    "source_token": "作者鼓励个人学习、研究与非商业使用，此倡议不限制许可证授予的权利。角色素材为受 Blue Archive 启发的非官方二创，与 Nexon、Nexon Games、Yostar 无直接授权或隶属关系。",
+    "zh-CN": "作者鼓励个人学习、研究与非商业使用，此倡议不限制许可证授予的权利。从 v2.00 起，桌宠和表情是颜文字，程序图标是 Memorive 的书页 M，都不含角色图像。",
+    "en-US": "The author encourages personal learning, research and noncommercial use without limiting the rights granted by the license. From v2.00, the desktop pet and expressions are kaomoji and the program icon is the book-page M of Memorive; none of them contains character artwork.",
+    "ja-JP": "作者は個人学習、研究、非商用利用を推奨しますが、ライセンスで認められた権利を制限しません。v2.00 以降、デスクトップペットと表情は顔文字、プログラムアイコンは Memorive の本のページ形の M で、キャラクター画像は含みません。"
   },
   "legacy.9e20f66502f1": {
     "source_token": "卸载程序并保留个人数据",
