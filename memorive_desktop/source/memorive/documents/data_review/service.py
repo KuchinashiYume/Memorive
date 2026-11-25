@@ -16,7 +16,7 @@ from memorive.documents.workflow.contracts import DATA_NODE, LOGIC_NODE, CoreArt
 from memorive.documents.data_review.engine import analyze, digest, MAX_BYTES, ENGINE_VERSION, RULE_VERSION
 from memorive.documents.data_review.store import ReviewStore, atomic, TERMINAL
 from memorive.documents.data_review.logic import (
-    GLOBAL_INPUT_CONTRACT, build_report, cloud_profile, global_segment, invoke, prompt,
+    GLOBAL_INPUT_CONTRACT, LOCAL_INPUT_BYTES, build_report, global_segment, invoke, model_profile, prompt,
     response_schema, segment_budget, segments, validate_response,
 )
 
@@ -24,6 +24,10 @@ from memorive.documents.processing.document_structure.desktop import StructureDe
 REVIEW_METHODS=('review.job','review.report','review.disposition','review.control','review.list')+STRUCTURE_METHODS
 ATTENTION={'FAILED','UNCERTAIN','PUBLICATION_FAILED'}
 FINISHED={'COMPLETED','COMPLETED_LIMITED','SKIPPED','CANCELLED'}
+
+def _local(state):
+    """Whether the reviewing model is a local one: a request to it that was cut off costs nothing to send again."""
+    return (state['config'].get('nodes',{}).get(LOGIC_NODE) or {}).get('profile_kind')=='LOCAL'
 
 class ReviewService:
     def __init__(self,worker,validation_runner):
@@ -36,9 +40,10 @@ class ReviewService:
         for job in self.store.jobs():
             if job['logic_state']=='SENDING':
                 recovered=(self.worker.places.job(job['job_id'])/'logic_responses'/Path(job.get('response_path','')).name).is_file()
+                again=recovered or _local(job)
                 self.store.update(job['job_id'],'SAVED_RESPONSE_RECOVERED' if recovered else 'PROCESS_INTERRUPTED',
-                    {'logic_state':'QUEUED' if recovered else 'UNCERTAIN',
-                     'reason_code':'RESUMING_SAVED_RESPONSE' if recovered else 'LOGIC_OUTCOME_UNCERTAIN_NO_AUTOMATIC_REPLAY'})
+                    {'logic_state':'QUEUED' if again else 'UNCERTAIN',
+                     'reason_code':'RESUMING_SAVED_RESPONSE' if recovered else 'RESUMING_LOCAL_MODEL' if again else 'LOGIC_OUTCOME_UNCERTAIN_NO_AUTOMATIC_REPLAY'})
             elif job['logic_state']=='RUNNING':
                 self.store.update(job['job_id'],'RESUME_SAVED_SEGMENTS',{'logic_state':'QUEUED'})
         self.reconcile_terminal_owners()
@@ -106,14 +111,14 @@ class ReviewService:
         changes={'raw_path':str(saved),'raw_sha256':sha,'raw_artifact_sha256':digest(raw),'language_context':source_language_context(text),'source_language_evidence':source_language_evidence(text)}
         if state['logic_selected'] and state['logic_state']=='WAITING_INPUT':
             try:
-                node=cloud_profile(state['config']['nodes'].get(LOGIC_NODE))
+                node=model_profile(state['config']['nodes'].get(LOGIC_NODE))
                 if not node.get('enabled'):
                     raise ValueError('LOGIC_WORKFLOW_DISABLED')
                 capacity=node.get('capacity',{}).get('effective_capacity',{})
                 known=[v for v in (capacity.get('input_tokens'),capacity.get('shared_context_tokens')) if isinstance(v,int) and v>0]
                 # UTF-8 byte budgeting is conservative for multibyte languages.
                 # Existing runner still enforces provider capacity and output.
-                chars=min(160000,min(known)-8192) if known else 28000
+                chars=min(160000,min(known)-8192) if known else LOCAL_INPUT_BYTES if _local(state) else 28000
                 if chars<6000:
                     raise ValueError('LOGIC_INPUT_CAPACITY_TOO_SMALL_FOR_REVIEW_CONTRACT')
                 budget=dict(max_chars=chars,source_sha256=sha,language_context=changes['language_context'])
@@ -305,7 +310,7 @@ class ReviewService:
                 if report_path.exists():
                     report=json.loads(report_path.read_text(encoding='utf-8'))
                 else:
-                    node=cloud_profile(state['config']['nodes'][LOGIC_NODE])
+                    node=model_profile(state['config']['nodes'][LOGIC_NODE])
                     text=self.raw_path(job_id).read_bytes().decode('utf-8')
                     if digest(text.encode('utf-8'))!=state['raw_sha256']:
                         raise ValueError('LOGIC_SOURCE_HASH_MISMATCH')
@@ -369,7 +374,7 @@ class ReviewService:
                                 if known_zero and safe_retry<retry_limit:
                                     self.store.update(job_id,'SAFE_PRE_SEND_RETRY',{'logic_state':'RUNNING','safe_retry':safe_retry+1})
                                     continue
-                                self.store.update(job_id,'REQUEST_FAILED',{'logic_state':'FAILED' if known_zero else 'UNCERTAIN','reason_code':result.get('reason','LOGIC_REQUEST_FAILED')})
+                                self.store.update(job_id,'REQUEST_FAILED',{'logic_state':'FAILED' if known_zero or _local(state) else 'UNCERTAIN','reason_code':result.get('reason','LOGIC_REQUEST_FAILED')})
                                 return self.store.public(job_id)
                             response=result.get('response')
                             validate_response(response,text=text,segment=part)
@@ -398,12 +403,12 @@ class ReviewService:
                 return self.store.public(job_id)
         except ExecutionControlSignal as signal:
             state=self.store.get(job_id)
-            target='CANCELLED' if signal.state=='CANCELLED' else 'UNCERTAIN' if state['logic_state']=='SENDING' else 'QUEUED'
+            target='CANCELLED' if signal.state=='CANCELLED' else 'UNCERTAIN' if state['logic_state']=='SENDING' and not _local(state) else 'QUEUED'
             self.store.update(job_id,'CONTROL_INTERRUPTED',{'logic_state':target,'reason_code':'EXECUTION_'+signal.state})
             return self.store.public(job_id)
         except Exception as error:
             state=self.store.get(job_id)
-            target='UNCERTAIN' if state['logic_state']=='SENDING' else 'PUBLICATION_FAILED' if state['logic_state']=='PUBLISHING' else 'FAILED'
+            target='UNCERTAIN' if state['logic_state']=='SENDING' and not _local(state) else 'PUBLICATION_FAILED' if state['logic_state']=='PUBLISHING' else 'FAILED'
             self.store.update(job_id,'LOGIC_FAILED',{'logic_state':target,'reason_code':type(error).__name__+':'+str(error)[:200]})
             return self.store.public(job_id)
         finally:

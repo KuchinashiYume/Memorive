@@ -2497,8 +2497,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "709ffe062a76dc6e9b6d1a753e5dad57f4e532244a27ccdf26c6dbf974bd4b1f",
-      "bytes": 19291
+      "sha256": "67fbb606f9184c367cb37937374a16c6b7305e4ddb5e0327b3cb704244396dbb",
+      "bytes": 19285
     },
     {
       "path": "source/memorive/desktop/harness/__init__.py",
@@ -2747,8 +2747,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/contracts.py",
-      "sha256": "c0d23e640b98d454d8a4a021821be1b3786964cdecf7c6a6c5bd71add9c6180e",
-      "bytes": 47872
+      "sha256": "660d1f7c3e3b2c229d1a0be2f1aac4b6a725bd90f54fc9eec09a01b3c02813ca",
+      "bytes": 47723
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
@@ -3327,8 +3327,8 @@
     },
     {
       "path": "source/memorive/documents/data_review/__init__.py",
-      "sha256": "737a1f0e5f769148f4f2aca45078799713467dec648368873f18b5203dacee4d",
-      "bytes": 626
+      "sha256": "a1ff1931a99af9e0df1d3c5d2f552d0902cb82b72cb92ecb587d234ce7550a98",
+      "bytes": 614
     },
     {
       "path": "source/memorive/documents/data_review/engine.py",
@@ -3352,8 +3352,8 @@
     },
     {
       "path": "source/memorive/documents/data_review/logic.py",
-      "sha256": "cfd552341f60a026480a3608ca1bd84285afb615652d8f47cc89ffb1238377a5",
-      "bytes": 33604
+      "sha256": "0f60880d34c11f1b62216be17005cac50e619e16c5a9894e2f182ac296907f08",
+      "bytes": 34735
     },
     {
       "path": "source/memorive/documents/data_review/pdf_assist.py",
@@ -3362,8 +3362,8 @@
     },
     {
       "path": "source/memorive/documents/data_review/service.py",
-      "sha256": "b7342f6f9bab16cc47a9e603c4a106f827065562a70220f57524b49d1c185151",
-      "bytes": 32270
+      "sha256": "3252837f07a4751bcaa3f20e50f08dcdd32b4b9d483288b64d1b7ffb65ed26cc",
+      "bytes": 32702
     },
     {
       "path": "source/memorive/documents/data_review/store.py",
@@ -4147,8 +4147,8 @@
     },
     {
       "path": "source/memorive/exams/data_anomaly.py",
-      "sha256": "0ad3cdecc9f8edbcd91a6a99781250211a1cff3a99160fa36d666c2168053f0f",
-      "bytes": 16211
+      "sha256": "6251c941ca675b65d2360c41256386d74dcd6e75f7c4a2a7f7b1c0e5f2f2eced",
+      "bytes": 16449
     },
     {
       "path": "source/memorive/exams/embedding/__init__.py",

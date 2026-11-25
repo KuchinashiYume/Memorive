@@ -740,8 +740,6 @@ def _validate_workflow(value: Any) -> dict[str, Any]:
             or not IDENTIFIER.fullmatch(profile_ref)
         ):
             raise ValueError("WORKFLOW_PROFILE_REFERENCE_INVALID")
-        if node_id == "logic_review" and str(profile_ref or "").startswith("local:"):
-            raise ValueError("LOGIC_CLOUD_PROFILE_REQUIRED")
         fallback_ref = row.get("fallback_profile_ref")
         if fallback_ref is not None and (
             node_id != "ingest" or not isinstance(fallback_ref, str)

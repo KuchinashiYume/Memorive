@@ -85,8 +85,11 @@ class DataAnomalyExamExecutor:
     def plan(self,node,target,context):
         if node.get('node_id')!='logic_review':
             return {'status':'NOT_AVAILABLE','reason':'E2_EXAM_NODE_UNSUPPORTED'}
+        if target.get('kind')=='LOCAL':
+            # It sends all its cases in one request; how much of it a local model reads is not checked here.
+            return {'status':'NOT_AVAILABLE','reason':'E2_EXAM_NOT_FOR_LOCAL_MODELS'}
         if target.get('kind') not in {'API','CLI'} or target.get('connection_status')!='AVAILABLE':
-            return {'status':'NOT_AVAILABLE','reason':'LOGIC_CLOUD_PROFILE_REQUIRED'}
+            return {'status':'NOT_AVAILABLE','reason':'LOGIC_MODEL_PROFILE_REQUIRED'}
         from memorive.models.cli.templates import is_custom,exam_eligible
         if is_custom(target) and not exam_eligible(target):
             return {'status':'NOT_AVAILABLE','reason':'CLI_TEMPLATE_CAPABILITY_NOT_VERIFIED'}
