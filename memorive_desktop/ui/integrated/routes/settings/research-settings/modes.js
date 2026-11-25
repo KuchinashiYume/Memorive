@@ -248,7 +248,9 @@
 
   // ── developer mode: the document ──
 
-  const code = { text: null, error: '' };  // text: what was typed; null: as saved
+  // text: what was typed; null: as saved. revision: that of the document the typing began with, which is what a save is checked by;
+  // facts is read anew when the page or the mode is changed.
+  const code = { text: null, revision: null, error: '' };
   const input = q('#memo-rs-code');
   const saved = () => JSON.stringify({ schema_version: facts.schema_version, config: facts.config }, null, 2);
   const colour = () => Memorive.settingsBridge?.renderCodeEditor({ input, highlight: q('#memo-rs-code-highlight'), lines: q('#memo-rs-code-lines') });
@@ -288,8 +290,13 @@
     const whole = document_ && typeof document_ === 'object' && Object.keys(document_).sort().join() === 'config,schema_version' && document_.schema_version === facts.schema_version;
     return whole ? { config: document_.config } : { error: 'rs.code.shape' };
   };
+  const forget = () => Object.assign(code, { text: null, revision: null, error: '' });
   input.addEventListener('input', () => {
-    code.text = input.value === saved() ? null : input.value;
+    if (input.value === saved()) forget();
+    else {
+      if (code.text === null) code.revision = facts.revision;
+      code.text = input.value;
+    }
     code.error = read().error || '';
     sync();
     drawCode();
@@ -313,21 +320,19 @@
       const { config, error } = read();
       if (error) throw Error(error);
       try {
-        facts = await call('memo.research_settings_save', { config, revision: facts.revision });
+        facts = await call('memo.research_settings_save', { config, revision: code.revision });
       } catch (failed) {
         code.error = problem(failed);
         drawCode();
         throw failed;
       }
-      code.text = null;
-      code.error = '';
+      forget();
       await Promise.all([Memorive.chat.refresh(), Memorive.developerClients.load()]);
       view();
       return { status: 'PASS' };
     },
     discard: async () => {
-      code.text = null;
-      code.error = '';
+      forget();
       await load();
       return { status: 'PASS' };
     },
