@@ -521,6 +521,7 @@
 #desktop-settings-preview .memo-dev-client .desktop-settings-inline{flex-shrink:0}
 #desktop-settings-preview .memo-dev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 16px}
 #desktop-settings-preview .memo-dev-check{display:flex;align-items:center;gap:10px;min-height:36px;line-height:1.5;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+#desktop-settings-preview .memo-dev-check:has([data-value=work]){grid-column:1/-1}
 #desktop-settings-preview .memo-dev-check .desktop-batch-check{width:15px;height:15px;flex:0 0 15px;accent-color:var(--brand);margin:0}
 #desktop-settings-preview #memo-dev-editor{padding:14px 16px;border:1px solid var(--border-default);border-radius:var(--radius-lg,12px);background:var(--surface-raised)}
 #desktop-settings-preview .memo-dev-empty{margin-block:8px 16px;color:var(--text-secondary);line-height:1.5}

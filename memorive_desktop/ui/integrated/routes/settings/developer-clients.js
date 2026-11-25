@@ -191,7 +191,8 @@
    q('#memo-automation-details').open=true;
  };
  function init(){
-  Memorive.settingsBridge.registerSaveParticipant('developer-access',{isDirty:dirty,validate:valid,save,discard});
+  // A save puts every button of the page back to what it was before, and + was off while a client was edited.
+  Memorive.settingsBridge.registerSaveParticipant('developer-access',{isDirty:dirty,validate:valid,save,discard,afterUnlock:()=>{if(data)renderClients();}});
   q('#memo-dev-add').onclick=()=>editClient();
   q('#memo-dev-cancel').onclick=()=>{
     drafts.delete(editing);
