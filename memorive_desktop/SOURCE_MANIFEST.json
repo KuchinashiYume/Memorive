@@ -3642,8 +3642,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/margins.py",
-      "sha256": "ad136c5851b1a78b9d7ce157f2694fff157670639b6a9ef81c3ea37ef4c22c5a",
-      "bytes": 2754
+      "sha256": "276a9bc0b5c04900ab45789a62afadd04b3649396f5bd40b0f5d768cda31693e",
+      "bytes": 3509
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/tables.py",

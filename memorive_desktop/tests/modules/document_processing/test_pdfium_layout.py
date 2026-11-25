@@ -9,7 +9,7 @@ import re
 import pytest
 
 from memorive.documents.processing.engines.pdfium import read_markdown
-from tests.modules.document_processing.made_pdf import BOLD, HELVETICA, MadePdf
+from tests.modules.document_processing.made_pdf import BOLD, HELVETICA, MadePdf, width
 
 PROSE = ['The contact angle of every sample was measured three times at room', 'temperature, and the mean of the three runs is given here. The spread',
          'between the runs stayed below two degrees in all of the samples that', 'were prepared for this made-up study, so it is left out below.']
@@ -306,6 +306,40 @@ def test_a_manuscripts_line_numbers_go_and_a_column_of_numbers_stays(tmp_path):
                 page.text(160, 700 - 14 * k, f'{k}.25', 10)
     document = convert(report, tmp_path)
     assert not document.line_numbers and '23.25' in document.markdown[1]
+
+
+@pytest.mark.parametrize('cells', [('polymer film', '41.5', '0.2'), ('A made-up title that is long enough to look like a line of text', '2001')],
+                         ids=['numbers', 'a long title and a year'])
+@pytest.mark.parametrize('pages, below', [(1, False), (1, True), (3, False)], ids=['one page', 'one page with text', 'three pages'])
+def test_the_numbers_of_a_table_are_no_line_numbers(tmp_path, pages, below, cells):
+    """A supplement can be one table, its samples numbered from 101 to 125 and on: no page of it is a manuscript."""
+    pdf = MadePdf()
+    for number in range(pages):
+        page = pdf.page()
+        page.text(72, 790, 'Table S1. Samples', 11)
+        for row in range(25):
+            index = str(101 + number * 25 + row)
+            page.text(71 - width(index, 10), 760 - 18 * row, index, 10)
+            for x, cell in zip((90, 430, 500), cells):
+                page.text(x, 760 - 18 * row, cell, 10)
+        if below:
+            prose(page, 270)
+    document = convert(pdf, tmp_path)
+    assert not document.line_numbers
+    for number, text in enumerate(document.markdown):
+        assert re.search(rf'(?m)^\W*{117 + number * 25}\b.*{re.escape(cells[0][:8])}', text), text[:400]
+
+
+def test_the_numbers_beside_two_columns_are_line_numbers(tmp_path):
+    pdf = MadePdf()
+    for start in (1, 31, 61):
+        page = pdf.page()
+        for k in range(30):
+            page.text(30, 780 - 22 * k, str(start + k), 8)
+            page.text(60, 780 - 22 * k, PROSE[k % 4][:44], 9)
+            page.text(320, 780 - 22 * k, PROSE[(k + 1) % 4][:44], 9)
+            page.text(560, 780 - 22 * k, str(start + k), 8)
+    assert convert(pdf, tmp_path).line_numbers
 
 
 # ---- turned pages and sideways text
