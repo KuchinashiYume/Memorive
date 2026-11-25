@@ -93,6 +93,37 @@ def test_preview_blocks_a_folder_outside_the_allowed_places(controller, tmp_path
     assert preview["status"] == "BLOCKED" and preview["errors"]
 
 
+def test_a_folder_that_is_away_does_not_keep_another_one_from_being_changed(controller, tmp_path):
+    """The folder of the external library was set before and is gone now; it is not shown on the page any more."""
+    library = tmp_path / "library"
+    library.mkdir()
+    settings = deepcopy(current(controller)["settings"])
+    settings["directories"]["external_library"] = {
+        "enabled": True, "provider_kind": "OBSIDIAN", "display_name": "Notes", "root": str(library)}
+    controller.save(settings, expected_revision=current(controller)["revision"])
+    library.rmdir()
+    (tmp_path / "new").mkdir()
+    settings["directories"]["artifact_root"] = str(tmp_path / "new")
+    preview = controller.preview(settings)
+    assert (preview["status"], preview["directory_preflight"]["status"]) == ("PASS", "WARNING")
+    assert preview["directory_preflight"]["warnings"] == ["DIRECTORY_MISSING"]
+    controller.save(settings, expected_revision=current(controller)["revision"])
+    assert current(controller)["settings"]["directories"] == settings["directories"]
+
+
+@pytest.mark.parametrize("change, error", [
+    (lambda folders, root: folders.update(artifact_root=str(root / "missing")), "DIRECTORY_MISSING"),
+    (lambda folders, root: folders.update(workspace_root=str(root / "missing")), "DIRECTORY_MISSING"),
+    (lambda folders, root: folders.update(artifact_root=folders["workspace_root"]), "DIRECTORY_ROLE_CONFLICT"),
+    (lambda folders, root: folders.update(external_library={
+        "enabled": True, "provider_kind": "OBSIDIAN", "display_name": "Notes", "root": str(root / "missing")}), "DIRECTORY_MISSING")])
+def test_a_changed_folder_that_cannot_be_used_is_blocked(controller, tmp_path, change, error):
+    settings = deepcopy(current(controller)["settings"])
+    change(settings["directories"], tmp_path)
+    preview = controller.preview(settings)
+    assert (preview["status"], preview["errors"]) == ("BLOCKED", [error])
+
+
 # Saving
 
 def test_saving_writes_the_settings_and_returns_a_receipt(controller):
