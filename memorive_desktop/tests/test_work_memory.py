@@ -237,7 +237,12 @@ def test_the_permission_is_off_unless_ticked(desk):
     assert not set(SCHEMAS) & set(desk.ws.developer.call(client(desk, "read", "events"), "memo.capabilities")["methods"])
 
 
-def test_only_the_update_is_told_as_writing(desk, claude):
+def test_an_agent_is_told_when_to_use_it_and_only_the_update_writes(desk, claude):
+    # Not every agent shows what the server says of itself, so the tools say it as well.
+    said = claude.ask("initialize")["result"]["instructions"]
+    assert "memo_work_list" in said and "before_action" in said
+    assert "memo_work" not in Named(desk, "Other", "read").ask("initialize")["result"]["instructions"]
     tools = claude.tools()
+    assert "continue" in tools["memo_work_list"]["description"] and "before you merge" in tools["memo_work_search"]["description"]
     assert {t for t in tools if t.startswith("memo_work_") and not tools[t]["annotations"]["readOnlyHint"]} == {"memo_work_update"}
     assert all("(beta)" in tools[t]["description"] for t in tools if t.startswith("memo_work_"))

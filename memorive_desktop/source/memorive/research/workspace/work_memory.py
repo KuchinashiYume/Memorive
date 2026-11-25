@@ -80,12 +80,15 @@ SCHEMAS = {
         'before_action': {'type': 'boolean', 'description': 'Give the conventions for doing things, all of them, instead of what fits the question.'}},
         'project', 'query'),
 }
+INSTRUCTIONS = ('This is also where the working memory of the projects is (beta). When the user goes on with something from before ("continue", '
+                '"yesterday"), begin with memo_work_list; write down with memo_work_update where a work stands. Before you merge, push, delete or '
+                'publish, also when the user tells you to, call memo_work_search with before_action: it gives the conventions of the user for that.')
 READ_ONLY = frozenset({'memo.work_list', 'memo.work_resume', 'memo.work_search'})
 DESCRIPTIONS = {
     'memo.work_list':
-        'Working memory (beta): the works of the projects of this client that are active or paused, with their next step. Call it when the user '
-        'wants to go on with something from before ("continue"). If more than one fits what the user said, name them and let the user choose; the '
-        'one written last is not for that reason the one that is meant.',
+        'Working memory (beta). Call it first when the user wants to go on with something from before ("continue", "yesterday"), before looking '
+        'through files: the works of the projects of this client that are active or paused, with their next step. If more than one fits what the '
+        'user said, name them and let the user choose; the one written last is not for that reason the one that is meant.',
     'memo.work_resume':
         'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
         'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
@@ -97,9 +100,9 @@ DESCRIPTIONS = {
         'decided, and before you stop. Change the record that already says it instead of adding one that says it again; the earlier version is '
         'kept. WORK_VERSION_CONFLICT or RECORD_VERSION_CONFLICT: it was changed since you read it, or the version is missing; read it again.',
     'memo.work_search':
-        'Working memory (beta): the records, of all works of a project, that share words with a question; ask in the language they are written in. '
-        'Before you merge, push, delete or publish, call it with before_action and say what you are about to do: it gives the conventions of the '
-        'user for that. For the local papers and notes there is memo_search.',
+        'Working memory (beta). Call it with before_action before you merge, push, delete or publish, also when the user tells you to, and say '
+        'what you are about to do: it gives the conventions the user set for that. Otherwise it finds the records, of all works of a project, that '
+        'share words with a question; ask in the language they are written in. For the local papers and notes there is memo_search.',
 }
 
 
@@ -156,7 +159,7 @@ class WorkMemory:
             if versions_of:
                 return self._versions(work, versions_of, db)
             records = self._records(project, db)
-        told = [r for r in records if r['work_id'] == work_id and r['kind'] != 'convention']
+        told = sorted((r for r in records if r['work_id'] == work_id and r['kind'] != 'convention'), key=lambda r: r['number'])
         if before is not None:
             first = next((n for n, r in enumerate(told) if r['id'] == before), None)
             if first is None:

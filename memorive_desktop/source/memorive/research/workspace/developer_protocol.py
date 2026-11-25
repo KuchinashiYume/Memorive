@@ -2,7 +2,7 @@
 import json,sys
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
 from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE
-from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,READ_ONLY
+from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,INSTRUCTIONS,READ_ONLY
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
 DESCRIPTIONS={**RESEARCH,**WORK,
@@ -34,6 +34,9 @@ class ScopedProtocol(Protocol):
             out=super().handle(request)
             if method=='initialize' and out and 'result' in out:
                 out['result']['serverInfo']['version']=VERSION
+                client=self.workspace.store.get('developer_client',self.client_id)
+                if client and client['enabled'] and 'work' in client['scopes']:
+                    out['result']['instructions']+=' '+INSTRUCTIONS
             return out
         try:
             if not self.initialized:
