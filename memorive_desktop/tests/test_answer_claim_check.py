@@ -76,6 +76,14 @@ def test_chinese_sentences_about_an_english_paper_can_be_supported(sentence, sou
     ("毎日2.5リットルを加えた。", "Each day 2.5 L of the medium was added."),
     ("菌数为2.5×10⁵ CFU/mL，温度为３５℃。", "The count was 2.5×10^5 CFU/mL at 35 °C."),
     ("浓度为 10⁻³ mol/L。", "The concentration was 10⁻³ mol/L."),
+    ("菌数为 10⁵～10⁶ CFU/mL，另一组为 10^{7}。", "It was 10<sup>5</sup>–10^6 CFU/mL and 10⁷ in the other group."),
+    ("菌数为 2.5×10⁵ CFU/mL。", "The count was 2.5E+05 CFU/mL."),
+    ("速率为 0.35 h^-1，R^2 为 0.95。", "The rate was 0.35 h⁻¹ (R² = 0.95)."),
+    ("每天给药 5 毫克，共5公斤，每次取5微克。", "The dose was 5 mg per day, 5 kg in all; each time 5 μg was taken."),
+    ("COD 从 120 mg/L 降至 15 mg/L。", "COD fell from 120 to 15 mg/L."),                           # the unit once
+    ("剂量为 5 毫克、10 毫克和 20 毫克。", "Doses of 5, 10 and 20 mg were given."),
+    ("COD 为 120 毫克/升。", "COD (mg/L) TN (mg/L) 120 15"),                                      # in the head of a table
+    ("以 12000 g 离心 10 min。", "Centrifuged at 12,000 × g for 10 min."),
     ("① 浓度为 0.5 g·L⁻¹，去除率分别为95，120天后为 90%。", "It was 95 at 0.5 g/L, and 90% after 120 days."),
     ("睡眠不足6時間の人は得点が12%低かった。", "Those who slept under 6 hours scored 12% lower."),       # Japanese, English
     ("睡眠不足六时的人得分低 12%。", "睡眠が6時間未満の人では、得点が12%低かったと報告されている。"),         # Chinese, Japanese
@@ -103,6 +111,17 @@ def test_in_two_languages_the_numbers_decide(sentence, source):
     ("浓度为 10⁻³ mol/L。", "The concentration was 10⁻⁵ mol/L."),
     ("采用 2.5 升高压反应釜。", "A high-pressure vessel of 2.5 mL was used."),
     ("共有９５人。", "87 people took part."),
+    ("菌数为 10⁵ CFU/mL。", "The count was 105 CFU/mL."),                                        # an exponent is not a digit
+    ("菌数为 10^5 CFU/mL。", "The count was 105 CFU/mL."),
+    ("共有 105 人。", "The count was 10⁵ per mL."),
+    ("共有 105 人。", "The count was 10<sup>5</sup> per mL."),
+    ("菌数为 2.5E5 CFU/mL。", "The count was 2.5E6 CFU/mL."),
+    ("每天给药 5 毫克。", "The dose was 5 g per day."),
+    ("每天给药5 mg。", "The dose was 5 g per day."),
+    ("浓度为 5 毫克/升。", "The concentration was 5 g/L."),
+    ("进水流量为 5 升/天。", "The inflow was 5 mL/d."),
+    ("The dose was 5 mg per day.", "每天给药5克，连续给药两周。"),
+    ("毎日5ミリグラムを与えた。", "The dose was 5 g per day."),
     ("得点は15%低かったです。", "Those who slept under 6 hours scored 12% lower."),
     ("Removal reached 87% at 35 degrees.", "温度为35℃时，去除率达到95%，出水稳定。"),
 ])

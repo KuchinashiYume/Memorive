@@ -8,7 +8,7 @@ render_reviewed_field apply a review.
 
 Research Q&A's claim check (memorive/research/workspace/answer_evidence.py) makes a record of the same
 shape itself and uses validate_claim_evidence_review (with a comparison of its own, for an answer and a
-paper in two languages) and three helpers from here; the tests in tests/modules/evidence_review/ call the
+paper in two languages) and two helpers from here; the tests in tests/modules/evidence_review/ call the
 other functions. The check of a card's fields against the
 paper that runs in the workflow is transcription.py (through grade_and_admit in grading.py).
 """
