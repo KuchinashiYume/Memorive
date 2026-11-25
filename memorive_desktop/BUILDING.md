@@ -22,7 +22,7 @@ G:\Memorive-build-env\Scripts\python.exe -X utf8 .\memorive_desktop\tools\build_
 
 `py -3.13` must resolve to the required patch version. `SOURCE_MANIFEST.json` binds source and resource bytes; `BUILD_RESOURCES.json` maps repository-relative inputs into the package. Keep the `contracts/` directory. `--stage-only` validates and stages inputs without compiling an EXE.
 
-The output is `dist/Memorive/Memorive.exe` together with its required `_internal/` directory. The receipt records input hashes, dependency versions and the EXE hash. The build reads no user profile and includes no private test capsule. It uses only the selected Python and Windows directories for native dependency lookup. Windows Visual C++ runtime libraries are prerequisites; unrelated DLLs from developer tools are not build inputs.
+The output is `dist/Memorive/Memorive.exe` together with its required `_internal/` directory. The receipt records input hashes, dependency versions and the EXE hash. The build reads no user profile and includes no private test capsule. The released packages also contain exam packs, which are not in the repository (`release_materials/EXAM_PACKS.md`); `--exam-packs <folder>` adds them, and a package without them has no model exams. It uses only the selected Python and Windows directories for native dependency lookup. Windows Visual C++ runtime libraries are prerequisites; unrelated DLLs from developer tools are not build inputs.
 
 ## After changing files
 

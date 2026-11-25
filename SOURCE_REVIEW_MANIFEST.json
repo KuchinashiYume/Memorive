@@ -521,8 +521,8 @@
     },
     {
       "path": "memorive_desktop/BUILDING.md",
-      "sha256": "ec7872a7b48d0a2992a4ff8809a923b95d0b63ef21e5d16f81ea3cb2878c1831",
-      "bytes": 9029
+      "sha256": "9def817c3b8a170bde3f650d7c5ef3515dbce3cb1f49c391739db15274bd0a38",
+      "bytes": 9227
     },
     {
       "path": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
@@ -971,8 +971,8 @@
     },
     {
       "path": "memorive_desktop/LICENSING.md",
-      "sha256": "48085be696fb7ceebfbe8585f470aa5583b8a2cee1de49f2a585b73c347f3b8a",
-      "bytes": 2024
+      "sha256": "62bfa77d900e30b6d91be9d311c9c53ec9bef6cb4c40898b021d873d6d17353a",
+      "bytes": 2098
     },
     {
       "path": "memorive_desktop/product/desktop/app.py",
@@ -3681,8 +3681,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/LICENSING.md",
-      "sha256": "48085be696fb7ceebfbe8585f470aa5583b8a2cee1de49f2a585b73c347f3b8a",
-      "bytes": 2024
+      "sha256": "62bfa77d900e30b6d91be9d311c9c53ec9bef6cb4c40898b021d873d6d17353a",
+      "bytes": 2098
     },
     {
       "path": "memorive_desktop/release_materials/native-origin-review.json",
@@ -3765,6 +3765,11 @@
       "bytes": 26840
     },
     {
+      "path": "memorive_desktop/release_materials/EXAM_PACKS.md",
+      "sha256": "3ea6074c1e793411b51945bb70880709a6a0a55d9d77684415dbd74be33314bb",
+      "bytes": 2046
+    },
+    {
       "path": "memorive_desktop/RELEASE_NOTES.md",
       "sha256": "7c5f2a9ea08be290e975519f9635427aa9cb84f56943302e6e70d87154487cd8",
       "bytes": 4578
@@ -3816,8 +3821,8 @@
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
-      "sha256": "7aa4b7d0c923d93212c279db4608d948636dd28039d04ce846878612878f50f1",
-      "bytes": 20712
+      "sha256": "b272ef9422074b486f0e0755addac6351a26eb9b111af9f87b007ed8f466d6a4",
+      "bytes": 21692
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
@@ -3931,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9f63bb324adc53d24a9cb398f7cf21f0ec49ed4e7f775dc4941a7a21f87b0d09",
+      "sha256": "dcc31dd39c8ca6000bcdc2d6999ec2d3ce2864347beb9c8545663a217366be14",
       "bytes": 283864
     },
     {
@@ -5321,7 +5326,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/exams/evaluation/reranker_text_exam.py",
-      "sha256": "4fd6b96ee1815d056c13ca4065e5466f546fe46f17238b52ff8bbad25b82e4ea",
+      "sha256": "8c19b44a74ab61f0709728b687f269c12ad055bc9171c8fc2e322b272b89e3b9",
       "bytes": 45600
     },
     {

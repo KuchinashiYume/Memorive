@@ -114,6 +114,16 @@ def check_without_pymupdf(names):
     if found:raise ValueError('PYMUPDF_IN_PACKAGE:'+','.join(found)+' (build with exactly the packages of requirements-build.lock)')
 
 
+def add_exam_packs(folder, stage):
+    """Put the exam packs, which are not in the repository (release_materials/EXAM_PACKS.md), where the program looks for
+    them first (memorive/exams/resources.py). exam-packs.json beside their folder assets lists every file."""
+    rows=json.loads((folder/'exam-packs.json').read_text('utf8'))['files']
+    if {r['path'] for r in rows}!={p.relative_to(folder/'assets').as_posix() for p in (folder/'assets').rglob('*') if p.is_file()}:
+        raise ValueError('EXAM_PACKS_DIFFER_FROM_THEIR_LIST')
+    for row in rows:copy_checked(folder/'assets'/row['path'],stage/'memorive_model_evaluation/assets'/row['path'],row['sha256'])
+    return {'files':len(rows),'list_sha256':digest(folder/'exam-packs.json')}
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--output',type=Path,required=True)
@@ -121,6 +131,7 @@ def main():
     ap.add_argument('--candidate-id','--package-id',dest='candidate_id')
     ap.add_argument('--installer-toolchain',type=Path,required=True)
     ap.add_argument('--update-test-trust',type=Path)
+    ap.add_argument('--exam-packs',type=Path,help='the folder of the exam packs for a package that has them')
     ap.add_argument('--dependency-lock',type=Path,default=DESKTOP/'requirements-build.lock')
     ap.add_argument('--source-manifest',type=Path,default=DESKTOP/'SOURCE_MANIFEST.json')
     a=ap.parse_args();out=a.output.resolve()
@@ -156,6 +167,7 @@ def main():
     for row in resources['files']:
         copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])
     copy_checked(REPO/resources['icon']['path'],stage/'Memorive.ico',resources['icon']['sha256'])
+    exam_packs=add_exam_packs(a.exam_packs,stage) if a.exam_packs else None
     release_views=stamp_release_views(stage,release['display_version'])
     ui_policy=[check_inline_script_policy(stage/'product/desktop/bundle_integrated.html')]
     write_json(out/'ui-script-policy.json',ui_policy)
@@ -238,6 +250,7 @@ coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
     receipt={'schema':'MemoriveSourceBuild-v1','package_id':'v1.01','source_manifest_sha256':digest(a.source_manifest),'source_manifest':a.source_manifest.name,'resource_map_sha256':digest(DESKTOP/'BUILD_RESOURCES.json'),'dependency_lock_sha256':digest(a.dependency_lock),'dependency_lock':a.dependency_lock.name,'builder_sha256':digest(Path(__file__)),'python':sys.version,'dependencies':lock,'adaptations':adaptations,'private_capsule_included':False,'previous_exe_used':False,'public_release_authorized':False,'status':'STAGED'}
     receipt['package_id']=a.candidate_id
     receipt['release_ui_resources']=release_views
+    receipt['exam_packs']=exam_packs
     write_json(out/'build-receipt.json',receipt)
     if a.stage_only:return 0
     if os.name=='nt':

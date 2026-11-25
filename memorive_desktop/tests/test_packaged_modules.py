@@ -90,9 +90,30 @@ def test_the_locks_of_the_program_name_no_pymupdf():
 def test_the_notices_of_a_package_lead_nowhere_else():
     """What is for the people who publish Memorive stays in the repository; what comes along links to what comes along."""
     files = {name.as_posix(): path for path, name in package_notices.members(DESKTOP / "release_materials")}
-    assert {"LICENSE", "LICENSING.md", "THIRD_PARTY_NOTICES.md", "ASSET_NOTICE.md", "INSTALL.md"} <= set(files)
+    assert {"LICENSE", "LICENSING.md", "THIRD_PARTY_NOTICES.md", "ASSET_NOTICE.md", "INSTALL.md", "EXAM_PACKS.md"} <= set(files)
     assert not {"BUILDING.md", "PUBLISHING.md", "RELEASE_CHECKS.md", "RELEASE_NOTES.md", "RELEASE_PREPARATION.md"} & set(files)
     for name, path in files.items():
         if name.endswith(".md") and "/" not in name:
             for link in re.findall(r"\]\(([^)#:/]+)\)", path.read_text("utf-8")):
                 assert link in files, name
+
+
+def test_the_exam_packs_go_where_the_program_looks_for_them(tmp_path, monkeypatch):
+    packs, stage = tmp_path / "packs", tmp_path / "stage"
+    (packs / "assets/a/v1").mkdir(parents=True)
+    (packs / "assets/a/v1/form.json").write_bytes(b"{}")
+    row = {"path": "a/v1/form.json", "bytes": 2, "sha256": build_memorive.digest(packs / "assets/a/v1/form.json")}
+    (packs / "exam-packs.json").write_text(json.dumps({"files": [row]}), encoding="utf-8")
+    assert build_memorive.add_exam_packs(packs, stage)["files"] == 1
+
+    from memorive.exams import resources
+    monkeypatch.setattr(sys, "_MEIPASS", str(stage), raising=False)
+    assert (resources.local_assets_root() / "a/v1/form.json").read_bytes() == b"{}"
+    build_installer.safe("memorive_model_evaluation/assets/a/v1/form.json")
+
+    (packs / "assets/a/v1/form.json").write_bytes(b"[]")
+    with pytest.raises(ValueError, match="BUILD_INPUT_CHANGED"):
+        build_memorive.add_exam_packs(packs, tmp_path / "changed")
+    (packs / "assets/a/v1/more.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="EXAM_PACKS_DIFFER_FROM_THEIR_LIST"):
+        build_memorive.add_exam_packs(packs, tmp_path / "more")
