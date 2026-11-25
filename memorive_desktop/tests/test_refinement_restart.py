@@ -85,6 +85,14 @@ def test_the_queue_no_longer_waits_for_a_task_left_running(tmp_path):
     assert after.completed[-1][0] == "item-2"
 
 
+def test_a_refinement_without_a_card_ends_as_well(tmp_path):
+    job_id, after = _closed_while(tmp_path, steps_done=2)
+    after.cards.clear()
+    assert after.end_interrupted_refinements()["ended_job_ids"] == [job_id]  # it used to stop the start of the app
+    assert after._refinement_task_manager.get_session_refinement_task(job_id)["control_state"] == "FAILED"
+    assert after.completed == []
+
+
 def test_a_refinement_whose_draft_was_written_ends_as_it_would_have(tmp_path):
     job_id, after = _closed_while(tmp_path, steps_done=3, draft=True)
     after.end_interrupted_refinements()

@@ -7297,8 +7297,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/refinement_queue.py",
-      "sha256": "79ee055ca98cea2bd75a5bf9d53829fa3132ab4d02a6a3deb0a2dfef0fb618e6",
-      "bytes": 17004
+      "sha256": "e8d84b7ecee13d3956b0fdda8cecf16221f50386992360c0c85feb15e59904c6",
+      "bytes": 17097
     },
     {
       "path": "source/memorive/sessions/controller/refinement_tasks.py",
