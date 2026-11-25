@@ -213,6 +213,8 @@
         card.dataset.draftSha256 = String(row.draft_sha256 || '');
         card.dataset.itemCount = String(Number(row.item_count || 0));
         card.dataset.directOpenSupported = String(row.direct_file_open_supported !== false);
+        // Of a paper whose task stopped half way only the review reports are here: there is nothing to confirm.
+        card.dataset.partial = String(row.partial_result === true);
         card.dataset.reviewOpened = String(row.review_opened === true);
         card.dataset.reviewConfirmed = String(row.review_confirmed === true);
         card.dataset.reviewFilesValid = String(row.review_files_valid !== false);
@@ -377,7 +379,7 @@
       const refinementSection = q('#library-refinement-section');
       const reviewRow=q('#library-refinement-confirm').closest('.desktop-library-review-row');
       if(reviewRow.parentElement===refinementSection)refinementSection.after(reviewRow);
-      reviewRow.hidden=!(isRefinement||isPaper);
+      reviewRow.hidden=!(isRefinement||isPaper)||card.dataset.partial==='true';
       refinementSection.hidden = !isRefinement;
       if (isRefinement) {
         q('#library-go-session').textContent = card.dataset.sourceSessionId || '—';
