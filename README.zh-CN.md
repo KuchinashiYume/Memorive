@@ -128,7 +128,7 @@ flowchart LR
 
 Memorive 的代码可以自由修改。仓库附带的**测试控制台**会在临时数据空间里启动你构建的 Memorive，用来复现问题、检查功能。测试结束后临时数据会被清除，你的正式数据保持原样；需要调用真实模型的测试会先征求你的同意，可能产生费用。
 
-[控制台使用说明](memorive_console/README.md) · [English](memorive_console/README.en.md) · [日本語](memorive_console/README.ja.md)。控制台代码同样采用 AGPL-3.0-only，图标的权利说明见[控制台声明](memorive_console/NOTICE.txt)。
+[控制台使用说明](memorive_console/README.md) · [English](memorive_console/README.en.md) · [日本語](memorive_console/README.ja.md)。控制台代码这一版仍采用 AGPL-3.0-only，图标的权利说明见[控制台声明](memorive_console/NOTICE.txt)。
 
 要修改代码本身，请先看[开发说明](memorive_desktop/DEVELOPING.md)（英文）：各部分代码在哪里、一个能直接运行的示例，以及改动后要跑哪些测试。
 
@@ -142,7 +142,7 @@ Memorive 的代码可以自由修改。仓库附带的**测试控制台**会在�
 
 ## 许可与角色素材
 
-项目代码采用 [AGPL-3.0-only](LICENSE)，适用范围见[许可说明](memorive_desktop/LICENSING.md)。作者希望它用于个人学习、研究和非商业用途；这只是倡议，许可证条款保持不变。
+项目代码从 v2.00 起采用 [MIT 许可证](LICENSE)，v1.x 各版本仍是 AGPL-3.0-only，适用范围见[许可说明](memorive_desktop/LICENSING.md)。作者希望它用于个人学习、研究和非商业用途；这只是倡议，许可证条款保持不变。
 
 部分角色图像是参考《Blue Archive》的 AI 辅助二次创作。Memorive 是非官方的个人项目，与 Nexon、Nexon Games 和 Yostar 均无关联；原角色、名称和标识的权利归各自权利人所有。桌宠、表情和角色图标另见[素材声明](memorive_desktop/ASSET_NOTICE.md)，第三方组件见[第三方说明](memorive_desktop/THIRD_PARTY_NOTICES.md)。
 
