@@ -215,7 +215,8 @@ for name in '''+repr(sorted({d.metadata['Name'] for d in md.distributions() if d
 a = Analysis(['''+repr(str(app))+'''], pathex='''+repr([str(stage/'source'),str(stage/'product/desktop')])+''', binaries=binaries, datas=datas, hiddenimports=hiddenimports, hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=['private_test_bootstrap','automated_acceptance','tkinter','PyQt5','PyQt6','PySide2','PySide6','pytest'], noarchive=False, optimize=0)
 from pathlib import Path
 import os, json, hashlib
-a.datas = [item for item in a.datas if not item[0].replace(chr(92),'/').startswith('chromadb/test/')]
+a.datas = [item for item in a.datas if not item[0].replace(chr(92),'/').startswith('chromadb/test/')
+           and not item[0].endswith('direct_url.json')]   # where pip took a wheel from: a path of this computer
 system32 = (Path(os.environ['WINDIR'])/'System32').resolve()
 excluded_runtime = []
 retained_binaries = []

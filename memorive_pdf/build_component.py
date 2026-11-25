@@ -41,6 +41,7 @@ a = Analysis([{program!r}], pathex=[{stage!r}], datas=datas, binaries=binaries, 
 system = Path(os.environ["WINDIR"]) / "System32"
 a.binaries = [item for item in a.binaries if not (Path(item[1]).parent.resolve() == system.resolve()
                                                   and Path(item[1]).name.lower().startswith("msvcp140"))]
+a.datas = [item for item in a.datas if not item[0].endswith("direct_url.json")]   # a path of the build computer
 exe = EXE(PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="Memorive-PDF", console=False, upx=False, icon="NONE",
           version={version!r})
 COLLECT(exe, a.binaries, a.datas, name="Memorive-PDF", upx=False)

@@ -6,9 +6,9 @@
 
 ## 代码许可
 
-作者有权授权的程序代码采用 GNU Affero General Public License version 3（AGPL-3.0-only）。你可以依照许可证使用、修改和再分发代码，包括商业使用；再分发以及条款适用的网络交互须履行对应源码等义务。完整许可文本可在下方离线阅读。
+作者有权授权的程序代码采用 MIT 许可证。你可以使用、修改和再分发代码，包括商业使用，保留版权和许可声明就行。v1.x 各版本仍按发布时的 AGPL-3.0。完整许可文本可在下方离线阅读。
 
-作者鼓励个人学习、研究与非商业使用，不提供商业支持或服务保障。这是使用倡议，不增加 AGPL 之外的限制。
+作者鼓励个人学习、研究与非商业使用，不提供商业支持或服务保障。这是使用倡议，不增加 MIT 许可证之外的限制。
 
 ## 角色素材单独声明
 
@@ -40,7 +40,7 @@ v1.02 的检查更新会连接项目 GitHub 版本与下载服务，服务端可
 
 ## 许可全文与参考链接
 
-- [GNU AGPL-3.0](../licenses/AGPL-3.0.txt)
+- [MIT 许可证](../licenses/MIT.txt)
 - [GitHub · Memorive](https://github.com/KuchinashiYume/Memorive)
 - [ASSET_NOTICE.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/ASSET_NOTICE.md)
 - [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)

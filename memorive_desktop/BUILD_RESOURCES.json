@@ -5,7 +5,7 @@
     {
       "source": "memorive_desktop/product/desktop/brand_profile.json",
       "destination": "brand_profile.json",
-      "sha256": "989ded15c96014bf0317dfe086cb314af5d9e5414e22a9b9ff9f975cc7fda954"
+      "sha256": "16071afd077c213d49a13ef104d2b8d3d2986045a686cd8b60e844d8d3751a71"
     },
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
@@ -1810,37 +1810,37 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/license-privacy.md",
       "destination": "help/zh-CN/license-privacy.md",
-      "sha256": "0964e306a6242eb8ddb4a172e49ed94aaf581a4b20bc359b25726a915ef4c801"
+      "sha256": "530cdf6080f03b5819f93ee102e6625d852851ac98ee4d6eae94af75e9490976"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/license-privacy.html",
       "destination": "help/zh-CN/license-privacy.html",
-      "sha256": "a87ae0ae2811cb8adaa69fedb185b6c85d6f45b11ac892b213f628b4f4aa4daa"
+      "sha256": "c94a61f2cc93c8fb77f2991019bd041d3b763e8a2b163c6b5c68c5e5a91f35a3"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/license-privacy.md",
       "destination": "help/en-US/license-privacy.md",
-      "sha256": "69bef6dd5cc0bd4c2ab564a99c733c48e801b908cd2c56c929d6185e0b88ac35"
+      "sha256": "c796fd46f1c4452545040de0cdba454a6bdd083a3b53962c1e9e6544b5414603"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/license-privacy.html",
       "destination": "help/en-US/license-privacy.html",
-      "sha256": "ab4f1172e9bed1bca59aa2b75b4fa6192947b547140498f63e348f9774e7ccf5"
+      "sha256": "61660fe6d4f52cd3fe836f6c2221bf606bce55d28ed28113c4d73f67a11d6826"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/license-privacy.md",
       "destination": "help/ja-JP/license-privacy.md",
-      "sha256": "c01f7e9ed2a1e734303667888f2834bbd9d36814aba9a93f26ff2d1062080226"
+      "sha256": "df754f796a52d895a5309c9d4c95f0d8a369efd27caf9b55f8a0de1e04d2a150"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/license-privacy.html",
       "destination": "help/ja-JP/license-privacy.html",
-      "sha256": "923421cd8b94089ed071e5e6d89a29cf5a0db064d03820ed7f055a7c60871afb"
+      "sha256": "093ff81df96fd92560819fa932049c4de346a22b6dc15afc9aa736790d68b6c5"
     },
     {
-      "source": "memorive_desktop/product/desktop/help/licenses/AGPL-3.0.txt",
-      "destination": "help/licenses/AGPL-3.0.txt",
-      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+      "source": "memorive_desktop/product/desktop/help/licenses/MIT.txt",
+      "destination": "help/licenses/MIT.txt",
+      "sha256": "af1fa8bac6b24b71f88975a6f8519329d471e0634858b155d968a7e3916a8b66"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/assets/figure-01.svg",

@@ -6,9 +6,9 @@ Memorive のコード、キャラクター素材、データの取り扱いに�
 
 ## コードのライセンス
 
-作者が許諾する権利を有するコードには、GNU Affero General Public License version 3（AGPL-3.0-only）を適用します。商用利用を含む利用・改変・再配布は、対応するソースの提供など、同ライセンスの条件に従います。全文は下のリンクからオフラインで読めます。
+作者が許諾する権利を有するコードには、MIT ライセンスを適用します。著作権表示とライセンス文を残せば、商用を含めて利用・改変・再配布できます。バージョン 1.x には、公開時の AGPL-3.0 が引き続き適用されます。全文は下のリンクからオフラインで読めます。
 
-作者は個人の学習・研究・非商用での利用を推奨し、商用サポートやサービス保証は提供しません。この推奨は AGPL の権利を制限するものではありません。
+作者は個人の学習・研究・非商用での利用を推奨し、商用サポートやサービス保証は提供しません。この推奨は MIT ライセンスの権利を制限するものではありません。
 
 ## キャラクター素材
 
@@ -40,7 +40,7 @@ HTML と Markdown は同梱されているため、オフラインで読めま�
 
 ## ライセンス全文と参考資料
 
-- [GNU AGPL-3.0](../licenses/AGPL-3.0.txt)
+- [MIT ライセンス](../licenses/MIT.txt)
 - [GitHub · Memorive](https://github.com/KuchinashiYume/Memorive)
 - [ASSET_NOTICE.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/ASSET_NOTICE.md)
 - [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
