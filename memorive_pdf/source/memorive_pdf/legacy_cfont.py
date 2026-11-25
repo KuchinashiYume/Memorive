@@ -1,12 +1,11 @@
 """Recovers the text of PDFs with old C<number> fonts, within narrow limits.
 
-Used only by the lightweight PyMuPDF engine (pymupdf_engine.py, legacy_cfont_layout.py). Some old
+Used only by conversion.py and legacy_cfont_layout.py. Some old
 Elsevier PDFs have no ToUnicode map, but their Type1 Encoding /Differences still keep the C<number>
 glyph names; PyMuPDF 1.28's rawdict gives the font name, the PDF input code and the synthetic space
 marks together, so the text can be recovered exactly, without OCR or guessing from frequencies.
 
-COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (tests/test_legacy_cfont_names.py,
-tests/modules/document_processing/test_legacy_font_checks.py).
+COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (tests/test_legacy_font_checks.py).
 
 Limits:
 - only the audited Adv* font names are accepted;
@@ -25,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from memorive.platform.pdf.old_font_tables import C_FONT_SHA256 as _FONT_SHA256
+from memorive_pdf.tables.old_font_tables import C_FONT_SHA256 as _FONT_SHA256
 
 
 _PAGE_MARKER = "<!-- memorive:page:{page} -->"

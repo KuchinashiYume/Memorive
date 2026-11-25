@@ -1,7 +1,7 @@
 """Build a clean, unsigned local candidate from declared source; no predecessor EXE.
 
 Run with the Python interpreter from an isolated environment installed using
-requirements-build-agpl-candidate.lock.  This command never publishes or installs a build.
+requirements-build.lock.  This command never publishes or installs a build.
 """
 from pathlib import Path
 from hashlib import sha256
@@ -108,6 +108,12 @@ def compile_modules(source):
     for made in list(source.rglob('__pycache__')):made.rename(made.with_name(COMPILED))
 
 
+def check_without_pymupdf(names):
+    """PyMuPDF is licensed under the AGPL and belongs to Memorive-PDF, a program of its own (memorive_pdf/)."""
+    found=sorted(name for name in names if re.match(r'_?(py)?mupdf|fitz$',name,re.I))
+    if found:raise ValueError('PYMUPDF_IN_PACKAGE:'+','.join(found)+' (build with exactly the packages of requirements-build.lock)')
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--output',type=Path,required=True)
@@ -115,7 +121,7 @@ def main():
     ap.add_argument('--candidate-id','--package-id',dest='candidate_id')
     ap.add_argument('--installer-toolchain',type=Path,required=True)
     ap.add_argument('--update-test-trust',type=Path)
-    ap.add_argument('--dependency-lock',type=Path,default=DESKTOP/'requirements-build-agpl-candidate.lock')
+    ap.add_argument('--dependency-lock',type=Path,default=DESKTOP/'requirements-build.lock')
     ap.add_argument('--source-manifest',type=Path,default=DESKTOP/'SOURCE_MANIFEST.json')
     a=ap.parse_args();out=a.output.resolve()
     release=json.loads((DESKTOP/'product/desktop/update_release.json').read_text('utf8'))
@@ -186,7 +192,7 @@ def main():
     for p in (stage/'source').rglob('*.py'):
         rel=p.relative_to(stage/'source').with_suffix('').as_posix().replace('/','.')
         hidden.add(rel.removesuffix('.__init__'))
-    hidden.update(['console_expressions','console_permission','install_health','integrated_agent','notification_runtime','offline_help','product_identity','memorive.desktop.api','window_chrome','network_diagnostics','clr','pythonnet','fitz','docx','websockets','sqlite3.dbapi2'])
+    hidden.update(['console_expressions','console_permission','install_health','integrated_agent','notification_runtime','offline_help','product_identity','memorive.desktop.api','window_chrome','network_diagnostics','clr','pythonnet','docx','websockets','sqlite3.dbapi2'])
     hidden.update(['update_maintenance','update_startup','update_service','startup_notice'])
     hidden.update(['data_location','data_move.processes','data_move.run','data_move.switch'])
     # The memo-research Skill's scripts run inside Memorive.exe (--memo-bridge, --memo-sources) and are loaded
@@ -200,7 +206,7 @@ def main():
 datas = '''+repr(data)+'''
 binaries = []
 hiddenimports = '''+repr(sorted(hidden))+'''
-for package in ('chromadb','pypdfium2','pypdfium2_raw','pymupdf','pymupdf4llm','markitdown','docx'):
+for package in ('chromadb','pypdfium2','pypdfium2_raw','markitdown','docx'):
     d,b,h = collect_all(package)
     datas += d; binaries += b; hiddenimports += h
 for name in '''+repr(sorted({d.metadata['Name'] for d in md.distributions() if d.metadata['Name']}))+''':
@@ -221,6 +227,8 @@ for item in a.binaries:
         retained_binaries.append(item)
 a.binaries = retained_binaries
 Path('excluded-system-runtime.json').write_text(json.dumps(excluded_runtime,indent=2),encoding='utf8')
+import re
+Path('packaged-names.json').write_text(json.dumps(sorted({re.split(r'[\\\\/.]',item[0])[0] for item in (*a.pure,*a.binaries,*a.datas)}),indent=2),encoding='utf8')
 pyz = PYZ(a.pure)
 exe = EXE(pyz,a.scripts,[],exclude_binaries=True,name='Memorive',debug=False,bootloader_ignore_signals=False,strip=False,upx=False,console=False,icon='''+repr(str(stage/'Memorive.ico'))+''',manifest='''+repr(str(stage/'product/desktop/Memorive.manifest'))+''',version='''+repr(str(version))+''')
 coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
@@ -251,6 +259,7 @@ coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
     if exclusion_record.exists():receipt['excluded_system_runtime']=json.loads(exclusion_record.read_text('utf8'))
     exe=out/'dist/Memorive/Memorive.exe'
     if result.returncode == 0:
+        check_without_pymupdf(json.loads((out/'packaged-names.json').read_text('utf8')))
         for row in release_views:
             path=out/'dist/Memorive/_internal'/row['path']
             if not path.is_file() or digest(path)!=row['sha256']:

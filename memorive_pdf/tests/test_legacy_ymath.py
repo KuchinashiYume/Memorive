@@ -2,16 +2,9 @@
 """Unit regressions for the audited legacy YMath recovery path."""
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-
-ROOT = (Path(__file__).resolve().parents[3] / "source")
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from memorive.documents.processing.engines.legacy_ymath import (  # noqa: E402
+from memorive_pdf.legacy_ymath import (
     LegacyYMathRecoveryError,
     _render_line,
 )

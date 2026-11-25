@@ -13,7 +13,6 @@ import struct
 from pathlib import Path
 from types import SimpleNamespace
 
-import pymupdf
 import pytest
 
 from memorive.documents.inbox.workload import workload_projection
@@ -27,44 +26,39 @@ from memorive.platform.windows_paths import windows_io_path
 from memorive.research.discovery.work_index import own_file_metadata
 from memorive.research.workspace import evidence, skill_bridge
 from memorive.research.workspace.service import ResearchWorkspace
+from tests.modules.document_processing.made_pdf import MadePdf
 
 XMP = ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
        '<rdf:Description xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/">'
        '<prism:doi>10.1234/K12</prism:doi></rdf:Description></rdf:RDF></x:xmpmeta>')
 
 
-def words(*lines, size=(595, 842), rotation=0, font="helv"):
-    """A page with these lines, 28 points apart, the first on y = 72."""
-    def build(document):
-        page = document.new_page(width=size[0], height=size[1])
+def words(*lines, size=(595, 842), rotation=0):
+    """A page with these lines, 28 points apart, the first 72 points below the top."""
+    def build(pdf):
+        page = pdf.page(size, rotation)
         for number, line in enumerate(lines):
-            page.insert_text((72, 72 + 28 * number), line, fontname=font)
-        page.set_rotation(rotation)
+            page.text(72, size[1] - 72 - 28 * number, line)
     return build
 
 
-def grey(width=40, height=20):
-    pixels = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, width, height), False)
-    pixels.clear_with(180)
-    return pixels
-
-
-def picture(*lines, font="helv"):
+def picture(*lines):
     """A page with a picture on top and these lines below it."""
-    def build(document):
-        page = document.new_page()
-        page.insert_image(pymupdf.Rect(72, 72, 272, 172), pixmap=grey())
+    def build(pdf):
+        page = pdf.page()
+        page.image(72, 670, 272, 770)
         for number, line in enumerate(lines):
-            page.insert_text((72, 240 + 160 * number), line, fontname=font)
+            page.text(72, 602 - 160 * number, line)
     return build
 
 
-def make(path, *pages, **save):
-    document = pymupdf.open()
+def make(path, *pages, **facts):
+    pdf = MadePdf()
     for build in pages:
-        build(document)
-    document.save(str(path), **save)
-    return path
+        build(pdf)
+    for name, value in facts.items():
+        setattr(pdf, name, value)
+    return pdf.save(path)
 
 
 @pytest.fixture
@@ -79,12 +73,9 @@ def pdfs(tmp_path):
         rotated=make(folder / "rotated.pdf", words("Rotated text.", size=(300, 500), rotation=90)),
         scan=make(folder / "scan.pdf", picture()),
         figure=make(folder / "figure.pdf", picture("Fig. 1")),
-        locked=make(folder / "locked.pdf", *two_pages, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o"),
-        described=folder / "described.pdf", damaged=folder / "damaged.pdf", empty=folder / "empty.pdf")
-    document = pymupdf.open(str(made.plain))
-    document.set_metadata({"title": "Growth of K12"})
-    document.set_xml_metadata(XMP)
-    document.save(str(made.described))
+        locked=make(folder / "locked.pdf", *two_pages, locked=True),
+        described=make(folder / "described.pdf", *two_pages, title="Growth of K12", xmp=XMP),
+        damaged=folder / "damaged.pdf", empty=folder / "empty.pdf")
     made.damaged.write_bytes(b"not a PDF")
     made.empty.write_bytes(b"")
     return made
@@ -219,7 +210,7 @@ def chinese_paper(tmp_path, *pages):
 
 
 def test_chinese_headings_are_found_with_their_block_and_line(tmp_path):
-    index, receipt = chinese_paper(tmp_path, words("1 引言", "本文研究接触角。", "2 方法", "样品在三十度测量。", font="china-s"))
+    index, receipt = chinese_paper(tmp_path, words("1 引言", "本文研究接触角。", "2 方法", "样品在三十度测量。"))
     assert receipt["status"] == "READY"
     assert [(h["title"], h["page"], h["block"], h["line"]) for h in receipt["headings"]] == [
         ("1 引言", 1, 0, 0), ("2 方法", 1, 2, 0)]
@@ -230,7 +221,7 @@ def test_chinese_headings_are_found_with_their_block_and_line(tmp_path):
 
 def test_a_picture_counts_as_a_block(tmp_path):
     """Block numbers are saved with the chunks; the picture above the text is block 0."""
-    _index, receipt = chinese_paper(tmp_path, picture("1 引言", "本文研究接触角。", font="china-s"))
+    _index, receipt = chinese_paper(tmp_path, picture("1 引言", "本文研究接触角。"))
     assert [(h["title"], h["block"]) for h in receipt["headings"]] == [("1 引言", 1)]
 
 
@@ -315,12 +306,11 @@ def test_a_pdf_is_opened_from_a_path_or_from_bytes(pdfs):
         assert size_of(pdf.png(1, dpi=72)) == (595, 842) == size_of(pdf.png(1))
 
 
-@pytest.mark.parametrize("library, folder", [
-    ("pypdfium2", "platform/pdf"), ("pymupdf|pymupdf4llm|fitz", "documents/processing/engines")])
-def test_a_pdf_library_is_imported_in_one_folder_only(library, folder):
-    """A part that only reads a PDF goes through memorive.platform.pdf; PyMuPDF serves papers in some old fonts."""
+@pytest.mark.parametrize("library, folders", [("pypdfium2", {"platform/pdf"}), ("pymupdf|pymupdf4llm|fitz", set())])
+def test_a_pdf_library_is_imported_in_one_folder_only(library, folders):
+    """A part that only reads a PDF goes through memorive.platform.pdf. PyMuPDF is Memorive-PDF's, a program of its own."""
     desktop = Path(__file__).resolve().parents[1]
     importing = {path.parent.relative_to(desktop / "source/memorive").as_posix()
                  for part in ("source", "product") for path in (desktop / part).rglob("*.py")
                  if re.search(rf"^\s*(import|from) ({library})\b", path.read_text(encoding="utf-8"), re.M)}
-    assert importing == {folder}
+    assert importing == folders

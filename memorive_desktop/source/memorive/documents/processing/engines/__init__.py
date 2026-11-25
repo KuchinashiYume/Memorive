@@ -1,9 +1,8 @@
 """The registry of conversion engines, in the style of the gateway's provider registry.
 
 config.ENGINE or convert(engine=...) chooses the engine; the calling code does not change.
-Importing the package registers every engine (@register). Each engine loads marker, pypdfium2, pymupdf
-or markitdown only when it runs, so a missing one does not break the import; convert() reports it
-when that engine is used.
+Importing the package registers every engine (@register). Each engine loads marker, pypdfium2 or markitdown
+only when it runs, so a missing one does not break the import; convert() reports it when that engine is used.
 """
 from __future__ import annotations
 
@@ -30,4 +29,4 @@ def registered() -> list[str]:
 
 
 # importing registers each engine (order does not matter)
-from memorive.documents.processing.engines import pdfium_engine, pymupdf_engine, markitdown_engine, passthrough_engine, marker_engine, model_gateway_ocr_engine  # noqa: E402,F401
+from memorive.documents.processing.engines import pdfium_engine, pdf_component, markitdown_engine, passthrough_engine, marker_engine, model_gateway_ocr_engine  # noqa: E402,F401

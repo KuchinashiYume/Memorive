@@ -70,3 +70,16 @@ def test_a_changed_module_is_compiled_again(package):
 
 def test_only_the_modules_of_the_program_are_compiled(package):
     assert [path.name for path in (package / "source" / "exam_pack").iterdir()] == ["scoring.py"]
+
+
+@pytest.mark.parametrize("name", ["pymupdf", "pymupdf4llm-1", "PyMuPDF-1", "pymupdf_layout-1", "mupdfcpp64", "_mupdf", "fitz"])
+def test_pymupdf_in_the_package_stops_the_build(name):
+    """It is under the AGPL and belongs to Memorive-PDF."""
+    with pytest.raises(ValueError, match="PYMUPDF_IN_PACKAGE"):
+        build_memorive.check_without_pymupdf(["memorive", name])
+    build_memorive.check_without_pymupdf(["memorive", "pypdfium2", "integrations", "fitzgerald"])
+
+
+def test_the_locks_of_the_program_name_no_pymupdf():
+    for lock in ("requirements-build.lock", "source/requirements.lock", "source/requirements.txt"):
+        assert "pymupdf" not in (DESKTOP / lock).read_text(encoding="utf-8").lower()

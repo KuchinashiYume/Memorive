@@ -1,6 +1,6 @@
 """Recover audited embedded glyphs before the existing PDF converter.
 
-COMPATIBILITY (兼容): for papers whose PDF was made with such fonts; pymupdf_engine.py opens every PDF
+COMPATIBILITY (兼容): for papers whose PDF was made with such fonts; conversion.py opens every PDF
 through open_text_pdf.
 
 Some legacy PDFs render correct Latin glyphs but map them to unrelated Han in
@@ -17,7 +17,7 @@ from collections import Counter
 import hashlib
 import re
 
-from memorive.platform.pdf.old_font_tables import (
+from memorive_pdf.tables.old_font_tables import (
     FOUNDER_EU_GLYPHS as FONT_GLYPHS, TYPE1_NAMES as _TYPE1_NAMES, TYPE1_RULES as _TYPE1_RULES)
 
 

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from memorive.research.workspace.service import ResearchWorkspace
+from tests.modules.document_processing.made_pdf import text_pdf
 
 SOURCE = Path(__file__).resolve().parents[1] / "source"
 PAPER = "# Growth of K12\n\n" + "\n".join(f"Line {n}: growth doubled at 37 C." for n in range(1, 30))
@@ -85,17 +86,12 @@ def test_a_paper_brought_in_before_is_not_reused_once_its_file_changed(workspace
 
 
 def test_a_pdf_replaced_by_one_without_text_is_not_brought_in(workspace, tmp_path):
-    pymupdf = pytest.importorskip("pymupdf")
     folder = tmp_path / "pdfs"
     folder.mkdir()
-    document = pymupdf.open()
-    document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
-    document.save(str(folder / "k12.pdf"))
+    text_pdf(folder / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
     connection = workspace.connections.save("default", "Papers", "folder", str(folder))
     preview = workspace.connections.preview(connection["id"], paths=["k12.pdf"])
-    blank = pymupdf.open()
-    blank.new_page()
-    (folder / "k12.pdf").write_bytes(blank.tobytes())  # same name, no text layer
+    text_pdf(folder / "k12.pdf", [])  # same name, no text layer
     job = workspace.connections.commit(preview["id"], preview["preview_hash"])
     assert job["status"] == "ERROR" and job["steps"][0]["error"] == "PREVIEW_SOURCE_CHANGED"
 
@@ -113,12 +109,9 @@ def test_a_plugin_that_brings_in_a_pdf_reads_one_json_answer(workspace, tmp_path
     """The Obsidian and Zotero plugins and the developer SDK start the agent entry and read everything it
     prints as one JSON value. Opening a PDF once printed a warning before it: the paper was in, and the
     plugin reported a failure."""
-    pymupdf = pytest.importorskip("pymupdf")
     folder = tmp_path / "pdfs"
     folder.mkdir()
-    document = pymupdf.open()
-    document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
-    document.save(str(folder / "k12.pdf"))
+    text_pdf(folder / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
     connection = workspace.connections.save("default", "Papers", "folder", str(folder))
     preview = workspace.connections.preview(connection["id"], paths=["k12.pdf"])
     done = subprocess.run(

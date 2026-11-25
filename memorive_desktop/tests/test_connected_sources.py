@@ -5,20 +5,16 @@ from __future__ import annotations
 
 import sys
 
-import pymupdf
 import pytest
 
 from memorive.research.workspace import connections as connections_module
 from memorive.research.workspace.service import ResearchWorkspace
+from tests.modules.document_processing.made_pdf import text_pdf
 
 
 def pdf(path, *pages):
     path.parent.mkdir(parents=True, exist_ok=True)
-    document = pymupdf.open()
-    for text in pages:
-        document.new_page().insert_text((72, 72), text)
-    document.save(str(path))
-    document.close()
+    text_pdf(path, *pages)
 
 
 ANNOTATIONS = [{"id": "ANNO0001", "text": "rise of 1.8 kPa per day", "comment": "I doubt this number.", "page": 2},

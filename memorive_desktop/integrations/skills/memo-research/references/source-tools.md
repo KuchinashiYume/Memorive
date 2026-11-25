@@ -2,7 +2,7 @@
 
 Resolve script paths relative to this Skill, and choose the host's available Python 3.10+. MD/TXT preparation uses the standard library. PDF conversion and rendering require the optional dependencies in `scripts/requirements-pdf.txt`. Use an existing suitable interpreter first; if missing, create a task-local venv and install that file. Do not install into an unrelated project or silently modify a shared interpreter.
 
-Without Python, `Memorive.exe --memo-sources` runs the same script with Memorive's own Python (in PowerShell end the command with `| Out-String`); the commands below stay the same after it.
+Without Python, `Memorive.exe --memo-sources` runs the same script with Memorive's own Python and PDF reading, and needs none of those packages (in PowerShell end the command with `| Out-String`); the commands below stay the same after it.
 
 ```text
 python <skill>/scripts/sources.py prepare --out <task>/sources <paper.pdf> <other.md>
@@ -13,7 +13,7 @@ python <skill>/scripts/sources.py render <bundle>/source.json --page 3 --out <ta
 python <skill>/scripts/sources.py cite --sources <task>/sources --draft <task>/work/draft.md --question "the question"
 ```
 
-`prepare` prints one JSON object with results for every input; exit 2 means some inputs failed, while successful bundles remain usable. Each bundle gets a short name, S1, S2 …, kept in `<task>/sources/index.json`. PDF conversion uses PyMuPDF4LLM with original physical PDF pages (1-based). MD/TXT is one text chunk, not PDF page 1; omit `--page`. RawMD line numbers are 1-based global line numbers in the generated `raw.md`; read it with your file tool. Read `source.json.pages` for page-to-line boundaries before choosing a span. Line wrapping and conversion can differ from print layout. `evidence` confirms artifact integrity, optional current source integrity, range and quote membership; it does not judge whether a quote supports a claim.
+`prepare` prints one JSON object with results for every input; exit 2 means some inputs failed, while successful bundles remain usable. Each bundle gets a short name, S1, S2 …, kept in `<task>/sources/index.json`. PDF conversion uses PyMuPDF4LLM (with `--memo-sources`, Memorive) with original physical PDF pages (1-based). MD/TXT is one text chunk, not PDF page 1; omit `--page`. RawMD line numbers are 1-based global line numbers in the generated `raw.md`; read it with your file tool. Read `source.json.pages` for page-to-line boundaries before choosing a span. Line wrapping and conversion can differ from print layout. `evidence` confirms artifact integrity, optional current source integrity, range and quote membership; it does not judge whether a quote supports a claim.
 
 `verify --current <input>` additionally compares a current input to the preserved original. Missing external originals do not invalidate an intact archived bundle, but the helper cannot infer whether a newer document exists. `prepare` refuses corrupted cached bundles; choose a new output folder or investigate instead of overwriting evidence.
 
