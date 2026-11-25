@@ -22,6 +22,7 @@ from memorive.documents.storage.mover import PaperMover
 from memorive.documents.storage.papers import PaperJobs
 from memorive.documents.storage.service import StorageService
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, ProfileFolderManager, StorageOffline
+from tests.modules.document_processing.made_pdf import text_pdf
 
 PDF = b"%PDF synthetic " * 4000
 
@@ -904,14 +905,11 @@ def test_a_processed_paper_taken_out_of_the_inbox_is_moved(inbox, desk, tmp_path
 @pytest.fixture
 def structure(desk):
     """The page layout of job-1, made and published."""
-    import pymupdf
     import shutil
     from memorive.documents.processing.document_structure.desktop import StructureDesktop
     working = desk.root / "made of"
     working.mkdir()
-    with pymupdf.open() as document:
-        document.new_page().insert_text((72, 72), "Samples were incubated at 37 C for 20 minutes.")
-        document.save(working / "[PDF] Paper.pdf")
+    text_pdf(working / "[PDF] Paper.pdf", "Samples were incubated at 37 C for 20 minutes.")
     (working / "[RawMD] Paper.md").write_text("Samples were incubated at 37 C for 20 minutes.\n", encoding="utf-8")
     page = StructureDesktop(desk.places.jobs, desk.places)
     entry = page.prepare(SimpleNamespace(job_id="job-1", run_root=desk.places.job("job-1"), source_name="Paper", attempt_id="a1",

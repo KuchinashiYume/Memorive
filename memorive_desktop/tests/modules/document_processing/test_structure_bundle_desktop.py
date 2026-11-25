@@ -10,12 +10,12 @@ from __future__ import annotations
 import json
 import os
 
-import pymupdf
 import pytest
 
 from memorive.documents.processing.document_conversion.models import DocumentConversionError
 from memorive.documents.processing.document_structure.bundle import build_bundle, load, normalize_config, preview, verify
 from memorive.documents.processing.document_structure.contract import digest, file_sha, structure_id, validate_structure
+from tests.modules.document_processing.made_pdf import text_pdf
 
 NATIVE = {"mode": "native"}
 
@@ -23,11 +23,7 @@ NATIVE = {"mode": "native"}
 @pytest.fixture
 def inputs(tmp_path):
     pdf = tmp_path / "paper.pdf"
-    document = pymupdf.open()
-    page = document.new_page()
-    page.insert_text((72, 72), "Samples were incubated at 37 C for 20 minutes.")
-    page.insert_text((72, 100), "Results improved by twelve points.")
-    document.save(pdf)
+    text_pdf(pdf, ["Samples were incubated at 37 C for 20 minutes.", "Results improved by twelve points."])
     rawmd = tmp_path / "paper.md"
     rawmd.write_text("Samples were incubated at 37 C for 20 minutes.\n", encoding="utf-8")
     return pdf, rawmd

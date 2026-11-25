@@ -123,7 +123,7 @@ for older imports.
 The tests are in the Git repository only: source archives (the ZIP that GitHub offers and the
 release source packages) leave `memorive_desktop/tests` out, so clone the repository to run them.
 
-Use a Python 3.13 environment with the packages from `requirements-build-agpl-candidate.lock` plus
+Use a Python 3.13 environment with the packages from `requirements-build.lock` plus
 `pytest` (`pytest-timeout` is optional). Keep it apart from the build environment of BUILDING.md,
 which refuses extra packages. Run from the repository root:
 
@@ -225,7 +225,8 @@ can ask again from the window.
 | The message a research run leaves when it finishes or fails | `post_result_message` and `_failure_message` in `memorive/research/runtime.py`; they hand the event to `MessagesProductController.post_event` | `test_research_discovery_feedback.py` |
 | Where a message about a research run leads; research runs on the current-task page | `memorive/research/routes.py` | `test_research_discovery_feedback.py` |
 | What is saved with an answer, answer versions | `AnswerJob.save_answer`, `answer_versions.py` | `test_research_qa_flow.py`, `test_workspace_answer_context.py` |
-| How a PDF becomes Markdown: the order of the lines, headings, paragraphs, tables, exponents | `memorive/documents/processing/engines/pdfium/` (its docstring lists the steps); `pdfium_engine.py` next to it says which pages go to the page OCR and which papers to PyMuPDF | `modules/document_processing/test_pdfium_layout.py`, `test_pdfium_engine.py` |
+| How a PDF becomes Markdown: the order of the lines, headings, paragraphs, tables, exponents | `memorive/documents/processing/engines/pdfium/` (its docstring lists the steps); `pdfium_engine.py` next to it says which pages go to the page OCR and which papers to Memorive-PDF | `modules/document_processing/test_pdfium_layout.py`, `test_pdfium_engine.py` |
+| Papers in some old fonts and files PDFium cannot open: Memorive-PDF, a program of its own with PyMuPDF | `memorive_pdf/` beside this folder; how it is found, started and read: `memorive/documents/processing/engines/pdf_component.py` | `modules/document_processing/test_pdf_component.py`; its own in `memorive_pdf/tests` |
 | What a glyph without a text map becomes; a table of an old font | `memorive/platform/pdf/glyphs.py`, `old_font_tables.py` | `modules/document_processing/test_pdfium_glyphs.py` |
 | How a document becomes numbered, searchable excerpts | `excerpts_of` and `EvidenceIndex` in `memorive/research/workspace/evidence.py` | `test_evidence_index.py`, `test_research_qa_flow.py` |
 | When an excerpt counts as stale, and how often its files are hashed | `EvidenceIndex.read` and `checking_each_file_once` in `evidence.py`; the blocks are opened in `AnswerJob.run` and `AnswerVersions.validate_context` | `test_evidence_index.py`, `test_research_qa_flow.py` |
@@ -306,7 +307,7 @@ break it unseen: try it by hand.
 | --- | --- | --- | --- |
 | `memorive/research/workspace/skill_install.py` and the Skill rows in settings (`ui/integrated/routes/settings/skill-install.js`) | Installs the memo-research Skill into the skills folders of Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, DeepSeek Harness and CodeBuddy, or into a folder the person picks. `AGENTS` says where each agent keeps Skills and when that was checked; `PROJECT_FOLDERS` is where a hand-off folder (`agents.py`) puts its copies. | The person, in settings (Research Chat & Connections, Advanced Configuration, Agent); the agents read the installed copy. | `tests/test_skill_install.py`, `tests/test_memo_research_skill.py` |
 | `memorive/research/workspace/agent_forms.py` | Tells the command of an external access in the form each agent reads: Codex, Claude Code, DeepSeek Harness. It says when each form was checked, and against what. | `DeveloperAPI.config` (`memo.developer_config`): the settings page shows and copies it. | `tests/test_research_settings.py` |
-| `memorive/research/workspace/skill_runner.py` and the `--memo-bridge` / `--memo-sources` options of `product/desktop/app.py` | Runs the Skill's `scripts/memo_bridge.py` or `scripts/sources.py` with Memorive's own Python, on a computer without Python. | Agents following `SKILL.md` and a hand-off's `START_HERE.md` (the "bridge" command of `transport.json`). | `tests/test_skill_runners.py` |
+| `memorive/research/workspace/skill_runner.py` and the `--memo-bridge` / `--memo-sources` options of `product/desktop/app.py` | Runs the Skill's `scripts/memo_bridge.py` or `scripts/sources.py` with Memorive's own Python, on a computer without Python; `sources.py` then reads PDFs with Memorive's own reading (`skill_pdf.py`). | Agents following `SKILL.md` and a hand-off's `START_HERE.md` (the "bridge" command of `transport.json`). | `tests/test_skill_runners.py` |
 | `integrations/skills/memo-research/c/`, built into `bin/memo_bridge.exe` by `tools/build_skill_bridge.py` (called by `tools/build_memorive.py`) | The C version of `memo_bridge.py`: the same commands, output and files, as a console program. | Agents following `SKILL.md` (`<skill>/bin/memo_bridge.exe`). | `tests/test_skill_runners.py` (builds it with Visual Studio's C compiler) |
 | `memorive/models/gateway/execution_core/adapters/`: `claude_code.py`, `codebuddy_code.py`, `gemini_cli.py`, `github_copilot_cli.py`, `kimi_code.py`, `qwen_code.py` | Driving these command-line agents as models through the execution core. | Component API; see "Code the window does not start". | `tests/modules/model_gateway/test_<name>_adapter.py` |
 | `memorive/models/gateway/model_api_relay/` | API endpoints and relays other than the providers' own. | Component API. | `test_model_api_relay.py` |
@@ -315,8 +316,9 @@ break it unseen: try it by hand.
 | `memorive/models/gateway/reviewer_batch.py` | Anthropic's batch interface. | Component API. | `test_reviewer_execution_safety.py` |
 | `memorive/models/provider_aliases.py` | The other names under which a provider's official API accepts a model. | Model identity checks, the leaderboard. | `test_cache_metrics.py` |
 | `memorive/documents/processing/document_conversion/office_legacy_bridge.py` | .doc, .ppt and .xls files, with the installed Office. | The document conversion command line; the inbox takes no such file. | No test (it needs Office) |
-| `memorive/platform/pdf/old_font_tables.py`, `old_type1_tables.py` (data) | PDFs made with old fonts whose text layer is wrong. | `glyphs.py` there and the modules of the next row | `tests/modules/document_processing/test_pdfium_glyphs.py`, `tests/test_legacy_cfont_names.py` |
-| `memorive/documents/processing/engines/legacy_*.py` | The same PDFs, through PyMuPDF; needed for fonts that depend on the PDF's own encoding. | `pymupdf_engine.py` | `tests/modules/document_processing/test_legacy_*.py` |
+| `memorive/platform/pdf/old_font_tables.py`, `old_type1_tables.py` (data) | PDFs made with old fonts whose text layer is wrong. | `glyphs.py` there, and Memorive-PDF, which takes both files | `tests/modules/document_processing/test_pdfium_glyphs.py`, `tests/test_legacy_cfont_names.py` |
+| `memorive_pdf/source/memorive_pdf/legacy_*.py` | The same PDFs, through PyMuPDF; needed for fonts that depend on the PDF's own encoding. | `conversion.py` there | `memorive_pdf/tests` |
+| The engine name `pymupdf4llm` in `memorive/documents/processing/engines/pdf_component.py` | `convert(engine="pymupdf4llm")` from when PyMuPDF was part of the app. | Component API. | `test_pdf_component.py` |
 | `memorive/sessions/controller/local_cli.py`, the Codex usage fields in `adapters/codex_cli.py` | Session files and event streams of older Codex versions. | The sessions page; Codex requests. | `test_codex_cli_adapter.py` |
 
 When `memo_bridge.py` or `drafts.py` changes, change the C version too: the test compares what both

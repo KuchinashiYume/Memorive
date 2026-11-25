@@ -1,4 +1,5 @@
-"""The desktop's PDF engine (engines/pdfium_engine.py): what it gives the pipeline and when PyMuPDF takes over."""
+"""The desktop's PDF engine (engines/pdfium_engine.py): what it gives the pipeline. When it hands a paper to Memorive-PDF
+is in test_pdf_component.py."""
 from __future__ import annotations
 
 import re
@@ -9,10 +10,10 @@ import pytest
 import memorive.models.gateway.gateway as gateway_module
 from memorive.documents.processing import config, document_convert_convert
 from memorive.documents.processing.document_conversion import DocumentConversionFacade
-from memorive.documents.processing.engines import get_engine, pdfium_engine, pymupdf_engine, registered
+from memorive.documents.processing.engines import get_engine, pdf_component, registered
 from memorive.platform.pdf.old_font_tables import C_FONT_SHA256, YMATH_FONT_SHA256
 from memorive.platform.pdf.glyphs import Glyphs
-from memorive.documents.processing.types import ConvertReport, IngestMeta, RawObject
+from memorive.documents.processing.types import IngestMeta, RawObject
 from tests.modules.document_processing.made_pdf import BOLD, MadePdf
 
 WORDS = 'The contact angle of every sample was measured three times at room temperature, and the mean is given here.'
@@ -33,17 +34,10 @@ def paper(tmp_path):
     return pdf.save(tmp_path / 'paper.pdf')
 
 
-@pytest.fixture
-def pymupdf_instead(monkeypatch):
-    """PyMuPDF's engine, replaced by a note that it was called."""
-    calls = []
-
-    def convert(self, source):
-        calls.append(source)
-        return '<!-- memorive:page:1 -->\n\nfrom PyMuPDF\n', ConvertReport(engine='pymupdf4llm', pages_total=1, warnings=['its own'])
-
-    monkeypatch.setattr(pymupdf_engine.PymupdfLightEngine, 'convert_in_process', convert)
-    return calls
+@pytest.fixture(autouse=True)
+def no_component(tmp_path, monkeypatch):
+    """No Memorive-PDF, whatever this computer has."""
+    monkeypatch.setattr(pdf_component, 'known_folder', lambda name: tmp_path / 'local')
 
 
 def test_the_desktop_reads_pdfs_with_pdfium():
@@ -75,38 +69,12 @@ def test_an_error_in_that_process_reaches_the_caller(tmp_path, monkeypatch):
         get_engine('pypdfium2').convert(raw(broken))
 
 
-# ---- when PyMuPDF takes over
-
 @pytest.mark.parametrize('digests, family', [(C_FONT_SHA256.values(), 'C-number fonts'), ([*YMATH_FONT_SHA256.values()][:1], 'YMath fonts'),
                                              ([*C_FONT_SHA256.values()][:5], None), ([], None)])
 def test_old_fonts_that_need_the_pdfs_own_encoding_are_recognised(digests, family):
     glyphs = Glyphs()
     glyphs._fonts = {('any', digest): None for digest in digests}
     assert glyphs.old_font_family() == family
-
-
-def test_a_paper_in_such_fonts_goes_to_pymupdf(paper, monkeypatch, pymupdf_instead):
-    monkeypatch.setattr(Glyphs, 'old_font_family', lambda self: 'YMath fonts')
-    markdown, report = get_engine('pypdfium2').convert_in_process(raw(paper))
-    assert 'from PyMuPDF' in markdown and report.engine == 'pymupdf4llm' and len(pymupdf_instead) == 1
-    assert 'YMath fonts' in report.warnings[0] and report.warnings[1] == 'its own'
-
-
-def test_without_pymupdf_the_paper_is_read_with_gaps(paper, monkeypatch, pymupdf_instead):
-    monkeypatch.setattr(Glyphs, 'old_font_family', lambda self: 'YMath fonts')
-    monkeypatch.setattr(pdfium_engine, '_pymupdf_installed', lambda: False)
-    markdown, report = get_engine('pypdfium2').convert_in_process(raw(paper))
-    assert report.engine == 'pypdfium2' and '1.125' in markdown and not pymupdf_instead
-
-
-def test_a_file_pdfium_cannot_open_goes_to_pymupdf_or_is_refused(tmp_path, monkeypatch, pymupdf_instead):
-    broken = tmp_path / 'broken.pdf'
-    broken.write_bytes(b'%PDF-1.7 and nothing more')
-    _, report = get_engine('pypdfium2').convert_in_process(raw(broken))
-    assert report.engine == 'pymupdf4llm' and 'PDFium' in report.warnings[0]
-    monkeypatch.setattr(pdfium_engine, '_pymupdf_installed', lambda: False)
-    with pytest.raises(RuntimeError):
-        get_engine('pypdfium2').convert_in_process(raw(broken))
 
 
 # ---- what a page says about itself

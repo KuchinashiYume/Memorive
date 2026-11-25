@@ -12,8 +12,8 @@ import pytest
 from memorive.documents.data_review import pdf_assist
 from memorive.documents.data_review.service import ReviewService
 from memorive.platform.folders import MaterialPlaces
+from tests.modules.document_processing.made_pdf import text_pdf
 
-pymupdf = pytest.importorskip("pymupdf")
 CARD = """---
 omissions:
   - location: key_data[0]
@@ -24,13 +24,6 @@ omissions:
 """
 RULE = {"rule_id": "share", "type": "percentage", "inputs": {}, "parameters": {}, "binding_source": {"kind": "TEST"},
         "card_gap_bindings": [{"parameter": "denominator", "card_location": "key_data[0]", "pages": [1], "label": "n"}]}
-
-
-def pdf(path, text):
-    document = pymupdf.open()
-    document.new_page().insert_text((72, 72), text)
-    document.save(str(path))
-    return path
 
 
 def gap(source):
@@ -52,7 +45,7 @@ def recover(source, cache, **options):
 
 
 def test_a_search_that_ran_out_of_time_is_done_again(tmp_path):
-    source, cache = pdf(tmp_path / "paper.pdf", "Cells were counted, n = 48."), Cache()
+    source, cache = text_pdf(tmp_path / "paper.pdf", "Cells were counted, n = 48."), Cache()
     late = recover(source, cache, max_seconds=-1)
     assert (late["status"], late["reason"], late["retryable"]) == ("UNRESOLVED", "TimeoutError", True)
     found = recover(source, cache)
@@ -61,9 +54,9 @@ def test_a_search_that_ran_out_of_time_is_done_again(tmp_path):
 
 
 def test_a_number_that_is_not_there_is_looked_for_once(tmp_path, monkeypatch):
-    source, cache = pdf(tmp_path / "paper.pdf", "Cells were counted."), Cache()
+    source, cache = text_pdf(tmp_path / "paper.pdf", "Cells were counted."), Cache()
     assert recover(source, cache)["reason"] == "NO_UNIQUE_LABEL_IN_READ_PAGES"
-    monkeypatch.setattr(pymupdf, "open", lambda *_: pytest.fail("opened again"))
+    monkeypatch.setattr(pdf_assist, "open_pdf", lambda *_: pytest.fail("opened again"))
     again = recover(source, cache)
     assert again["cache_reused"] is True and "retryable" not in again
 
@@ -72,7 +65,7 @@ def test_a_job_looks_again_when_its_search_ran_out_of_time(tmp_path, monkeypatch
     """The timed-out search was also remembered for the whole job, so a later run of the job did not look again."""
     root = tmp_path / "core" / "review-1"
     root.mkdir(parents=True)
-    source, raw, card = pdf(tmp_path / "paper.pdf", "Cells were counted, n = 48."), root / "raw.md", root / "card.md"
+    source, raw, card = text_pdf(tmp_path / "paper.pdf", "Cells were counted, n = 48."), root / "raw.md", root / "card.md"
     raw.write_bytes(b"Results. 25 percent of the cells were stained.")
     card.write_bytes(CARD.encode("utf-8"))
     config = {"nodes": {}, "literature_review": {"logic_selected": False, "data_bindings": [RULE]}}

@@ -65,6 +65,12 @@ def verify(manifest, current=None):
     return data
 
 
+def memorive_pdf():
+    """Memorive's own PDF reading, when Memorive runs this script (--memo-sources); otherwise None, for PyMuPDF
+    (requirements-pdf.txt)."""
+    return sys.modules.get("memorive.research.workspace.skill_pdf")
+
+
 def prepare(path, output):
     path = Path(path).resolve(strict=True)
     suffix = path.suffix.lower()
@@ -73,7 +79,9 @@ def prepare(path, output):
     original = path.read_bytes()
     source_hash = digest(original)
     converter = {"helper": VERSION, "helper_sha256": file_hash(__file__), "format": suffix}
-    if suffix == ".pdf":
+    if suffix == ".pdf" and memorive_pdf():
+        converter.update(memorive_pdf().identity())
+    elif suffix == ".pdf":
         converter.update({"engine": "pymupdf4llm", "version": importlib.metadata.version("pymupdf4llm"),
                           "pymupdf": importlib.metadata.version("pymupdf"),
                           "layout": importlib.metadata.version("pymupdf_layout"),
@@ -99,11 +107,14 @@ def prepare(path, output):
         original_path = temporary / ("original" + suffix)
         original_path.write_bytes(original)
         if suffix == ".pdf":
-            with contextlib.redirect_stdout(sys.stderr):
-                import pymupdf4llm
-                chunks = pymupdf4llm.to_markdown(str(original_path), page_chunks=True,
-                                                use_ocr=False, write_images=False)
-            texts = [c["text"] for c in chunks]
+            if memorive_pdf():
+                texts = memorive_pdf().pages(original_path)
+            else:
+                with contextlib.redirect_stdout(sys.stderr):
+                    import pymupdf4llm
+                    chunks = pymupdf4llm.to_markdown(str(original_path), page_chunks=True,
+                                                    use_ocr=False, write_images=False)
+                texts = [c["text"] for c in chunks]
             if not texts:
                 raise ValueError("No PDF pages extracted")
         else:
@@ -253,7 +264,6 @@ def render(manifest, page, out):
     data = verify(manifest)
     if not any(p["page"] == page for p in data["pages"]) or page is None:
         raise ValueError("Rendering requires an existing PDF page")
-    import pymupdf
     original = bound_file(Path(manifest).resolve().parent, data["original"]["path"])
     output = Path(out).resolve()
     if output.exists():
@@ -261,8 +271,12 @@ def render(manifest, page, out):
     if output.suffix.lower() != ".png":
         raise ValueError("Render output must be PNG")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with pymupdf.open(original) as doc:
-        doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5)).save(output)
+    if memorive_pdf():
+        output.write_bytes(memorive_pdf().picture(original, page))
+    else:
+        import pymupdf
+        with pymupdf.open(original) as doc:
+            doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5)).save(output)
     return {"output": str(output), "page": page, "source_sha256": data["source_sha256"]}
 
 

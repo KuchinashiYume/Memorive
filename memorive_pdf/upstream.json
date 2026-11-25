@@ -1,0 +1,14 @@
+[
+  {"component": "PyMuPDF", "version": "1.28.2", "file": "pymupdf-1.28.2.tar.gz",
+   "sha256": "5e0be7908a715aa20333caddd73f1d6f01e4cd0c26e869fa2dd0b7f344da2249",
+   "url": "https://files.pythonhosted.org/packages/a3/fb/b6761fa2d5266f2cdb24c3b91f4023070ab7848381417678e7a289a1d52a/pymupdf-1.28.2.tar.gz"},
+  {"component": "PyMuPDF4LLM", "version": "1.28.2", "file": "pymupdf4llm-1.28.2.tar.gz",
+   "sha256": "02681698ef67bda9a2acd5d9e1115d4e88be0eb9c5d68926e5e3cd98cd351874",
+   "url": "https://files.pythonhosted.org/packages/31/be/6f78a076947529c13bd0660cbe9e61f0155c903aa0c17fd9751733dccc36/pymupdf4llm-1.28.2.tar.gz"},
+  {"component": "PyMuPDF-Layout", "version": "1.28.2", "file": "pymupdf-layout-b6e83e8b55bf861c45e259762483f6863688ed16.tar.gz",
+   "sha256": "7f9bede6d6a13c3c9f4e44e6c6e6b6a6b669746acc11b9dca0ed0121489ce2eb",
+   "url": "https://codeload.github.com/ArtifexSoftware/pymupdf_layout/tar.gz/b6e83e8b55bf861c45e259762483f6863688ed16"},
+  {"component": "MuPDF", "version": "1.28.2", "file": "mupdf-1.28.2-source.tar.gz",
+   "sha256": "44075a84e329db55b9bef5f342a70fd26d69e48ad1d33cb89d9664581c641156",
+   "url": "https://mupdf.com/downloads/archive/mupdf-1.28.2-source.tar.gz"}
+]

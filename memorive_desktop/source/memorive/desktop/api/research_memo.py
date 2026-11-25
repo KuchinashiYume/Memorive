@@ -123,12 +123,12 @@ class ResearchMemoMixin:
     def memo_prepare_desktop_handoff(self,request):
         self.call('memo.capabilities',{})
         from memorive.research.workspace.agents import desktop_handoff
-        # GetFolderPath uses the Windows account path, not the packaged private profile override.
-        import ctypes
-        buffer=ctypes.create_unicode_buffer(32768)
-        if ctypes.windll.shell32.SHGetFolderPathW(None,28,None,0,buffer)!=0:
+        # The Windows account's folder, not the packaged private profile override.
+        from memorive.platform.windows_paths import known_folder
+        local=known_folder('LOCALAPPDATA')
+        if local is None:
             raise ValueError('HANDOFF_DIRECTORY_UNAVAILABLE')
-        root=Path(buffer.value)/'Memorive'/'Handoff'
+        root=local/'Memorive'/'Handoff'
         skill=self._integrations_root()/'skills'/'memo-research'
         return desktop_handoff(self._memo,request['thread_id'],request.get('question',''),root,skill if skill.is_dir() else None)
 

@@ -1,13 +1,14 @@
 """What the glyphs of audited old fonts show, found by the SHA-256 of the embedded font program. Data only.
 
-Both PDF engines use these tables: glyphs.py by itself, the legacy_* modules of
-memorive/documents/processing/engines through PyMuPDF. The largest table, of old Type 1 symbol fonts, is in old_type1_tables.py; TYPE1_NAMES and
-TYPE1_RULES below include it. An unknown font program is in no table and is never guessed from its name.
+glyphs.py uses these tables, and so does Memorive-PDF, a program of its own (memorive_pdf/ at the top of the
+repository): it takes this file and old_type1_tables.py into a package of its own, so the import below is relative. The
+largest table, of old Type 1 symbol fonts, is in old_type1_tables.py; TYPE1_NAMES and TYPE1_RULES below include it. An
+unknown font program is in no table and is never guessed from its name.
 
-COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (test_legacy_cfont_names.py,
-tests/modules/document_processing/test_pdfium_glyphs.py and the test_legacy_* files there).
+COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (tests/modules/document_processing/test_pdfium_glyphs.py
+and the tests of memorive_pdf).
 """
-from memorive.platform.pdf.old_type1_tables import AUDITED_TYPE1_NAMES, AUDITED_TYPE1_RULES
+from .old_type1_tables import AUDITED_TYPE1_NAMES, AUDITED_TYPE1_RULES
 
 # Founder EU fonts whose own map shows Latin letters and digits as unrelated Han: glyph id: (Unicode the PDF
 # gives, character shown). All glyphs of these programs were looked at one by one.
@@ -232,7 +233,7 @@ PUA_LIGATURES = {
 }
 
 # The fonts whose codes are named C<number>, and the YMath fonts. Their characters need the PDF's own encoding
-# or the neighbouring accents, which only PyMuPDF gives; pdfium_engine.py hands such papers to it.
+# or the neighbouring accents, which PDFium does not give; pdfium_engine.py hands such papers to Memorive-PDF.
 C_FONT_SHA256 = {
     "AdvPSTim": "a0683a3d382c554699af41efa1dc5e01127618df8eb21e49cbd3e5c4d457b6f8",
     "AdvPSTim-I": "fd6afaf6ee5d31da769b690b6f3ad684c0dd4b22380f8104b2b9bce5e26fd59b",

@@ -8,7 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,6 +22,8 @@ from memorive.documents.library.core_products import CoreProducts
 from memorive.documents.storage.service import STORAGE_METHODS, StorageService
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, ProfileFolderManager, StorageLocations
 from memorive.platform.folders.storage import FOLDER, MARKER, identity
+from memorive.platform.windows_paths import plain_path
+from tests.modules.document_processing.made_pdf import text_pdf
 
 JOB = "job-1"
 PAPER = b"%PDF synthetic"
@@ -387,7 +391,6 @@ def test_a_review_holds_while_the_drive_is_away(desk, tmp_path):
 @pytest.mark.parametrize("named", [True, False], ids=["binding of this version", "binding of an earlier version"])
 def test_an_excerpt_is_cited_while_the_drive_of_its_page_layout_is_away(profile, drive, named):
     """The workspace cites its own copy; only where on the page the text stands is in the paper's products."""
-    import pymupdf
     from memorive.documents.processing.document_structure.bundle import build_bundle
     from memorive.research.workspace.service import ResearchWorkspace
     places = MaterialPlaces(profile.path_for)
@@ -395,9 +398,7 @@ def test_an_excerpt_is_cited_while_the_drive_of_its_page_layout_is_away(profile,
     folder.mkdir(parents=True)
     pdf, rawmd = folder / "[PDF] Paper.pdf", folder / "[RawMD] Paper.md"
     text = "Samples were incubated at 37 C for 20 minutes."
-    with pymupdf.open() as document:
-        document.new_page().insert_text((72, 72), text)
-        document.save(pdf)
+    text_pdf(pdf, text)
     rawmd.write_text(text + "\n\nThe medium was the same.\n", encoding="utf-8")
     build_bundle(pdf, rawmd, folder / "structure", {"mode": "native"})
     workspace = ResearchWorkspace(profile.path_for("WORKSPACE") / "research_workspace", catalog=lambda: [])
@@ -541,6 +542,25 @@ def test_the_window_opens_the_folder_of_a_location(desk, monkeypatch):
     with pytest.raises(ValueError, match="STORAGE_LOCATION_OFFLINE"):
         SettingsPageMixin.open_storage_location(window, desk.location.id)
     assert len(opened) == 1
+
+
+def test_the_uninstall_page_names_the_locations(storage, tmp_path):
+    """It is native (installer/windows/storage_places.cs) and reads the register itself: what it asks is asked here."""
+    native = (Path(__file__).resolve().parents[1] / "installer/windows/storage_places.cs").read_text(encoding="utf-8")
+    folders = [tmp_path / name for name in ("with papers", "without", "on the list")]
+    for folder in folders:
+        folder.mkdir()
+    papers, without, listed = [storage.add(folder) for folder in folders]
+    put(storage, JOB, papers)
+    for location in (papers, without):
+        storage.remove(location.id)
+    with closing(sqlite3.connect(tmp_path / "data" / "core_jobs" / "storage.sqlite3")) as db:
+        rows = db.execute(re.search(r'"(SELECT [^"]+)"', native)[1]).fetchall()
+    assert rows == [(papers.id, "", str(papers.path)), (listed.id, "", str(listed.path))]
+    assert f'"{MARKER}"' in native
+    state = tmp_path.resolve()
+    register = plain_path(MaterialPlaces(ProfileFolderManager(state / "profile").path_for).jobs) / "storage.sqlite3"
+    assert str(register.relative_to(state)) in native
 
 
 def test_the_window_may_call_every_storage_method():

@@ -191,6 +191,15 @@ def own_state():
     return desktop/'state'
 
 
+def initialize_expressions(state: Path, data: Path | None, source_root: Path):
+    """Setup leaves the file when its check box for the expression pack was cleared."""
+    if data is None or not (data/'installer-default-expressions.json').exists():
+        return
+    from memorive.desktop.settings.expression_packs import ExpressionPacks
+    from memorive.platform.folders import ProfileFolderManager
+    ExpressionPacks.of_profile(source_root, ProfileFolderManager(state/'profile').path_for).not_unless_chosen()
+
+
 def initialize_language(state: Path, data: Path | None):
     """Apply an installer default only when no settings have ever been created."""
     if data is None or (state/'profile/settings/settings.json').exists():

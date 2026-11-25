@@ -36,16 +36,7 @@ static class InstallerLocale {
                 }
             }
             if(selected==null&&File.Exists(Path.Combine(root,"current.json"))){
-                var current=Engine.ReadState(root);string state=Engine.StateFolder(current.data_root);
-                string selection=Path.Combine(state,"private-profile-selection.json");
-                if(File.Exists(selection)){
-                    var previous=Engine.Load<Dictionary<string,object>>(selection);
-                    if(Convert.ToString(previous["package_id"])==current.package_id&&Convert.ToString(previous["status"])=="READY"){
-                        string chosen=Engine.RootPath(Convert.ToString(previous["state_root"]));
-                        UpdateProtocol.Require(Engine.Within(chosen,current.data_root),"UPDATE_LEGACY_PROFILE_SCOPE_INVALID");state=chosen;
-                    }
-                }
-                string settings=Engine.Under(state,"profile/settings/settings.json");if(File.Exists(settings))selected=ReadUiLanguage(settings);
+                string settings=Engine.Under(Engine.SelectedState(Engine.ReadState(root)),"profile/settings/settings.json");if(File.Exists(settings))selected=ReadUiLanguage(settings);
             }
             string prior=Path.Combine(root,"installer-language.json");
             if(selected==null&&File.Exists(prior)){

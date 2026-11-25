@@ -48,7 +48,7 @@ def main():
     copy(REPO/resources['icon']['path'],resources['icon']['path'],resources['icon']['sha256'])
     files=('INSTALL.md','SECURITY.md','RELEASE_CHECKS.md','LICENSE','LICENSING.md','BUILDING.md','PUBLISHING.md','RELEASE_PREPARATION.md','RELEASE_NOTES.md','LICENSE_PROPOSAL.md','ASSET_NOTICE.md',
            'ARTWORK_RIGHTS.md','THIRD_PARTY_NOTICES.md','GITHUB_FAN_PROJECTS.md','README_PUBLIC.md',
-           'README_PUBLIC.en.md','README_PUBLIC.ja.md','requirements-build-baseline.lock','requirements-build-agpl-candidate.lock',
+           'README_PUBLIC.en.md','README_PUBLIC.ja.md','requirements-build-baseline.lock','requirements-build.lock',
            'tools/build_memorive.py','tools/collect_build_inventory.py','tools/collect_release_sources.py','tools/export_source_candidate.py','tools/build_update_helper.py','tools/build_update_packages.py','tools/compile_installer_locales.py','tools/package_notices.py','tools/release_signer.cs','tools/import_local_settings.py','tools/build_pages.py')
     for name in files:copy(DESKTOP/name,Path('memorive_desktop')/name)
     for folder in ('installer/windows','release_materials','ui'):

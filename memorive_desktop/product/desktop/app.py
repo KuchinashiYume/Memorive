@@ -69,8 +69,9 @@ def main() -> int:
     test_pdf = self_check_pdf(args, parser)
     places.state_dir.mkdir(parents=True, exist_ok=True)
     if frozen and console_launch is None and not args.desktop_test_mode:
-        from update_startup import initialize_language
+        from update_startup import initialize_expressions, initialize_language
         initialize_language(places.state_dir, places.profile_root)
+        initialize_expressions(places.state_dir, places.profile_root, places.source_root)
     places.evidence_dir.mkdir(parents=True, exist_ok=True)
     if console_launch is not None:
         console_start.use_session_home(console_launch)

@@ -9,21 +9,17 @@ from __future__ import annotations
 import hashlib
 import json
 
-import pymupdf
 import pytest
 
 from memorive.documents.processing.document_conversion.models import DocumentConversionError
 from memorive.documents.processing.document_structure.service import verify_bundle, write_structure
+from tests.modules.document_processing.made_pdf import text_pdf
 
 
 @pytest.fixture
 def bundle(tmp_path):
     pdf = tmp_path / "paper.pdf"
-    document = pymupdf.open()
-    page = document.new_page()
-    page.insert_text((72, 72), "Samples were incubated at 37 C for 20 minutes.")
-    page.insert_text((72, 100), "Results improved by twelve points.")
-    document.save(pdf)
+    text_pdf(pdf, ["Samples were incubated at 37 C for 20 minutes.", "Results improved by twelve points."])
     rawmd = tmp_path / "[RawMD] paper.md"
     rawmd.write_text("Samples were incubated at 37 C for 20 minutes.\n", encoding="utf-8")
     written = write_structure(source=pdf, source_sha256=hashlib.sha256(pdf.read_bytes()).hexdigest().upper(),

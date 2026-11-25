@@ -20,6 +20,7 @@ import pytest
 from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.service import ResearchWorkspace
 from memorive.research.workspace.store import digest
+from tests.modules.document_processing.made_pdf import text_pdf
 
 LINE = "Growth of strain K12 was measured every hour at 25 C, 30 C and 37 C in the same medium."
 PAPER = "\n".join(f"{number:03d} {LINE}" for number in range(1, 61))  # about 5,500 characters
@@ -242,12 +243,9 @@ def test_a_deleted_file_still_becomes_unavailable(workspace, indexed_vault):
 
 def test_an_unchanged_pdf_is_not_read_page_by_page_again(workspace, tmp_path, monkeypatch):
     from memorive.research.workspace import evidence
-    pymupdf = pytest.importorskip("pymupdf")
     vault = tmp_path / "vault"
     vault.mkdir()
-    document = pymupdf.open()
-    document.new_page().insert_text((72, 72), "Growth of strain K12 doubled at 37 C.")
-    document.save(str(vault / "k12.pdf"))
+    text_pdf(vault / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
     project = workspace.project_save("Vault", vault=str(vault))["id"]
     assert workspace.index.refresh(project)["status"] == "PASS"
     monkeypatch.setattr(evidence, "source_pages", lambda path, raw: pytest.fail("read again"))
@@ -284,14 +282,10 @@ def test_a_paper_with_a_page_layout_is_read_after_the_data_folder_moved(tmp_path
     # workspace: such a layout was not found after a move.
     # The layout is in the library, outside the workspace but in the same data folder. Its recorded path used
     # to be looked up as it was, so every excerpt of such a paper failed after the data folder moved.
-    import pymupdf
     from memorive.documents.processing.document_structure.bundle import build_bundle
     library = tmp_path / "old" / "library"
     library.mkdir(parents=True)
-    pdf = library / "paper.pdf"
-    document = pymupdf.open()
-    document.new_page().insert_text((72, 72), "Samples were incubated at 37 C for 20 minutes.")
-    document.save(pdf)
+    pdf = text_pdf(library / "paper.pdf", "Samples were incubated at 37 C for 20 minutes.")
     rawmd = library / "paper.md"
     rawmd.write_text("Samples were incubated at 37 C for 20 minutes.\n", encoding="utf-8")
     build_bundle(pdf, rawmd, library / "structure", {"mode": "native"})

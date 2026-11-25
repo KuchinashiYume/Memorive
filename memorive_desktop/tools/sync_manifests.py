@@ -57,7 +57,7 @@ MANIFESTS = {
     ROOT_MANIFEST: ("path", "", ("",), "sha256"),  # last: it also records the manifests above
 }
 SCANNED_WITHOUT_GIT = ("memorive_desktop/source", "memorive_desktop/product", "memorive_desktop/integrations",
-                       "memorive_console")
+                       "memorive_console", "memorive_pdf")
 NOT_RELEASED = "memorive_desktop/tests/"
 SKIPPED_WITHOUT_GIT = re.compile(r"(^|/)(__pycache__|private-test|sandbox_profile|\.venv)(/|$)|\.py[cod]$|\.log$")
 ENTRY = re.compile(r"\{[^{}]*\}")
