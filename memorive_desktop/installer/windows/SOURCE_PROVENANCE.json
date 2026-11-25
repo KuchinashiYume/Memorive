@@ -39,12 +39,12 @@
     {
       "path": "uninstall.html",
       "baseline_sha256": "3c8a97ed7a8b6d1c5ddefd98d6ff67459dedb90a8d41d144eaa7bedb2e6baa4f",
-      "candidate_sha256": "952673696aaf73ff6f189df87190c619d01f11f42bbd7ae90c8f722218d87137"
+      "candidate_sha256": "8d5a7b4be2c419530624c212b0ce7d3c4a17b63560b1dde7735329d719a72a5b"
     },
     {
       "path": "uninstall_bridge.js",
       "baseline_sha256": "5d82dc77751096cb501ed13825556fa8c645645802c4de8cbc2efa502d3a2721",
-      "candidate_sha256": "18bc18fee09c8706c90b5c9e41994beec10c3aa32e4e4177d856928032849c38"
+      "candidate_sha256": "f525f3c91b3e7bd4610f9f8e1db3c4241e2128dcae54bdda24bc58a047147ae4"
     },
     {
       "path": "prerequisite_wizard.cs",
@@ -73,7 +73,7 @@
     },
     {
       "path": "installer-catalog.json",
-      "candidate_sha256": "0666343d503a2303f90d89bd1e89765fadb7901a44bdf5626054b5f388800f88"
+      "candidate_sha256": "da1d775b51c60af8e47ef380f1fc1c586313f461497810a7101e7f6b747a35e9"
     },
     {
       "path": "storage_places.cs",
