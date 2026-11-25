@@ -2,7 +2,7 @@
   "schema_version": "DesktopReleaseIdentityBinding-v1",
   "profile_document_id": "memorive.product.identity",
   "profile_revision": "1.1",
-  "profile_sha256": "989ded15c96014bf0317dfe086cb314af5d9e5414e22a9b9ff9f975cc7fda954",
+  "profile_sha256": "16071afd077c213d49a13ef104d2b8d3d2986045a686cd8b60e844d8d3751a71",
   "canonical_profile": "brand_profile.json",
   "package_id": "Memorive-2.00-release001",
   "release_version": "2.00",
