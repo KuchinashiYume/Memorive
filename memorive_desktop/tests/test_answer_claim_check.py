@@ -91,6 +91,24 @@ def test_chinese_sentences_about_an_english_paper_can_be_supported(sentence, sou
     ("储备液 5 mg/mL，终浓度 5 mg/L。", "A stock of 5 mg/mL was diluted to 5 mg/L."),
     ("COD 从 120 毫克/升到 150 毫克/升，再升至160毫克/升。", "COD rose from 120 mg/L to 150 and 160 mg/L."),
     ("每天给药 5 毫克/公斤。", "Doses of 5 mg were given."),                                         # not said per what
+    ("去除率从 15% 增至 20%。", "Removal (%) before 15 after 20"),                                  # percentages
+    ("去除率从 15% 增至 20%，另一组为百分之 8.5。", "Removal rose from 15 to 20 percent and to 8.5 per cent in the other group."),
+    ("去除率为15%-20%，提高了 5 个百分点。", "Removal was 15–20%, 5% more."),
+    ("共 95 名，占 95%。", "A total of 95, which is 95%."),
+    ("共 95 名。", "A total of 95 people. The 95% interval was wide."),
+    ("除去率は15パーセントだった。", "Removal was 15%."),
+    ("去除率达 95％。", "Removal reached 95%."),
+    ("给药 5 毫克/天，补液 8 毫升每小时。", "The dose was 5 mg per day, with 8 mL h⁻¹ of fluid."),              # per a time
+    ("流速 5 mL/min，每周 7 毫克/周，每年 9 克/年。", "The flow was 5 mL min-1; 7 mg/week and 9 g per year were given."),
+    ("给药 5 毫克/公斤/天，另一组 8 毫克/（公斤·天）。", "The dose was 5 mg/(kg·d) and 8 mg kg⁻¹ d⁻¹ in the other group."),
+    ("每天给药 5 毫克/公斤。", "The dose was 5 mg/kg per day."),                                    # a part of it said before
+    ("每天加入 5 毫升营养液。", "Each flask was given 5 mL per day."),
+    ("浓度为 5 毫克/立方米。", "The concentration was 5 mg/m³."),                                   # per what is not known
+    ("剂量为 5 毫克／升。", "The dose was 5 mg/L."),
+    ("系数为 0.5，另一个为.8。", "The factors were .5 and 0.8."),
+    ("菌数为 2.5x10^5 CFU/mL。", "The count was 2.5×10⁵ CFU/mL."),
+    ("5 天后，86 名志愿者，35 ℃。", "After 5 days, 86 volunteers, 35 °C."),
+    ("共 10⁵ 个。", "A total of 1e5 cells."),
     ("① 浓度为 0.5 g·L⁻¹，去除率分别为95，120天后为 90%。", "It was 95 at 0.5 g/L, and 90% after 120 days."),
     ("睡眠不足6時間の人は得点が12%低かった。", "Those who slept under 6 hours scored 12% lower."),       # Japanese, English
     ("睡眠不足六时的人得分低 12%。", "睡眠が6時間未満の人では、得点が12%低かったと報告されている。"),         # Chinese, Japanese
@@ -137,6 +155,23 @@ def test_in_two_languages_the_numbers_decide(sentence, source):
     ("COD 从 120 毫克/升到 15 毫克/升。", "COD fell from 120 mg/mL to 15 mg/mL."),
     ("The concentration was 5 mg/mL.", "浓度为5毫克/升，持续两周。"),
     ("血糖为 5 毫克/分升。", "The glucose was 5 mg/L."),
+    ("去除率从 15% 增至 20%。", "The count rose from 15 to 20."),
+    ("去除率为百分之 15。", "The count was 15."),
+    ("计数从 15 增至 20。", "The removal rose from 15% to 20%."),
+    ("Counts rose from 15 to 20.", "去除率从15％增至20％，较稳定。"),
+    ("计数为 15。", "The removal was 15 percent."),
+    ("计数为 1。", "Removal rose from 1% to 15%."),
+    ("工作容积为 2.5 升。", "The ratio was 2.5 and the reactor was large."),
+    ("给药 5 毫克/天。", "The dose was 5 mg/h."),
+    ("给药 5 毫克每天。", "The dose was 5 mg h⁻¹."),
+    ("流速 5 mL/min。", "The flow was 5 mL/h."),
+    ("流速为5毫升/分钟。", "The flow was 5 mL per second."),
+    ("给药 5 毫克/公斤/天。", "The dose was 5 mg/(kg·h)."),
+    ("浓度为 5 毫克/升。", "The concentration was 5 mg/m³."),
+    ("浓度为 5 毫克/立方米。", "The concentration was 5 mg/L."),
+    ("The dose was 5 mg/d.", "每次给药5毫克/小时，连续给药两周。"),
+    ("系数为 .5。", "The factor was .8."),
+    ("菌数为 2.5x10^5 CFU/mL。", "The count was 2.5x10^6 CFU/mL."),
     ("得点は15%低かったです。", "Those who slept under 6 hours scored 12% lower."),
     ("Removal reached 87% at 35 degrees.", "温度为35℃时，去除率达到95%，出水稳定。"),
 ])

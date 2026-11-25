@@ -132,6 +132,21 @@ def test_a_number_its_cited_messages_do_not_hold_is_flagged():
     ("Runs 10,20,30 were made.", "Runs 10,20,30 were made.", False),
     ("The sum is 1,200 g.", "The sum is 1200 g.", False),
     ("The sum is 1200 g.", "The sum is 1,200 g.", False),
+    ("预算 1,200 元。", "预算 200 元。", True),
+    ("共 1,234,567 人。", "共 567 人。", True),
+    ("共 1,234,567 人。", "共 1234567 人。", False),
+    ("有 10,200。", "有 10 和 200。", False),          # two numbers of a list, or one
+    ("有 10,200。", "有 10200。", False),
+    ("共 1,200,30 三项。", "第二项是 200。", False),
+    ("系数 .25。", "系数 25。", True),
+    ("系数.25。", "系数 0.25。", False),
+    ("系数 0.25。", "系数 .25。", False),
+    ("See Fig.25.", "Figure 25.", False),
+    ("比例 ５％。", "比例 ６％。", True),
+    ("比例 ５％。", "比例 6%。", True),
+    ("比例 ５％。", "比例 5%。", False),
+    ("比例 5%。", "比例 ５％。", False),
+    ("比例 １.２５。", "比例 1.25。", False),
     ("It took 35 s. The yield is 10%.", "35 s, 10%.", False)])
 def test_a_number_counts_as_said_only_by_itself(said, told, flagged):
     brief = make_brief({"overview": "o", "items": [{"kind": "result", "text": told, "message_refs": ["m1"]}]},

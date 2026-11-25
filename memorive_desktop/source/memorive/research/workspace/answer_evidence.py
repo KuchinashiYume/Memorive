@@ -84,47 +84,72 @@ def _volume_units_match(claim,quote):
 
 # Full-width digits and signs, the micro sign, and raised digits. Not all that NFKC changes: it makes a number of ①, and one of
 # 95，120.
-_PLAIN=str.maketrans('０１２３４５６７８９．＋－−µμ','0123456789.+--uu')
+_PLAIN=str.maketrans('０１２３４５６７８９．＋－−µμ％／','0123456789.+--uu%/')
 _RAISED=str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻','0123456789+-')
 # How a mass, a volume or an amount of substance is written, after its number or as what a concentration is per.
 _UNITS={'ng':'纳克|ナノグラム|nanograms?','ug':'微克|マイクログラム|micrograms?|mcg','mg':'毫克|ミリグラム|milligrams?',
     'kg':'千克|公斤|キログラム|kilograms?','g':'克|グラム|grams?','uL':'微升|マイクロリットル|microlit(?:er|re)s?|ul',
     'mL':'毫升|ミリリットル|millilit(?:er|re)s?|ml','dL':'分升|デシリットル|decilit(?:er|re)s?|dl','L':'升|リットル|lit(?:er|re)s?|l',
     'nmol':'纳摩尔?|ナノモル|nanomoles?','umol':'微摩尔?|マイクロモル|micromoles?','mmol':'毫摩尔?|ミリモル|millimoles?','mol':'摩尔|モル|moles?'}
+# What else an amount may be per.
+_TIMES={'s':'秒|seconds?|secs?','min':'分钟|分|minutes?|mins?','h':'小时|時間|hours?|hrs?','d':'天|日|days?','wk':'周|週|星期|weeks?',
+    'mo':'月|months?','yr':'年|years?'}
 # A number with its exponent (10^5); the exponent of a letter (h^-1, R^2) is none.
 _NUMBER=r'(?<![\w.^])(?<!\^[+-])[+-]?\d+(?:[.,]\d+)?(?:\^[+-]?\d+)?'
 
 
 def _numbers_alike(text):
     # The numbers and units of two languages in one writing: an exponent as 10^5 (10⁵, 10<sup>5</sup> as a converted PDF has
-    # it, 10^{5}, the E5 of 2.5E5), 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, a unit by its symbol (in
-    # 由 5 升到 10 the 升 is a verb), a concentration as mg/L (mg L⁻¹, mg per litre, 毫克每升; mM as mmol/L), and a space
-    # between a number and the Han, kana or Hangul letters beside it, where a number is not seen (为95%).
+    # it, 10^{5}, the E5 of 2.5E5; 2.5x10^5 as 2.5×10^5), .5 as 0.5, 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two
+    # ends, a percentage as 15% (15 percent, 百分之 15), a unit by its symbol (in 由 5 升到 10 the 升 is a verb), a concentration
+    # or a rate as mg/L, mg/d (mg L⁻¹, mg per litre, 毫克每升, mg/(kg·d); mM as mmol/L), and a space between a number and the
+    # Han, kana or Hangul letters beside it, where a number is not seen (为95%).
     text=text.translate(_PLAIN)
     text=re.sub(r'[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+',lambda m:'^'+m[0].translate(_RAISED),text)
     text=re.sub(r'<sup>\s*([+-]?\d+)\s*</sup>|\^\s*[{(]\s*([+-]?\d+)\s*[)}]',lambda m:'^'+(m[1] or m[2]),text)
     text=re.sub(r'(?<=\d)[eE]([+-]?\d+)(?![\w.])',lambda m:f' 10^{int(m[1])}',text)
+    text=re.sub(r'(?<=\d)\s*[xX*]\s*(?=\d)','×',text)
+    text=re.sub(r'(?<![A-Za-z\d.])\.(?=\d)','0.',text)
     text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text)
-    text=re.sub(r'(?<=\d)\s*[-–—~～]\s*(?=\d)',' ',text)
+    text=re.sub(r'(?<=[\d%])\s*[-–—~～]\s*(?=\d)',' ',text)
+    text=re.sub(r'百分之\s*(\d+(?:\.\d+)?)',r' \1%',text)
+    text=re.sub(r'(?<=\d)\s*(?:per\s?cent|パーセント)','%',text)
     text=re.sub(r'(?<=\d)\s*升(?=高?[至到])',' ',text)
     text=re.sub(r'(?<=\d)[\s-]*([num]?)M(?![A-Za-z])',r' \1mol/L',text)
     for unit,words in _UNITS.items():
         text=re.sub(rf'(?<=\d)[\s-]*(?:{words}|{unit})(?![A-Za-z])',' '+unit,text)
-    for unit,words in _UNITS.items():
+    text=re.sub(r'/\s*[(（]([^()（）]{1,30})[)）]',lambda m:'/'+re.sub(r'\s*[·.*×/]\s*|\s+','/',m[1].strip()),text)
+    for unit,words in {**_UNITS,**_TIMES}.items():
         text=re.sub(rf'(?<=[gLl])\s*(?:(?:/|每|per\s)\s*(?:{words}|{unit})(?![A-Za-z])|[·.]?\s*{unit}\^?[-–]1(?!\d))','/'+unit,text)
     letters='[぀-ヿ㐀-鿿가-힯]'
     return re.sub(rf'(?<={letters})(?=[+-]?\d)|(?<=[\dA-Za-z])(?={letters})',' ',text)
 
 
+def _amounts(text):
+    # Each number with its unit and what that is per: mg of nothing, of {kg, d}; ? is something not known here (mg/m^3).
+    per='|'.join([*_UNITS,*_TIMES])
+    for number,unit,known,more in re.findall(rf'({_NUMBER}) ({"|".join(_UNITS)})((?:/(?:{per})(?![A-Za-z]))*)(?![A-Za-z])(\s*(?:/|每|per\s))?',text):
+        yield number,unit,set(known.split('/')[1:])|({'?'} if more else set())
+
+
 def _amounts_agree(text,quote):
-    # A number may have its unit elsewhere (from 120 to 15 mg/L, the head of a table), but not another unit; and where both say
-    # what the unit is per (mg/L, mg/mL), it has to be the same.
-    units='|'.join(_UNITS)
-    amounts=lambda value:re.findall(rf'({_NUMBER}) ({units})(?:/({units}))?(?![A-Za-z])',value)
+    # A number may have its unit elsewhere (from 120 to 15 mg/L, the head of a table), except a plain volume, but not another
+    # unit; and where both say what the unit is per (mg/L, mg/mL), one may only leave a part of it out (mg/kg, mg/kg/d).
     given={}
-    for number,unit,per in amounts(quote):
+    for number,unit,per in _amounts(quote):
         given.setdefault(number,[]).append((unit,per))
-    return all(any(unit==u and (per==p or not per or not p) for u,p in given.get(number,[(unit,per)])) for number,unit,per in amounts(text))
+    return all(any(unit==u and (per<=p or p<=per) for u,p in given[number]) if number in given else bool(per) or unit not in {'mL','L'}
+        for number,unit,per in _amounts(text))
+
+
+def _percentages_agree(text,quote):
+    # A percentage is no plain number, unless the percent sign may be elsewhere (15 to 20 percent, the head of a table).
+    marked=lambda value:set(re.findall(rf'({_NUMBER})\s*%',value))
+    said=lambda value:re.search(r'%|per\s?cent|百分|パーセント',value,re.I)
+    if not said(quote):
+        return not marked(text)
+    plain=set(re.findall(rf'({_NUMBER})(?!\d|[.,^]\d|\s*%)',quote))
+    return bool(said(text)) or not set(re.findall(_NUMBER,text))&marked(quote)-plain
 
 
 def _compare(claim,quote):
@@ -133,13 +158,13 @@ def _compare(claim,quote):
     text=claim['original_text']
     if same_language(text,quote):
         codes=list(_scope_compatibility(claim,quote)['reason_codes'])
+        if not _volume_units_match(text,quote):
+            codes.append('UNIT_MISMATCH')
     else:
         text,quote=_numbers_alike(text),_numbers_alike(quote)
         codes=[] if set(re.findall(_NUMBER,text))<=set(re.findall(_NUMBER,quote)) else ['PRIMARY_VALUE_MISMATCH']
-        if not _amounts_agree(text,quote):
+        if not _amounts_agree(text,quote) or not _percentages_agree(text,quote):
             codes.append('UNIT_MISMATCH')
-    if not _volume_units_match(text,quote):
-        codes.append('UNIT_MISMATCH')
     return {'ok':not codes,'reason_codes':codes}
 
 def claims_for(message,language_context=None):

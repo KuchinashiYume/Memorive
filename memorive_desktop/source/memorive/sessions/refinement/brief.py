@@ -28,6 +28,9 @@ _MAX_ITEMS = 60
 _MAX_TEXT = 2_000
 _MAX_OVERVIEW = 4_000
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*%?")
+_HALF_WIDTH = str.maketrans("０１２３４５６７８９．％", "0123456789.%")
+# 1,200 and 1,234,567 are one number; 10,200 may be two of a list.
+_THOUSANDS = re.compile(r"(?<![\d.,])(?:\d,\d{3}|\d{1,3}(?:,\d{3}){2,})(?!\d|,\d)")
 
 
 class BriefError(ValueError):
@@ -75,10 +78,16 @@ def response_schema(refs: Sequence[str], *, include_tasks: bool, include_risks: 
     }
 
 
+def _plain(text: str) -> str:
+    """The text with its numbers in one writing: half-width, .25 as 0.25 (not in Fig.25), 1,200 as 1200."""
+    text = re.sub(r"(?<![A-Za-z\d.])\.(?=\d)", "0.", text.translate(_HALF_WIDTH))
+    return _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
+
+
 def _numbers(text: str) -> set[str]:
     """Numbers worth checking: two or more digits, or a decimal or a percentage. Thousands commas dropped."""
     found = set()
-    for token in _NUMBER.findall(text):
+    for token in _NUMBER.findall(_plain(text)):
         value = token.rstrip("%").replace(",", "")
         if len(re.sub(r"\D", "", value)) >= 2 or "." in value or token.endswith("%"):
             found.add(value)
@@ -88,7 +97,8 @@ def _numbers(text: str) -> set[str]:
 def _stands_in(number: str, text: str) -> bool:
     """Whether the number stands in the text by itself, not as a part of a longer number or of a decimal."""
     alone = re.compile(r"(?<!\d)(?<!\d\.)" + re.escape(number) + r"(?!\d)(?!\.\d)")
-    # A comma stands between thousands, or between the numbers of a list.
+    text = _plain(text)
+    # A comma that is left stands between thousands, or between the numbers of a list.
     return bool(alone.search(text) or alone.search(text.replace(",", "")))
 
 

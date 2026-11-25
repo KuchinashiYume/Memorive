@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "dcc31dd39c8ca6000bcdc2d6999ec2d3ce2864347beb9c8545663a217366be14",
+      "sha256": "f13f26a8ed25a0426da8e4367e67203035da93bd4c69f3de86c8a1760647c273",
       "bytes": 283864
     },
     {
@@ -6906,8 +6906,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/brief.py",
-      "sha256": "1df4e297f4e078cd1d46edc142508d7211b06de12e97eb3e066e79ff35058059",
-      "bytes": 8198
+      "sha256": "11ab815640d67d333f038b3a08145bdc4056642281abd090d60b7223fd393d23",
+      "bytes": 8775
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/__init__.py",
@@ -8676,8 +8676,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_evidence.py",
-      "sha256": "3b09dda41f85a0d222dbe8b290c8232fcc8ad9b34555fb8d2eae561d96773f3e",
-      "bytes": 40088
+      "sha256": "729765fbedf5d0b99e9bf28302be509fa650964268ce61571487969d2e179b85",
+      "bytes": 41788
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_intents.py",
@@ -8746,8 +8746,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/developer_api.py",
-      "sha256": "2beef1fdab329341b535c083a9086b14bea6c87e60df62f3487b3facdf712b9d",
-      "bytes": 18301
+      "sha256": "a58e6cf52bbbc5bae205151f6ae33a1088b9cbeec7ec2560527ee51452fabebb",
+      "bytes": 18436
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/developer_protocol.py",
@@ -8846,8 +8846,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/companion.py",
-      "sha256": "763d80ba8c0ca6571300cfee1cc822317ff6edd109032ee6aa228211052df09f",
-      "bytes": 11699
+      "sha256": "deaf28d2be08fcdfbfedcd34042de036abc24e68532a20b8d36d9acdbbd370cd",
+      "bytes": 11954
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connected_notes.py",
