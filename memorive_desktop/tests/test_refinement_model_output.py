@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from memorive.documents.library.refinement_markdown import render
-from memorive.sessions.refinement.brief import BriefError, validate_brief
+from memorive.sessions.refinement.brief import BriefError, NUMBER_NOT_IN_SOURCE, make_brief, validate_brief
 from memorive.sessions.refinement.model_channel import (
     ConversationRefinementBridgeError,
     ExistingConversationRefinementChannel,
@@ -119,6 +119,24 @@ def test_a_number_its_cited_messages_do_not_hold_is_flagged():
     flags = [(item["text"], item["flags"]) for item in run(answer)[0]["brief"]["items"]]
     assert flags == [("Budget 1,200 tokens.", []), ("Building took 45 seconds.", ["NUMBER_NOT_IN_SOURCE"]),
                      ("Building took 35 seconds.", [])]
+
+
+@pytest.mark.parametrize("said, told, flagged", [
+    ("The dose was 210 mg.", "The yield is 10%.", True),
+    ("It was written in 2015.", "The yield is 15%.", True),
+    ("The current was 10.5 mA.", "It is 0.5 V.", True),
+    ("The current was 10.5 mA.", "It is 10 V.", True),
+    ("The current was 10.5 mA.", "The yield is 5%.", True),
+    ("The current was 10.5 mA.", "It is 10.5 V.", False),
+    ("Runs 10,20,30 were made.", "Run 10 was made, and 30.", False),
+    ("Runs 10,20,30 were made.", "Runs 10,20,30 were made.", False),
+    ("The sum is 1,200 g.", "The sum is 1200 g.", False),
+    ("The sum is 1200 g.", "The sum is 1,200 g.", False),
+    ("It took 35 s. The yield is 10%.", "35 s, 10%.", False)])
+def test_a_number_counts_as_said_only_by_itself(said, told, flagged):
+    brief = make_brief({"overview": "o", "items": [{"kind": "result", "text": told, "message_refs": ["m1"]}]},
+                       messages=[{"role": "user", "content": said}], include_tasks=True, include_risks=True)
+    assert (NUMBER_NOT_IN_SOURCE in brief["items"][0]["flags"]) is flagged
 
 
 def test_the_prompt_carries_every_message_whole_with_its_number():

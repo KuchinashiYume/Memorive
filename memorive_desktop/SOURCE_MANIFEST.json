@@ -7327,8 +7327,8 @@
     },
     {
       "path": "source/memorive/sessions/refinement/brief.py",
-      "sha256": "a6ca32e412a8bc68e30f5dcb03941df9b81df78e22f737a191b3567188fc885e",
-      "bytes": 7806
+      "sha256": "1df4e297f4e078cd1d46edc142508d7211b06de12e97eb3e066e79ff35058059",
+      "bytes": 8198
     },
     {
       "path": "source/memorive/sessions/refinement/contracts.py",
