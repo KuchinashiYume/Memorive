@@ -90,7 +90,7 @@ Memorive.i18n.define({
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],
-  'rs.code.help': ['对话、常用 Agent、接入和自动化都在这一份里，保存前校验；资料连接和密钥不在里面。', 'Chat, preferred agent, clients and automation in one document, checked before it is saved. Connections and keys are not in it.', '会話、普段使うエージェント、接続、自動化をまとめた設定です。保存前に確認します。資料接続とキーは含みません。'],
+  'rs.code.help': ['对话、常用 Agent、接入和自动化都在这一份里，保存前校验。AI 近况、研究机会的资料库、资料连接和密钥不在里面。', 'Chat, preferred agent, clients and automation in one document, checked before it is saved. AI updates, the library for research opportunities, connections and keys are not in it.', '会話、普段使うエージェント、接続、自動化をまとめた設定です。保存前に確認します。AI の最新動向、研究の機会用のライブラリ、資料接続、キーは含みません。'],
   'rs.code.label': ['研究问答与连接 JSON', 'Research Chat & Connections JSON', '研究チャットと接続の JSON'],
   'rs.code.format': ['格式化', 'Format', '整形'],
   'rs.code.diff': ['查看修改', 'Review changes', '変更を確認'],
