@@ -1469,7 +1469,7 @@
       q('#settings-retries').value = String(confirmedRetries);
       updateNodeRetryPresentation(node);
       confirmedModel = node.dataset.model || '尚未映射已配置模型';
-      const currentOption = [...(Memorive.reportWorkflow?.options()||[]), ...refinementModelOptions, ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
+      const currentOption = [...modelOptionsFor(node), ...(Memorive.reportWorkflow?.options()||[]), ...refinementModelOptions, ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
         .find((option) => option.profileRef === (node.dataset.profileRef || '') || option.model === confirmedModel);
       confirmedModelState = currentOption?.state || (confirmedModel.startsWith('[默认]') ? 'green' : 'yellow');
       q('#settings-current-model').textContent = confirmedModel.startsWith('尚未') ? '—' : (currentOption?.model || (confirmedModel.startsWith('[默认]') ? confirmedModel : '—'));
