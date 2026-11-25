@@ -30,6 +30,12 @@ class Api:
         self.moves: list[dict[str, Any]] = []
         self.receipts: list[dict[str, Any]] = []
         self.claims: list[dict[str, Any]] = []
+        self.language: str | None = "zh-CN"
+
+    def _current_preferences(self) -> dict[str, Any]:
+        if self.language is None:
+            raise RuntimeError("the service is not there")
+        return {"language": self.language}
 
     def assistant_shortcut_entries(self) -> list[dict[str, str]]:
         return self.shortcuts
@@ -147,6 +153,22 @@ def test_a_place_that_is_gone_is_greyed_out_and_an_empty_slot_is_not_shown(with_
         assert items(pet) == [("打开 Memorive", True), ("桌面助手设置", True), ("暂时隐藏", True)]
 
     with_pet(work, {"name": "论文", "target": str(tmp_path / "gone")}, {"name": "", "target": ""}, {"name": "", "target": ""})
+
+
+def test_the_menu_speaks_the_language_of_the_settings(with_pet, tmp_path: Path) -> None:
+    def work(pet, api) -> None:
+        for language, words in (("en-US", ["Open Memorive", "Desktop assistant settings", "Hide for now"]),
+                                ("ja-JP", ["Memorive を開く", "デスクトップアシスタントの設定", "一時的に隠す"]),
+                                (None, ["Memorive を開く", "デスクトップアシスタントの設定", "一時的に隠す"]),
+                                ("zh-CN", ["打开 Memorive", "桌面助手设置", "暂时隐藏"])):
+            api.language = language
+            pet.menu.refresh()
+            assert [text for text, _ in items(pet) if text != "论文"] == words
+        api.language = "en-US"
+        pet.menu.refresh()
+        assert "This place is not available" in [str(item.ToolTipText) for item in pet.menu.strip.Items]
+
+    with_pet(work, {"name": "论文", "target": str(tmp_path / "gone")})
 
 
 def test_the_menu_opens_memorive_its_settings_and_hides(with_pet) -> None:

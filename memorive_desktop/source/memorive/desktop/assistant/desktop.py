@@ -33,6 +33,7 @@ import webbrowser
 
 from memorive.platform.clock import utc_now as _utc_now
 from memorive.platform.json_files import lenient_sha256 as _sha256_json, write_json_indented
+from memorive.platform.language.text import choose
 
 
 def assistant_visibility_after_preference_save(
@@ -160,7 +161,7 @@ class AssistantDesktop:
             enabled = True
             reminder_scope = "IMPORTANT_AND_COMPLETE"
             hide_sensitive_names = False
-            shortcut_entries = self.default_shortcut_entries()
+            shortcut_entries = self.default_shortcut_entries(self._language())
             legacy_preferences: dict[str, Any] = {}
             source_path = next(
                 (
@@ -218,7 +219,7 @@ class AssistantDesktop:
                 },
             )
         else:
-            self._seed_blank_shortcut_file(self.preferences_path)
+            self._seed_blank_shortcut_file(self.preferences_path, self._language())
         assistant_module = importlib.import_module("memorive.desktop.assistant")
         placement_module = importlib.import_module("memorive.desktop.assistant.placement")
         shortcut_module = importlib.import_module("memorive.desktop.assistant.shortcuts")
@@ -260,13 +261,17 @@ class AssistantDesktop:
         self.deliveries = AssistantDeliveryQueue(self.ui_root / "assistant_deliveries_v1.json")
         self.deliveries.seed('message:' + row['message_id'] for row in self.messages.call('messages.list',{})['rows'])
 
+    def _language(self) -> str:
+        return self.service.call("settings.get_state", {})["settings"]["preferences"]["language"]
+
     @staticmethod
     def default_shortcut_entries(
+        language: str,
         *,
         home: Path | None = None,
         workspace_candidates: tuple[Path, ...] | None = None,
     ) -> list[dict[str, str]]:
-        """Seed useful first-run shortcuts without hard-coding another PC's paths."""
+        """Seed useful first-run shortcuts without hard-coding another PC's paths, named in the settings' language."""
 
         resolved_home = (home or Path.home()).resolve(strict=False)
         candidates = workspace_candidates
@@ -292,18 +297,18 @@ class AssistantDesktop:
         cc_switch = (resolved_home / "CC switch").resolve(strict=False)
         return [
             {
-                "name": "Memorive 文件夹" if workspace is not None else "",
+                "name": choose(language, "Memorive 文件夹", "Memorive folder", "Memorive フォルダー") if workspace is not None else "",
                 "target": str(workspace) if workspace is not None else "",
             },
             {
                 "name": "CC SWITCH" if cc_switch.is_dir() else "",
                 "target": str(cc_switch) if cc_switch.is_dir() else "",
             },
-            {"name": "GPT网站", "target": "https://chatgpt.com/"},
+            {"name": choose(language, "GPT网站", "ChatGPT website", "ChatGPT のサイト"), "target": "https://chatgpt.com/"},
         ]
 
     @classmethod
-    def _seed_blank_shortcut_file(cls, path: Path) -> bool:
+    def _seed_blank_shortcut_file(cls, path: Path, language: str) -> bool:
         """Fill the shipped empty three-slot state without replacing user edits."""
 
         try:
@@ -321,7 +326,7 @@ class AssistantDesktop:
             for entry in entries
         ):
             return False
-        payload["shortcut_entries"] = cls.default_shortcut_entries()
+        payload["shortcut_entries"] = cls.default_shortcut_entries(language)
         cls.write_json_file(path, payload)
         return True
 
@@ -413,13 +418,12 @@ class AssistantDesktop:
             raise RuntimeError("ASSISTANT_REMINDER_SCOPE_INVALID")
         return value
 
-    @classmethod
+    @staticmethod
     def preferences_for_reset_scope(
-        cls,
         scope: str,
         current: Mapping[str, Any],
         *,
-        default_shortcuts: list[dict[str, str]] | None = None,
+        default_shortcuts: list[dict[str, str]],
     ) -> dict[str, Any]:
         candidate = deepcopy(dict(current))
         if scope == "notice":
@@ -427,11 +431,7 @@ class AssistantDesktop:
             candidate["hide_sensitive_names"] = False
         elif scope == "behavior":
             candidate["enabled"] = True
-            candidate["shortcut_entries"] = deepcopy(
-                default_shortcuts
-                if default_shortcuts is not None
-                else cls.default_shortcut_entries()
-            )
+            candidate["shortcut_entries"] = deepcopy(default_shortcuts)
         elif scope == "appearance":
             candidate["enabled"] = True
         else:

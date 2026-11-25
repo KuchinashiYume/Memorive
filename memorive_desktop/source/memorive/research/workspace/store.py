@@ -4,6 +4,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from memorive.platform.language.text import choose
+
 CONTEXT_CHARS=40000  # how many characters a research question's request may hold, unless the user sets another number
 
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -12,7 +14,8 @@ def packed(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,sep
 def digest(value): return hashlib.sha256((value if isinstance(value,bytes) else packed(value).encode('utf-8'))).hexdigest()
 
 class Store:
-    def __init__(self,root,*,lifecycle_clock=None):
+    def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN'):
+        """language: returns the language the first project of a new workspace is named in."""
         self.root=Path(root).resolve()
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'research_workspace_v1.sqlite3'
@@ -42,7 +45,8 @@ class Store:
                 self.put('settings','default','',dict(settings,context_default=CONTEXT_CHARS,
                     context_chars=CONTEXT_CHARS if settings['context_chars']==24000 else settings['context_chars']),db=db)
             if self.get('project','default',db=db) is None:
-                self.put('project','default','default',{'name':'默认研究项目','vault':None,'index_epoch':0},db=db)
+                name=choose(language(),'默认研究项目','Default research project','既定の研究プロジェクト')  # the user's to rename
+                self.put('project','default','default',{'name':name,'vault':None,'index_epoch':0},db=db)
 
     @contextmanager
     def tx(self):

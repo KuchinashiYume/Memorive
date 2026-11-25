@@ -7,6 +7,8 @@ import re
 import uuid
 from collections.abc import Mapping
 
+from memorive.platform.language.text import choose
+
 ADAPTER = 'command_template'
 SCHEMA = 'CLIConnectionTemplate-v1'
 PORTABLE = 'CLIConnectionExport-v1'
@@ -201,8 +203,9 @@ def validate_local_fields(service):
         template_launch_files(executable,template['argv'],interpreter=interpreter,interpreter_arguments=template['interpreter_argv'])
     return dict(template=template,interpreter=interpreter,environment=dict(environment),concurrency_group=group)
 
-def new_service():
-    return dict(config_id='custom-'+uuid.uuid4().hex[:16],adapter_id=ADAPTER,display_name='自定义 CLI',executable='',enabled=False,
+def new_service(language='zh-CN'):
+    name=choose(language,'自定义 CLI','Custom CLI','カスタム CLI')
+    return dict(config_id='custom-'+uuid.uuid4().hex[:16],adapter_id=ADAPTER,display_name=name,executable='',enabled=False,
         connection_status='UNVERIFIED',models=[],template=default_template(),interpreter='',environment={},concurrency_group='')
 
 
