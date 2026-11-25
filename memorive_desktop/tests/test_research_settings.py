@@ -117,6 +117,33 @@ def test_what_was_changed_elsewhere_is_not_overwritten(ws):
     assert {c["name"] for c in save(ws, fresh, changed(fresh, clients=only))["config"]["clients"]} == {"Codex", "Made elsewhere"}
 
 
+def test_recent_interests_changed_elsewhere_stay(ws, told):
+    seen = read(ws)
+    ws.settings_save({"use_recent_interests": True}, ws.store.get("settings", "default")["revision"])
+    fresh = read(ws)
+    assert fresh["config"]["conversation"]["use_recent_interests"] and told == [True]
+    # As the other page does it: only the settings service is told, the revision here stays.
+    ws.interest_set(False)
+    for config in (changed(fresh, clients=[CLIENT]), changed(seen, clients=[CLIENT])):
+        with pytest.raises(ValueError, match="REVISION_CONFLICT"):
+            save(ws, fresh, config)
+    assert told == [True, False] and read(ws)["config"]["clients"] == [] and not read(ws)["config"]["conversation"]["use_recent_interests"]
+
+
+def test_the_list_of_models_is_not_asked_while_the_database_is_held(ws):
+    held = []
+
+    def catalog():
+        with ws.store.tx():  # a writer elsewhere; would wait for the lock for 15 seconds
+            held.append(True)
+        return []
+    ws.catalog = catalog
+    seen = read(ws)
+    with pytest.raises(ValueError, match="CHAT_MODEL_UNAVAILABLE"):
+        save(ws, seen, changed(seen, conversation={"profile_ref": "missing"}, clients=[CLIENT]))
+    assert held
+
+
 def test_a_client_left_out_is_deleted_and_its_agent_is_told(ws):
     seen = read(ws)
     seen = save(ws, seen, changed(seen, clients=[CLIENT, dict(CLIENT, name="Second")]))

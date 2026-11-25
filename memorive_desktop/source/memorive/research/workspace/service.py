@@ -225,8 +225,9 @@ class ResearchWorkspace:
                 'feedback': self.store.list('feedback', project), 'jobs': jobs, 'model_options': self.catalog(),
                 'embedding_options': self.embedding_catalog(), 'research_topic': self.topic.get(project)}
 
-    def settings_save(self, config, expected_revision, thread_id=None, thread_revision=None, db=None):
-        """Save research settings from the window; with thread_id, also set that conversation's model."""
+    def checked_settings(self, config):
+        """(the research settings with these changed, as they are now); raises what is wrong with the change. Asks for the
+        list of models, so it is done before a write is begun."""
         if not isinstance(config, dict) or set(config) - SETTINGS_FIELDS:
             raise ValueError('SETTINGS_FIELDS_INVALID')
         current = self.settings()
@@ -247,6 +248,13 @@ class ResearchWorkspace:
         if ref is not None and not any(o['profile_ref'] == ref and o['eligible'] and o['profile_kind'] in {'API', 'LOCAL', 'CLI'}
                                        for o in self.catalog()):
             raise ValueError('CHAT_MODEL_UNAVAILABLE')
+        return value, current
+
+    def settings_save(self, config, expected_revision, thread_id=None, thread_revision=None, db=None, checked=None):
+        """Save research settings from the window; with thread_id, also set that conversation's model. db, checked: for a
+        caller that writes more in the same transaction and has called checked_settings before it."""
+        value, current = checked or self.checked_settings(config)
+        ref = value['profile_ref']
         with nullcontext(db) if db else self.store.tx() as db:
             # Checked before interest_set below changes the settings service, not only at the final put.
             if self.store.get('settings', 'default', db=db)['revision'] != expected_revision:

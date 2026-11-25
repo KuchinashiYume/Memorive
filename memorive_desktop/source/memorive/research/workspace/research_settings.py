@@ -31,7 +31,7 @@ class ResearchSettings:
             'agent': {k: settings.get(k, UNSET.get(k)) for k in AGENT},
             'clients': [dict({k: c.get(k, '') for k in CLIENT_FIELDS}, id=c['id']) for c in clients],
             'automation': {k: automation[k] for k in ('enabled', 'max_queued')},
-        }, {'settings': settings['revision'], 'automation': automation['revision'], 'clients': {c['id']: c['revision'] for c in clients}}
+        }, {'settings': settings['revision'], 'interests': settings['use_recent_interests'], 'automation': automation['revision'], 'clients': {c['id']: c['revision'] for c in clients}}
 
     def read(self):
         config, revision = self._document()
@@ -54,10 +54,15 @@ class ResearchSettings:
             raise ValueError('PROJECT_NOT_FOUND')
         if not isinstance(config['agent']['agent'], str):
             raise ValueError('AGENT_INVALID')
+        # Recent interests are kept in the settings service: a change of it elsewhere does not raise the revision of the rest.
+        if now['conversation']['use_recent_interests'] != revision['interests']:
+            raise ValueError('REVISION_CONFLICT')
         before = {c['id']: {k: c[k] for k in CLIENT_FIELDS} for c in now['clients']}
         kept = [c['id'] for c in config['clients'] if 'id' in c]
         if len(set(kept)) != len(kept):
             raise ValueError('RESEARCH_SETTINGS_INVALID')
+        settings = {**config['conversation'], **config['agent']}
+        checked = self.ws.checked_settings(settings) if settings != {**now['conversation'], **now['agent']} else None
         with self.store.tx() as db:
             for client in config['clients']:
                 value, identity = {k: client[k] for k in CLIENT_FIELDS if k in client}, client.get('id')
@@ -69,9 +74,8 @@ class ResearchSettings:
             if config['automation'] != now['automation']:
                 self.developer.save_automation(config['automation'], revision['automation'], db=db)
             # Last: it also tells the settings service, which no rollback here would take back.
-            settings = {**config['conversation'], **config['agent']}
-            if settings != {**now['conversation'], **now['agent']}:
-                self.ws.settings_save(settings, revision['settings'], db=db)
+            if checked:
+                self.ws.settings_save(settings, revision['settings'], db=db, checked=checked)
         return self.read()
 
     def call(self, method, params):
