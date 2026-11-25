@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping
 import uuid
 
 from memorive.desktop.service.control_store import ControlStore
-from memorive.desktop.service.locator import StableLocator
+from memorive.desktop.service.locator import StableLocator, route_for_locator
 
 from memorive.desktop.messages.contracts import MessageRecord, message_dedupe_key, message_id_for_dedupe, stable_message_sort
 from memorive.desktop.messages.controller import MessageActionError, MessageController
@@ -63,8 +63,9 @@ _SEED_ROWS = (
 
 
 class _ApplicationServiceFirstResolver:
-    def __init__(self, service: Any, catalog_path: Path | None):
+    def __init__(self, service: Any, catalog_path: Path | None, refinements: Any = None):
         self.service = service
+        self.refinements = refinements
         catalog = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path is not None else {"targets": []}
         self.targets: dict[str, dict[str, Any]] = {}
         for row in catalog["targets"]:
@@ -86,6 +87,22 @@ class _ApplicationServiceFirstResolver:
             }
 
     def resolve(self, rendered: str) -> dict[str, Any]:
+        locator = StableLocator.parse(rendered)
+        if self.refinements is not None and locator.kind == "job" and self.refinements.has(locator.object_id):
+            # A refinement of a conversation is in the refinement tasks; the service knows the document tasks only.
+            task = self.refinements.get_job(locator.object_id)
+            return {
+                "schema_version": "MessagesRefinementResolution-v1",
+                "locator": rendered,
+                "kind": locator.kind,
+                "object_id": locator.object_id,
+                "job_id": locator.object_id,
+                "route": route_for_locator(locator),
+                "target": {
+                    "workflow_kind": task["workflow_kind"],
+                    "snapshots": {"workflow_definition": {"content": {"nodes": task["nodes"]}}},
+                },
+            }
         try:
             return self.service.call("service.resolve_locator", {"locator": rendered})
         except Exception:
@@ -132,6 +149,7 @@ class MessagesProductController:
         *,
         include_synthetic_projection: bool = True,
         core_job_provider: Callable[[], list[Mapping[str, Any]]] | None = None,
+        refinement_tasks: Any = None,
     ):
         self.service = service
         self.control_store = control_store
@@ -144,7 +162,8 @@ class MessagesProductController:
         self._runtime_event_lock = threading.RLock()
         self.controller = MessageController(self.store, self.control_store)
         self.resolver = _ApplicationServiceFirstResolver(
-            self.service, self.fixture_root / "locator_catalog.json" if self.include_synthetic_projection else None
+            self.service, self.fixture_root / "locator_catalog.json" if self.include_synthetic_projection else None,
+            refinement_tasks,
         )
         self.navigator = MessageNavigator(
             self.resolver,

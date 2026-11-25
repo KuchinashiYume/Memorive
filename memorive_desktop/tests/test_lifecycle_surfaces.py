@@ -16,7 +16,7 @@ for candidate in (SOURCE_ROOT, DESKTOP_ROOT):
         sys.path.insert(0, str(candidate))
 
 from memorive.desktop.current_task import CurrentTaskProductController  # noqa: E402
-from memorive.desktop.current_task.refinement_tasks import REFINEMENT_NODE_IDS  # noqa: E402
+from memorive.desktop.current_task.refinement_tasks import REFINEMENT_NODE_IDS, SessionRefinementTaskStore  # noqa: E402
 from memorive.desktop.service.control_store import ControlStore  # noqa: E402
 from memorive.documents.library import LibraryProductController  # noqa: E402
 from memorive.desktop.messages import MessagesProductController  # noqa: E402
@@ -36,7 +36,7 @@ def _parse_utc(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
-def _messages(tmp_path: Path) -> MessagesProductController:
+def _messages(tmp_path: Path, refinement_tasks: Any = None) -> MessagesProductController:
     return MessagesProductController(
         _HealthyService(),
         ControlStore(tmp_path / "ui"),
@@ -44,6 +44,7 @@ def _messages(tmp_path: Path) -> MessagesProductController:
         ATTEMPT_ROOT / "fixtures_t07",
         tmp_path / "messages",
         include_synthetic_projection=False,
+        refinement_tasks=refinement_tasks,
     )
 
 
@@ -81,6 +82,25 @@ def test_message_store_deletes_only_exact_ids_and_fails_closed(tmp_path: Path) -
     with pytest.raises(ValueError, match="MESSAGE_STORE_DELETE_TARGET_MISSING"):
         controller.store.delete_records(["msg-does-not-exist"])
     assert controller.store.load(recover_corruption=False) == before_missing
+
+
+def test_a_message_about_a_refinement_leads_to_the_refinement(tmp_path: Path) -> None:
+    """It said that the task was deleted, and never offered the way to it again."""
+    tasks = SessionRefinementTaskStore(tmp_path / "tasks")
+    job = tasks.create_task(display_name="精炼对话 · sample", local_projection_id="session-sample", source_snapshot_sha256="A" * 64,
+                            selected_profile_ref=LOCAL_PROFILE_REF, message_count=2)["job_id"]
+    tasks.begin_step(job, REFINEMENT_NODE_IDS[0])
+    controller = _messages(tmp_path, tasks)
+    controller.ingest_runtime_event(tasks.fail(job, error_code="MODEL_FAILED"))
+    row = lambda: next(r for r in controller.call("messages.list", {})["rows"] if r["source_event_ref"]["job_id"] == job)
+    go = {"locator": row()["target_locator"], "message_id": row()["message_id"], "node_id": row()["source_event_ref"]["node_id"]}
+
+    receipt = controller.call("messages.navigate", go)
+
+    assert (receipt["status"], receipt["route"], receipt["object_id"]) == ("PASS", "current-task", job)
+    assert receipt["target_node_id"] == REFINEMENT_NODE_IDS[0] and row()["target_available"]
+    tasks.remove_tasks([job])
+    assert controller.call("messages.navigate", go)["status"] == "TARGET_UNAVAILABLE" and not row()["target_available"]
 
 
 def test_successful_current_task_remains_for_three_minutes_then_expires(tmp_path: Path) -> None:
@@ -199,5 +219,30 @@ def test_work_log_projects_live_refinement_task_and_persisted_product(tmp_path: 
     assert controller.call(
         "work_log.resolve_job_locator", {"job_locator": row["job_locator"]}
     )["route"] == "current-task"
+
+
+@pytest.mark.parametrize("control_state, shown", [("PAUSE_REQUESTED", "暂停中"), ("PAUSED", "已暂停")])
+def test_a_paused_document_task_is_paused_in_the_work_log(tmp_path: Path, control_state: str, shown: str) -> None:
+    """It was 状态未知, with a warning."""
+    task = {"job_id": "job_1", "display_name": "A paper", "control_state": control_state, "created_at": "2026-08-30T11:57:00Z",
+            "updated_at": "2026-08-30T12:00:00Z", "model_calls": 0, "external_model_calls": 0,
+            "nodes": [{"node_id": "02_CHUNK_EMBEDDING", "state": "PAUSED", "started_at": "2026-08-30T11:58:00Z"}]}
+    controller = WorkLogProductController(
+        _HealthyService(),
+        ControlStore(tmp_path / "ui"),
+        ATTEMPT_ROOT / "contracts" / "t10",
+        ATTEMPT_ROOT / "fixtures_t10",
+        tmp_path / "work-log",
+        include_synthetic_projection=False,
+        refinement_task_provider=lambda: [],
+        refinement_product_provider=lambda: [],
+        core_job_provider=lambda: [task],
+        core_product_provider=lambda: [],
+        now_provider=lambda: datetime(2026, 8, 30, 12, 1, tzinfo=timezone.utc),
+    )
+    row = controller.call("work_log.bootstrap", {})["records"][0]
+    assert (row["state_axis"], row["severity"], row["summary"]) == ("已暂停", "INFO", shown)
+    milestones = controller.call("work_log.get_milestones", {"log_entry_id": row["log_entry_id"]})
+    assert "状态未知" not in str(milestones) and "已暂停" in str(milestones)
 
 

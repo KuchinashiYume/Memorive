@@ -227,6 +227,7 @@ class ProductApi(
                 self._state_dir / "messages",
                 include_synthetic_projection=test_fixture_mode,
                 core_job_provider=lambda: self._current_task.core_job_rows(include_history=True),
+                refinement_tasks=self._refinement_queue_tasks,
             )
             from memorive.documents.library.core_products import CoreProducts
             self._core_products = CoreProducts(
