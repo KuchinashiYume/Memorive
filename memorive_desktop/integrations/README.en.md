@@ -8,7 +8,7 @@ For Windows, Obsidian 1.5 or newer and Zotero 10.0, with Memorive 2.00 or newer.
 
 ## Install
 
-1. Open Memorive and add a connection under Settings → Research Chat & Connections → Agents & connections → Connections & sync. The Obsidian vaults and the Zotero data folder of this computer are listed: choose one and save.
+1. Open Memorive and click Obsidian or Zotero under Settings → Research Chat & Connections → Where papers come from. The Obsidian vaults and the Zotero data folder of this computer are listed: choose one and save.
 2. **Obsidian**: after saving, click Install into the vault, then enable Memorive Companion in Obsidian under Settings → Community plugins.
 3. **Zotero**: click Show the file to install. In Zotero open Tools → Plugins, click the gear at the top right, choose Install Plugin From File and pick that file.
 

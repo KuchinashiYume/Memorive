@@ -8,7 +8,7 @@
 
 ## 安装
 
-1. 打开 Memorive，在「设置 → 研究问答与连接 → Agent 与连接 → 连接与同步」里添加连接。电脑上已有的 Obsidian 仓库和 Zotero 资料目录会自动列出来，选一个保存即可。
+1. 打开 Memorive，在「设置 → 研究问答与连接 → 资料从哪来」里点 Obsidian 或 Zotero 连接。电脑上已有的 Obsidian 仓库和 Zotero 资料目录会自动列出来，选一个保存即可。
 2. **Obsidian**：保存连接后点「安装到仓库」，再到 Obsidian 的「设置 → 第三方插件」里启用 Memorive Companion。
 3. **Zotero**：点「显示安装文件」，在 Zotero 的「工具 → 插件」里点右上角的齿轮，选「从文件安装插件」，用这个文件。
 

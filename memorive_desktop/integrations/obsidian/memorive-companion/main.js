@@ -117,7 +117,7 @@ const MEMO_STRINGS = {
   'tasks.needsMemo': ['等 Memo 打开以后开始', 'Begins when Memo is open', 'Memo の起動後に始まります'],
   // connecting
   'connect.choose': ['选择要用的连接：', 'Choose a connection:', '使う接続を選んでください：'],
-  'connect.none': ['还没有连接。在 Memo 的「设置 → 研究问答与连接 → Agent 与连接 → 连接与同步」里添加一个，再回来。', 'No connection yet. Add one in Memo under Settings → Research Chat & Connections → Agents & connections → Connections & sync, then come back.', '接続がまだありません。Memo の「設定 → 研究チャットと接続 → エージェントと接続 → 接続と同期」で追加してください。'],
+  'connect.none': ['还没有连接。在 Memo 的「设置 → 研究问答与连接 → 资料从哪来」里连接一个，再回来。', 'No connection yet. Connect one in Memo under Settings → Research Chat & Connections → Where papers come from, then come back.', '接続がまだありません。Memo の「設定 → 研究チャットと接続 → 資料の取り込み元」で接続してください。'],
   'connect.settings': ['打开插件设置', 'Open the plugin settings', 'プラグイン設定を開く'],
   // settings
   'settings.program': ['Memorive.exe', 'Memorive.exe', 'Memorive.exe'],
