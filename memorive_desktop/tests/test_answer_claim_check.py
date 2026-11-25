@@ -68,6 +68,15 @@ def test_chinese_sentences_about_an_english_paper_can_be_supported(sentence, sou
     ("温度保持在 10～20 ℃，受试者 18 至 79 岁。", "Kept at 10–20 °C; the participants were aged 18-79."),
     ("储存温度为-20 ℃。", "Samples were stored at −20 °C."),
     ("反应器的工作容积为2.5升。", "The reactor held 2.5 L of mixed liquor."),
+    ("采用 2.5 升反应器，每次取10毫升样品。", "A 2.5-L reactor was used; samples of 10 ml were taken."),      # Han letters after the unit
+    ("采用 2.5 升高压反应釜。", "A high-pressure vessel of 2.5 litres was used."),
+    ("The reactor held 2.5 L of liquor.", "反应器中装有2.5升混合液。"),
+    ("温度由5升高到10℃，再由 10 升至 20 ℃，又从20升到30℃。", "It rose from 5 to 10, 20 and 30 °C."),      # 升 is a verb
+    ("进水流量为5升/天。", "The inflow was 5 L/d."),
+    ("毎日2.5リットルを加えた。", "Each day 2.5 L of the medium was added."),
+    ("菌数为2.5×10⁵ CFU/mL，温度为３５℃。", "The count was 2.5×10^5 CFU/mL at 35 °C."),
+    ("浓度为 10⁻³ mol/L。", "The concentration was 10⁻³ mol/L."),
+    ("① 浓度为 0.5 g·L⁻¹，去除率分别为95，120天后为 90%。", "It was 95 at 0.5 g/L, and 90% after 120 days."),
     ("睡眠不足6時間の人は得点が12%低かった。", "Those who slept under 6 hours scored 12% lower."),       # Japanese, English
     ("睡眠不足六时的人得分低 12%。", "睡眠が6時間未満の人では、得点が12%低かったと報告されている。"),         # Chinese, Japanese
     ("Removal reached 95% at 35 degrees.", "温度为35℃时，去除率达到95%，出水稳定。"),                 # English, Chinese
@@ -84,6 +93,16 @@ def test_in_two_languages_the_numbers_decide(sentence, source):
     ("共调查了 1300 名成年人。", "A sample of n = 1,200 adults was surveyed."),
     ("储存温度为 20 ℃。", "Samples were stored at −20 °C."),
     ("反应器的工作容积为2.5毫升。", "The reactor held 2.5 L of mixed liquor."),
+    ("采用 2.5 毫升反应器。", "The reactor held 2.5 L of mixed liquor."),
+    ("每天加入2.5升营养液。", "Each day 2.5 mL of the medium was added."),
+    ("每天加入2.5L营养液。", "Each day 2.5 mL of the medium was added."),
+    ("The reactor held 2.5 mL of liquor.", "反应器中装有2.5升混合液。"),
+    ("毎日2.5ミリリットルを加えた。", "Each day 2.5 L of the medium was added."),
+    ("菌数为2.5×10⁵ CFU/mL。", "The count was 2.5×10⁶ CFU/mL."),
+    ("浓度为 10⁻³ mol/L。", "The concentration was 10³ mol/L."),
+    ("浓度为 10⁻³ mol/L。", "The concentration was 10⁻⁵ mol/L."),
+    ("采用 2.5 升高压反应釜。", "A high-pressure vessel of 2.5 mL was used."),
+    ("共有９５人。", "87 people took part."),
     ("得点は15%低かったです。", "Those who slept under 6 hours scored 12% lower."),
     ("Removal reached 87% at 35 degrees.", "温度为35℃时，去除率达到95%，出水稳定。"),
 ])

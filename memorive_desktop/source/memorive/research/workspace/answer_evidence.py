@@ -82,11 +82,21 @@ def _volume_units_match(claim,quote):
     return pairs(claim).issubset(pairs(quote))
 
 
+# Full-width digits and signs, and raised digits. Not all that NFKC changes: it makes a number of ①, and one of 95，120.
+_PLAIN=str.maketrans('０１２３４５６７８９．＋－−','0123456789.+--')
+_RAISED=str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻','0123456789+-')
+
+
 def _numbers_alike(text):
-    # The numbers of two languages in one writing: 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, and a
-    # space between a number and the Han, kana or Hangul letters beside it, where a number is not seen (去除率为95%).
-    text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text.replace('−','-'))
+    # The numbers and volumes of two languages in one writing: an exponent (10⁵, 10^5) as plain digits, 1,200 as 1200, a
+    # range (10–20, 10～20, 10 至 20) as its two ends, a volume in mL or L (in 由 5 升到 10 the 升 is a verb), and a space
+    # between a number and the Han, kana or Hangul letters beside it, where a number is not seen (去除率为95%).
+    text=text.translate(_PLAIN)
+    text=re.sub(r'(?<=\d)(?:\^(?=[+-]?\d)|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)',lambda m:m[0].lstrip('^').translate(_RAISED),text)
+    text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text)
     text=re.sub(r'(?<=\d)\s*[-–—~～]\s*(?=\d)',' ',text)
+    text=re.sub(r'(?<=\d)[\s-]*(?:毫升|ミリリットル|m[lL]|millilit(?:er|re)s?)(?![A-Za-z])',' mL',text)
+    text=re.sub(r'(?<=\d)[\s-]*(?:升(?!高?[至到])|リットル|[lL]|lit(?:er|re)s?)(?![A-Za-z])',' L',text)
     letters='[぀-ヿ㐀-鿿가-힯]'
     return re.sub(rf'(?<={letters})(?=[+-]?\d)|(?<=[\dA-Za-z])(?={letters})',' ',text)
 
