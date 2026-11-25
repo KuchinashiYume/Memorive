@@ -2701,8 +2701,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/product_identity.py",
-      "sha256": "a6a63a9b2983d49e613eee37ff2e3df333912813a7efb4eb3f2a2b10d55a36e3",
-      "bytes": 18583
+      "sha256": "2e10560c470418b17f1aeeea9df77dbd989c4b3922e445e3a204fa8900026db8",
+      "bytes": 19385
     },
     {
       "path": "memorive_desktop/product/desktop/release_identity_binding.json",
@@ -2721,8 +2721,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_service.py",
-      "sha256": "2ecfcc1056ad25449a4a80b5473c9b6935b397326c98b60ecadc19501b973c97",
-      "bytes": 13740
+      "sha256": "6b55cd0cbe6d56cc9d2b8910a859dd54ad1cd9c11b3068622cdf6799c9236204",
+      "bytes": 13830
     },
     {
       "path": "memorive_desktop/product/desktop/update_startup.py",
@@ -3936,12 +3936,12 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ac4746dc62ebda12e6bd3ff0115e6c8543383f1ffd9e7c2fbb3acdca370868be",
+      "sha256": "27a818874e9c68a7e7028a4faaf6db28d64a61f23b3099ee1d03d47918d0efc9",
       "bytes": 286317
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "aa247670d09b9f28e464339c3516bdd0bba4e6c85850f6de8937357bea1c4596",
+      "sha256": "542d78d4a67af12803e6d8b3a5381a1d1b37202c60d8c39df8073bdbf2570df2",
       "bytes": 3880
     },
     {
@@ -3956,8 +3956,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
-      "sha256": "a3b9655b7f5d8cf55a53a75559dc9b5c2fd33da780b8048943441ad2dd21a67c",
-      "bytes": 35176
+      "sha256": "42c956e8730e1f6c23d4f7058b1ed4d498194e805fb79f944150f45c7ff605d4",
+      "bytes": 35187
     },
     {
       "path": "memorive_desktop/installer/windows/install.html",
@@ -3971,8 +3971,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installation_cross_setup.cs",
-      "sha256": "25149e6883c0793b848bb2abff26539abd018ebaab5e3f968112701f8727fa27",
-      "bytes": 46588
+      "sha256": "fc189d15019115879441b6cd39bf10b532e07f604bce84a079d0c8e02bb8ecd4",
+      "bytes": 46831
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
@@ -4026,8 +4026,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/update_transaction.cs",
-      "sha256": "f18e050ea9b6c017bdea87a0e16ad47f7507db5cefaca488e0a23f18d2d8af86",
-      "bytes": 46755
+      "sha256": "9d732e7585bc4c675b29e18dd05464d6a5bfcf678e549c2667c1f8a926c18d0e",
+      "bytes": 46598
     },
     {
       "path": "memorive_desktop/installer/windows/update_trust.json",

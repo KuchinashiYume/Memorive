@@ -108,6 +108,13 @@ def test_after_an_update_it_is_the_one_the_update_selected(installed, monkeypatc
     assert opened("--memo-agent", "--mcp", monkeypatch=monkeypatch)[1] == str(workspace_in(installed.data, "earlier-package"))
 
 
+def test_after_an_earlier_version_was_uninstalled_it_is_the_one_that_version_used(installed, monkeypatch):
+    desktop = installed.data / "localappdata/Memorive/desktop-review"
+    kept, _ = product_identity.select_private_test_state(desktop, "earlier-package")
+    assert kept.name == "earlier-package"
+    assert opened("--memo-agent", "--mcp", monkeypatch=monkeypatch)[1] == str(workspace_in(installed.data, "earlier-package"))
+
+
 @pytest.mark.parametrize("written", [str, lambda path: str(path).upper(), lambda path: path.as_posix(),
                                      lambda path: chr(92) * 2 + "?" + chr(92) + str(path)])
 def test_an_agent_that_names_the_old_place_opens_the_data_where_it_is_now(installed, monkeypatch, written):

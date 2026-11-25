@@ -9,7 +9,7 @@
     {
       "path": "html_host.cs",
       "baseline_sha256": "2b26481dc24536835382e9472cd3184447e522ff8b968251fb6da11a04b7b88d",
-      "candidate_sha256": "a3b9655b7f5d8cf55a53a75559dc9b5c2fd33da780b8048943441ad2dd21a67c"
+      "candidate_sha256": "42c956e8730e1f6c23d4f7058b1ed4d498194e805fb79f944150f45c7ff605d4"
     },
     {
       "path": "install.html",
@@ -29,7 +29,7 @@
     {
       "path": "installation_cross_setup.cs",
       "baseline_sha256": "7fcc9a96793b650cc9b6cd356b82f9e7da7ddf746a9b3c42e0c31bffe136f04f",
-      "candidate_sha256": "25149e6883c0793b848bb2abff26539abd018ebaab5e3f968112701f8727fa27"
+      "candidate_sha256": "fc189d15019115879441b6cd39bf10b532e07f604bce84a079d0c8e02bb8ecd4"
     },
     {
       "path": "release_metadata.cs",
@@ -61,7 +61,7 @@
     },
     {
       "path": "update_transaction.cs",
-      "candidate_sha256": "f18e050ea9b6c017bdea87a0e16ad47f7507db5cefaca488e0a23f18d2d8af86"
+      "candidate_sha256": "9d732e7585bc4c675b29e18dd05464d6a5bfcf678e549c2667c1f8a926c18d0e"
     },
     {
       "path": "update_entry.cs",

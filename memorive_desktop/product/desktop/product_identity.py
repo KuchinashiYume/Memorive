@@ -85,24 +85,36 @@ def _private_profile_tree_safe(root):
 
 
 def private_state(desktop,package_id):
-    """Where a private build keeps its state, below what the desktop keeps (active_place.desktop_folder)."""
-    return desktop/'state'/'private-profiles'/_private_profile_package_id(package_id)
+    """Where a build keeps its state, below what the desktop keeps (active_place.desktop_folder): a folder of its own,
+    or, as long as there is none, the one that was used last in this data. The version before may have been
+    uninstalled; an update in place keeps the folder too. Setup computes the same (Engine.SelectedState)."""
+    profiles=desktop/'state'/'private-profiles'
+    own=profiles/_private_profile_package_id(package_id)
+    selection=desktop/'state'/'private-profile-selection.json'
+    if own.exists() or not selection.exists():
+        return own
+    # By its name: the data may have been brought from another place.
+    last=profiles/_private_profile_package_id(Path(_binding_json(selection)['state_root']).name)
+    return last if last.is_dir() else own
 
 
 def select_private_test_state(data_root,package_id,*,migrate_from=None,reset_current=False):
-    """Select one build-owned private-test state before any service starts.
+    """Select the state before any service starts.
 
-    A new build always gets a clean state.  Importing an older private-test
-    state or clearing the current one requires an explicit launch option and
-    creates a complete backup before the target is changed.
+    A build goes on with the state that was used last in this data, where it
+    is (private_state). Copying an older state into a folder of its own, or
+    beginning with a clean one, requires an explicit launch option and creates
+    a complete backup before the target is changed.
     """
     data_root=_owned_path(data_root)
     target=private_state(data_root,package_id)
+    if migrate_from is not None or reset_current:
+        target=target.with_name(package_id)
     profiles=_owned_path(target.parent)
     profiles.mkdir(parents=True,exist_ok=True)
     target=_owned_path(target)
     backups=_owned_path(data_root/'state'/'private-profile-backups')
-    mode='EXISTING' if target.exists() else 'NEW'
+    mode='NEW' if not target.exists() else 'EXISTING' if target.name==package_id else 'CONTINUED'
     backup_root=None
     prior_identity=None
     if migrate_from is not None:
@@ -130,8 +142,8 @@ def select_private_test_state(data_root,package_id,*,migrate_from=None,reset_cur
     target.mkdir(parents=True,exist_ok=True)
     manifest=target/'profile'/'profile_identity.json'
     now=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
-    if manifest.is_file() and mode=='EXISTING':
-        identity=_read_private_profile_identity(target,package_id)
+    if manifest.is_file() and mode in ('EXISTING','CONTINUED'):
+        identity=_read_private_profile_identity(target,target.name)
         identity['last_opened_by_package']=package_id
         identity['last_opened_at']=now
     else:
@@ -149,7 +161,7 @@ def select_private_test_state(data_root,package_id,*,migrate_from=None,reset_cur
             revision=int(prior_identity.get('migration_revision') or 0)+1
         identity={
             'profile_instance_id':str(uuid.uuid4()),
-            'created_by_package':package_id,
+            'created_by_package':target.name,
             'last_opened_by_package':package_id,
             'created_at':now,
             'last_opened_at':now,

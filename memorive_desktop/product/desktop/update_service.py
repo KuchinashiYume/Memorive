@@ -188,6 +188,7 @@ class UpdateService:
         if (root/'updates'/operation/'transaction.json').exists():
             return
         try:
+            self._ensure_binding()  # there is none after an installation over kept data
             result = self._execute('release-orphan', operation=operation)
         except (RuntimeError, OSError):
             # A live helper owns the creation lock, or validation failed. Keep
