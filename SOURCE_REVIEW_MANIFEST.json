@@ -3931,7 +3931,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "29f87fdf037a96d6e0a3929c8005397d0dd0fb968bcf21507c7d2c2c5df425b2",
+      "sha256": "12bd05ebe933c860a2c580326bed80f1269eef34321a7e8d6c73b577ba09cc8b",
       "bytes": 286695
     },
     {
@@ -5461,8 +5461,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/language/evidence.py",
-      "sha256": "be52a0ca13b4c1f74f027e2442f0a2be18dca7b8ef8b4392b796616f745c16d7",
-      "bytes": 4307
+      "sha256": "358f715baac5bbf913165a45416f0c043f11db7ba9b36c2f6010c80a211e9b4c",
+      "bytes": 4761
     },
     {
       "path": "memorive_desktop/source/memorive/platform/language/handoff.py",
@@ -7516,8 +7516,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/claim_evidence.py",
-      "sha256": "93f46e236320b37b98e8cfe0b12558dd525e218d7f0a2af50cbad7d70bba6aee",
-      "bytes": 61941
+      "sha256": "dd82b01d92d9e5c900c8f94a3d7f9b78cf025f57d47217c1eeb3a2fe36b5a03c",
+      "bytes": 62099
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/contracts/card_review_atomic_v2.json",
@@ -8661,8 +8661,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_conversation.py",
-      "sha256": "956beb729b941ed71bf4829419bad36f39355b346cf7992be8595a6ac5e9f52e",
-      "bytes": 14380
+      "sha256": "6c26781dbe67b6b6caef2a80829f38e647b231cb3ba166066a7e896588d133a2",
+      "bytes": 14496
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_coverage.py",
@@ -8671,8 +8671,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_evidence.py",
-      "sha256": "fbd11f76e2632fb486c2201217e82ae0c466c37df29a4433a0e71c0320b6e92d",
-      "bytes": 35707
+      "sha256": "8620a192ee42c4141656c48c437c1b27a832e2523bf0298f28727f85b731f1ce",
+      "bytes": 37982
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_intents.py",
@@ -8836,8 +8836,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/search_words.py",
-      "sha256": "7ed09097f451373fee5bcfcb78edd66154df33105eff1fd31ea67b1de4be9e3d",
-      "bytes": 7235
+      "sha256": "1d911a6752e0373c5c352761bc3a54c66c7910e5bb535bbe357af4226fa408c3",
+      "bytes": 7540
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/companion.py",

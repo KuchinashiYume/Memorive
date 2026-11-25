@@ -7,8 +7,9 @@ such a record, repair_evidence_occurrence replaces one quote, apply_fact_verdict
 render_reviewed_field apply a review.
 
 Research Q&A's claim check (memorive/research/workspace/answer_evidence.py) makes a record of the same
-shape itself and uses validate_claim_evidence_review and two helpers from here; the tests in
-tests/modules/evidence_review/ call the other functions. The check of a card's fields against the
+shape itself and uses validate_claim_evidence_review (with a comparison of its own, for an answer and a
+paper in two languages) and three helpers from here; the tests in tests/modules/evidence_review/ call the
+other functions. The check of a card's fields against the
 paper that runs in the workflow is transcription.py (through grade_and_admit in grading.py).
 """
 from __future__ import annotations
@@ -938,8 +939,10 @@ def validate_claim_evidence_review(
     payload: Any,
     view: dict[str, Any],
     chunks: list[dict[str, Any]],
+    *,
+    compare=_scope_compatibility,
 ) -> dict[str, Any]:
-    """Validate atom -> claim -> link -> evidence -> chunk binding."""
+    """Validate atom -> claim -> link -> evidence -> chunk binding; compare says whether a quote agrees with a claim."""
     if not isinstance(payload, dict) or set(payload) != {"claim_reviews"}:
         return {"ok": False, "errors": ["REVIEW_PAYLOAD_INVALID"], "model_verdict": "MODEL_REVIEW_INVALID"}
     errors, statuses = [], []
@@ -1028,7 +1031,7 @@ def validate_claim_evidence_review(
                         or _normalise_text(quote) not in _normalise_text(chunk_text)
                     ):
                         errors.append("EVIDENCE_QUOTE_NOT_FOUND")
-                    elif not _scope_compatibility(claim, quote)["ok"]:
+                    elif not compare(claim, quote)["ok"]:
                         errors.append("EVIDENCE_SCOPE_MISMATCH")
     required_atoms = {
         atom["atom_id"]

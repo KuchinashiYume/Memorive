@@ -51,6 +51,13 @@ def language_of(text):
     return max(_COMMON, key=lambda name: (sum(w in _COMMON[name] for w in words), name == 'English'))
 
 
+def same_language(one, other):
+    """Whether two texts are in one language. Languages in Latin letters count as one: a single sentence of them is not
+    told apart surely enough."""
+    a, b = language_of(one), language_of(other)
+    return a == b or not (a in _SCRIPTS_OF or b in _SCRIPTS_OF)
+
+
 def scripts_of(text):
     """The scripts of a text's letters: 'kana', 'hangul', 'han', 'cyrillic', 'latin'; none for a number or a sign."""
     found = {name for name, letters in (('kana', '぀-ヿ'), ('hangul', '가-힯'), ('han', '㐀-鿿'), ('cyrillic', 'Ѐ-ӿ'))
