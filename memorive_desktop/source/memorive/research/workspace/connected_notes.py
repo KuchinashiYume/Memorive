@@ -84,18 +84,18 @@ def listed(value, depth=0):
 
 
 def inert(text):
-    """A text of a model as markdown an app may show: a picture or an HTML element in it would be fetched, from wherever it says
+    """A text of a model, or a title or a question, as markdown an app may show: a picture or an HTML element in it would be fetched, from wherever it says
     and with whatever it says, as soon as it is shown. A space makes a link of a picture, and words of an element."""
     return re.sub(r'<(?!/?(?:sub|sup|br|b|i|em|strong)\s*/?>)(?=[a-zA-Z/])', '< ', re.sub(r'!(?=\[)', '! ', text))
 
 
 def answer_note(question, answer, sources, language):
     """One answer as markdown: what was asked, what was answered, and its sources, [{title, place, link}]."""
-    lines = ['# ' + ' '.join(question.split())[:200], '', inert(answer.strip()), '']
+    lines = ['# ' + inert(' '.join(question.split())[:200]), '', inert(answer.strip()), '']
     if sources:
         lines += ['**' + choose(language, '来源', 'Sources', '出典') + '**', '']
         for n, source in enumerate(sources, 1):
-            name = source['title'].replace('[', '(').replace(']', ')') + (', ' + source['place'] if source['place'] else '')
+            name = inert(source['title']).replace('[', '(').replace(']', ')') + (', ' + source['place'] if source['place'] else '')
             link = source['link']
             lines.append(str(n) + '. ' + ('[[' + link[2:] + '|' + name.replace('|', '/') + ']]' if link and link.startswith('[[') else
                                           '[' + name + '](' + link + ')' if link else name))

@@ -740,7 +740,8 @@ class Connections:
         if not items or wanted - {i['id'] for i in items}:
             raise ValueError('OUTPUT_SELECTION_INVALID')
         language = result['language_context']
-        body = '# ' + document['title'] + '\n\n' + '\n\n'.join('## ' + i['title'] + '\n\n' + i['markdown'] for i in items)
+        title = connected_notes.inert
+        body = '# ' + title(document['title']) + '\n\n' + '\n\n'.join('## ' + title(i['title']) + '\n\n' + i['markdown'] for i in items)
         link = place_in_app({k: document.get(k) for k in ('item_key', 'attachment_key', 'note_key', 'group_id')}
                             | {'provider': connection['provider'] if connection['provider'] == 'zotero' else None}, None, None)
         if link:

@@ -184,6 +184,24 @@ def cited(workspace, project, title):
     return excerpts(workspace, artifact["id"])[0]["id"]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="folder junctions are of Windows")
+def test_a_folder_junction_is_not_walked(workspace, tmp_path):
+    import _winapi
+    vault, elsewhere = tmp_path / "vault", tmp_path / "attachments"
+    (vault / "notes").mkdir(parents=True)
+    elsewhere.mkdir()
+    (vault / "notes" / "mine.md").write_text("# Mine\n\nThe membrane was coated.", "utf-8")
+    (elsewhere / "theirs.md").write_text("# Theirs\n\nNot of this project.", "utf-8")
+    _winapi.CreateJunction(str(elsewhere), str(vault / "linked"))
+    _winapi.CreateJunction(str(vault), str(vault / "notes" / "up"))  # without end, if it were walked
+    project = workspace.project_save("V", vault=str(vault))["id"]
+    result = workspace.index.refresh(project)
+    assert (result["indexed"], result["failures"]) == (1, [])
+    assert [a["title"] for a in workspace.store.list("artifact", project)] == ["mine"]
+    for name in ("linked", "notes/up"):
+        os.rmdir(vault / name)
+
+
 def test_a_damaged_pdf_does_not_stop_the_folder_from_being_indexed(workspace, indexed_vault):
     # The PDF library's own error is no ValueError: it used to end the refresh at the first damaged file.
     project, vault = indexed_vault

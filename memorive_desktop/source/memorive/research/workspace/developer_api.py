@@ -146,6 +146,18 @@ class DeveloperAPI:
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(processing.get('control_state'),
                     'ERROR' if processing.get('state')=='ERROR' else action['status'])
         return value
+    def temporary(self,artifact_id,db):
+        """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
+        return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
+    def keep_temporary_material(self,p):
+        with self.store.read() as db:
+            if 'artifact_ids' in p:
+                p['artifact_ids']=[i for i in p['artifact_ids'] if not self.temporary(i,db)]
+            wanted=[p['evidence_id']] if 'evidence_id' in p else list(p.get('evidence_ids',()))
+            wanted+=[i for r in p.get('records',()) for i in r.get('evidence_ids',())]
+            for row in (db.execute('SELECT artifact_id FROM chunks WHERE id=?',(i,)).fetchone() for i in wanted):
+                if row and self.temporary(row['artifact_id'],db):
+                    raise ValueError('EVIDENCE_NOT_FOUND')
     def own_job(self,c,identity):
         a=self.store.get('connector_action',identity)
         if not a or a.get('client_id')!=c['id']:
@@ -175,9 +187,11 @@ class DeveloperAPI:
                 raise ValueError('EVENT_CURSOR_AHEAD')
             rows=db.execute('SELECT seq,event,object_id,at,body FROM events WHERE seq>? AND event LIKE ? AND json_extract(body,?) IN ('+marks+') ORDER BY seq LIMIT ?',
                 [cursor,'MEMO_PUBLIC_%','$.project',*projects,limit+1]).fetchall()
-        more=len(rows)>limit
-        rows=rows[:limit]
-        return {'events':[{'cursor':r['seq'],'type':r['event'][12:].lower(),'id':r['object_id'],'at':r['at'],**json.loads(r['body'])} for r in rows],
+            more=len(rows)>limit
+            rows=rows[:limit]
+            # Events of earlier versions name the material of temporary conversations.
+            told=[r for r in rows if not self.temporary(r['object_id'],db)]
+        return {'events':[{'cursor':r['seq'],'type':r['event'][12:].lower(),'id':r['object_id'],'at':r['at'],**json.loads(r['body'])} for r in told],
             'next_cursor':rows[-1]['seq'] if more else maximum,'has_more':more}
     def call(self,client_id,method,p=None):
         p=validate(method,dict(p or {}))
@@ -189,6 +203,8 @@ class DeveloperAPI:
         connection=None
         if 'connection_id' in p:
             connection=self.connection(c,p['connection_id'])
+        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update'}:
+            self.keep_temporary_material(p)
         if method=='memo.capabilities':
             return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},

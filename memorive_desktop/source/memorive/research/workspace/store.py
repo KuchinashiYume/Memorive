@@ -143,7 +143,8 @@ class Store:
         if kind=='thread':
             overlay(db,identity,body)
             db.execute('UPDATE conversation_migration SET nav_epoch=nav_epoch+1 WHERE id=1')
-        if kind in {'artifact','feedback','connector_document','connector_job','connector_action','job'}:
+        # The material of a temporary conversation stays in it: no other program hears of it.
+        if kind in {'artifact','feedback','connector_document','connector_job','connector_action','job'} and not body.get('temporary_thread'):
             fields=('state','status','content_hash','fingerprint','result')
             before={k:(old or {}).get(k) for k in fields}
             after={k:body.get(k) for k in fields}
