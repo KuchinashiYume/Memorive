@@ -1152,7 +1152,7 @@
     };
 
     const modelOptionsFor = (node) => {
-      if(node.dataset.step==='logic-review')return configuredModelOptions.filter(option=>!String(option.profileRef).startsWith('local:') && (option.capabilities||['CHAT']).includes('CHAT'));
+      if(node.dataset.step==='logic-review')return configuredModelOptions.filter(option=>(option.capabilities||['CHAT']).includes('CHAT'));
       if(reportView() && node.dataset.step==='COMPOSING') return Memorive.reportWorkflow?.options() || [];
       const builtIn = workflowModels[node.dataset.step] || [{ profileRef: node.dataset.profileRef || '', model: node.dataset.model, state: 'green', note: '系统内置路径' }];
       if (node.dataset.modelLocked === 'true') return builtIn;
