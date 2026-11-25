@@ -148,6 +148,28 @@ def test_the_rows_say_when_a_review_no_longer_holds(desk):
     assert desk.calls == ["list_jobs"]
 
 
+@pytest.mark.parametrize("state, status, group", [
+    ("FAILED", "执行异常", "error"), ("CANCELLED", "已取消", "pending"), ("PAUSED", "已暂停", "pending"), ("RUNNING", "处理中", "pending"),
+    ("SUCCEEDED", "待人工复核", "pending")])
+def test_a_paper_whose_task_did_not_end_well_is_not_said_to_await_review(desk, tmp_path, state, status, group):
+    """Such a paper has its review reports only: there is nothing to confirm."""
+    from types import SimpleNamespace
+    from memorive.desktop.service.control_store import ControlStore
+    report = {"report_id": "data-" + "a" * 24, "kind": "DATA", "source_id": JOB, "status": "PASS", "color": "GREEN", "scope": "ALL"}
+    report["report_sha256"] = digest(dict(report))
+    with ReviewStore(desk.root / "core_jobs").connect() as db:
+        db.execute("INSERT INTO review_reports VALUES(?,?,?,?,?)", (report["report_id"], JOB, "DATA", "PUBLISHED", json.dumps(report)))
+    desk.add("core-data-review-" + report["report_id"], "data.md", b"# Review")
+    desk.job["control_state"] = state
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=desk.products.rows)
+    [paper] = library.call("library.list_artifacts", {"view": "literature", "status_filter": group})["rows"]
+    assert (paper["status"], paper["partial_result"], paper["review_confirmed"]) == (status, state != "SUCCEEDED", False)
+    assert {file["display_name"] for file in paper["library_files"]} == {"数据分析摘要.md", *(["Card.md"] if state == "SUCCEEDED" else [])}
+
+
 def test_a_reviewed_paper_is_read_again_when_a_file_was_written(desk, no_reading, tmp_path, monkeypatch):
     from types import SimpleNamespace
     from memorive.desktop.service.control_store import ControlStore
