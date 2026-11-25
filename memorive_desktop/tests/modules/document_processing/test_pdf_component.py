@@ -9,6 +9,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -141,7 +142,9 @@ def test_without_it_the_paper_is_read_with_gaps_and_nothing_is_said(paper, unrea
 @pytest.mark.parametrize("change", [
     lambda program, record: program.unlink(),                     # its folder was deleted or moved
     lambda program, record: record.write_text("{", encoding="utf-8"),
-    lambda program, record: record.write_text('{"format": 1}', encoding="utf-8")], ids=["gone", "damaged record", "half a record"])
+    lambda program, record: record.write_text('{"format": 1}', encoding="utf-8"),
+    lambda program, record: record.write_text('{"format": 1, "version": "2.00", "command": []}', encoding="utf-8")],
+    ids=["gone", "damaged record", "half a record", "nothing to start"])
 def test_a_record_that_leads_nowhere_is_as_none(put, local, paper, change):
     change(put(ANSWER.format(text=json.dumps(GOOD))), local / "Memorive-PDF" / "program.json")
     assert by_pdfium(paper) == []
@@ -217,10 +220,12 @@ def test_stopping_the_task_stops_it(put, paper, tmp_path):
     assert has_ended(note) and time.monotonic() - started < 30
 
 
-def test_stopping_the_task_stops_it_inside_the_conversions_own_process(put, paper, local, tmp_path):
+def test_stopping_the_task_stops_it_inside_the_conversions_own_process(put, paper, local, tmp_path, monkeypatch):
     """On the desktop the conversion runs in a process of its own, which starts Memorive-PDF."""
-    note = tmp_path / "pid"
+    note, temp = tmp_path / "pid", tmp_path / "temp"
     put(waits(note))
+    temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temp))
     child = ("from pathlib import Path\n"
              "from memorive.documents.processing.engines import get_engine, pdf_component\n"
              "from memorive.documents.processing.types import IngestMeta, RawObject\n"
@@ -228,11 +233,11 @@ def test_stopping_the_task_stops_it_inside_the_conversions_own_process(put, pape
              f"pdf_component.known_folder = lambda name: Path({str(local)!r})\n"
              "Glyphs.old_font_family = lambda self: 'YMath fonts'\n"
              f"get_engine('pypdfium2').convert_in_process(RawObject(Path({str(paper)!r}), IngestMeta('', '', 'self', 'literature', 'pdf')))\n")
-    import os
-    environment = dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
-    with pytest.raises(ExecutionControlSignal):
-        isolated_pdf.run_owned([sys.executable, "-c", child], environment=environment, interrupt=stop_once(note))
+    monkeypatch.setattr(isolated_pdf, "_command", lambda request, response: [sys.executable, "-c", child])
+    with pytest.raises(ExecutionControlSignal), execution_control(lambda: None, interrupt=stop_once(note)):
+        isolated_pdf.convert_isolated(raw(paper), "pypdfium2")
     assert has_ended(note)
+    assert list(temp.iterdir()) == []           # the request says where the paper is
 
 
 # ---- the real one

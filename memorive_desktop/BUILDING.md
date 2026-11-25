@@ -8,13 +8,13 @@ This repository contains the declared Windows application source, runtime contra
 
 ## Application
 
-Use Windows x64 and CPython **3.13.14** in a separate virtual environment. Install the exact versions from `requirements-build-agpl-candidate.lock`; the build refuses unexpected dependency versions or extra packages other than pip. `requirements-build-baseline.lock` is the lock of an earlier build, kept for reference; it is not a current build input (its PyMuPDF packages are 1.28.0, and the current PDF layout recovery needs 1.28.2).
+Use Windows x64 and CPython **3.13.14** in a separate virtual environment. Install the exact versions from `requirements-build.lock`; the build refuses unexpected dependency versions or extra packages other than pip. `requirements-build-baseline.lock` is the lock of an earlier build, kept for reference; it is not a current build input. PyMuPDF is not among the packages, and the build stops if any of it is in the package: it belongs to Memorive-PDF, which is built on its own (see below).
 
 Prepare the verified WebView2 SDK directory described below at `G:\Memorive-verified-sdk` (or substitute your own path). Run from the repository root, selecting an output directory outside this checkout that does not already exist:
 
 ```powershell
 py -3.13 -m venv G:\Memorive-build-env
-G:\Memorive-build-env\Scripts\python.exe -m pip install -r .\memorive_desktop\requirements-build-agpl-candidate.lock
+G:\Memorive-build-env\Scripts\python.exe -m pip install -r .\memorive_desktop\requirements-build.lock
 G:\Memorive-build-env\Scripts\python.exe -m pip check
 $candidateId = (Get-Content .\memorive_desktop\product\desktop\update_release.json -Raw | ConvertFrom-Json).package_id
 G:\Memorive-build-env\Scripts\python.exe -X utf8 .\memorive_desktop\tools\build_memorive.py --output G:\Memorive-build-output --candidate-id $candidateId --installer-toolchain G:\Memorive-verified-sdk
@@ -33,6 +33,18 @@ python .\memorive_desktop\tools\sync_manifests.py
 ```
 
 It refreshes the hashes of changed files, drops deleted files, and adds new files under `source/`, `product/`, `integrations/`, `memorive_console/` and `memorive_pdf/` to the manifests. It also refreshes the hash list that the installer builder checks its own sources against. The window's page, `product/desktop/bundle_integrated.html`, is generated from the files under `ui/` (see `ui/README.md`). Edit those files, not the page, and run `python .\memorive_desktop\tools\build_pages.py` before `sync_manifests.py`: it rebuilds the page, including the list of script hashes in its Content-Security-Policy. The build stops with `UI_PAGE_NOT_GENERATED` when the page differs from its sources. `--check` reports what is out of date without changing anything. The app loads images, web pages and other resources from the destination that `BUILD_RESOURCES.json` gives, so add an entry there for a new non-Python file under `product/desktop/`; the tool lists such files.
+
+## Memorive-PDF
+
+Memorive-PDF, the program that converts with PyMuPDF what PDFium cannot read, is built on its own from `memorive_pdf/`, in an environment with exactly the packages of its lock:
+
+```powershell
+py -3.13 -m venv G:\Memorive-PDF-build-env
+G:\Memorive-PDF-build-env\Scripts\python.exe -m pip install -r .\memorive_pdf\requirements.lock
+G:\Memorive-PDF-build-env\Scripts\python.exe .\memorive_pdf\build_component.py --output G:\Memorive-PDF-output --upstream G:\Memorive-PDF-upstream
+```
+
+The folder given with `--upstream` holds the four source archives named in `memorive_pdf/upstream.json`. The command makes the program and the source package of a release, both for the release page, and downloads nothing. Its version follows `product/desktop/update_release.json` (a test compares them).
 
 ## Inventory and installer
 

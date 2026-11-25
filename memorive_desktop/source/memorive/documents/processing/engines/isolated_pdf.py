@@ -72,6 +72,7 @@ def convert_isolated(raw, engine):
     environment['PYTHONPATH'] = os.pathsep.join(str(p) for p in sys.path if p)
     environment['PYTHONDONTWRITEBYTECODE'] = '1'
     with tempfile.TemporaryDirectory(prefix='memorive-native-pdf-') as folder:
+        environment.update(dict.fromkeys(('TEMP', 'TMP', 'TMPDIR'), folder))  # what a stopped process leaves goes with it
         request, response = Path(folder)/'request.json', Path(folder)/'response.json'
         request.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf8')
         request_sha = _digest(request)

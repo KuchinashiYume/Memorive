@@ -4,13 +4,13 @@ This repository contains the declared Windows application source, runtime contra
 
 ## Application
 
-Use Windows x64 and CPython **3.13.14** in a separate virtual environment. Install the exact versions from `requirements-build-agpl-candidate.lock`; the build refuses unexpected dependency versions or extra packages other than pip.
+Use Windows x64 and CPython **3.13.14** in a separate virtual environment. Install the exact versions from `requirements-build.lock`; the build refuses unexpected dependency versions or extra packages other than pip.
 
 Run from the repository root, selecting an output directory outside this checkout that does not already exist:
 
 ```powershell
 py -3.13 -m venv G:\Memorive-build-env
-G:\Memorive-build-env\Scripts\python.exe -m pip install -r .\memorive_desktop\requirements-build-agpl-candidate.lock
+G:\Memorive-build-env\Scripts\python.exe -m pip install -r .\memorive_desktop\requirements-build.lock
 G:\Memorive-build-env\Scripts\python.exe -m pip check
 G:\Memorive-build-env\Scripts\python.exe -X utf8 .\memorive_desktop\tools\build_memorive.py --output G:\Memorive-build-output
 ```

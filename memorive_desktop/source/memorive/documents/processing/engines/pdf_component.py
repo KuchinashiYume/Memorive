@@ -53,7 +53,7 @@ def _program() -> dict | None:
     try:
         record = json.loads((folder / "Memorive-PDF" / "program.json").read_text(encoding="utf-8"))
         program = {name: record[name] for name in ("format", "version", "command")}
-        return program if all(Path(part).is_file() for part in program["command"]) else None
+        return program if program["command"] and all(Path(part).is_file() for part in program["command"]) else None
     except (OSError, ValueError, LookupError, TypeError):
         return None
 

@@ -53,7 +53,7 @@ def main():
             row['project_urls'] = info['info'].get('project_urls') or {}
             selected = [item for item in info['urls'] if item['packagetype'] == 'sdist']
             row['source_candidates'] = [{k: item[k] for k in ('filename', 'url', 'size', 'digests')} for item in selected]
-            required = args.all_sdists or not component['license_files'] or name.startswith('pymupdf')
+            required = args.all_sdists or not component['license_files']
             if required and not selected:
                 row['source_status'] = 'NO_PYPI_SDIST'
             for item in selected if required else []:

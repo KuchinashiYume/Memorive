@@ -32,8 +32,8 @@
     },
     {
       "path": "RELEASE_CHECKS.md",
-      "sha256": "f25e3b9b170ff8988bfdcfc8e5aab86dc30a5363759fba9c6451b9846999c261",
-      "bytes": 1901
+      "sha256": "8ca967e26f27676eefbb094a1313f33ac11cf6726e5ee9067e2ef4c0bb1331bd",
+      "bytes": 2093
     },
     {
       "path": "RELEASE_NOTES.md",
@@ -3607,8 +3607,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/isolated_pdf.py",
-      "sha256": "ee67c2f05648b3781c59081032a3f372dbd832ebd9629d2472b997d3d024c414",
-      "bytes": 5839
+      "sha256": "89800bad88bc1d56cc3c96654f10ce1951a53233d6029a4dc1ec5498b4e584de",
+      "bytes": 5963
     },
     {
       "path": "source/memorive/documents/processing/engines/marker_engine.py",
@@ -3632,8 +3632,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/pdf_component.py",
-      "sha256": "eca916daee493071ef52fd04f1a75093effce0c9eca84e6216fe509caee1d33b",
-      "bytes": 5118
+      "sha256": "c00c8b241a161c05be81bcf4dc0b2d2a768f1f6c221d4e0102e45986b0cad477",
+      "bytes": 5141
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/__init__.py",
@@ -7377,8 +7377,8 @@
     },
     {
       "path": "source/requirements.lock",
-      "sha256": "9efd7765dd59693ea441979663b2a1e709d6ddd29ebe1dddc24eb5d642b3c0a2",
-      "bytes": 2094
+      "sha256": "6c08939cd2939af27a7d14c1965f8074b7b7c33c84621ffc1dd7cf09fe48a649",
+      "bytes": 2002
     },
     {
       "path": "source/requirements.optional.txt",
@@ -7392,8 +7392,8 @@
     },
     {
       "path": "source/requirements.txt",
-      "sha256": "9f8745782085a4e3493228de0110255fc70f72c554492bac32d4ff0f68af8b5e",
-      "bytes": 1919
+      "sha256": "3a9f75249ec29b32afe99f8a61e25d5684809d11c8ae95c1fe1cdc88c81f41f6",
+      "bytes": 1691
     },
     {
       "path": "tools/package_companions.py",
