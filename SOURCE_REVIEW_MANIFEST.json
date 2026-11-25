@@ -516,13 +516,13 @@
     },
     {
       "path": "memorive_desktop/ASSET_NOTICE.md",
-      "sha256": "952d1b0a445d775534de3a19737d83f921c9d1a0be0ad40c3b971fc0fc91b93a",
-      "bytes": 7346
+      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
+      "bytes": 7277
     },
     {
       "path": "memorive_desktop/BUILDING.md",
-      "sha256": "ec7872a7b48d0a2992a4ff8809a923b95d0b63ef21e5d16f81ea3cb2878c1831",
-      "bytes": 9029
+      "sha256": "9def817c3b8a170bde3f650d7c5ef3515dbce3cb1f49c391739db15274bd0a38",
+      "bytes": 9227
     },
     {
       "path": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
@@ -971,7 +971,7 @@
     },
     {
       "path": "memorive_desktop/LICENSING.md",
-      "sha256": "bb688bdac11d61ca48f5b6df4fd94b398301dcd45e0a2cb853d1eb1150e0a40d",
+      "sha256": "62bfa77d900e30b6d91be9d311c9c53ec9bef6cb4c40898b021d873d6d17353a",
       "bytes": 2098
     },
     {
@@ -2766,8 +2766,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/ASSET_NOTICE.md",
-      "sha256": "952d1b0a445d775534de3a19737d83f921c9d1a0be0ad40c3b971fc0fc91b93a",
-      "bytes": 7346
+      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
+      "bytes": 7277
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
@@ -3681,7 +3681,7 @@
     },
     {
       "path": "memorive_desktop/release_materials/LICENSING.md",
-      "sha256": "bb688bdac11d61ca48f5b6df4fd94b398301dcd45e0a2cb853d1eb1150e0a40d",
+      "sha256": "62bfa77d900e30b6d91be9d311c9c53ec9bef6cb4c40898b021d873d6d17353a",
       "bytes": 2098
     },
     {
@@ -3746,8 +3746,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/THIRD_PARTY_NOTICES.md",
-      "sha256": "c5e417e5336bff9634a97719f9d5c453ee41b72de0568f4d7bacd21fe3731a07",
-      "bytes": 5110
+      "sha256": "9d4769b35845352cc2657eb2c2a9e10ff4697c049f8b8d6ad379ff50a55a20b5",
+      "bytes": 5022
     },
     {
       "path": "memorive_desktop/release_materials/upstream-source-supplement.json",
@@ -3763,6 +3763,11 @@
       "path": "memorive_desktop/release_materials/wheelhouse-manifest.json",
       "sha256": "898287645667aec1206ffdde8833d018304500e7f0d913851a68a318a767c8d6",
       "bytes": 26840
+    },
+    {
+      "path": "memorive_desktop/release_materials/EXAM_PACKS.md",
+      "sha256": "3ea6074c1e793411b51945bb70880709a6a0a55d9d77684415dbd74be33314bb",
+      "bytes": 2046
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
@@ -3811,13 +3816,13 @@
     },
     {
       "path": "memorive_desktop/THIRD_PARTY_NOTICES.md",
-      "sha256": "c5e417e5336bff9634a97719f9d5c453ee41b72de0568f4d7bacd21fe3731a07",
-      "bytes": 5110
+      "sha256": "9d4769b35845352cc2657eb2c2a9e10ff4697c049f8b8d6ad379ff50a55a20b5",
+      "bytes": 5022
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
-      "sha256": "c84747ff1bc09786c817244dc86b61ac80aad509afc4a9e83f247ea5831105cf",
-      "bytes": 20735
+      "sha256": "b272ef9422074b486f0e0755addac6351a26eb9b111af9f87b007ed8f466d6a4",
+      "bytes": 21692
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
@@ -3861,8 +3866,8 @@
     },
     {
       "path": "memorive_desktop/tools/package_notices.py",
-      "sha256": "19818fda3dbb2736437366ea02f5183eb6f81371e4b1be9cbc5d55e61eb86334",
-      "bytes": 888
+      "sha256": "acf6a7ef73b4b3e293312b25c0125459b5c3bbb77b432f17687849143eeee082",
+      "bytes": 1187
     },
     {
       "path": "memorive_desktop/tools/release_signer.cs",
@@ -3931,8 +3936,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1423067880e9539999e6d2a40875be8a7b8b200e6f695fd07d180a420c0ad332",
-      "bytes": 286695
+      "sha256": "dcc31dd39c8ca6000bcdc2d6999ec2d3ce2864347beb9c8545663a217366be14",
+      "bytes": 283864
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -3946,8 +3951,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/build_installer.py",
-      "sha256": "951b52b384d3ed0c4478dd7ea8a32ed183caeeadb7f5bdef16fff5f82b0cc62e",
-      "bytes": 7967
+      "sha256": "0e3bcc11dc763f3f89df13e83aa3eda27d9fe17f7e17ad8a395d3314625b9096",
+      "bytes": 7251
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
@@ -5076,8 +5081,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/calls/network.py",
-      "sha256": "d4b96ac4708d592143a5dfc5c106d01b65f3bd15a33073cfbdf57efc8d2d1066",
-      "bytes": 5700
+      "sha256": "dda78eabe6714fe6361d954d1898d4368733a9ca67c56d6a7b08ba2ad636a613",
+      "bytes": 5690
     },
     {
       "path": "memorive_desktop/source/memorive/models/capabilities.py",
@@ -5321,7 +5326,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/exams/evaluation/reranker_text_exam.py",
-      "sha256": "4fd6b96ee1815d056c13ca4065e5466f546fe46f17238b52ff8bbad25b82e4ea",
+      "sha256": "8c19b44a74ab61f0709728b687f269c12ad055bc9171c8fc2e322b272b89e3b9",
       "bytes": 45600
     },
     {
@@ -9591,8 +9596,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/briefing/sources.py",
-      "sha256": "7d8e7e3e88faca2d31be2e2c9f34d50a1cd7aab779d370e009a76b83fd302ef0",
-      "bytes": 11459
+      "sha256": "0ecd2c2d591fcbdc055201568f3b0e9d32a313a9df8772fb68f1224ada455f7a",
+      "bytes": 11454
     },
     {
       "path": "memorive_desktop/source/memorive/research/common.py",
@@ -10436,8 +10441,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/margins.py",
-      "sha256": "276a9bc0b5c04900ab45789a62afadd04b3649396f5bd40b0f5d768cda31693e",
-      "bytes": 3509
+      "sha256": "5ec28841dc21d9a4153d0b63efcfcc0306b3be0fa9a972f31ec6e0f3da6ca5db",
+      "bytes": 4275
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/pdfium/tables.py",

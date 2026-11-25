@@ -12,10 +12,13 @@ _PAGE_NUMBER = re.compile(r'[-–\s]*\d{1,4}[-–\s]*')
 def take_out(pages) -> bool:
     """Take the margins out of every page; whether line numbers were among them."""
     numbers = [_line_numbers(page.lines) for page in pages]
-    numbered = sum(_beside_text(found, page.lines) for found, page in zip(numbers, pages)) * 2 > len(pages)   # a manuscript
+    beside = [_beside_text(found, page.lines) for found, page in zip(numbers, pages)]
+    numbered = sum(beside) * 2 > len(pages)   # a manuscript
     if numbered:
-        for page, found in zip(pages, numbers):
-            page.lines = _without(page.lines, {id(w) for w in found})
+        margin = [_place(found) for found, text in zip(numbers, beside) if text]
+        for page, found, text in zip(pages, numbers, beside):
+            if text or found and _in_place(found, margin):   # beside no text and elsewhere: the numbers of a table
+                page.lines = _without(page.lines, {id(w) for w in found})
     heads = _running_heads(pages)
     for page in pages:
         page.lines = [line for line in page.lines if not _in_margin(line, page, heads)]
@@ -50,6 +53,18 @@ def _beside_text(numbers, lines):
             runs += _cells(row, 1.5 * max(w.size for w in row))
     long = sum(run[-1].x1 - run[0].x0 >= 12 * run[0].size for run in runs)
     return long * 2 > len(runs)
+
+
+def _place(numbers):
+    """Where a column of numbers stands: its usual left and right end."""
+    return [sorted(ends)[len(numbers) // 2] for ends in ([w.x0 for w in numbers], [w.x1 for w in numbers])]
+
+
+def _in_place(numbers, places):
+    """Whether the numbers stand where the line numbers beside the text stand. They are set to the left or to the right."""
+    left, right = _place(numbers)
+    near = .6 * numbers[0].size
+    return any(abs(left - x0) < near or abs(right - x1) < near for x0, x1 in places)
 
 
 def _without(lines, gone):

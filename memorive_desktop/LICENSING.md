@@ -27,4 +27,4 @@ v2.00 以前版本的桌宠、表情、头像、角色图标，以及截图中�
 
 作者鼓励个人学习、研究与非商业使用，不提供商业支持或服务保障。该倡议不限制 MIT 许可证已授予的权利。
 
-代码许可采用已确认；素材分发条件与最终公开包准备状态仍见 [RELEASE_PREPARATION.md](RELEASE_PREPARATION.md)。
+素材的分发条件见 [ASSET_NOTICE.md](ASSET_NOTICE.md)。随发布的包带的考试题包也是 MIT，说明在 `EXAM_PACKS.md`。

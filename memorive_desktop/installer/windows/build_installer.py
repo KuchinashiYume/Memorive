@@ -69,25 +69,15 @@ def main():
     import sys
     sys.path.insert(0,str(ROOT.parents[1]/'tools'))
     from build_update_helper import compile_engine
+    from package_notices import members as notice_members
     native_receipt=compile_engine(ROOT.parents[1],a.toolchain,work/'native',trust=a.update_test_trust)
     engine=work/'Memorive.SetupHost.exe'
     shutil.copyfile(work/'native/Memorive.Update.exe',engine)
     inputs=[(a.app/r['path'], 'app/'+r['path']) for r in inventory]
-    notice_exclusions=[]
-    for p in sorted(a.notices.rglob('*')):
-        if not p.is_file():continue
-        # packaging/licenses is a Python module, not a license-text directory.
-        if '__pycache__' in p.parts or p.suffix in ('.py', '.pyc', '.pyo'):
-            notice_exclusions.append(p.relative_to(a.notices).as_posix());continue
-        if p.name in {'documentation-content-review.json', 'legacy-font-compatibility.json'}:continue
-        # Repository navigation and release-maintainer notes belong to the source
-        # tree. User documentation is installed under _internal/help.
-        if p.name in {'README_PUBLIC.md', 'README_PUBLIC.en.md', 'README_PUBLIC.ja.md'}:continue
-        relative='notices/'+p.relative_to(a.notices).as_posix()
-        if relative in expected:
-            if sha(p)!=sha(a.app/relative):raise ValueError('NOTICE_PORTABLE_INSTALLER_DRIFT')
-        else:
-            raise ValueError('NOTICE_MUST_ALREADY_BE_IN_COMPLETE_TARGET:'+relative)
+    for p,name in notice_members(a.notices):
+        relative='notices/'+name.as_posix()
+        if relative not in expected:raise ValueError('NOTICE_MUST_ALREADY_BE_IN_COMPLETE_TARGET:'+relative)
+        if sha(p)!=sha(a.app/relative):raise ValueError('NOTICE_PORTABLE_INSTALLER_DRIFT')
     members=[];payload=work/'payload.zip'
     with zipfile.ZipFile(payload,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
         for path,name in inputs:
@@ -112,8 +102,7 @@ def main():
              'app_exe_sha256':sha(a.app/'Memorive.exe'),'artifact_manifest_sha256':sha(a.artifact_manifest),
              'builder_sha256':sha(Path(__file__)),'installer_source_manifest_sha256':sha(ROOT/'SOURCE_PROVENANCE.json'),
              'toolchain_source_sha256':sha(a.toolchain/'toolchain-source.json'),'compiler_sha256':sha(compiler),
-             'private_capsule_included':False,'public_release_authorized':False,'installed':False,
-             'excluded_notice_module_or_cache_files':notice_exclusions}
+             'private_capsule_included':False,'public_release_authorized':False,'installed':False}
     write(out/'build-receipt.json',receipt)
     (out/'SHA256SUMS.txt').write_text(receipt['installer_sha256']+'  '+target.name+'\n',encoding='utf8')
     print(json.dumps(receipt))
