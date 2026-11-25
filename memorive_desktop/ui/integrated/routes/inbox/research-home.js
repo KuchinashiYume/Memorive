@@ -288,6 +288,13 @@
   }});
   return body;
  }
+ // A source that could not be opened: said beside its link.
+ function notOpened(link){
+  if(link.nextElementSibling?.matches('[data-not-opened]'))return;
+  const said=el('small','来源链接未能打开','desktop-research-muted');
+  said.dataset.notOpened='';
+  link.after(' ',said);
+ }
  function showSources(body,result,run){
   function statement(value){
     if(!value)return;
@@ -299,7 +306,7 @@
       a.href=source.url;
       a.onclick=async e=>{
         e.preventDefault();
-        await api('ai.open_source',{run_id:run,source_id:id,url:source.url});
+        try{await api('ai.open_source',{run_id:run,source_id:id,url:source.url});}catch(_){notOpened(a);}
       };
       p.append(a);
     }
@@ -317,7 +324,7 @@
      a.rel='noopener noreferrer';
      a.onclick=async e=>{
        e.preventDefault();
-       try{await api('ai.open_source',{run_id:run,source_id:id,url:source.url});}catch(err){a.title=t(message(err));}
+       try{await api('ai.open_source',{run_id:run,source_id:id,url:source.url});}catch(_){notOpened(a);}
      };
     row.append(a,el('small','发布 '+source.published_at.slice(0,10)+' · 取得 '+source.retrieved_at.slice(0,10)+' · '+({feed_summary:'来源摘要',release_notes:'发布记录',release_notes_excerpt:'发布记录节选',article_main_text:'页面正文',article_excerpt:'正文节选'}[source.body_extent]||'正文范围有限'),'memo-research-source-time'));
    }

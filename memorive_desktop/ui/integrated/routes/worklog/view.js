@@ -256,6 +256,7 @@
   Memorive.workLogView = Object.freeze({
     renderRows,
     setMilestones,
+    showToast,
     openDetailById,
     closeDetail:() => closeDetail(false),
     formatActivityTimestamp

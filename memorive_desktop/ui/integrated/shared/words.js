@@ -735,6 +735,7 @@ Memorive.words = (() => {
     '未生成': ['Not made', '未作成'],
     '源文件不可用': ['Source file not available', '元のファイルを利用できません'],
     '导入中不可批量操作': ['Not for selection while importing', '取り込み中は一括操作できません'],
+    '打开研究机会': ['Open research opportunities', '研究の機会を開く'],
   };
   const PATTERNS = [
     ['收件箱 {0#} 项', 'Inbox: {0}', '受信箱：{0} 件'],

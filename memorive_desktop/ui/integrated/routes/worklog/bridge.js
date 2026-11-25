@@ -162,19 +162,7 @@
     if (!locator) throw new Error('任务稳定定位符缺失');
     const receipt = await nativeCall('work_log.resolve_job_locator', { job_locator:locator });
     if (receipt?.status !== 'PASS') throw new Error(receipt?.status || '任务定位失败');
-    await Memorive.productBridge?.dispatch(
-      'navigation.select', { route:'current-task' }, 'work-log-job'
-    );
-    if (Memorive.app?.activate) {
-      Memorive.app.activate('current-task');
-    }
-    window.dispatchEvent(new CustomEvent('memorive:open-current-task', {
-      detail: {
-        job_id: receipt.job_id || record.job_id,
-        node_id: null,
-        source: 'work-log'
-      }
-    }));
+    await Memorive.currentTaskBridge.openTask(receipt.job_id || record.job_id);
     return receipt;
   };
 
@@ -185,6 +173,7 @@
     if (!bridge?.openArtifactByLocator) throw new Error('资料库定位服务未就绪');
     return bridge.openArtifactByLocator(locator);
   };
+  const notDone = () => Memorive.workLogView?.showToast('操作未完成，请重试');
 
   document.addEventListener('click', (event) => {
     const target = event.target;
@@ -209,12 +198,12 @@
     if (target.closest('#worklog-locate')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      void openRelatedJob();
+      openRelatedJob().catch(notDone);
     }
     if (target.closest('#worklog-open-current-folder')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      void openRelatedArtifact();
+      openRelatedArtifact().catch(notDone);
     }
     if (target.closest('#worklog-close')) selectedLogEntryId = null;
     if (target.closest('#worklog-refresh')) void Memorive.controls.busy(target.closest('#worklog-refresh'),()=>nativeCall('work_log.refresh', {}).then(refresh));

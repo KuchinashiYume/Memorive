@@ -25,6 +25,9 @@
     const nodes = qa('.desktop-tasks-node');
     const refinementBindings = new Map();
     const productionBindings = new Map();
+    // The tasks the service runs: papers, the console's simulation, the research runs (named here where the flow shows their name).
+    const isProductionKind = (kind) => ['CORE_DOCUMENT', 'CONSOLE_SIMULATION'].includes(kind) || String(kind).startsWith('RESEARCH_');
+    const researchNames = { RESEARCH_REPORT:'周期报告', RESEARCH_AI_BRIEFING:'AI 近况', RESEARCH_OPPORTUNITIES:'研究机会' };
     const refinementNodeIds = Object.freeze([
       '01_SESSION_SELECTION_FREEZE',
       '02_DIALOGUE_CLEANUP',
@@ -750,8 +753,9 @@
       if(binding.workflow_kind.startsWith('RESEARCH_')){
         q('#tasks-flow-source').textContent='实际研究任务 · '+completed+'/'+total+' 节点';
         q('#tasks-flow-help').textContent='使用创建时冻结的研究方向与来源。只有用户的明确反馈影响下一批；不自动下载全文或生成 Analysis。';
-        if(binding.workflow_kind==='RESEARCH_REPORT'){
-          q('#tasks-flow-source').textContent='周期报告';
+        const name=researchNames[binding.workflow_kind];
+        if(name){
+          q('#tasks-flow-source').textContent=name;
           q('#tasks-flow-help').textContent='';
         }
         const actions=document.createElement('div');
@@ -770,7 +774,7 @@
         renderRefinementTaskFlow();
         return;
       }
-      if (['CORE_DOCUMENT','CONSOLE_SIMULATION','RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(currentTask.dataset.workflowKind)) {
+      if (isProductionKind(currentTask.dataset.workflowKind)) {
         renderProductionTaskFlow();
         return;
       }
@@ -884,7 +888,7 @@
         }
         return;
       }
-      if (['CORE_DOCUMENT','RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(currentTask?.dataset.workflowKind)) {
+      if (isProductionKind(currentTask?.dataset.workflowKind) && currentTask.dataset.workflowKind !== 'CONSOLE_SIMULATION') {
         const tone = node?.dataset.tone || 'neutral';
         q('#tasks-node-title').textContent = node?.dataset.node || '文献处理节点';
         q('#tasks-state-node').textContent = node?.dataset.node || '文献处理节点';
@@ -897,7 +901,7 @@
         q('#tasks-state-config').textContent = overridden
           ? '收件箱派发时冻结的运行快照 · 本任务覆盖'
           : '收件箱派发时冻结的运行快照';
-        if(currentTask.dataset.workflowKind.startsWith('RESEARCH_'))q('#tasks-state-config').textContent='任务创建时冻结的研究方向与来源';
+        if(currentTask.dataset.workflowKind.startsWith('RESEARCH_'))q('#tasks-state-config').textContent=['RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(currentTask.dataset.workflowKind)?'任务创建时冻结的研究方向与来源':'创建时设置';
         const hasCapacity = Boolean(node?.dataset.capacitySource);
         q('#tasks-capacity').hidden = !hasCapacity;
         if (hasCapacity) {
@@ -1258,7 +1262,8 @@
       PAUSE_REQUESTED:{ bucket:'已暂停', label:'暂停中', tone:'yellow' },
       SUCCEEDED:{ bucket:'已经结束', label:'已完成', tone:'green' },
       FAILED:{ bucket:'执行异常', label:'执行异常', tone:'red' },
-      CANCELLED:{ bucket:'已经结束', label:'已取消', tone:'yellow' }
+      CANCELLED:{ bucket:'已经结束', label:'已取消', tone:'yellow' },
+      INTERRUPTED:{ bucket:'已经结束', label:'已中断', tone:'yellow' }
     });
     const formatRetentionCountdown = (rawSeconds) => {
       const seconds = Math.max(0, Number.parseInt(rawSeconds, 10) || 0);
@@ -1491,7 +1496,7 @@
     };
     const upsertProductionTasks = (rows) => {
       const accepted = Array.isArray(rows)
-        ? rows.filter((row) => row && ['CORE_DOCUMENT','CONSOLE_SIMULATION','RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(row.workflow_kind) && typeof row.job_id === 'string')
+        ? rows.filter((row) => row && isProductionKind(row.workflow_kind) && typeof row.job_id === 'string')
         : [];
       const activeRuns = new Set(accepted.map((row) => row.job_id));
       let selectedFlowChanged = false;
@@ -1571,7 +1576,7 @@
       sortTaskRows();
       keepSelectedTaskVisible();
       setTaskMode(taskMode);
-      if (['CORE_DOCUMENT','RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(currentTask?.dataset.workflowKind)) {
+      if (isProductionKind(currentTask?.dataset.workflowKind) && currentTask.dataset.workflowKind !== 'CONSOLE_SIMULATION') {
         const refreshed = tasks.find((task) => task.dataset.run === currentTask.dataset.run);
         if (refreshed) {
           currentTask = refreshed;
@@ -1658,7 +1663,7 @@
       currentTask = task;
       Memorive.accounting?.selectJob(task.dataset.jobId ? { job_id:task.dataset.jobId, title:task.dataset.task } : null);
       currentPre = task.dataset.pre === 'true';
-      if (!['SESSION_REFINEMENT', 'CORE_DOCUMENT','RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(task.dataset.workflowKind)) getTaskSnapshot(task);
+      if (task.dataset.workflowKind === 'CONSOLE_SIMULATION' || task.dataset.workflowKind !== 'SESSION_REFINEMENT' && !isProductionKind(task.dataset.workflowKind)) getTaskSnapshot(task);
       q('#tasks-flow-title').textContent = task.dataset.task;
       q('#tasks-flow-run').textContent = task.dataset.run;
       const firstOpen = flowPane.hidden;

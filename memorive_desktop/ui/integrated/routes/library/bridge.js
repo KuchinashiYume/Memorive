@@ -164,14 +164,7 @@
     const record = selectedRecord();
     const taskId = String(record?.task_id || record?.task || record?.job_id || '').trim();
     if (!taskId) throw new Error('关联任务稳定身份缺失');
-    activateRoute('current-task', 'library-related-task');
-    const bridge = Memorive.currentTaskBridge;
-    if (record?.product_kind === 'Core_ARTIFACT') {
-      if (!bridge?.openProductionRun) throw new Error('文献处理任务定位服务未就绪');
-      return bridge.openProductionRun(taskId);
-    }
-    if (!bridge?.openHistoricalRun) throw new Error('当前任务定位服务未就绪');
-    return bridge.openHistoricalRun(taskId);
+    return Memorive.currentTaskBridge.openTask(taskId);
   };
 
   const locateCoreSource = async () => {

@@ -403,8 +403,7 @@
   logoButton.addEventListener('animationcancel', finishLogoAnimation);
   bindResizer('bottom', bottomResizer);
 
-  stage.addEventListener('keydown', (event) => {
-    if (!stage.contains(document.activeElement)) return;
+  document.addEventListener('keydown', (event) => {
     if (event.ctrlKey && event.altKey && event.code === 'KeyB') {
       event.preventDefault();
       toggleRight();

@@ -69,6 +69,14 @@
     refreshPromise = refreshRows().finally(() => { refreshPromise = null; });
     return refreshPromise;
   };
+  const notDone = () => Memorive.messagesView?.showToast('操作未完成，请重试');
+  // A change the page has already shown. One that the service refuses: the messages are shown as they are, and it says so.
+  const change = (method, params) => nativeCall(method, params).catch(async () => {
+    notDone();
+    const rows = [...bindings.values()].map((row) => row.record);
+    if (rows.length) bindRows({ records:rows });
+    await refresh().catch(() => {});
+  });
   const refreshRows = async () => {
     const list = document.querySelector('#messages-list');
     const scrollTop = list?.scrollTop || 0;
@@ -142,23 +150,9 @@
       return receipt;
     }
     const route = receipt.route;
-    if (Memorive.app?.activate) {
-      Memorive.app.activate(route);
-    } else {
-      await Memorive.productBridge?.dispatch(
-        'navigation.select', { route }, 'messages-target'
-      );
-    }
-    if (route === 'current-task') {
-      const currentTaskBridge = Memorive.currentTaskBridge;
-      if (!currentTaskBridge?.openProductionRun) {
-        const unavailable = { ...receipt, status:'CURRENT_TASK_UI_UNAVAILABLE', inspector_open:false };
-        window.dispatchEvent(new CustomEvent('desktop:messages-navigation-result', {
-          detail:{ ...unavailable, message_id:messageId }
-        }));
-        return unavailable;
-      }
-      const opened = await currentTaskBridge.openProductionRun(
+    if (route !== 'current-task') Memorive.app.activate(route);
+    else {
+      const opened = await Memorive.currentTaskBridge.openTask(
         receipt.job_id || receipt.object_id,
         receipt.target_node_id || nodeId || null
       );
@@ -196,21 +190,21 @@
       return;
     }
     if (card && target.closest('.desktop-messages-star')) {
-      if (messageId) void nativeCall('messages.toggle_star', { message_id: messageId });
+      if (messageId) void change('messages.toggle_star', { message_id: messageId });
       return;
     }
     const cardAction = card && target.closest('.desktop-messages-action');
     if (cardAction && messageId) {
       if (cardAction.dataset.command === 'goto' && card.dataset.locator) {
-        void navigateToTarget(
+        navigateToTarget(
           card.dataset.locator,
           messageId,
           card.dataset.targetNodeId || null
-        );
+        ).catch(notDone);
       } else if (cardAction.dataset.command === 'confirm') {
-        void nativeCall('messages.confirm', { message_id: messageId, from_detail: false }).then(refresh);
+        void change('messages.confirm', { message_id: messageId, from_detail: false }).then(refresh);
       } else if (cardAction.dataset.command === 'archive-confirmed') {
-        void nativeCall('messages.archive_confirmed', { message_id: messageId }).then(refresh);
+        void change('messages.archive_confirmed', { message_id: messageId }).then(refresh);
       }
       return;
     }
@@ -222,7 +216,7 @@
       return;
     }
     if (target.closest('#messages-read')) {
-      void nativeCall('messages.mark_all_read', {});
+      void change('messages.mark_all_read', {});
       return;
     }
     if (target.closest('#messages-refresh')) {
@@ -231,19 +225,19 @@
       return;
     }
     if (target.closest('#messages-batch-read')) {
-      void nativeCall('messages.bulk_apply', { message_ids: selectedIds(), action: 'MARK_READ' });
+      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'MARK_READ' });
       return;
     }
     if (target.closest('#messages-batch-confirm')) {
-      void nativeCall('messages.bulk_apply', { message_ids: selectedIds(), action: 'CONFIRM' });
+      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'CONFIRM' });
       return;
     }
     if (target.closest('#messages-star-add')) {
-      void nativeCall('messages.bulk_apply', { message_ids: selectedIds(), action: 'STAR' });
+      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'STAR' });
       return;
     }
     if (target.closest('#messages-star-remove')) {
-      void nativeCall('messages.bulk_apply', { message_ids: selectedIds(), action: 'UNSTAR' });
+      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'UNSTAR' });
       return;
     }
     if (target.closest('#messages-close')) {
@@ -255,15 +249,15 @@
     if (target.closest('#messages-detail-goto') && selectedMessageId) {
       const selected = bindings.get(selectedMessageId)?.card;
       const locator = selected?.dataset?.locator;
-      if (locator) void navigateToTarget(
+      if (locator) navigateToTarget(
         locator,
         selectedMessageId,
         selected?.dataset?.targetNodeId || null
-      );
+      ).catch(notDone);
       return;
     }
     if (target.closest('#messages-detail-confirm') && selectedMessageId) {
-      void nativeCall('messages.confirm', {
+      void change('messages.confirm', {
         message_id: selectedMessageId,
         from_detail: true
       }).then(refresh);

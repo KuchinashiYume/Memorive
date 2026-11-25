@@ -554,6 +554,7 @@
       projectLoaded,
       renderRows,
       openDetailById,
+      showToast,
       markCardRead,
       formatMessageTimestamp,
       closeDetail:() => closeDetail({ restoreFocus:false })

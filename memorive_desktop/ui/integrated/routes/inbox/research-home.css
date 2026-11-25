@@ -25,10 +25,10 @@
 .memo-research-back{display:grid;width:30px;min-width:30px;height:30px;place-items:center;padding:0 0 2px;border-radius:9px;font-size:var(--memo-size-title);font-weight:400;line-height:1;background:transparent;color:var(--text-secondary);box-shadow:none}
 .memo-research-ai-pane .desktop-research-actions{display:flex;gap:8px;flex-wrap:wrap}
 .memo-research-ai-pane .desktop-research-paper{overflow-wrap:anywhere}
-.memo-research-ai-pane .desktop-research-paper a{color:var(--brand);display:block;margin-top:10px}
+.memo-research-ai-pane .desktop-research-paper a,#library-research-result .desktop-research-paper>a{color:var(--brand);display:block;margin-top:10px}
 .memo-research-source-time{display:block;color:var(--text-muted);line-height:1.6;margin-top:5px}
 .memo-research-mainline{line-height:1.8}
-.memo-research-ai-pane .memo-research-mainline a{color:var(--brand)}
+:is(.memo-research-ai-pane,#library-research-result) .memo-research-mainline a{color:var(--brand)}
 /* As the literature sources above it on the external data page. */
 #desktop-settings-preview .memo-ai-source-box{padding-top:0}
 #memo-ai-sources{display:grid;gap:10px}

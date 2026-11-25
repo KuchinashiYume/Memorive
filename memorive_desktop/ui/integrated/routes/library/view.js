@@ -307,7 +307,7 @@
       root.dispatchEvent(new CustomEvent('desktop:library-detail', { detail:{ card } }));
       const isRefinement = card.dataset.productKind === 'SESSION_REFINEMENT';
       const isPaper = card.dataset.productKind === 'Core_ARTIFACT';
-      const isResearch = card.dataset.productKind === 'RESEARCH_RESULT';
+      const isResearch = ['RESEARCH_RESULT', 'AI_BRIEFING', 'RESEARCH_OPPORTUNITIES'].includes(card.dataset.productKind);
       let researchSection = q('#library-research-result');
       if (!researchSection) {
         researchSection = document.createElement('section');

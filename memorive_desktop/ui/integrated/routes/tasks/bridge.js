@@ -430,6 +430,33 @@
     };
   };
 
+  // Open a task from another page, whatever its kind; the window changes to it only when it is there.
+  const openTask = async (job, nodeId = null) => {
+    const run = String(job || '').trim();
+    await refresh();
+    const listed = bindings.get(run);
+    const kind = String(listed?.workflow_kind
+      || (await nativeCall('current_task.select_task', { run }))?.projection?.workflow_kind || '');
+    Memorive.app.activate('current-task');
+    if (kind !== 'SESSION_REFINEMENT' && !kind.startsWith('RESEARCH_')) return openProductionRun(run, nodeId);
+    if (!listed && kind === 'SESSION_REFINEMENT') {
+      await openHistoricalRun(run);
+    } else {
+      await selectRun(run);
+      Memorive.tasksView?.setTaskMode?.(bindings.get(run).collection_state === 'HISTORY' ? 'history' : 'current');
+      Memorive.tasksView?.openTaskByRun?.(run);
+    }
+    const taskOpened = Memorive.tasksView?.inspect?.().current_run === run;
+    const nodeOpened = taskOpened && Boolean(nodeId) && Memorive.tasksView.openNodeByStep(nodeId);
+    return {
+      job_id:run,
+      target_node_id:nodeId,
+      task_opened:taskOpened,
+      inspector_open:nodeOpened,
+      status:taskOpened && (!nodeId || nodeOpened) ? 'PASS' : 'CURRENT_TASK_INSPECTOR_NOT_OPEN'
+    };
+  };
+
   const selectNode = async (nodeId) => {
     if (!selectedRun) throw new Error('CURRENT_TASK_TASK_SELECTION_REQUIRED');
     if (selectedNode === nodeId) return { status: 'UNCHANGED', node_id: nodeId };
@@ -655,7 +682,12 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       const job=event.target.closest('#tasks-open-successor').dataset.jobId;
-      if(job)void openProductionRun(job);
+      const feedback=document.querySelector('#tasks-node-control-feedback');
+      feedback.hidden=true;
+      if(job)openTask(job).catch(()=>{
+        feedback.textContent='操作未完成，任务状态可能已变化。请刷新后重试。';
+        feedback.hidden=false;
+      });
       return;
     }
     if (event.target.closest('#tasks-return')) {
@@ -681,12 +713,8 @@
 
   window.addEventListener('desktop:session-refinement-task-updated', () => void refresh());
   window.addEventListener('memorive:open-current-task', (event) => {
-    if(String(event.detail?.job_id||'').startsWith('research-')){
-      void Memorive.research?.openTask(event.detail.job_id);
-      return;
-    }
     const jobId = event.detail?.job_id || event.detail?.run;
-    if (jobId) void openProductionRun(jobId, event.detail?.node_id || null);
+    if (jobId) openTask(jobId, event.detail?.node_id || null).catch(() => {});
   });
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
@@ -703,6 +731,7 @@
     refresh,
     call: nativeCall,
     selectRun,
+    openTask,
     openHistoricalRun,
     openProductionRun,
     selectNode,

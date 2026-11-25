@@ -311,16 +311,19 @@
     card.append(actions);
   }
   async function openTask(runId){
-    await Memorive.app.activate('current-task');
-    await Memorive.currentTaskBridge?.refresh?.();
-    await Memorive.currentTaskBridge?.selectRun?.(runId);
-    const tasks=await call('research.task_list');
-    const row=tasks.rows.find(r=>r.run_id===runId);
-    Memorive.tasksView?.setTaskMode?.(row?.history?'history':'current');
-    Memorive.tasksView?.openTaskByRun?.(runId);
+    await Memorive.currentTaskBridge.openTask(runId);
   }
   function taskActions(runId,binding,container){
     if(binding.workflow_kind==='RESEARCH_AI_BRIEFING')return Memorive.researchHome.taskActions(runId,binding,container);
+    if(binding.workflow_kind==='RESEARCH_OPPORTUNITIES'){
+      if(binding.result_locator)container.append(button('查看结果',()=>openResult(runId)));
+      if(['QUEUED','RUNNING'].includes(binding.source_status))container.append(button('取消生成',async event=>{
+        event.currentTarget.disabled=true;
+        await call('opportunities.cancel',{run_id:runId});
+      }));
+      else container.append(button('打开研究机会',()=>Memorive.opportunities.open()));
+      return;
+    }
     const status=make('span',null,'desktop-research-muted');
     const isReport=binding.workflow_kind==='RESEARCH_REPORT';
     if(binding.source_status==='PARTIAL')container.append(make('span','部分完成 · 请查看结果中的来源缺口或投递情况','desktop-research-muted'));
