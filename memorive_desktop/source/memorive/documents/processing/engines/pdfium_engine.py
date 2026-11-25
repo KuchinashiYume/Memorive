@@ -4,17 +4,15 @@ It writes one page after another, a marker <!-- memorive:page:N --> (N the physi
 and says which pages may be wrong: an invisible OCR layer under a scan, characters no table knows, characters
 drawn where the PDF says "space". Those pages go to the page OCR (ocr_page_rescue.py).
 
-Two kinds of papers go to PyMuPDF instead, when it is installed: papers in the old fonts whose characters need
-the PDF's own encoding (old_font_tables.py), and files PDFium cannot open. Without PyMuPDF the first kind
+Two kinds of papers go to Memorive-PDF instead, when the user has it (pdf_component.py): papers in the old fonts whose
+characters need the PDF's own encoding (old_font_tables.py), and files PDFium cannot open. Without it the first kind
 has U+FFFD in place of those characters, and the second is refused.
 """
 from __future__ import annotations
 
-from dataclasses import replace
 import importlib.metadata
-import importlib.util
 
-from memorive.documents.processing.engines import register
+from memorive.documents.processing.engines import pdf_component, register
 from memorive.documents.processing.engines.base import ConvertEngine
 from memorive.documents.processing.types import ConvertReport, RawObject
 from memorive.platform.pdf import PdfUnreadable
@@ -39,29 +37,28 @@ class PdfiumEngine(ConvertEngine):
         try:
             document = read_markdown(raw.path)
         except PdfUnreadable as error:
-            if not _pymupdf_installed():
-                raise
-            return _through_pymupdf(raw, f"PDFium 打不开这个文件（{error}），改用 PyMuPDF 转换")
+            converted, note = pdf_component.convert(raw, f"PDFium 打不开这个文件（{error}）")
+            if converted is not None:
+                return converted
+            if note:
+                raise PdfUnreadable(f"{error}；{note}", error.locked) from error
+            raise
+        warnings = _warnings(document)
         family = document.glyphs.old_font_family()
-        if family and _pymupdf_installed():
-            return _through_pymupdf(raw, f"这篇用了旧字体（{family}），改用 PyMuPDF 按字形表恢复")
+        if family:
+            reason = f"这篇用了旧字体（{family}）"
+            converted, note = pdf_component.convert(raw, reason)
+            if converted is not None:
+                return converted
+            if note:
+                warnings.append(f"{reason}；{note}，用 PDFium 的结果")
         parts = []
         for number, text in enumerate(document.markdown, start=1):
             parts += [f"<!-- memorive:page:{number} -->", text]
         report = ConvertReport(
             engine=self.name, engine_version=importlib.metadata.version("pypdfium2"), pages_total=len(document.markdown),
-            warnings=_warnings(document), page_details=_page_risks(document))
+            warnings=warnings, page_details=_page_risks(document))
         return "\n\n".join(parts).strip() + "\n", report
-
-
-def _pymupdf_installed() -> bool:
-    return importlib.util.find_spec("pymupdf4llm") is not None
-
-
-def _through_pymupdf(raw, reason):
-    from memorive.documents.processing.engines.pymupdf_engine import PymupdfLightEngine
-    markdown, report = PymupdfLightEngine().convert_in_process(raw)
-    return markdown, replace(report, warnings=[reason, *report.warnings])
 
 
 def _warnings(document):

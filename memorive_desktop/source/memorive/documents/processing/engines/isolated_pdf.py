@@ -30,7 +30,8 @@ def _command(request, response):
     return [sys.executable, '-B', '-m', __name__, str(request), str(response)]
 
 
-def _wait_owned(command, *, environment, interrupt):
+def run_owned(command, *, environment, interrupt):
+    """Run a program that ends with this one or with the task (interrupt raises); returns its exit code."""
     from memorive.models.gateway.execution_core.runner import _TreeController
     from memorive.models.cli.verification_transport import resume_owned_process, stop_owned_tree
     tree = _TreeController()
@@ -74,7 +75,7 @@ def convert_isolated(raw, engine):
         request, response = Path(folder)/'request.json', Path(folder)/'response.json'
         request.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf8')
         request_sha = _digest(request)
-        code = _wait_owned(_command(request, response), environment=environment,
+        code = run_owned(_command(request, response), environment=environment,
             interrupt=execution_interrupt_callback())
         execution_checkpoint()
         if not response.is_file():

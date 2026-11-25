@@ -5,7 +5,7 @@
 These are the first steps a dropped PDF takes in the desktop app (nodes 01 and 03 of the document
 workflow, memorive/documents/workflow/executor.py), without the window and without a real model:
 
-1. A one-page PDF of a synthetic paper is written with PyMuPDF.
+1. A one-page PDF of a synthetic paper is written.
 2. Document processing (memorive.documents.processing.run_document_processing) reads it with the local
    PDF engine and writes the paper's folder: RawMD (the extracted text), CleanMD (cleaned, with front
    matter) and Chunks (numbered pieces of text, one JSON line each). No model is involved.
@@ -26,6 +26,7 @@ import os
 import re
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1] / "source"
@@ -94,16 +95,26 @@ class ExampleGateway:
 
 
 def write_pdf(path: Path) -> None:
-    import pymupdf  # PyMuPDF, part of the app's dependencies
-
-    document = pymupdf.open()
-    page = document.new_page()
-    y = 72
+    """One page of text: a PDF is a list of numbered objects and a table of where each begins."""
+    y, marks = 770, []
     for index, paragraph in enumerate(PARAGRAPHS):
         size = 16 if index == 0 else 11
-        page.insert_textbox(pymupdf.Rect(72, y, 523, y + 60), paragraph, fontsize=size)
-        y += 70 if index == 0 else 60
-    document.save(path)
+        for line in textwrap.wrap(paragraph, 900 // size):
+            shown = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            marks.append(f"BT /F1 {size} Tf 72 {y} Td ({shown}) Tj ET")
+            y -= 1.2 * size
+        y -= 14
+    content = "\n".join(marks).encode("cp1252")
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+               b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+               b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
+               b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
+    data, places = b"%PDF-1.7\n", []
+    for number, body in enumerate(objects, 1):
+        places.append(len(data))
+        data += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    table = b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % place for place in places)
+    path.write_bytes(data + table + b"trailer << /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % len(data))
 
 
 def main(work: Path) -> dict:

@@ -4,7 +4,7 @@ Two ways an agent runs the Skill's commands on a computer without Python (compat
 callers are agents outside this repository, so these tests are what keeps it in use):
 
 - Memorive running the script with its own Python (research/workspace/skill_runner.py, given to
-  agents as transport.json "bridge" and Memorive.exe --memo-bridge);
+  agents as transport.json "bridge" and Memorive.exe --memo-bridge; --memo-sources, at the end);
 - the C version memo_bridge.exe (integrations/skills/memo-research/c/), built here with Visual
   Studio's compiler (tools/build_skill_bridge.py); without a compiler that part is skipped.
 
@@ -23,6 +23,8 @@ import pytest
 
 import memorive
 from memorive.research.workspace.service import ResearchWorkspace
+from memorive.research.workspace.skill_bridge import load_bundle
+from tests.modules.document_processing.made_pdf import text_pdf
 
 DESKTOP = Path(__file__).resolve().parents[1]
 SCRIPTS = DESKTOP / "integrations" / "skills" / "memo-research" / "scripts"
@@ -176,3 +178,35 @@ def test_bind_tells_the_agent_to_use_python(handoff, c_bridge):
     _, _, folder = handoff
     code, _, error = run([str(c_bridge)], "bind", folder / "handoff.json")
     assert code == 2 and "bind needs Python" in error
+
+
+# ---- sources.py, for papers without Memo
+
+SOURCES = ("import sys; sys.modules.update(pymupdf=None, pymupdf4llm=None); "      # importing them fails
+           "from memorive.research.workspace.skill_runner import run; sys.exit(run('--memo-sources', sys.argv[1:]))")
+
+
+def test_memorive_prepares_and_shows_a_pdf_without_any_pdf_library(tmp_path):
+    paper = text_pdf(tmp_path / "paper.pdf", "The mean contact angle was 63.5 degrees.", ["The second page.", "It has two lines."])
+    code, printed, error = run([sys.executable, "-c", SOURCES], "prepare", "--out", tmp_path / "sources", paper)
+    assert code == 0, printed + error
+    [prepared] = json.loads(printed)["results"]
+    source = json.loads(Path(prepared["manifest"]).read_text(encoding="utf-8"))
+    assert source["converter"]["engine"] == "memorive" and [page["page"] for page in source["pages"]] == [1, 2]
+    code, printed, error = run([sys.executable, "-c", SOURCES], "evidence", prepared["manifest"], "--page", "1",
+                               "--quote", "contact angle was 63.5 degrees")
+    assert code == 0 and json.loads(printed)["quote_verified"] is True
+    picture = tmp_path / "page-2.png"
+    code, printed, error = run([sys.executable, "-c", SOURCES], "render", prepared["manifest"], "--page", "2", "--out", picture)
+    assert code == 0 and picture.read_bytes().startswith(b"\x89PNG")
+    value, _files, lines = load_bundle(Path(prepared["manifest"]))        # Memo takes it as a source
+    assert "The second page." in "\n".join(lines[value["pages"][1]["line_start"] - 1:])
+    assert run([sys.executable, "-c", SOURCES], "prepare", "--out", tmp_path / "sources", paper)[1].count('"cached"') == 1
+
+
+def test_another_python_prepares_a_pdf_with_pymupdf(tmp_path):
+    pytest.importorskip("pymupdf4llm")          # installed by the user, requirements-pdf.txt
+    paper = text_pdf(tmp_path / "paper.pdf", "The mean contact angle was 63.5 degrees.")
+    code, printed, error = run([sys.executable, str(SCRIPTS / "sources.py")], "prepare", "--out", tmp_path / "sources", paper)
+    [prepared] = json.loads(printed)["results"]
+    assert code == 0 and json.loads(Path(prepared["manifest"]).read_text(encoding="utf-8"))["converter"]["engine"] == "pymupdf4llm"

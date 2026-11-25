@@ -2,6 +2,8 @@
 import os,re,shutil
 from pathlib import Path
 
+from memorive.platform.windows_paths import known_folder
+
 def resolve_template_entry(value):
     """Explicit path or PATH lookup; custom IDs never select a vendor resolver."""
     if not isinstance(value,str) or not value or any(ord(c)<32 for c in value):
@@ -95,17 +97,9 @@ def native_process_path(value):
         raise ValueError('CLI_WORKSPACE_PATH_IDENTITY_CONFLICT')
     return buffer.value
 
-def _known_folder(csidl):
-    import ctypes
-    buffer=ctypes.create_unicode_buffer(32768)
-    # Known-folder locations are independent of Memo's isolated APPDATA.
-    if ctypes.windll.shell32.SHGetFolderPathW(None,csidl,None,0,buffer)!=0:
-        return None
-    return Path(buffer.value)
-
-def _local_app_data():return _known_folder(28)
-def _roaming_app_data():return _known_folder(26)
-def _user_profile():return _known_folder(40)
+def _local_app_data():return known_folder('LOCALAPPDATA')
+def _roaming_app_data():return known_folder('APPDATA')
+def _user_profile():return known_folder('USERPROFILE')
 
 def native_codex_from_shim(shim):
     path=Path(shim)

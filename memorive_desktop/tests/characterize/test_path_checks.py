@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from memorive.documents.inbox.path_policy import PathSecurityPolicy
+from memorive.platform.windows_paths import known_folder
 from memorive.research.workspace.material_files import safe_path
 from memorive.research.workspace.skill_bridge import load_bundle
 from memorive.research.workspace.store import digest
@@ -136,3 +137,10 @@ def test_a_bundle_named_by_a_short_path_loads(tmp_path):
         pytest.skip("this volume makes no 8.3 names")
     _value, files, _lines = load_bundle(Path(buffer.value) / "bundle" / "memo-source.json")
     assert files["original"][0] == manifest.parent.resolve() / "paper.md"
+
+
+def test_known_folders_are_the_accounts_whatever_the_environment_says(monkeypatch):
+    for name in ("LOCALAPPDATA", "APPDATA", "USERPROFILE"):
+        monkeypatch.setenv(name, "X:/elsewhere")
+        assert known_folder(name).is_dir()
+    assert known_folder("LOCALAPPDATA") != known_folder("APPDATA")

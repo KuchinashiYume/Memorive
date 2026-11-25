@@ -20,6 +20,7 @@ from memorive.documents.library.core_products import CoreProducts
 from memorive.documents.storage.service import STORAGE_METHODS, StorageService
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, ProfileFolderManager, StorageLocations
 from memorive.platform.folders.storage import FOLDER, MARKER, identity
+from tests.modules.document_processing.made_pdf import text_pdf
 
 JOB = "job-1"
 PAPER = b"%PDF synthetic"
@@ -387,7 +388,6 @@ def test_a_review_holds_while_the_drive_is_away(desk, tmp_path):
 @pytest.mark.parametrize("named", [True, False], ids=["binding of this version", "binding of an earlier version"])
 def test_an_excerpt_is_cited_while_the_drive_of_its_page_layout_is_away(profile, drive, named):
     """The workspace cites its own copy; only where on the page the text stands is in the paper's products."""
-    import pymupdf
     from memorive.documents.processing.document_structure.bundle import build_bundle
     from memorive.research.workspace.service import ResearchWorkspace
     places = MaterialPlaces(profile.path_for)
@@ -395,9 +395,7 @@ def test_an_excerpt_is_cited_while_the_drive_of_its_page_layout_is_away(profile,
     folder.mkdir(parents=True)
     pdf, rawmd = folder / "[PDF] Paper.pdf", folder / "[RawMD] Paper.md"
     text = "Samples were incubated at 37 C for 20 minutes."
-    with pymupdf.open() as document:
-        document.new_page().insert_text((72, 72), text)
-        document.save(pdf)
+    text_pdf(pdf, text)
     rawmd.write_text(text + "\n\nThe medium was the same.\n", encoding="utf-8")
     build_bundle(pdf, rawmd, folder / "structure", {"mode": "native"})
     workspace = ResearchWorkspace(profile.path_for("WORKSPACE") / "research_workspace", catalog=lambda: [])

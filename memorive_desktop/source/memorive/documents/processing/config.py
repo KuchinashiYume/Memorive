@@ -3,7 +3,7 @@
 Every folder can be set by an environment variable; each default appears once, here. Two PDF engines:
   - PDF_PRIMARY = "marker": the engine of the vault target; if it is missing, that target stops with an error
   - PDF_SANDBOX_LIGHT = "pypdfium2": the engine of the sandbox target, which every paper on the desktop takes
-    (engines/pdfium_engine.py; it hands papers in some old fonts to the engine "pymupdf4llm")
+    (engines/pdfium_engine.py; it hands papers in some old fonts to Memorive-PDF)
 convert(engine=...) overrides.
 """
 from __future__ import annotations

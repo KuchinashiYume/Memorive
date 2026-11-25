@@ -10,6 +10,8 @@ Skill's own console program, bin/memo_bridge.exe (built from the Skill's c/ fold
 
 Memorive.exe is a window program: a shell does not always wait for it or show what it prints, so
 START_HERE.md gives the command in a form that does (see platform/language/handoff.py).
+
+sources.py reads PDFs with Memorive's own reading here (skill_pdf.py), so no PDF library has to be installed.
 """
 import runpy
 import sys
@@ -32,6 +34,7 @@ def run(option, args):
     scripts = integrations_root() / 'skills' / 'memo-research' / 'scripts'
     script = scripts / SCRIPTS[option]
     sys.path.insert(0, str(scripts))   # the scripts import each other (drafts.py)
+    import memorive.research.workspace.skill_pdf  # noqa: F401 (sources.py looks for it)
     sys.argv = [str(script), *args]
     try:
         runpy.run_path(str(script), run_name='__main__')

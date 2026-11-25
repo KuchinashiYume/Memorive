@@ -1,7 +1,7 @@
 """Layout-preserving recovery for one audited legacy C<number> PDF family.
 
-COMPATIBILITY (兼容): for papers whose PDF was made with those fonts; pymupdf_engine.py calls it
-(tests/modules/document_processing/test_legacy_cfont_layout.py).
+COMPATIBILITY (兼容): for papers whose PDF was made with those fonts; conversion.py calls it
+(tests/test_legacy_cfont_layout.py).
 
 Hard decisions use only embedded font-program hashes, the PDF Encoding map,
 raw character codes, texttrace glyph ids, origins, and Layout geometry.  Text
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from memorive.documents.processing.engines.legacy_cfont import (
+from memorive_pdf.legacy_cfont import (
     LegacyCFontRecoveryError,
     _AUDITED_FONT_NAMES,
     _build_font_maps,
@@ -27,7 +27,7 @@ from memorive.documents.processing.engines.legacy_cfont import (
     _trace_by_origin,
     _validate_trace_relations,
 )
-from memorive.documents.processing.engines.legacy_ymath_layout import (
+from memorive_pdf.legacy_ymath_layout import (
     _assemble_markdown,
     _choose_target,
     _patch_table_cell,

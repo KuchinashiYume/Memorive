@@ -5,6 +5,8 @@ stands. No PDF library is needed.
     page = pdf.page()
     page.text(72, 700, 'Some words', size=11)
     pdf.save(path)
+
+    text_pdf(path, 'a page of one line', ['a page', 'of two lines'])
 """
 from __future__ import annotations
 
@@ -29,8 +31,16 @@ class MadePage:
 
     def text(self, x, y, text, size=11, font=HELVETICA, up=(1, 0), invisible=False):
         """Set a text at (x, y). up: the direction the line runs in, (0, 1) for a line going upwards."""
+        raw = text
+        if isinstance(text, str):
+            try:
+                raw = text.encode('cp1252')
+            except UnicodeEncodeError:              # Chinese and the like: a font of these characters
+                letters = sorted(set(text))
+                raw = bytes(33 + letters.index(letter) for letter in text)
+                font = self.pdf.font(names={33 + n: f'x{n}' for n in range(len(letters))},
+                                     text_map={33 + n: letter for n, letter in enumerate(letters)})
         name = self.fonts.setdefault(font, f'F{len(self.fonts) + 1}')
-        raw = text if isinstance(text, bytes) else text.encode('cp1252')
         a, b = up
         mode = '3 Tr ' if invisible else '0 Tr '
         self.content.append(f'BT /{name} 1 Tf {mode}{size * a} {size * b} {-size * b} {size * a} {x} {y} Tm '
@@ -62,6 +72,8 @@ class MadePdf:
     def __init__(self):
         self.objects = [None, None]          # the catalog and the page tree, written last
         self.pages = []
+        self.title, self.xmp = None, None
+        self.locked = False                  # it asks for a password, and no password opens it
 
     def page(self, size=(595, 842), rotate=0):
         page = MadePage(self, size, rotate)
@@ -106,7 +118,15 @@ class MadePdf:
             w, h = page.size
             kids.append(self.add(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Rotate {page.rotate} /Contents {content} '
                                  f'/Resources << /Font << {fonts} >> /XObject << {images} >> >> >>'))
-        self.objects[0] = b'<< /Type /Catalog /Pages 2 0 R >>'
+        metadata, trailer = '', ''
+        if self.xmp:
+            metadata = f' /Metadata {self.stream(self.xmp.encode(), "/Type /Metadata /Subtype /XML")}'
+        if self.title:
+            trailer += f' /Info {self.add(f"<< /Title ({self.title}) >>")}'
+        if self.locked:
+            entry = self.add(f'<< /Filter /Standard /V 2 /R 3 /Length 128 /P -4 /O <{"4f" * 32}> /U <{"55" * 32}> >>')
+            trailer += f' /Encrypt {entry} /ID [<{"01" * 16}> <{"01" * 16}>]'
+        self.objects[0] = f'<< /Type /Catalog /Pages 2 0 R{metadata} >>'.encode()
         self.objects[1] = f'<< /Type /Pages /Count {len(kids)} /Kids [{" ".join(kids)}] >>'.encode()
         out, places = bytearray(b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n'), []
         for number, body in enumerate(self.objects, 1):
@@ -115,9 +135,19 @@ class MadePdf:
         start = len(out)
         out += f'xref\n0 {len(places) + 1}\n0000000000 65535 f \n'.encode()
         out += b''.join(f'{place:010d} 00000 n \n'.encode() for place in places)
-        out += f'trailer << /Size {len(places) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
+        out += f'trailer << /Size {len(places) + 1} /Root 1 0 R{trailer} >>\nstartxref\n{start}\n%%EOF\n'.encode()
         return bytes(out)
 
     def save(self, path):
         path.write_bytes(self.data())
         return path
+
+
+def text_pdf(path, *pages):
+    """Save a PDF with a page for each text, or for each list of lines."""
+    pdf = MadePdf()
+    for lines in pages:
+        page = pdf.page()
+        for number, line in enumerate([lines] if isinstance(lines, str) else lines):
+            page.text(72, 770 - 28 * number, line)
+    return pdf.save(path)
