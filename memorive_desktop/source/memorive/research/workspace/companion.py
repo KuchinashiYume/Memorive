@@ -2,7 +2,8 @@
 
 call(connections, method, params) serves the connector.* methods. One call answers all a panel needs (connector.view), without
 the long parts of the records, and a part the companion already has is answered by its stamp alone. Anything a call names (a
-preview, a job, an action, a conversation) must belong to its connection; a temporary conversation is never given out.
+preview, a job, an action, a conversation) must belong to its connection; a temporary conversation and its material are never
+given out.
 
 serve() answers calls line by line while the reader is at it: starting the program takes most of a call's time. It ends soon
 after the last call, and with the app, so that it stands in nobody's way (moving the data folder and updates need every
@@ -53,6 +54,9 @@ def call(connections, method, params):
         if not row or row['connection_id'] != connection['id']:
             raise ValueError('JOB_SCOPE_MISMATCH')
         return connections.retry(**p) if method == 'connector.retry' else connections.action_retry(**p)
+    # A draft that answers a hand-off is of what the user handed over.
+    if method in {'connector.read', 'connector.open'} or method == 'connector.draft' and not p.get('handoff_id'):
+        ws.developer.keep_temporary_material(p)
     if method == 'connector.read':
         return ws.index.read(project=connection['project'], **p)
     if method == 'connector.handoff':

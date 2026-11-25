@@ -218,7 +218,8 @@ class DeveloperAPI:
         connection=None
         if 'connection_id' in p:
             connection=self.connection(c,p['connection_id'])
-        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update'}:
+        # A draft that answers a hand-off is of what the user handed over.
+        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update'} or method=='memo.submit_draft' and not p.get('handoff_id'):
             self.keep_temporary_material(p)
         if method=='memo.capabilities':
             return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],

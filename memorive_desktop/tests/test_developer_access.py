@@ -66,6 +66,9 @@ def test_a_found_excerpt_is_read_with_its_hash(desk):
     assert agent.call("memo_read_evidence", evidence_id=row["id"], project="default", expected_hash="0" * 64) == (True, "EVIDENCE_VERSION_CONFLICT")
 
 
+DRAFT = {"title": "t", "claim": "c", "scope": "s", "limitations": "l"}
+
+
 def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
     ws, secret = desk.ws, tmp_path / "secret.md"
     thread = ws.thread_create(temporary=True)
@@ -74,7 +77,7 @@ def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
     for future in list(ws.futures.values()):
         future.result(timeout=60)
     material = next(a for a in ws.store.list("artifact") if a.get("temporary_thread"))
-    identity = client(desk, "read", "events", "work")
+    identity = client(desk, "read", "events", "work", "draft")
     call = lambda method, **p: ws.developer.call(identity, method, p)
     assert material["id"] not in {e["id"] for e in call("memo.events")["events"]}
     with ws.store.tx() as db:  # as earlier versions wrote it
@@ -88,10 +91,24 @@ def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
     assert "zanzibar" in ws.call("memo.read_evidence", {"evidence_id": excerpt["id"], "project": "default"}, desktop=True)["text"]
     other = call("memo.search", query="pressure rise", project="default")["results"][0]["id"]
     for method, p in (("memo.read_evidence", {"evidence_id": excerpt["id"]}), ("memo.prepare_tension", {"evidence_ids": [excerpt["id"], other]}),
-                      ("memo.work_update", {"name": "x", "records": [{"kind": "progress", "text": "x", "evidence_ids": [excerpt["id"]]}]})):
+                      ("memo.work_update", {"name": "x", "records": [{"kind": "progress", "text": "x", "evidence_ids": [excerpt["id"]]}]}),
+                      ("memo.submit_draft", dict(DRAFT, evidence_ids=[other, excerpt["id"]]))):
         with pytest.raises(ValueError, match="EVIDENCE_NOT_FOUND"):
             call(method, project="default", **p)
     assert call("memo.read_evidence", evidence_id=other, project="default")["text"]
+    assert call("memo.submit_draft", project="default", **DRAFT, evidence_ids=[other])["state"] == "review_pending"
+    # The companion of a connected app is given none of it either; its drafts are refused like the others, the window's are not.
+    link = ws.connections.save("default", "Notes", "obsidian", str(secret.parent), writeback=True)
+    companion = lambda method, **p: ws.connections.companion("connector." + method, {"connection_id": link["id"], **p})
+    for method, p in (("read", {"evidence_id": excerpt["id"]}), ("open", {"evidence_id": excerpt["id"]}), ("draft", dict(DRAFT, evidence_ids=[excerpt["id"]]))):
+        with pytest.raises(ValueError, match="EVIDENCE_NOT_FOUND"):
+            companion(method, **p)
+    assert companion("read", evidence_id=other)["text"] and companion("open", evidence_id=other)["text"]
+    assert companion("draft", **dict(DRAFT, title="Another"), evidence_ids=[other])["state"] == "review_pending"
+    # A draft with a hand-off is left to the hand-off, which looks at its sources itself.
+    with pytest.raises(ValueError, match="HANDOFF_NOT_FOUND"):
+        companion("draft", **DRAFT, evidence_ids=[excerpt["id"]], handoff_id="none", handoff_hash="none", request_id="request-01")
+    assert ws.feedback.propose(project="default", **DRAFT, evidence_ids=[excerpt["id"]])["state"] == "review_pending"
 
 
 def test_a_client_that_is_switched_off_can_only_be_told_so(desk):
