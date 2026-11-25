@@ -84,6 +84,13 @@ def test_chinese_sentences_about_an_english_paper_can_be_supported(sentence, sou
     ("剂量为 5 毫克、10 毫克和 20 毫克。", "Doses of 5, 10 and 20 mg were given."),
     ("COD 为 120 毫克/升。", "COD (mg/L) TN (mg/L) 120 15"),                                      # in the head of a table
     ("以 12000 g 离心 10 min。", "Centrifuged at 12,000 × g for 10 min."),
+    ("浓度为 5 毫克/升。", "The concentration was 5 mg/L."),                                        # a concentration, however written
+    ("浓度为5毫克每升，另一组 8 mg/L。", "The concentration was 5 mg L⁻¹ and 8 mg·L<sup>-1</sup> in the other group."),
+    ("浓度为 5 毫克/升，另一组 8 毫克/毫升。", "It was 5 mg per liter and, in the other group, 8 mg mL-1."),
+    ("浓度为 5 毫摩尔/升，另一组 8 微摩/升。", "It was 5 mM and 8 μmol L⁻¹."),
+    ("储备液 5 mg/mL，终浓度 5 mg/L。", "A stock of 5 mg/mL was diluted to 5 mg/L."),
+    ("COD 从 120 毫克/升到 150 毫克/升，再升至160毫克/升。", "COD rose from 120 mg/L to 150 and 160 mg/L."),
+    ("每天给药 5 毫克/公斤。", "Doses of 5 mg were given."),                                         # not said per what
     ("① 浓度为 0.5 g·L⁻¹，去除率分别为95，120天后为 90%。", "It was 95 at 0.5 g/L, and 90% after 120 days."),
     ("睡眠不足6時間の人は得点が12%低かった。", "Those who slept under 6 hours scored 12% lower."),       # Japanese, English
     ("睡眠不足六时的人得分低 12%。", "睡眠が6時間未満の人では、得点が12%低かったと報告されている。"),         # Chinese, Japanese
@@ -122,6 +129,14 @@ def test_in_two_languages_the_numbers_decide(sentence, source):
     ("进水流量为 5 升/天。", "The inflow was 5 mL/d."),
     ("The dose was 5 mg per day.", "每天给药5克，连续给药两周。"),
     ("毎日5ミリグラムを与えた。", "The dose was 5 g per day."),
+    ("浓度为 5 毫克/升。", "The concentration was 5 mg/mL."),                                       # a concentration per something else
+    ("浓度为5毫克每升。", "The concentration was 5 mg·mL<sup>-1</sup>."),
+    ("浓度为 5 毫克/升。", "The concentration was 5 mg per millilitre."),
+    ("剂量为 5 毫克/公斤。", "The dose was 5 mg g-1."),
+    ("浓度为 5 毫摩尔/升。", "The concentration was 5 μM."),
+    ("COD 从 120 毫克/升到 15 毫克/升。", "COD fell from 120 mg/mL to 15 mg/mL."),
+    ("The concentration was 5 mg/mL.", "浓度为5毫克/升，持续两周。"),
+    ("血糖为 5 毫克/分升。", "The glucose was 5 mg/L."),
     ("得点は15%低かったです。", "Those who slept under 6 hours scored 12% lower."),
     ("Removal reached 87% at 35 degrees.", "温度为35℃时，去除率达到95%，出水稳定。"),
 ])

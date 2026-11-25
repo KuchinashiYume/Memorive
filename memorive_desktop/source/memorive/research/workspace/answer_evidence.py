@@ -82,38 +82,49 @@ def _volume_units_match(claim,quote):
     return pairs(claim).issubset(pairs(quote))
 
 
-# Full-width digits and signs, and raised digits. Not all that NFKC changes: it makes a number of ①, and one of 95，120.
-_PLAIN=str.maketrans('０１２３４５６７８９．＋－−','0123456789.+--')
+# Full-width digits and signs, the micro sign, and raised digits. Not all that NFKC changes: it makes a number of ①, and one of
+# 95，120.
+_PLAIN=str.maketrans('０１２３４５６７８９．＋－−µμ','0123456789.+--uu')
 _RAISED=str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻','0123456789+-')
-# How a mass or a volume is written after its number (in 由 5 升到 10 the 升 is a verb).
-_UNITS={'ng':'纳克|ナノグラム|nanograms?','ug':'微克|マイクログラム|micrograms?|[µμ]g|mcg','mg':'毫克|ミリグラム|milligrams?',
-    'kg':'千克|公斤|キログラム|kilograms?','g':'克|グラム|grams?','uL':'微升|マイクロリットル|microlit(?:er|re)s?|[µμ][lL]|ul',
-    'mL':'毫升|ミリリットル|millilit(?:er|re)s?|ml','L':'升(?!高?[至到])|リットル|lit(?:er|re)s?|l'}
+# How a mass, a volume or an amount of substance is written, after its number or as what a concentration is per.
+_UNITS={'ng':'纳克|ナノグラム|nanograms?','ug':'微克|マイクログラム|micrograms?|mcg','mg':'毫克|ミリグラム|milligrams?',
+    'kg':'千克|公斤|キログラム|kilograms?','g':'克|グラム|grams?','uL':'微升|マイクロリットル|microlit(?:er|re)s?|ul',
+    'mL':'毫升|ミリリットル|millilit(?:er|re)s?|ml','dL':'分升|デシリットル|decilit(?:er|re)s?|dl','L':'升|リットル|lit(?:er|re)s?|l',
+    'nmol':'纳摩尔?|ナノモル|nanomoles?','umol':'微摩尔?|マイクロモル|micromoles?','mmol':'毫摩尔?|ミリモル|millimoles?','mol':'摩尔|モル|moles?'}
 # A number with its exponent (10^5); the exponent of a letter (h^-1, R^2) is none.
 _NUMBER=r'(?<![\w.^])(?<!\^[+-])[+-]?\d+(?:[.,]\d+)?(?:\^[+-]?\d+)?'
 
 
 def _numbers_alike(text):
-    # The numbers, masses and volumes of two languages in one writing: an exponent as 10^5 (10⁵, 10<sup>5</sup> as a converted
-    # PDF has it, 10^{5}, the E5 of 2.5E5), 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, a unit by its
-    # symbol, and a space between a number and the Han, kana or Hangul letters beside it, where a number is not seen (为95%).
+    # The numbers and units of two languages in one writing: an exponent as 10^5 (10⁵, 10<sup>5</sup> as a converted PDF has
+    # it, 10^{5}, the E5 of 2.5E5), 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, a unit by its symbol (in
+    # 由 5 升到 10 the 升 is a verb), a concentration as mg/L (mg L⁻¹, mg per litre, 毫克每升; mM as mmol/L), and a space
+    # between a number and the Han, kana or Hangul letters beside it, where a number is not seen (为95%).
     text=text.translate(_PLAIN)
     text=re.sub(r'[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+',lambda m:'^'+m[0].translate(_RAISED),text)
     text=re.sub(r'<sup>\s*([+-]?\d+)\s*</sup>|\^\s*[{(]\s*([+-]?\d+)\s*[)}]',lambda m:'^'+(m[1] or m[2]),text)
     text=re.sub(r'(?<=\d)[eE]([+-]?\d+)(?![\w.])',lambda m:f' 10^{int(m[1])}',text)
     text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text)
     text=re.sub(r'(?<=\d)\s*[-–—~～]\s*(?=\d)',' ',text)
+    text=re.sub(r'(?<=\d)\s*升(?=高?[至到])',' ',text)
+    text=re.sub(r'(?<=\d)[\s-]*([num]?)M(?![A-Za-z])',r' \1mol/L',text)
     for unit,words in _UNITS.items():
         text=re.sub(rf'(?<=\d)[\s-]*(?:{words}|{unit})(?![A-Za-z])',' '+unit,text)
+    for unit,words in _UNITS.items():
+        text=re.sub(rf'(?<=[gLl])\s*(?:(?:/|每|per\s)\s*(?:{words}|{unit})(?![A-Za-z])|[·.]?\s*{unit}\^?[-–]1(?!\d))','/'+unit,text)
     letters='[぀-ヿ㐀-鿿가-힯]'
     return re.sub(rf'(?<={letters})(?=[+-]?\d)|(?<=[\dA-Za-z])(?={letters})',' ',text)
 
 
-def _amounts(text):
-    found={}
-    for number,unit in re.findall(rf'({_NUMBER}) ({"|".join(_UNITS)})(?![A-Za-z])',text):
-        found.setdefault(number,set()).add(unit)
-    return found
+def _amounts_agree(text,quote):
+    # A number may have its unit elsewhere (from 120 to 15 mg/L, the head of a table), but not another unit; and where both say
+    # what the unit is per (mg/L, mg/mL), it has to be the same.
+    units='|'.join(_UNITS)
+    amounts=lambda value:re.findall(rf'({_NUMBER}) ({units})(?:/({units}))?(?![A-Za-z])',value)
+    given={}
+    for number,unit,per in amounts(quote):
+        given.setdefault(number,[]).append((unit,per))
+    return all(any(unit==u and (per==p or not per or not p) for u,p in given.get(number,[(unit,per)])) for number,unit,per in amounts(text))
 
 
 def _compare(claim,quote):
@@ -125,9 +136,7 @@ def _compare(claim,quote):
     else:
         text,quote=_numbers_alike(text),_numbers_alike(quote)
         codes=[] if set(re.findall(_NUMBER,text))<=set(re.findall(_NUMBER,quote)) else ['PRIMARY_VALUE_MISMATCH']
-        # A number may have its unit elsewhere (from 120 to 15 mg/L, the head of a table), but not another unit.
-        given=_amounts(quote)
-        if any(not units<=given.get(number,units) for number,units in _amounts(text).items()):
+        if not _amounts_agree(text,quote):
             codes.append('UNIT_MISMATCH')
     if not _volume_units_match(text,quote):
         codes.append('UNIT_MISMATCH')
