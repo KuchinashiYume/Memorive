@@ -7,7 +7,8 @@ expression_packs. The format is written up for pack makers in
 product/desktop/assets/expression_packs/表情包制作说明.md.
 
 Called by desktop/api/expression_packs.py (the window methods behind the settings panel and the main window's
-faces), which product/desktop/desk_assistant asks for the desk assistant's faces.
+faces), which product/desktop/desk_assistant asks for the desk assistant's faces, and at the program's start by
+product/desktop/update_startup.py (initialize_expressions).
 """
 from __future__ import annotations
 
@@ -15,13 +16,14 @@ import json
 import os
 import re
 import shutil
+import sys
 import unicodedata
 from pathlib import Path
 from typing import Any, Callable
 
 FORMAT = "MemoriveExpressionPack-v1"
 CHOICE_SCHEMA = "ExpressionPackChoice-v1"
-BUILTIN_DEFAULT = "kaomoji"  # in use until the person chooses; the installer's check box ships it or not
+BUILTIN_DEFAULT = "kaomoji"  # in use until the person chooses, unless the check box of Setup was cleared
 
 # Where each position shows, and the position used when a pack leaves one out. `loading` has none: without it
 # the main window alternates `open` and `closed` while a page waits.
@@ -183,6 +185,19 @@ class ExpressionPacks:
                  remove_folder: Callable[[Path], None] = to_recycle_bin):
         self.builtin_root, self.user_root, self.choice_path = Path(builtin_root), Path(user_root), Path(choice_path)
         self.remove_folder = remove_folder
+
+    @classmethod
+    def of_profile(cls, source_root: Path, path_for: Callable[[str], Path]) -> ExpressionPacks:
+        """Those of a profile; path_for names its folders."""
+        # Shipped packs: beside source/ in the packaged program, under product/desktop when run from source.
+        base = Path(source_root).parent
+        shipped = base / "assets" if getattr(sys, "frozen", False) else base / "product" / "desktop" / "assets"
+        return cls(shipped / "expression_packs", path_for("EXPRESSION_PACKS"), path_for("UI_STATE") / "expression_pack_choice_v1.json")
+
+    def not_unless_chosen(self) -> None:
+        """Use no pack, as long as the person has chosen none. The shipped one can be installed again in the settings."""
+        if not self.choice_path.exists():
+            self.remove(BUILTIN_DEFAULT)
 
     # The person's choice.
     def _choice(self) -> dict[str, Any]:
