@@ -12,7 +12,7 @@ import copy
 import jsonschema
 import pytest
 
-from memorive.documents.data_review.logic import build_report, global_segment, model_profile, prompt, validate_response
+from memorive.documents.data_review.logic import _read_in_full, build_report, global_segment, model_profile, prompt, validate_response
 from memorive.models.cli.templates import ADAPTER
 
 TEXT = "\n".join([
@@ -191,6 +191,17 @@ def test_an_unconfigured_or_unverified_profile_is_refused(node, code):
     with pytest.raises(ValueError) as caught:
         model_profile(node)
     assert str(caught.value) == code
+
+
+@pytest.mark.parametrize("read, written, context, whole", [
+    (9000, 900, 16384, True), (9000, None, None, True),
+    (1000, 900, 16384, False),  # fewer tokens than a text of this length has
+    (16384, 1, 16384, False),
+    (9000, 7400, 16384, False),  # the answer went on when the context was full, the beginning had to go
+    (None, None, 16384, False)])
+def test_a_local_model_read_the_request_in_full(read, written, context, whole):
+    receipt = {"token_usage": {"prompt_tokens": read, "completion_tokens": written}}
+    assert _read_in_full("The yield was 41 percent. " * 900, {"execution_receipt": receipt}, context) is whole
 
 
 def test_the_model_status_overrides_the_service_status():

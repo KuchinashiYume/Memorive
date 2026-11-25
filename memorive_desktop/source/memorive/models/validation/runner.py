@@ -1547,6 +1547,8 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             local_binding["num_predict"] = attempt.effective_max_output_tokens
         if local_num_ctx is not None:
             local_binding["num_ctx"] = local_num_ctx
+        if attempt.model.get("whole_request_only") is True:  # what was left out would be taken for read (the logic review)
+            local_binding["truncate"] = False
         attempt.transport_diagnostic = {"local_num_ctx": local_num_ctx, "local_num_predict": attempt.effective_max_output_tokens, "capacity_profile_specific": True}
         outcome = LocalStructuredChatAdapter(urlopen=recording_urlopen(_default_open)).execute(
             prompt=attempt.prompt_bytes.decode("utf-8"),

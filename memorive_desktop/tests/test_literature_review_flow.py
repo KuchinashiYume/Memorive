@@ -93,17 +93,27 @@ class ReplayRunner:
 
 
 class LocalRunner(ReplayRunner):
-    """A local model that takes four bytes for a token, and leaves out what its context does not hold."""
+    """A local model that takes a number or sign for a token, and four letters or spaces. A longer request than its
+    context it refuses, if asked to and able to; else it reads half of what the context holds, as Ollama does."""
     limit, kind = 24000, "LOCAL"
 
-    def __init__(self, method_line, result_line, largest_context=None):
+    def __init__(self, method_line, result_line, largest_context=32768, refuses=True):
         super().__init__(method_line, result_line)
-        self.largest_context = largest_context
+        self.largest_context, self.refuses, self.refused = largest_context, refuses, 0
+
+    def execute_structured_chat(self, *, prompt, model, **more):
+        plain = sum(char.isalpha() or char == " " for char in prompt)
+        tokens = len(prompt) - plain + plain // 4
+        self.context = min(model["runtime_context_tokens"], self.largest_context)  # it is not left to the program
+        self.tokens = tokens if tokens < self.context else self.context // 2
+        if tokens >= self.context and self.refuses and model["whole_request_only"]:
+            self.prompts.append(prompt)
+            self.refused += 1
+            return {"status": "FAILED", "reason": "LOCAL_REQUEST_EXCEEDS_CONTEXT", "external_model_calls": 1}
+        return super().execute_structured_chat(prompt=prompt, model=model, **more)
 
     def read(self, prompt, model):
-        tokens = len(prompt.encode("utf-8")) // 4
-        assert model["runtime_context_tokens"] == 16384  # what it has loaded is not left to the program
-        return min(tokens, self.largest_context or model["runtime_context_tokens"])
+        return self.tokens
 
 
 def _setup(tmp_path, text, runner, node=REPORT_CONDITIONS):
@@ -163,32 +173,40 @@ def _paper(lines):
     return "\n".join([METHOD, *(f'Method archive "{i}" · {sha256(str(i).encode()).hexdigest()}' for i in range(lines)), RESULT])
 
 
-@pytest.mark.parametrize("lines", [20, 900])
-def test_a_local_model_reviews_a_paper(tmp_path, lines):
-    text = _paper(lines)
-    runner = LocalRunner(1, lines + 2)
+def _numbers(rows):
+    """A table of numbers, as in a supplement: nearly every character is a token of its own."""
+    return "\n".join([METHOD, *("| " + " | ".join(f"{(row * 7919 + column * 104729) % 100000 / 1000:.3f}" for column in range(8)) + " |"
+                                for row in range(rows)), RESULT])
+
+
+@pytest.mark.parametrize("text", [_paper(20), _paper(900), _numbers(700)], ids=["short", "long", "numbers"])
+def test_a_local_model_reviews_a_paper(tmp_path, text):
+    lines = len(text.splitlines())
+    runner = LocalRunner(1, lines)
     service, context, source, _bound = _setup(tmp_path, text, runner, LOCAL_MODEL)
     ready = service.prepare_raw(context, source)
     assert ready["logic_state"] == "QUEUED", ready
     service.data(context, enabled=False)
     assert service.claim() == context.job_id
     state = service.run_claimed(context.job_id)
-    assert state["logic_state"] == ("COMPLETED" if lines == 20 else "COMPLETED_LIMITED"), state
+    assert state["logic_state"] == ("COMPLETED" if lines == 22 else "COMPLETED_LIMITED"), state
     report = service.store.report(state["logic_report_id"])
     assert (report["model"]["profile_kind"], report["model"]["model_name"]) == ("LOCAL", MODEL)
-    assert report["requests"] == len(runner.prompts) == (1 if lines == 20 else len(ready["segments"])) and (lines == 20 or len(runner.prompts) > 3)
-    assert report["scope"]["segments"][-1]["end_line"] == len(text.splitlines())
+    assert report["requests"] == len(runner.prompts) == (1 if lines == 22 else len(ready["segments"])) and (lines == 22 or len(runner.prompts) > 2)
+    assert report["scope"]["segments"][-1]["end_line"] == lines
 
 
-def test_what_a_local_model_left_out_is_not_called_reviewed(tmp_path):
-    """Its context is smaller than the request, and it says nothing of it but how much it read."""
-    runner = LocalRunner(1, 902, largest_context=4096)
-    service, context, source, _bound = _setup(tmp_path, _paper(900), runner, LOCAL_MODEL)
+@pytest.mark.parametrize("text", [_paper(900), _numbers(700)], ids=["words", "numbers"])
+@pytest.mark.parametrize("largest, refuses", [(4096, True), (4096, False), (8192, False)])
+def test_what_a_local_model_left_out_is_not_called_reviewed(tmp_path, text, largest, refuses):
+    """Its context is smaller than the request. One that does not refuse it says nothing but how much it read."""
+    runner = LocalRunner(1, len(text.splitlines()), largest_context=largest, refuses=refuses)
+    service, context, source, _bound = _setup(tmp_path, text, runner, LOCAL_MODEL)
     service.prepare_raw(context, source)
     service.data(context, enabled=False)
     service.claim()
     state = service.run_claimed(context.job_id)
-    assert (state["logic_state"], state["reason_code"]) == ("FAILED", "LOGIC_LOCAL_MODEL_READ_ONLY_A_PART"), state
+    assert (state["logic_state"], state["reason_code"], runner.refused) == ("FAILED", "LOGIC_LOCAL_MODEL_READ_ONLY_A_PART", int(refuses)), state
     assert not state.get("logic_report_id") and len(runner.prompts) == 1
     # It costs nothing to try again: no question whether it was paid for.
     assert service.control(context.job_id, "retry", state["revision"])["logic_state"] == "QUEUED"
