@@ -11,8 +11,9 @@ from memorive.platform.language.evidence import generated, followup
 from memorive.research.workspace.store import digest,uid,now,packed
 from memorive.research.workspace import answer_coverage as coverage
 from memorive.research.workspace.context_selection import request_chars
+from memorive.research.workspace.search_words import same_language
 from memorive.documents.card_review.atomic_review import split_free_text
-from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_scope_compatibility,validate_claim_evidence_review
+from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_number_tokens,_scope_compatibility,validate_claim_evidence_review
 from memorive.documents.card_review.reviewer_routing import classify_delta_risk,reviewer_mode_for_risk
 from memorive.documents.card_review.segmented_distill_repair import _family
 
@@ -65,8 +66,8 @@ def _source_quote(quote,text):
 
 def _claim_scope(claim_id,text,atoms):
     claim={'claim_id':claim_id,'original_text':text,'mapping_status':'resolved','atoms':atoms}
-    # Bind a literal, unambiguous metric translation for mixed-language
-    # scientific claims. Numeric obligations remain the complete original
+    # Bind a literal, unambiguous metric translation, for a source that mixes
+    # Chinese and English. Numeric obligations remain the complete original
     # claim, not a model-generated translation or a picked source value.
     aliases={'工作容积':'working volume','水力停留时间':'hydraulic retention time','COD去除率':'COD removal'}
     metric=next((english for chinese,english in aliases.items() if chinese in text),None)
@@ -79,6 +80,29 @@ def _volume_units_match(claim,quote):
     pattern=r'(?<![\w.])([+-]?\d+(?:\.\d+)?)\s*(mL|L|毫升|升)(?![\w/])'
     def pairs(text):return {(number,{'毫升':'mL','升':'L'}.get(unit,unit)) for number,unit in re.findall(pattern,text)}
     return pairs(claim).issubset(pairs(quote))
+
+
+def _numbers_alike(text):
+    # The numbers of two languages in one writing: 1,200 as 1200, a range (10–20, 10～20, 10 至 20) as its two ends, and a
+    # space between a number and the Han, kana or Hangul letters beside it, where a number is not seen (去除率为95%).
+    text=re.sub(r'(?<=\d),(?=\d{3}(?!\d))','',text.replace('−','-'))
+    text=re.sub(r'(?<=\d)\s*[-–—~～]\s*(?=\d)',' ',text)
+    letters='[぀-ヿ㐀-鿿가-힯]'
+    return re.sub(rf'(?<={letters})(?=[+-]?\d)|(?<=[\dA-Za-z])(?={letters})',' ',text)
+
+
+def _compare(claim,quote):
+    """Whether a quote agrees with a sentence of the answer. In one language: its words, numbers and units. The words of a
+    sentence do not occur in a quote in another language, so there only its numbers and units are looked for."""
+    text=claim['original_text']
+    if same_language(text,quote):
+        codes=list(_scope_compatibility(claim,quote)['reason_codes'])
+    else:
+        text,quote=_numbers_alike(text),_numbers_alike(quote)
+        codes=[] if set(_number_tokens(text))<=set(_number_tokens(quote)) else ['PRIMARY_VALUE_MISMATCH']
+    if not _volume_units_match(text,quote):
+        codes.append('UNIT_MISMATCH')
+    return {'ok':not codes,'reason_codes':codes}
 
 def claims_for(message,language_context=None):
     text=message['text']
@@ -431,18 +455,19 @@ class AnswerEvidence:
                 atoms=_claim_atoms(claim['id'],claim['review_text'])
                 c=_claim_scope(claim['id'],claim['review_text'],atoms)
                 # A contextual quote need not support every numeric atom.
-                # Bind atoms only to quotes passing the unchanged scope
-                # predicate; preserve every exact quote in the review result.
-                scoped_ids=[link['link_id'] for link,record in zip(links,records) if _scope_compatibility(c,record['quote'])['ok'] and _volume_units_match(claim['review_text'],record['quote'])]
+                # Bind atoms only to quotes that agree with the claim;
+                # preserve every exact quote in the review result.
+                found=[_compare(c,record['quote'])['reason_codes'] for record in records]
+                scoped_ids=[link['link_id'] for link,codes in zip(links,found) if not codes]
                 for atom in atoms:
                     atom['allowed_link_ids']=scoped_ids
                 view={'paper_id':'','claims':[c],'claim_evidence_links':links,'evidence_records':records}
                 payload={'claim_reviews':[{'claim_id':claim['id'],'atom_reviews':[{'atom_id':a['atom_id'],'status':'SUPPORTED','evidence_link_ids':scoped_ids} for a in atoms]}]}
-                validation=validate_claim_evidence_review(payload,view,chunks)
-                if not validation['ok']:
-                    errors=(['EVIDENCE_SCOPE_MISMATCH'] if ids and not scoped_ids else [])+validation['errors']
+                if not validate_claim_evidence_review(payload,view,chunks,compare=_compare)['ok']:
                     status='NEEDS_REVIEW'
-                    issues=[generated('审核给出的支持关系未通过原文绑定或限定检查：'+', '.join(errors),language_context)]
+                    numbers=all({'PRIMARY_VALUE_MISMATCH','UNIT_MISMATCH'}&set(codes) for codes in found)
+                    issues=[generated('模型判为有支持，但这一句的数字或单位没有在所引的原文里全部对上，请对照原文核对。' if numbers
+                        else '模型判为有支持，但这一句的用词和所引的原文对不上，请对照原文核对。',language_context)]
             out.append({'id':claim['id'],'status':status,'reason':row['reason'],'conditions':row['conditions'],'role':row['role'],'evidence':evidence,'mechanical_issues':issues})
         return out
 

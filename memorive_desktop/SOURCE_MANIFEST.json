@@ -3052,8 +3052,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/claim_evidence.py",
-      "sha256": "93f46e236320b37b98e8cfe0b12558dd525e218d7f0a2af50cbad7d70bba6aee",
-      "bytes": 61941
+      "sha256": "dd82b01d92d9e5c900c8f94a3d7f9b78cf025f57d47217c1eeb3a2fe36b5a03c",
+      "bytes": 62099
     },
     {
       "path": "source/memorive/documents/card_review/contracts/card_review_atomic_v2.json",
@@ -5942,8 +5942,8 @@
     },
     {
       "path": "source/memorive/platform/language/evidence.py",
-      "sha256": "be52a0ca13b4c1f74f027e2442f0a2be18dca7b8ef8b4392b796616f745c16d7",
-      "bytes": 4307
+      "sha256": "358f715baac5bbf913165a45416f0c043f11db7ba9b36c2f6010c80a211e9b4c",
+      "bytes": 4761
     },
     {
       "path": "source/memorive/platform/language/handoff.py",
@@ -6962,8 +6962,8 @@
     },
     {
       "path": "source/memorive/research/workspace/answer_evidence.py",
-      "sha256": "fbd11f76e2632fb486c2201217e82ae0c466c37df29a4433a0e71c0320b6e92d",
-      "bytes": 35707
+      "sha256": "0f41e4c3e9b42d7e135e07434194dd1a82577a328111ec7e16e52d8dcc6b6acf",
+      "bytes": 37195
     },
     {
       "path": "source/memorive/research/workspace/answer_intents.py",
@@ -7112,8 +7112,8 @@
     },
     {
       "path": "source/memorive/research/workspace/search_words.py",
-      "sha256": "7ed09097f451373fee5bcfcb78edd66154df33105eff1fd31ea67b1de4be9e3d",
-      "bytes": 7235
+      "sha256": "1d911a6752e0373c5c352761bc3a54c66c7910e5bb535bbe357af4226fa408c3",
+      "bytes": 7540
     },
     {
       "path": "source/memorive/research/workspace/service.py",
