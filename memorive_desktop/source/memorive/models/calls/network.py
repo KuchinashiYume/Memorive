@@ -4,7 +4,7 @@ resolve_proxy gives the proxy for a URL: none, the system's (environment variabl
 proxy settings, including an automatic configuration script), or one the person entered.
 tls_context uses the bundled roots together with the system's. memorive/models/validation/transport.py
 and runner.py and the settings' metadata requests use it. The agent name sent to a proxy script's
-server ("Memorive/1.01") is only a label.
+server ("Memorive") is only a label.
 """
 import ctypes
 from ctypes import wintypes as w
@@ -45,7 +45,7 @@ def system_auto_proxy(url):
         pac=ctypes.wstring_at(config.pac) if config.pac else None
         if not pac and not config.auto:
             return None
-        handle=api.WinHttpOpen('Memorive/1.01',1,None,None,0)
+        handle=api.WinHttpOpen('Memorive',1,None,None,0)
         if not handle:
             raise ValueError('API_SYSTEM_PROXY_UNAVAILABLE')
         api.WinHttpSetTimeouts(handle,5000,5000,10000,10000)

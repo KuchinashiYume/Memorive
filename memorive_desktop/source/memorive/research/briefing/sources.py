@@ -139,7 +139,7 @@ class PublicSources:
         with ledger.open('a',encoding='utf8') as f:
             f.write(json.dumps(event,ensure_ascii=False)+'\n')
             f.flush()
-        request=urllib.request.Request(url,headers={'User-Agent':'Memorive/1.01 (AI public briefing)',
+        request=urllib.request.Request(url,headers={'User-Agent':'Memorive (AI public briefing)',
             'Accept':'application/rss+xml, application/json, text/xml, text/html'})
         with urllib.request.build_opener(NoRedirect).open(request,timeout=25) as response:
             if response.status!=200:

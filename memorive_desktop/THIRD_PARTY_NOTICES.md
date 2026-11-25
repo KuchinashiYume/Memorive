@@ -21,7 +21,7 @@
 - v2.00 的主程序不含 PyMuPDF、PyMuPDF4LLM、PyMuPDF Layout、networkx、tabulate、psutil。上面的清单和许可原文是 v1.03 的包收集的，还列着它们；出 v2.00 正式包时按最终的包重新收集。
 - Memorive-PDF 是单独的程序（AGPL-3.0-only），它的程序包带着所用依赖的许可原文，源码包带着 PyMuPDF、PyMuPDF4LLM、PyMuPDF Layout、MuPDF 的源码。
 
-这些材料绑定本地候选，尚不能代表最终发布包的完整第三方声明。最终构建若改变依赖或资源，需随实际版本更新清单与对应源码材料。已登记的缺项及后续工作见 [RELEASE_PREPARATION.md](RELEASE_PREPARATION.md)。
+这些材料绑定本地候选，尚不能代表最终发布包的完整第三方声明。最终构建若改变依赖或资源，需随实际版本更新清单与对应源码材料。
 
 ## Microsoft 运行时
 

@@ -200,7 +200,7 @@ def main():
     hidden.update(['argparse','contextlib','difflib','hashlib','importlib.metadata','json','runpy','shutil','subprocess','unicodedata'])
     spec=out/'Memorive.spec'
     version=out/'version.txt'
-    version.write_text("VSVersionInfo(ffi=FixedFileInfo(filevers=(1,1,0,0),prodvers=(1,1,0,0),mask=0x3f,flags=0,OS=0x40004,fileType=1,subtype=0,date=(0,0)),kids=[StringFileInfo([StringTable('040904B0',[StringStruct('FileDescription','Memorive local source candidate'),StringStruct('ProductName','Memorive'),StringStruct('FileVersion','1.01'),StringStruct('ProductVersion','1.01'),StringStruct('OriginalFilename','Memorive.exe')])]),VarFileInfo([VarStruct('Translation',[1033,1200])])])",encoding='utf8')
+    version.write_text("VSVersionInfo(ffi=FixedFileInfo(filevers=(1,1,0,0),prodvers=(1,1,0,0),mask=0x3f,flags=0,OS=0x40004,fileType=1,subtype=0,date=(0,0)),kids=[StringFileInfo([StringTable('040904B0',[StringStruct('FileDescription','Memorive'),StringStruct('ProductName','Memorive'),StringStruct('FileVersion','1.01'),StringStruct('ProductVersion','1.01'),StringStruct('OriginalFilename','Memorive.exe')])]),VarFileInfo([VarStruct('Translation',[1033,1200])])])",encoding='utf8')
     version.write_text(version.read_text('utf8').replace('(1,1,0,0)',repr(tuple(release['version_tuple']))).replace("'1.01'",repr(release['release_version'])),encoding='utf8')
     spec.write_text('''from PyInstaller.utils.hooks import collect_all, copy_metadata
 datas = '''+repr(data)+'''
