@@ -220,7 +220,7 @@
     detailResizer.setAttribute('aria-valuenow', String(Math.round(detailSize)));
     const detailPercent = limits.splitWidth ? Math.round(detailSize / limits.splitWidth * 100) : 60;
     const listPercent = Math.max(0, 100 - detailPercent);
-    detailResizer.setAttribute('aria-valuetext', `一级列表 ${listPercent}% · 会话详情 ${detailPercent}%`);
+    Memorive.i18n.set(detailResizer, 'frame.sessions.split', { list: listPercent, detail: detailPercent }, 'aria-valuetext');
     if (announce) Memorive.frames.sessions.announce(`一级列表约 ${listPercent}%，会话详情约 ${detailPercent}%`);
   };
 

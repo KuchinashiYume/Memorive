@@ -84,7 +84,7 @@
       flowResizer.setAttribute('aria-valuemin', String(Math.round(limits.min)));
       flowResizer.setAttribute('aria-valuemax', String(Math.round(limits.max)));
       flowResizer.setAttribute('aria-valuenow', String(rounded));
-      flowResizer.setAttribute('aria-valuetext', `${rounded} 像素`);
+      Memorive.i18n.set(flowResizer, 'frame.pixels', { size: rounded }, 'aria-valuetext');
     };
     const setFlowSize = (value, announce = false) => {
       const limits = getFlowLimits();
@@ -358,10 +358,13 @@
     };
     const canReplaceModel = (node) => {
       const snapshot = getCurrentSnapshot();
-      const notStarted = ['SESSION_REFINEMENT', 'CORE_DOCUMENT'].includes(currentTask?.dataset.workflowKind)
-        ? node?.dataset.tone === 'neutral'
+      const kind = currentTask?.dataset.workflowKind;
+      const tone = node?.dataset.tone;
+      // A paper's step that failed can be run again with another model.
+      const changeable = kind === 'CORE_DOCUMENT' ? ['neutral', 'red'].includes(tone)
+        : kind === 'SESSION_REFINEMENT' ? tone === 'neutral'
         : isNodeNotStarted(node);
-      return notStarted
+      return changeable
         && node.dataset.modelLocked !== 'true'
         && modelOptionsForTask(node, snapshot).some((option) => !option.disabled);
     };
@@ -712,7 +715,7 @@
         if (index < workflowNodes.length - 1 && !['neutral', 'disabled'].includes(state.tone)) {
           step.classList.add('link-' + state.tone);
         }
-        node.querySelector('.desktop-tasks-node-index').textContent = String(index + 1).padStart(2, '0');
+        node.querySelector('.desktop-tasks-node-index').textContent = String(definition.number);
         node.querySelector('.desktop-tasks-node-copy strong').textContent = node.dataset.node;
         node.querySelector('[data-node-purpose]').textContent = purpose;
         const modelValue = node.querySelector('[data-node-model]');
@@ -725,7 +728,8 @@
         if(definition.pause_scheduled && binding.control_state!=='PAUSED'){
           const hint=document.createElement('span');
           hint.className='paper-review-pause-hint';
-          hint.textContent=Memorive.review?.pauseHint(node.dataset.node)||('将在'+node.dataset.node+'前暂停');
+          hint.dataset.words='node';
+          hint.textContent='将在'+node.dataset.node+'前暂停';
           node.querySelector('.desktop-tasks-node-status').prepend(hint);
         }
         node.dataset.wordsLabel = 'commas';
@@ -735,8 +739,8 @@
       const disabledNodes = workflowNodes.filter((node) => node?.state === 'DISABLED');
       flowList.classList.toggle('is-card-review-disabled', disabledNodes.some((node) => node.node_id === '04_CARD_CROSS_CHECK'));
       flowList.classList.toggle('is-judgment-review-disabled', disabledNodes.some((node) => node.node_id === '08_JUDGMENT_CROSS_CHECK'));
-      const activeRoute = workflowNodes.filter((node) => node?.state !== 'DISABLED').map((node) => String(node.number || '').padStart(2, '0'));
-      const bypassed = disabledNodes.map((node) => String(node.number || '').padStart(2, '0'));
+      const activeRoute = workflowNodes.filter((node) => node?.state !== 'DISABLED').map((node) => String(node.number));
+      const bypassed = disabledNodes.map((node) => String(node.number));
       q('#tasks-route-copy').textContent = activeRoute.join(' → ') + (bypassed.length ? ` · 绕过 ${bypassed.join('、')}` : ' · 无绕过');
       const completed = Number(binding.progress?.completed_units || 0);
       const total = Number(binding.progress?.total_units || workflowNodes.length || 9);
@@ -823,6 +827,9 @@
         setModelMenu(false);
         return;
       }
+      // What was said about saving goes with the step it was saved for.
+      const saved = q('#tasks-adjust-status');
+      if (saved.dataset.of !== `${currentTask?.dataset.run} ${node?.dataset.step}`) saved.hidden = true;
       const deleteTask = q('#tasks-delete-task');
       const selectedProductionBinding = productionBindings.get(currentTask?.dataset.run || '');
       deleteTask.hidden = !(
@@ -1458,6 +1465,7 @@
           state.append(dot, document.createTextNode(presentation.label));
           task.append(copy, state);
           const timestamp = appendTaskTimestamp(task, row, historical);
+          task.dataset.wordsLabel = 'task commas';
           task.setAttribute('aria-label', timestamp
             ? `${name}，${presentation.label}，${timestamp.full}`
             : `${name}，${presentation.label}`);
@@ -1553,6 +1561,7 @@
           state.append(dot, document.createTextNode(presentation.label + progressLabel));
           task.append(copy, state);
           const timestamp = appendTaskTimestamp(task, row, historical);
+          task.dataset.wordsLabel = 'task commas';
           task.setAttribute('aria-label', timestamp
             ? `${name}，${presentation.label}，${timestamp.full}`
             : `${name}，${presentation.label}${progressLabel}`);
@@ -1837,6 +1846,7 @@
       const status = q('#tasks-adjust-status');
       if (!status) return;
       status.hidden = false;
+      status.dataset.of = `${detail.job_id} ${detail.node_id}`;
       status.textContent = detail.message || '';
       status.dataset.tone = detail.status === 'FAILED' ? 'error' : (detail.status === 'PASS' ? 'success' : 'neutral');
       const busy = detail.status === 'SAVING';

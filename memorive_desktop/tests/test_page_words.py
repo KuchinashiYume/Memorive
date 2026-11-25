@@ -65,7 +65,7 @@ def test_texts_with_parts_and_titles_of_the_user(tmp_path):
     app = (SHARED / "app.js").read_text(encoding="utf-8")
     table = next(line for line in app.splitlines() if line.lstrip().startswith("const translations = "))
     function = re.search(r"\n  const translated = \(source, language, place = ''\) => \{\n.*?\n  \};\n", app, re.S)[0]
-    titles = ["今天 天气怎么样", "切换到暗色模式", "更新 arXiv 的论文", "来源：某篇论文", "精炼模型 怎么选", "状态：未知", "正在定位 a.pdf"]
+    titles = ["今天 天气怎么样", "切换到暗色模式", "更新 arXiv 的论文", "来源：某篇论文", "精炼模型 怎么选", "状态：未知", "正在定位 a.pdf", "支持：某个观点", "收件箱 / 某篇"]
     cases = {  # (text, place): English
         ("行数 7 · 126 B", ""): "Lines 7 · 126 B",
         ("今天 09:05", ""): "Today 09:05",
@@ -73,6 +73,10 @@ def test_texts_with_parts_and_titles_of_the_user(tmp_path):
         ("更新 arXiv · 请先配置凭据", "source"): "Update arXiv · set up the credential first",
         ("文献处理 · 从 03 继续 · 3/9 节点 · 2 份产物", "parts"): "Document processing · continues from 03 · 3/9 steps · 2 outputs",
         ("精炼模型  m\n异常原因  X", "inbox lines"): "Refinement model  m\nReason  X",
+        ("支持：low / high", "service"): "Supports: low / high",
+        ("将在分析前暂停", "node"): "Will pause before Analysis",
+        ("某篇论文，已经结束，04:59 后移出当前任务", "task commas"): "某篇论文, finished, leaves Current tasks in 04:59",
+        ("某篇论文，执行异常", "task commas"): "某篇论文, Execution Error",
         **{(title, ""): title for title in titles},
     }
     runner = tmp_path / "words.js"

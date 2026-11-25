@@ -284,7 +284,7 @@
         copy.type = 'button';
         const title = document.createElement('strong');
         title.textContent = tone === 'red' && card.dataset.title.endsWith(' 处理失败') ? card.dataset.title.slice(0, -5) : card.dataset.title;
-        title.title = card.dataset.title;
+        title.title = title.dataset.desktopDynamicTitle = card.dataset.title;
         const summary = document.createElement('small');
         summary.textContent = card.dataset.summary;
         copy.append(title, summary);
@@ -322,8 +322,9 @@
         item.setAttribute('aria-selected', String(current));
         item.querySelector('.desktop-messages-copy')?.setAttribute('aria-expanded', String(current));
       });
+      Memorive.i18n.set(q('#messages-title'), null);
       q('#messages-title').textContent = card.dataset.tone === 'red' && card.dataset.title.endsWith(' 处理失败') ? card.dataset.title.slice(0, -5) : card.dataset.title;
-      q('#messages-title').title = card.dataset.title;
+      q('#messages-title').title = q('#messages-title').dataset.desktopDynamicTitle = card.dataset.title;
       q('#messages-summary').textContent = card.dataset.summary;
       q('#messages-time').textContent = card.dataset.displayTime;
       q('#messages-locator').textContent = card.dataset.locator;
@@ -537,13 +538,13 @@
         const title=card.querySelector('.desktop-messages-copy strong'),
           summary=card.querySelector('.desktop-messages-copy small');
         title.textContent=card.dataset.title;
-        title.title=card.dataset.title;
+        title.title=title.dataset.desktopDynamicTitle=card.dataset.title;
         summary.textContent=card.dataset.summary;
         const lang=document.documentElement.lang;
         card.querySelector('.desktop-messages-check')?.setAttribute('aria-label',({'zh-CN':'选择消息：','en-US':'Select message: ','ja-JP':'メッセージを選択：'}[lang]||'')+row.title);
         if(selectedCard===card){
           q('#messages-title').textContent=row.title;
-          q('#messages-title').title=row.title;
+          q('#messages-title').title=q('#messages-title').dataset.desktopDynamicTitle=row.title;
           q('#messages-summary').textContent=card.dataset.summary;
         }
       }

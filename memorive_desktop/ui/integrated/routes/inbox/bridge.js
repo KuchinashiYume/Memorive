@@ -702,6 +702,7 @@
     canvasWrap.className = 'desktop-inbox-pdf-canvas-wrap';
     const canvas = document.createElement('canvas');
     canvas.className = 'desktop-inbox-pdf-canvas';
+    canvas.dataset.wordsLabel = 'inbox';
     canvas.setAttribute('aria-label', `${item.name || 'PDF'} 第 1 页`);
     canvasWrap.append(canvas);
     shell.append(toolbar, canvasWrap);

@@ -638,11 +638,14 @@
     return true;
   }
   Object.assign(copy,{'独立核查文献数据与逻辑':['Review data and logic independently','データと論理の独立確認'],'已配置的云端模型':['Configured cloud model','設定済みクラウドモデル'],'节点状态与操作':['Node status and controls','ノードの状態と操作'],'已设置暂停点':['Pause point set','一時停止位置を設定済み'],'处理中':['Processing','処理中']});
-  const pauseHint=name=>document.documentElement.lang.startsWith('en')?'Will pause before '+name:document.documentElement.lang.startsWith('ja')?name+'の前で一時停止':'将在'+name+'前暂停';
   function renderInboxState(status,row){
     status.replaceChildren();
     status.classList.toggle('has-pause-hint',row.execution_state==='PAUSE_SCHEDULED');
-    if(row.execution_state==='PAUSE_SCHEDULED')status.append(el('span',pauseHint(t(row.pause_node_name||'指定节点')),'paper-review-pause-hint'));
+    if(row.execution_state==='PAUSE_SCHEDULED'){
+      const hint=el('span','将在'+(row.pause_node_name||'指定节点')+'前暂停','paper-review-pause-hint');
+      hint.dataset.words='node';
+      status.append(hint);
+    }
     status.append(el('span',t(row.execution_state==='PAUSE_SCHEDULED'?'处理中':row.display_state||row.state)));
   }
   new MutationObserver(()=>{
@@ -657,6 +660,6 @@
   document.addEventListener('click',event=>{
     if(dialog&&event.target.closest('#desktop-library-preview .desktop-library-card,#library-close'))dialog.hidden=true;
   });
-  Memorive.review={inbox,reportButton,openReport,renderTask,renderTaskInspector,renderInboxState,pauseHint};
+  Memorive.review={inbox,reportButton,openReport,renderTask,renderTaskInspector,renderInboxState};
 })();
 

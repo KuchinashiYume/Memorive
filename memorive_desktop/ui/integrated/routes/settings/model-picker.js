@@ -180,7 +180,7 @@
       primaryResizer.setAttribute('aria-valuemin', String(Math.round(limits.min)));
       primaryResizer.setAttribute('aria-valuemax', String(Math.round(limits.max)));
       primaryResizer.setAttribute('aria-valuenow', String(rounded));
-      primaryResizer.setAttribute('aria-valuetext', `${rounded} 像素`);
+      Memorive.i18n.set(primaryResizer, 'frame.pixels', { size: rounded }, 'aria-valuetext');
     };
     // When the detail panel would be narrower than 480px (times the font size), the category column shows its
     // icons only, as while a node is open (.is-compact shares the .has-node styles).

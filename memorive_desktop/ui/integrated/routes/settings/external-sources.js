@@ -118,6 +118,7 @@
       const title = el('span');
       title.append(el('strong', c.display_name), el('small',
         `${c.format === "ECB_FX_XML" ? (item.cached_currency_count || 0) + " 种币种" : item.cached_model_count + " 个模型"} · ${!c.enabled ? '已停用' : c.credential_env && !item.credential_configured ? '需配置凭据' : item.last_refresh?.status === 'ERROR' ? '更新失败' : item.status === 'CACHE_INVALID' ? '缓存异常，请更新' : item.status === 'CACHED' ? '已缓存' : item.status === 'STALE' ? '缓存待更新' : '—'}`));
+      title.lastChild.dataset.words = 'parts';
       card.append(head);
       const body = el('div', null, 'desktop-settings-source-fields');
       const [nameBox, name] = field('来源名称', c.display_name);

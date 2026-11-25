@@ -45,7 +45,7 @@
     const percent = Math.min(99, Math.max(0, progressState.total ? progressState.attempt / progressState.total * 100 : 0));
     bar.hidden = !waiting;
     bar.dataset.mode = progressState.mode;
-    bar.setAttribute('aria-valuetext', `等待进度 ${Math.round(percent)}%`);
+    Memorive.i18n.set(bar, 'settings.browser.waiting', { percent: Math.round(percent) }, 'aria-valuetext');
     if (progressState.mode === 'setup') bar.removeAttribute('aria-valuenow');
     else bar.setAttribute('aria-valuenow', String(Math.round(percent)));
     bar.title = '等待进度';

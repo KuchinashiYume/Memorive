@@ -1811,7 +1811,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       const width=Math.max(280,Math.min(520,value));
       layout.style.setProperty('--memo-evidence-width',width+'px');
       resizer.setAttribute('aria-valuenow',String(Math.round(width)));
-      resizer.setAttribute('aria-valuetext',Math.round(width)+' 像素');
+      Memorive.i18n.set(resizer,'frame.pixels',{size:Math.round(width)},'aria-valuetext');
     };
     resizer.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;

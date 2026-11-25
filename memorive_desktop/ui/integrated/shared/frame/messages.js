@@ -44,6 +44,7 @@ Memorive.i18n.define({
   'frame.panel.width': ['右侧面板宽度 {size} 像素', 'Right panel width {size} pixels', '右パネルの幅 {size} ピクセル'],
   'frame.panel.height': ['底部面板高度 {size} 像素', 'Bottom panel height {size} pixels', '下部パネルの高さ {size} ピクセル'],
   'frame.pixels': ['{size} 像素', '{size} pixels', '{size} ピクセル'],
+  'frame.sessions.split': ['一级列表 {list}% · 会话详情 {detail}%', 'List {list}% · details {detail}%', '一覧 {list}% · 詳細 {detail}%'],
   // Window buttons and the close dialog (shared/window-chrome.js).
   'window.min': ['最小化', 'Minimize', '最小化'],
   'window.max': ['最大化', 'Maximize', '最大化'],

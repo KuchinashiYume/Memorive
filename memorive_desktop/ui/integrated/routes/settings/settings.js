@@ -903,6 +903,7 @@
     const reasoningNote=create('small','',reasoningControl
       ? (reasoningControl.effort_values.length ? '支持：'+reasoningControl.effort_values.join(' / ') : '无推理档位参数')
       : '未确认可调档位；模型标记不会作为推理参数发送。');
+    reasoningNote.dataset.words = 'service';
     editor.append(reasoningNote);
     if (includeExamples) {
       const examples = create('div', 'desktop-settings-model-examples');
@@ -955,6 +956,7 @@
           ? `${service.provider} · ${modelDescriptor(service)} · ${capabilityCopy}`
           : `${service.provider} · 模型描述待补充`)
       );
+      summaryCopy.lastChild.dataset.words = 'parts';
       summary.append(dot, summaryCopy, create('span', '', '详情⌄'));
 
       const detail = create('div', 'desktop-settings-api-detail');
