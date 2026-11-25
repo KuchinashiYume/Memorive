@@ -24,7 +24,7 @@
     {
       "path": "lifecycle.cs",
       "baseline_sha256": "60f6f8dbead1e75d12a90a86a4596372d6e90045d29e2b3277f152cebf7ba5d9",
-      "candidate_sha256": "4cae0833fba31e68d088e0fb350b7dacadf811c6340b368d0342cf34298d2a04"
+      "candidate_sha256": "d7adc5a2ffb9e8e4a60976432658302ca075f93c7675c370f2ce7a64c2497705"
     },
     {
       "path": "installation_cross_setup.cs",
