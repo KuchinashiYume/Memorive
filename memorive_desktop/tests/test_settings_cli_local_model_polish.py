@@ -14,6 +14,7 @@ for candidate in (SOURCE_ROOT, ATTEMPT_ROOT / "product" / "desktop"):
         sys.path.insert(0, str(candidate))
 
 from memorive.desktop.current_task.workflow_mapping import build_core_execution_snapshot  # noqa: E402
+from memorive.documents.data_review.logic import model_profile  # noqa: E402
 from memorive.models.local.product_controller import LocalModelProductController  # noqa: E402
 from memorive.desktop.settings.contracts import default_settings, validate_settings  # noqa: E402
 
@@ -82,7 +83,7 @@ def test_recognized_local_models_have_stable_profiles_and_phase1_mapping(
         artifact_root=str(tmp_path / "artifacts"),
     )
     for node in settings["workflow"]["nodes"]:
-        if node["node_id"] in {"card_distill", "analysis"}:
+        if node["node_id"] in {"card_distill", "analysis", "logic_review"}:
             node["profile_ref"] = profile_ref
     accepted = validate_settings(settings)
     snapshot = build_core_execution_snapshot(
@@ -94,5 +95,8 @@ def test_recognized_local_models_have_stable_profiles_and_phase1_mapping(
     assert snapshot["workflow_config"]["nodes"]["03_CARD_DISTILL"]["profile_ref"] == profile_ref
     assert snapshot["workflow_config"]["nodes"]["03_CARD_DISTILL"]["model"] == "[本地] qwen3:8b"
     assert snapshot["workflow_config"]["nodes"]["03_CARD_DISTILL"]["provider"] == "[本地] Ollama"
+    logic = snapshot["workflow_config"]["nodes"]["E2_LOGIC_REVIEW"]
+    assert (logic["profile_ref"], logic["profile_kind"], logic["model"]) == (profile_ref, "LOCAL", "[本地] qwen3:8b")
+    assert model_profile(logic)["execution_profile"]["model"]["model_name"] == "qwen3:8b"
     assert snapshot["configuration_ready"] is False
 

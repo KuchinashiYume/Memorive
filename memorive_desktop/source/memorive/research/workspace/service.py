@@ -70,7 +70,8 @@ class ResearchWorkspace:
         from memorive.research.workspace.handoffs import Handoffs
         from memorive.research.workspace.skill_bridge import ResearchSkill
         from memorive.research.workspace.topic import Topic
-        self.store = Store(root, lifecycle_clock=lifecycle_clock)
+        self.language_settings_get = language_settings_get or (lambda: dict(revision=0, settings=dict(preferences=dict(language='zh-CN'))))
+        self.store = Store(root, lifecycle_clock=lifecycle_clock, language=lambda: freeze_language(self.language_settings_get()))
         self.index = EvidenceIndex(self.store)
         self.model = model
         self.catalog = catalog or (lambda: [])
@@ -108,7 +109,6 @@ class ResearchWorkspace:
         self.answer_evidence = AnswerEvidence(self)
         self.versions = answer_versions.AnswerVersions(self)
         self.saves = AnswerSaves(self)
-        self.language_settings_get = language_settings_get or (lambda: dict(revision=0, settings=dict(preferences=dict(language='zh-CN'))))
         self.user_preferences_get = user_preferences_get or (lambda: dict(revision=0, config=dict(answer_style='professional')))
         # COMPATIBILITY (兼容): answer trees of earlier versions are normalized on reads and persisted
         # with their next actual content edit, never by a startup body scan.

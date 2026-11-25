@@ -36,7 +36,7 @@
     "message": "停止即录入 · 10 分钟自动结束"
   },
   "unsupportedHint": {
-    "message": "在支持的 AI 网站打开一段对话，或将此页保存为 HTML 后从 Memo 收件箱导入。"
+    "message": "在支持的 AI 网站打开一段对话。"
   },
   "recordingProgress": {
     "message": "已累计 $1 条 · 剩余 $2 秒"

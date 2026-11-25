@@ -1,6 +1,6 @@
 """Literature logic review: which model may run it, and what is kept from its answer.
 
-Only a configured cloud API or CLI profile may run the review. Every quote the model returns
+Only a configured profile that was found available may run the review. Every quote the model returns
 must be found, word for word, on the cited line of the text it was given; a finding marked as a
 priority without explicit conditions, impact and an alternative checked is kept only as a
 clarification.
@@ -12,7 +12,7 @@ import copy
 import jsonschema
 import pytest
 
-from memorive.documents.data_review.logic import build_report, cloud_profile, global_segment, prompt, validate_response
+from memorive.documents.data_review.logic import _read_in_full, build_report, global_segment, model_profile, prompt, validate_response
 from memorive.models.cli.templates import ADAPTER
 
 TEXT = "\n".join([
@@ -168,36 +168,47 @@ def _node(kind="API", **service_changes):
             "execution_profile": {"service": service, "model": {"model_name": "model-a"}}}
 
 
-def test_a_configured_cloud_profile_is_used():
-    node = _node()
-    assert cloud_profile(node) == node and cloud_profile(node) is not node
-    cloud_profile(_node("CLI"))
+LOCAL = dict(_node("LOCAL", endpoint_kind="ollama", execution_channel="LOCAL_MODEL"), profile_ref="local:ollama:qwen")
+
+
+def test_a_configured_profile_is_used():
+    for node in (_node(), _node("CLI"), LOCAL):
+        assert model_profile(node) == node and model_profile(node) is not node
 
 
 @pytest.mark.parametrize("node, code", [
-    (None, "LOGIC_CLOUD_PROFILE_REQUIRED"),
-    (dict(_node(), profile_kind="LOCAL"), "LOGIC_CLOUD_PROFILE_REQUIRED"),
+    (None, "LOGIC_MODEL_PROFILE_REQUIRED"),
+    (dict(_node(), profile_kind="EMBEDDING"), "LOGIC_MODEL_PROFILE_REQUIRED"),
     (dict(_node(), execution_profile=None), "LOGIC_PROFILE_NOT_CONFIGURED"),
     (dict(_node(), execution_profile={"service": {}, "model": None}), "LOGIC_PROFILE_NOT_CONFIGURED"),
-    (dict(_node(), profile_ref="local:ollama:qwen"), "LOGIC_LOCAL_MODEL_NOT_PROVIDED"),
-    (_node(endpoint_kind="ollama"), "LOGIC_LOCAL_MODEL_NOT_PROVIDED"),
-    (_node(execution_channel="LOCAL_INFERENCE"), "LOGIC_LOCAL_MODEL_NOT_PROVIDED"),
     (_node(connection_status="UNVERIFIED"), "LOGIC_PROFILE_UNAVAILABLE"),
-    (_node("CLI", enabled=False), "LOGIC_CLOUD_CLI_PROFILE_REQUIRED"),
-    (_node("CLI", adapter_id="my_script"), "LOGIC_CLOUD_CLI_PROFILE_REQUIRED"),
+    (_node("LOCAL", endpoint_kind="ollama", connection_status="UNVERIFIED"), "LOGIC_PROFILE_UNAVAILABLE"),
+    (_node("CLI", enabled=False), "LOGIC_CLI_PROFILE_REQUIRED"),
+    (_node("CLI", adapter_id="my_script"), "LOGIC_CLI_PROFILE_REQUIRED"),
     (_node("CLI", adapter_id=ADAPTER), "CLI_TEMPLATE_CAPABILITY_NOT_VERIFIED"),
 ])
-def test_a_local_unconfigured_or_unverified_profile_is_refused(node, code):
+def test_an_unconfigured_or_unverified_profile_is_refused(node, code):
     with pytest.raises(ValueError) as caught:
-        cloud_profile(node)
+        model_profile(node)
     assert str(caught.value) == code
+
+
+@pytest.mark.parametrize("read, written, context, whole", [
+    (9000, 900, 16384, True), (9000, None, None, True),
+    (1000, 900, 16384, False),  # fewer tokens than a text of this length has
+    (16384, 1, 16384, False),
+    (9000, 7400, 16384, False),  # the answer went on when the context was full, the beginning had to go
+    (None, None, 16384, False)])
+def test_a_local_model_read_the_request_in_full(read, written, context, whole):
+    receipt = {"token_usage": {"prompt_tokens": read, "completion_tokens": written}}
+    assert _read_in_full("The yield was 41 percent. " * 900, {"execution_receipt": receipt}, context) is whole
 
 
 def test_the_model_status_overrides_the_service_status():
     node = _node()
     node["execution_profile"]["model"]["connection_status"] = "UNAVAILABLE"
     with pytest.raises(ValueError, match="LOGIC_PROFILE_UNAVAILABLE"):
-        cloud_profile(node)
+        model_profile(node)
 
 
 @pytest.mark.parametrize("citations", [

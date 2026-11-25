@@ -9,9 +9,10 @@ counts that the route passed to failed(). Nothing leaves the computer.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -141,3 +142,36 @@ def test_a_local_model_that_cannot_be_reached_fails(tmp_path, monkeypatch):
         prompt="Return one object.", response_schema=SCHEMA, purpose="research_chat")
     receipt = _check_failed(result, "qwen3:8b", route="OLLAMA_LOOPBACK", counts=(0, 0, 0, 0))
     assert {"local_model_request_count", "local_receipt_sha256"} <= set(receipt["transport_diagnostic"])
+
+
+@pytest.mark.parametrize("whole", [False, True])
+def test_a_local_model_is_to_refuse_a_request_it_cannot_read_whole_only_where_asked(tmp_path, monkeypatch, whole):
+    """Ollama leaves out half of a request longer than its context, unless the request says it is not to."""
+    import memorive.models.gateway.local_structured_chat as local_chat
+    asked = []
+
+    def ollama(request, **_kwargs):
+        if request.get_method() == "GET":
+            return io.BytesIO(json.dumps({"models": [{"model": "qwen3:8b", "digest": "a" * 64}], "version": "0.40.17"}).encode())
+        asked.append(json.loads(request.data))
+        if asked[-1].get("truncate") is False:
+            raise HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(
+                b'{"error":"request (10001 tokens) exceeds the available context size (8192 tokens), try increasing it"}'))
+        return io.BytesIO(json.dumps({"model": "qwen3:8b", "message": {"content": '{"ok": true}'}, "done_reason": "stop",
+                                      "prompt_eval_count": 4099, "eval_count": 5}).encode())
+
+    monkeypatch.setattr(local_chat, "_default_open", ollama)
+    runner = LiveModelValidationRunner(credential_resolver=lambda _ref: b"unused",
+                                       preferences_loader=lambda: dict(PREFERENCES),
+                                       scratch_root=tmp_path / "chat")
+    result = runner.execute_structured_chat(
+        profile_kind="LOCAL",
+        service={"endpoint_kind": "ollama", "structured_chat_adapter": "EvaluationAssets_LOCAL_STRUCTURED_CHAT_V1",
+                 "execution_eligible": True, "exact_identity_available": True,
+                 "chat_endpoint": "http://127.0.0.1:11434/api/chat", "model_digest": "A" * 64},
+        model={"model_name": "qwen3:8b", "max_output_tokens_mode": "PROVIDER_DEFAULT", "runtime_context_tokens": 28672,
+               **({"whole_request_only": True} if whole else {})},
+        prompt="Return one object.", response_schema=SCHEMA, purpose="core_document_processing")
+    assert result["status"] == ("FAILED" if whole else "PASS"), result
+    assert not whole or result["reason"] == "LOCAL_REQUEST_EXCEEDS_CONTEXT"
+    assert [(body.get("truncate"), body["options"]["num_ctx"]) for body in asked] == [(False if whole else None, 28672)]

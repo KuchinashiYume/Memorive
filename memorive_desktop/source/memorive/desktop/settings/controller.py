@@ -73,8 +73,7 @@ RESET_SCOPE_PREFERENCE_FIELDS = {
         "cache_limit_mb",
         "telemetry_enabled",
     ),
-    "appearance": (
-        "language",
+    "appearance": (  # the language stays: its default is Chinese, whatever was chosen at installation
         "font_scale_percent",
         "show_full_tooltips",
     ),

@@ -99,6 +99,8 @@ def _safe_http_error_code(error: urllib.error.HTTPError) -> str:
     if error.code == 400:
         if "json schema conversion failed" in detail and "unrecognized schema" in detail:
             return "LOCAL_STRUCTURED_SCHEMA_UNSUPPORTED"
+        if "exceeds the available context size" in detail:
+            return "LOCAL_REQUEST_EXCEEDS_CONTEXT"
         return "LOCAL_STRUCTURED_REQUEST_REJECTED"
     return f"HTTP_{error.code}"
 
@@ -263,6 +265,8 @@ class LocalStructuredChatAdapter:
                 "format": schema_object,
                 "options": options,
             }
+            if accepted_binding.get("truncate") is False:
+                body["truncate"] = False  # Ollama refuses a request longer than the context instead of leaving out a part
             projection = {
                 "schema_version": "EvaluationAssetsLocalStructuredChatProjection-v1",
                 "purpose": purpose,

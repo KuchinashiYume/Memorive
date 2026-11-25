@@ -10,6 +10,7 @@ import json
 import sqlite3
 from pathlib import Path
 from memorive.models.cli.templates import import_service, export_service, new_service, is_custom, verification_current
+from memorive.platform.language.text import choose
 
 def projection(settings):
     settings=deepcopy(settings)
@@ -86,7 +87,7 @@ def prepare(controller,*,action,payload=None,config_id=None):
     """Return a draft. Save and inference are separate explicit calls."""
     settings=controller.store.load(recover_corruption=False)['settings']
     if action=='new':
-        service=new_service()
+        service=new_service(settings['preferences']['language'])
     elif action=='import':
         service=import_service(payload)
     elif action in {'copy','export'}:
@@ -101,7 +102,7 @@ def prepare(controller,*,action,payload=None,config_id=None):
         if action=='export':
             return dict(payload=portable,persistent_mutation=False,external_model_calls=0)
         service=import_service(portable)
-        service['display_name']=service['display_name'][:76]+' 副本'
+        service['display_name']=service['display_name'][:75]+choose(settings['preferences']['language'],' 副本',' copy',' コピー')
         for key in ('template','executable','interpreter','environment','concurrency_group'):
             service[key]=deepcopy(source[key])
     else:

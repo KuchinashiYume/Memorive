@@ -29,6 +29,7 @@ from desk_assistant.motions import TICK_MS, Pose  # noqa: E402
 from desk_assistant.player import Player  # noqa: E402
 from desk_assistant.presenter import Receipts  # noqa: E402
 from desk_assistant.surface import LayeredPetSurface, pet_canvas_bounds  # noqa: E402
+from memorive.platform.language.text import choose  # noqa: E402
 from product_identity import BRAND  # noqa: E402
 
 if TYPE_CHECKING:
@@ -124,7 +125,8 @@ class PetWindow:
 
     def _borderless(self, icon: Any) -> Any:
         form = Form()
-        form.Text = BRAND + " 桌面助手"
+        form.Text = BRAND + choose(self.api._current_preferences()["language"],
+                                   " 桌面助手", " Desktop Assistant", " デスクトップアシスタント")
         if icon is not None:
             form.Icon = icon
         form.FormBorderStyle = getattr(FormBorderStyle, "None")

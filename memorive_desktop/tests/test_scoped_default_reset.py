@@ -204,7 +204,7 @@ def test_sensitive_or_global_default_reset_scopes_fail_closed(
         ),
         ("network", ("proxy_mode", "proxy_address", "request_timeout_seconds"), False),
         ("privacy", ("log_level", "retention_days", "cache_limit_mb", "telemetry_enabled"), False),
-        ("appearance", ("language", "font_scale_percent", "show_full_tooltips"), False),
+        ("appearance", ("font_scale_percent", "show_full_tooltips"), False),  # not the language
     ],
 )
 def test_allowed_default_reset_changes_only_the_open_subitem(

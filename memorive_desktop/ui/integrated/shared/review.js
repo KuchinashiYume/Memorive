@@ -21,7 +21,8 @@
     '缺少参数':['Missing parameters','不足する条件'],'原始计算记录':['Calculation record','計算記録'],'更多数值':['More values','さらに表示'],'人工意见记录':['Disposition history','判断履歴'],'原文定位':['Locate source','原文を表示'],
     '参数':['Parameters','条件'],'原文出处':['Source reference','原文の出典'],'核查项目':['Finding','確認項目'],'处理方式':['Disposition','処理方法'],
     '逻辑分析':['Logic review','論理分析'],'数据分析':['Data analysis','データ分析'],
-    '原文就绪后排队，使用已配置的云端模型。':['Queues when the source is ready, using the configured cloud model.','原文準備後、設定済みクラウドモデルで実行します。'],
+    '原文就绪后排队，使用为它选的模型。':['Queues when the source is ready, using the model chosen for it.','原文の準備後に、選択したモデルで実行します。'],
+    'LOGIC_LOCAL_MODEL_READ_ONLY_A_PART':['The local model did not read all of this section, so it does not count as reviewed. Try again with another model or a larger context.','ローカルモデルがこの部分をすべて読み切れなかったため、確認済みにはしていません。別のモデルにするか、コンテキストを大きくして再試行してください。','本地模型没有把这一段读全，所以不算查过。换一个模型，或给它更大的上下文，再重试。'],
     '已随任务冻结；更改只适用于新任务。':['Frozen for this task; changes require a new task.','このタスクで固定済みです。変更には新しいタスクが必要です。'],
     '已完成':['Completed','完了'],'失败':['Failed','失敗'],'结果待确认':['Outcome uncertain','結果を確認してください'],'报告登记失败':['Report publication failed','報告の登録に失敗'],'已跳过':['Skipped','スキップ済み'],'已取消':['Cancelled','取消済み'],'等待原文':['Waiting for source','原文待ち'],'排队':['Queued','待機中'],'执行中':['Running','実行中'],'已保存':['Saved','保存済み'],
     '暂停':['Pause','一時停止'],'继续':['Resume','再開'],'重试':['Retry','再試行'],'取消':['Cancel','キャンセル'],'跳过':['Skip','スキップ'],
@@ -64,7 +65,7 @@
     const input=q('#inbox-logic-analysis');
     input.checked=Boolean(item.logic_review_selected);
     input.disabled=item.review_choice_frozen===true;
-    q('#inbox-logic-analysis-help').textContent=t(input.disabled?'已随任务冻结；更改只适用于新任务。':'原文就绪后排队，使用已配置的云端模型。');
+    q('#inbox-logic-analysis-help').textContent=t(input.disabled?'已随任务冻结；更改只适用于新任务。':'原文就绪后排队，使用为它选的模型。');
     let rules=q('#paper-review-binding-button');
     if(!rules){
       rules=el('button',t('数值核查规则'),'soft-button');
@@ -560,7 +561,7 @@
     node.parentElement.className='desktop-tasks-flow-step state-'+tone;
     node.querySelector('strong').textContent=t('逻辑分析');
     node.querySelector('.desktop-tasks-node-purpose').textContent=t('独立核查文献数据与逻辑');
-    node.querySelector('.desktop-tasks-node-model').textContent=state.model_label||t('已配置的云端模型');
+    node.querySelector('.desktop-tasks-node-model').textContent=state.model_label||t('已选的模型');
     Memorive.nodeProgress?.apply(node,{node_id:'E2_LOGIC_REVIEW',state:(!state.paused&&['RUNNING','SENDING'].includes(state.logic_state))?'RUNNING':state.logic_state,node_progress:state.node_progress},binding);
     node.reviewPanelState=state;
     node.reviewOwnerControlState=binding.control_state;
@@ -583,7 +584,7 @@
     query('#tasks-node-title').textContent=t('逻辑分析');
     query('#tasks-state-node').textContent=t('逻辑分析');
     query('#tasks-state-text').textContent=status;
-    query('#tasks-state-config').textContent=state.model_label||t('已配置的云端模型');
+    query('#tasks-state-config').textContent=state.model_label||t('已选的模型');
     query('#tasks-state-summary').textContent=t('独立核查文献数据与逻辑');
     const badge=query('#tasks-node-status');
     badge.className='badge '+node.dataset.tone;
@@ -601,7 +602,7 @@
     const active=['WAITING_INPUT','QUEUED','RUNNING','SENDING','PUBLISHING'].includes(state.logic_state),
       failed=['FAILED','UNCERTAIN','PUBLICATION_FAILED'].includes(state.logic_state);
     if(state.mainline_complete&&active)detail.append(el('p',t('主线已完成，正在等待附加核查。')));
-    if(state.reason_code)detail.append(el('p',state.reason_code));
+    if(state.reason_code)detail.append(el('p',t(state.reason_code)));
     if(!['RUNNING','PAUSED'].includes(node.reviewOwnerControlState))return true;
     const actions=[];
     if(active)actions.push([state.paused?'resume':'pause',state.paused?'继续':'暂停']);
@@ -637,7 +638,7 @@
     detail.append(controls,message);
     return true;
   }
-  Object.assign(copy,{'独立核查文献数据与逻辑':['Review data and logic independently','データと論理の独立確認'],'已配置的云端模型':['Configured cloud model','設定済みクラウドモデル'],'节点状态与操作':['Node status and controls','ノードの状態と操作'],'已设置暂停点':['Pause point set','一時停止位置を設定済み'],'处理中':['Processing','処理中']});
+  Object.assign(copy,{'独立核查文献数据与逻辑':['Review data and logic independently','データと論理の独立確認'],'已选的模型':['Chosen model','選択したモデル'],'节点状态与操作':['Node status and controls','ノードの状態と操作'],'已设置暂停点':['Pause point set','一時停止位置を設定済み'],'处理中':['Processing','処理中']});
   function renderInboxState(status,row){
     status.replaceChildren();
     status.classList.toggle('has-pause-hint',row.execution_state==='PAUSE_SCHEDULED');

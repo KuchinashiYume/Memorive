@@ -1,5 +1,7 @@
 """Desktop conversation management. External agents keep the read/propose surface."""
 import copy
+from memorive.platform.language import freeze
+from memorive.platform.language.text import choose
 from memorive.research.workspace.store import now,uid
 from memorive.research.workspace import answer_versions
 from memorive.research.workspace.conversation_lifecycle import ConversationLifecycle
@@ -46,6 +48,7 @@ class Conversations(ConversationLifecycle):
             return answer_versions.project(result)
 
     def duplicate(self,thread_id,expected_revision):
+        copied=choose(freeze(self.workspace.language_settings_get()),'副本','copy','コピー')
         with self.store.tx() as db:
             row=copy.deepcopy(self._get(thread_id,expected_revision,db))
             identity=uid('chat_')
@@ -66,7 +69,7 @@ class Conversations(ConversationLifecycle):
             row['selection_revision']=0
             row['summary']=[]
             row['summary_ids']=[]
-            row.update(title=(row['title'][:110]+' · 副本'),title_custom=True,pinned=False,archived=False,created_at=now(),updated_at=now())
+            row.update(title=(row['title'][:110]+' · '+copied),title_custom=True,pinned=False,archived=False,created_at=now(),updated_at=now())
             # Keep the same project and exact citations; never copy project scope or admission.
             result=self.store.put('thread',identity,row['project'],row,expected=0,db=db)
             self.store.event('THREAD_DUPLICATED',identity,{'source_thread':thread_id},db)
@@ -76,8 +79,6 @@ class Conversations(ConversationLifecycle):
 
     def export(self,thread_id):
         row=self.workspace.thread_get(thread_id)
-        from memorive.platform.language import freeze
-        from memorive.platform.language.text import choose
         language=freeze(self.workspace.language_settings_get())
         text='# '+row['title']+'\n\n'
         for m in row['messages']:
