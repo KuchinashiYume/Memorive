@@ -16,6 +16,7 @@ Each method is short here and hands the work to the module that owns it:
   agents.py            agent settings, folders for desktop agent apps
   topic.py             the project's research topic
   developer_api.py     what a limited external client may call; work_memory.py is called from there only
+  research_settings.py the settings page of this area as one document (its developer mode)
 
 The model is optional. Without one a question gets the excerpts found, said as such; nothing then
 pretends to be a generated answer or starts an external agent.
@@ -23,6 +24,7 @@ pretends to be a generated answer or starts an external agent.
 import json,shutil,threading,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from memorive.research.workspace.store import Store,digest,uid,now,packed
 from memorive.research.workspace.evidence import EvidenceIndex,material_layer,source_document_hash
 from memorive.research.workspace.attachments import Attachments,METHODS as ATTACHMENT_METHODS
@@ -39,8 +41,9 @@ from memorive.platform.language.text import choose
 
 PUBLIC_METHODS=frozenset({'memo.capabilities','memo.search','memo.read_evidence','memo.prepare_tension',
     'memo.propose_feedback','memo.submit_draft','memo.job_status','memo.skill_context','memo.skill_answer'})
-DEVELOPER_METHODS=frozenset({'memo.developer_state','memo.developer_save','memo.automation_save','memo.developer_config'})
-DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|frozenset({
+DEVELOPER_METHODS=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
+RESEARCH_SETTINGS_METHODS=frozenset({'memo.research_settings','memo.research_settings_save'})
+DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|RESEARCH_SETTINGS_METHODS|frozenset({
     'memo.state','memo.settings_save','memo.project_save','memo.index_refresh','memo.thread_create','memo.thread_get',
     'memo.thread_forget','memo.ask','memo.cancel','memo.memory_save','memo.memory_forget','memo.topic_change',
     'memo.agent_dispatch','memo.knowledge_health','memo.feedback_revise','memo.interests','memo.interest_remove',
@@ -222,7 +225,7 @@ class ResearchWorkspace:
                 'feedback': self.store.list('feedback', project), 'jobs': jobs, 'model_options': self.catalog(),
                 'embedding_options': self.embedding_catalog(), 'research_topic': self.topic.get(project)}
 
-    def settings_save(self, config, expected_revision, thread_id=None, thread_revision=None):
+    def settings_save(self, config, expected_revision, thread_id=None, thread_revision=None, db=None):
         """Save research settings from the window; with thread_id, also set that conversation's model."""
         if not isinstance(config, dict) or set(config) - SETTINGS_FIELDS:
             raise ValueError('SETTINGS_FIELDS_INVALID')
@@ -244,7 +247,7 @@ class ResearchWorkspace:
         if ref is not None and not any(o['profile_ref'] == ref and o['eligible'] and o['profile_kind'] in {'API', 'LOCAL', 'CLI'}
                                        for o in self.catalog()):
             raise ValueError('CHAT_MODEL_UNAVAILABLE')
-        with self.store.tx() as db:
+        with nullcontext(db) if db else self.store.tx() as db:
             # Checked before interest_set below changes the settings service, not only at the final put.
             if self.store.get('settings', 'default', db=db)['revision'] != expected_revision:
                 raise ValueError('REVISION_CONFLICT')
@@ -578,6 +581,9 @@ class ResearchWorkspace:
             return self.saves.call(method, p)
         if method in DEVELOPER_METHODS:
             return self.developer.desktop(method, p)
+        if method in RESEARCH_SETTINGS_METHODS:
+            from memorive.research.workspace.research_settings import ResearchSettings
+            return ResearchSettings(self).call(method, p)
         if method in CONVERSATION_METHODS:
             return self.conversations.call(method, p)
         if method in ATTACHMENT_METHODS:

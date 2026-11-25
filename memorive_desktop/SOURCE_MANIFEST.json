@@ -6976,6 +6976,11 @@
       "bytes": 4684
     },
     {
+      "path": "source/memorive/research/workspace/agent_forms.py",
+      "sha256": "e23dfe81bf356bf8097f7d182af0b6da6e7203a52a50212f5c4c0a496ff9d4b4",
+      "bytes": 1689
+    },
+    {
       "path": "source/memorive/research/workspace/agent_protocol.py",
       "sha256": "619fb0a5b6835d639ab0f21839d0577b9554fd48434b272b8e13bd99e8382425",
       "bytes": 7707
@@ -7087,8 +7092,8 @@
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "254c1e4d226abdbad565b3bb5904358f01d0f87e5dd54f82e13b8b1f78c5cb07",
-      "bytes": 15844
+      "sha256": "e2560ac9d8c97756d4e7975f9b3c93850a2abc0594e8038b0d783a1539c96c6f",
+      "bytes": 17079
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
@@ -7136,6 +7141,11 @@
       "bytes": 6578
     },
     {
+      "path": "source/memorive/research/workspace/research_settings.py",
+      "sha256": "4a224240703a774fb59130c03b1f07244ed51a1a3b7df3f04f013d21a4115467",
+      "bytes": 5125
+    },
+    {
       "path": "source/memorive/research/workspace/response_contract.py",
       "sha256": "07e13c1cd3577b76a5a168f5eab5ca879c7bdec4690c1ff34755046001bea797",
       "bytes": 2358
@@ -7147,8 +7157,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "4a98a581d79a78225fd15b378d1b7b4e0b8452ebcadec15c8b6931fb6c74b6ac",
-      "bytes": 43220
+      "sha256": "cb8819b754b9a0eb0b1902ebaaa19c17d44c59c0d67f43b48c5d1dc2ee978dfc",
+      "bytes": 43725
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",
