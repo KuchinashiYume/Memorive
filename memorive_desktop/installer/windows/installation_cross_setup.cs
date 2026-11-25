@@ -155,8 +155,8 @@ static class Engine {
     // What the desktop keeps in a data folder: its state and its logs ("evidence"); product/desktop/active_place.py.
     public static string DesktopFolder(string data) {return Path.Combine(data,@"localappdata\Memorive\desktop-review");}
     public static string StateFolder(string data) {return Path.Combine(DesktopFolder(data),"state");}
-    // The state the installed program opens: the one an update has bound, else the one its package selected
-    // (update_startup.profile_selection, product_identity.select_private_test_state).
+    // The state the installed program opens: the one an update has bound, else the one it selects itself
+    // (update_startup.profile_selection, product_identity.private_state).
     public static string StateInUse(string root) {
         string file=Path.Combine(root,"updates/binding.json");
         if(File.Exists(file)){var bound=Load<UpdateBinding>(file);if(bound.schema=="MemoriveUpdateBinding-v1"&&NativePaths.Same(bound.program_root,root))return bound.state_root;}
@@ -164,11 +164,10 @@ static class Engine {
     }
     public static string SelectedState(State current) {
         string state=StateFolder(current.data_root),selection=Path.Combine(state,"private-profile-selection.json");
-        if(!File.Exists(selection))return state;
-        var selected=Load<Dictionary<string,object>>(selection);
-        if(Convert.ToString(selected["package_id"])!=current.package_id||Convert.ToString(selected["status"])!="READY")return state;
-        string chosen=RootPath(Convert.ToString(selected["state_root"]));
-        UpdateProtocol.Require(Within(chosen,current.data_root),"UPDATE_LEGACY_PROFILE_SCOPE_INVALID");return chosen;
+        string profiles=Path.Combine(state,"private-profiles"),own=Under(profiles,current.package_id);
+        if(Directory.Exists(own)||!File.Exists(selection))return own;
+        string last=Under(profiles,Path.GetFileName(Convert.ToString(Load<Dictionary<string,object>>(selection)["state_root"])));
+        return Directory.Exists(last)?last:own;
     }
     public static string WebViewPath(string data,bool create) {
         string id;using(var sha=SHA256.Create())id=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(data).ToUpperInvariant()))).Replace("-","").Substring(0,16);
@@ -268,6 +267,9 @@ static class Engine {
                 if(File.Exists(Path.Combine(root,"current.json"))?(old==null||ReadState(root).version!=old.version):old!=null)throw new Exception("ACTIVE_VERSION_CHANGED_DURING_PREFLIGHT");
                 string id=b.manifest.package_id+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
                 string version=Under(root,"versions/"+id);string receipt=Under(root,"receipts/"+id+".json");
+                // The update records of a program that was uninstalled: they name its versions, and no other would start with them.
+                string records=Under(root,"updates");
+                if(old==null&&Directory.Exists(records))System.IO.Directory.Move(LongFile.N(records),LongFile.N(Path.Combine(root,"updates.previous-"+id)));
                 try {
                     Directory.CreateDirectory(version);File.WriteAllBytes(Path.Combine(version,"manifest.json"),b.manifestBytes);b.Extract(version,progress);
                     if(fault=="after-extract")throw new Exception("INJECTED_AFTER_EXTRACT");

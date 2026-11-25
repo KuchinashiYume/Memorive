@@ -334,17 +334,17 @@ class UpdateEngine {
         }
     }
     public static State CommitInstallerUpgrade(string root,string data,string version,Manifest manifest,bool sandbox,string fault,Action<int,string> progress){
-        var previous=Engine.ReadState(root);string baseState=Engine.StateFolder(data);
-        string selection=Path.Combine(baseState,"private-profile-selection.json");
+        var previous=Engine.ReadState(root);string baseState;
+        string selection=Path.Combine(Engine.StateFolder(data),"private-profile-selection.json");
         string existingBinding=Path.Combine(root,"updates/binding.json");
         if(File.Exists(existingBinding)){
             var existing=Engine.Load<UpdateBinding>(existingBinding);
             UpdateProtocol.Require(NativePaths.Same(existing.data_root,data)&&NativePaths.Same(existing.source_app,Path.Combine(previous.version,"app")),"UPDATE_INSTALL_BINDING_MISMATCH");
             baseState=Engine.RootPath(existing.state_root);
-        }else if(File.Exists(selection)){
-            var selected=Engine.Load<Dictionary<string,object>>(selection);
-            UpdateProtocol.Require(Convert.ToString(selected["package_id"])==previous.package_id&&Convert.ToString(selected["status"])=="READY","UPDATE_LEGACY_PROFILE_SELECTION_INVALID");
-            baseState=Engine.RootPath(Convert.ToString(selected["state_root"]));UpdateProtocol.Require(Engine.Within(baseState,data),"UPDATE_LEGACY_PROFILE_SCOPE_INVALID");
+        }else{
+            baseState=Engine.SelectedState(previous);
+            // It was never opened: from here on the update records say which state it opens, and after an uninstall this does.
+            if(!File.Exists(selection))Engine.Save(selection,new{status="READY",package_id=previous.package_id,state_root=baseState});
         }
         Bind(root,data,baseState,Path.Combine(previous.version,"app"),false,sandbox,InstallerLocale.Current);
         var engine=new UpdateEngine(root);

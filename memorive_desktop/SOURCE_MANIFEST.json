@@ -2147,8 +2147,8 @@
     },
     {
       "path": "product/desktop/product_identity.py",
-      "sha256": "a6a63a9b2983d49e613eee37ff2e3df333912813a7efb4eb3f2a2b10d55a36e3",
-      "bytes": 18583
+      "sha256": "2e10560c470418b17f1aeeea9df77dbd989c4b3922e445e3a204fa8900026db8",
+      "bytes": 19385
     },
     {
       "path": "product/desktop/release_identity_binding.json",
@@ -2232,8 +2232,8 @@
     },
     {
       "path": "product/desktop/update_service.py",
-      "sha256": "2ecfcc1056ad25449a4a80b5473c9b6935b397326c98b60ecadc19501b973c97",
-      "bytes": 13740
+      "sha256": "6b55cd0cbe6d56cc9d2b8910a859dd54ad1cd9c11b3068622cdf6799c9236204",
+      "bytes": 13830
     },
     {
       "path": "product/desktop/update_startup.py",
