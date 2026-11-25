@@ -737,6 +737,7 @@ Memorive.words = (() => {
     '导入中不可批量操作': ['Not for selection while importing', '取り込み中は一括操作できません'],
     '打开研究机会': ['Open research opportunities', '研究の機会を開く'],
     '外部文献': ['External literature', '外部文献'],
+    '这一步没有可用的考试题。': ['No exam is available for this step.', 'このステップで使える試験はありません。'],
   };
   const PATTERNS = [
     ['收件箱 {0#} 项', 'Inbox: {0}', '受信箱：{0} 件'],
