@@ -15,11 +15,10 @@ GLOBAL_INPUT_CONTRACT='LiteratureGlobalInput-v2-local-coverage'
 GLOBAL_PROMPT_VERSION='LiteratureLogicGlobalPrompt-v7-claim-scope'
 DECISION_POLICY_VERSION='LiteratureLogicDecisionPolicy-v4-quotes-across-lines'
 LOGIC_NODE='E2_LOGIC_REVIEW'
-# A request to a local model: how long it may be, in bytes, and the context the model is loaded with for it, which leaves
-# room for the schema and the answer. What a local program loads by itself is not known beforehand; Ollama often takes
-# 4096 tokens and leaves out the rest of a longer request without a word (_read_in_full).
+# How long a request to a local model may be, in bytes. What context a local program loads by itself is not known
+# beforehand; Ollama often takes 4096 tokens, and leaves out half of a longer request without a word. So the model is loaded
+# with what this request needs (_local_context), a longer one is to be refused, and what was read is looked at (_read_in_full).
 LOCAL_INPUT_BYTES=24000
-LOCAL_CONTEXT_TOKENS=16384
 
 def prompt_version(part):
     return GLOBAL_PROMPT_VERSION if part.get('mode')=='GLOBAL_RELATIONS' else PROMPT_VERSION
@@ -402,13 +401,24 @@ def validate_response(value,*,text,segment):
         findings.append(f)
     return {**value,'findings':findings}
 
+def _local_context(source_prompt,schema):
+    """The context, in tokens, for a request and its answer: three letters or more make a token, of numbers and signs
+    nearly every one is a token of its own. No request of LOCAL_INPUT_BYTES needs more than the largest."""
+    text=source_prompt+json.dumps(schema)
+    letters=sum(char.isascii() and char.isalpha() for char in text)
+    needed=letters//3+len(text)-letters+4096
+    return min(32768,max(16384,-(-needed//4096)*4096))
+
+
 def _read_in_full(source_prompt,result,context_tokens):
     """Whether a local model read all of the request: it says how many tokens it read. A text has no fewer than these,
-    and one that filled the context may have been cut off there."""
-    read=(result.get('execution_receipt') or {}).get('token_usage',{}).get('prompt_tokens')
+    and a program that does not refuse a longer one leaves out a part when the context is full."""
+    usage=(result.get('execution_receipt') or {}).get('token_usage',{})
+    read,written=usage.get('prompt_tokens'),usage.get('completion_tokens')
     data=source_prompt.encode('utf-8')
     plain=sum(byte<128 for byte in data)
-    return isinstance(read,int) and plain//5+(len(data)-plain)//8<=read and not (context_tokens and read>=context_tokens)
+    return (isinstance(read,int) and plain//5+(len(data)-plain)//8<=read
+            and not (context_tokens and read+(written if isinstance(written,int) else 0)>=context_tokens))
 
 
 def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_prompt,response_schema=None):
@@ -424,10 +434,12 @@ def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_promp
     profile=node['execution_profile']
     service,model=profile['service'],profile['model']
     local=node['profile_kind']=='LOCAL'
-    if local and resolve_call_limits(profile_kind='LOCAL',service=service,model=model)['capacity']['machine_safe_input_tokens'] is None:
-        model={**model,'runtime_context_tokens':LOCAL_CONTEXT_TOKENS}
-    execution_checkpoint()
     schema=response_schema or RESPONSE_SCHEMA
+    if local:
+        model={**model,'whole_request_only':True}
+        if resolve_call_limits(profile_kind='LOCAL',service=service,model=model)['capacity']['machine_safe_input_tokens'] is None:
+            model['runtime_context_tokens']=_local_context(source_prompt,schema)
+    execution_checkpoint()
     bridge=CoreModelBridge(workflow_config={'nodes':{LOGIC_NODE:node}},validation_runner=validation_runner,evidence_root=evidence_root)
     limits=resolve_call_limits(profile_kind=node['profile_kind'],service=service,model=model,requested_output_tokens=None)
     sequence,_=bridge._begin(capability='STRUCTURED_CHAT',task_type='literature_logic_review',node_id=LOGIC_NODE,profile_source_node_id=LOGIC_NODE,
@@ -445,7 +457,8 @@ def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_promp
         bridge._finish(sequence,result={'status':'FAILED','reason':'LOGIC_REQUEST_OUTCOME_UNCERTAIN'},retry_index=0,retry_limit=0)
         raise
     bridge._finish(sequence,result=result,retry_index=0,retry_limit=0)
-    if local and result.get('status')=='PASS' and not _read_in_full(source_prompt,result,limits['capacity']['effective_capacity']['shared_context_tokens']):
+    if local and (result.get('reason')=='LOCAL_REQUEST_EXCEEDS_CONTEXT' or result.get('status')=='PASS'
+                  and not _read_in_full(source_prompt,result,limits['capacity']['effective_capacity']['shared_context_tokens'])):
         result.update(status='FAILED',reason='LOGIC_LOCAL_MODEL_READ_ONLY_A_PART')
     # The service must persist this known outcome before observing cancellation.
     return result
