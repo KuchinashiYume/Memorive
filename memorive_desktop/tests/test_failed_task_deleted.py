@@ -75,10 +75,9 @@ def test_the_file_of_a_deleted_failed_task_is_processed_anew(desk, by_itself):
     assert desk.tasks.call("current_task.delete_failed", {"job_id": failed})["removed_from_task_projection"]
     [card] = desk.inbox.projection()["cards"]
     assert (card["state"], card["display_state"], card["error"], card["delete_visible"]) == ("QUEUED", "已排队", None, True)
-    if not by_itself:
-        assert desk.worker.run_pending_once()["status"] == "IDLE"
-        assert desk.inbox.set_logic_review(desk.item_id, selected=True)["logic_review_selected"]  # the choices are open again
-        assert desk.inbox.set_auto_run(True)["dispatched_item_ids"] == [desk.item_id]
+    assert desk.worker.run_pending_once()["status"] == "IDLE"  # it would cost model calls: nobody asked for it
+    assert desk.inbox.set_logic_review(desk.item_id, selected=True)["logic_review_selected"]  # the choices are open again
+    assert desk.inbox.set_auto_run(True)["dispatched_item_ids"] == [desk.item_id]
     again = desk.worker.run_pending_once()
     assert (again["status"], desk.item["state"], desk.item["job_id"]) == ("SUCCEEDED", "HANDED_OFF", again["job_id"])
     job = desk.facade.get_job(again["job_id"])
@@ -89,10 +88,10 @@ def test_the_file_of_a_deleted_failed_task_is_processed_anew(desk, by_itself):
 def test_it_may_fail_and_be_deleted_again(desk):
     first = desk.fail()
     desk.tasks.call("current_task.delete_failed", {"job_id": first})
-    assert desk.worker.run_pending_once()["status"] == "FAILED"
-    second = desk.item["job_id"]
-    desk.model = "second"
+    second = desk.fail()
     desk.tasks.call("current_task.delete_failed", {"job_id": second})
+    desk.model = "second"
+    desk.inbox.set_auto_run(True)
     assert desk.worker.run_pending_once()["status"] == "SUCCEEDED" and len({first, second, desk.item["job_id"]}) == 3
 
 

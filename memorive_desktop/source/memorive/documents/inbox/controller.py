@@ -706,7 +706,13 @@ class InboxController:
                 ),
             )
             for item in candidates:
-                receipt = self._start_again(item)
+                next_attempt = int(item.get("dispatch_attempt", 0)) + 1
+                receipt = self.dispatch(
+                    str(item["item_id"]),
+                    idempotency_key=(
+                        f"core-auto:{item['item_id']}:{next_attempt}"
+                    ),
+                )
                 dispatched_item_ids.append(str(item["item_id"]))
                 if receipt.get("replayed") is not True:
                     new_dispatch_count += 1
@@ -716,14 +722,11 @@ class InboxController:
             "new_dispatch_count": new_dispatch_count,
         }
 
-    def _start_again(self, item: Mapping[str, Any]) -> dict[str, Any]:
-        next_attempt = int(item.get("dispatch_attempt", 0)) + 1
-        return self.dispatch(str(item["item_id"]), idempotency_key=f"core-auto:{item['item_id']}:{next_attempt}")
-
     @_freeze_selection
     def release_failed(self, job_id: str, processed_job_id: str = "") -> dict[str, Any]:
-        """The failed task of a file was deleted: the file waits again, to be started anew with the settings of that time.
-        Where files start by themselves, it does. A file that was processed before, by processed_job_id, is done."""
+        """The failed task of a file was deleted: the file waits again, to be started anew, with the settings of that time,
+        the next time automatic execution is turned on. It does not start at once: that would cost model calls nobody
+        asked for. A file that was processed before, by processed_job_id, is done."""
 
         require_identifier(job_id, "job_id")
         released = []
@@ -733,10 +736,8 @@ class InboxController:
             if (item.get("job_id") == job_id and item["state"] == "ERROR" and (item.get("error") or {}).get("retryable")
                     and item.get("item_kind", "FILE") == "FILE"):
                 released.append(item["item_id"])
-                item = self.store.update_item(item["item_id"], "FAILED_JOB_RELEASED", lambda row: row.update(
+                self.store.update_item(item["item_id"], "FAILED_JOB_RELEASED", lambda row: row.update(
                     {**state, "error": None, "execution_waiting": False}))
-                if item["state"] == "QUEUED" and self.get_auto_run()["enabled"]:
-                    self._start_again(item)
         return {"schema_version": "InboxFailedReleaseReceipt-v1", "job_id": job_id, "released_item_ids": released, "status": "PASS"}
 
     def retry_import(self, item_id: str, source: Path | str, *, retry_id: str) -> dict[str, Any]:
