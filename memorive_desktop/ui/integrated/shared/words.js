@@ -644,6 +644,7 @@ Memorive.words = (() => {
     '基础模型参考，量化版本未实测': ['reference of the base model, the quantized one is not tested', '基本モデルの参考値、量子化版は未測定'],
     '基础模型参考 · 量化版本未实测': ['Reference of the base model · the quantized one is not tested', '基本モデルの参考値 · 量子化版は未測定'],
     '与当前档位不同': ['not the current level', '現在と異なるレベル'],
+    '按文献选择的独立核查': ['A check chosen per paper', '文献ごとに選ぶ確認'],
     '尚未取得': ['Not retrieved yet', 'まだ取得していません'],
   };
   const PATTERNS = [

@@ -397,8 +397,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "90f650eac1e66222a8d9a8ac1d3d227775b424f971cb2d0c1d781a057b35d803",
-      "bytes": 2904215
+      "sha256": "3b6eba0c4d4ac4f93b0d7567d7b9b651368921aba368c20ee7caad4ad90f822f",
+      "bytes": 2904315
     },
     {
       "path": "product/desktop/console_expressions.py",
