@@ -2387,8 +2387,8 @@
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",
-      "sha256": "edce071ad43ec4857218a1027b8c40489b633e3bb98ad53b08affe2bcd8ec3d2",
-      "bytes": 11269
+      "sha256": "ba873b457df6720208efce527d4d48abcd6ec433ccb55202cff7324e2ff32b54",
+      "bytes": 11253
     },
     {
       "path": "source/memorive/desktop/api/service_process.py",
@@ -7172,8 +7172,8 @@
     },
     {
       "path": "source/memorive/research/workspace/skill_install.py",
-      "sha256": "97ec0d7794c295bf7450a1e36c9e8493895b9c799a4bfc0f3c8e292991881970",
-      "bytes": 7490
+      "sha256": "e10460a4ff218d44cd0a2a4ec65366f563017510ecf24fcc5a284f86e6301630",
+      "bytes": 7474
     },
     {
       "path": "source/memorive/research/workspace/skill_runner.py",
