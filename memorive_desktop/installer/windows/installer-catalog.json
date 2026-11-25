@@ -1788,11 +1788,11 @@
     "en-US": "The program files changed after they were checked; nothing was removed. Please try again.",
     "ja-JP": "確認後にプログラムファイルが変更されたため、アンインストールを中止しました。もう一度お試しください。"
   },
-  "legacy.2c665b383b03": {
-    "source_token": "找不到资料文件夹，可能是那块盘没有接上或没有解锁。",
-    "zh-CN": "找不到资料文件夹，可能是那块盘没有接上或没有解锁。",
-    "en-US": "The data folder was not found; its drive may not be connected or unlocked.",
-    "ja-JP": "データフォルダーが見つかりません。ドライブが未接続か、ロックされている可能性があります。"
+  "legacy.ff7e9bdc576b": {
+    "source_token": "找不到这个文件夹，可能是那块盘没有接上或没有解锁。",
+    "zh-CN": "找不到这个文件夹，可能是那块盘没有接上或没有解锁。",
+    "en-US": "The folder was not found; its drive may not be connected or unlocked.",
+    "ja-JP": "フォルダーが見つかりません。ドライブが未接続か、ロックされている可能性があります。"
   },
   "error.UPDATE_MOVED_COPY_RECORDS_FAILED": {
     "zh-CN": "这个便携版换了位置，它的更新记录没能改好。请把它的文件夹和同名的 .managed 文件夹一起放回原处，或一起放到能写入的位置，再打开一次。",

@@ -5,9 +5,10 @@ other drives, as a game platform has library folders there: then the products of
 are in one of these locations or in the data (BUILT_IN). Everything else of a paper stays in the data: what its jobs
 need to run, the vectors, and the copies the research workspace searches and cites.
 
-The register is core_jobs/storage.sqlite3. The desktop service writes it, the window and the agents read it. There
-is none until the user adds a location. A location is a folder with a file that has the location's id: while there
-is no such folder, or it is another location's, the location is offline. Nothing is written to the data instead.
+The register is core_jobs/storage.sqlite3. The desktop service writes it, the window and the agents read it, and the
+uninstall page (installer/windows/storage_places.cs). There is none until the user adds a location. A location is a
+folder with a file that has the location's id: while there is no such folder, or it is another location's, the
+location is offline. Nothing is written to the data instead.
 
 MaterialPlaces (places.py) asks for the location of a job; documents/storage moves papers.
 """

@@ -46,7 +46,7 @@ def typography_contract(source):
                 sizes=sizes,stacks=stacks,weights={role:400 for role in sizes},code=family(declared(':root','font-code')),
                 native_bridge='Use declared Latin family for Latin UI and first declared CJK family for zh/ja UI; OS font resolution is verified separately.')
 
-SOURCES = ('installation_cross_setup.cs','lifecycle.cs','html_host.cs','prerequisite_wizard.cs',
+SOURCES = ('installation_cross_setup.cs','lifecycle.cs','storage_places.cs','html_host.cs','prerequisite_wizard.cs',
            'update_protocol.cs','update_download.cs','update_transaction.cs','update_entry.cs','installer_locale.cs')
 
 

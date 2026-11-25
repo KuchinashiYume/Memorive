@@ -155,6 +155,21 @@ static class Engine {
     // What the desktop keeps in a data folder: its state and its logs ("evidence"); product/desktop/active_place.py.
     public static string DesktopFolder(string data) {return Path.Combine(data,@"localappdata\Memorive\desktop-review");}
     public static string StateFolder(string data) {return Path.Combine(DesktopFolder(data),"state");}
+    // The state the installed program opens: the one an update has bound, else the one its package selected
+    // (update_startup.profile_selection, product_identity.select_private_test_state).
+    public static string StateInUse(string root) {
+        string file=Path.Combine(root,"updates/binding.json");
+        if(File.Exists(file)){var bound=Load<UpdateBinding>(file);if(bound.schema=="MemoriveUpdateBinding-v1"&&NativePaths.Same(bound.program_root,root))return bound.state_root;}
+        return SelectedState(ReadState(root));
+    }
+    public static string SelectedState(State current) {
+        string state=StateFolder(current.data_root),selection=Path.Combine(state,"private-profile-selection.json");
+        if(!File.Exists(selection))return state;
+        var selected=Load<Dictionary<string,object>>(selection);
+        if(Convert.ToString(selected["package_id"])!=current.package_id||Convert.ToString(selected["status"])!="READY")return state;
+        string chosen=RootPath(Convert.ToString(selected["state_root"]));
+        UpdateProtocol.Require(Within(chosen,current.data_root),"UPDATE_LEGACY_PROFILE_SCOPE_INVALID");return chosen;
+    }
     public static string WebViewPath(string data,bool create) {
         string id;using(var sha=SHA256.Create())id=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(data).ToUpperInvariant()))).Replace("-","").Substring(0,16);
         string parent=(data.Equals(TestRoot,StringComparison.OrdinalIgnoreCase)||data.StartsWith(TestRoot+@"\",StringComparison.OrdinalIgnoreCase))?TestWebViewRoot:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Memorive-Installer-WV2");

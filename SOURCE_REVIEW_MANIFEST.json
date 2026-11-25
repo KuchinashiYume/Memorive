@@ -3831,8 +3831,8 @@
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
-      "sha256": "3f2c01e6eb2ceb62b7d36305e85766a7b73f7efb220043dcdbbbdf49060554db",
-      "bytes": 8064
+      "sha256": "8b28b3a5c2ac01de15344e8b04e8bb7f73f216e12441f0720d1d20a48a06d48e",
+      "bytes": 8084
     },
     {
       "path": "memorive_desktop/tools/build_update_packages.py",
@@ -3941,13 +3941,13 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "633c1f87d7538d71726927b6bfbd1d447bcde56859d2a98933614e2bd73187b3",
+      "sha256": "30e4d994af9c89577f1ae912546ec4eb9ad3edf2c6b020bced4399b7449c01bc",
       "bytes": 287593
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "d0c9056dd1bbfa16c36fc16e9cfc5c4d3ddcd5665c25728ea82c40957ca61b99",
-      "bytes": 3735
+      "sha256": "4ec6221762f44a4175b96f3074a9ead957e94a7ad9265661a57e51b07e8f8ff8",
+      "bytes": 3880
     },
     {
       "path": "memorive_desktop/installer/windows/app.manifest",
@@ -3961,8 +3961,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
-      "sha256": "e5cd8b60e5515aa5002e98ca6cfdab9eed20560ab8b143d74d9d7253caeccc0a",
-      "bytes": 34759
+      "sha256": "a3b9655b7f5d8cf55a53a75559dc9b5c2fd33da780b8048943441ad2dd21a67c",
+      "bytes": 35176
     },
     {
       "path": "memorive_desktop/installer/windows/install.html",
@@ -3976,18 +3976,18 @@
     },
     {
       "path": "memorive_desktop/installer/windows/installation_cross_setup.cs",
-      "sha256": "7e18f9a4be731527940b315b26ee2968e0170913a4d17532d93d47728de3679c",
-      "bytes": 45414
+      "sha256": "25149e6883c0793b848bb2abff26539abd018ebaab5e3f968112701f8727fa27",
+      "bytes": 46588
     },
     {
       "path": "memorive_desktop/installer/windows/installer-catalog.json",
-      "sha256": "469d91710df38ace6bb19006a7093f99345f8343e900a688a505c7d556e5f234",
-      "bytes": 97992
+      "sha256": "0666343d503a2303f90d89bd1e89765fadb7901a44bdf5626054b5f388800f88",
+      "bytes": 97978
     },
     {
       "path": "memorive_desktop/installer/windows/installer_locale.cs",
-      "sha256": "8fbf4da051cbd1049000510fbf95f65f75f444cf35381e98377f60057becdd90",
-      "bytes": 13906
+      "sha256": "ee0fce4339566c6bb2855aabfabb8c5ec53cafb6eee35ef1ef591d2e019be915",
+      "bytes": 13208
     },
     {
       "path": "memorive_desktop/installer/windows/lifecycle.cs",
@@ -4038,6 +4038,11 @@
       "path": "memorive_desktop/installer/windows/update_trust.json",
       "sha256": "da97407424548f19f2999d15332bbaf2cc4e69a22529f5c02404f095d1e63f78",
       "bytes": 1124
+    },
+    {
+      "path": "memorive_desktop/installer/windows/storage_places.cs",
+      "sha256": "e7523277d4d6fda5e881a8523a3345fbdb685cdd38cf8d43d431ab63acc2817b",
+      "bytes": 3476
     },
     {
       "path": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_BibliographicIdentity_模块契约_r0.1.schema.json",
@@ -5446,8 +5451,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/folders/storage.py",
-      "sha256": "1f0343b0e9786a70d2a4594b3e50229f99dc893769333803cace821f9905bf50",
-      "bytes": 13079
+      "sha256": "d2117d49c99cc805e079184a69c0236372dcf2120fc62f0665ca9c5981f1ac00",
+      "bytes": 13141
     },
     {
       "path": "memorive_desktop/source/memorive/platform/jcs.py",
