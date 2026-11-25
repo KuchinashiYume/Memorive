@@ -18,6 +18,7 @@ INBOX_METHODS = (
     "inbox.cancel_session_refinement",
     "inbox.get_auto_run",
     "inbox.set_auto_run",
+    "inbox.release_failed",
     "inbox.retry_import",
     "inbox.recover",
     "inbox.dispatch",

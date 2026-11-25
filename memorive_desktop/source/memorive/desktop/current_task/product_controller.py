@@ -102,6 +102,7 @@ class _ApplicationServiceAdapter:
         "list_capabilities", "run_doctor", "build_support_bundle",
         "current_task.fixture_transition",
         "console.control_task",
+        "inbox.release_failed",
     )
 
     def __init__(self, service: Any):
@@ -1138,6 +1139,14 @@ class CurrentTaskProductController:
             if temporary.exists():
                 temporary.unlink()
 
+    def _processed_before(self, job: Mapping[str, Any]) -> str:
+        """The finished task that a failed one repeats; "" if the document was never finished."""
+        while retry := job["request"].get("core_retry"):
+            job = self.adapter.call("get_job", {"job_id": retry["predecessor_job_id"]})
+            if job["control_state"] == "SUCCEEDED":
+                return job["job_id"]
+        return ""
+
     def _dismiss_failed_job(self, job_id: str) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,191}", job_id):
             raise ValueError("CURRENT_TASK_FAILED_DELETE_ID_INVALID")
@@ -1327,13 +1336,16 @@ class CurrentTaskProductController:
             return self._confirm_cancel(accepted)
         if method == "current_task.delete_failed":
             job_id = self._job_id(accepted)
-            if self._is_refinement_job(job_id):
+            refinement = self._is_refinement_job(job_id)
+            if refinement:
                 assert self._refinement_store is not None
                 job = self._refinement_store.get_job(job_id)
             else:
                 job = self.adapter.call("get_job", {"job_id": job_id})
             if str(job.get("control_state") or "").upper() != "FAILED":
                 raise ValueError("CURRENT_TASK_DELETE_REQUIRES_FAILED_JOB")
+            if not refinement:
+                self.adapter.call("inbox.release_failed", {"job_id": job_id, "processed_job_id": self._processed_before(job)})
             return self._record(self._dismiss_failed_job(job_id))
         if method == "current_task.retry":
             return self._retry(accepted)

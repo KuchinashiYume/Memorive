@@ -271,10 +271,11 @@ class LibraryProductController:
             projection_status = str(raw.get("projection_status") or "READY")
             source_error_code = str(raw.get("source_error_code") or "")[:120]
             source_file_exists = bool(raw.get("source_file_exists", True))
-            file_state = ({'CANCELLED':'任务已取消；核查报告已保存',
-                'FAILED':'任务失败；核查报告已保存', 'PAUSED':'任务已暂停；核查报告已保存'}
-                .get(raw.get('source_task_state'),'任务进行中；核查报告已保存')
-                if raw.get('partial_result') else "文献文件")
+            # A paper whose task did not end well has only its review reports here: nothing to confirm.
+            status, file_state = ({'CANCELLED':('已取消','任务已取消；核查报告已保存'),
+                'FAILED':('执行异常','任务失败；核查报告已保存'), 'PAUSED':('已暂停','任务已暂停；核查报告已保存')}
+                .get(raw.get('source_task_state'),('处理中','任务进行中；核查报告已保存'))
+                if raw.get('partial_result') else ("待人工复核","文献文件"))
             if context_pack is not None and context_pack.get("truncated") is True:
                 file_state = (
                     "整理分析材料 已按 Analysis 容量取舍："
@@ -294,7 +295,7 @@ class LibraryProductController:
                 "display_name": display_name,
                 "mode": "literature",
                 "kind": kind,
-                "status": "源文件不可用" if not source_file_exists else "待人工复核",
+                "status": status if source_file_exists else "源文件不可用",
                 "rights_status": "ALLOWED",
                 "privacy_class": "PRIVATE",
                 "lineage": [f"job:{job_id}", f"sha256:{content_sha256}"],
