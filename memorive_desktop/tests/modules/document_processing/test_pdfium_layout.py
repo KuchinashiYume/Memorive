@@ -342,6 +342,32 @@ def test_the_numbers_beside_two_columns_are_line_numbers(tmp_path):
     assert convert(pdf, tmp_path).line_numbers
 
 
+@pytest.mark.parametrize('columns', [1, 2], ids=['one column', 'two columns'])
+@pytest.mark.parametrize('stamped', [False, True], ids=['a table without line numbers', 'line numbers beside the table too'])
+def test_the_numbers_of_a_table_in_a_manuscript_stay(tmp_path, columns, stamped):
+    """The text of a manuscript has line numbers; its table on a page of its own has the numbers of its samples."""
+    pdf = MadePdf()
+    for start in (1, 31, 61):
+        page = pdf.page()
+        for k in range(30):
+            page.text(48 - width(str(start + k), 8), 780 - 22 * k, str(start + k), 8)
+            for x, width_ in ((60, 44), (320, 44)) if columns == 2 else ((60, 80),):
+                page.text(x, 780 - 22 * k, PROSE[(k + x) % 4][:width_], 9)
+    page = pdf.page()
+    for row in range(25):
+        if stamped:
+            page.text(48 - width(str(91 + row), 8), 760 - 18 * row, str(91 + row), 8)
+        page.text(72 - width(str(row + 11), 10), 760 - 18 * row, str(row + 11), 10)
+        for x, cell in ((100, 'polymer film'), (300, f'{row}.5'), (420, '0.2')):
+            page.text(x, 760 - 18 * row, cell, 10)
+    document = convert(pdf, tmp_path)
+    assert document.line_numbers
+    assert not any(re.search(r'(?m)^\d+ [a-z]', text) for text in document.markdown[:3])
+    table = document.markdown[3]
+    assert all(re.search(rf'(?m)^\W*{row}\b\W+polymer film', table) for row in range(11, 36)), table[:600]
+    assert not re.search(r'\b(91|102|115)\b', table)
+
+
 # ---- turned pages and sideways text
 
 @pytest.mark.parametrize('rotate', [0, 90])
