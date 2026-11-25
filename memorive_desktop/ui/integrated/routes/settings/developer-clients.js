@@ -9,7 +9,7 @@
      if(cls)n.className=cls;
      return n;
    };
- const scopes={read:'读取与检索',events:'读取事件',import:'导入资料',draft:'提交知识草稿',export:'导出结果',writeback:'回写笔记',automation:'提交自动化任务',model:'允许模型调用'};
+ const scopes={read:'读取与检索',events:'读取事件',import:'导入资料',draft:'提交知识草稿',export:'导出结果',writeback:'回写笔记',automation:'提交自动化任务',model:'允许模型调用',work:'读写项目工作记忆（测试版）'};
  const states={UNAVAILABLE:'历史记录已移除',PAUSED:'已暂停',CANCELLING:'正在取消',QUEUED:'排队中',RUNNING:'执行中',DISPATCHED:'已交给处理流程',COMPLETE:'已完成',ERROR:'失败',CANCELLED:'已取消',INTERRUPTED:'已中断'};
  let data=null,drafts=new Map(),editing=null,automation=null,autoDirty=false,loading=false;
  const dirty=()=>drafts.size>0||autoDirty,sync=()=>Memorive.settingsBridge?.syncSaveState();

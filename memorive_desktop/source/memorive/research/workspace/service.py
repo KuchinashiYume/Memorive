@@ -15,6 +15,7 @@ Each method is short here and hands the work to the module that owns it:
   handoffs.py          hand-off packs for agents and what comes back
   agents.py            agent settings, folders for desktop agent apps
   topic.py             the project's research topic
+  developer_api.py     what a limited external client may call; work_memory.py is called from there only
 
 The model is optional. Without one a question gets the excerpts found, said as such; nothing then
 pretends to be a generated answer or starts an external agent.

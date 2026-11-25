@@ -2,9 +2,10 @@
 import json,sys
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
 from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE
+from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,READ_ONLY
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
-DESCRIPTIONS={**RESEARCH,
+DESCRIPTIONS={**RESEARCH,**WORK,
     'memo.capabilities':'What this client may do: its methods, permissions and limits.',
     'memo.projects':'The projects this client may use, with the ids the other tools take.',
     'memo.connections':'The folders, Obsidian vaults and Zotero libraries of a project that this client may use.',
@@ -47,7 +48,7 @@ class ScopedProtocol(Protocol):
                     able=None  # one tool is left, so that the agent can say why there are no others
                 open_world={'memo.job_submit','memo.search'} if able and 'model' in able['scopes'] else {'memo.job_submit'}
                 result={'tools':[{'name':m.replace('.','_'),'description':DESCRIPTIONS[m] if able else OFF,'inputSchema':s,
-                    'annotations':{'readOnlyHint':METHOD_SCOPE[m] in {'read','events'},'destructiveHint':m=='memo.job_cancel','openWorldHint':m in open_world}}
+                    'annotations':{'readOnlyHint':METHOD_SCOPE[m] in {'read','events'} or m in READ_ONLY,'destructiveHint':m=='memo.job_cancel','openWorldHint':m in open_world}}
                     for m,s in (able['methods'] if able else {'memo.capabilities':SCHEMAS['memo.capabilities']}).items()]}
             else:
                 params=request.get('params') or {}

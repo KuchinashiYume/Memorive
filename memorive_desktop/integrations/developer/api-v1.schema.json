@@ -417,6 +417,224 @@
       },
       "required": [],
       "additionalProperties": false
+    },
+    "memo.work_list": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the project, from memo_work_list or memo_projects."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "done"
+          ],
+          "description": "Only these. Without it: active and paused."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "memo.work_resume": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the project, from memo_work_list or memo_projects."
+        },
+        "work_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "before": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "A record_id: the records written before it, when there were too many for one answer."
+        },
+        "versions_of": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the work or of one of its records: all its versions instead, the oldest first."
+        }
+      },
+      "required": [
+        "project",
+        "work_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.work_update": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the project, from memo_work_list or memo_projects."
+        },
+        "work_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "Leave it out to begin a new work, if none of memo_work_list is this one."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The version of the work that you read; needed to change its name, status or next step."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "What the work is, as the user would call it."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "done"
+          ],
+          "description": "active: being done. paused: put aside. done: finished."
+        },
+        "next_step": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "So that someone else can begin with it."
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "record_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S",
+                "description": "To change a record that is there; leave it out for a new one."
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "With record_id: the version of it that you read."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "progress",
+                  "assessment",
+                  "decision",
+                  "discussion",
+                  "convention",
+                  "lesson"
+                ],
+                "description": "progress: what was done and what came of it. assessment: what its author thinks, a suspicion too. decision: what the user decided. discussion: raised, not decided; a question of the user is one. convention: how the user wants things done. lesson: what is worth knowing elsewhere."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "pattern": "\\S",
+                "description": "In the words of its author; a suspicion stays a suspicion."
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S",
+                "description": "Where it can be checked: the user's own words, quoted, for a decision, a discussion or a convention; a commit, a file or a run for progress. Leave it out for what you found yourself."
+              },
+              "applies": {
+                "type": "string",
+                "enum": [
+                  "conversation",
+                  "action",
+                  "always"
+                ],
+                "description": "For a convention. conversation: while talking with the user, such as the language of answers. action: when the thing named in action is done. always: only if the user asked to be reminded every time."
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "\\S",
+                "description": "With applies action: when, in a sentence, such as \"before a page is merged into main\"."
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "\\S"
+                },
+                "maxItems": 24,
+                "description": "Excerpts of the local material it rests on: ids from memo_search."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "memo.work_search": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the project, from memo_work_list or memo_projects."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "The question, or with before_action what you are about to do."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "before_action": {
+          "type": "boolean",
+          "description": "Give the conventions for doing things, all of them, instead of what fits the question."
+        }
+      },
+      "required": [
+        "project",
+        "query"
+      ],
+      "additionalProperties": false
     }
   },
   "permissions": {
@@ -436,7 +654,11 @@
     "memo.job_submit": "automation",
     "memo.job_status": "read",
     "memo.job_cancel": "automation",
-    "memo.events": "events"
+    "memo.events": "events",
+    "memo.work_list": "work",
+    "memo.work_resume": "work",
+    "memo.work_update": "work",
+    "memo.work_search": "work"
   },
   "compatibility": "Public major API version is independent of desktop build. Legacy unscoped local companions remain compatible.",
   "trust_boundary": "same local OS user; client IDs are grants, not credentials or process sandboxing",

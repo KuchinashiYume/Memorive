@@ -1,0 +1,277 @@
+"""The working memory of a project (beta): what one agent leaves behind, so that another one, another day, goes on from there.
+
+A project has works (a thing being done), a work has records. External agents reach them through four methods of
+developer_api.py, with the permission 'work', which a client has only if the user ticked it:
+
+  memo.work_list    the works there are
+  memo.work_resume  one work, to go on with it; or the versions of the work or of one of its records
+  memo.work_update  a new work, where a work stands, new and changed records
+  memo.work_search  the records that fit a question, or the conventions for something about to be done
+
+Nothing else reads or writes it: not the window, not research chat and its memories. No model is called here.
+
+In the object table of the workspace (store.py), each with its format in schema_version:
+
+  work          name, status, next step
+  work_record   kind, text in its author's words, source; for a convention also when it applies
+  work_version  each of the two as it was saved, every time; never changed afterwards
+
+Who wrote is the client the call came from; nothing here says that the user confirmed anything. The order is always
+that in which things were first written: reading, repeating or rewording a record does not move it to the front, and
+a search goes by the words alone.
+"""
+from datetime import datetime
+
+from memorive.research.workspace.store import now, uid
+
+KINDS = ('progress', 'assessment', 'decision', 'discussion', 'convention', 'lesson')
+STATUSES = ('active', 'paused', 'done')
+APPLIES = ('conversation', 'action', 'always')
+FORMATS = {'work': 'MemoWork-v1', 'work_record': 'MemoWorkRecord-v1', 'work_version': 'MemoWorkVersion-v1'}
+PAGE_CHARS = 16000  # of records in one answer: an agent takes about 25,000 tokens, and a Chinese character is about one
+BEFORE_YOU_ACT = 'This project has conventions for doing things. Before you merge, push, delete or publish, call memo_work_search with before_action.'
+
+
+def _text(most, about=None):
+    return dict({'type': 'string', 'minLength': 1, 'maxLength': most, 'pattern': r'\S'}, **({'description': about} if about else {}))
+
+
+def _choice(values, about):
+    return {'type': 'string', 'enum': list(values), 'description': about}
+
+
+def _spec(properties, *required):
+    return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
+
+
+_ID, _PROJECT = _text(200), _text(200, 'The id of the project, from memo_work_list or memo_projects.')
+_VERSION = {'type': 'integer', 'minimum': 1}
+_RECORD = _spec({
+    'record_id': _text(200, 'To change a record that is there; leave it out for a new one.'),
+    'version': dict(_VERSION, description='With record_id: the version of it that you read.'),
+    'kind': _choice(KINDS, 'progress: what was done and what came of it. assessment: what its author thinks, a suspicion too. decision: what the '
+                           'user decided. discussion: raised, not decided; a question of the user is one. convention: how the user wants things '
+                           'done. lesson: what is worth knowing elsewhere.'),
+    'text': _text(4000, 'In the words of its author; a suspicion stays a suspicion.'),
+    'source': _text(2000, "Where it can be checked: the user's own words, quoted, for a decision, a discussion or a convention; a commit, a file "
+                          'or a run for progress. Leave it out for what you found yourself.'),
+    'applies': _choice(APPLIES, 'For a convention. conversation: while talking with the user, such as the language of answers. action: when the '
+                                'thing named in action is done. always: only if the user asked to be reminded every time.'),
+    'action': _text(500, 'With applies action: when, in a sentence, such as "before a page is merged into main".'),
+    'evidence_ids': {'type': 'array', 'items': _ID, 'maxItems': 24, 'description': 'Excerpts of the local material it rests on: ids from memo_search.'},
+})
+SCHEMAS = {
+    'memo.work_list': _spec({'project': _PROJECT, 'status': _choice(STATUSES, 'Only these. Without it: active and paused.')}),
+    'memo.work_resume': _spec({
+        'project': _PROJECT, 'work_id': _ID,
+        'before': _text(200, 'A record_id: the records written before it, when there were too many for one answer.'),
+        'versions_of': _text(200, 'The id of the work or of one of its records: all its versions instead, the oldest first.')}, 'project', 'work_id'),
+    'memo.work_update': _spec({
+        'project': _PROJECT,
+        'work_id': _text(200, 'Leave it out to begin a new work, if none of memo_work_list is this one.'),
+        'version': dict(_VERSION, description='The version of the work that you read; needed to change its name, status or next step.'),
+        'name': _text(160, 'What the work is, as the user would call it.'),
+        'status': _choice(STATUSES, 'active: being done. paused: put aside. done: finished.'),
+        'next_step': {'type': 'string', 'maxLength': 1000, 'description': 'So that someone else can begin with it.'},
+        'records': {'type': 'array', 'items': _RECORD, 'maxItems': 20}}, 'project'),
+    'memo.work_search': _spec({
+        'project': _PROJECT, 'query': _text(1000, 'The question, or with before_action what you are about to do.'),
+        'limit': {'type': 'integer', 'minimum': 1, 'maximum': 24},
+        'before_action': {'type': 'boolean', 'description': 'Give the conventions for doing things, all of them, instead of what fits the question.'}},
+        'project', 'query'),
+}
+READ_ONLY = frozenset({'memo.work_list', 'memo.work_resume', 'memo.work_search'})
+DESCRIPTIONS = {
+    'memo.work_list':
+        'Working memory (beta): the works of the projects of this client that are active or paused, with their next step. Call it when the user '
+        'wants to go on with something from before ("continue"). If more than one fits what the user said, name them and let the user choose; the '
+        'one written last is not for that reason the one that is meant.',
+    'memo.work_resume':
+        'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
+        'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
+        'what the client named in by wrote, and the word of the user only where its source quotes them. When you find that one is wrong, change it '
+        'with memo_work_update. versions_of shows what it said before.',
+    'memo.work_update':
+        'Working memory (beta): write down where a work stands, for whoever goes on with it. A new work (name), its status or next step, new '
+        'records, or a change of a record that is there (record_id, and the version you read). Write when something was ruled out, found or '
+        'decided, and before you stop. Change the record that already says it instead of adding one that says it again; the earlier version is '
+        'kept. WORK_VERSION_CONFLICT or RECORD_VERSION_CONFLICT: it was changed since you read it, or the version is missing; read it again.',
+    'memo.work_search':
+        'Working memory (beta): the records, of all works of a project, that share words with a question; ask in the language they are written in. '
+        'Before you merge, push, delete or publish, call it with before_action and say what you are about to do: it gives the conventions of the '
+        'user for that. For the local papers and notes there is memo_search.',
+}
+
+
+def _when(at):
+    return datetime.fromisoformat(at).astimezone().isoformat(timespec='minutes')
+
+
+def _shown_work(work):
+    return {'work_id': work['id'], 'name': work['name'], 'status': work['status'], 'next_step': work['next_step'], 'version': work['version'],
+            'last_by': work['last_by']['name'], 'last_at': _when(work['last_at'])}
+
+
+def _shown_record(record):
+    shown = {'record_id': record['id'], 'kind': record['kind'], 'text': record['text'],
+             **{k: record[k] for k in ('source', 'applies', 'action', 'evidence') if record[k]},
+             'version': record['version'], 'by': record['by']['name'], 'at': _when(record['at'])}
+    if record['version'] > 1:
+        shown.update(first_by=record['first_by']['name'], first_at=_when(record['first_at']))
+    return shown
+
+
+class WorkMemory:
+    def __init__(self, workspace):
+        self.store = workspace.store
+        self.index = workspace.index
+
+    # Reading -----------------------------------------------------------------------------------
+
+    def _works(self, project, db):
+        return sorted(self.store.list('work', project, db=db), key=lambda w: (STATUSES.index(w['status']), w['first_at'], w['id']))
+
+    def _work(self, project, work_id, db):
+        work = self.store.get('work', work_id, db=db)
+        if not work or work['project'] != project:
+            raise ValueError('WORK_NOT_FOUND')
+        return work
+
+    def _records(self, project, db):
+        return sorted(self.store.list('work_record', project, db=db), key=lambda r: (r['first_at'], r['work_id'], r['number']))
+
+    def works(self, projects, status=None):
+        out = []
+        with self.store.read() as db:
+            for project in projects:
+                works = self._works(project, db)
+                out.append({'project': project, 'name': self.store.get('project', project, db=db)['name'],
+                            'works': [_shown_work(w) for w in works if (w['status'] == status if status else w['status'] != 'done')],
+                            'done': sum(w['status'] == 'done' for w in works)})
+        return {'projects': out}
+
+    def resume(self, project, work_id, before=None, versions_of=None):
+        with self.store.read() as db:
+            work = self._work(project, work_id, db)
+            if versions_of:
+                return self._versions(work, versions_of, db)
+            records = self._records(project, db)
+        told = [r for r in records if r['work_id'] == work_id and r['kind'] != 'convention']
+        if before is not None:
+            first = next((n for n, r in enumerate(told) if r['id'] == before), None)
+            if first is None:
+                raise ValueError('RECORD_NOT_FOUND')
+            told = told[:first]
+        page, size = [], 0
+        for record in reversed(told):
+            size += len(record['text']) + len(record['source'])
+            if page and size > PAGE_CHARS:
+                break
+            page.insert(0, record)
+        out = {'work': _shown_work(work), 'records': [_shown_record(r) for r in page], 'earlier_records': len(told) - len(page)}
+        if before is None:
+            conventions = [r for r in records if r['kind'] == 'convention']
+            out['conventions'] = [dict(_shown_record(r), work_id=r['work_id']) for r in conventions if r['applies'] != 'action']
+            if len(out['conventions']) < len(conventions):
+                out['before_you_act'] = BEFORE_YOU_ACT
+        return out
+
+    def _versions(self, work, identity, db):
+        row = work if identity == work['id'] else self.store.get('work_record', identity, db=db)
+        if not row or row.get('work_id', row['id']) != work['id']:
+            raise ValueError('RECORD_NOT_FOUND')
+        saved = [self.store.get('work_version', f'{identity}-v{n}', db=db) for n in range(1, row['version'] + 1)]
+        return {'work': _shown_work(work), 'versions_of': identity,
+                'versions': [dict({k: v for k, v in one['content'].items() if v}, version=one['number'], by=one['by']['name'], at=_when(one['at']))
+                             for one in saved]}
+
+    def search(self, project, query, limit=8, before_action=False):
+        from memorive.research.ranking.word_search import WordIndex, best_piece, words
+        with self.store.read() as db:
+            works = self._works(project, db)
+            records = self._records(project, db)
+        if before_action:
+            entries = [(r, '', r['action'] + '\n' + r['text']) for r in records if r['applies'] == 'action']
+        else:
+            entries = ([(w, w['name'], w['next_step']) for w in works]
+                       + [(r, '', '\n'.join((r['text'], r['action'], r['source']))) for r in records])
+        wanted = set(words(query))
+        index = WordIndex([(title, text) for _, title, text in entries])
+        scores, _ = best_piece(index, index.scores(wanted))
+        ranked = sorted(zip(entries, scores), key=lambda found: -found[1])  # equal ones stay in the order they were first written
+        if not before_action:
+            # One word that a long question happens to share with a record says nothing.
+            ranked = [((row, title, text), score) for (row, title, text), score in ranked
+                      if score > 0 and len(wanted & set(words(title + '\n' + text))) * 10 >= len(wanted)][:limit]
+        names = {w['id']: w['name'] for w in works}
+        return {'results': [dict(_shown_record(row), work_id=row['work_id'], work=names[row['work_id']]) if 'work_id' in row else _shown_work(row)
+                            for (row, _, _), _ in ranked]}
+
+    # Writing -----------------------------------------------------------------------------------
+
+    def update(self, project, by, work_id=None, version=None, name=None, status=None, next_step=None, records=()):
+        """by: who writes, {'client_id', 'name'}. All of one call is written, or nothing."""
+        at = now()
+        with self.store.tx() as db:
+            change = {k: v for k, v in (('name', name), ('status', status), ('next_step', next_step)) if v is not None}
+            if work_id is None:
+                if name is None:
+                    raise ValueError('WORK_NAME_REQUIRED')
+                work_id, work, content = uid('work_')[:17], None, {'status': 'active', 'next_step': '', **change}
+            else:
+                work = self._work(project, work_id, db)
+                if change and version != work['version']:
+                    raise ValueError('WORK_VERSION_CONFLICT')
+                content = {**{k: work[k] for k in ('name', 'status', 'next_step')}, **change}
+            work, changed = self._save('work', work_id, project, work, content, by, at, db)
+            mine = {r['id']: r for r in self._records(project, db) if r['work_id'] == work_id}
+            written = []
+            for given in records:
+                record, new = self._write_record(project, work_id, given, mine, by, at, db)
+                mine[record['id']] = record
+                written.append(record)
+                changed = changed or new
+            if changed:
+                work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
+        return {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
+
+    def _write_record(self, project, work_id, given, mine, by, at, db):
+        if 'record_id' in given:
+            old = mine.get(given['record_id'])
+            if old is None:
+                raise ValueError('RECORD_NOT_FOUND')
+            if given.get('version') != old['version']:
+                raise ValueError('RECORD_VERSION_CONFLICT')
+            identity, fixed = old['id'], {}
+        else:
+            if 'kind' not in given or 'text' not in given:
+                raise ValueError('RECORD_KIND_AND_TEXT_REQUIRED')
+            number = max((r['number'] for r in mine.values()), default=0) + 1
+            old, identity, fixed = None, f'{work_id}-r{number}', {'work_id': work_id, 'number': number}
+        content = {k: given.get(k, old[k] if old else '') for k in ('kind', 'text', 'source', 'applies', 'action')}
+        content['evidence'] = ([self._evidence(project, i, db) for i in given['evidence_ids']] if 'evidence_ids' in given
+                               else old['evidence'] if old else [])
+        if content['kind'] != 'convention':
+            content['applies'] = ''
+        elif not content['applies'] or (content['applies'] == 'action' and not content['action']):
+            raise ValueError('CONVENTION_APPLIES_REQUIRED')
+        if content['applies'] != 'action':
+            content['action'] = ''
+        return self._save('work_record', identity, project, old, content, by, at, db, **fixed)
+
+    def _evidence(self, project, evidence_id, db):
+        """What finds an excerpt again: memo.read_evidence takes the id, and content_hash as expected_hash."""
+        row = self.index.read(evidence_id, project, db=db)
+        return {k: row[k] for k in ('id', 'title', 'page', 'line_start', 'line_end', 'content_hash')}
+
+    def _save(self, kind, identity, project, old, content, by, at, db, **fixed):
+        """(row, whether it changed): content as the next version of a work or a record."""
+        if old and content == {k: old[k] for k in content}:
+            return old, False
+        number = old['version'] + 1 if old else 1
+        row = old or {'schema_version': FORMATS[kind], 'project': project, 'first_by': by, 'first_at': at, **fixed}
+        row = self.store.put(kind, identity, project, {**row, **content, 'version': number, 'by': by, 'at': at}, db=db)
+        self.store.put('work_version', f'{identity}-v{number}', project, {
+            'schema_version': FORMATS['work_version'], 'project': project, 'of': identity, 'number': number, 'content': content,
+            'by': by, 'at': at}, expected=0, db=db)
+        return row, True

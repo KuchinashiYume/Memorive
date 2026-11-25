@@ -8,9 +8,10 @@ from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
+from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 VERSION='1.0.0'
-SCOPES=('read','events','import','draft','export','writeback','automation','model')
+SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.automation_save','memo.developer_config'})
 AUTOMATION_DEFAULT={'enabled':False,'max_queued':20}
 TEXT={'type':'string','minLength':1,'maxLength':16000}
@@ -32,13 +33,14 @@ SCHEMAS={
     'memo.job_status':spec({'job_id':TEXT},['job_id']),
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
+    **WORK_SCHEMAS,
 }
 SCHEMAS['memo.import_preview']['required']=['connection_id']
 METHOD_SCOPE={m:'read' for m in SCHEMAS}
 METHOD_SCOPE.update({'memo.events':'events','memo.import_preview':'import','memo.import_commit':'import',
     'memo.skill_answer':'draft',
     'memo.submit_draft':'draft','memo.export':'export','memo.writeback_prepare':'writeback',
-    'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation'})
+    'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation',**{m:'work' for m in WORK_SCHEMAS}})
 
 def validate(method,p):
     if method not in SCHEMAS:
@@ -52,7 +54,7 @@ def validate(method,p):
     return p
 
 class DeveloperAPI:
-    def __init__(self,ws):self.ws=ws;self.store=ws.store
+    def __init__(self,ws):self.ws=ws;self.store=ws.store;self.work=WorkMemory(ws)
     def automation(self):
         return self.store.get('developer_settings','automation') or dict(AUTOMATION_DEFAULT,id='automation',revision=0)
     def save_automation(self,config,expected_revision):
@@ -205,6 +207,8 @@ class DeveloperAPI:
             return self.ws.call(method,p)
         if method=='memo.events':
             return self.events(c,**p)
+        if method in WORK_SCHEMAS:
+            return self.work_memory(c,method,p)
         if method in {'memo.job_status','memo.job_cancel'}:
             a=self.own_job(c,p['job_id'])
             return self.job_projection(a) if method.endswith('status') else self.cancel(c,p['job_id'])
@@ -218,5 +222,14 @@ class DeveloperAPI:
         if method=='memo.export':
             return self.ws.connections.export(**p)
         return self.ws.connections.companion(routes[method],p)
+    def work_memory(self,c,method,p):
+        if method=='memo.work_list':
+            projects=[p['project']] if 'project' in p else [i['id'] for i in self.store.list('project') if i['id'] in c['projects']]
+            return self.work.works(projects,p.get('status'))
+        if method=='memo.work_update':
+            if any(r.get('evidence_ids') for r in p.get('records',())):
+                self.require(c,'read')
+            return self.work.update(by={'client_id':c['id'],'name':c['name']},**p)
+        return {'memo.work_resume':self.work.resume,'memo.work_search':self.work.search}[method](**p)
     def desktop(self,method,p):
         return {'memo.developer_state':self.state,'memo.developer_save':self.save,'memo.automation_save':self.save_automation,'memo.developer_config':self.config}[method](**p)

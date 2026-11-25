@@ -77,8 +77,10 @@ def error_code(exc):
         message=str(exc)
         if re.fullmatch(r'[A-Z][A-Z0-9_]{1,95}',message):
             return message
-        if message.startswith('CLIENT_SCOPE_DENIED:') and message.split(':',1)[1] in {'read','events','import','draft','export','writeback','automation','model'}:
-            return message
+        if message.startswith('CLIENT_SCOPE_DENIED:'):
+            from memorive.research.workspace.developer_api import SCOPES
+            if message.split(':',1)[1] in SCOPES:
+                return message
     return 'MEMO_IO_ERROR' if isinstance(exc,(OSError,RuntimeError,sqlite3.Error)) else 'TOOL_ARGUMENTS_INVALID'
 
 def entrypoint(run=None):
