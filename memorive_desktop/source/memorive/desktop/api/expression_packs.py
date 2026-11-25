@@ -11,7 +11,6 @@ from __future__ import annotations
 import base64
 import os
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,12 +27,7 @@ class ExpressionPacksMixin:
     def _expression_packs(self) -> ExpressionPacks:
         packs = getattr(self, "_expression_pack_store", None)
         if packs is None:
-            # Shipped packs: beside source/ in the packaged program, under product/desktop when run from source.
-            base = self._source_root.parent
-            shipped = base / "assets" if getattr(sys, "frozen", False) else base / "product" / "desktop" / "assets"
-            packs = ExpressionPacks(shipped / "expression_packs", self._profile_path("EXPRESSION_PACKS"),
-                                    self._profile_path("UI_STATE") / "expression_pack_choice_v1.json")
-            self._expression_pack_store = packs
+            packs = self._expression_pack_store = ExpressionPacks.of_profile(self._source_root, self._profile_path)
         return packs
 
     def attach_expression_pack_listener(self, listener: Callable[[], None]) -> None:

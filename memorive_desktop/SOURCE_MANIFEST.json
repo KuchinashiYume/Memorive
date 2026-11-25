@@ -297,8 +297,8 @@
     },
     {
       "path": "product/desktop/app.py",
-      "sha256": "8b9565b03fdcda48cf7423060286e29b84748adc7235d32762ed80cd945acb9a",
-      "bytes": 16204
+      "sha256": "b9e96d446974bcfff49f2f672fded9e302735f6ae9f56030e8e89fed96128b6c",
+      "bytes": 16319
     },
     {
       "path": "product/desktop/app_files.py",
@@ -2237,8 +2237,8 @@
     },
     {
       "path": "product/desktop/update_startup.py",
-      "sha256": "1142889a8820d6885476a5a119003690f5063352124b36bcf2dad00897ab8ddb",
-      "bytes": 10272
+      "sha256": "067c405a26cea4fccfa65e8a88357b56d267496d3d5916dd1cc06e1488df0c28",
+      "bytes": 10787
     },
     {
       "path": "product/desktop/webview_startup.py",
@@ -2357,8 +2357,8 @@
     },
     {
       "path": "source/memorive/desktop/api/expression_packs.py",
-      "sha256": "3d9c8936f7a4697fb588862f58b9108863519a96cf8ad7ab6cf19695a227a2f2",
-      "bytes": 5072
+      "sha256": "78612bfffff8668bf08efe307a57c98ab549fa68513c203526c076027020045f",
+      "bytes": 4641
     },
     {
       "path": "source/memorive/desktop/api/inbox_files.py",
@@ -2772,8 +2772,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/expression_packs.py",
-      "sha256": "0ae953823c084cfabd3389851d9368d6da278e7a8b60ab993a54665c9f5ff8cc",
-      "bytes": 16267
+      "sha256": "4936fc3a452cb7bc36f06775453a941c1bfc3e88f3a3dda871703f7d885f8860",
+      "bytes": 17203
     },
     {
       "path": "source/memorive/desktop/settings/external_sources.py",
@@ -4772,8 +4772,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_capability/__main__.py",
-      "sha256": "e09aa59e6f15fc471d3f98381eba2e8f81a283594347f73e64e79d80436f8952",
-      "bytes": 1528
+      "sha256": "8512811f80e225292cc23a01353c92ee16cc54030ad1c364a59c8db99bbac7a0",
+      "bytes": 1538
     },
     {
       "path": "source/memorive/models/gateway/local_capability/adapters/__init__.py",
@@ -5917,8 +5917,8 @@
     },
     {
       "path": "source/memorive/platform/folders/storage.py",
-      "sha256": "1f0343b0e9786a70d2a4594b3e50229f99dc893769333803cace821f9905bf50",
-      "bytes": 13079
+      "sha256": "d2117d49c99cc805e079184a69c0236372dcf2120fc62f0665ca9c5981f1ac00",
+      "bytes": 13141
     },
     {
       "path": "source/memorive/platform/hashed_payloads.py",

@@ -878,10 +878,10 @@
     "ja-JP": "確認完了"
   },
   "legacy.06c895c66764": {
-    "source_token": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
-    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。",
-    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the data, use Storage locations in the settings of Memorive. To move the program, uninstall while keeping data, then choose the existing data folder when reinstalling.",
-    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。データの場所は Memorive の設定の「保存場所」で変更できます。プログラムの場所を変更するには、データを保持してアンインストールし、再インストール時に既存のデータフォルダーを指定してください。"
+    "source_token": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。",
+    "zh-CN": "检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。",
+    "en-US": "An existing installation was found. Update or repair uses its current locations. To move the data, use Storage locations in the settings of Memorive. To move the program, uninstall (the data stays), then choose the existing data folder when reinstalling.",
+    "ja-JP": "既存のインストールが見つかりました。更新・修復では現在の場所を使用します。データの場所は Memorive の設定の「保存場所」で変更できます。プログラムの場所を変更するには、アンインストールし（データは残ります）、再インストール時に既存のデータフォルダーを指定してください。"
   },
   "legacy.84d381225566": {
     "source_token": "检测异常",
@@ -1052,10 +1052,10 @@
     "ja-JP": "フォルダーを選択"
   },
   "legacy.c2625e247c12": {
-    "source_token": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
-    "zh-CN": "程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。",
-    "en-US": "The program goes into its App folder, user data into its Data folder. Uninstalling keeps user data by default; the data can be moved later in Settings.",
-    "ja-JP": "プログラムはその中の App、ユーザーデータは Data に保存されます。アンインストール時は既定でユーザーデータを保持します。データの場所は後から設定で変更できます。"
+    "source_token": "程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。",
+    "zh-CN": "程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。",
+    "en-US": "The program goes into its App folder, user data into its Data folder. Uninstalling keeps user data; the data can be moved later in Settings.",
+    "ja-JP": "プログラムはその中の App、ユーザーデータは Data に保存されます。アンインストールしてもユーザーデータは残ります。データの場所は後から設定で変更できます。"
   },
   "legacy.c412d5770909": {
     "source_token": "程序位置",
@@ -1274,10 +1274,10 @@
     "ja-JP": "初回起動の確認"
   },
   "legacy.d65058f414de": {
-    "source_token": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
-    "zh-CN": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。",
-    "en-US": "The program and user data each have a folder of their own, on different drives if you like. Uninstalling keeps user data by default.",
-    "ja-JP": "プログラムとユーザーデータはそれぞれ別のフォルダーに保存され、別のドライブでもかまいません。アンインストール時は既定でユーザーデータを保持します。"
+    "source_token": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。",
+    "zh-CN": "程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。",
+    "en-US": "The program and user data each have a folder of their own, on different drives if you like. Uninstalling keeps user data.",
+    "ja-JP": "プログラムとユーザーデータはそれぞれ別のフォルダーに保存され、別のドライブでもかまいません。アンインストールしてもユーザーデータは残ります。"
   },
   "legacy.7d0404adf3d4": {
     "source_token": "验证安装文件",
@@ -1315,30 +1315,6 @@
     "en-US": "Memorive could not be fully uninstalled.",
     "ja-JP": "Memorive を完全にアンインストールできませんでした。"
   },
-  "legacy.83825f5617de": {
-    "source_token": "个人数据选择",
-    "zh-CN": "个人数据选择",
-    "en-US": "Personal data options",
-    "ja-JP": "個人データの選択"
-  },
-  "legacy.4162979321eb": {
-    "source_token": "仅在卸载成功后删除你选择的个人数据。",
-    "zh-CN": "仅在卸载成功后删除你选择的个人数据。",
-    "en-US": "Selected personal data is deleted only after successful uninstallation.",
-    "ja-JP": "選択した個人データはアンインストールの成功後にのみ削除されます。"
-  },
-  "legacy.6c681a569b56": {
-    "source_token": "保留个人数据（推荐）",
-    "zh-CN": "保留个人数据（推荐）",
-    "en-US": "Keep personal data (recommended)",
-    "ja-JP": "個人データを保持（推奨）"
-  },
-  "legacy.42dc9249d820": {
-    "source_token": "保留你的数据",
-    "zh-CN": "保留你的数据",
-    "en-US": "Keep your data",
-    "ja-JP": "データを保持"
-  },
   "legacy.dbf892c98af8": {
     "source_token": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
     "zh-CN": "文献、分析、会话和设置都留着，以后重新安装 Memorive 还能接着用。",
@@ -1351,12 +1327,6 @@
     "en-US": "Close uninstaller",
     "ja-JP": "アンインストーラーを閉じる"
   },
-  "legacy.870302493c3f": {
-    "source_token": "删除个人数据",
-    "zh-CN": "删除个人数据",
-    "en-US": "Delete personal data",
-    "ja-JP": "個人データを削除"
-  },
   "legacy.aa88bb3a1641": {
     "source_token": "即将完成，请稍候。",
     "zh-CN": "即将完成，请稍候。",
@@ -1368,12 +1338,6 @@
     "zh-CN": "卸载 Memorive",
     "en-US": "Uninstall Memorive",
     "ja-JP": "Memorive をアンインストール"
-  },
-  "legacy.554f9f03810e": {
-    "source_token": "卸载 Memorive 时，你可以选择是否保留个人数据。",
-    "zh-CN": "卸载 Memorive 时，你可以选择是否保留个人数据。",
-    "en-US": "You can choose whether to keep personal data when uninstalling Memorive.",
-    "ja-JP": "Memorive のアンインストール時に個人データを保持するか選択できます。"
   },
   "legacy.04de30dad91b": {
     "source_token": "卸载向导",
@@ -1411,12 +1375,6 @@
     "en-US": "Uninstall progress",
     "ja-JP": "アンインストールの進行状況"
   },
-  "legacy.4e73a290d01d": {
-    "source_token": "同时删除 Memorive 保存的个人数据。此操作无法恢复。",
-    "zh-CN": "同时删除 Memorive 保存的个人数据。此操作无法恢复。",
-    "en-US": "Also delete personal data stored by Memorive. This cannot be undone.",
-    "ja-JP": "Memorive が保存した個人データも削除します。この操作は元に戻せません。"
-  },
   "legacy.7bb274f7fcf8": {
     "source_token": "已保护你的个人数据，你可以稍后重试。",
     "zh-CN": "已保护你的个人数据，你可以稍后重试。",
@@ -1428,12 +1386,6 @@
     "zh-CN": "开始卸载",
     "en-US": "Start uninstall",
     "ja-JP": "アンインストールを開始"
-  },
-  "legacy.a50d0acaacfa": {
-    "source_token": "你的个人数据不会因卸载而自动删除。",
-    "zh-CN": "你的个人数据不会因卸载而自动删除。",
-    "en-US": "Uninstalling does not automatically delete your personal data.",
-    "ja-JP": "アンインストールによって個人データが自動削除されることはありません。"
   },
   "legacy.f844aea30aa1": {
     "source_token": "你的个人数据将被保留。",
@@ -1453,29 +1405,11 @@
     "en-US": "Your program and personal data will remain unchanged.",
     "ja-JP": "プログラムと個人データは変更されません。"
   },
-  "legacy.484b9455e8b8": {
-    "source_token": "你选择的个人数据已删除。",
-    "zh-CN": "你选择的个人数据已删除。",
-    "en-US": "The selected personal data has been deleted.",
-    "ja-JP": "選択した個人データを削除しました。"
-  },
   "legacy.165e2108334a": {
     "source_token": "无法开始卸载",
     "zh-CN": "无法开始卸载",
     "en-US": "Cannot start uninstall",
     "ja-JP": "アンインストールを開始できません"
-  },
-  "legacy.02ece3319c0d": {
-    "source_token": "是否保留个人数据",
-    "zh-CN": "是否保留个人数据",
-    "en-US": "Keep personal data?",
-    "ja-JP": "個人データを保持しますか"
-  },
-  "legacy.36fbcdb123fa": {
-    "source_token": "未确认删除；个人数据将保留。",
-    "zh-CN": "未确认删除；个人数据将保留。",
-    "en-US": "Deletion was not confirmed. Personal data will be kept.",
-    "ja-JP": "削除が確認されていないため、個人データを保持します。"
   },
   "legacy.fb11aa6f2982": {
     "source_token": "检查中…",
@@ -1520,22 +1454,10 @@
     "ja-JP": "アンインストールを完了しています"
   },
   "legacy.52da7ac203d8": {
-    "source_token": "步，共 3 步",
-    "zh-CN": "步，共 3 步",
-    "en-US": " of 3",
-    "ja-JP": " / 3"
-  },
-  "legacy.df43ca3d1780": {
-    "source_token": "点击“开始卸载”后，需核对清单并再次确认永久删除。",
-    "zh-CN": "点击“开始卸载”后，需核对清单并再次确认永久删除。",
-    "en-US": "After selecting Start uninstall, review the file list and confirm permanent deletion.",
-    "ja-JP": "「アンインストールを開始」を選択後、一覧を確認して完全削除を再確認します。"
-  },
-  "legacy.b847f9d9b5e2": {
-    "source_token": "程序文件与个人数据分开保存。",
-    "zh-CN": "程序文件与个人数据分开保存。",
-    "en-US": "Program files and personal data are stored separately.",
-    "ja-JP": "プログラムファイルと個人データは別々に保存されています。"
+    "source_token": "步，共 2 步",
+    "zh-CN": "步，共 2 步",
+    "en-US": " of 2",
+    "ja-JP": " / 2"
   },
   "legacy.2b409aeea804": {
     "source_token": "第 $",
@@ -1544,10 +1466,10 @@
     "ja-JP": "手順 $"
   },
   "legacy.e916460b1525": {
-    "source_token": "第 1 步，共 3 步",
-    "zh-CN": "第 1 步，共 3 步",
-    "en-US": "Step 1 of 3",
-    "ja-JP": "手順 1 / 3"
+    "source_token": "第 1 步，共 2 步",
+    "zh-CN": "第 1 步，共 2 步",
+    "en-US": "Step 1 of 2",
+    "ja-JP": "手順 1 / 2"
   },
   "legacy.19be5652cd63": {
     "source_token": "请先关闭 Memorive，然后重试。",
@@ -1669,30 +1591,6 @@
     "en-US": "Microsoft Visual C++ v14 x64 14.51.36247 or later is required",
     "ja-JP": "Microsoft Visual C++ v14 x64 14.51.36247 以降が必要です"
   },
-  "legacy.c83c0fcd7623": {
-    "source_token": "DATA_OWNERSHIP_MANIFEST_REQUIRED：缺少逐项数据归属清单，个人数据将保留。",
-    "zh-CN": "DATA_OWNERSHIP_MANIFEST_REQUIRED：缺少逐项数据归属清单，个人数据将保留。",
-    "en-US": "DATA_OWNERSHIP_MANIFEST_REQUIRED: The data ownership manifest is missing. Personal data will be retained.",
-    "ja-JP": "DATA_OWNERSHIP_MANIFEST_REQUIRED: データの所有範囲を示す一覧がないため、個人データは保持されます。"
-  },
-  "legacy.7d8225632cda": {
-    "source_token": "UNCLASSIFIED_DATA_BLOCKER：存在未登记的数据，不能完全删除。",
-    "zh-CN": "UNCLASSIFIED_DATA_BLOCKER：存在未登记的数据，不能完全删除。",
-    "en-US": "UNCLASSIFIED_DATA_BLOCKER: Unregistered data prevents complete deletion.",
-    "ja-JP": "UNCLASSIFIED_DATA_BLOCKER: 未登録のデータがあるため完全削除はできません。"
-  },
-  "legacy.b1e3c9397d71": {
-    "source_token": "正在删除已确认的个人数据",
-    "zh-CN": "正在删除已确认的个人数据",
-    "en-US": "Deleting confirmed personal data",
-    "ja-JP": "確認済みの個人データを削除しています"
-  },
-  "legacy.391eb1d9d9ea": {
-    "source_token": "正在核对已确认的数据清单",
-    "zh-CN": "正在核对已确认的数据清单",
-    "en-US": "Verifying the confirmed data list",
-    "ja-JP": "確認済みのデータ一覧を検証しています"
-  },
   "legacy.63cf2fe67b08": {
     "source_token": "正在核对程序文件清单",
     "zh-CN": "正在核对程序文件清单",
@@ -1741,41 +1639,17 @@
     "en-US": "Memorive · Setup · v1.01",
     "ja-JP": "Memorive · セットアップ · v1.01"
   },
-  "legacy.4f9c82fb6721": {
-    "source_token": "Memorive · 确认永久删除",
-    "zh-CN": "Memorive · 确认永久删除",
-    "en-US": "Memorive · Confirm permanent deletion",
-    "ja-JP": "Memorive · 完全削除の確認"
-  },
   "legacy.927c3cd85177": {
     "source_token": "不能使用链接或重定向文件夹，请选择本机实际目录。",
     "zh-CN": "不能使用链接或重定向文件夹，请选择本机实际目录。",
     "en-US": "Links and redirected folders are not supported. Choose a physical local folder.",
     "ja-JP": "リンクやリダイレクトされたフォルダーは使用できません。ローカルの実際のフォルダーを選択してください。"
   },
-  "legacy.aa4379696466": {
-    "source_token": "个文件 /",
-    "zh-CN": "个文件 /",
-    "en-US": "files /",
-    "ja-JP": "ファイル /"
-  },
-  "legacy.abefbf69cce9": {
-    "source_token": "仅删除以下逐项归属已核验的数据。此操作无法恢复。\\r\\n\\r\\n",
-    "zh-CN": "仅删除以下逐项归属已核验的数据。此操作无法恢复。\r\n\r\n",
-    "en-US": "Only the ownership-verified files below will be deleted. This cannot be undone.\r\n\r\n",
-    "ja-JP": "以下の所有範囲が確認済みのデータのみを削除します。この操作は元に戻せません。\r\n\r\n"
-  },
   "legacy.cdfd0b34e491": {
     "source_token": "使用",
     "zh-CN": "使用",
     "en-US": "Use",
     "ja-JP": "使用"
-  },
-  "legacy.b1c5e73e1471": {
-    "source_token": "字节",
-    "zh-CN": "字节",
-    "en-US": "bytes",
-    "ja-JP": "バイト"
   },
   "legacy.6efa8316f505": {
     "source_token": "安装已取消；当前程序版本未切换，诊断记录已保留。",
@@ -1813,23 +1687,11 @@
     "en-US": "An operation is in progress. Please wait.",
     "ja-JP": "処理を実行中です。お待ちください。"
   },
-  "legacy.c366992f074d": {
-    "source_token": "数据清单已变化或包含未登记文件，已停止卸载。请重新检查并保留这些文件。",
-    "zh-CN": "数据清单已变化或包含未登记文件，已停止卸载。请重新检查并保留这些文件。",
-    "en-US": "The data list changed or contains unregistered files. Uninstall stopped. Recheck and retain these files.",
-    "ja-JP": "データ一覧が変更されたか、未登録のファイルがあるためアンインストールを停止しました。再確認し、これらのファイルを保持してください。"
-  },
   "legacy.f3a4dcde1bb7": {
     "source_token": "文件正在使用中；请关闭 Memorive 后重试。",
     "zh-CN": "文件正在使用中；请关闭 Memorive 后重试。",
     "en-US": "Files are in use. Close Memorive and retry.",
     "ja-JP": "ファイルが使用中です。Memorive を閉じて再試行してください。"
-  },
-  "legacy.263df594a160": {
-    "source_token": "无法确认全部个人数据的归属，已停止卸载。请选择保留个人数据。",
-    "zh-CN": "无法确认全部个人数据的归属，已停止卸载。请选择保留个人数据。",
-    "en-US": "Data ownership could not be fully verified. Uninstall stopped. Choose to keep personal data.",
-    "ja-JP": "個人データの所有範囲をすべて確認できないため、アンインストールを停止しました。個人データの保持を選択してください。"
   },
   "legacy.c114d02a6a6f": {
     "source_token": "无法读取目标卷",
@@ -1842,24 +1704,6 @@
     "zh-CN": "未检测到；请先从 Microsoft 官网安装",
     "en-US": "Not detected; install from Microsoft first",
     "ja-JP": "未検出です。先に Microsoft 公式サイトからインストールしてください"
-  },
-  "legacy.9fb6c1db09fe": {
-    "source_token": "核对清单后输入“永久删除”：",
-    "zh-CN": "核对清单后输入“永久删除”：",
-    "en-US": "Review the list, then type “DELETE PERMANENTLY”:",
-    "ja-JP": "一覧を確認し「完全削除」と入力してください:"
-  },
-  "legacy.4e01a4d26a03": {
-    "source_token": "永久删除",
-    "zh-CN": "永久删除",
-    "en-US": "DELETE PERMANENTLY",
-    "ja-JP": "完全削除"
-  },
-  "legacy.a24c9b0c0bc2": {
-    "source_token": "永久删除已列数据",
-    "zh-CN": "永久删除已列数据",
-    "en-US": "Permanently delete listed data",
-    "ja-JP": "一覧のデータを完全に削除"
   },
   "legacy.ce3d39adcf1e": {
     "source_token": "界面运行环境未就绪：",
@@ -1909,12 +1753,6 @@
     "en-US": "This folder contains other files or its ownership is unknown. Choose an empty folder or the corresponding existing Memorive folder.",
     "ja-JP": "このフォルダーにはほかのファイルがあるか、所有範囲を確認できません。空のフォルダーか、既存の Memorive の対応するフォルダーを選択してください。"
   },
-  "legacy.3e9559de74e4": {
-    "source_token": "该目录属于项目、系统或共享数据的受保护范围，不能删除。请选择保留个人数据。",
-    "zh-CN": "该目录属于项目、系统或共享数据的受保护范围，不能删除。请选择保留个人数据。",
-    "en-US": "This folder is protected project, system or shared data and cannot be deleted. Choose to keep personal data.",
-    "ja-JP": "このフォルダーは保護対象のプロジェクト、システム、共有データに含まれるため削除できません。個人データの保持を選択してください。"
-  },
   "legacy.303e344f9024": {
     "source_token": "请输入一个命令名或完整可执行文件路径，不接受命令参数。",
     "zh-CN": "请输入一个命令名或完整可执行文件路径，不接受命令参数。",
@@ -1926,12 +1764,6 @@
     "zh-CN": "请输入本机固定磁盘上的完整文件夹路径，例如 D:\\Memorive。",
     "en-US": "Enter an absolute folder path on a local fixed drive, such as D:\\Memorive.",
     "ja-JP": "ローカルの固定ドライブ上のフォルダーを絶対パスで入力してください。例: D:\\Memorive。"
-  },
-  "legacy.70bb1c749975": {
-    "source_token": "返回并保留数据",
-    "zh-CN": "返回并保留数据",
-    "en-US": "Go back and keep data",
-    "ja-JP": "戻ってデータを保持"
   },
   "legacy.667bcc0ca398": {
     "source_token": "选择最终用户数据文件夹（不再追加子目录）",
@@ -1949,6 +1781,18 @@
     "zh-CN": "找不到资料文件夹：{detail}\n可能是那块盘没有接上或没有解锁。接好以后再打开 Memorive，资料不受影响。",
     "en-US": "The data folder was not found: {detail}\nIts drive may not be connected or unlocked. Connect it and open Memorive again; your data is not affected.",
     "ja-JP": "データフォルダーが見つかりません：{detail}\nドライブが未接続か、ロックされている可能性があります。接続してからもう一度 Memorive を開いてください。データに影響はありません。"
+  },
+  "legacy.aabad0ba0bb3": {
+    "source_token": "核对以后程序文件有变化，已停止卸载。请再试一次。",
+    "zh-CN": "核对以后程序文件有变化，已停止卸载。请再试一次。",
+    "en-US": "The program files changed after they were checked; nothing was removed. Please try again.",
+    "ja-JP": "確認後にプログラムファイルが変更されたため、アンインストールを中止しました。もう一度お試しください。"
+  },
+  "legacy.ff7e9bdc576b": {
+    "source_token": "找不到这个文件夹，可能是那块盘没有接上或没有解锁。",
+    "zh-CN": "找不到这个文件夹，可能是那块盘没有接上或没有解锁。",
+    "en-US": "The folder was not found; its drive may not be connected or unlocked.",
+    "ja-JP": "フォルダーが見つかりません。ドライブが未接続か、ロックされている可能性があります。"
   },
   "error.UPDATE_MOVED_COPY_RECORDS_FAILED": {
     "zh-CN": "这个便携版换了位置，它的更新记录没能改好。请把它的文件夹和同名的 .managed 文件夹一起放回原处，或一起放到能写入的位置，再打开一次。",
@@ -2159,5 +2003,59 @@
     "zh-CN": "请选择安装文件夹。",
     "en-US": "Choose the installation folder.",
     "ja-JP": "インストール先フォルダーを選択してください。"
+  },
+  "uninstall.place": {
+    "source_token": "个人数据的位置",
+    "zh-CN": "个人数据的位置",
+    "en-US": "Personal data location",
+    "ja-JP": "個人データの保存先"
+  },
+  "uninstall.open": {
+    "source_token": "打开文件夹",
+    "zh-CN": "打开文件夹",
+    "en-US": "Open folder",
+    "ja-JP": "フォルダーを開く"
+  },
+  "expressions.use": {
+    "source_token": "使用颜文字表情包（以后可以在设置里换）",
+    "zh-CN": "使用颜文字表情包（以后可以在设置里换）",
+    "en-US": "Use the kaomoji expression pack (can be changed later in Settings)",
+    "ja-JP": "顔文字の表情パックを使う（後から設定で変更できます）"
+  },
+  "expressions.name": {
+    "source_token": "表情包",
+    "zh-CN": "表情包",
+    "en-US": "Expression pack",
+    "ja-JP": "表情パック"
+  },
+  "expressions.kaomoji": {
+    "source_token": "颜文字",
+    "zh-CN": "颜文字",
+    "en-US": "Kaomoji",
+    "ja-JP": "顔文字"
+  },
+  "expressions.none": {
+    "source_token": "不使用",
+    "zh-CN": "不使用",
+    "en-US": "Not used",
+    "ja-JP": "使わない"
+  },
+  "uninstall.places": {
+    "source_token": "个人数据的位置（{count} 处）",
+    "zh-CN": "个人数据的位置（{count} 处）",
+    "en-US": "Personal data locations ({count})",
+    "ja-JP": "個人データの保存先（{count} か所）"
+  },
+  "uninstall.built-in": {
+    "source_token": "Memorive 自带（{drive}）",
+    "zh-CN": "Memorive 自带（{drive}）",
+    "en-US": "Memorive built-in ({drive})",
+    "ja-JP": "Memorive 内蔵（{drive}）"
+  },
+  "uninstall.away": {
+    "source_token": "没接上",
+    "zh-CN": "没接上",
+    "en-US": "Not connected",
+    "ja-JP": "未接続"
   }
 }

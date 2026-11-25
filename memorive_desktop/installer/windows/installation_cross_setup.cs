@@ -155,6 +155,21 @@ static class Engine {
     // What the desktop keeps in a data folder: its state and its logs ("evidence"); product/desktop/active_place.py.
     public static string DesktopFolder(string data) {return Path.Combine(data,@"localappdata\Memorive\desktop-review");}
     public static string StateFolder(string data) {return Path.Combine(DesktopFolder(data),"state");}
+    // The state the installed program opens: the one an update has bound, else the one its package selected
+    // (update_startup.profile_selection, product_identity.select_private_test_state).
+    public static string StateInUse(string root) {
+        string file=Path.Combine(root,"updates/binding.json");
+        if(File.Exists(file)){var bound=Load<UpdateBinding>(file);if(bound.schema=="MemoriveUpdateBinding-v1"&&NativePaths.Same(bound.program_root,root))return bound.state_root;}
+        return SelectedState(ReadState(root));
+    }
+    public static string SelectedState(State current) {
+        string state=StateFolder(current.data_root),selection=Path.Combine(state,"private-profile-selection.json");
+        if(!File.Exists(selection))return state;
+        var selected=Load<Dictionary<string,object>>(selection);
+        if(Convert.ToString(selected["package_id"])!=current.package_id||Convert.ToString(selected["status"])!="READY")return state;
+        string chosen=RootPath(Convert.ToString(selected["state_root"]));
+        UpdateProtocol.Require(Within(chosen,current.data_root),"UPDATE_LEGACY_PROFILE_SCOPE_INVALID");return chosen;
+    }
     public static string WebViewPath(string data,bool create) {
         string id;using(var sha=SHA256.Create())id=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(data).ToUpperInvariant()))).Replace("-","").Substring(0,16);
         string parent=(data.Equals(TestRoot,StringComparison.OrdinalIgnoreCase)||data.StartsWith(TestRoot+@"\",StringComparison.OrdinalIgnoreCase))?TestWebViewRoot:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Memorive-Installer-WV2");
@@ -231,7 +246,7 @@ static class Engine {
         if(String.IsNullOrEmpty(text)||!System.Text.RegularExpressions.Regex.IsMatch(text,@"^(?:[0-9]+\.[0-9]{2,}(?:\.[0-9]{2,})?|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$"))throw new Exception("RELEASE_VERSION_INVALID");
         string[] p=text.Split('.');return new Version(Int32.Parse(p[0]),Int32.Parse(p[1]),p.Length>=3?Int32.Parse(p[2]):0,p.Length==4?Int32.Parse(p[3]):0);
     }
-    public static State Install(string package,string root,string data,bool desktop,bool sandbox,string fault,Action<int,string> progress) {
+    public static State Install(string package,string root,string data,bool desktop,bool expressions,bool sandbox,string fault,Action<int,string> progress) {
         root=RootPath(root);data=RootPath(data);if(sandbox){Sandbox(root);Sandbox(data);}else if(!String.IsNullOrEmpty(fault))throw new Exception("FAULT_TEST_ONLY");
         RequirePlatform();CheckRoots(root,data);CheckRunning(root);
         using(var b=new Bundle(package)) {
@@ -247,6 +262,8 @@ static class Engine {
             if(!File.Exists(Path.Combine(data,"data-owner.json")))Save(Path.Combine(data,"data-owner.json"),new{owner=Owner,data_root=data});
             InstallerLocale.Remember(root);
             if(old==null&&!File.Exists(Path.Combine(data,"installer-default-language.json")))Save(Path.Combine(data,"installer-default-language.json"),new{owner=Owner,data_root=data,language=InstallerLocale.Current});
+            // The program begins without the expression pack it comes with, unless the user has chosen one (update_startup.py).
+            if(old==null){string expressionsOff=Path.Combine(data,"installer-default-expressions.json");if(!expressions)Save(expressionsOff,new{expressions=false});else if(File.Exists(expressionsOff))File.Delete(expressionsOff);}
             using(var transaction=new FileStream(LongFile.N(Path.Combine(root,"transaction.lock")),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
                 if(File.Exists(Path.Combine(root,"current.json"))?(old==null||ReadState(root).version!=old.version):old!=null)throw new Exception("ACTIVE_VERSION_CHANGED_DURING_PREFLIGHT");
                 string id=b.manifest.package_id+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
@@ -301,7 +318,7 @@ static class Engine {
     public static void Launch(string root) {State s=ReadState(root);RequirePlatform();if(WebViewVersion()==null)throw new Exception("WEBVIEW2_REQUIRED");Manifest m=Load<Manifest>(Path.Combine(s.version,"manifest.json"));ValidateInstalled(s.version,m);Process.Start(AppStart(s.version,s.data_root,false,m));}
     public static State Rollback(string root,Action<int,string> progress) {root=RootPath(root);if(File.Exists(Path.Combine(root,"updates/active-profile.json")))throw new UpdateError("UPDATE_ROLLBACK_REQUIRES_RECOVERY_ASSISTANT");CheckRunning(root);using(var l=new FileStream(LongFile.N(Path.Combine(root,"transaction.lock")),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){State old=ReadState(root);root=old.program_root;if(String.IsNullOrEmpty(old.previous)||!Within(old.previous,root))throw new Exception("NO_ROLLBACK_VERSION");State prev=Load<State>(Path.Combine(old.previous,"version-state.json"));if(!NativePaths.Same(prev.data_root,old.data_root)||prev.contract!=old.contract)throw new Exception("ROLLBACK_DATA_CONTRACT_BLOCKED");Manifest m=Load<Manifest>(Path.Combine(old.previous,"manifest.json"));ValidateInstalled(old.previous,m);Health(old.previous,HealthProbePaths.Prepare(root,old.previous,m,old.sandbox_only),m,progress);prev.previous=old.version;Save(Path.Combine(root,"current.json"),prev);Save(Under(root,"receipts/rollback-"+Guid.NewGuid().ToString("N")+".json"),new{status="PASS",from=old.version,to=prev.version,user_data_modified=false});return prev;}}
     public static void Remove(string root,bool sandbox) {
-        Lifecycle.Remove(root,sandbox,false,null,(p,t,c)=>{},()=>false);
+        Lifecycle.Remove(root,sandbox,null,(p,t,c)=>{},()=>false);
     }
 
 }
@@ -354,7 +371,7 @@ static class Program {
         if(args.Contains("--signature")){Engine.Save(result,new{status=Trust.Verify(Get(args,"--package"))==0?"PASS":"FAIL"});return 0;}
         if(args.Contains("--render"))throw new Exception("RENDER_ONLY_IS_NOT_GUI_EVIDENCE");
         if(args.Contains("--launch")){Engine.Launch(root);return 0;}
-        if(args.Contains("--install")){bool vm=args.Contains("--vm-test");if(vm)throw new Exception("NEW_CANDIDATE_VM_AUTHORIZATION_REQUIRED");if(!sandbox&&!vm)throw new Exception("NONINTERACTIVE_INSTALL_REQUIRES_SANDBOX_OR_AUTHORIZED_VM");if(vm){if(sandbox)throw new Exception("TEST_SCOPE_AMBIGUOUS");Engine.VmTest(root,Get(args,"--data"));}State s=Engine.Install(Get(args,"--package")??Engine.Self,root,Get(args,"--data"),vm,sandbox,Get(args,"--fault"),(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
+        if(args.Contains("--install")){bool vm=args.Contains("--vm-test");if(vm)throw new Exception("NEW_CANDIDATE_VM_AUTHORIZATION_REQUIRED");if(!sandbox&&!vm)throw new Exception("NONINTERACTIVE_INSTALL_REQUIRES_SANDBOX_OR_AUTHORIZED_VM");if(vm){if(sandbox)throw new Exception("TEST_SCOPE_AMBIGUOUS");Engine.VmTest(root,Get(args,"--data"));}State s=Engine.Install(Get(args,"--package")??Engine.Self,root,Get(args,"--data"),vm,true,sandbox,Get(args,"--fault"),(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
         if(args.Contains("--rollback")){if(!sandbox)throw new Exception("NONINTERACTIVE_ROLLBACK_REQUIRES_SANDBOX");Engine.Sandbox(root);var s=Engine.Rollback(root,(p,t)=>{});Engine.Save(result,new{status="PASS",state=s});return 0;}
         if(args.Contains("--remove")){string parent=Get(args,"--parent");if(parent!=null)try{using(var p=Process.GetProcessById(Int32.Parse(parent))){if(!p.WaitForExit(10000))throw new Exception("UNINSTALL_PARENT_RUNNING");}}catch(ArgumentException){}Engine.Remove(root,sandbox);if(result!=null)Engine.Save(result,new{status="PASS",data_preserved=true});return 0;}
         UiBootstrap.Configure(args);if(args.Contains("--manage")||args.Contains("--uninstall")){UiBootstrap.UninstallWorker(args);return 0;}

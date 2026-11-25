@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-pa+7fnjCParYIOHXBeiaDwzgglf0PZKupseAu1AJywU=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-quR2tvKXJU0ZAC85wlb4L6axs6dLtUOB4VA5jGsiwqo=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; connect-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Memorive · install · TEST_ONLY_UNSIGNED</title><style>
     :root {
       /* Desktop 配色系统 r0.4：原值逐项保留 */
       --canvas: #F5F2EC;
@@ -322,7 +322,6 @@
       min-height: 360px;
       overflow: hidden;
       border: 1px solid var(--border-strong);
-      border-radius: 20px;
       background: var(--canvas);
       color: var(--text-primary);
       box-shadow: var(--shadow-window);
@@ -1780,6 +1779,7 @@
                       <div class="field-error" id="pathError" role="alert" hidden></div>
                       <div class="location-note" id="locationNote" role="status"></div>
                       <label class="checkbox-row"><input type="checkbox" id="desktopShortcut" checked /><span>创建桌面快捷方式</span></label>
+                      <label class="checkbox-row" id="expressionsRow"><input type="checkbox" id="useExpressions" checked /><span>使用颜文字表情包（以后可以在设置里换）</span></label>
                     </div>
                   </section>
                 </div>
@@ -1828,6 +1828,7 @@
                       <div class="ready-row"><span>系统组件</span><strong id="planPrerequisite">复检已有的 Microsoft 官方运行库</strong></div>
                       <div class="ready-row"><span>外部工具</span><strong>仅检测，不安装或修改</strong></div>
                       <div class="ready-row"><span>桌面快捷方式</span><strong id="planShortcut">创建</strong></div>
+                      <div class="ready-row" id="planExpressionsRow"><span>表情包</span><strong id="planExpressions">颜文字</strong></div>
                       <div class="ready-row"><span>所需空间</span><strong id="planSpace"></strong></div>
                     </div>
                   </article>
@@ -1900,7 +1901,7 @@
     pending.set(id,{resolve:value=>finish(resolve,value),reject:error=>finish(reject,error),timer});
     try{window.chrome.webview.postMessage({id,action,args});}catch(e){finish(reject,e);}
   });}
-  const state={page:1,scenario:'ready',folder:'',separate:false,programPath:'',dataPath:'',shortcut:false,planRevision:1,installMode:'idle',installStep:0,progress:0,completed:[],customTools:[],customToolSequence:1};
+  const state={page:1,scenario:'ready',folder:'',separate:false,programPath:'',dataPath:'',shortcut:false,expressions:true,planRevision:1,installMode:'idle',installStep:0,progress:0,completed:[],customTools:[],customToolSequence:1};
   const builtInTools=[];
   const pageMeta={1:{view:'安装向导 · 欢迎'},2:{view:'安装向导 · 系统检查'},3:{view:'安装向导 · 安装位置'},4:{view:'安装向导 · 外部工具检测'},5:{view:'安装向导 · 准备安装'},6:{view:'安装向导 · 安装与完成'}};
   const installSteps=[['验证安装文件'],['复检必要组件'],['安装 Memorive'],['创建系统入口'],['首次启动检查']];
@@ -2061,9 +2062,9 @@
         $('summary', details).hidden = facts.existing;
         $('#folderField').hidden = separate;
         $('#locationNote').textContent = facts.existing
-          ? '检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载并保留数据，重新安装时选原来的数据文件夹。'
-          : separate ? '程序和用户数据各放一个文件夹，可以在不同的盘；卸载时默认保留用户数据。'
-            : '程序放在里面的 App，用户数据放在 Data；卸载时默认保留用户数据。数据的位置以后可以在设置里换。';
+          ? '检测到已有安装，本次更新或修复沿用原位置。要换数据的位置，在 Memorive 设置的“存储位置”里更改；要换程序的位置，先卸载（数据会留着），重新安装时选原来的数据文件夹。'
+          : separate ? '程序和用户数据各放一个文件夹，可以在不同的盘；卸载时保留用户数据。'
+            : '程序放在里面的 App，用户数据放在 Data；卸载时保留用户数据。数据的位置以后可以在设置里换。';
         followFolder();
       }
 
@@ -2102,6 +2103,7 @@
         }
         const shortcut = $('#planShortcut');
         if (shortcut) shortcut.textContent = state.shortcut ? '创建' : '不创建';
+        $('#planExpressions').textContent = state.expressions ? '颜文字' : '不使用';
         const prerequisite = $('#planPrerequisite');
         if (prerequisite) prerequisite.textContent = ready ? 'Microsoft 官方运行库已满足' : '请先从 Microsoft 官网准备运行库';
         const space = $('#planSpace');
@@ -2286,6 +2288,7 @@
   // again: the host has checked what was chosen; one folder or separate places stays as the user left it.
   function applyPaths(p,again=false){
     facts.existing=p.existing;
+    $('#expressionsRow').hidden=$('#planExpressionsRow').hidden=p.existing;
     const folder=folderOf(p.root,p.data);
     $('#installFolder').value=folder??p.root.replace(/\\App$/i,''); // data elsewhere: one folder would be the one above App
     $('#programPath').value=p.root;$('#dataPath').value=p.data;
@@ -2300,7 +2303,7 @@
     catch(e){$('#cancelDialogMessage').textContent='退出未完成：'+e.message;}
     finally{button.disabled=false;}
   }
-  async function runInstall(){if(busy||!validatePaths())return;busy=true;state.installMode='installing';state.installStep=0;state.completed=[];state.progress=0;setPage(6);try{await call('install',{root:state.programPath,data:state.dataPath,desktop:state.shortcut});state.installMode='complete';state.progress=100;renderInstallPage();renderStepRail();}catch(e){failureMessage=e.message;state.installMode='rolledback';renderInstallPage();}finally{busy=false;call('uiState',{page:6,mode:state.installMode}).catch(()=>{});}}
+  async function runInstall(){if(busy||!validatePaths())return;busy=true;state.installMode='installing';state.installStep=0;state.completed=[];state.progress=0;setPage(6);try{await call('install',{root:state.programPath,data:state.dataPath,desktop:state.shortcut,expressions:state.expressions});state.installMode='complete';state.progress=100;renderInstallPage();renderStepRail();}catch(e){failureMessage=e.message;state.installMode='rolledback';renderInstallPage();}finally{busy=false;call('uiState',{page:6,mode:state.installMode}).catch(()=>{});}}
   function bindDynamicInstallEvents(){
     $('#finishWizard')?.addEventListener('click',async()=>{try{if($('#launchAfterFinish')?.checked)await call('launch');await call('close');}catch(e){showToast(e.message);}});
     $('#returnToPlan')?.addEventListener('click',()=>{state.installMode='idle';setPage(5);});
@@ -2327,10 +2330,11 @@
     validatePaths();invalidatePlan();
   });
   $('#desktopShortcut').addEventListener('change',e=>{state.shortcut=e.target.checked;invalidatePlan();});
+  $('#useExpressions').addEventListener('change',e=>{state.expressions=e.target.checked;invalidatePlan();});
   $$('[data-browse]').forEach(b=>b.addEventListener('click',async()=>{if(b.disabled)return;const id={folder:'installFolder',program:'programPath',data:'dataPath'}[b.dataset.browse];b.disabled=true;try{const path=await call('browse',{kind:b.dataset.browse,current:$('#'+id).value});if(path){$('#'+id).value=path;followFolder();validatePaths();invalidatePlan();call('uiState',{page:state.page,stage:'browse-selection',kind:b.dataset.browse}).catch(()=>{});}}catch(e){showToast(e.message);}finally{b.disabled=Boolean(facts.existing);$('#'+id).focus();}}));
   $('#closeInstallerWindow').addEventListener('click',openCancelDialog);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))openCancelDialog();});
-  call('init').then(f=>{facts=f;applyPaths(f);state.shortcut=f.desktop;$('#desktopShortcut').checked=f.desktop;const note=document.createElement('span');note.className='footer-note';note.textContent='Memorive · v1.01';$('.wizard-page[data-page="1"] .footer-left').append(note);if(f.locale_snapshot){const saved=f.locale_snapshot;Object.assign(state,saved.state||{});failureMessage=saved.failureMessage||'';$('#installFolder').value=state.folder;$('#programPath').value=state.programPath;$('#dataPath').value=state.dataPath;setSeparate(state.separate);$('#desktopShortcut').checked=state.shortcut;validatePaths();setPage(state.page);}else{validatePaths();setPage(f.initial_page===2?2:1);}}).catch(e=>{failureMessage=e.message;state.installMode='rolledback';setPage(6);});
+  call('init').then(f=>{facts=f;applyPaths(f);state.shortcut=f.desktop;$('#desktopShortcut').checked=f.desktop;state.expressions=$('#useExpressions').checked=f.expressions;const note=document.createElement('span');note.className='footer-note';note.textContent='Memorive · v1.01';$('.wizard-page[data-page="1"] .footer-left').append(note);if(f.locale_snapshot){const saved=f.locale_snapshot;Object.assign(state,saved.state||{});failureMessage=saved.failureMessage||'';$('#installFolder').value=state.folder;$('#programPath').value=state.programPath;$('#dataPath').value=state.dataPath;setSeparate(state.separate);$('#desktopShortcut').checked=state.shortcut;$('#useExpressions').checked=state.expressions;validatePaths();setPage(state.page);}else{validatePaths();setPage(f.initial_page===2?2:1);}}).catch(e=>{failureMessage=e.message;state.installMode='rolledback';setPage(6);});
 
   // Only the visual caption is draggable; inline language/close controls stay clickable.
   document.querySelector('.window-titlebar').addEventListener('pointerdown',event=>{
