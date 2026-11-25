@@ -592,6 +592,8 @@ class ProductApi(
                     assistant_candidate = self._desk_assistant.preferences_for_reset_scope(
                         reset_scope,
                         assistant_before,
+                        default_shortcuts=self._desk_assistant.default_shortcut_entries(
+                            settings_before["settings"]["preferences"]["language"]),
                     )
                     try:
                         assistant_scope_receipt = self._desk_assistant.preference_save(
