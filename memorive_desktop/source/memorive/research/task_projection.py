@@ -69,7 +69,7 @@ def log_rows(runtime):
         run=item['run_id']
         status={'SUCCEEDED':'已完成','PARTIAL':'部分完成','FAILED':'失败','CANCELLED':'已取消','INTERRUPTED':'已中断','RUNNING':'运行中','QUEUED':'等待中'}[item['status']]
         rows.append({'log_entry_id':'activity-'+run,'job_id':run,'title':('外部文献·' if item['kind']=='discovery' else '')+item['title'],
-            'summary':status+' · '+labels.get(item.get('stage'),'已停止'),'type_label':{'discovery':'外部文献','report':'周期报告','ai_briefing':'AI 近况'}[item['kind']],
+            'summary':status+' · '+labels.get(item.get('stage'),'已停止'),'type_label':{'discovery':'外部文献','report':'周期报告','ai_briefing':'AI 近况','opportunities':'研究机会'}[item['kind']],
             'event_time_utc':stamp.isoformat(),'event_sequence':1,'date':local.date().isoformat(),
             'age_bucket':runtime.host.work_log.age_bucket(stamp),'ledger_type':'branch','parse_status':'ready',
             'source_locator':'memorive://ledger/branch/'+run,'job_locator':'memorive://job/'+run,

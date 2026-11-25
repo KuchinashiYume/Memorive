@@ -3931,7 +3931,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "549fa5ee220916925bccd55f91403ae279222c584e33d36bf6a60a0df367f35e",
+      "sha256": "3b06db33d39f6ac98b56f7cec2a7733c529f134d7a5b2cf8dd10b23d563c998d",
       "bytes": 286695
     },
     {
@@ -9621,8 +9621,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/task_projection.py",
-      "sha256": "1971d05f8a2f351615fdd2d5a3ac6ef843b0b7cd44e25879f84639a8f465696f",
-      "bytes": 6790
+      "sha256": "e712c7a4e82aa553cd8a699b399697b07fabd6abe5b50cb4804cbba5bdb7605f",
+      "bytes": 6821
     },
     {
       "path": "memorive_desktop/source/memorive/exams/card_reviewer/__init__.py",

@@ -359,7 +359,9 @@ def test_a_run_finds_checks_saves_and_announces_the_opportunities(research):
     message = research.messages[-1]
     assert message['message_content']['message_key'] == 'opportunities.ready'
     assert message['safe_summary'].startswith('从 3 篇论文中找到 2 条新的研究机会。')
-    from memorive.research.task_projection import bindings
+    from memorive.research.task_projection import bindings, log_rows
+    r.host.work_log = SimpleNamespace(age_bucket=lambda event_time: 'today')
+    assert [row['type_label'] for row in log_rows(r)] == ['研究机会']  # without it the whole work log could not be read
     task = next(row for row in bindings(r) if row['run'] == state['run_id'])
     assert task['workflow_kind'] == 'RESEARCH_OPPORTUNITIES'
     assert [n['name'] for n in task['workflow_nodes']][2] == '寻找并核对研究机会'
