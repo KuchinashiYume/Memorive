@@ -996,8 +996,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/manifest.json",
-      "sha256": "ae55997f18b7667a7acadaa80d844f64d410eb465951b992ce1f4ae4d97b2c9d",
-      "bytes": 1206
+      "sha256": "a7dbe885a684d2e547278eb06d79801fd1c2fefc7ca98f471df70718fb9ffe65",
+      "bytes": 1141
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
@@ -3941,7 +3941,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1227007b301ce30a5313b504e78ab7f1e2de25f16bea65b5747a23c1207b2863",
+      "sha256": "fb523107a045f0b01e40ee5da90f944ae35f0be4c0c9d8d98ea2521b144a2b03",
       "bytes": 287783
     },
     {
