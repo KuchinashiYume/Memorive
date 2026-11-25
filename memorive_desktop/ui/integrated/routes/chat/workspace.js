@@ -1521,6 +1521,7 @@ const collapsed=new Set();
     if(!scope.value)scope.value='project:'+project;
     renderMemories();
     syncModelPicker();
+    window.dispatchEvent(new Event('desktop:research-settings-shown'));
     renderHealth().catch(()=>{});
     const feedback=q('#memo-feedback-list');
     feedback.replaceChildren();
@@ -1666,7 +1667,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   async function revertSettings(){
     modelDraftTarget=null;
     newCustomAgentId=null;
-    q('#memo-agent-editor').open=false;
     preferenceIds.forEach(id=>dirtyForm.delete(id));
     ['memo-project-name','memo-vault'].forEach(id=>dirtyForm.delete(formKey(id)));
     memoryChanges.clear();
@@ -1675,7 +1675,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     q('#memo-memory-text').value='';
     settingsCreating=false;
     await refresh();
-    status('#memo-settings-status','已恢复已保存的研究设置');
+    status('#memo-settings-status','');
     return {status:'PASS'};
   }
 
@@ -1927,10 +1927,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       const invalid=customAgents().some(a=>a.id===effectiveAgent()&&!a.name.trim());
       q('#memo-custom-error').textContent=invalid?t('请填写 Agent 名称'):'';
       q('#memo-custom-error').hidden=!invalid;
-    });
-    q('#memo-remove-agent').addEventListener('click',e=>{
-      e.preventDefault();
-      e.stopPropagation();
     });
     action('#memo-remove-agent',()=>{
       const id=q('#memo-agent').value;

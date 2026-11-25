@@ -27,7 +27,7 @@
    lastNotice=null;
  const sentSeen=new Set();
  function notice(text,bad=false){
-   const e=editing?q('#memo-connection-editor-status'):q('#memo-connection-status');
+   const e=editing?editor.querySelector('#memo-connection-editor-status'):side?side.said:q('#memo-connection-status');
    if(!e)return;
    lastNotice={text,bad};
    const parts=Array.isArray(text)?text:[text];
@@ -43,7 +43,7 @@
  // Why one paper could not be brought in.
  const problems={ATTACHMENT_MISSING:'文件不在本机，请先下载',SOURCE_TOO_LARGE:'文件超过 24 MB',CONNECTOR_FILE_FORMAT_UNSUPPORTED:'不支持这种文件（可用 PDF、Markdown、TXT）',SOURCE_OUTSIDE_VAULT:'文件不在允许的文件夹里，可在编辑连接里添加附件文件夹',SOURCE_ROOT_UNAVAILABLE:'资料文件夹现在打不开',SOURCE_PRIVATE_DIRECTORY:'隐藏的文件夹不会读取',SOURCE_LINK_REJECTED:'不读取指向别处的链接',SOURCE_PDF_UNREADABLE:'PDF 损坏，读不出来',PDF_PASSWORD_REQUIRED:'PDF 有密码',PREVIEW_SOURCE_CHANGED:'文件在预览以后变了，请重新加入',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新'};
  const problem=code=>{const key=Object.keys(problems).find(k=>String(code).includes(k));return key?t(problems[key]):String(code);};
- const icons={'关闭':'cancel','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
+ const icons={'选择材料并预览':'import','插件接入':'code','关闭':'cancel','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
  function button(text,fn,cls='soft-button'){
    const kind=icons[text],
      e=make('button',kind?null:t(text),kind?'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-'+kind:cls);
@@ -58,23 +58,25 @@
    };
    return e;
  }
- // The editor is one element: what is opened from a row opens below that row (below gives it), a new connection above the list.
- let below=()=>null;
+ // The editor is one element: what is opened from a row opens below that row (below gives it), a new connection above the
+ // list. The normal mode of the page (research-settings/modes.js) opens it in a side pane: side is the pane's body, its list and its
+ // line for what is said while no editor is open.
+ const editor=q('#memo-connection-editor');
+ let below=()=>null,side=null;
  function placeEditor(row=below()){
-   const d=q('#memo-connection-editor');
-   if(row)row.after(d);else q('.memo-connections-layout').before(d);
+   if(side&&editing)side.body.append(editor);
+   else if(row)row.after(editor);else q('.memo-connections-layout').before(editor);
  }
  function closeEditor(){
-   const d=q('#memo-connection-editor');
-   placeEditor(null);
-   d.hidden=true;
-   d.replaceChildren();
    editing=false;
+   placeEditor(null);
+   editor.hidden=true;
+   editor.replaceChildren();
  }
  function inlinePanel(title,at=()=>null){
    q('#memo-connection-status').textContent='';
    lastNotice=null;
-   const d=q('#memo-connection-editor');
+   const d=editor;
    d.replaceChildren();
    d.hidden=false;
    editing=true;
@@ -127,6 +129,7 @@
   data={...result,project:requestedProject};
   connection=data.connections.find(c=>c.id===connection?.id)||data.connections[0]||null;
   render();
+  side?.draw();
   return data;
  }
  function render(){
@@ -144,7 +147,7 @@
     list.append(b);
   }
   const detail=q('#memo-connection-detail');
-  if(editing){
+  if(editing&&!side){
     placeEditor(null);  // its row is made anew
     queueMicrotask(()=>editing&&placeEditor());
   }
@@ -231,14 +234,15 @@
   }
   if(!jobs.children.length)jobs.append(make('div',t('暂无导入或处理任务。'),'memo-connection-empty'));
  }
- async function edit(existing,at){
+ async function edit(existing,at,kind='obsidian'){
   const m=inlinePanel(existing?'编辑连接':'添加连接',at),
     name=field('连接名称',existing?.name||''),
     provider=field('软件或来源','','select'),
     root=field('允许读取的资料根目录',existing?.root||'');
   for(const [k,v] of Object.entries(names))option(provider.el,k,v);
-  provider.el.value=existing?.provider||'obsidian';
+  provider.el.value=existing?.provider||kind;
   provider.el.disabled=!!existing;
+  provider.wrap.hidden=!!side;  // the pane is that of one kind
   root.el.readOnly=true;
   const choose=button('选择文件夹',async()=>{
     const r=await window.pywebview.api.memo_pick_vault();
@@ -327,7 +331,9 @@
     connection=await call('memo.connection_save',{project:currentProject(),name:name.el.value,provider:provider.el.value,root:root.el.value,enabled:enabled.checked,attachment_roots:provider.el.value==='zotero'?outside:[],writeback:['obsidian','zotero'].includes(provider.el.value)&&write.checked,connection_id:existing?.id||null,expected_revision:existing?.revision||0});
     m.d.close();
     await refresh();
+    window.dispatchEvent(new Event('desktop:research-connections-changed'));
     if(!existing&&['obsidian','zotero'].includes(connection?.provider))await setup();
+    else if(!existing&&side&&connection)await intake();
   },'primary-button'));
  }
  const countsText=c=>[['新资料',c.new],['更新',c.updated],['未变化',c.unchanged],['不能加入',c.blocked]].filter(([,n])=>n).map(([k,n])=>t(k)+' '+n).join(' · ');
@@ -375,7 +381,7 @@
    const r=await going;
    await refresh();
    notice([r.status,' · ',r.steps.length,' ','项资料']);
-   q('#memo-connection-jobs').scrollIntoView({block:'nearest'});
+   if(!side)q('#memo-connection-jobs').scrollIntoView({block:'nearest'});
  }
  async function reviewSent(p){
    const preview=await call('memo.connection_waiting',{preview_id:p.id}),m=inlinePanel('插件送来的资料',()=>q('[data-preview="'+p.id+'"]')),chosen=review(preview,m);
@@ -391,15 +397,12 @@
    for(const w of waiting)sentSeen.add(w.id);
    if(opened&&!editing&&waiting.length)await refresh();
    if(!fresh||editing)return;
-   Memorive.app.activate('settings');
-   q('#memo-settings-category').click();
-   q('[data-memo-settings-category=agent]').click();
+   Memorive.researchSettings.open('advanced','sources');
    const projects=q('#memo-settings-project');
    if(currentProject()!==fresh.project){
      projects.value=fresh.project;
      await projects.onchange({target:projects});
    }
-   open();
    connection={id:fresh.connection_id};
    await refresh();
    if(connection?.id===fresh.connection_id)await reviewSent(fresh);
@@ -505,12 +508,53 @@
    }));
  }
 
- function open(){q('#memo-connections-details').open=true;}
- function close(){q('#memo-connections-details').open=false;}
+ // The normal mode of the page: the connections of one kind, and connecting another, in a side pane.
+ async function openKind(kind,origin){
+   if(editing)closeEditor();
+   const title=kind==='folder'?t('资料文件夹'):names[kind],{body,pane}=Memorive.researchSettings.openPane(title,origin),
+     list=make('div'),said=make('p',null,'memo-rs-status'),buttons=make('div',null,'memo-rs-buttons');
+   said.setAttribute('role','status');
+   said.hidden=true;
+   const act=(key,fn)=>{
+     const b=make('button',null,'soft-button');
+     b.type='button';
+     Memorive.i18n.set(b,key);
+     b.onclick=()=>fn();
+     return b;
+   };
+   buttons.append(act('rs.source.add',()=>edit(null,()=>null,kind).catch(error)),act('rs.source.manage',()=>Memorive.researchSettings.open('advanced','sources')));
+   body.append(list,buttons,said);
+   const own=side={body,said,draw(){
+     const rows=data.connections.filter(c=>c.provider===kind);
+     list.replaceChildren(...rows.map(c=>{
+       const row=make('div',null,'memo-rs-source'),words=make('span'),name=make('strong',c.name),place=make('small',c.root),actions=make('span',null,'desktop-settings-inline');
+       name.dataset.desktopNoTranslate=place.dataset.desktopNoTranslate='true';
+       words.append(name,place);
+       const on=(label,fn)=>button(label,()=>{
+         closeEditor();
+         connection=c;
+         return fn();
+       });
+       if(c.enabled)actions.append(on('选择材料并预览',intake));
+       if(kind!=='folder')actions.append(on('插件接入',setup));
+       row.append(words,actions);
+       return row;
+     }));
+     buttons.hidden=!rows.length;
+   }};
+   pane.addEventListener('desktop:pane-closed',()=>{
+     if(side!==own)return;
+     side=null;
+     if(editing)closeEditor();
+   });
+   await refresh();
+   if(side===own&&!data.connections.some(c=>c.provider===kind))await edit(null,()=>null,kind);
+ }
+ function open(){Memorive.researchSettings.open('advanced','sources');}
+ function close(){opened=false;}
  if(!q('#memo-connections-panel'))return;
- q('#memo-connections-details').addEventListener('toggle',()=>{
-   opened=q('#memo-connections-details').open;
-   q('#memo-connections-open').setAttribute('aria-expanded',String(opened));
+ window.addEventListener('desktop:research-settings-tab',e=>{
+   opened=e.detail.tab==='sources';
    if(opened)refresh().catch(error);
  });
  q('#memo-connection-new').onclick=()=>edit().catch(error);
@@ -550,6 +594,6 @@
    render();
    if(lastNotice)notice(lastNotice.text,lastNotice.bad);
  }}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
- Memorive.researchConnections={open,close,refresh,inspect:()=>({opened,connection_id:connection?.id,document_count:data?.documents.length||0,activeTab,editing})};
+ Memorive.researchConnections={open,close,refresh,openKind:(kind,origin)=>openKind(kind,origin).catch(error),inspect:()=>({opened,connection_id:connection?.id,document_count:data?.documents.length||0,activeTab,editing})};
 })();
 

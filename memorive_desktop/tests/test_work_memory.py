@@ -231,7 +231,7 @@ def test_what_is_kept_says_its_format_and_who_wrote(desk, claude):
 
 def test_the_permission_is_off_unless_ticked(desk):
     text = PAGE.read_text("utf-8")
-    named = re.search(r"const scopes=\{(.*?)\};", text).group(1)
+    named = re.search(r"const groups=\{(.*?)\};", text, re.S).group(1)
     assert set(re.findall(r"(\w+):'", named)) == set(SCOPES)
     assert re.search(r"scopes:\[([^\]]*)\],revision:0", text).group(1) == "'read','events'"
     assert not set(SCHEMAS) & set(desk.ws.developer.call(client(desk, "read", "events"), "memo.capabilities")["methods"])

@@ -476,9 +476,7 @@
     renderSettings();
     sync();
   }});
-  const detail=el('details',null,'desktop-settings-local-model-advanced memo-settings-details'),
-    summary=el('summary','AI 近况范围','desktop-settings-disclosure'),
-    settingsBody=el('div',null,'memo-settings-disclosure-body');
+  const detail=el('div',null,'desktop-settings-form-group');
   detail.id='memo-ai-range-settings';
   const modeLabel=el('label','日期范围','field-label'),mode=el('select',null,'select');
   mode.id='memo-ai-range-mode';
@@ -518,8 +516,7 @@
     sync();
   }};
   focusLabel.append(focus);
-  settingsBody.append(modeLabel,dateFields,focusLabel);
-  detail.append(summary,settingsBody);
+  detail.append(el('span','AI 近况范围','field-label'),modeLabel,dateFields,focusLabel);
   box.after(detail);
   const panel=document.querySelector('#desktop-settings-preview [data-panel="external-data"]'),
     sourceBox=el('section',null,'desktop-settings-form-stack');

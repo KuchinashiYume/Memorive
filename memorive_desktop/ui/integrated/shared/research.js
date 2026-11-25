@@ -32,6 +32,7 @@
     showRoom();
     lastFocus?.focus();
     if (!gone) return;
+    gone.dispatchEvent(new Event('desktop:pane-closed'));
     // Its column closes with the pane in it, as the right panel's does; where the right panel is open under it the
     // pane goes at once.
     gone.inert = true;

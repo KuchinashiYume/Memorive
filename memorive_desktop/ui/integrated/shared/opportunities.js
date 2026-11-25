@@ -6,7 +6,7 @@
    or asks about it: that adds its papers to the open project, starts a conversation there with the question in the
    input box (not sent) and goes back to the Q&A mode. Comparison groups and the paper picker (right panel) choose
    what a search compares; the connected library the picker opens is set in settings (research Q&A and connections,
-   Agent and connections), which this script adds. Publishes Memorive.opportunities (open, used by the home view in
+   Advanced Configuration, Sources), which this script adds. Publishes Memorive.opportunities (open, used by the home view in
    routes/inbox/research-home.js). */
 (() => {
   'use strict';
@@ -45,7 +45,7 @@
     OPPORTUNITIES_NO_PAPERS: '资料库里还没有处理完的论文', LIBRARY_SELECTION_STALE: '论文文件已变化，请重新寻找研究机会',
     OPPORTUNITIES_GROUP_TOO_SMALL: '比较组里至少要有两篇卡片已审核通过的论文', OPPORTUNITIES_GROUP_NOT_FOUND: '比较组已不存在，列表已刷新',
     OPPORTUNITIES_GROUP_REVISION_CONFLICT: '比较组已在别处更新，请再操作一次', OPPORTUNITIES_PAPER_NOT_ACTIVE: '有论文的卡片还没通过审核，不能加入',
-    NO_CONNECTED_LIBRARY: '先在设置 › 研究问答与连接 › Agent 与连接里选择研究机会的第三方资料库' };
+    NO_CONNECTED_LIBRARY: '先在设置 › 研究问答与连接 › 高级配置 › 资料里选择研究机会的第三方资料库' };
   // keywords: the focus of the next search, at most MAX_KEYWORDS, sent to the model joined (opportunities.find focus).
   const MAX_KEYWORDS = 5;
   let state = null, timer = 0, epoch = 0, keywords = [];
@@ -654,7 +654,7 @@
     return chips;
   }
   // The connected library the picker's "open a connected library" opens: chosen in settings (research Q&A and
-  // connections, Agent and connections), kept by opportunities.preferences.
+  // connections, Advanced Configuration, Sources), kept by opportunities.preferences.
   async function openLibrary() {
     const { library } = await call('opportunities.preferences');
     if (!library) throw Error('NO_CONNECTED_LIBRARY');

@@ -1,0 +1,66 @@
+/* Settings › Research Chat & Connections: the normal mode (four parts, one below the other), the cards it chooses from, and the
+   side panes of this page. The cards look as those of the weights page. */
+#desktop-settings-preview #memo-settings-page .memo-rs-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 16px 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--yellow-indicator) 35%,var(--border-default));border-radius:10px;background:var(--yellow-bg);color:var(--yellow-text);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview #memo-settings-page .memo-rs-notice[hidden]{display:none}
+#desktop-settings-preview #memo-settings-page .memo-rs-part{display:grid;gap:12px;min-width:0;padding:18px 16px}
+#desktop-settings-preview #memo-settings-page .memo-rs-part+.memo-rs-part{border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview #memo-settings-page .memo-rs-part>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+#desktop-settings-preview #memo-settings-page .memo-rs-part>header>span:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}
+#desktop-settings-preview #memo-settings-page .memo-rs-part h4{margin:0;font-size:var(--memo-size-body);font-weight:400;line-height:1.35}
+#desktop-settings-preview #memo-settings-page .memo-rs-part header small{color:var(--text-secondary);font-size:var(--memo-size-small)}
+/* The model and the switches have frames of their own in the advanced mode; here the part is enough. */
+#desktop-settings-preview #memo-settings-page .memo-rs-part .desktop-settings-model-setting{padding:0;border:0;background:none}
+#desktop-settings-preview #memo-settings-page .memo-rs-part .desktop-settings-model-heading{display:none}
+#desktop-settings-preview #memo-settings-page .memo-rs-part .switch-row{min-height:40px;padding:4px 0;border:0;background:none;box-shadow:none}
+#desktop-settings-preview #memo-settings-page [data-memo-part=switches]{display:grid;gap:10px}
+#desktop-settings-preview .memo-rs-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#desktop-settings-preview .memo-rs-tile{position:relative;display:grid;align-content:start;justify-items:start;gap:4px;min-height:78px;min-width:0;padding:13px 30px 13px 14px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);text-align:left;color:var(--text-primary);font:inherit;font-size:var(--memo-size-small);line-height:1.4;overflow-wrap:anywhere;cursor:pointer;transition:background .14s ease,border-color .14s ease}
+#desktop-settings-preview .memo-rs-tile strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
+#desktop-settings-preview .memo-rs-tile small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
+#desktop-settings-preview .memo-rs-tile:hover:not(:disabled){background:var(--nav-hover,var(--surface-hover))}
+#desktop-settings-preview .memo-rs-tile[aria-pressed=true]{background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
+#desktop-settings-preview .memo-rs-choice .memo-rs-tile[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:13px;color:var(--brand)}
+#desktop-settings-preview .memo-rs-tile[data-on=true] small{color:var(--green-text)}
+#desktop-settings-preview .memo-rs-icon{width:22px;height:22px;margin-bottom:4px;background:var(--brand);-webkit-mask:var(--desktop-action-icon) center/contain no-repeat;mask:var(--desktop-action-icon) center/contain no-repeat}
+.desktop-action-cli{--desktop-action-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'm6%207.5%204.5%204.5L6%2016.5'%2F%3E%3Cpath%20d%3D'M13.5%2016.5H19'%2F%3E%3C%2Fsvg%3E")}
+/* Three bars, one, two or all of them filled: how much an answer looks at. */
+#desktop-settings-preview .memo-rs-level{display:flex;align-items:flex-end;gap:3px;height:22px;margin-bottom:4px}
+#desktop-settings-preview .memo-rs-level i{width:6px;height:8px;border-radius:2px;background:var(--border-default)}
+#desktop-settings-preview .memo-rs-level i:nth-child(2){height:14px}
+#desktop-settings-preview .memo-rs-level i:nth-child(3){height:20px}
+#desktop-settings-preview .memo-rs-level[data-level="1"] i:nth-child(1),#desktop-settings-preview .memo-rs-level[data-level="2"] i:nth-child(-n+2),#desktop-settings-preview .memo-rs-level[data-level="3"] i{background:var(--brand)}
+#desktop-settings-preview .memo-rs-access{display:grid;gap:12px;min-width:0;padding-top:4px}
+#desktop-settings-preview .memo-rs-access[hidden]{display:none}
+#desktop-settings-preview .memo-rs-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .memo-rs-line>span{min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .memo-rs-form{display:grid;gap:8px;min-width:0}
+#desktop-settings-preview .memo-rs-form pre{margin:0;padding:12px;max-height:220px;overflow:auto;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-raised);font-family:var(--memo-font-code);font-size:var(--memo-size-small);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#desktop-settings-preview .memo-rs-status{margin:0;font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .memo-rs-status[hidden]{display:none}
+#desktop-settings-preview .memo-rs-status[data-error=true]{color:var(--error,#b64532)}
+#desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench{margin:0;display:grid}
+#desktop-settings-preview #memo-settings-page #memo-rs-code-diff{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
+#desktop-settings-preview #memo-settings-page #memo-rs-code[readonly]{cursor:not-allowed}
+#desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench>.memo-actions{margin:0;padding:10px 12px}
+/* The advanced tabs have one layer of frames: the rows'. */
+#desktop-settings-preview #memo-settings-page :is([data-memo-developer],[data-memo-skill],.memo-connections){display:grid;gap:10px;min-width:0;padding-top:4px}
+#desktop-settings-preview #memo-settings-page .memo-dev-heading{margin-block:0}
+#desktop-settings-preview #memo-settings-page #memo-dev-clients,#desktop-settings-preview #memo-settings-page #memo-skill-targets{display:grid;gap:8px}
+#desktop-settings-preview #memo-settings-page .memo-dev-empty{margin-block:0}
+/* The tab names its section already. */
+#desktop-settings-preview #memo-settings-page .memo-settings-section-heading h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#desktop-settings-preview #memo-settings-page #memo-auto-limit{max-width:100px;justify-self:end}
+#desktop-settings-preview #memo-settings-page [data-memo-mode][inert]{opacity:.55}
+#desktop-settings-preview .desktop-toolbar-icon.memo-rs-delete[data-restart-armed="true"]{flex:0 0 auto !important;width:auto !important;min-width:max-content !important;padding:0 12px !important;font-size:var(--memo-size-small) !important;white-space:nowrap}
+#desktop-settings-preview .memo-rs-delete[data-restart-armed="true"]::before{display:none}
+#desktop-settings-preview #memo-rs-names{display:grid;gap:4px;margin:0;padding:0 2px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5;overflow-wrap:anywhere}
+#desktop-settings-preview #memo-rs-names code{font-family:var(--memo-font-code)}
+#desktop-settings-preview .memo-rs-pane .memo-rs-group{display:grid;align-content:start;gap:4px;min-width:0}
+#desktop-settings-preview .memo-rs-pane .memo-rs-group>small{color:var(--text-secondary);font-size:var(--memo-size-small)}
+#desktop-settings-preview .memo-rs-pane .memo-rs-scopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px}
+#desktop-settings-preview .memo-rs-pane .memo-rs-source{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 0;border-bottom:1px solid var(--border-subtle)}
+#desktop-settings-preview .memo-rs-pane .memo-rs-source>span:first-child{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .memo-rs-pane .memo-rs-source small{color:var(--text-secondary);font-size:var(--memo-size-small)}
+#desktop-settings-preview .memo-rs-pane .memo-rs-buttons{display:flex;flex-wrap:wrap;gap:8px}
+@container (max-width:520px){#desktop-settings-preview .memo-rs-tiles{grid-template-columns:1fr}#desktop-settings-preview .memo-rs-tile{min-height:0}}
+@media(prefers-reduced-motion:reduce){#desktop-settings-preview .memo-rs-tile{transition:none}}

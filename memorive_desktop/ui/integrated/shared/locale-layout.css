@@ -6,37 +6,29 @@
 #desktop-leaderboard-preview .lb-price-pair>span:not(.lb-price-divider) { min-width:0; white-space:normal; overflow-wrap:normal; }
 
 /* reuse API draft cards for Agent and connection editors. */
-#desktop-settings-preview #memo-settings-page .memo-inline-editor,#memo-handoff-inline { padding:18px; display:grid; gap:18px; min-width:0; }
-#desktop-settings-preview #memo-settings-page .memo-inline-editor[hidden],#memo-handoff-inline[hidden] { display:none!important; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-inline-editor,#memo-handoff-inline { padding:18px; display:grid; gap:18px; min-width:0; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-inline-editor[hidden],#memo-handoff-inline[hidden] { display:none!important; }
 .memo-inline-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; }
 .memo-inline-heading strong { font-size:inherit; font-weight:400; }
 .memo-inline-editor footer.memo-actions { justify-content:flex-end; margin:0; }
-#desktop-settings-preview #memo-settings-page .memo-path-control { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
-#desktop-settings-preview #memo-settings-page .memo-path-control>span { grid-column:1/-1; }
-#memo-connections-open { display:flex!important; align-items:center; justify-content:flex-start!important; gap:10px; }
-#memo-connections-help { display:inline-flex; margin-left:auto; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-path-control { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-path-control>span { grid-column:1/-1; }
+#memo-connections-help { display:inline-flex; }
 #memo-connections-help .desktop-setting-help { flex-shrink:0; }
-#desktop-settings-preview #memo-settings-page .memo-connections-toolbar { display:flex; justify-content:flex-end; }
-#desktop-settings-preview #memo-settings-page .memo-connection-sidebar[hidden] { display:none!important; }
-#desktop-settings-preview #memo-settings-page .memo-connection-tabs button { display:inline-flex; align-items:center; gap:8px; white-space:normal; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-sidebar[hidden] { display:none!important; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-tabs button { display:inline-flex; align-items:center; gap:8px; white-space:normal; }
 #desktop-settings-preview #memo-settings-page .memo-tab-count { color:var(--text-secondary); font-variant-numeric:tabular-nums; font-size:var(--memo-size-small); }
-#desktop-settings-preview #memo-settings-page .memo-connection-empty { display:flex; align-items:center; justify-content:center; min-height:150px; text-align:center; }
-#desktop-settings-preview #memo-settings-page .memo-connection-path,#desktop-settings-preview #memo-settings-page .memo-connection-row { overflow-wrap:anywhere; }
-#desktop-settings-preview #memo-settings-page .memo-connection-row h4 { font-size:var(--memo-size-body); }
-#desktop-settings-preview #memo-settings-page .memo-inline-editor .memo-status:empty,#memo-connection-status:empty { display:none; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-empty { display:flex; align-items:center; justify-content:center; min-height:150px; text-align:center; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-path,#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-row { overflow-wrap:anywhere; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-row h4 { font-size:var(--memo-size-body); }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-inline-editor .memo-status:empty,#memo-connection-status:empty { display:none; }
 #memo-handoff-inline { margin:12px 0; max-height:55vh; overflow:auto; flex-shrink:0; }
 
-/* custom Agent uses the existing disclosure and the page save participant. */
+/* A custom agent: its fields in one frame. */
 #desktop-settings-preview #memo-settings-page #memo-agent-editor[hidden],#desktop-settings-preview #memo-settings-page #memo-built-in-models[hidden] { display:none!important; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor > .memo-settings-disclosure-body { display:grid; gap:14px; padding:0 18px 18px; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor .field-label { display:grid; gap:6px; margin:0; padding:0; border:0; background:none; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor .memo-settings-context-fields { gap:14px; padding:0; border:0; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor .desktop-settings-model-setting { padding:0; border:0; background:none; box-shadow:none; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-desktop-fields { display:grid; gap:14px; padding:0; margin:0; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-desktop-fields[hidden] { display:none!important; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor .desktop-settings-form-group { margin:0; padding:0; border:0; background:none; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor summary { gap:10px; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor summary .desktop-settings-disclosure-icon { margin-left:auto; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-remove-agent { margin-left:auto; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-remove-agent:not([hidden]) + .desktop-settings-disclosure-icon { margin-left:0; }
 #desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-custom-error { margin:0; }
