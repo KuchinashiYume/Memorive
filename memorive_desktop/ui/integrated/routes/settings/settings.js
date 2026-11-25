@@ -3785,7 +3785,7 @@
       });
       if (plan.status !== 'READY') {
         Memorive.examPanel?.progress('ERROR');
-        showToast(`当前映射没有可执行考试：${plan.reason || 'NOT_AVAILABLE'}`);
+        showToast(plan.reason === 'WORKFLOW_NODE_EXAM_SCORE_NOT_AVAILABLE' ? '这一步没有可用的考试题。' : `当前映射没有可执行考试：${plan.reason || 'NOT_AVAILABLE'}`);
         return plan;
       }
       let authorization = null;

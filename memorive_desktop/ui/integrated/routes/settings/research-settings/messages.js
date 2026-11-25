@@ -46,10 +46,11 @@ Memorive.i18n.define({
   'rs.access.change': ['换成这个', 'Use this', 'これに変更'],
   'rs.access.on': ['重新启用', 'Switch on again', '再び有効にする'],
   'rs.access.unsaved': ['高级配置里有没保存的修改，先保存或恢复', 'Advanced Configuration has unsaved changes: save or revert them first', '詳細設定に未保存の変更があります。先に保存するか元に戻してください'],
-  'rs.form.where.codex': ['贴到 {file} 的末尾', 'Put this at the end of {file}', '{file} の末尾に貼り付けてください'],
-  'rs.form.where.claude-code': ['贴进项目文件夹里的 {file}（没有就新建）', 'Put this into {file} in the project folder (make it if there is none)', 'プロジェクトフォルダーの {file} に貼り付けてください（なければ作成）'],
-  'rs.form.where.deepseek-harness': ['贴到 {file} 的末尾（没有就新建）', 'Put this at the end of {file} (make it if there is none)', '{file} の末尾に貼り付けてください（なければ作成）'],
-  'rs.form.where.other': ['贴进它自己的 MCP 配置', 'Put this into its own MCP configuration', 'そのツールの MCP 設定に貼り付けてください'],
+  // An agent that has had a memorive before: a second one of the same name makes its configuration unreadable.
+  'rs.form.where.codex': ['贴到 {file} 的末尾；已有 [mcp_servers.memorive] 就换掉那一段，其余不动', 'Put this at the end of {file}; if it already has [mcp_servers.memorive], replace that part and leave the rest', '{file} の末尾に貼り付けてください。[mcp_servers.memorive] がすでにある場合は、その部分だけを置き換えてください'],
+  'rs.form.where.claude-code': ['项目文件夹里没有 {file} 就新建一个贴进去；已经有了，只把 memorive 这一项合进 mcpServers，原来有 memorive 就换掉', 'If the project folder has no {file}, make it and put this in; if it has one, add only the memorive entry to mcpServers, replacing one that is there', 'プロジェクトフォルダーに {file} がなければ作成して貼り付けてください。ある場合は mcpServers に memorive の項目だけを加え、すでにあれば置き換えてください'],
+  'rs.form.where.deepseek-harness': ['贴到 {file} 的末尾（没有就新建）；已有 mcp-memorive 就换掉那一段，其余不动', 'Put this at the end of {file} (make it if there is none); if it already has mcp-memorive, replace that part and leave the rest', '{file} の末尾に貼り付けてください（なければ作成）。mcp-memorive がすでにある場合は、その部分だけを置き換えてください'],
+  'rs.form.where.other': ['贴进它自己的 MCP 配置；已有 memorive 就换掉', 'Put this into its own MCP configuration, replacing a memorive that is there', 'そのツールの MCP 設定に貼り付けてください。memorive がすでにある場合は置き換えてください'],
   'rs.form.copy': ['复制写法', 'Copy the configuration', '設定をコピー'],
   'rs.form.copied': ['已复制', 'Copied', 'コピーしました'],
 
