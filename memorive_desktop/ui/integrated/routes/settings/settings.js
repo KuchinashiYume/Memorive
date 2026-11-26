@@ -2075,7 +2075,9 @@
         service.api_base_url = apiBaseUrl;
       }
       applyReasoningEditor(service, card.querySelector(':scope [data-reasoning-editor]'));
-      service.tier ||= 'default';
+      // A connection saved before its model has neither a model nor a tier; the two go together.
+      if (service.model_name) service.tier ||= 'default';
+      else Object.assign(service, {tier: '', thinking_mode: ''});
       const nextConnection = [service.api_protocol || 'AUTO', service.api_base_url || ''].join('|');
       if (previousDescriptor !== [service.model_name, service.tier, service.thinking_mode].join('|')
           || previousConnection !== nextConnection) {
