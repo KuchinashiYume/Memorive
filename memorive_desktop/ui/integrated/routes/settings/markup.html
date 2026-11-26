@@ -250,13 +250,13 @@
                           <label class="field-label">服务商<input class="field" id="settings-provider" type="text" maxlength="64" autocomplete="organization" placeholder="例如 OpenAI、Anthropic 或自定义服务名"></label>
                           <label class="field-label">API Key<span class="desktop-settings-inline"><input class="field mono" id="settings-api-key" type="password" value="" placeholder="••••••••••••••••" autocomplete="off"><button class="soft-button" id="settings-validate-draft" type="button">安全保存</button></span></label>
                           <label class="field-label">接口格式<select class="select" id="settings-api-protocol"><option value="AUTO">官方接口（自动）</option><option value="OPENAI_COMPATIBLE">OpenAI 兼容 / 中转站</option><option value="ANTHROPIC">Anthropic 兼容</option><option value="GEMINI">Gemini 兼容</option></select></label>
-                          <label class="field-label">API 地址<input class="field mono" id="settings-api-base-url" type="url" maxlength="512" autocomplete="url" placeholder="https:&#47;&#47;relay.example.com/v1" disabled></label>
+                          <label class="field-label" id="settings-api-base-url-label" hidden>API 地址<input class="field mono" id="settings-api-base-url" type="url" maxlength="512" autocomplete="url" placeholder="https:&#47;&#47;relay.example.com/v1" disabled></label>
                         </div>
-                        <div><small>陌生厂商或中转站请选择兼容格式并填写 HTTPS 地址。</small></div>
+                        <div class="desktop-settings-advanced-only"><small>陌生厂商或中转站请选择兼容格式并填写 HTTPS 地址。</small></div>
                         <div class="desktop-settings-statusline"><span class="status-dot yellow" id="settings-draft-dot"></span><span id="settings-draft-status">未保存</span></div>
                         <div class="desktop-settings-model-profile-editor desktop-settings-draft-model-profile" id="settings-model-profile-editor">
                           <div class="desktop-settings-model-profile-grid">
-                            <label class="field-label">模型 ID<input class="field mono" id="settings-model-name" maxlength="128" autocomplete="off" placeholder="以接口模型目录返回值为准"></label>
+                            <label class="field-label">模型 ID<input class="field mono" id="settings-model-name" maxlength="128" autocomplete="off" placeholder="可以先空着，保存后读取模型再选"></label>
                             <label class="field-label mode-advanced" hidden>档位<input class="field mono" id="settings-model-tier" maxlength="80" autocomplete="off" placeholder="例如 max 或 flash"></label>
                           </div>
                           <fieldset class="desktop-settings-plan-picker" id="settings-model-plan"><legend>模型档位</legend><div class="segmented" role="radiogroup" aria-label="普通模式模型档位"><button type="button" role="radio" aria-checked="false" data-model-plan="ECONOMY">经济</button><button type="button" role="radio" aria-checked="true" data-model-plan="STANDARD">标准</button><button type="button" role="radio" aria-checked="false" data-model-plan="HIGH_QUALITY">高质量</button><button type="button" role="radio" aria-checked="false" data-model-plan="MAXIMUM">最高</button></div></fieldset>

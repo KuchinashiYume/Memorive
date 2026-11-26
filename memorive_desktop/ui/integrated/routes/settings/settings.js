@@ -739,75 +739,69 @@
   const API_OPTIONAL_FIELDS = Object.freeze(['api_reasoning', 'api_request_template', 'user_max_output_tokens',
     'api_auth_mode', 'api_header_refs', 'api_catalog_capacity']);
   const reasoningThinks = (intent) => ['on', 'effort', 'budget'].includes(intent?.mode);
-  const reasoningKey = (intent) => !intent ? '' : ['effort', 'budget'].includes(intent.mode) ? `${intent.mode}:${intent.value}` : intent.mode;
 
+  // Normal mode: one plain choice, as the service reports it. Advanced mode: the strength is typed freely
+  // (empty follows the model, on / off, a word, or a number as a thinking budget), the known values as suggestions.
   const reasoningChoices = (control) => {
     const choices = [{key: 'default', label: '跟随模型'}];
     if (control?.thinking_mode === 'OPTIONAL') choices.push({key: 'on', label: '开启思考'}, {key: 'off', label: '关闭思考'});
-    if (control?.effort_wire) for (const value of control.effort_values || []) choices.push({key: `effort:${value}`, label: value});
+    if (control?.effort_wire) for (const value of control.effort_values || []) choices.push({key: `effort:${value}`, label: `强度 ${value}`});
     return choices;
   };
+  const reasoningText = (intent) => !intent || intent.mode === 'default' ? '' : ['on', 'off'].includes(intent.mode) ? intent.mode : String(intent.value);
+  const reasoningFromText = (text) => !text ? {mode: 'default'} : ['on', 'off'].includes(text) ? {mode: text}
+    : /^[0-9]+$/.test(text) ? {mode: 'budget', value: Number(text)} : {mode: 'effort', value: text};
 
   const createReasoningEditor = (service = {}) => {
     const control = apiReasoningControl(service);
     const editor = create('div', 'desktop-settings-reasoning');
     editor.dataset.reasoningEditor = '';
     const current = service.api_reasoning;
-    const choices = reasoningChoices(control);
-    const selected = reasoningKey(current) || (service.config_id ? '' : 'default');
-    const picker = create('div', 'segmented');
-    picker.setAttribute('role', 'radiogroup');
-    picker.setAttribute('aria-label', '处理偏好');
-    for (const choice of choices) {
-      const button = create('button', '', choice.label);
-      button.type = 'button';
-      button.setAttribute('role', 'radio');
-      button.dataset.reasoningChoice = choice.key;
-      button.setAttribute('aria-checked', String(choice.key === selected));
-      picker.append(button);
-    }
-    picker.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-reasoning-choice]');
-      if (!button) return;
-      picker.querySelectorAll('[data-reasoning-choice]').forEach((item) => item.setAttribute('aria-checked', String(item === button)));
-      const typed = editor.querySelector('[data-reasoning-value]');
-      if (typed) typed.value = '';
-      editor.dataset.touched = 'true';
-      markDirty();
-    });
-    const note = create('small', '', !service.model_name ? '选好模型后显示它能调的项。'
-      : current === undefined && service.config_id ? '沿用以前保存的设置；选一项后改为按这里的选择发送。'
-      : !control ? '这个模型能调哪些还没确认，先跟随模型；高级模式里可以手写强度。'
-      : control.thinking_mode === 'ALWAYS' ? '这个模型总会思考，没有关闭这一项。' : '');
-    note.hidden = !note.textContent;
-    editor.append(create('span', 'desktop-setting-label', '处理偏好'), picker, note);
+    const touch = () => { editor.dataset.touched = 'true'; markDirty(); };
 
-    // Advanced: each value on its own; the strength is typed freely, the known values are suggestions.
+    const choices = reasoningChoices(control);
+    const row = create('div', 'desktop-settings-control-row mode-normal');
+    const copy = create('span');
+    copy.append(create('strong', '', '思考方式'), create('small', '', control?.thinking_mode === 'ALWAYS' ? '这个模型总会思考。' : '跟随模型就用服务商的默认做法。'));
+    const select = create('select', 'select');
+    select.dataset.reasoningSelect = '';
+    select.setAttribute('aria-label', '思考方式');
+    const options = [...choices];
+    const key = current ? (['effort', 'budget'].includes(current.mode) ? `effort:${current.value}` : current.mode) : '';
+    if (current && !options.some((choice) => choice.key === key)) options.push({key, label: reasoningText(current)});
+    if (!current && service.config_id) options.unshift({key: '', label: '沿用以前的设置'});
+    for (const choice of options) {
+      const option = create('option', '', choice.label);
+      option.value = choice.key;
+      select.append(option);
+    }
+    select.value = current ? key : service.config_id ? '' : 'default';
+    row.append(copy, select);
+    row.hidden = !service.model_name || options.length < 2;
+
     const advanced = create('div', 'mode-advanced desktop-settings-model-profile-grid');
     advanced.hidden = true;
-    const strengthLabel = create('label', 'field-label mode-advanced', '推理强度（可选）');
-    strengthLabel.hidden = true;
+    const field = (label, input) => {
+      const wrap = create('label', 'field-label mode-advanced', label);
+      wrap.hidden = true;
+      wrap.append(input);
+      return wrap;
+    };
     const strength = create('input', 'field mono');
     strength.dataset.reasoningValue = '';
     strength.maxLength = 80;
     strength.autocomplete = 'off';
-    strength.placeholder = control?.recommended_budget_tokens?.length ? `例如 ${control.recommended_budget_tokens[0]}` : '例如 high';
+    strength.placeholder = '空着跟随模型';
     const values = create('datalist');
     values.id = `settings-reasoning-values-${String(service.config_id || 'draft').replace(/[^A-Za-z0-9_-]/g, '-')}`;
     strength.setAttribute('list', values.id);
-    for (const value of [...(control?.effort_values || []), ...(control?.recommended_budget_tokens || []).map(String)]) {
+    for (const value of [...(control?.thinking_mode === 'OPTIONAL' ? ['on', 'off'] : []), ...(control?.effort_values || []),
+      ...(control?.recommended_budget_tokens || []).map(String)]) {
       const option = create('option');
       option.value = value;
       values.append(option);
     }
-    if (current && !choices.some((choice) => choice.key === reasoningKey(current))) strength.value = String(current.value ?? '');
-    strength.addEventListener('input', () => {
-      if (strength.value.trim()) picker.querySelectorAll('[data-reasoning-choice]').forEach((item) => item.setAttribute('aria-checked', 'false'));
-      editor.dataset.touched = 'true';
-    });
-    strengthLabel.append(strength, values);
-    const limitLabel = create('label', 'field-label mode-advanced', '最大输出（可选）');
-    limitLabel.hidden = true;
+    strength.value = reasoningText(current);
     const limit = create('input', 'field mono');
     limit.type = 'number';
     limit.min = '1';
@@ -815,9 +809,6 @@
     limit.dataset.maxOutput = '';
     limit.placeholder = service.api_catalog_capacity ? `目录上限 ${service.api_catalog_capacity.max_tokens}` : '不填按任务需要';
     limit.value = service.user_max_output_tokens ?? '';
-    limitLabel.append(limit);
-    const authLabel = create('label', 'field-label mode-advanced', '认证方式');
-    authLabel.hidden = true;
     const auth = create('select', 'select');
     auth.dataset.authMode = '';
     for (const [value, label] of [['AUTO', '按接口格式'], ['BEARER', 'Authorization: Bearer'], ['API_KEY', 'x-api-key']]) {
@@ -826,36 +817,55 @@
       auth.append(option);
     }
     auth.value = service.api_auth_mode || 'AUTO';
-    authLabel.append(auth);
-    advanced.append(strengthLabel, limitLabel, authLabel);
+    const strengthField = field('推理强度', strength);
+    strengthField.append(values);
+    advanced.append(strengthField, field('最大输出', limit), field('认证方式', auth));
+
+    // The two views say the same thing; whichever is changed is copied into the other.
+    select.addEventListener('change', () => {
+      strength.value = select.value.startsWith('effort:') ? select.value.slice(7) : select.value === 'default' ? '' : select.value;
+      touch();
+    });
+    strength.addEventListener('input', () => {
+      const typed = strength.value.trim();
+      const match = typed ? [...select.options].find((option) => option.value === typed || option.value === `effort:${typed}`) : select.querySelector('option[value="default"]');
+      if (match) select.value = match.value;
+      touch();
+    });
+
     const preview = create('div', 'mode-advanced desktop-settings-request-preview');
     preview.hidden = true;
+    const previewRow = create('div', 'desktop-settings-control-row');
+    const previewCopy = create('span');
+    previewCopy.append(create('strong', '', '请求预览'), create('small', '', '看看会发出去的请求；不会真的发送，也不带 Key。'));
     const previewButton = create('button', 'soft-button', '预览请求');
     previewButton.type = 'button';
     previewButton.dataset.previewApiRequest = '';
+    previewRow.append(previewCopy, previewButton);
     const previewOut = create('pre', 'desktop-settings-code-preview mono');
     previewOut.hidden = true;
-    preview.append(previewButton, previewOut);
-    editor.append(advanced, preview);
+    preview.append(previewRow, previewOut);
+    editor.append(row, advanced, preview);
     return editor;
   };
 
-  // What the editor says, as fields to set and fields to remove. A saved record whose preference was not touched
-  // keeps its old fields, so only looking at it in another mode changes nothing.
+  // What the editor says, as fields to set and fields to remove; normal mode reads the choice, the other modes the
+  // typed strength. A saved record whose preference was not touched keeps its old fields, so looking at it changes nothing.
   const readReasoningEditor = (editor, service = {}) => {
     const set = {};
     const remove = [];
     if (!editor) return {set, remove};
-    const typed = editor.querySelector('[data-reasoning-value]')?.value.trim() || '';
-    const chosen = editor.querySelector('[data-reasoning-choice][aria-checked="true"]')?.dataset.reasoningChoice || '';
-    const intent = typed ? (/^[0-9]+$/.test(typed) ? {mode: 'budget', value: Number(typed)} : {mode: 'effort', value: typed})
-      : chosen.startsWith('effort:') ? {mode: 'effort', value: chosen.slice(7)}
-        : chosen ? {mode: chosen}
-          : service.api_reasoning || (service.config_id ? null : {mode: 'default'});
+    const normal = (q('.desktop-settings-shell')?.dataset.settingsMode || 'normal') === 'normal';
+    const chosen = editor.querySelector('[data-reasoning-select]')?.value ?? '';
+    const intent = normal
+      ? (chosen.startsWith('effort:') ? reasoningFromText(chosen.slice(7)) : chosen ? {mode: chosen} : null)
+      : reasoningFromText(editor.querySelector('[data-reasoning-value]')?.value.trim() || '');
     if (intent && (editor.dataset.touched === 'true' || !service.config_id || service.api_reasoning)) {
       set.api_reasoning = intent;
       set.thinking = reasoningThinks(intent);
       set.thinking_mode = '';
+    } else if (!service.config_id) {
+      set.api_reasoning = {mode: 'default'};
     }
     const limit = editor.querySelector('[data-max-output]')?.value.trim() || '';
     if (limit) set.user_max_output_tokens = Number(limit);
@@ -1009,25 +1019,13 @@
     const grid = create('div', 'desktop-settings-model-profile-grid');
     const fields = [
       ['model_name', '模型 ID', '以接口模型目录返回值为准', 128],
-      ['tier', '推理档位 / 模型标记（可选）', '不填则使用模型默认', 80]
+      ['tier', '配置标记（可选）', '只用来区分同一模型的几条配置', 80]
     ];
     for (const [field, labelText, placeholder, maximum] of fields) {
       const label = create('label', 'field-label', labelText);
-      const reasoningControl = apiReasoningControl(service);
-      const enumField = field === 'tier' && reasoningControl?.effort_values?.length;
-      const input = create(enumField ? 'select' : 'input', enumField ? 'select' : 'field mono');
-      if (enumField) {
-        for (const optionValue of ['default', ...reasoningControl.effort_values]) {
-          const option=create('option','',optionValue==='default'?'模型默认':optionValue);
-          option.value=optionValue;
-          input.append(option);
-        }
-        if (service?.tier && ![...input.options].some(o=>o.value===service.tier)) {
-          const option=create('option','',service.tier+'（已有预设）');
-          option.value=service.tier;
-          input.append(option);
-        }
-      } else input.type = 'text';
+      // The tier only names the entry; the strength is set in its own field below.
+      const input = create('input', 'field mono');
+      input.type = 'text';
       input.maxLength = maximum;
       input.autocomplete = 'off';
       input.placeholder = placeholder;
@@ -1065,7 +1063,6 @@
     endpointLabel.append(endpoint);
     connectionGrid.append(protocolLabel, endpointLabel);
     editor.append(connectionGrid);
-    editor.append(createReasoningEditor(service));
     if (includeExamples) {
       const examples = create('div', 'desktop-settings-model-examples');
       examples.append(create('small', '', '使用服务商提供的模型 ID'));
@@ -1153,17 +1150,22 @@
       const validateApi = create('button', 'soft-button', service.connection_status === 'UNVERIFIED' ? '验证 API' : '重新验证');
       validateApi.type = 'button';
       validateApi.dataset.validateApi = service.config_id;
+      validationCard.append(validateApi);
+      const modelRow = create('div', 'desktop-settings-control-row');
+      const modelCopy = create('span');
+      modelCopy.append(create('strong', '', '模型'), create('small', 'mono', service.model_name || '还没有选，读取模型后从列表里选'));
       const listModels = create('button', 'soft-button', '读取模型');
       listModels.type = 'button';
       listModels.dataset.listApiModels = service.config_id;
-      const validationActions = create('span', 'desktop-settings-inline');
-      validationActions.append(listModels, validateApi);
-      validationCard.append(validationActions);
+      const modelActions = create('span', 'desktop-settings-inline');
+      modelActions.append(listModels);
+      modelRow.append(modelCopy, modelActions);
+      statusCard.classList.add('desktop-settings-advanced-only');
       const catalog = create('div', 'desktop-settings-api-catalog');
       catalog.dataset.apiCatalog = service.config_id;
       catalog.hidden = true;
       const profileEditor = createModelProfileEditor(service);
-      inner.append(credentialRow, statusCard, validationCard, catalog);
+      inner.append(credentialRow, modelRow, catalog, profileEditor, createReasoningEditor(service), validationCard, statusCard);
       if (service.api_request_template) {
         const template = create('div', 'desktop-settings-status-card neutral');
         template.append(create('strong', '', '已采用开发者模板'), create('span', '', '请求体按开发者模式里写的模板发送。'));
@@ -1173,7 +1175,7 @@
         template.append(builtIn);
         inner.append(template);
       }
-      inner.append(profileEditor);
+
       detail.append(inner);
       card.append(summary, detail);
       list.append(card);
@@ -2072,7 +2074,7 @@
         service.api_protocol = apiProtocol;
         service.api_base_url = apiBaseUrl;
       }
-      applyReasoningEditor(service, card.querySelector('[data-reasoning-editor]'));
+      applyReasoningEditor(service, card.querySelector(':scope [data-reasoning-editor]'));
       service.tier ||= 'default';
       const nextConnection = [service.api_protocol || 'AUTO', service.api_base_url || ''].join('|');
       if (previousDescriptor !== [service.model_name, service.tier, service.thinking_mode].join('|')
@@ -3156,6 +3158,8 @@
     if (!protocol || !endpoint) return;
     endpoint.disabled = protocol.value === 'AUTO';
     if (endpoint.disabled) endpoint.value = '';
+    const label = q('#settings-api-base-url-label');
+    if (label) label.hidden = endpoint.disabled;
   };
 
   const syncDraftModelCapability = () => {
@@ -3699,7 +3703,7 @@
     if (!validationCard) return;
     const heading = validationCard.querySelector('strong');
     const copy = validationCard.querySelector('span');
-    const action = validationCard.querySelector('button:not([data-list-api-models])');
+    const action = validationCard.querySelector('button');
     // A reply about a model the record no longer has (it was changed meanwhile) is left out.
     const savedModel = state?.settings?.model_services?.find((row) => row.config_id === configId)?.model_name;
     if (receipt?.requested_model && savedModel && receipt.requested_model !== savedModel) return;
