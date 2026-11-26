@@ -2052,7 +2052,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   const chatShell=()=>Memorive.frames.chat;
   const chatRoot=()=>q('#memo-chat-page')?.closest('.desktop-route-surface');
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};
-  function materialTitle(a){return a.title.replace(/\s*[·•]\s*(?:Card|Analysis|清洗文档|原始文档|Core_)[\s\S]*$/i,'').trim();}
+  function materialTitle(a){return a.title.replace(/\s*[·•]\s*(?:Card|Analysis|清洗文档|原始文档|原始转换文档|Cleaned document|Converted document|整えた文書|変換した文書|Core_)[\s\S]*$/i,'').trim();}
   function materialGroups(items){
     const groups=new Map();
     for(const a of items){

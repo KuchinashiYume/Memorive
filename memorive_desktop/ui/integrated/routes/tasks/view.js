@@ -1470,7 +1470,7 @@
           state.append(dot, document.createTextNode(presentation.label));
           task.append(copy, state);
           const timestamp = appendTaskTimestamp(task, row, historical);
-          task.dataset.wordsLabel = 'task commas';
+          task.dataset.wordsLabel = 'task commas parts';
           task.setAttribute('aria-label', timestamp
             ? `${name}，${presentation.label}，${timestamp.full}`
             : `${name}，${presentation.label}`);
@@ -1564,9 +1564,10 @@
           const dot = document.createElement('span');
           dot.className = `status-dot ${presentation.tone}${presentation.tone === 'blue' ? ' running' : ''}`;
           state.append(dot, document.createTextNode(presentation.label + progressLabel));
+          state.dataset.words = 'parts';   // the state and the progress are translated one by one
           task.append(copy, state);
           const timestamp = appendTaskTimestamp(task, row, historical);
-          task.dataset.wordsLabel = 'task commas';
+          task.dataset.wordsLabel = 'task commas parts';
           task.setAttribute('aria-label', timestamp
             ? `${name}，${presentation.label}，${timestamp.full}`
             : `${name}，${presentation.label}${progressLabel}`);
