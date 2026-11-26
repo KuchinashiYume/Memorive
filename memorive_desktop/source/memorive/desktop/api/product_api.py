@@ -233,6 +233,7 @@ class ProductApi(
             self._core_products = CoreProducts(
                 service=self._service, profile_path=self._profile_path, state_dir=self._state_dir,
                 write_json_file=self._write_json_file, is_reparse_point=self._is_reparse_point,
+                language=lambda: self._current_preferences()["language"],
             )
             library_module = importlib.import_module("memorive.documents.library.product_controller")
             self._library = library_module.LibraryProductController(

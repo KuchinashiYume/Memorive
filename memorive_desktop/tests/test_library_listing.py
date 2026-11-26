@@ -218,3 +218,20 @@ def test_a_job_of_an_earlier_version_is_shown_in_a_paper_folder(desk):
     assert (products / "card" / "card.md").exists()  # the files of the earlier version stay
     desk.calls.clear()
     assert desk.shown()["core-card"] == card and desk.calls == ["list_jobs"]
+
+
+@pytest.mark.parametrize("language, names", [("zh-CN", {"原始文献", "Card", "文件夹清单"}),
+                                             ("en-US", {"Original paper", "Card", "Folder list"}),
+                                             ("ja-JP", {"元の文献", "Card", "フォルダー一覧"})])
+def test_the_files_of_a_paper_are_named_in_the_language_of_the_interface(desk, language, names):
+    desk.products.language = lambda: language
+    rows = desk.shown()
+    assert {row["kind"] for row in rows.values()} == names
+    assert {row["display_name"] for row in rows.values()} == {"Paper · " + name for name in names}
+
+
+def test_the_names_stay_chinese_when_the_language_cannot_be_read(desk):
+    def broken():
+        raise RuntimeError("SETTINGS_PREFERENCES_UNAVAILABLE")
+    desk.products.language = broken
+    assert {row["kind"] for row in desk.shown().values()} == {"原始文献", "Card", "文件夹清单"}

@@ -77,6 +77,9 @@ def test_texts_with_parts_and_titles_of_the_user(tmp_path):
         ("将在分析前暂停", "node"): "Will pause before Analysis",
         ("某篇论文，已经结束，04:59 后移出当前任务", "task commas"): "某篇论文, finished, leaves Current tasks in 04:59",
         ("某篇论文，执行异常", "task commas"): "某篇论文, Execution Error",
+        ("已经结束 · 已生成 9 份文件，待复核", "parts"): "Finished · 9 files made, awaiting review",
+        ("正在执行 · 7/10", "parts"): "Running · 7/10",
+        ("某篇论文，正在执行 · 7/10", "task commas parts"): "某篇论文, Running · 7/10",
         **{(title, ""): title for title in titles},
     }
     runner = tmp_path / "words.js"

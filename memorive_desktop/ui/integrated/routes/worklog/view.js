@@ -120,6 +120,7 @@
         makeElement('strong', '', card.dataset.title),
         makeElement('small', row.severity === 'ERROR' ? 'desktop-worklog-warning' : '', card.dataset.state + ' · ' + card.dataset.summary)
       );
+      copy.lastChild.dataset.words = 'parts';   // the state and the summary are translated one by one
       const time = makeElement('time', '', timestamp.card);
       time.dateTime = String(row.event_time_utc || '');
       const arrow = makeElement('span', '', '›');

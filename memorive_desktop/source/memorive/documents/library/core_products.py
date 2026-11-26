@@ -22,25 +22,29 @@ import stat
 from typing import Any, Callable, Mapping, NamedTuple
 
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, product_relative
+from memorive.platform.language.text import choose
 
 
 _REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
 # COMPATIBILITY (兼容): jobs of earlier versions kept their products in one folder per step;
 # memorive/platform/folders/migration.py projects them into a paper folder.
 _STEP_FOLDERS = frozenset({"analysis", "card", "context", "document", "review", "verification"})
+# What a row of a paper's files is called after the paper's title, in the interface language when the library is listed.
 _KIND_NAMES = {
-    "CORE_DATA_REVIEW": "数据分析摘要", "CORE_LOGIC_REVIEW": "逻辑分析报告",
-    "CORE_DATA_REVIEW_RECORD": "数据核查记录", "CORE_LOGIC_REVIEW_RECORD": "逻辑核查记录",
-    "CORE_SOURCE_DOCUMENT": "原始文献",
-    "CORE_RAW_DOCUMENT": "原始转换文档",
-    "CORE_CLEAN_DOCUMENT": "清洗文档",
-    "CORE_CHUNKS": "Chunks",
-    "CORE_CARD": "Card",
-    "CORE_CONTEXT_PACK": "Context Pack",
-    "CORE_ANALYSIS": "Analysis",
-    "CORE_JUDGMENT_REVIEW": "判断类异源校对",
-    "CORE_HUMAN_REVIEW": "人工最终复核包",
-    "CORE_FOLDER_MANIFEST": "文件夹清单",
+    "CORE_DATA_REVIEW": ("数据分析摘要", "Data review summary", "データ確認の要約"),
+    "CORE_LOGIC_REVIEW": ("逻辑分析报告", "Logic review report", "論理確認レポート"),
+    "CORE_DATA_REVIEW_RECORD": ("数据核查记录", "Data review record", "データ確認の記録"),
+    "CORE_LOGIC_REVIEW_RECORD": ("逻辑核查记录", "Logic review record", "論理確認の記録"),
+    "CORE_SOURCE_DOCUMENT": ("原始文献", "Original paper", "元の文献"),
+    "CORE_RAW_DOCUMENT": ("原始转换文档", "Converted document", "変換した文書"),
+    "CORE_CLEAN_DOCUMENT": ("清洗文档", "Cleaned document", "整えた文書"),
+    "CORE_CHUNKS": ("Chunks",) * 3,
+    "CORE_CARD": ("Card",) * 3,
+    "CORE_CONTEXT_PACK": ("Context Pack",) * 3,
+    "CORE_ANALYSIS": ("Analysis",) * 3,
+    "CORE_JUDGMENT_REVIEW": ("判断类异源校对", "Analysis check", "分析の確認"),
+    "CORE_HUMAN_REVIEW": ("人工最终复核包", "Final human review pack", "人による最終確認パック"),
+    "CORE_FOLDER_MANIFEST": ("文件夹清单", "Folder list", "フォルダー一覧"),
 }
 
 
@@ -72,8 +76,10 @@ class CoreProducts:
     ProductApi's file helpers."""
 
     def __init__(self, *, service: Any, profile_path: Callable[[str], Path], state_dir: Path,
-                 write_json_file: Callable[[Path, dict], None], is_reparse_point: Callable[[Path], bool]):
+                 write_json_file: Callable[[Path, dict], None], is_reparse_point: Callable[[Path], bool],
+                 language: Callable[[], str] = lambda: "zh-CN"):
         self.service = service
+        self.language = language  # the interface language, asked when the rows are made
         self.profile_path = profile_path
         self.places = MaterialPlaces(profile_path)
         self.state_dir = state_dir
@@ -89,9 +95,13 @@ class CoreProducts:
 
         rows: list[dict[str, Any]] = []
         review_states = functools.cache(lambda: {state["job_id"]: state for state in self._reviews.states()})
+        try:
+            language = self.language()
+        except (OSError, RuntimeError, ValueError, KeyError):
+            language = "zh-CN"   # the names of the rows only
         for job in self._delivered(job_id):
             try:
-                rows.extend(self._rows_of(job, review_states))
+                rows.extend(self._rows_of(job, review_states, language))
             except (OSError, RuntimeError, ValueError) as error:
                 rows.append(self.unavailable_row(job.row, error))
         return rows
@@ -383,7 +393,7 @@ class CoreProducts:
             ],
         )
 
-    def _rows_of(self, job: _Job, review_states: Callable[[], dict]) -> list[dict[str, Any]]:
+    def _rows_of(self, job: _Job, review_states: Callable[[], dict], language: str = "zh-CN") -> list[dict[str, Any]]:
         """The library rows of one job."""
 
         core_job = job.row
@@ -403,7 +413,7 @@ class CoreProducts:
                 if review_meta is None:
                     continue  # not published yet
                 artifact_kind = review_kind
-            display_name = _KIND_NAMES.get(artifact_kind, source_artifact_id or file.stem)
+            display_name = choose(language, *_KIND_NAMES[artifact_kind]) if artifact_kind in _KIND_NAMES else source_artifact_id or file.stem
             rows.append(
                 {
                     "artifact_id": "core-product-" + hashlib.sha256(
