@@ -738,6 +738,17 @@ Memorive.words = (() => {
     '打开研究机会': ['Open research opportunities', '研究の機会を開く'],
     '外部文献': ['External literature', '外部文献'],
     '这一步没有可用的考试题。': ['No exam is available for this step.', 'このステップで使える試験はありません。'],
+    '这个对话里还没有可以核对的回答': ['This conversation has no answer to check yet', 'この会話には確認できる回答がまだありません'],
+    '现在选的模型不能核对这条回答，请换一个和回答不同系列的模型': ['The selected model cannot check this answer. Choose a model of another family than the one that answered', '選択中のモデルではこの回答を確認できません。回答したモデルとは別の系列のモデルを選んでください'],
+    '要核对的内容放不进一次请求，请只核对其中一条，或在设置中增加上下文长度': ['The sentences to check do not fit in one request. Check a single one, or raise the context length in the settings', '確認する内容が一度のリクエストに収まりません。1 件だけ確認するか、設定でコンテキスト長を増やしてください'],
+    '核对用的模型设置改过了，请再核对一次': ['The settings of the checking model changed. Check again', '確認に使うモデルの設定が変更されました。もう一度確認してください'],
+    '核对没有得到可用的结果，请再试一次或换一个模型': ['The check gave no usable result. Try again or choose another model', '確認の結果を利用できませんでした。もう一度試すか、別のモデルを選んでください'],
+    '这条回答已经改过，请再核对一次': ['This answer has been changed. Check it again', 'この回答は変更されています。もう一度確認してください'],
+    '上一条回答里没有这一条，请看它的序号': ['The previous answer has no such sentence. See its number', '前の回答にその番号の文はありません。番号を確認してください'],
+    '没有认出要补查的方面，请写条件、方法、样本、结果或局限': ['The aspect to search was not recognized. Write conditions, methods, sample, results or limitations', '追加で調べる観点が分かりません。条件、方法、標本、結果、限界のいずれかを書いてください'],
+    '已停止': ['Stopped', '停止しました'],
+    '问题和资料放不进一次请求，请减少资料，或在设置中增加上下文长度': ['The question and its materials do not fit in one request. Use fewer materials, or raise the context length in the settings', '質問と資料が一度のリクエストに収まりません。資料を減らすか、設定でコンテキスト長を増やしてください'],
+    '这条回答没有用到资料，没有可以补查的范围': ['This answer used no materials, so there is nothing to search further in', 'この回答は資料を使っていないため、追加で調べる範囲がありません'],
   };
   const PATTERNS = [
     ['收件箱 {0#} 项', 'Inbox: {0}', '受信箱：{0} 件'],
