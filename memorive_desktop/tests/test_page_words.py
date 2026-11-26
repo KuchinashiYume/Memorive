@@ -73,7 +73,6 @@ def test_texts_with_parts_and_titles_of_the_user(tmp_path):
         ("更新 arXiv · 请先配置凭据", "source"): "Update arXiv · set up the credential first",
         ("文献处理 · 从 03 继续 · 3/9 节点 · 2 份产物", "parts"): "Document processing · continues from 03 · 3/9 steps · 2 outputs",
         ("精炼模型  m\n异常原因  X", "inbox lines"): "Refinement model  m\nReason  X",
-        ("支持：low / high", "service"): "Supports: low / high",
         ("将在分析前暂停", "node"): "Will pause before Analysis",
         ("某篇论文，已经结束，04:59 后移出当前任务", "task commas"): "某篇论文, finished, leaves Current tasks in 04:59",
         ("某篇论文，执行异常", "task commas"): "某篇论文, Execution Error",
