@@ -95,12 +95,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/en-US/design.md",
       "destination": "help/en-US/design.md",
-      "sha256": "5c1b995bf3decf22299a5f62545f7541bf938d3e147b48531e1f830e6f236917"
+      "sha256": "33d4c6185c11869ed204fb6020291ba5467620ab9347683f706c16c5915fc0dd"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/design.pdf",
       "destination": "help/en-US/design.pdf",
-      "sha256": "350ea43058bbf4d0a5d42f906c15ef252a29e34ac86244e55fc60f4b6cfb8904"
+      "sha256": "28cd1bc28189a07975c0dae20a8fce5c44dd4a889a6d6cc7c23a1662c0d0f518"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/index.html",
@@ -115,22 +115,22 @@
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.md",
       "destination": "help/en-US/manual.md",
-      "sha256": "9b1eecc523f5f7135c5016e6701d726b8d524ad11b95a5244d43dfeec3fd895a"
+      "sha256": "fd4d19fac74736c2ec060bf58a5e171d56d2c074e7d05e58269aff6850483fcf"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.pdf",
       "destination": "help/en-US/manual.pdf",
-      "sha256": "9a5a8094e3a8495728010460e2e59455305ad4f7f816a80fca261219afe46898"
+      "sha256": "37d35fee5d3334155f0d695cf90779e747a488ab95f23531a0a36fb2b3bfcfad"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/design.md",
       "destination": "help/ja-JP/design.md",
-      "sha256": "c052f1f7b570ac230887a6e7737a50c923d89abab4546b78e81bf485e74e00f0"
+      "sha256": "90df0fb59072cacd3888a7c29e01d5f82aaa55e09f84bf23147df676575ada41"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/design.pdf",
       "destination": "help/ja-JP/design.pdf",
-      "sha256": "28fa374620976e8562c5ba02d5b5da00b8ad78811b49462b7dc0be3f7bcc56e9"
+      "sha256": "37c4c95124f4a7483671901dbfafe56c323b80d7af33b0c6900c6c62984178c4"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/index.html",
@@ -145,12 +145,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.md",
       "destination": "help/ja-JP/manual.md",
-      "sha256": "e8f02a40ba3d82a1f5333ac27afe5b8db8ac7c3456817eca9fa79fdcaa9b7112"
+      "sha256": "261336c563b7cf17e23dd9b2ab55bd54448858469a785cd925e4a90590650bd0"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.pdf",
       "destination": "help/ja-JP/manual.pdf",
-      "sha256": "6d7d8aabe0e3fd434f5c16f81bd0f798a94952f8425a66d708e23107bb22c63d"
+      "sha256": "76907ffa61b826f903775c283896bd14e8d1f3520ac38d615bcacb2d0b8335f6"
     },
     {
       "source": "memorive_desktop/product/desktop/help/web/app.css",
@@ -185,17 +185,17 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.md",
       "destination": "help/zh-CN/design.md",
-      "sha256": "b40c45a91ce3f342d114a8d476e5d766ac6bd099eab644684896f2c86838b9ad"
+      "sha256": "21e79bfcdddb8db314af28f04c6fb2d4c07223d13db0c5815f90967ed7f39157"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.pdf",
       "destination": "help/zh-CN/design.pdf",
-      "sha256": "b50a4f3dc843173d98826dd1e309ac8cb556975db2d80bb7c7d5dd4986304d56"
+      "sha256": "6279fb5a4b57dd8447da97f4a1f836b23a78ce09f1af3ca1f5e1a797ccda765b"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/index.html",
       "destination": "help/zh-CN/index.html",
-      "sha256": "bd831f97cb1ad35863b89b9b36bd84c6f34d9a64117c9eb2cd13f6159abc1085"
+      "sha256": "4d5f86518bfd74c85dcdd729e5dd0d1259d3570219284b9eeae0092b98ce8d3d"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual-text.md",
@@ -205,12 +205,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.md",
       "destination": "help/zh-CN/manual.md",
-      "sha256": "271771eb0dbc05866e6471d8c831ea489cf8f3d77468047ad99b4af213c95ca8"
+      "sha256": "f227e70201238a0eb0649f937d6e2f8bd9da1763ef95c48e03c0e18cbad1116e"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",
       "destination": "help/zh-CN/manual.pdf",
-      "sha256": "8e867c658b25859b691be57e3c9a367f322e39f557b86a2ff4d4cd4ed1f07170"
+      "sha256": "f2c803956f7c374cb59cdaf881a08759e3ced733c733d54759fe0a930258193c"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/assets/billing.svg",
@@ -1288,8 +1288,8 @@
       "sha256": "1614062df97f2db9e2d07a3f0196ef76f643f594bad1ad8c982206c64266e4e8"
     },
     {
-      "source": "memorive_desktop/product/desktop/assets/expression_packs/表情包制作说明.md",
-      "destination": "assets/expression_packs/表情包制作说明.md",
+      "source": "memorive_desktop/product/desktop/assets/expression_packs/\u8868\u60c5\u5305\u5236\u4f5c\u8bf4\u660e.md",
+      "destination": "assets/expression_packs/\u8868\u60c5\u5305\u5236\u4f5c\u8bf4\u660e.md",
       "sha256": "a7a32e5c621f888f82b491f9f369554c8bc0c7eba8266f44aedb9f02f992b1d8"
     },
     {
@@ -1368,443 +1368,443 @@
       "sha256": "d1719b2d9329354bd3a2459f8926193ca81efba2717bef84293be83991bcd408"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_任务依赖与接口矩阵_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_任务依赖与接口矩阵_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u4efb\u52a1\u4f9d\u8d56\u4e0e\u63a5\u53e3\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u4efb\u52a1\u4f9d\u8d56\u4e0e\u63a5\u53e3\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "362806857104dd0e8233aa676320bdcf8caf5e208569e0eea8d846f75da08f9d"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_任务依赖与接口矩阵_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_任务依赖与接口矩阵_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u4efb\u52a1\u4f9d\u8d56\u4e0e\u63a5\u53e3\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u4efb\u52a1\u4f9d\u8d56\u4e0e\u63a5\u53e3\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "6db6a9ea4f3e5e2759ba3cda9f3a4edf24c3dbbb0a0187956df7438d59542207"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_共同合同设计清单_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_共同合同设计清单_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5171\u540c\u5408\u540c\u8bbe\u8ba1\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5171\u540c\u5408\u540c\u8bbe\u8ba1\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "c5ffcc4ee38d259cea038949889b79fe16d9f0acba7f5933d5c25e364e0914a1"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_发现共同对象_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_发现共同对象_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u53d1\u73b0\u5171\u540c\u5bf9\u8c61_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u53d1\u73b0\u5171\u540c\u5bf9\u8c61_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "d97e06841b537991d5db640ea024746aa4e4b73bd5f391c9a24b746294007067"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_发现共同对象_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_发现共同对象_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u53d1\u73b0\u5171\u540c\u5bf9\u8c61_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u53d1\u73b0\u5171\u540c\u5bf9\u8c61_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "dc97cacd7a94e94a2a8b79db7b764ca732a465ab00b75da79cb9c2c3c10e8c5b"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_对象所有权与接口基线_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_对象所有权与接口基线_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5bf9\u8c61\u6240\u6709\u6743\u4e0e\u63a5\u53e3\u57fa\u7ebf_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5bf9\u8c61\u6240\u6709\u6743\u4e0e\u63a5\u53e3\u57fa\u7ebf_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "04727fa5993011e1741543f594377e01579d14a0099c4bcb3c439c97c3cd5322"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_对象所有权与接口基线_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_对象所有权与接口基线_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5bf9\u8c61\u6240\u6709\u6743\u4e0e\u63a5\u53e3\u57fa\u7ebf_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u5bf9\u8c61\u6240\u6709\u6743\u4e0e\u63a5\u53e3\u57fa\u7ebf_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "44a691d72eb3e6bccbb5ab78032994ff0d2c660820a08e4492bdd41e0858de86"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "b97bfd55c349e30666dcdd753b67e04c7720caf0327336116d977417c7309986"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "5637c64a2f5b27caf84c66ddc5e542145b65a6642d5e7868685ce0781abc6f9c"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移表_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_正交状态迁移表_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb\u8868_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u6b63\u4ea4\u72b6\u6001\u8fc1\u79fb\u8868_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "35fe19917a41d6d3c1d9f3dcaa4866d0f63a16613eb0daf2eb02a4e42ca65b9c"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_研究上下文_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_研究上下文_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u7814\u7a76\u4e0a\u4e0b\u6587_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u7814\u7a76\u4e0a\u4e0b\u6587_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "9c3065d849aa10960fdda9d9be4e789c1d5129a286269b5620fda5545fdd2570"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_研究上下文_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_研究上下文_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u7814\u7a76\u4e0a\u4e0b\u6587_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u7814\u7a76\u4e0a\u4e0b\u6587_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "42e457ad2a82686cac709da889498565cf9f8f2da15033392615884b9f5689f5"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_错误语义目录_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_错误语义目录_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "83603b06c53d23a3bfbff0a54e1bd0f112949c960df5e31a77387e8b472eff2f"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_错误语义目录_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_错误语义目录_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "408032eef0f0d1de513bead34a59a6f85bf1402c03eb6b0069a908f52f4a985f"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_门禁Profile对齐矩阵_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_门禁Profile对齐矩阵_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u95e8\u7981Profile\u5bf9\u9f50\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u95e8\u7981Profile\u5bf9\u9f50\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "fd5bbe34a0ac99af031adfad9268eaa4e0f69b188f5c43bb9e8eb406f434d838"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_门禁Profile对齐矩阵_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CONTRACTS_CROSS_门禁Profile对齐矩阵_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u95e8\u7981Profile\u5bf9\u9f50\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CONTRACTS_CROSS_\u95e8\u7981Profile\u5bf9\u9f50\u77e9\u9635_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "5b6819800f5ba117a231be127fce19425459079e6590434ca9393779a1af7462"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "f4a3da9cf2efa87d8fb6bfa3c3b6057930c8f0b0c26e91d893798321533d8b71"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_ExternalSourceRequestReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "8ede4e78bed816cede1bf29dc9570e43ee216ee98e7a3bf4692771e09305876f"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "e7a2768cf53a4d7497efa9e0b42c132a3b55f93e44cd43a64c93cefd91dd4cd6"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceObservation_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "5f4fd24da948dad15777a745aa16644fc0d9e8c9d3a0d6ba3cafd1da49c7f74a"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "9fec6e4165a8499298e72b9bb309c027e2989c754eda0cfd835bfef609a4d555"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_SourceSnapshot_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "c9998192e4d4a495f45a46a504248a2405d448e62475f40df9e76d5b303096ae"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器与来源证据_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器与来源证据_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u4e0e\u6765\u6e90\u8bc1\u636e_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u4e0e\u6765\u6e90\u8bc1\u636e_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "363563b6a658ebe2e9c330db732c2bb6ae4128c3f049c1d90eea3821de043486"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器协议_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器协议_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u534f\u8bae_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u534f\u8bae_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "c672527a2f033e2e618504f404234e4d3883a394a069ab55a23458d2b3c94dae"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器注册表_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器注册表_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u6ce8\u518c\u8868_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u6ce8\u518c\u8868_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "b751de09b10ea5cb64ac8858a24b6e56975ba4d57039ba655041189928c49fa0"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器能力声明_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_连接器能力声明_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u80fd\u529b\u58f0\u660e_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u8fde\u63a5\u5668\u80fd\u529b\u58f0\u660e_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "6b0d71ac4347817d208565d6cfc53b41c42a8fa2262e154dcc322b3d30fb44b1"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_错误语义目录_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_错误语义目录_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u9519\u8bef\u8bed\u4e49\u76ee\u5f55_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "1bbeacadbd75029aaa41dfaa07f8cfc6b3292d2e64e6ce142d23d244df5cc8c5"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_非模型逐调用适用性判定_候选_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_非模型逐调用适用性判定_候选_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u975e\u6a21\u578b\u9010\u8c03\u7528\u9002\u7528\u6027\u5224\u5b9a_\u5019\u9009_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_SOURCE_CONNECTORS_LITERATURE_DISCOVERY_\u975e\u6a21\u578b\u9010\u8c03\u7528\u9002\u7528\u6027\u5224\u5b9a_\u5019\u9009_r0.1.md",
       "sha256": "69a519c6d978448f3d71b86e9e072a9160693824626047bcf11cc2c24e67930c"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_BibliographicIdentity_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_BibliographicIdentity_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_BibliographicIdentity_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_BibliographicIdentity_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "dd0cbe463c3c416090fd5026e80b0a6a6e826ff62658567e6449852229ed7791"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_CandidateRecordIdentityProjection_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_CandidateRecordIdentityProjection_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_CandidateRecordIdentityProjection_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_CandidateRecordIdentityProjection_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "5061fbccc5cd288e735d861c81b6a96e6919f95518da88bdfaa5c67542256e0a"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityConflict_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityConflict_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityConflict_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityConflict_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "5ec41d1a73a2413867e11133cd8c46429d262c85401c02bb7c5476e15cbcf379"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityReviewQueueItem_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityReviewQueueItem_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityReviewQueueItem_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_IdentityReviewQueueItem_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "ca9281c0b74fe65160649dc1f9684e67e3c959bc765583d5f8b803d865d4762a"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_Manifestation_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_Manifestation_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_Manifestation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_Manifestation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "c036a5761852a326d02ac70aca9905ae32dbbb4c2ec32bfa4ff1fbcce078af18"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_WorkCluster_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_WorkCluster_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_WorkCluster_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_WorkCluster_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "9197a01c4a09f8d968d9aeaceea5d9268ab57c6733e3977f0b3daff40183e7d4"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_书目身份Schema清单_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_书目身份Schema清单_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_\u4e66\u76ee\u8eab\u4efdSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_\u4e66\u76ee\u8eab\u4efdSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "d1286e82cd8703e9005f15b357794b5ce36c10d6582e0fc5f2587348d0aeb280"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_书目身份与版本聚类_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_书目身份与版本聚类_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_\u4e66\u76ee\u8eab\u4efd\u4e0e\u7248\u672c\u805a\u7c7b_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_BIBLIOGRAPHIC_IDENTITY_LITERATURE_DISCOVERY_\u4e66\u76ee\u8eab\u4efd\u4e0e\u7248\u672c\u805a\u7c7b_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "6004b5fd68e9ab5a013d9467d1635679e5e094387496ab37a7d3d25908ee60a4"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateComparison_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateComparison_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateComparison_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateComparison_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "999fa3798b4138ca080bdccfff1ac64b2771fc740cdda7cfcd861d76e0c2fb4e"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateInputProjection_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateInputProjection_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateInputProjection_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_CandidateInputProjection_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "82d7ea10c5f0a3a558ad707e954a8c076c919d13e30ca09202ed0ce2d65b3a37"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LibraryRelation_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LibraryRelation_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LibraryRelation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LibraryRelation_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "85aa9a3beb675b345454367849ccb10290d3a85c8e5594396f7a87fbb75268ef"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LocalLibraryReadSnapshot_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LocalLibraryReadSnapshot_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LocalLibraryReadSnapshot_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_LocalLibraryReadSnapshot_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "247f8005050269a37e72727e99a145227c23d9bcc494f8fc2c17de4a742f5df8"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_NoveltyEvidence_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_NoveltyEvidence_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_NoveltyEvidence_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_NoveltyEvidence_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "7d3bd1c321fa9bd72d0c6c1cc94659d10108794931f3c5e6ecb8447d2e8830c9"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_合同Schema清单_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_合同Schema清单_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "ca4000f96306b5119ce60fcd92e42bc06d937944c691d461dfbd1122986f4fff"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_本地关系与多维新颖性_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_本地关系与多维新颖性_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_\u672c\u5730\u5173\u7cfb\u4e0e\u591a\u7ef4\u65b0\u9896\u6027_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_NOVELTY_ASSESSMENT_LITERATURE_DISCOVERY_\u672c\u5730\u5173\u7cfb\u4e0e\u591a\u7ef4\u65b0\u9896\u6027_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "18c3502f5394dea9b13f24818b23f8b875ffd5d9b7d0ba3c288772a7ac328bc4"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_CandidateCluster_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_CandidateCluster_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_CandidateCluster_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_CandidateCluster_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "754d7503f225e846d03b55d74df450a99033afe64ee6f9174c4eb5977d59ce6d"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_CoveragePolarizationReport_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_CoveragePolarizationReport_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_CoveragePolarizationReport_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_CoveragePolarizationReport_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "c1bd854b80c10eea2fd12930b4de7c999b6f8046b798cf7c7d61c7ef117fb72e"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryCandidateFact_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryCandidateFact_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryCandidateFact_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryCandidateFact_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "bb32bcf55bbe0077201f1382514651c9b431e619138c9a5c4af60d027b644dca"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryPlanDetail_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryPlanDetail_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryPlanDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_DiscoveryPlanDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "85d8c14c0e518ba7b3a7b31a9378206cc577d7d15549f1586b4aeecfa0096581"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_RecallChannelCandidate_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_RecallChannelCandidate_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_RecallChannelCandidate_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_RecallChannelCandidate_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "90f475f74e60b00e80be4de8d18a4e9491ac6a624b18636d569ba6d7c062fd8b"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_RecommendationSlateDetail_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_RecommendationSlateDetail_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_RecommendationSlateDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_RecommendationSlateDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "0c44c662bf88a9c3fc3ea560a9fc61998d7c40cc76d28f36615e522acc2efd65"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_ResearchContextDetail_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_ResearchContextDetail_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_ResearchContextDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_ResearchContextDetail_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "fcdc5cc5fc86e13cd6dbf8156a4c0ef4bf8ba3b4c15a0d61a93547611c37e30c"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_合同Schema清单_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_合同Schema清单_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "bc08bc9c5c86698202944b5ab22170adbebd2414491365d7f9c71cc1a0b37f64"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_多通道发现与有限Slate_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_CHANNELS_CROSS_多通道发现与有限Slate_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_\u591a\u901a\u9053\u53d1\u73b0\u4e0e\u6709\u9650Slate_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_CHANNELS_CROSS_\u591a\u901a\u9053\u53d1\u73b0\u4e0e\u6709\u9650Slate_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "67a3a3f747d317bcc478a52ef4e264a46ead4849bcea1a5bc31c347cc6120563"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_BehavioralInterestDigest_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_BehavioralInterestDigest_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_BehavioralInterestDigest_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_BehavioralInterestDigest_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "17f4155c6ba32880baeea3896bcb4ed2cac36c2c06d4ba2a473e080faa7f8d79"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposureLedger_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposureLedger_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposureLedger_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposureLedger_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "b6658af55d807939c0dbe8f368a7b3fd58db4c8bb407aca101fb899062985328"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposurePolicyChangeProposal_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposurePolicyChangeProposal_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposurePolicyChangeProposal_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ExposurePolicyChangeProposal_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "ea15696543d4dc092c4d14904bc57172ecb90325c5ee5f5c515a5ae574331334"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_FeedbackTaxonomy_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_FeedbackTaxonomy_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_FeedbackTaxonomy_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_FeedbackTaxonomy_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "25b5496460c031d2de1029a7a82434a9f5d142437bd63324ae253ee4181198b6"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResearchInteractionEvidence_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResearchInteractionEvidence_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResearchInteractionEvidence_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResearchInteractionEvidence_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "86324b148975e7d83de49edae3c2b96da99c2365dc71907c93a9c891b9e059c9"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResurfacePolicy_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResurfacePolicy_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResurfacePolicy_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ResurfacePolicy_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "f37f641e25c2b90f62579a475d32a4a929e921062657655c5bc58a0d2e1d1731"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ScopedSuppressionRecord_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ScopedSuppressionRecord_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ScopedSuppressionRecord_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_ScopedSuppressionRecord_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "43b6faac2ae2c6e29e1bba99e5ee75f1b4a945baa0f998f04d64ca7cf4c3a1c3"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_冻结参数与路由_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_冻结参数与路由_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u51bb\u7ed3\u53c2\u6570\u4e0e\u8def\u7531_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u51bb\u7ed3\u53c2\u6570\u4e0e\u8def\u7531_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "2cd4ea347531f45d60ce83885c49cbd19f8416ee9d42858d26cc46d134fdf91d"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_反馈曝光与弱信号_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_反馈曝光与弱信号_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u53cd\u9988\u66dd\u5149\u4e0e\u5f31\u4fe1\u53f7_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u53cd\u9988\u66dd\u5149\u4e0e\u5f31\u4fe1\u53f7_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "3425ce87519fcdea26b66aed2955ef38c9d19eb84b1fa21a60e9ff431e1b8487"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_合同Schema清单_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_合同Schema清单_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_RECOMMENDATION_HISTORY_RESEARCH_RECOMMENDATIONS_\u5408\u540cSchema\u6e05\u5355_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "59de85617cbdb838e1da9fbac68820b6f846aaf59d46b30fab4bcd3147680baf"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardBundle_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardBundle_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardBundle_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardBundle_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "50d9d57a92372bd6092c07e43c3515eac6ed3dfd67dbf478743eff504b757263"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "7115aa02966a6818996aa5608d27c7b32d6ef335b9f966943d7c36babaaa49eb"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace配置_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace配置_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace\u914d\u7f6e_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateCardSpace\u914d\u7f6e_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "ace5416fdba78f01725e3830c9ff4bc1e5a3ab355bf1c3fe56c5ee46febc7365"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "e50736a8df43c281da3e081fef51862352b21822335c0a5e7a812ded1c82a7ab"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_模块契约_r0.2.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_模块契约_r0.2.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_\u6a21\u5757\u5951\u7ea6_r0.2.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidatePaperIdentityReservation_\u6a21\u5757\u5951\u7ea6_r0.2.md",
       "sha256": "eee309be08423b21f938b572f18394048dedfa2cd76e4923632ecfb2ce8b7437"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewAction_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewAction_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewAction_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewAction_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "f4d24697caf054b74a121148281ca737bebce0e38a53badb3623023cb90c21c9"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "eb9307f276289c3c7318f1c4a99afb827266891da3e6b9de62630fcf9ff9f754"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_CandidateReviewEnvelope_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "99f9969f91ebd3d6f34e291a5af570d12f67cfd4e8b98be6301287072d090b24"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "8f0dddc02307e2ec111e0b4a0c25c06778ee42c5e1315341aea4ba6856b283e2"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_FirstApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "9c6743fd32d7c12d361b04ad5ac500f0ed50f1c0499f75bc7bed2dc85a0012e0"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_NoAnalysisIsolationPolicy_模块契约_r0.1.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_NoAnalysisIsolationPolicy_模块契约_r0.1.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_NoAnalysisIsolationPolicy_\u6a21\u5757\u5951\u7ea6_r0.1.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_NoAnalysisIsolationPolicy_\u6a21\u5757\u5951\u7ea6_r0.1.json",
       "sha256": "179195120e0dbd488ef6268cb0faf7a7c07d14c3bac6d4aeb3cae0da7ed8829e"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "bfa910b59fae9e7a75cf151275948d56f9f17e9c125dea7cb42f9b508f484ac2"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_模块契约_r0.2.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_模块契约_r0.2.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_PaperIdentityReservationReceipt_\u6a21\u5757\u5951\u7ea6_r0.2.schema.json",
       "sha256": "c1d56ca79912efc867617ed98219dca9971712ad9874a7f335aaa2bbc6ef6ddf"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_RightsVerificationReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_RightsVerificationReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_RightsVerificationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_RightsVerificationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "1596d23c398a5998b0aae34cd1aedc6b23262ff8d7cb425df09a508b553634d1"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_ShadowBAuthorizationReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_ShadowBAuthorizationReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_ShadowBAuthorizationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_ShadowBAuthorizationReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "9b21936d8b343bf861c854d28d5c7e4c0a28de76602c14b5803c32f70b972627"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_StagingDecisionContract_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_CANDIDATE_REVIEW_CROSS_StagingDecisionContract_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_StagingDecisionContract_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_CANDIDATE_REVIEW_CROSS_StagingDecisionContract_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "275dcfcac59f1b1802f0e6b532eef6054ad68134663fd2a53a44cb14dba94db6"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_CardPromotionIntent_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_CardPromotionIntent_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_CardPromotionIntent_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_CardPromotionIntent_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "189571c144444a7b127ced5a8a695511072c2cd43d76fa9261e295a35b19a2e5"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionFailureReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionFailureReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionFailureReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionFailureReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "1fef21defbfeee8f0366f733eface8dec18511ee98c6899da12ad31f78f9f1de"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionPreflight_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionPreflight_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionPreflight_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionPreflight_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "1f6722bc626776531548e5bcf698756154eb31f729fe1a30f452114cbf3775cb"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "4ad00be3d78bf6ca5af95a5e75c57aeded8877573ee8c1f0fd428812cb0eda41"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionTransactionJournal_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionTransactionJournal_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionTransactionJournal_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionTransactionJournal_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "1027087bfc70eed78948280aa58d3b9ac932d9ce8483619784222771706aa1f0"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_SecondPromotionApprovalReceipt_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_SecondPromotionApprovalReceipt_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_SecondPromotionApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_SecondPromotionApprovalReceipt_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "da855955db6abcc08e1bbf87d495d6d1b08c2de37422ff128da2ae3699326e2b"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_原子晋升与补偿_模块契约_r0.1.md",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_KNOWLEDGE_PROMOTION_CROSS_原子晋升与补偿_模块契约_r0.1.md",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_\u539f\u5b50\u664b\u5347\u4e0e\u8865\u507f_\u6a21\u5757\u5951\u7ea6_r0.1.md",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_KNOWLEDGE_PROMOTION_CROSS_\u539f\u5b50\u664b\u5347\u4e0e\u8865\u507f_\u6a21\u5757\u5951\u7ea6_r0.1.md",
       "sha256": "19300111442377d422666c750238d64aeb955665074a3d227c3cf20251f6083a"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_InputManifest_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_InputManifest_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_InputManifest_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_InputManifest_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "2914a22ada4e83223e8832867926d043124f84fa1a8237d9c992b4205acf04cc"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_IntegratedResult_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_IntegratedResult_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_IntegratedResult_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_IntegratedResult_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "b030966354d27a62bc8b462e192d5c1eeefa7623ef9a54f1890f5bf3074d91c4"
     },
     {
-      "source": "contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_SyntheticSourceReplayBinding_模块契约_r0.1.schema.json",
-      "destination": "source/contracts/Discovery_文献发现/10_模块契约/Memorive_DISCOVERY_ACCEPTANCE_CROSS_SyntheticSourceReplayBinding_模块契约_r0.1.schema.json",
+      "source": "contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_SyntheticSourceReplayBinding_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
+      "destination": "source/contracts/Discovery_\u6587\u732e\u53d1\u73b0/10_\u6a21\u5757\u5951\u7ea6/Memorive_DISCOVERY_ACCEPTANCE_CROSS_SyntheticSourceReplayBinding_\u6a21\u5757\u5951\u7ea6_r0.1.schema.json",
       "sha256": "b9b4240318dec25b9435b529692a7aa523c261274a0fb1f11c9dc0a6ce5606ac"
     },
     {
@@ -2381,6 +2381,1011 @@
       "source": "memorive_desktop/product/desktop/help/zh-CN/assets/figure-18.svg",
       "destination": "help/zh-CN/assets/figure-18.svg",
       "sha256": "07f2d650bfc12e5b3186a2a82f0bdd2479ea67287104b837a7fd0b8ca2850def"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/1-2-walk.jpg",
+      "destination": "help/zh-CN/figures/1-2-walk.jpg",
+      "sha256": "726603b2738a447b0243143f09927b93a5ea73a7b9a2e9027c9a5e18378241c1"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/10-1-routes.jpg",
+      "destination": "help/zh-CN/figures/10-1-routes.jpg",
+      "sha256": "ec6304df482ecfbd597e394f1cfeaa0c3da7cdb111d08adfd5170033d89ac327"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/10-2-cli.jpg",
+      "destination": "help/zh-CN/figures/10-2-cli.jpg",
+      "sha256": "6bf4615c6724ba30db246fff29d94686046f0ba50ef7ed9262a6d82a54b76977"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/10-2-parts.jpg",
+      "destination": "help/zh-CN/figures/10-2-parts.jpg",
+      "sha256": "1f78c7f2b3f8fae8a402a2ab4f6c17ac777e6079ad0ea5d80b408750805c6998"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/10-2-terminal.jpg",
+      "destination": "help/zh-CN/figures/10-2-terminal.jpg",
+      "sha256": "819e8150e8741c4872149b7175bbcf924c0e0efb9eacfe2fd649e5b2f12f8a98"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/10-3-flow.jpg",
+      "destination": "help/zh-CN/figures/10-3-flow.jpg",
+      "sha256": "549ecfced132a2c7a93c9d33576646e574f78f234c8b2df73322429962d2f64f"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/11-1-looks.jpg",
+      "destination": "help/zh-CN/figures/11-1-looks.jpg",
+      "sha256": "a0849a63471b64bec28e623227be20cf134dfb58d4810c7a4b967e098741567b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/11-2-storage.jpg",
+      "destination": "help/zh-CN/figures/11-2-storage.jpg",
+      "sha256": "14ba3aadd562ab5878d85137bee3206a76c3935015a42a6fbc6730666511f41b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/11-4-uninstall.jpg",
+      "destination": "help/zh-CN/figures/11-4-uninstall.jpg",
+      "sha256": "2150146e5d63aa70c159906b38b0f0ce98792ace1bbe5960325ca0841726806c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-1-setup.jpg",
+      "destination": "help/zh-CN/figures/2-1-setup.jpg",
+      "sha256": "58a94380c81133c393169febd23a34b2fa5f6611daf137d68c8408b504722252"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-chat.jpg",
+      "destination": "help/zh-CN/figures/2-4-chat.jpg",
+      "sha256": "871a8a3e850ff5ccd610af7fe87c34df918645edff64b8be833d3a9097a16594"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-home.jpg",
+      "destination": "help/zh-CN/figures/2-4-home.jpg",
+      "sha256": "6aa0281ae79c930f3972b242fd74b914e29e3ee882e0d79428ac5e9bdc775973"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-inbox.jpg",
+      "destination": "help/zh-CN/figures/2-4-inbox.jpg",
+      "sha256": "f3a15d37f62f96ba1adae38478d2ab364b7aba1e1ab0a717b81006148368569b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-leaderboard.jpg",
+      "destination": "help/zh-CN/figures/2-4-leaderboard.jpg",
+      "sha256": "b73f0ef8803815ed04976123fed72afe5b19ffa6407531713358df993b31d3d8"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-library.jpg",
+      "destination": "help/zh-CN/figures/2-4-library.jpg",
+      "sha256": "418535ba6a8164409dea9acca6af4cc1fa05d606cd3708f566ec530960ba8b1e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-messages.jpg",
+      "destination": "help/zh-CN/figures/2-4-messages.jpg",
+      "sha256": "60ad25b16098023615c97fd130a5b76fefb38aeb64145c83713fef02087724b8"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-sessions.jpg",
+      "destination": "help/zh-CN/figures/2-4-sessions.jpg",
+      "sha256": "02972c92353be6225a7804be180935e0fa9884f8dd6622c1ac9764f83077a596"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-settings.jpg",
+      "destination": "help/zh-CN/figures/2-4-settings.jpg",
+      "sha256": "bbd1be7a6cfb7c68bf99d7d21b3a07064e2c1319bba12e3033fb544c0cb5affd"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-tasks.jpg",
+      "destination": "help/zh-CN/figures/2-4-tasks.jpg",
+      "sha256": "adebb2c301efd432def3a734e98dc75416d250b46c872bbcee92d4389988f73b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/2-4-work-log.jpg",
+      "destination": "help/zh-CN/figures/2-4-work-log.jpg",
+      "sha256": "dcc5ee9e88f3ece3d24955737d284f385e8beb9e205e6344bcab4abc74468ee1"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/3-1-answer.jpg",
+      "destination": "help/zh-CN/figures/3-1-answer.jpg",
+      "sha256": "764fe869ffd04611f295fd9e5b3fe20c007440804c899b1f34289013a5300516"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/3-2-again.jpg",
+      "destination": "help/zh-CN/figures/3-2-again.jpg",
+      "sha256": "a9624f482da5f9687c0ac0dddf7c5398b40f8eb1b3d9857cae08449849bb142d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/4-1-inbox.jpg",
+      "destination": "help/zh-CN/figures/4-1-inbox.jpg",
+      "sha256": "572b4985e0da663bf2dbdfcb744ac13bb46022b2040b82c28645ae7cb5ea3dc9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/4-4-record.jpg",
+      "destination": "help/zh-CN/figures/4-4-record.jpg",
+      "sha256": "9490b43c8c488de3d9a76787b8536f726c18553393cc3c510e4e9d5846791058"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/5-1-tasks.jpg",
+      "destination": "help/zh-CN/figures/5-1-tasks.jpg",
+      "sha256": "c034b3a4669fe8b3a96a8e6ef6de1e08adccfd2c42e5b484d5b3f705bce5c493"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/5-3-library.jpg",
+      "destination": "help/zh-CN/figures/5-3-library.jpg",
+      "sha256": "859f51656c85637227478f88a634d68b62b2a5a5c3f6fac0822fba1711ec935b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/5-4-report.jpg",
+      "destination": "help/zh-CN/figures/5-4-report.jpg",
+      "sha256": "bd317ff93ef9b7455ded568d5a2cd16417e02cddf7680c4a10e36fd2f3120c82"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/5-5-brief.jpg",
+      "destination": "help/zh-CN/figures/5-5-brief.jpg",
+      "sha256": "b63b572aa0e5d7e5fdcfd79ecf0464e2a4a8135806dc6f839b43c60320d33b77"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-1-add.jpg",
+      "destination": "help/zh-CN/figures/6-1-add.jpg",
+      "sha256": "4976fccb16681ec203768b46f0a89cebd5265f84019ba1c05843d5b165287621"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-1-scope.jpg",
+      "destination": "help/zh-CN/figures/6-1-scope.jpg",
+      "sha256": "bafb2ed21cd2e26a90584d83131b5bc7edc59250680ecbd78133c9e130812795"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-2-answer.jpg",
+      "destination": "help/zh-CN/figures/6-2-answer.jpg",
+      "sha256": "58ad1a46004cb842321190504eba16d286aa754bfaef8f7c3e02da1ed28cb902"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-3-open.jpg",
+      "destination": "help/zh-CN/figures/6-3-open.jpg",
+      "sha256": "57ba5ed0307837ad05b46a013a8ce7ce20a44ff40d0e1e1833a6b227be3d99ec"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-3-review.jpg",
+      "destination": "help/zh-CN/figures/6-3-review.jpg",
+      "sha256": "ffb404f5f60c16f4aafa0a66b4441be4d398947b864f1c97b57535b2cc634bca"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-4-presets.jpg",
+      "destination": "help/zh-CN/figures/6-4-presets.jpg",
+      "sha256": "e66ad346820cc3e0adcb21d8da1db9aa324c3ea34fec48a7c1de9070a56b6df1"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-5-nothing.jpg",
+      "destination": "help/zh-CN/figures/6-5-nothing.jpg",
+      "sha256": "c8a79bbdbfb01d0f5edda4f666aefee849398d349eef28b19b27e7fa794f9c99"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-6-opportunities.jpg",
+      "destination": "help/zh-CN/figures/6-6-opportunities.jpg",
+      "sha256": "17ca2e8fa3785c22b2888ca62ea541eb32d24b74fa631741018653ce54647d32"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-7-versions.jpg",
+      "destination": "help/zh-CN/figures/6-7-versions.jpg",
+      "sha256": "3ab7b75f6c469837636f92476da2ceb4cd2ad8c7b9599384e9656af0d937d122"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/6-8-list.jpg",
+      "destination": "help/zh-CN/figures/6-8-list.jpg",
+      "sha256": "d827b32fc0f71da7da5215dad1e325ac2ae7c5389ef151ac508c68124fcd852e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-1-proposal.jpg",
+      "destination": "help/zh-CN/figures/7-1-proposal.jpg",
+      "sha256": "b59ae45fcdb296e5b1a18f1f66218965f5316742f02a0dbe7fc8cd2ff67c19a4"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-2-knowledge.jpg",
+      "destination": "help/zh-CN/figures/7-2-knowledge.jpg",
+      "sha256": "7fc20489be6f1bf2e70ec2ebaec92322607d52f3ee6c87c31da3bcbed6b476d0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-3-memory.jpg",
+      "destination": "help/zh-CN/figures/7-3-memory.jpg",
+      "sha256": "db2e21104646d878f16b4a09ad756022014ecb6177183e71c9a671d142d5e45c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-4-times.jpg",
+      "destination": "help/zh-CN/figures/7-4-times.jpg",
+      "sha256": "21ab81dfeda515eecc5eb4641cc4a2f556e96717c20f1ca4238262fab1d8fe49"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-5-messages.jpg",
+      "destination": "help/zh-CN/figures/7-5-messages.jpg",
+      "sha256": "149adbf58d12bd3d6f6c11c81a5b849a240ad2e52198b63a79293653905e50eb"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/7-5-worklog.jpg",
+      "destination": "help/zh-CN/figures/7-5-worklog.jpg",
+      "sha256": "9aa503a7792e70b231844777066abdcc4c3d9ff936c849ce9727816942539a02"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-1-agents.jpg",
+      "destination": "help/zh-CN/figures/8-1-agents.jpg",
+      "sha256": "95c76e3e0d18e5848f74991bd70077bb4e16b780595f7b78a7cbd7e487225c0b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-2-access.jpg",
+      "destination": "help/zh-CN/figures/8-2-access.jpg",
+      "sha256": "c42c661d08fcddc93cf7139bbebf7041cdd3a235051f62b9c59805b098f09049"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-2-connect.jpg",
+      "destination": "help/zh-CN/figures/8-2-connect.jpg",
+      "sha256": "00d96c31cb19c4daaa8e6a479ee0933ba015aff7a9d2d0d97a701b525b636958"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-3-search.jpg",
+      "destination": "help/zh-CN/figures/8-3-search.jpg",
+      "sha256": "a4001eefa6d5cebb1905ea3bba2bdf51f89080863d370ba4e1d6f6b076d43e05"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-4-work.jpg",
+      "destination": "help/zh-CN/figures/8-4-work.jpg",
+      "sha256": "f5ed8358d86d27d8d69901a1178f2c1606135d83add4588153d3b9a77ffa7c16"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-5-handoff.jpg",
+      "destination": "help/zh-CN/figures/8-5-handoff.jpg",
+      "sha256": "28913e696346ab7ef466db5b1a4cbcb6024fb65d1c6fab76346308bbc8f21b9a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-6-skill.jpg",
+      "destination": "help/zh-CN/figures/8-6-skill.jpg",
+      "sha256": "4e80638a6875d46accad1e704b5d0a1ab119e95ca871e257f1432ee9fcf27b7e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/8-7-developer.jpg",
+      "destination": "help/zh-CN/figures/8-7-developer.jpg",
+      "sha256": "8ec2711d7321bb45146fbd7d63924090a253ed75e9672cfd32fa172e33a6e056"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/9-1-connection.jpg",
+      "destination": "help/zh-CN/figures/9-1-connection.jpg",
+      "sha256": "7649e7346cfb4fb1c7ef0c4957115fe97cbf621f2fa0d7a2483095ee0b3e7b33"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/9-2-panel.jpg",
+      "destination": "help/zh-CN/figures/9-2-panel.jpg",
+      "sha256": "7216ca671bb3338eb9dd576f7a2e29171f2a78c30d52b2250449892f2a121072"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-agent.jpg",
+      "destination": "help/zh-CN/figures/d-agent.jpg",
+      "sha256": "ec2abcc6aafb05f39846d7f212cc9371b0ec4eefa8c75a9256452b787ef0855d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-answer.jpg",
+      "destination": "help/zh-CN/figures/d-answer.jpg",
+      "sha256": "de03356e414a3c16c336b92d2e3c7e3b54434a7c4d25d19059f38321a44f5f1e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-areas.jpg",
+      "destination": "help/zh-CN/figures/d-areas.jpg",
+      "sha256": "e489f5cd087fa78b3cdadd4f6df1b60bd261200b93fb60f6eb95daf993c862d7"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-call.jpg",
+      "destination": "help/zh-CN/figures/d-call.jpg",
+      "sha256": "041b8c383505d853e6ef78f7946bb9628203d7fe86944ee8457ba963a69a6d41"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-loop.jpg",
+      "destination": "help/zh-CN/figures/d-loop.jpg",
+      "sha256": "902b8e171e27a305f5fccad28637379c17d99e81efad4f6d31894c7acfb2c56e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-merge.jpg",
+      "destination": "help/zh-CN/figures/d-merge.jpg",
+      "sha256": "d9ca7dcab0e131f72a234f17a3fcea9ea5da594c3fe1766b0b53c2024b58aa25"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-paper.jpg",
+      "destination": "help/zh-CN/figures/d-paper.jpg",
+      "sha256": "7b6374d50209aec0418ceb626df39cf02c478df33df2188174efa9dd04ec27c7"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-place.jpg",
+      "destination": "help/zh-CN/figures/d-place.jpg",
+      "sha256": "9b2cda07b5ad96e2e2cffc2591c6e694210a29eeaf44be71eaca56c907fe809b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-record.jpg",
+      "destination": "help/zh-CN/figures/d-record.jpg",
+      "sha256": "1307405ed3a249438e6d586a25f205133a0ec8748829168f99048625b1cd1797"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-states.jpg",
+      "destination": "help/zh-CN/figures/d-states.jpg",
+      "sha256": "dbda03e408d49f29efbd1a7972a6624db767bc779cced348c5ba97ce33384732"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/zh-CN/figures/d-update.jpg",
+      "destination": "help/zh-CN/figures/d-update.jpg",
+      "sha256": "5b8da45dea6b2644e58c3c41b1e7a70792d4c826687448dd3dfb6f6b04aabbe9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/1-2-walk.jpg",
+      "destination": "help/en-US/figures/1-2-walk.jpg",
+      "sha256": "736efdd5d3fc299e71a53480ce85cba779cb15ddb31cc6d0b3a15bdee3f0302d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/10-1-routes.jpg",
+      "destination": "help/en-US/figures/10-1-routes.jpg",
+      "sha256": "11592ae5bbf3d5624393894521134e9106ed915f61d29c7a736dec1ce6f12e9e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/10-2-cli.jpg",
+      "destination": "help/en-US/figures/10-2-cli.jpg",
+      "sha256": "63662bfef6dcfccdc75981e05b998dd83213dca8d9eca34c665778528d38234e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/10-2-parts.jpg",
+      "destination": "help/en-US/figures/10-2-parts.jpg",
+      "sha256": "8ebdb21363af3ad552e31c9f346294b35bb36b21d0deafc7e5a058a0b915e1d0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/10-2-terminal.jpg",
+      "destination": "help/en-US/figures/10-2-terminal.jpg",
+      "sha256": "56b71c1bb21c1f7b2e6e197fbd394ff2cff684c2c2963067775447809ae42946"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/10-3-flow.jpg",
+      "destination": "help/en-US/figures/10-3-flow.jpg",
+      "sha256": "a904d8c33ad6922f2d64d8e8780ff4d37b189a8621b89ae27e343bb4634fe38e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/11-1-looks.jpg",
+      "destination": "help/en-US/figures/11-1-looks.jpg",
+      "sha256": "055b2307ab798107951e32721a85de976f69a45088cdf1f7252186d0c1511b3a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/11-2-storage.jpg",
+      "destination": "help/en-US/figures/11-2-storage.jpg",
+      "sha256": "2f091f248c5ba0b641ea3369b7fff84263a2cf0f459865b4e63979721d20caf2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/11-4-uninstall.jpg",
+      "destination": "help/en-US/figures/11-4-uninstall.jpg",
+      "sha256": "689e0e494598e80e30fdd28b47bdb0e30afd4023bfbd8185b4b1a199ae077183"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-1-setup.jpg",
+      "destination": "help/en-US/figures/2-1-setup.jpg",
+      "sha256": "adef56eb51e76de6004502fc9a4ff9b8dd3f991bd1fef4c3ef6ab845a6e9f741"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-chat.jpg",
+      "destination": "help/en-US/figures/2-4-chat.jpg",
+      "sha256": "dbff9bde73b3c4d48f19a12b2538d6534c922b8db2c76add7835c49766f6e66d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-home.jpg",
+      "destination": "help/en-US/figures/2-4-home.jpg",
+      "sha256": "6e7d0255bbd004c79d5109d64c832e1177c867b3517c8eeff8dbe5aa9d078353"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-inbox.jpg",
+      "destination": "help/en-US/figures/2-4-inbox.jpg",
+      "sha256": "26efc4430a5e8a3d60fff4aa84b852acff9d251e84e782fe4217b886365f1b80"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-leaderboard.jpg",
+      "destination": "help/en-US/figures/2-4-leaderboard.jpg",
+      "sha256": "4347f572a0c7bff8be4067c08a346a16d1f10cad2e81eea69458907e16dd316f"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-library.jpg",
+      "destination": "help/en-US/figures/2-4-library.jpg",
+      "sha256": "d07fbe3f5348a65d36064a2312d544d5d75771080ae2673b2c835a781e4f9a99"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-messages.jpg",
+      "destination": "help/en-US/figures/2-4-messages.jpg",
+      "sha256": "536a9c04c81c29f01231a466f9d83c1fe2b8097c858b595ca0920bc787dfb180"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-sessions.jpg",
+      "destination": "help/en-US/figures/2-4-sessions.jpg",
+      "sha256": "f596e7a1b67211c55b2d5174807f9e0bd4b02ebdfc446a77bb2f15a64bcd5b0a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-settings.jpg",
+      "destination": "help/en-US/figures/2-4-settings.jpg",
+      "sha256": "ed9a374bcb7d5d8764a5c69c0c545ad4caad6e973301ce05b7c709e44ccec9c9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-tasks.jpg",
+      "destination": "help/en-US/figures/2-4-tasks.jpg",
+      "sha256": "119aa72babc88c3856afdb24150cde96cf503e10437a018cf12e0a4d08f5e763"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/2-4-work-log.jpg",
+      "destination": "help/en-US/figures/2-4-work-log.jpg",
+      "sha256": "ffa4442330d0a8abaefb055fffe8f99b678ec03247c5019855c69ac18cc70f55"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/3-1-answer.jpg",
+      "destination": "help/en-US/figures/3-1-answer.jpg",
+      "sha256": "62713d0964d2d69d992fceff2fa3ce629bbacb4f4ac3bc8c7c2bf14f3d2c5ce4"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/3-2-again.jpg",
+      "destination": "help/en-US/figures/3-2-again.jpg",
+      "sha256": "1da258265fb6cd6337b65ef0cc52568539b51ed3238e9bc0dba8b7b7877c06c3"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/4-1-inbox.jpg",
+      "destination": "help/en-US/figures/4-1-inbox.jpg",
+      "sha256": "178a648b2e246a73955962d823d70815d3b65b58b20d1af5ff9644eb1d48e0a9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/4-4-record.jpg",
+      "destination": "help/en-US/figures/4-4-record.jpg",
+      "sha256": "09acb4891a2dcf7f9fb0f83405a1dc34922aa7c498c8ed0dbc35863a6c42fd94"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/5-1-tasks.jpg",
+      "destination": "help/en-US/figures/5-1-tasks.jpg",
+      "sha256": "a9726ba9f2dee04cd638cec3ea9d0528209c4560d974c6b5c81ee0290181c41b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/5-3-library.jpg",
+      "destination": "help/en-US/figures/5-3-library.jpg",
+      "sha256": "e3bbd8d09367dddf01ef69d4b291677d343a18d49b969d3c246eddd2ff94f17b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/5-4-report.jpg",
+      "destination": "help/en-US/figures/5-4-report.jpg",
+      "sha256": "bd317ff93ef9b7455ded568d5a2cd16417e02cddf7680c4a10e36fd2f3120c82"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/5-5-brief.jpg",
+      "destination": "help/en-US/figures/5-5-brief.jpg",
+      "sha256": "74057d2f3c3d74d190b69d3f52c7bfc59f922f3cea56d17ba525c561fc78de23"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-1-add.jpg",
+      "destination": "help/en-US/figures/6-1-add.jpg",
+      "sha256": "05fa0b1ce774ca267468a98cfd4def09713c37acc672dbf344ccdc17e06b956d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-1-scope.jpg",
+      "destination": "help/en-US/figures/6-1-scope.jpg",
+      "sha256": "f9d81462942b3601acf34974ab6867f4118d7295cf70c92d3b28f3babe40ea44"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-2-answer.jpg",
+      "destination": "help/en-US/figures/6-2-answer.jpg",
+      "sha256": "10244718976e79863da5b1da21af100dab70a7bf781fdc5c37410ac9f28a6b40"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-3-open.jpg",
+      "destination": "help/en-US/figures/6-3-open.jpg",
+      "sha256": "034cfaac021432667e041e813df4d8f4b98afc4184a1371a10ac33081c181954"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-3-review.jpg",
+      "destination": "help/en-US/figures/6-3-review.jpg",
+      "sha256": "4a608c3c760a85bcb39024c5bdb32948b9aeb23f6c12a32bd2a679e0a453e131"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-4-presets.jpg",
+      "destination": "help/en-US/figures/6-4-presets.jpg",
+      "sha256": "79ad38e2beb44ed2addd814be6d7263603c30bdee66ff6e4c5b30c94b75ee366"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-5-nothing.jpg",
+      "destination": "help/en-US/figures/6-5-nothing.jpg",
+      "sha256": "2310d4d2de8e08d6dc858dc0d4e9b0b698111cd8f6738062c8194aa52d5bd6c8"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-6-opportunities.jpg",
+      "destination": "help/en-US/figures/6-6-opportunities.jpg",
+      "sha256": "dcc7417c594d309037ec06bb1ec153a56000dbd6c7bc68aaf03332c34e130322"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-7-versions.jpg",
+      "destination": "help/en-US/figures/6-7-versions.jpg",
+      "sha256": "44552c7b4a735da5f52eb1365d4aaccab1f9626eaeadc7fd02f16592b1f5c867"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/6-8-list.jpg",
+      "destination": "help/en-US/figures/6-8-list.jpg",
+      "sha256": "6686d8214f891de96bd06a23f52a28c9059593c3dd6639eae2a9194ff88601a0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-1-proposal.jpg",
+      "destination": "help/en-US/figures/7-1-proposal.jpg",
+      "sha256": "7054d408f4216a532ea9db0642f8ddd574cb42a95c11d3f12544ff64b1ae165b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-2-knowledge.jpg",
+      "destination": "help/en-US/figures/7-2-knowledge.jpg",
+      "sha256": "03183bf443380111e35af4aece30c245728755e22c2ac73a1a000f45b930a55d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-3-memory.jpg",
+      "destination": "help/en-US/figures/7-3-memory.jpg",
+      "sha256": "e30249aa2c115e8a79de60b3dba1cc67ae0d7b0c3cbf72668b2cc6da45d70ccc"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-4-times.jpg",
+      "destination": "help/en-US/figures/7-4-times.jpg",
+      "sha256": "43bfc5e561c3cf4046e490ce654912cd9ad1fa13e23242215044c7961d3cb97d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-5-messages.jpg",
+      "destination": "help/en-US/figures/7-5-messages.jpg",
+      "sha256": "e775e7165f3af15eced9f1dafaf3df8c6d61e3c52eb202d0cb66670ec8d33622"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/7-5-worklog.jpg",
+      "destination": "help/en-US/figures/7-5-worklog.jpg",
+      "sha256": "0feb136357d5965afed94c46c971183ae3a11e8055dadae9905f0ee7dd4d0cc2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-1-agents.jpg",
+      "destination": "help/en-US/figures/8-1-agents.jpg",
+      "sha256": "630d3ebb7b2545fe771c8f2e95d3e3f7c11a47d9bf25ba2829a194cb32688f69"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-2-access.jpg",
+      "destination": "help/en-US/figures/8-2-access.jpg",
+      "sha256": "a35e395d0c29e9e1bafef22f34181a6bcb734c8299fe0a6ee57b2df75c3d6ed7"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-2-connect.jpg",
+      "destination": "help/en-US/figures/8-2-connect.jpg",
+      "sha256": "0a34ddf01e3a3096f09843dd61dcbabeb854bef314f86c51e12b52162354af93"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-3-search.jpg",
+      "destination": "help/en-US/figures/8-3-search.jpg",
+      "sha256": "fdc9e29d2c7268ef0c675550786ece7fbe53feea0cf4f15dbb814def04c46868"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-4-work.jpg",
+      "destination": "help/en-US/figures/8-4-work.jpg",
+      "sha256": "707d0c479fe0929cb2f0cbcdb9cafdfba1f77b123b633f63b189a0d1afdc55f1"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-5-handoff.jpg",
+      "destination": "help/en-US/figures/8-5-handoff.jpg",
+      "sha256": "21bcbc2c9765e75ff5d7cb804f243eda7bf74f0d5757aafe7bbac90681be599c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-6-skill.jpg",
+      "destination": "help/en-US/figures/8-6-skill.jpg",
+      "sha256": "6174f680f1b76f621f276999cb63c488e2357b655b7c0db8e780a8446c9b2fd4"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/8-7-developer.jpg",
+      "destination": "help/en-US/figures/8-7-developer.jpg",
+      "sha256": "44d4cc99c3394698bdca72b70454e6831824cc2d6d4b7bd05f678ed65bb68419"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/9-1-connection.jpg",
+      "destination": "help/en-US/figures/9-1-connection.jpg",
+      "sha256": "3209c30c4ee5ea4677cda3fd8db5ff355a15a297e2cb048a3e789a6d3a9773d6"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/9-2-panel.jpg",
+      "destination": "help/en-US/figures/9-2-panel.jpg",
+      "sha256": "5ef62ec2f68e26082f3e09a69a0f1a274ba81bab303ce96aaaa7078d604c102c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-agent.jpg",
+      "destination": "help/en-US/figures/d-agent.jpg",
+      "sha256": "cb902c5923f379b29f8af6ee7bb8a5da8ee187e8ac7d8cfe980e717742f58ed0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-answer.jpg",
+      "destination": "help/en-US/figures/d-answer.jpg",
+      "sha256": "e1e5b985d2e2171958a4a5f7c8411a69e2dbd899bb7adeebaaea1fd1023b6050"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-areas.jpg",
+      "destination": "help/en-US/figures/d-areas.jpg",
+      "sha256": "04f77c395e062df2e7fcb60eb0253d7942e84944f4e4e178937237faf55e4423"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-call.jpg",
+      "destination": "help/en-US/figures/d-call.jpg",
+      "sha256": "379132585a6a855ea2dc59664c22cfb80e862bd99cffe77b169486d8a721032a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-loop.jpg",
+      "destination": "help/en-US/figures/d-loop.jpg",
+      "sha256": "7b2466afb4916e44c6fd9f666c0f7d7a99bf49b0ef07deeec74588d031c77ec4"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-merge.jpg",
+      "destination": "help/en-US/figures/d-merge.jpg",
+      "sha256": "8600e618dafb089efc5f059d3200ffd556b2418b82c44c6540e4ff773db56e1d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-paper.jpg",
+      "destination": "help/en-US/figures/d-paper.jpg",
+      "sha256": "b790342f8fc45f252e97821f32f370e92ff6069cf0cc1f94b6e336abb0469ab2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-place.jpg",
+      "destination": "help/en-US/figures/d-place.jpg",
+      "sha256": "007a03e3a1003ccd8a13864bcba4799a8811817ef2cd188828f85bc721e835eb"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-record.jpg",
+      "destination": "help/en-US/figures/d-record.jpg",
+      "sha256": "b8be02dbfc1a7c224612eb1c838dae5b7c3bb6f46d616cd5a614031cdf557417"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-states.jpg",
+      "destination": "help/en-US/figures/d-states.jpg",
+      "sha256": "214c13de1c58e252281a69e4c3ef0f5b5ff4c36211907ead8e54f6e94fbd9b1b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/en-US/figures/d-update.jpg",
+      "destination": "help/en-US/figures/d-update.jpg",
+      "sha256": "f6fec7d7910f1bcdebed6c817394eb5814fef158acaee2713918ebb61fbe435b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/1-2-walk.jpg",
+      "destination": "help/ja-JP/figures/1-2-walk.jpg",
+      "sha256": "660ae8f2ad4767e021752ae113632f5d48d41362e8bb750a8c3f4c1edc4cd407"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/10-1-routes.jpg",
+      "destination": "help/ja-JP/figures/10-1-routes.jpg",
+      "sha256": "7fba3047943c44592e9d32ffc6ab5e5be8917017dfacf4afd261dfa380a02aca"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/10-2-cli.jpg",
+      "destination": "help/ja-JP/figures/10-2-cli.jpg",
+      "sha256": "f98c79232d6d37014d734ebf6dc76b7f7402dce246b7d61ef18aff872e34bcb7"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/10-2-parts.jpg",
+      "destination": "help/ja-JP/figures/10-2-parts.jpg",
+      "sha256": "aeda0dae694a30ba2663fcfff44fbc63d1b6a2e363d061579c5265f11fa68110"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/10-2-terminal.jpg",
+      "destination": "help/ja-JP/figures/10-2-terminal.jpg",
+      "sha256": "ec98eb8acb4f951ace643675b395589ddba657b5eeca3779ad5449590f864be8"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/10-3-flow.jpg",
+      "destination": "help/ja-JP/figures/10-3-flow.jpg",
+      "sha256": "e4bd0b6b4ef3babeacad46ea7693c241cbe6a16212c29183d66329d1efed2c18"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/11-1-looks.jpg",
+      "destination": "help/ja-JP/figures/11-1-looks.jpg",
+      "sha256": "e4721bc1304012deaa3b4012027a0c6d972f489c051504c301f36d22be173107"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/11-2-storage.jpg",
+      "destination": "help/ja-JP/figures/11-2-storage.jpg",
+      "sha256": "6400e44d89278946e209fdc72265611aa045b6a55fd66158d64b1d8cf7230c82"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/11-4-uninstall.jpg",
+      "destination": "help/ja-JP/figures/11-4-uninstall.jpg",
+      "sha256": "2d0bac347d0c890fdbb954c5c4097109400e1ef7195e5a280c25dfe4ed6fb349"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-1-setup.jpg",
+      "destination": "help/ja-JP/figures/2-1-setup.jpg",
+      "sha256": "6b4e3b27a40cc4a6f0b82f7b68b5ce3f3f6df9ef52b59e44295da76f7b7e6654"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-chat.jpg",
+      "destination": "help/ja-JP/figures/2-4-chat.jpg",
+      "sha256": "bb620d53698e12917be924b361879f5d5d9965c7ad0772accbf947885ad13f4f"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-home.jpg",
+      "destination": "help/ja-JP/figures/2-4-home.jpg",
+      "sha256": "34e4c3b235422c10ab1606224a8a2045010f938306c19e2cc7b549318a9dd1ee"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-inbox.jpg",
+      "destination": "help/ja-JP/figures/2-4-inbox.jpg",
+      "sha256": "ea1fa547805ec8b930f124e6d69930faa356199f5f2f73ade6f9ca35f114c6ca"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-leaderboard.jpg",
+      "destination": "help/ja-JP/figures/2-4-leaderboard.jpg",
+      "sha256": "5eb12f4323aa1d3efb1b44fe5f5a0f3b0850a3b324da093679037d16349e969c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-library.jpg",
+      "destination": "help/ja-JP/figures/2-4-library.jpg",
+      "sha256": "a0f5f491915aff3c778131b2723f19505d1a4a531fbd1cd9df96cdd8fe43c706"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-messages.jpg",
+      "destination": "help/ja-JP/figures/2-4-messages.jpg",
+      "sha256": "097c9dd529659051f01f0f1acdfe640f12eadc6062ac63b684498c0340e21d8c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-sessions.jpg",
+      "destination": "help/ja-JP/figures/2-4-sessions.jpg",
+      "sha256": "93ac46a7fac5a14388a2ce70373400e893a8c17e912e3b14cd52e54e8e5985b9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-settings.jpg",
+      "destination": "help/ja-JP/figures/2-4-settings.jpg",
+      "sha256": "c285d8894dc4d123daddae81e25a4fabf6da089529acfbd9b57a126326181154"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-tasks.jpg",
+      "destination": "help/ja-JP/figures/2-4-tasks.jpg",
+      "sha256": "6da6b3150b4ff570bc63461d057b379687b76557b52d7a6579b16243930951dc"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/2-4-work-log.jpg",
+      "destination": "help/ja-JP/figures/2-4-work-log.jpg",
+      "sha256": "36ce679f9b736711277392c901557336883929165775da9a8fc4912918690cfa"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/3-1-answer.jpg",
+      "destination": "help/ja-JP/figures/3-1-answer.jpg",
+      "sha256": "9448b2f91bec3d03af25b060760143987ad7fa130912d453e78252b02874c52a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/3-2-again.jpg",
+      "destination": "help/ja-JP/figures/3-2-again.jpg",
+      "sha256": "dced8c5e188f13529ce0bcf9133942d17c05b8ed7c97be38a17ac3fb609dc229"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/4-1-inbox.jpg",
+      "destination": "help/ja-JP/figures/4-1-inbox.jpg",
+      "sha256": "d5cf37d27ad27139c98f28f0b01a4937d6dbe2256cc40d794a21d7f32b6cef30"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/4-4-record.jpg",
+      "destination": "help/ja-JP/figures/4-4-record.jpg",
+      "sha256": "a06a8275e45bc35eeababda7e427a12277b83df6e2625acac3ab5a33ac787621"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/5-1-tasks.jpg",
+      "destination": "help/ja-JP/figures/5-1-tasks.jpg",
+      "sha256": "8c88e3573189d00c20c639309a26bdde8e0189827252e73ca538b8b900121dc7"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/5-3-library.jpg",
+      "destination": "help/ja-JP/figures/5-3-library.jpg",
+      "sha256": "60347506f6d1c4b752f0c8151ceb957b6097a18df04c267d9fe4a809bfe49efd"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/5-4-report.jpg",
+      "destination": "help/ja-JP/figures/5-4-report.jpg",
+      "sha256": "de347ebba55777d399c48da50eca79894c1beef1b2dac71658ccb248f1e6143b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/5-5-brief.jpg",
+      "destination": "help/ja-JP/figures/5-5-brief.jpg",
+      "sha256": "0dced3002af0f39e2c9d66f694478f5c1ad56a19399babb9f0904c0d75a40881"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-1-add.jpg",
+      "destination": "help/ja-JP/figures/6-1-add.jpg",
+      "sha256": "a6e6ec7ba3bad7d631f2ae698552a4119e1a48e1c32a13d33e37c0f08f5a2051"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-1-scope.jpg",
+      "destination": "help/ja-JP/figures/6-1-scope.jpg",
+      "sha256": "ba1309a189ffb7452b6c96bd2a28873eb5e6e60a33bfe854e10e7045f0981b51"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-2-answer.jpg",
+      "destination": "help/ja-JP/figures/6-2-answer.jpg",
+      "sha256": "590311f24b384bad77a4e6d3b6c2616198d0c7852acdeabcde9e80672a644576"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-3-open.jpg",
+      "destination": "help/ja-JP/figures/6-3-open.jpg",
+      "sha256": "f11814877732e9c99704d48ae03f6ac465f0990128f00520b0ce901d79b70cf0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-3-review.jpg",
+      "destination": "help/ja-JP/figures/6-3-review.jpg",
+      "sha256": "6b751168468ad06c3a08af2d4cf7c796d0c323e39a18a202adc4aaaff6de6847"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-4-presets.jpg",
+      "destination": "help/ja-JP/figures/6-4-presets.jpg",
+      "sha256": "d8a8a7fc1d5822c5626a03ec6b2ddf00998b091ecaa9c378b371057bd8419a38"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-5-nothing.jpg",
+      "destination": "help/ja-JP/figures/6-5-nothing.jpg",
+      "sha256": "23bac703ab5e61100a2b89f18a014c9e4b26d7332dccb1c4093bc6340340b882"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-6-opportunities.jpg",
+      "destination": "help/ja-JP/figures/6-6-opportunities.jpg",
+      "sha256": "38f7dca088a80de7e0bc2a3b40d6872962804ed98c9a0cd4984d8229ad1ee65c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-7-versions.jpg",
+      "destination": "help/ja-JP/figures/6-7-versions.jpg",
+      "sha256": "0747e58f1fc5aef32d9bd23103a41a5690c9ba7a14d469eaf48091732cb0478b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/6-8-list.jpg",
+      "destination": "help/ja-JP/figures/6-8-list.jpg",
+      "sha256": "c76c404bc579886e93bff1053bfcad76dbcfabce7743294c39930b3f39162154"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-1-proposal.jpg",
+      "destination": "help/ja-JP/figures/7-1-proposal.jpg",
+      "sha256": "9517f788a8da53d322cb67a37441d462eee47d5b5b388decf7543a1ba812a20c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-2-knowledge.jpg",
+      "destination": "help/ja-JP/figures/7-2-knowledge.jpg",
+      "sha256": "c6b9a644e8c8de250d47e9961a66d804365d66285d47a724653c5a0eeb131c45"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-3-memory.jpg",
+      "destination": "help/ja-JP/figures/7-3-memory.jpg",
+      "sha256": "099bf9166d1b0e4f985556a199a35556c85a04f5fe872c130ef8c6f24215e6b4"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-4-times.jpg",
+      "destination": "help/ja-JP/figures/7-4-times.jpg",
+      "sha256": "595fb87ee63668d5740cb9e809d57c65e08b0fbfc66ea91a171efcae7d8cae1e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-5-messages.jpg",
+      "destination": "help/ja-JP/figures/7-5-messages.jpg",
+      "sha256": "47238f94b41b7ecaffd8ec2b20d123dbb325fc32ba2ab5d884ae55e354fbeaeb"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/7-5-worklog.jpg",
+      "destination": "help/ja-JP/figures/7-5-worklog.jpg",
+      "sha256": "b3293123058cd6b3fbf8e467e83dae00eac334236d646f4aea991c307d3f7946"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-1-agents.jpg",
+      "destination": "help/ja-JP/figures/8-1-agents.jpg",
+      "sha256": "ddc9a4651dc3519d6be7b0355d39aadbcff144316b616300fd8038df765b1de0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-2-access.jpg",
+      "destination": "help/ja-JP/figures/8-2-access.jpg",
+      "sha256": "72baec23333bef6cc486d9a9e5cfbd9a430c03a860d9f52e1fd4c8d5d50ca1ee"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-2-connect.jpg",
+      "destination": "help/ja-JP/figures/8-2-connect.jpg",
+      "sha256": "4f47bf7019c3ac747e5aec42d12a50b793834a93a2512b02008ac8b3bb1cfbba"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-3-search.jpg",
+      "destination": "help/ja-JP/figures/8-3-search.jpg",
+      "sha256": "482d4f5c457574cb5722a454c831c9808cc919acfd616a80894c5f5c0d1401f0"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-4-work.jpg",
+      "destination": "help/ja-JP/figures/8-4-work.jpg",
+      "sha256": "ff81acf83da82d45f4ecc3e8250896c579e397dd8099862a6d11706e9e2b027e"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-5-handoff.jpg",
+      "destination": "help/ja-JP/figures/8-5-handoff.jpg",
+      "sha256": "1f08ec6df75273da433d3672ad4013b4d8296c65aa3f1849c00e0c15c307cf24"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-6-skill.jpg",
+      "destination": "help/ja-JP/figures/8-6-skill.jpg",
+      "sha256": "848260f7944c5c9aad19b32a9b4d39ea625eef4325fdb373ea663b682cc58323"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/8-7-developer.jpg",
+      "destination": "help/ja-JP/figures/8-7-developer.jpg",
+      "sha256": "c2cb3822ccd4b424fc172fdb9e7341df11cd1cc3e061f1f193484ed0d0c2f867"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/9-1-connection.jpg",
+      "destination": "help/ja-JP/figures/9-1-connection.jpg",
+      "sha256": "2feb468b134f99c7d76649d56c7aa4fd07c649ebf48f0bab0234057c2db34d2b"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/9-2-panel.jpg",
+      "destination": "help/ja-JP/figures/9-2-panel.jpg",
+      "sha256": "422f6a7a2ef05ca0054639d2e63f51d564870f29a6048ef9b0680df4fbcd2fbe"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-agent.jpg",
+      "destination": "help/ja-JP/figures/d-agent.jpg",
+      "sha256": "67f2131b0a13a2264dcb3266047033d7f9a56621c8b7ea43d58c59643528acd6"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-answer.jpg",
+      "destination": "help/ja-JP/figures/d-answer.jpg",
+      "sha256": "27d86109fb0f66b8d1cd8683def20ae4accc95a9b2a889ee38629becb6ca9b39"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-areas.jpg",
+      "destination": "help/ja-JP/figures/d-areas.jpg",
+      "sha256": "26471792ed9fd9d9c6f3eef3d55b7ab5dd85251e2a0573fb79c8561213c45df9"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-call.jpg",
+      "destination": "help/ja-JP/figures/d-call.jpg",
+      "sha256": "1729e9e32cfd11cdf04bd0183850fe99dc9611a5c6787eb771fc79d0c3e36002"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-loop.jpg",
+      "destination": "help/ja-JP/figures/d-loop.jpg",
+      "sha256": "f637cd08a6bac4f6ff01259aa938f37bb4c72bfe22531b80289e9bdbfd9d693d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-merge.jpg",
+      "destination": "help/ja-JP/figures/d-merge.jpg",
+      "sha256": "1f746f4d494d6253bfad453b07c755adbf3fd98520fea49c683af971ab5106c2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-paper.jpg",
+      "destination": "help/ja-JP/figures/d-paper.jpg",
+      "sha256": "01979afcfdad87e64649da7e0e6516fe60f8a4ed6bda551295b0ede2e94fe80f"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-place.jpg",
+      "destination": "help/ja-JP/figures/d-place.jpg",
+      "sha256": "1db96595cc230617e1fa6eee760b432082a2a7e45b41dae902ba45bf85b78e12"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-record.jpg",
+      "destination": "help/ja-JP/figures/d-record.jpg",
+      "sha256": "249668cd78cc8f4a8fe38f616894f3e8a51fbc85cf322ce812027bf5c57107b5"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-states.jpg",
+      "destination": "help/ja-JP/figures/d-states.jpg",
+      "sha256": "7df29716371fdd305869da88e9d9036b1dd9c0bb6bb74078ce947ba7ced19294"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/ja-JP/figures/d-update.jpg",
+      "destination": "help/ja-JP/figures/d-update.jpg",
+      "sha256": "5b4d10a0c897ae8d2468eb96f110b4ff8551779ab1394ab1f7bc42385b2222e3"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/app.css",
+      "destination": "help/site/app.css",
+      "sha256": "3cdfccb16ad3f66fb7bdd28746420da399899d1d37c24dd77f945ba5e480f6e2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/app.js",
+      "destination": "help/site/app.js",
+      "sha256": "326e1bd6592567012f279538004c9fe41217615900b89557e198e053087f2b38"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/content/codes.zh-CN.js",
+      "destination": "help/site/content/codes.zh-CN.js",
+      "sha256": "d9f610300310d0df04edaaeb6b6b0e0654a7c51fc1a473959f346a84ab565ec2"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
+      "destination": "help/site/content/zh-CN.js",
+      "sha256": "e942be0ce964388320f2b090869bfd2a94805f86abf1d93d32c624d674b70e67"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/index.html",
+      "destination": "help/site/index.html",
+      "sha256": "edb09e4689c0bb52ad58bf1cb09dbf9553f81ba100c2c13de5d427c3376cc77a"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/help/site/memorive-symbol.svg",
+      "destination": "help/site/memorive-symbol.svg",
+      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7"
     }
   ],
   "icon": {
