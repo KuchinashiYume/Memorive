@@ -351,13 +351,6 @@
       "bytes": 45884
     },
     {
-      "file": "networkx-3.6.1-py3-none-any.whl",
-      "name": "networkx",
-      "version": "3.6.1",
-      "sha256": "d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762",
-      "bytes": 2068504
-    },
-    {
       "file": "numpy-2.5.0-cp313-cp313-win_amd64.whl",
       "name": "numpy",
       "version": "2.5.0",
@@ -484,13 +477,6 @@
       "bytes": 2944
     },
     {
-      "file": "psutil-7.2.2-cp37-abi3-win_amd64.whl",
-      "name": "psutil",
-      "version": "7.2.2",
-      "sha256": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
-      "bytes": 137737
-    },
-    {
       "file": "pybase64-1.4.3-cp313-cp313-win_amd64.whl",
       "name": "pybase64",
       "version": "1.4.3",
@@ -547,25 +533,11 @@
       "bytes": 459445
     },
     {
-      "file": "pymupdf-1.28.2-cp310-abi3-win_amd64.whl",
-      "name": "pymupdf",
-      "version": "1.28.2",
-      "sha256": "ebd244918798502d7b4504c90410d1711a4d7675a32584ca30f1bab419ecbffe",
-      "bytes": 19826532
-    },
-    {
-      "file": "pymupdf4llm-1.28.2-py3-none-any.whl",
-      "name": "pymupdf4llm",
-      "version": "1.28.2",
-      "sha256": "55c06c07d128f94c4d9271bd427d16ee219779e7d796a7b9da4e110be3004d96",
-      "bytes": 176403
-    },
-    {
-      "file": "pymupdf_layout-1.28.2-cp310-abi3-win_amd64.whl",
-      "name": "pymupdf-layout",
-      "version": "1.28.2",
-      "sha256": "a765d3ba0b1622e8d5794772ad4303d824386f04b382a5d31c999a828ed4a089",
-      "bytes": 42938028
+      "file": "pypdfium2-5.15.2-py3-none-win_amd64.whl",
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "sha256": "74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd",
+      "bytes": 4187589
     },
     {
       "file": "pypika-0.51.1-py2.py3-none-any.whl",
@@ -713,13 +685,6 @@
       "version": "1.14.0",
       "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
       "bytes": 6299353
-    },
-    {
-      "file": "tabulate-0.10.0-py3-none-any.whl",
-      "name": "tabulate",
-      "version": "0.10.0",
-      "sha256": "f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3",
-      "bytes": 39814
     },
     {
       "file": "tenacity-9.1.4-py3-none-any.whl",

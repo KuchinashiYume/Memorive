@@ -866,21 +866,6 @@
       "source_relative_name": "_webp.cp313-win_amd64.pyd"
     },
     {
-      "path": "_internal/psutil/_psutil_windows.pyd",
-      "bytes": 70656,
-      "sha256": "0035450801bd7d938e9e146c5ec28e619cb5a5f4a18cdc53ac7e9734c7f94f78",
-      "matched_distribution_sources": [
-        {
-          "component": "psutil",
-          "source": "psutil/_psutil_windows.pyd"
-        }
-      ],
-      "review": "IDENTIFIED_DISTRIBUTION",
-      "source_family": "pypi-wheel",
-      "analysis_source_hash_verified": true,
-      "source_relative_name": "_psutil_windows.pyd"
-    },
-    {
       "path": "_internal/pybase64/_pybase64.cp313-win_amd64.pyd",
       "bytes": 54272,
       "sha256": "a28afd6190faf1801fe938df1fb1acb2a460f78432709bf4fe71873bd1f62ace",
@@ -921,79 +906,19 @@
       "source_relative_name": "pyexpat.pyd"
     },
     {
-      "path": "_internal/pymupdf/_extra.pyd",
-      "bytes": 190976,
-      "sha256": "43292c50f18dafa1d92dec67e076d2340a361a24e510edb6ccfe8de7364b6b10",
+      "path": "_internal/pypdfium2_raw/pdfium.dll",
+      "bytes": 7835648,
+      "sha256": "42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29",
       "matched_distribution_sources": [
         {
-          "component": "pymupdf",
-          "source": "pymupdf/_extra.pyd"
+          "component": "pypdfium2",
+          "source": "pypdfium2_raw/pdfium.dll"
         }
       ],
       "review": "IDENTIFIED_DISTRIBUTION",
       "source_family": "pypi-wheel",
       "analysis_source_hash_verified": true,
-      "source_relative_name": "_extra.pyd"
-    },
-    {
-      "path": "_internal/pymupdf/_features.pyd",
-      "bytes": 197632,
-      "sha256": "76ea68daf4c3c87d5ca1ea91e9520a259124de5f1f6feedac721d1c47ab58aa5",
-      "matched_distribution_sources": [
-        {
-          "component": "pymupdf-layout",
-          "source": "pymupdf/_features.pyd"
-        }
-      ],
-      "review": "IDENTIFIED_DISTRIBUTION",
-      "source_family": "pypi-wheel",
-      "analysis_source_hash_verified": true,
-      "source_relative_name": "_features.pyd"
-    },
-    {
-      "path": "_internal/pymupdf/_mupdf.pyd",
-      "bytes": 13063168,
-      "sha256": "8b0a0a990523eaecf695ec7f9bb5660047b11948649a7e89369141c03dc589d9",
-      "matched_distribution_sources": [
-        {
-          "component": "pymupdf",
-          "source": "pymupdf/_mupdf.pyd"
-        }
-      ],
-      "review": "IDENTIFIED_DISTRIBUTION",
-      "source_family": "pypi-wheel",
-      "analysis_source_hash_verified": true,
-      "source_relative_name": "_mupdf.pyd"
-    },
-    {
-      "path": "_internal/pymupdf/_tgif.pyd",
-      "bytes": 742912,
-      "sha256": "04776523098df993e767bf61c01f74a662d63ceeb1cb6d62631f74927cca0dec",
-      "matched_distribution_sources": [
-        {
-          "component": "pymupdf-layout",
-          "source": "pymupdf/_tgif.pyd"
-        }
-      ],
-      "review": "IDENTIFIED_DISTRIBUTION",
-      "source_family": "pypi-wheel",
-      "analysis_source_hash_verified": true,
-      "source_relative_name": "_tgif.pyd"
-    },
-    {
-      "path": "_internal/pymupdf/mupdfcpp64.dll",
-      "bytes": 26295808,
-      "sha256": "998184dce298f24a4c2b080a9173594c96c6f78796732bdd8e95ca0e557557cb",
-      "matched_distribution_sources": [
-        {
-          "component": "pymupdf",
-          "source": "pymupdf/mupdfcpp64.dll"
-        }
-      ],
-      "review": "IDENTIFIED_DISTRIBUTION",
-      "source_family": "pypi-wheel",
-      "analysis_source_hash_verified": true,
-      "source_relative_name": "mupdfcpp64.dll"
+      "source_relative_name": "pdfium.dll"
     },
     {
       "path": "_internal/python3.dll",
@@ -1074,6 +999,26 @@
       "source_family": "python-distribution",
       "analysis_source_hash_verified": true,
       "source_relative_name": "unicodedata.pyd"
+    },
+    {
+      "path": "_internal/update/Memorive.Launcher.exe",
+      "bytes": 1769472,
+      "sha256": "4fe21280ddd390e74bce19f5a19ad6c744bf7a9557e3ea821128e89ea4d295b1",
+      "matched_distribution_sources": [],
+      "review": "REQUIRES_NATIVE_PROVENANCE",
+      "source_family": "current-source-build",
+      "analysis_source_hash_verified": false,
+      "source_relative_name": null
+    },
+    {
+      "path": "_internal/update/Memorive.Update.exe",
+      "bytes": 1769472,
+      "sha256": "4fe21280ddd390e74bce19f5a19ad6c744bf7a9557e3ea821128e89ea4d295b1",
+      "matched_distribution_sources": [],
+      "review": "REQUIRES_NATIVE_PROVENANCE",
+      "source_family": "current-source-build",
+      "analysis_source_hash_verified": false,
+      "source_relative_name": null
     },
     {
       "path": "_internal/VCRUNTIME140.dll",
@@ -1231,9 +1176,19 @@
       "source_relative_name": "_yaml.cp313-win_amd64.pyd"
     },
     {
+      "path": "integrations/skills/memo-research/bin/memo_bridge.exe",
+      "bytes": 241664,
+      "sha256": "c3651a677532c74634e4052f11239ad90b23d6d86d9d8a61969e848a5c38cd1e",
+      "matched_distribution_sources": [],
+      "review": "REQUIRES_NATIVE_PROVENANCE",
+      "source_family": "current-source-build",
+      "analysis_source_hash_verified": false,
+      "source_relative_name": null
+    },
+    {
       "path": "Memorive.exe",
-      "bytes": 24796570,
-      "sha256": "1f0b81a24469a32c362c9064a76902e19fcbd522591b54426996653446389f7e",
+      "bytes": 24960070,
+      "sha256": "9b3449d9f825fbe59d3b157d2ffb724c2eca91a77a1ace79b285c710c5645118",
       "matched_distribution_sources": [],
       "review": "REQUIRES_NATIVE_PROVENANCE",
       "source_family": "current-source-build",
@@ -1247,5 +1202,5 @@
     "_internal/MSVCP140.dll",
     "_internal/MSVCP140_1.dll"
   ],
-  "package_id": "v1.01"
+  "package_id": "Memorive-2.00-release001"
 }

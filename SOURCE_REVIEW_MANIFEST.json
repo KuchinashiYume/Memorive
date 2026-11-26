@@ -796,8 +796,8 @@
     },
     {
       "path": "memorive_desktop/integrations/developer/api-v1.schema.json",
-      "sha256": "9a9cbfe2b9caf0db941873a9d2cfdc5d6dd774d3ac7fc767750c0dd3b5e35fbe",
-      "bytes": 18264
+      "sha256": "f4dc82c31d267b1b8dbeae407ec6e6a9f196c418b75db7e28fbb7a590cb5fa10",
+      "bytes": 23349
     },
     {
       "path": "memorive_desktop/integrations/developer/examples/import_and_search.py",
@@ -2786,8 +2786,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/dependency-inventory.json",
-      "sha256": "3dc4ab94cbc14ed29979f5b28d76ad2b2861e471ad3aafe54cfe759ae6037c56",
-      "bytes": 302736
+      "sha256": "8e499c1c7272ef9568b8e1090237cae2b36b47aa61792e76353538f1c5d15c4c",
+      "bytes": 298026
     },
     {
       "path": "memorive_desktop/release_materials/full-dependency-source-index.json",
@@ -3065,11 +3065,6 @@
       "bytes": 611
     },
     {
-      "path": "memorive_desktop/release_materials/licenses/networkx/networkx-3.6.1.dist-info/licenses/LICENSE.txt",
-      "sha256": "3cf7c3a179d817b23b8b8568211769fefdf93797d207d984b8b2fa24d0220b33",
-      "bytes": 1763
-    },
-    {
       "path": "memorive_desktop/release_materials/licenses/numpy/numpy/_core/include/numpy/random/LICENSE.txt",
       "sha256": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150",
       "bytes": 1039
@@ -3280,11 +3275,6 @@
       "bytes": 1732
     },
     {
-      "path": "memorive_desktop/release_materials/licenses/psutil/psutil-7.2.2.dist-info/LICENSE",
-      "sha256": "c7adc4d5d1337a548b967421f1fbe258b93033a0417708fd6f4e38f8ecbceb80",
-      "bytes": 1577
-    },
-    {
       "path": "memorive_desktop/release_materials/licenses/pybase64/pybase64-1.4.3.dist-info/licenses/LICENSE",
       "sha256": "5e523b54c1581d44f458bfdd2cd3944d622bb1a32aa41f0773ee4da390fb45b4",
       "bytes": 1326
@@ -3328,21 +3318,6 @@
       "path": "memorive_desktop/release_materials/licenses/pyinstaller-hooks-contrib/pyinstaller_hooks_contrib-2026.7.dist-info/licenses/LICENSE",
       "sha256": "91d0baaff00773038e72c0a1fc9d5d2d38706b7a2b9c04f34296608f931b9cd0",
       "bytes": 27666
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/pymupdf/pymupdf-1.28.2.dist-info/COPYING",
-      "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b",
-      "bytes": 64
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/pymupdf-layout/pymupdf_layout-1.28.2.dist-info/COPYING",
-      "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b",
-      "bytes": 64
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/pymupdf4llm/pymupdf4llm-1.28.2.dist-info/COPYING",
-      "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b",
-      "bytes": 64
     },
     {
       "path": "memorive_desktop/release_materials/licenses/pypika/pypika-0.51.1.dist-info/licenses/LICENSE.txt",
@@ -3560,31 +3535,6 @@
       "bytes": 1436
     },
     {
-      "path": "memorive_desktop/release_materials/licenses/supplement/pymupdf/000-COPYING",
-      "sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6",
-      "bytes": 34520
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/supplement/pymupdf-layout/LICENSE",
-      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
-      "bytes": 34523
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/supplement/pymupdf4llm/000-LICENSE",
-      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
-      "bytes": 34523
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/supplement/pymupdf4llm/001-LICENSE",
-      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
-      "bytes": 34523
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/supplement/pymupdf4llm/002-COPYING",
-      "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b",
-      "bytes": 64
-    },
-    {
       "path": "memorive_desktop/release_materials/licenses/supplement/python-3.13.14/LICENSE.txt",
       "sha256": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120",
       "bytes": 33861
@@ -3618,11 +3568,6 @@
       "path": "memorive_desktop/release_materials/licenses/sympy/sympy-1.14.0.dist-info/licenses/LICENSE",
       "sha256": "07a5e9819f727b4986ad2829c7a29a6320d42575f720eb24d71b7fef573a0286",
       "bytes": 7885
-    },
-    {
-      "path": "memorive_desktop/release_materials/licenses/tabulate/tabulate-0.10.0.dist-info/licenses/LICENSE",
-      "sha256": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2",
-      "bytes": 1080
     },
     {
       "path": "memorive_desktop/release_materials/licenses/tenacity/tenacity-9.1.4.dist-info/licenses/LICENSE",
@@ -3686,8 +3631,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/native-origin-review.json",
-      "sha256": "13e5f772a75d64cd2cdb249e18dd486506cbe5c0cd4c0064adb707ad8062af0a",
-      "bytes": 45111
+      "sha256": "147c040a0bf3394aa7d8f07ed8bea04e537a8e64deb0b48e2366d3216ca2085c",
+      "bytes": 43887
     },
     {
       "path": "memorive_desktop/release_materials/PUBLISHING.md",
@@ -3726,8 +3671,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/requirements-wheelhouse.lock",
-      "sha256": "6910bd3b8b8b2fc1a56e8c1b2b5d507de3653f15ee85b35395c867e60b8f8aad",
-      "bytes": 11371
+      "sha256": "f638584d97e1ae7cf3805b5137bec425351f537674df7cfa9af0d57fdbbebdcf",
+      "bytes": 10883
     },
     {
       "path": "memorive_desktop/release_materials/SECURITY.md",
@@ -3761,8 +3706,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/wheelhouse-manifest.json",
-      "sha256": "898287645667aec1206ffdde8833d018304500e7f0d913851a68a318a767c8d6",
-      "bytes": 26840
+      "sha256": "c66a9be8930834a91e4e9c27624e01fbb38ebee10c7b516a70678908835942a3",
+      "bytes": 25669
     },
     {
       "path": "memorive_desktop/release_materials/EXAM_PACKS.md",
@@ -3936,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "2b5f048ac575c9d7f298b9d35c0fec9e2ef5cefda7d2c072c6c41117d3d05c97",
+      "sha256": "02d40013c7086c5ec392cad075ed63628b5ed76184a4104fdc26d7e32dfc3352",
       "bytes": 283864
     },
     {
@@ -10753,6 +10698,191 @@
       "path": "memorive_desktop/ui/integrated/routes/settings/messages.js",
       "sha256": "ecb906a90068de32e40ccbc2e04a3e203ac7d65714b3cc125469cced62d983f2",
       "bytes": 695
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "sha256": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff",
+      "bytes": 11562
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+      "sha256": "2b6958687fd4b5127aaa0398910ea51a33ec501e99b1043884ae2422b48f5120",
+      "bytes": 34
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+      "sha256": "000aa4a787d3f3e5e02ebb02e55560bb1f04fa383a4ea262eed60c7e2bcc1d11",
+      "bytes": 739
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "sha256": "6016472d2a5cada75c572758af89b2d0acbb8ca50f54471ede2304e2150e9911",
+      "bytes": 3872
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+      "sha256": "eb09f5a3f8ad0e302f5a9212f77b2360bce8b56ad7539294fd38ad16d6ff4101",
+      "bytes": 1510
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+      "sha256": "7d14bd360e234545369b9cf0df2043642dfacf22f29913e54d3c1c53aee259d8",
+      "bytes": 1581
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+      "sha256": "6f26e5314b2437de6860ef81700271ee4d58acc560ef940206f5b65bc20a216b",
+      "bytes": 5471
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      "sha256": "46a0436acebcd76e074f6a4a518ece8262ec1e23a4f986ccc97f07ebe727955b",
+      "bytes": 36563
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      "sha256": "2be7ca5745e68fd3534f124b44970fbb5d506053f0a2e81fb490d6e0d360e62f",
+      "bytes": 933
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+      "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e",
+      "bytes": 1361
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+      "sha256": "bf1b57355feca8fce77ee95f48002f8d4789fb71b30ec7599c06cda4901fbb2b",
+      "bytes": 1106
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+      "sha256": "93db264e083fa85b7494b3dd47a214a4043b37170d7079cd4b16eb05842f5eac",
+      "bytes": 6910
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+      "sha256": "bd836c0ddca8ea0bab54a03cd32b6ff7256cbb3840fca2edc1249a4ed92c5b02",
+      "bytes": 2013
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
+      "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630",
+      "bytes": 32
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
+      "sha256": "fcd7d69d457ebec8024269777c5d9cf3afc554592484d3dc7d9e619872f89c9c",
+      "bytes": 25697
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+      "sha256": "295009507fa4dae3cf8e30b4487a5b16d69714a8e4176eef6c42a9143f490751",
+      "bytes": 1381
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+      "sha256": "db16a04128171879c60708d171b88d97345a2dd20f9bfc173680a4497c73f704",
+      "bytes": 13059
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+      "sha256": "be2b2b5ab168bce87bc3e31f2a5c5adba4b7f6e9e51d618e958d1d46972ebd95",
+      "bytes": 5755
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+      "sha256": "f24f5b3d732a99ae41f2307626289ceffdf4f8a28e4d0cd4c07d58d7a8005d4a",
+      "bytes": 1826
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+      "sha256": "0ad3bfee8be10e5519949e7af492e36bc349376b75fbeb412229a5967e3e9434",
+      "bytes": 5479
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+      "sha256": "8eeab3915f97f6f7b62a8008bf77e7ac3bfbb034b04d93cd63aafa10b2dd6614",
+      "bytes": 1160
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "sha256": "60ae0f13e76cc2eaaa108677eefa4ce16b647f6bbe8cf0a1ac9429d82eca7248",
+      "bytes": 1103
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "sha256": "91b2be0a4696a7f98e38ec95d53fb3c1e8a476ce7246f54390276f94d9508ec2",
+      "bytes": 1535
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+      "sha256": "78b7299d4ca6d7cb8927e957b83e4bc85fd3a86f2c2c97f8b802a34ac512d775",
+      "bytes": 6389
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+      "sha256": "ae10144a9b76a631144bb743737e63ef4c9521572affbad4f26cb5cb98b03ff7",
+      "bytes": 1186
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+      "sha256": "d8a7290709944ec857b508f663d983cc051464e48cec11040240bcc14c566765",
+      "bytes": 1596
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+      "sha256": "c172a0ba936ff31230febb5dad869e25cb7c1a07480c7a381be8cf011bb52719",
+      "bytes": 1077
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+      "sha256": "e6c59961fac76abbcdfba5868e85f7fe7eb4f710de816bae63302e4315951121",
+      "bytes": 3438
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      "sha256": "9117ecd79d00160524d0c923aa41c10cd3cab3753bc985e3069eaa9f1481cc17",
+      "bytes": 256
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+      "sha256": "379a933d79d62910b33cc9f17f63a3430c16a8ee216a82e824e9e0169c0e1702",
+      "bytes": 1170
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      "sha256": "947e007730399c016f392ecbfcfa9e2c1bfa227924fd2823e74ec1e10964e47d",
+      "bytes": 1564
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      "sha256": "45d1dff3ad3ed6aec8947f7ce6a4781c535f1d73450b703c594d8bc6285c7736",
+      "bytes": 1511
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+      "sha256": "befd10530f302b2108022be94d74eed4943880fc0626ab762ca7b53521813eeb",
+      "bytes": 1553
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+      "sha256": "254398acc7ecebe67b2cab0582f82dac00557b959f75cdff19c00885758fc141",
+      "bytes": 1357
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "bytes": 11560
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+      "sha256": "ad9a9e823df025f42389c1812eae28019f657d1ed7b3a4ebfd5010b0736a0da4",
+      "bytes": 1485
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+      "sha256": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c",
+      "bytes": 14844
     }
   ]
 }

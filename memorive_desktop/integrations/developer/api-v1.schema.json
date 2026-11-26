@@ -113,6 +113,15 @@
         "limitations": {
           "type": "string"
         },
+        "handoff_id": {
+          "type": "string"
+        },
+        "handoff_hash": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
         "evidence_ids": {
           "type": "array",
           "items": {
@@ -128,6 +137,189 @@
         "scope",
         "limitations",
         "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "memo.skill_context": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "handoff_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "handoff_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        }
+      },
+      "required": [
+        "project",
+        "handoff_id",
+        "handoff_hash"
+      ],
+      "additionalProperties": false
+    },
+    "memo.skill_answer": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "handoff_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "handoff_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "\\S"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48000,
+          "pattern": "\\S"
+        },
+        "claims": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000,
+                "pattern": "\\S"
+              },
+              "kind": {
+                "enum": [
+                  "source_statement",
+                  "inference",
+                  "background",
+                  "user_hypothesis"
+                ]
+              },
+              "supports": {
+                "type": "array",
+                "maxItems": 24,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "evidence_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "content_hash": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "\\S"
+                    },
+                    "quote": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "evidence_id",
+                    "content_hash",
+                    "quote"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "supports"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "coverage": {
+          "type": "array",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "status": {
+                "enum": [
+                  "read",
+                  "partial",
+                  "unread"
+                ]
+              },
+              "gaps": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "artifact_id",
+              "status",
+              "gaps"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "project",
+        "handoff_id",
+        "handoff_hash",
+        "request_id",
+        "answer",
+        "claims",
+        "coverage"
       ],
       "additionalProperties": false
     },
@@ -645,6 +837,8 @@
     "memo.read_evidence": "read",
     "memo.prepare_tension": "read",
     "memo.submit_draft": "draft",
+    "memo.skill_context": "read",
+    "memo.skill_answer": "draft",
     "memo.import_preview": "import",
     "memo.import_commit": "import",
     "memo.outputs": "read",

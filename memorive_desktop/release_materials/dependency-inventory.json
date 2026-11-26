@@ -1909,8 +1909,62 @@
           "sha256": "c26cae81da4508e5e249985777a33821f183223ebb74d7f8cfbf90fe7eef2fb7"
         }
       ],
-      "analysis_runtime_files": [],
-      "scope": "environment-or-metadata-only",
+      "analysis_runtime_files": [
+        "mpmath/__init__.py",
+        "mpmath/calculus/__init__.py",
+        "mpmath/calculus/approximation.py",
+        "mpmath/calculus/calculus.py",
+        "mpmath/calculus/differentiation.py",
+        "mpmath/calculus/extrapolation.py",
+        "mpmath/calculus/inverselaplace.py",
+        "mpmath/calculus/odes.py",
+        "mpmath/calculus/optimization.py",
+        "mpmath/calculus/polynomials.py",
+        "mpmath/calculus/quadrature.py",
+        "mpmath/ctx_base.py",
+        "mpmath/ctx_fp.py",
+        "mpmath/ctx_iv.py",
+        "mpmath/ctx_mp.py",
+        "mpmath/ctx_mp_python.py",
+        "mpmath/function_docs.py",
+        "mpmath/functions/__init__.py",
+        "mpmath/functions/bessel.py",
+        "mpmath/functions/elliptic.py",
+        "mpmath/functions/expintegrals.py",
+        "mpmath/functions/factorials.py",
+        "mpmath/functions/functions.py",
+        "mpmath/functions/hypergeometric.py",
+        "mpmath/functions/orthogonal.py",
+        "mpmath/functions/qfunctions.py",
+        "mpmath/functions/rszeta.py",
+        "mpmath/functions/signals.py",
+        "mpmath/functions/theta.py",
+        "mpmath/functions/zeta.py",
+        "mpmath/functions/zetazeros.py",
+        "mpmath/identification.py",
+        "mpmath/libmp/__init__.py",
+        "mpmath/libmp/backend.py",
+        "mpmath/libmp/gammazeta.py",
+        "mpmath/libmp/libelefun.py",
+        "mpmath/libmp/libhyper.py",
+        "mpmath/libmp/libintmath.py",
+        "mpmath/libmp/libmpc.py",
+        "mpmath/libmp/libmpf.py",
+        "mpmath/libmp/libmpi.py",
+        "mpmath/math2.py",
+        "mpmath/matrices/__init__.py",
+        "mpmath/matrices/calculus.py",
+        "mpmath/matrices/eigen.py",
+        "mpmath/matrices/eigen_symmetric.py",
+        "mpmath/matrices/linalg.py",
+        "mpmath/matrices/matrices.py",
+        "mpmath/rational.py",
+        "mpmath/tests/__init__.py",
+        "mpmath/tests/runtests.py",
+        "mpmath/usertools.py",
+        "mpmath/visualization.py"
+      ],
+      "scope": "analysis-runtime",
       "license_review": "NOT_ASSESSED"
     },
     {
@@ -1936,30 +1990,6 @@
         {
           "path": "licenses/multidict/multidict-6.7.1.dist-info/licenses/LICENSE",
           "sha256": "93d11a968e2f0f36373c40811ff6d20e173f58c3cab5884cd6617bbfd795492a"
-        }
-      ],
-      "analysis_runtime_files": [],
-      "scope": "environment-or-metadata-only",
-      "license_review": "NOT_ASSESSED"
-    },
-    {
-      "name": "networkx",
-      "version": "3.6.1",
-      "purl": "pkg:pypi/networkx@3.6.1",
-      "declared_license_expression": "BSD-3-Clause",
-      "declared_license": null,
-      "license_classifiers": [],
-      "project_urls": [
-        "Homepage, https://networkx.org/",
-        "Bug Tracker, https://github.com/networkx/networkx/issues",
-        "Documentation, https://networkx.org/documentation/stable/",
-        "Source Code, https://github.com/networkx/networkx"
-      ],
-      "home_page": null,
-      "license_files": [
-        {
-          "path": "licenses/networkx/networkx-3.6.1.dist-info/licenses/LICENSE.txt",
-          "sha256": "3cf7c3a179d817b23b8b8568211769fefdf93797d207d984b8b2fa24d0220b33"
         }
       ],
       "analysis_runtime_files": [],
@@ -3900,14 +3930,6 @@
           "sha256": "590d12eee73ddbec53b4e9ee5bfc64d9cb3aacb4940e8ebcba260757ce56740b"
         },
         {
-          "path": "licenses/packaging/packaging/licenses/__pycache__/__init__.cpython-313.pyc",
-          "sha256": "f02c3993f843efb0a174cb7c9fbf3a8713485f6a380193e684084059f54a1bfe"
-        },
-        {
-          "path": "licenses/packaging/packaging/licenses/__pycache__/_spdx.cpython-313.pyc",
-          "sha256": "06d2b93473e57e7622f06e75226e818223851d57b3f8e779593c1eef8a35c853"
-        },
-        {
           "path": "licenses/packaging/packaging/licenses/_spdx.py",
           "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314"
         }
@@ -4172,31 +4194,6 @@
       "license_files": [],
       "analysis_runtime_files": [
         "proxy_tools/__init__.py"
-      ],
-      "scope": "analysis-runtime",
-      "license_review": "NOT_ASSESSED"
-    },
-    {
-      "name": "psutil",
-      "version": "7.2.2",
-      "purl": "pkg:pypi/psutil@7.2.2",
-      "declared_license_expression": null,
-      "declared_license": "BSD-3-Clause",
-      "license_classifiers": [],
-      "project_urls": [],
-      "home_page": "https://github.com/giampaolo/psutil",
-      "license_files": [
-        {
-          "path": "licenses/psutil/psutil-7.2.2.dist-info/LICENSE",
-          "sha256": "c7adc4d5d1337a548b967421f1fbe258b93033a0417708fd6f4e38f8ecbceb80"
-        }
-      ],
-      "analysis_runtime_files": [
-        "psutil/__init__.py",
-        "psutil/_common.py",
-        "psutil/_ntuples.py",
-        "psutil/_psutil_windows.pyd",
-        "psutil/_pswindows.py"
       ],
       "scope": "analysis-runtime",
       "license_review": "NOT_ASSESSED"
@@ -4888,276 +4885,205 @@
       "license_review": "NOT_ASSESSED"
     },
     {
-      "name": "pymupdf",
-      "version": "1.28.2",
-      "purl": "pkg:pypi/pymupdf@1.28.2",
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "purl": "pkg:pypi/pypdfium2@5.15.2",
       "declared_license_expression": null,
-      "declared_license": "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License",
+      "declared_license": "BSD-3-Clause, Apache-2.0, dependency licenses",
       "license_classifiers": [],
       "project_urls": [
-        "Documentation, https://pymupdf.readthedocs.io/",
-        "Source, https://github.com/pymupdf/pymupdf",
-        "Tracker, https://github.com/pymupdf/PyMuPDF/issues",
-        "Changelog, https://pymupdf.readthedocs.io/en/latest/changes.html"
+        "Source, https://github.com/pypdfium2-team/pypdfium2",
+        "Tracker, https://github.com/pypdfium2-team/pypdfium2/issues",
+        "Documentation, https://pypdfium2.readthedocs.io",
+        "Changelog, https://pypdfium2.readthedocs.io/en/stable/changelog.html"
       ],
-      "home_page": null,
+      "home_page": "https://github.com/pypdfium2-team/pypdfium2",
       "license_files": [
         {
-          "path": "licenses/pymupdf/pymupdf-1.28.2.dist-info/COPYING",
-          "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b"
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+          "sha256": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+          "sha256": "2b6958687fd4b5127aaa0398910ea51a33ec501e99b1043884ae2422b48f5120"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+          "sha256": "000aa4a787d3f3e5e02ebb02e55560bb1f04fa383a4ea262eed60c7e2bcc1d11"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+          "sha256": "6016472d2a5cada75c572758af89b2d0acbb8ca50f54471ede2304e2150e9911"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+          "sha256": "eb09f5a3f8ad0e302f5a9212f77b2360bce8b56ad7539294fd38ad16d6ff4101"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+          "sha256": "7d14bd360e234545369b9cf0df2043642dfacf22f29913e54d3c1c53aee259d8"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+          "sha256": "6f26e5314b2437de6860ef81700271ee4d58acc560ef940206f5b65bc20a216b"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+          "sha256": "46a0436acebcd76e074f6a4a518ece8262ec1e23a4f986ccc97f07ebe727955b"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+          "sha256": "2be7ca5745e68fd3534f124b44970fbb5d506053f0a2e81fb490d6e0d360e62f"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+          "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+          "sha256": "bf1b57355feca8fce77ee95f48002f8d4789fb71b30ec7599c06cda4901fbb2b"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+          "sha256": "93db264e083fa85b7494b3dd47a214a4043b37170d7079cd4b16eb05842f5eac"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+          "sha256": "bd836c0ddca8ea0bab54a03cd32b6ff7256cbb3840fca2edc1249a4ed92c5b02"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
+          "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
+          "sha256": "fcd7d69d457ebec8024269777c5d9cf3afc554592484d3dc7d9e619872f89c9c"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+          "sha256": "295009507fa4dae3cf8e30b4487a5b16d69714a8e4176eef6c42a9143f490751"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+          "sha256": "db16a04128171879c60708d171b88d97345a2dd20f9bfc173680a4497c73f704"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+          "sha256": "be2b2b5ab168bce87bc3e31f2a5c5adba4b7f6e9e51d618e958d1d46972ebd95"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+          "sha256": "f24f5b3d732a99ae41f2307626289ceffdf4f8a28e4d0cd4c07d58d7a8005d4a"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+          "sha256": "0ad3bfee8be10e5519949e7af492e36bc349376b75fbeb412229a5967e3e9434"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+          "sha256": "8eeab3915f97f6f7b62a8008bf77e7ac3bfbb034b04d93cd63aafa10b2dd6614"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+          "sha256": "60ae0f13e76cc2eaaa108677eefa4ce16b647f6bbe8cf0a1ac9429d82eca7248"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+          "sha256": "91b2be0a4696a7f98e38ec95d53fb3c1e8a476ce7246f54390276f94d9508ec2"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+          "sha256": "78b7299d4ca6d7cb8927e957b83e4bc85fd3a86f2c2c97f8b802a34ac512d775"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+          "sha256": "ae10144a9b76a631144bb743737e63ef4c9521572affbad4f26cb5cb98b03ff7"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+          "sha256": "d8a7290709944ec857b508f663d983cc051464e48cec11040240bcc14c566765"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+          "sha256": "c172a0ba936ff31230febb5dad869e25cb7c1a07480c7a381be8cf011bb52719"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+          "sha256": "e6c59961fac76abbcdfba5868e85f7fe7eb4f710de816bae63302e4315951121"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+          "sha256": "9117ecd79d00160524d0c923aa41c10cd3cab3753bc985e3069eaa9f1481cc17"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+          "sha256": "379a933d79d62910b33cc9f17f63a3430c16a8ee216a82e824e9e0169c0e1702"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+          "sha256": "947e007730399c016f392ecbfcfa9e2c1bfa227924fd2823e74ec1e10964e47d"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+          "sha256": "45d1dff3ad3ed6aec8947f7ce6a4781c535f1d73450b703c594d8bc6285c7736"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+          "sha256": "befd10530f302b2108022be94d74eed4943880fc0626ab762ca7b53521813eeb"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+          "sha256": "254398acc7ecebe67b2cab0582f82dac00557b959f75cdff19c00885758fc141"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt",
+          "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+          "sha256": "ad9a9e823df025f42389c1812eae28019f657d1ed7b3a4ebfd5010b0736a0da4"
+        },
+        {
+          "path": "licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+          "sha256": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c"
         }
       ],
       "analysis_runtime_files": [
-        "fitz/__init__.py",
-        "pymupdf/__init__.py",
-        "pymupdf/__main__.py",
-        "pymupdf/_apply_pages.py",
-        "pymupdf/_build.py",
-        "pymupdf/_extra.pyd",
-        "pymupdf/_mupdf.pyd",
-        "pymupdf/_table_headers.py",
-        "pymupdf/_table_refine.py",
-        "pymupdf/_table_spans.py",
-        "pymupdf/_table_union.py",
-        "pymupdf/_wxcolors.py",
-        "pymupdf/extra.py",
-        "pymupdf/mupdf-devel/include/mupdf/classes.h",
-        "pymupdf/mupdf-devel/include/mupdf/classes2.h",
-        "pymupdf/mupdf-devel/include/mupdf/exceptions.h",
-        "pymupdf/mupdf-devel/include/mupdf/extra.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/archive.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/band-writer.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/barcode.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/bidi.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/bitmap.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/buffer.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/color.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/compress.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/compressed-buffer.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/config.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/context.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/crypt.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/deskew.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/device.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/display-list.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/document.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/export.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/filter.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/font.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/geometry.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/getopt.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/glyph-cache.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/glyph.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/hash.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/heap-imp.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/heap.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/hyphen.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/image.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/json.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/link.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/log.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/options.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/outline.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/output-svg.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/output.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/path.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/pixmap.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/pool.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/separation.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/shade.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/store.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/story-writer.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/story.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/stream.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/string-util.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/structured-text.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/system.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/text.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/track-usage.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/transition.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/tree.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/types.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/util.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/version.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/write-pixmap.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/writer.h",
-        "pymupdf/mupdf-devel/include/mupdf/fitz/xml.h",
-        "pymupdf/mupdf-devel/include/mupdf/functions.h",
-        "pymupdf/mupdf-devel/include/mupdf/helpers/mu-office-lib.h",
-        "pymupdf/mupdf-devel/include/mupdf/helpers/mu-threads.h",
-        "pymupdf/mupdf-devel/include/mupdf/helpers/pkcs7-openssl.h",
-        "pymupdf/mupdf-devel/include/mupdf/html.h",
-        "pymupdf/mupdf-devel/include/mupdf/internal.h",
-        "pymupdf/mupdf-devel/include/mupdf/memento.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/annot.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/clean.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/cmap.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/crypt.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/document.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/event.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/font.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/form.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/image-rewriter.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/interpret.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/javascript.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/name-table.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/object.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/page.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/parse.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/recolor.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/resource.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/xref.h",
-        "pymupdf/mupdf-devel/include/mupdf/pdf/zugferd.h",
-        "pymupdf/mupdf-devel/include/mupdf/ucdn.h",
-        "pymupdf/mupdf-devel/lib/libmuthreads.lib",
-        "pymupdf/mupdf-devel/lib/mupdfcpp64.lib",
-        "pymupdf/mupdf.py",
-        "pymupdf/mupdfcpp64.dll",
-        "pymupdf/py.typed",
-        "pymupdf/pymupdf.py",
-        "pymupdf/table.py",
-        "pymupdf/utils.py"
-      ],
-      "scope": "analysis-runtime",
-      "license_review": "NOT_ASSESSED"
-    },
-    {
-      "name": "pymupdf-layout",
-      "version": "1.28.2",
-      "purl": "pkg:pypi/pymupdf-layout@1.28.2",
-      "declared_license_expression": null,
-      "declared_license": "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License",
-      "license_classifiers": [
-        "License :: Other/Proprietary License"
-      ],
-      "project_urls": [
-        "Documentation, https://pymupdf.readthedocs.io/en/latest/pymupdf-layout/",
-        "Source, https://github.com/ArtifexSoftware/pymupdf_layout"
-      ],
-      "home_page": null,
-      "license_files": [
-        {
-          "path": "licenses/pymupdf-layout/pymupdf_layout-1.28.2.dist-info/COPYING",
-          "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b"
-        }
-      ],
-      "analysis_runtime_files": [
-        "pymupdf/_features.pyd",
-        "pymupdf/_tgif.pyd",
-        "pymupdf/features.py",
-        "pymupdf/layout/DocumentLayoutAnalyzer.py",
-        "pymupdf/layout/MultiProcessWrapper.py",
-        "pymupdf/layout/__init__.py",
-        "pymupdf/layout/_build.py",
-        "pymupdf/layout/common_util.py",
-        "pymupdf/layout/onnx/BoxRFDGNN.py",
-        "pymupdf/layout/onnx/DefaultSorter.py",
-        "pymupdf/layout/onnx/GlobalConfig.py",
-        "pymupdf/layout/onnx/HTMLGenerator.py",
-        "pymupdf/layout/onnx/ImageFeatureExtractorV1.py",
-        "pymupdf/layout/onnx/ImageFeatureExtractorV2.py",
-        "pymupdf/layout/onnx/LayoutProbAnalyzer.py",
-        "pymupdf/layout/onnx/MarkdownGenerator.py",
-        "pymupdf/layout/onnx/MarkdownHTMLTableGenerator.py",
-        "pymupdf/layout/onnx/TableGridExtractor.py",
-        "pymupdf/layout/onnx/TableGridExtractorV1A.py",
-        "pymupdf/layout/onnx/TableGridExtractorV1B.py",
-        "pymupdf/layout/onnx/TableGridExtractorV2.py",
-        "pymupdf/layout/onnx/TableGridExtractorV2A.py",
-        "pymupdf/layout/onnx/TableGridExtractorV2B.py",
-        "pymupdf/layout/onnx/TableGridExtractorV3.py",
-        "pymupdf/layout/onnx/__init__.py",
-        "pymupdf/layout/onnx/common_util.py",
-        "pymupdf/layout/onnx/global_config.yaml",
-        "pymupdf/layout/onnx/table_grid_types.py",
-        "pymupdf/layout/presidio/feature_computation.py",
-        "pymupdf/layout/presidio/graph.py",
-        "pymupdf/layout/pymupdf_util.py",
-        "pymupdf/layout/pymupdf_util_base.py",
-        "pymupdf/layout/pymupdf_util_edge.py",
-        "pymupdf/layout/pymupdf_util_ext.py",
-        "pymupdf/layout/pymupdf_util_imf.py",
-        "pymupdf/layout/pymupdf_util_jf.py",
-        "pymupdf/layout/pymupdf_util_rf.py",
-        "pymupdf/layout/pymupdf_util_yf.py",
-        "pymupdf/layout/resources/onnx/feature_imf1.onnx",
-        "pymupdf/layout/resources/onnx/feature_imf2.onnx",
-        "pymupdf/layout/resources/onnx/layout_imf1.onnx",
-        "pymupdf/layout/resources/onnx/layout_imf1.yaml",
-        "pymupdf/layout/resources/onnx/layout_rf2.4.1+imf1.onnx",
-        "pymupdf/layout/resources/onnx/layout_rf2.4.1+imf1.yaml",
-        "pymupdf/layout/resources/onnx/layout_rf2.4.1.onnx",
-        "pymupdf/layout/resources/onnx/layout_rf2.4.1.yaml",
-        "pymupdf/layout/resources/onnx/table_grid_model_v1.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v1_old.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v1a.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v1t.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v2_conn.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v2_grid.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v2c.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v3.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v4.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v4_do.onnx",
-        "pymupdf/layout/resources/onnx/table_grid_model_v4_ep.onnx",
-        "pymupdf/layout/roi_pooling.py",
-        "pymupdf/tgif.py"
-      ],
-      "scope": "analysis-runtime",
-      "license_review": "NOT_ASSESSED"
-    },
-    {
-      "name": "pymupdf4llm",
-      "version": "1.28.2",
-      "purl": "pkg:pypi/pymupdf4llm@1.28.2",
-      "declared_license_expression": null,
-      "declared_license": "Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License",
-      "license_classifiers": [],
-      "project_urls": [
-        "Documentation, https://pymupdf.readthedocs.io/",
-        "Source, https://github.com/pymupdf/pymupdf4llm",
-        "Tracker, https://github.com/pymupdf/PyMuPDF/issues",
-        "Changelog, https://pymupdf.readthedocs.io/en/latest/changes.html"
-      ],
-      "home_page": null,
-      "license_files": [
-        {
-          "path": "licenses/pymupdf4llm/pymupdf4llm-1.28.2.dist-info/COPYING",
-          "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b"
-        }
-      ],
-      "analysis_runtime_files": [
-        "pymupdf4llm/__init__.py",
-        "pymupdf4llm/__main__.py",
-        "pymupdf4llm/_build.py",
-        "pymupdf4llm/batch_converter.py",
-        "pymupdf4llm/helpers/document_layout.py",
-        "pymupdf4llm/helpers/get_text_lines.py",
-        "pymupdf4llm/helpers/multi_column.py",
-        "pymupdf4llm/helpers/progress.py",
-        "pymupdf4llm/helpers/pymupdf_rag.py",
-        "pymupdf4llm/helpers/table_html/__init__.py",
-        "pymupdf4llm/helpers/table_html/core.py",
-        "pymupdf4llm/helpers/table_html/reconstruct.py",
-        "pymupdf4llm/helpers/utils.py",
-        "pymupdf4llm/llama/pdf_markdown_reader.py",
-        "pymupdf4llm/ocr/__init__.py",
-        "pymupdf4llm/ocr/analyze_page.py",
-        "pymupdf4llm/ocr/compute_ocr_features.py",
-        "pymupdf4llm/ocr/detect_rapidocr.py",
-        "pymupdf4llm/ocr/exec_ocr_interface.py",
-        "pymupdf4llm/ocr/get_culled_pixmap.py",
-        "pymupdf4llm/ocr/ocr_decision_model.onnx",
-        "pymupdf4llm/ocr/paddleocr_api.py",
-        "pymupdf4llm/ocr/paddletess_api.py",
-        "pymupdf4llm/ocr/rapidocr_391_backend.py",
-        "pymupdf4llm/ocr/rapidocr_api.py",
-        "pymupdf4llm/ocr/rapidocr_onnx_backend.py",
-        "pymupdf4llm/ocr/rapidtess_api.py",
-        "pymupdf4llm/ocr/tesseract_api.py",
-        "pymupdf4llm/versions_file.py",
-        "pymupdf4llm/worker_sizing.py"
+        "pypdfium2/__init__.py",
+        "pypdfium2/__main__.py",
+        "pypdfium2/_helpers/__init__.py",
+        "pypdfium2/_helpers/attachment.py",
+        "pypdfium2/_helpers/bitmap.py",
+        "pypdfium2/_helpers/document.py",
+        "pypdfium2/_helpers/matrix.py",
+        "pypdfium2/_helpers/misc.py",
+        "pypdfium2/_helpers/page.py",
+        "pypdfium2/_helpers/pageobjects.py",
+        "pypdfium2/_helpers/sysfontinfo.py",
+        "pypdfium2/_helpers/textpage.py",
+        "pypdfium2/_helpers/unsupported.py",
+        "pypdfium2/_lazy.py",
+        "pypdfium2/_library_scope.py",
+        "pypdfium2/internal/__init__.py",
+        "pypdfium2/internal/bases.py",
+        "pypdfium2/internal/consts.py",
+        "pypdfium2/internal/utils.py",
+        "pypdfium2/raw.py",
+        "pypdfium2/version.json",
+        "pypdfium2/version.py",
+        "pypdfium2_cfg/__init__.py",
+        "pypdfium2_cfg/_shared/__init__.py",
+        "pypdfium2_cfg/_shared/stl.py",
+        "pypdfium2_cfg/stl.py",
+        "pypdfium2_cli/__init__.py",
+        "pypdfium2_cli/__main__.py",
+        "pypdfium2_cli/_setup.py",
+        "pypdfium2_cli/_sysfonts.py",
+        "pypdfium2_raw/__init__.py",
+        "pypdfium2_raw/bindings.py",
+        "pypdfium2_raw/pdfium.dll",
+        "pypdfium2_raw/version.json",
+        "pypdfium2_raw/version.py"
       ],
       "scope": "analysis-runtime",
       "license_review": "NOT_ASSESSED"
@@ -5966,14 +5892,6 @@
           "sha256": "4f05cb1d9097c1281d17044b3f15bad364fa99289eba74851cce9fa7ca605bbf"
         },
         {
-          "path": "licenses/setuptools/setuptools/_vendor/packaging/licenses/__pycache__/__init__.cpython-313.pyc",
-          "sha256": "48c5aff13ef614dfb748917c7654d2c08c89ac0ab035f83dd0b5865b96eb5148"
-        },
-        {
-          "path": "licenses/setuptools/setuptools/_vendor/packaging/licenses/__pycache__/_spdx.cpython-313.pyc",
-          "sha256": "754340cd30283146d902169858f80b19db0a66ac620a64ac5689faf54b527425"
-        },
-        {
           "path": "licenses/setuptools/setuptools/_vendor/packaging/licenses/_spdx.py",
           "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314"
         },
@@ -6286,29 +6204,6 @@
       "license_review": "NOT_ASSESSED"
     },
     {
-      "name": "tabulate",
-      "version": "0.10.0",
-      "purl": "pkg:pypi/tabulate@0.10.0",
-      "declared_license_expression": "MIT",
-      "declared_license": null,
-      "license_classifiers": [],
-      "project_urls": [
-        "Homepage, https://github.com/astanin/python-tabulate"
-      ],
-      "home_page": null,
-      "license_files": [
-        {
-          "path": "licenses/tabulate/tabulate-0.10.0.dist-info/licenses/LICENSE",
-          "sha256": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2"
-        }
-      ],
-      "analysis_runtime_files": [
-        "tabulate/__init__.py"
-      ],
-      "scope": "analysis-runtime",
-      "license_review": "NOT_ASSESSED"
-    },
-    {
       "name": "tenacity",
       "version": "9.1.4",
       "purl": "pkg:pypi/tenacity@9.1.4",
@@ -6381,18 +6276,8 @@
           "sha256": "fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de"
         }
       ],
-      "analysis_runtime_files": [
-        "tqdm/__init__.py",
-        "tqdm/_monitor.py",
-        "tqdm/_tqdm_pandas.py",
-        "tqdm/cli.py",
-        "tqdm/gui.py",
-        "tqdm/notebook.py",
-        "tqdm/std.py",
-        "tqdm/utils.py",
-        "tqdm/version.py"
-      ],
-      "scope": "analysis-runtime",
+      "analysis_runtime_files": [],
+      "scope": "environment-or-metadata-only",
       "license_review": "NOT_ASSESSED"
     },
     {
