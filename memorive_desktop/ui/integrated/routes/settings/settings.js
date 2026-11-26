@@ -2502,7 +2502,8 @@
           api_protocol: service.api_protocol || 'AUTO',
           api_base_url: service.api_base_url || '',
           tier: service.tier || '',
-          thinking_mode: service.thinking_mode || (service.thinking ? 'thinking' : ''),
+          // Only an old entry without api_reasoning tells its thinking through thinking_mode.
+          thinking_mode: 'api_reasoning' in service ? (service.thinking_mode || '') : service.thinking_mode || (service.thinking ? 'thinking' : ''),
           plan: service.plan || 'STANDARD',
           ...API_OPTIONAL_FIELDS.reduce((own, key) => (key in service ? {...own, [key]: structuredClone(service[key])} : own), {}),
           api_key: ''
