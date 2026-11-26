@@ -23,7 +23,7 @@
     'settings.credential_create', 'settings.credential_replace',
     'settings.credential_status', 'settings.credential_delete', 'settings.model_service_remove',
     'settings.verify_api_model', 'settings.verify_cli_model', 'settings.test_workflow_node',
-    'settings.start_api_verification', 'settings.api_verification_status',
+    'settings.start_api_verification', 'settings.api_verification_status', 'settings.list_api_models', 'settings.preview_api_request',
     'settings.start_workflow_exam', 'settings.workflow_exam_status', 'settings.cancel_workflow_exam',
     'settings.start_cli_verification', 'settings.cli_verification_status',
     'settings.cancel_cli_verification',
@@ -733,27 +733,252 @@
     return matches.length === 1 ? matches[0] : null;
   };
 
-  const normalReasoningChoices = (control) => {
-    if (!control || control.points.length < 2) return [];
-    const names = {ECONOMY:'经济', STANDARD:'标准', HIGH_QUALITY:'高质量', MAXIMUM:'最高'};
-    const representatives = new Map();
-    for (const [plan,index] of Object.entries(control.plan_indices)) {
-      if (!representatives.has(index) || plan === 'MAXIMUM') representatives.set(index,plan);
-    }
-    return [...representatives].map(([index,plan]) => ({index,plan,label:names[plan]}));
+  // Request settings saved as they are (API modes): the reasoning intent, the developer's request template, the
+  // output limit, how the key is sent, extra header references, and the capacity the catalog reported (the system
+  // writes that one). Choices shown here come from the capability the service reports; the page makes no rule.
+  const API_OPTIONAL_FIELDS = Object.freeze(['api_reasoning', 'api_request_template', 'user_max_output_tokens',
+    'api_auth_mode', 'api_header_refs', 'api_catalog_capacity']);
+  const reasoningThinks = (intent) => ['on', 'effort', 'budget'].includes(intent?.mode);
+  const reasoningKey = (intent) => !intent ? '' : ['effort', 'budget'].includes(intent.mode) ? `${intent.mode}:${intent.value}` : intent.mode;
+
+  const reasoningChoices = (control) => {
+    const choices = [{key: 'default', label: '跟随模型'}];
+    if (control?.thinking_mode === 'OPTIONAL') choices.push({key: 'on', label: '开启思考'}, {key: 'off', label: '关闭思考'});
+    if (control?.effort_wire) for (const value of control.effort_values || []) choices.push({key: `effort:${value}`, label: value});
+    return choices;
   };
 
-  const normalPlanForService = (service) => {
+  const createReasoningEditor = (service = {}) => {
     const control = apiReasoningControl(service);
-    const tierPlans = {economy:'ECONOMY',standard:'STANDARD','high-quality':'HIGH_QUALITY',maximum:'MAXIMUM'};
-    if (tierPlans[service.tier]) return tierPlans[service.tier];
-    if (!control) return service.plan || 'STANDARD';
-    const explicitEffort = control.effort_values.includes(service.tier) ? service.tier : null;
-    const enabled = Boolean(explicitEffort) || control.thinking_mode === 'ALWAYS' || Boolean(service.thinking_mode || service.thinking);
-    const effort = explicitEffort || (enabled ? control.default_effort : null);
-    const index = control.points.findIndex(point => effort ? point.effort === effort : point.thinking === enabled);
-    return normalReasoningChoices(control).find(choice => choice.index === index)?.plan
-      || (control.thinking_mode === 'OPTIONAL' && !control.effort_values.length ? (enabled?'MAXIMUM':'ECONOMY') : service.plan || 'STANDARD');
+    const editor = create('div', 'desktop-settings-reasoning');
+    editor.dataset.reasoningEditor = '';
+    const current = service.api_reasoning;
+    const choices = reasoningChoices(control);
+    const selected = reasoningKey(current) || (service.config_id ? '' : 'default');
+    const picker = create('div', 'segmented');
+    picker.setAttribute('role', 'radiogroup');
+    picker.setAttribute('aria-label', '处理偏好');
+    for (const choice of choices) {
+      const button = create('button', '', choice.label);
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.dataset.reasoningChoice = choice.key;
+      button.setAttribute('aria-checked', String(choice.key === selected));
+      picker.append(button);
+    }
+    picker.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-reasoning-choice]');
+      if (!button) return;
+      picker.querySelectorAll('[data-reasoning-choice]').forEach((item) => item.setAttribute('aria-checked', String(item === button)));
+      const typed = editor.querySelector('[data-reasoning-value]');
+      if (typed) typed.value = '';
+      editor.dataset.touched = 'true';
+      markDirty();
+    });
+    const note = create('small', '', !service.model_name ? '选好模型后显示它能调的项。'
+      : current === undefined && service.config_id ? '沿用以前保存的设置；选一项后改为按这里的选择发送。'
+      : !control ? '这个模型能调哪些还没确认，先跟随模型；高级模式里可以手写强度。'
+      : control.thinking_mode === 'ALWAYS' ? '这个模型总会思考，没有关闭这一项。' : '');
+    note.hidden = !note.textContent;
+    editor.append(create('span', 'desktop-setting-label', '处理偏好'), picker, note);
+
+    // Advanced: each value on its own; the strength is typed freely, the known values are suggestions.
+    const advanced = create('div', 'mode-advanced desktop-settings-model-profile-grid');
+    advanced.hidden = true;
+    const strengthLabel = create('label', 'field-label mode-advanced', '推理强度（可选）');
+    strengthLabel.hidden = true;
+    const strength = create('input', 'field mono');
+    strength.dataset.reasoningValue = '';
+    strength.maxLength = 80;
+    strength.autocomplete = 'off';
+    strength.placeholder = control?.recommended_budget_tokens?.length ? `例如 ${control.recommended_budget_tokens[0]}` : '例如 high';
+    const values = create('datalist');
+    values.id = `settings-reasoning-values-${String(service.config_id || 'draft').replace(/[^A-Za-z0-9_-]/g, '-')}`;
+    strength.setAttribute('list', values.id);
+    for (const value of [...(control?.effort_values || []), ...(control?.recommended_budget_tokens || []).map(String)]) {
+      const option = create('option');
+      option.value = value;
+      values.append(option);
+    }
+    if (current && !choices.some((choice) => choice.key === reasoningKey(current))) strength.value = String(current.value ?? '');
+    strength.addEventListener('input', () => {
+      if (strength.value.trim()) picker.querySelectorAll('[data-reasoning-choice]').forEach((item) => item.setAttribute('aria-checked', 'false'));
+      editor.dataset.touched = 'true';
+    });
+    strengthLabel.append(strength, values);
+    const limitLabel = create('label', 'field-label mode-advanced', '最大输出（可选）');
+    limitLabel.hidden = true;
+    const limit = create('input', 'field mono');
+    limit.type = 'number';
+    limit.min = '1';
+    limit.step = '1';
+    limit.dataset.maxOutput = '';
+    limit.placeholder = service.api_catalog_capacity ? `目录上限 ${service.api_catalog_capacity.max_tokens}` : '不填按任务需要';
+    limit.value = service.user_max_output_tokens ?? '';
+    limitLabel.append(limit);
+    const authLabel = create('label', 'field-label mode-advanced', '认证方式');
+    authLabel.hidden = true;
+    const auth = create('select', 'select');
+    auth.dataset.authMode = '';
+    for (const [value, label] of [['AUTO', '按接口格式'], ['BEARER', 'Authorization: Bearer'], ['API_KEY', 'x-api-key']]) {
+      const option = create('option', '', label);
+      option.value = value;
+      auth.append(option);
+    }
+    auth.value = service.api_auth_mode || 'AUTO';
+    authLabel.append(auth);
+    advanced.append(strengthLabel, limitLabel, authLabel);
+    const preview = create('div', 'mode-advanced desktop-settings-request-preview');
+    preview.hidden = true;
+    const previewButton = create('button', 'soft-button', '预览请求');
+    previewButton.type = 'button';
+    previewButton.dataset.previewApiRequest = '';
+    const previewOut = create('pre', 'desktop-settings-code-preview mono');
+    previewOut.hidden = true;
+    preview.append(previewButton, previewOut);
+    editor.append(advanced, preview);
+    return editor;
+  };
+
+  // What the editor says, as fields to set and fields to remove. A saved record whose preference was not touched
+  // keeps its old fields, so only looking at it in another mode changes nothing.
+  const readReasoningEditor = (editor, service = {}) => {
+    const set = {};
+    const remove = [];
+    if (!editor) return {set, remove};
+    const typed = editor.querySelector('[data-reasoning-value]')?.value.trim() || '';
+    const chosen = editor.querySelector('[data-reasoning-choice][aria-checked="true"]')?.dataset.reasoningChoice || '';
+    const intent = typed ? (/^[0-9]+$/.test(typed) ? {mode: 'budget', value: Number(typed)} : {mode: 'effort', value: typed})
+      : chosen.startsWith('effort:') ? {mode: 'effort', value: chosen.slice(7)}
+        : chosen ? {mode: chosen}
+          : service.api_reasoning || (service.config_id ? null : {mode: 'default'});
+    if (intent && (editor.dataset.touched === 'true' || !service.config_id || service.api_reasoning)) {
+      set.api_reasoning = intent;
+      set.thinking = reasoningThinks(intent);
+      set.thinking_mode = '';
+    }
+    const limit = editor.querySelector('[data-max-output]')?.value.trim() || '';
+    if (limit) set.user_max_output_tokens = Number(limit);
+    else remove.push('user_max_output_tokens');
+    const auth = editor.querySelector('[data-auth-mode]')?.value || 'AUTO';
+    if (auth === 'AUTO') remove.push('api_auth_mode');
+    else set.api_auth_mode = auth;
+    return {set, remove};
+  };
+
+  const applyReasoningEditor = (service, editor) => {
+    const {set, remove} = readReasoningEditor(editor, service);
+    Object.assign(service, set);
+    for (const key of remove) delete service[key];
+    return service;
+  };
+
+  const apiRequestCopy = Object.freeze({
+    API_REASONING_INTENT_INVALID: '推理强度只能用字母、数字、点、下划线或连字符；思考预算写正整数。',
+    API_REASONING_CAPABILITY_UNKNOWN: '这个模型能不能调思考还没确认，请先选「跟随模型」。',
+    API_THINKING_TOGGLE_UNSUPPORTED: '这个模型不能单独开关思考。',
+    API_REASONING_EFFORT_UNSUPPORTED: '这个模型不收这个推理强度。',
+    API_OUTPUT_LIMIT_INVALID: '最大输出要写正整数。',
+    API_OUTPUT_LIMIT_AMBIGUOUS: '模板里同时写了几种输出上限，只留一种。',
+    API_OUTPUT_CAPACITY_REQUIRED: '这个接口要先验证模型，或在高级模式里填写最大输出。',
+    API_REQUEST_TEMPLATE_INVALID: '开发者模板只能有 body 和 text_pointer 两项，body 是一个对象。',
+    API_REQUEST_TEMPLATE_MODEL_MISMATCH: '模板里的 model 和这条配置的模型 ID 不一样。',
+    API_RESPONSE_POINTER_INVALID: '响应指针要以 / 开头。'
+  });
+  const apiRequestErrorText = (error) => {
+    const code = String(error?.code || error?.message || error || '').split(':')[0];
+    return apiRequestCopy[code] || `没能生成预览：${code || '未知错误'}`;
+  };
+
+  // Developer mode: the service whose entry holds the caret is previewed beside the editor, from the JSON as typed.
+  const previewDeveloperRequest = async () => {
+    const input = q('#settings-api-code');
+    const out = q('#settings-api-code-preview-out');
+    if (!input || !out) return;
+    out.hidden = false;
+    let entry;
+    try {
+      const services = JSON.parse(input.value).model_services || [];
+      const index = Math.max(0, input.value.slice(0, input.selectionStart).split('"config_id"').length - 2);
+      entry = services[Math.min(index, services.length - 1)];
+    } catch (_) {
+      out.textContent = '编辑器里的 JSON 还不完整，改好后再预览。';
+      return;
+    }
+    if (!entry) { out.textContent = '编辑器里没有模型服务。'; return; }
+    const service = {provider: entry.provider, model_name: entry.model_name, tier: entry.tier || 'default'};
+    if (entry.api_protocol && entry.api_protocol !== 'AUTO') Object.assign(service, {api_protocol: entry.api_protocol, api_base_url: entry.api_base_url});
+    for (const key of API_OPTIONAL_FIELDS) if (key in entry) service[key] = entry[key];
+    out.textContent = '生成中…';
+    try {
+      const receipt = await call('settings.preview_api_request', {
+        service, ...(entry.user_max_output_tokens ? {max_output_tokens: entry.user_max_output_tokens} : {})});
+      out.textContent = [`${entry.config_id} · ${receipt.protocol} · POST ${receipt.url}`,
+        `${(receipt.header_names || []).join(', ')}`, '', JSON.stringify(receipt.body, null, 2)].join('\n');
+    } catch (error) {
+      out.textContent = apiRequestErrorText(error);
+    }
+  };
+
+  const fillDeveloperRefs = () => {
+    const select = q('#settings-api-code-ref');
+    if (!select) return;
+    const refs = (state?.settings?.credential_references || []).map((row) => row.credential_ref);
+    select.replaceChildren(select.options[0] || create('option', '', '选择已保存的凭据'), ...refs.map((ref) => {
+      const option = create('option', 'mono', ref);
+      option.value = ref;
+      return option;
+    }));
+  };
+
+  const insertDeveloperRef = () => {
+    const select = q('#settings-api-code-ref');
+    const input = q('#settings-api-code');
+    if (!select?.value || !input) return;
+    const at = input.selectionStart;
+    input.setRangeText(JSON.stringify(select.value), at, input.selectionEnd, 'end');
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    select.value = '';
+    input.focus();
+  };
+
+  // The preview takes the draft as it is on the screen; it sends nothing and carries no key.
+  const previewApiRequest = async (button) => {
+    await bootstrap();
+    const editor = button.closest('[data-reasoning-editor]');
+    const out = editor?.querySelector('.desktop-settings-code-preview');
+    if (!out) return;
+    const card = button.closest('[data-config-id]');
+    const saved = state?.settings?.model_services?.find((row) => row.config_id === (card?.dataset.configId || replacingConfigId)) || {};
+    const read = (selector, fallback) => (card ? card.querySelector(selector) : null)?.value ?? fallback;
+    const service = card ? {
+      provider: saved.provider,
+      model_name: read('[data-model-field="model_name"]', saved.model_name || '').trim(),
+      api_protocol: read('[data-api-protocol]', saved.api_protocol || 'AUTO'),
+      api_base_url: read('[data-api-base-url]', saved.api_base_url || '').trim().replace(/\/+$/, '')
+    } : {
+      provider: q('#settings-provider')?.value.trim() || '',
+      model_name: q('#settings-model-name')?.value.trim() || '',
+      api_protocol: q('#settings-api-protocol')?.value || 'AUTO',
+      api_base_url: (q('#settings-api-base-url')?.value || '').trim().replace(/\/+$/, '')
+    };
+    if (service.api_protocol === 'AUTO') { delete service.api_protocol; delete service.api_base_url; }
+    for (const key of ['api_request_template', 'api_header_refs', 'api_catalog_capacity', 'api_platform']) {
+      if (key in saved && saved.model_name === service.model_name) service[key] = structuredClone(saved[key]);
+    }
+    applyReasoningEditor(service, editor);
+    delete service.thinking;
+    delete service.thinking_mode;
+    out.hidden = false;
+    out.textContent = '生成中…';
+    try {
+      const receipt = await call('settings.preview_api_request', {
+        service, ...(service.user_max_output_tokens ? {max_output_tokens: service.user_max_output_tokens} : {})});
+      out.textContent = [`${receipt.protocol} · POST ${receipt.url}`,
+        `${(receipt.header_names || []).join(', ')}`, '', JSON.stringify(receipt.body, null, 2)].join('\n');
+    } catch (error) {
+      out.textContent = apiRequestErrorText(error);
+    }
   };
 
   const syncDraftReasoning = () => {
@@ -762,55 +987,19 @@
     const control = apiReasoningControl(service);
     const fieldset = q('#settings-model-plan');
     if (!fieldset) return control;
-    fieldset.querySelector('legend').textContent = '处理偏好';
-    let note = fieldset.querySelector('[data-reasoning-summary]');
-    if (!note) {
-      note=create('small');
-      note.dataset.reasoningSummary='';
-      fieldset.append(note);
-    }
-    let toggle = fieldset.querySelector('[data-normal-thinking]');
-    if (!toggle) {
-      const row=create('div','switch-row');
-      row.dataset.normalThinkingRow='';
-      row.append(create('span','switch-copy','深度思考'));
-      toggle=create('button','switch');
-      toggle.type='button';
-      toggle.role='switch';
-      toggle.dataset.normalThinking='';
-      toggle.setAttribute('aria-label','深度思考');
-      toggle.addEventListener('click',()=>{
-        const enabled=toggle.getAttribute('aria-checked')!=='true';
-        toggle.setAttribute('aria-checked',String(enabled));
-        setSwitch('settings-thinking-enabled',enabled);
-        setDraftPlan(enabled?'MAXIMUM':'ECONOMY');
-        markDirty();
-      });
-      row.append(toggle);
-      fieldset.append(row);
-    }
-    const toggleOnly=control?.thinking_mode==='OPTIONAL' && !control.effort_values.length && !control.recommended_budget_tokens?.length;
-    const choices=toggleOnly?[]:normalReasoningChoices(control);
-    const selected=selectedDraftPlan();
-    const selectedIndex=control?.plan_indices?.[selected];
-    const selectedChoice=choices.find(row=>row.index===selectedIndex) || choices[0];
-    qa('#settings-model-plan [data-model-plan]').forEach(button=>{
-      const choice=choices.find(row=>row.plan===button.dataset.modelPlan);
-      button.hidden=!choice;
-      button.disabled=!choice;
-      if(choice) button.textContent=choice.label;
-      if(choices.length) button.setAttribute('aria-checked',String(choice===selectedChoice));
-    });
-    fieldset.querySelector('.segmented').hidden=!choices.length;
-    toggle.closest('[data-normal-thinking-row]').hidden=!toggleOnly;
-    toggle.setAttribute('aria-checked',String(selectedIndex>0));
-    note.textContent=!service.model_name?'选择模型后自动匹配可用选项。':!control?'使用接口默认配置；可调项尚未确认。':toggleOnly?'开启后会投入更多思考。':control.points.length<2?(control.thinking_mode==='ALWAYS'?'该模型始终思考，使用默认强度。':'该模型使用默认配置。'):'已按模型能力匹配可用选项。';
-    const thinking=q('#settings-thinking-enabled');
-    if (thinking && control?.thinking_mode==='ALWAYS') {
-      setSwitch('settings-thinking-enabled',true);
-      thinking.disabled=true;
-      thinking.setAttribute('aria-disabled','true');
-    }
+    fieldset.querySelector('legend').hidden = true;
+    fieldset.querySelector('.segmented').hidden = true;
+    const key = [service.provider, service.model_name, service.api_protocol, service.api_base_url].join('|');
+    const old = fieldset.querySelector('[data-reasoning-editor]');
+    if (old?.dataset.key === key) return control;
+    // Editing a saved record keeps its preference while its model stays the same.
+    const saved = state?.settings?.model_services?.find((row) => row.config_id === replacingConfigId);
+    const base = saved?.model_name === service.model_name ? {...saved, ...service} : {...service};
+    if (saved && saved.model_name !== service.model_name) base.config_id = '';
+    const editor = createReasoningEditor(base);
+    editor.dataset.key = key;
+    if (old) old.replaceWith(editor);
+    else fieldset.append(editor);
     return control;
   };
 
@@ -876,40 +1065,10 @@
     endpointLabel.append(endpoint);
     connectionGrid.append(protocolLabel, endpointLabel);
     editor.append(connectionGrid);
-    const thinkingRow = create('div', 'switch-row desktop-settings-thinking-row');
-    const thinkingCopy = create('span', 'switch-copy');
-    thinkingCopy.append(
-      create('strong', '', '深度思考'),
-      create('span', '', '')
-    );
-    const thinking = create('button', 'switch');
-    thinking.type = 'button';
-    thinking.setAttribute('role', 'switch');
-    thinking.setAttribute('aria-label', '深度思考');
-    thinking.setAttribute('aria-checked', String(Boolean(service?.thinking_mode || service?.thinking)));
-    thinking.dataset.modelThinking = 'true';
-    thinking.addEventListener('click', () => {
-      thinking.setAttribute('aria-checked', String(thinking.getAttribute('aria-checked') !== 'true'));
-      markDirty();
-    });
-    const reasoningControl = apiReasoningControl(service);
-    if (reasoningControl?.thinking_mode === 'ALWAYS') {
-      thinking.setAttribute('aria-checked','true');
-      thinking.disabled=true;
-      thinkingCopy.querySelector('span').textContent='该模型始终开启思考';
-    }
-    thinkingRow.append(thinkingCopy, thinking);
-    editor.append(thinkingRow);
-    const reasoningNote=create('small','',reasoningControl
-      ? (reasoningControl.effort_values.length ? '支持：'+reasoningControl.effort_values.join(' / ') : '无推理档位参数')
-      : '未确认可调档位；模型标记不会作为推理参数发送。');
-    reasoningNote.dataset.words = 'service';
-    editor.append(reasoningNote);
+    editor.append(createReasoningEditor(service));
     if (includeExamples) {
       const examples = create('div', 'desktop-settings-model-examples');
-      examples.append(
-        create('small', '', '使用服务商提供的模型 ID')
-      );
+      examples.append(create('small', '', '使用服务商提供的模型 ID'));
       editor.append(examples);
     }
     return editor;
@@ -994,10 +1153,27 @@
       const validateApi = create('button', 'soft-button', service.connection_status === 'UNVERIFIED' ? '验证 API' : '重新验证');
       validateApi.type = 'button';
       validateApi.dataset.validateApi = service.config_id;
-      validationCard.append(validateApi);
+      const listModels = create('button', 'soft-button', '读取模型');
+      listModels.type = 'button';
+      listModels.dataset.listApiModels = service.config_id;
+      const validationActions = create('span', 'desktop-settings-inline');
+      validationActions.append(listModels, validateApi);
+      validationCard.append(validationActions);
+      const catalog = create('div', 'desktop-settings-api-catalog');
+      catalog.dataset.apiCatalog = service.config_id;
+      catalog.hidden = true;
       const profileEditor = createModelProfileEditor(service);
-
-      inner.append(credentialRow, statusCard, validationCard, profileEditor);
+      inner.append(credentialRow, statusCard, validationCard, catalog);
+      if (service.api_request_template) {
+        const template = create('div', 'desktop-settings-status-card neutral');
+        template.append(create('strong', '', '已采用开发者模板'), create('span', '', '请求体按开发者模式里写的模板发送。'));
+        const builtIn = create('button', 'soft-button', '改用内置配置');
+        builtIn.type = 'button';
+        builtIn.dataset.dropApiTemplate = service.config_id;
+        template.append(builtIn);
+        inner.append(template);
+      }
+      inner.append(profileEditor);
       detail.append(inner);
       card.append(summary, detail);
       list.append(card);
@@ -1896,10 +2072,8 @@
         service.api_protocol = apiProtocol;
         service.api_base_url = apiBaseUrl;
       }
-      const thinkingControl = card.querySelector('[data-model-thinking]');
-      service.thinking = thinkingControl?.getAttribute('aria-checked') === 'true';
+      applyReasoningEditor(service, card.querySelector('[data-reasoning-editor]'));
       service.tier ||= 'default';
-      service.thinking_mode = service.thinking ? 'thinking' : '';
       const nextConnection = [service.api_protocol || 'AUTO', service.api_base_url || ''].join('|');
       if (previousDescriptor !== [service.model_name, service.tier, service.thinking_mode].join('|')
           || previousConnection !== nextConnection) {
@@ -2326,6 +2500,7 @@
           tier: service.tier || '',
           thinking_mode: service.thinking_mode || (service.thinking ? 'thinking' : ''),
           plan: service.plan || 'STANDARD',
+          ...API_OPTIONAL_FIELDS.reduce((own, key) => (key in service ? {...own, [key]: structuredClone(service[key])} : own), {}),
           api_key: ''
         }))
       };
@@ -2376,8 +2551,12 @@
         const path = `$.model_services[${index}]`;
         assertDeveloperObjectKeys(service, [
           'config_id', 'provider', 'credential_ref', 'model_name', 'api_protocol', 'api_base_url',
-          'tier', 'thinking_mode', 'plan', 'api_key'
+          'tier', 'thinking_mode', 'plan', 'api_key', ...API_OPTIONAL_FIELDS.filter((key) => key in service)
         ], path);
+        if (current && 'api_catalog_capacity' in service
+            && JSON.stringify(service.api_catalog_capacity) !== JSON.stringify(current.api_catalog_capacity)) {
+          throw developerError('DEVELOPER_CATALOG_CAPACITY_READ_ONLY', path);
+        }
         const current = currentById.get(service.config_id);
         if (typeof service.config_id !== 'string' || service.config_id !== service.config_id.trim()
             || !modelSegmentPattern.test(service.config_id)) {
@@ -2402,6 +2581,7 @@
         if (typeof service.tier !== 'string' || !modelSegmentPattern.test(service.tier.trim())) {
           throw developerError('DEVELOPER_MODEL_TIER_INVALID', path);
         }
+        if ('api_reasoning' in service && service.thinking_mode) throw developerError('DEVELOPER_THINKING_MODE_WITH_REASONING', path);
         if (!['', 'thinking'].includes(service.thinking_mode)) throw developerError('DEVELOPER_THINKING_MODE_INVALID', path);
         if (inferApiModelCapability(service.provider, service.model_name) !== 'CHAT' && service.thinking_mode) {
           throw developerError('DEVELOPER_THINKING_MODE_INVALID', path);
@@ -2523,6 +2703,8 @@
     const messages = {
       DEVELOPER_SECRET_FIELD_FORBIDDEN: '保存失败：仅 model_services 内的 api_key 支持只写；Token、密码及其他密钥字段仍被禁止。',
       DEVELOPER_UNKNOWN_FIELD: '保存失败：存在不受支持的字段，请使用当前生成的结构。',
+      DEVELOPER_CATALOG_CAPACITY_READ_ONLY: '保存失败：api_catalog_capacity 由验证写入，不能在编辑器里改。',
+      DEVELOPER_THINKING_MODE_WITH_REASONING: '保存失败：写了 api_reasoning 时 thinking_mode 要留空。',
       DEVELOPER_MODEL_SERVICE_SET_MISMATCH: '保存失败：不能删除已保存的模型服务；可保留现有条目或新增完整条目。',
       DEVELOPER_CREDENTIAL_REFERENCE_IMMUTABLE: '保存失败：安全凭据引用不可在代码编辑器中改写。',
       DEVELOPER_NEW_CREDENTIAL_REFERENCE_MUST_BE_EMPTY: '保存失败：新增服务的 credential_ref 必须留空，由 Windows 凭据管理器生成。',
@@ -2666,6 +2848,7 @@
   };
 
   const refreshDeveloperEditor = (scope, settings = state?.settings, force = false) => {
+    if (scope === 'api') fillDeveloperRefs();
     if (!settings || (!force && developerEditorMetrics.dirty[scope])) return;
     const ids = developerScopeIds[scope];
     const input = q(`#${ids.input}`);
@@ -2788,7 +2971,7 @@
         const current = currentById.get(entry.config_id);
         const credentialRef = current?.credential_ref || credentialWrites.newCredentialRefs.get(entry.config_id);
         if (!credentialRef) throw developerError('DEVELOPER_CREDENTIAL_REFERENCE_NOT_CREATED', entry.config_id);
-        return {
+        const row = {
           ...(current || {}),
           config_id: entry.config_id.trim(),
           provider: entry.provider.trim(),
@@ -2798,10 +2981,17 @@
           api_base_url: entry.api_base_url.trim().replace(/\/+$/, ''),
           tier: entry.tier.trim(),
           thinking_mode: entry.thinking_mode,
-          thinking: entry.thinking_mode === 'thinking',
+          thinking: 'api_reasoning' in entry ? reasoningThinks(entry.api_reasoning)
+            : 'api_reasoning' in (current || {}) || entry.thinking_mode === (current?.thinking_mode || '') ? Boolean(current?.thinking) : entry.thinking_mode === 'thinking',
           plan: entry.plan,
           connection_status: 'UNVERIFIED'
         };
+        // A field left out of the editor is removed; the system's catalog capacity stays.
+        for (const key of API_OPTIONAL_FIELDS) {
+          if (key in entry) row[key] = structuredClone(entry[key]);
+          else if (key !== 'api_catalog_capacity') delete row[key];
+        }
+        return row;
       });
       receipt = await saveSettings(
         next,
@@ -2960,23 +3150,6 @@
     }
   });
 
-  const normalTierByPlan = Object.freeze({
-    ECONOMY: 'economy',
-    STANDARD: 'standard',
-    HIGH_QUALITY: 'high-quality',
-    MAXIMUM: 'maximum'
-  });
-
-  const selectedDraftPlan = () => (
-    q('#settings-model-plan [data-model-plan][aria-checked="true"]')?.dataset.modelPlan || 'STANDARD'
-  );
-
-  const setDraftPlan = (plan) => {
-    qa('#settings-model-plan [data-model-plan]').forEach((button) => {
-      button.setAttribute('aria-checked', String(button.dataset.modelPlan === plan));
-    });
-  };
-
   const syncDraftApiConnectionControls = () => {
     const protocol = q('#settings-api-protocol');
     const endpoint = q('#settings-api-base-url');
@@ -3014,32 +3187,38 @@
   };
 
   const draftModelProfile = () => {
-    const capability = syncDraftModelCapability();
+    syncDraftModelCapability();
     const advanced = ['advanced', 'developer'].includes(q('.desktop-settings-shell')?.dataset.settingsMode || 'normal');
-    const plan = selectedDraftPlan();
+    const modelName = control('settings-model-name').value.trim();
+    // A saved record keeps its own tier, plan and preference while its model stays; a new model starts from
+    // "follow the model". Without a model the connection is saved first and the model read from its catalog.
+    const previous = state?.settings?.model_services.find(service=>service.config_id===replacingConfigId);
+    const sameModel = Boolean(previous && modelName && previous.model_name === modelName);
     const profile = {
-      model_name: control('settings-model-name').value.trim(),
+      model_name: modelName,
       api_protocol: control('settings-api-protocol').value,
       api_base_url: control('settings-api-base-url').value.trim().replace(/\/+$/, ''),
-      tier: advanced ? (control('settings-model-tier').value.trim() || 'default') : (apiReasoningControl({provider:control('settings-provider').value,model_name:control('settings-model-name').value.trim(),api_protocol:control('settings-api-protocol').value,api_base_url:control('settings-api-base-url').value}) ? normalTierByPlan[plan] : 'default'),
-      thinking_mode: capability === 'CHAT' && advanced && switchValue('settings-thinking-enabled') ? 'thinking' : '',
-      plan: selectedDraftPlan()
+      tier: !modelName ? '' : advanced ? (control('settings-model-tier').value.trim() || 'default') : sameModel ? (previous.tier || 'default') : 'default',
+      thinking_mode: sameModel ? (previous.thinking_mode || '') : '',
+      plan: sameModel ? (previous.plan || 'STANDARD') : 'STANDARD'
     };
-    // Editing a saved Key in ordinary mode must not silently convert an
-    // existing advanced profile. A different preference intentionally replaces it.
-    const previous = state?.settings?.model_services.find(service=>service.config_id===replacingConfigId);
-    if (!advanced && previous && previous.model_name===profile.model_name
-        && (previous.api_protocol || 'AUTO')===profile.api_protocol
-        && (profile.api_protocol==='AUTO' || (previous.api_base_url || '')===profile.api_base_url)
-        && normalPlanForService(previous)===plan) {
-      profile.tier=previous.tier || 'default';
-      profile.thinking_mode=previous.thinking_mode || (previous.thinking?'thinking':'');
+    if (modelName) {
+      const {set, remove} = readReasoningEditor(q('#settings-model-plan [data-reasoning-editor]'), sameModel ? previous : {});
+      Object.assign(profile, set);
+      for (const key of remove) profile[key] = undefined;
     }
     return profile;
   };
 
+  // Fields a profile marks as undefined are taken off the saved record.
+  const dropUndefined = (service) => {
+    for (const key of Object.keys(service)) if (service[key] === undefined) delete service[key];
+    return service;
+  };
+
   const validateDraftModelProfile = (profile, provider) => {
     const advanced = ['advanced', 'developer'].includes(q('.desktop-settings-shell')?.dataset.settingsMode || 'normal');
+    if (!profile.model_name && !advanced) return apiConnectionState(provider, profile.api_protocol, profile.api_base_url).valid || showToast('陌生厂商或中转站需要选择兼容格式并填写 API 地址。');
     if (!profile.model_name) {
       showToast('请输入接口模型目录中的精确模型 ID。');
       return false;
@@ -3103,8 +3282,7 @@
     }
     control('settings-api-protocol').value = 'AUTO';
     syncDraftApiConnectionControls();
-    setSwitch('settings-thinking-enabled', false);
-    setDraftPlan('STANDARD');
+    q('#settings-model-plan [data-reasoning-editor]')?.remove();
     resetCredentialDraftState();
     replacingCredentialRef = null;
     replacingConfigId = null;
@@ -3211,16 +3389,16 @@
         provider,
         credential_ref: reference.credential_ref,
         plan: 'STANDARD',
-        thinking: Boolean(profile.thinking_mode),
+        thinking: false,
         ...profile,
         connection_status: 'UNVERIFIED'
       };
+      dropUndefined(service);
       next.model_services.push(service);
     } else {
       service.provider = provider;
       service.credential_ref = reference.credential_ref;
-      service.thinking = Boolean(profile.thinking_mode);
-      Object.assign(service, profile);
+      dropUndefined(Object.assign(service, profile));
       // The embedding (02) and reranker (06) steps may only use a verified service, so saving this one as
       // unverified was refused and nothing on the page could be saved until it was verified. Such a service is
       // verified again right after the save instead (verifyAfterSave), which then sets its status.
@@ -3464,8 +3642,7 @@
       control('settings-api-protocol').value = service.api_protocol || 'AUTO';
       control('settings-api-base-url').value = service.api_base_url || '';
       syncDraftApiConnectionControls();
-      setSwitch('settings-thinking-enabled', Boolean(service.thinking_mode || service.thinking));
-      setDraftPlan(normalPlanForService(service));
+      q('#settings-model-plan [data-reasoning-editor]')?.remove();
       syncDraftModelCapability();
     }
     void Memorive.settingsView?.setApiDraftOpen?.(true);
@@ -3491,9 +3668,11 @@
     API_MODEL_NOT_LISTED: '当前实时模型目录中没有这个模型 ID，请核对是否已改名或下架。',
     API_PROVIDER_UNSUPPORTED: '该服务尚未选择兼容接口格式和 API 地址。',
     API_ENDPOINT_INVALID: 'API 地址无效；请使用公开 HTTPS 地址。',
-    API_MODEL_NOT_CONFIGURED: '尚未填写模型 ID。',
+    API_MODEL_NOT_CONFIGURED: '还没有选模型：先读取模型，再从列表里选一个。',
+    API_MODEL_NOT_AVAILABLE: '这个接口目前不提供这个模型。',
+    KIMI_PLATFORM_REQUIRED: '没能认出 Kimi 的区域，请在接口格式里选你买的那个区域。',
     API_CREDENTIAL_UNAVAILABLE: '无法读取已保存的 Windows 凭据引用。',
-    API_AUTHENTICATION_REJECTED: '接口拒绝了当前凭据。',
+    API_AUTHENTICATION_REJECTED: '接口拒绝了当前凭据，请检查 API Key 和认证方式。',
     API_RATE_LIMITED: '接口暂时限流，请稍后重试。',
     API_NETWORK_OR_RESPONSE_FAILURE: '接口连接失败。',
     API_TLS_CERTIFICATE_FAILED: '接口证书验证失败。',
@@ -3520,7 +3699,10 @@
     if (!validationCard) return;
     const heading = validationCard.querySelector('strong');
     const copy = validationCard.querySelector('span');
-    const action = validationCard.querySelector('button');
+    const action = validationCard.querySelector('button:not([data-list-api-models])');
+    // A reply about a model the record no longer has (it was changed meanwhile) is left out.
+    const savedModel = state?.settings?.model_services?.find((row) => row.config_id === configId)?.model_name;
+    if (receipt?.requested_model && savedModel && receipt.requested_model !== savedModel) return;
     if (!heading || !copy || !action) return;
     const models = receiptCatalogModels(receipt);
     const suggested = models.includes(receipt?.suggested_model) ? receipt.suggested_model : null;
@@ -3545,7 +3727,9 @@
     validationCard.classList.remove('neutral', 'yellow');
     validationCard.classList.add('red');
     heading.textContent = receipt.reason === 'API_MODEL_NOT_LISTED' ? '模型 ID 不可用' : '验证失败';
-    const reason = apiValidationReasonCopy[receipt.reason] || receipt.reason || '未知错误';
+    const reason = receipt.reason === 'API_MODEL_NOT_LISTED' && receipt.catalog_reachable
+      ? '连接成功，但这个目录里没有这个模型；可以读取模型重新选。'
+      : apiValidationReasonCopy[receipt.reason] || receipt.reason || '未知错误';
     const listed = models.length ? ` 实时目录：${models.slice(0, 6).join('、')}${models.length > 6 ? '…' : ''}` : '';
     copy.textContent = `${reason}${listed}`;
     copy.title = models.join('\n');
@@ -3554,6 +3738,74 @@
       action.dataset.useCatalogModel = suggested;
       action.dataset.apiConfigId = configId;
       action.textContent = `改用 ${suggested}`;
+    }
+  };
+
+  // Reading the catalog needs only the saved connection; it sends no generation request and verifies nothing.
+  const listApiModels = async (configId, button) => {
+    await bootstrap();
+    const box = q(`[data-api-catalog="${CSS.escape(configId)}"]`);
+    if (!box) return null;
+    const oldCopy = button.textContent;
+    button.disabled = true;
+    button.textContent = '读取中…';
+    try {
+      const receipt = await call('settings.list_api_models', {config_id: configId});
+      renderApiCatalog(box, configId, receipt);
+      return receipt;
+    } finally {
+      button.disabled = false;
+      button.textContent = oldCopy;
+    }
+  };
+
+  const renderApiCatalog = (box, configId, receipt) => {
+    box.replaceChildren();
+    box.hidden = false;
+    const models = (receipt.available_models || []).filter((id, index, all) => apiModelPattern.test(id) && all.indexOf(id) === index);
+    if (receipt.status !== 'AVAILABLE' || !models.length) {
+      box.append(create('small', '', receipt.status === 'AVAILABLE' ? '目录里没有列出模型；可以在高级模式里手填模型 ID。'
+        : apiValidationReasonCopy[receipt.reason] || receipt.reason || '模型目录请求失败。'));
+      return;
+    }
+    const current = state?.settings?.model_services?.find((row) => row.config_id === configId)?.model_name || '';
+    const search = create('input', 'field');
+    search.type = 'search';
+    search.placeholder = `搜索 ${models.length} 个模型`;
+    search.setAttribute('aria-label', '搜索模型');
+    const list = create('div', 'desktop-settings-api-catalog-list');
+    list.setAttribute('role', 'listbox');
+    const draw = () => {
+      const needle = search.value.trim().toLowerCase();
+      list.replaceChildren(...models.filter((id) => !needle || id.toLowerCase().includes(needle)).map((id) => {
+        const item = create('button', 'desktop-settings-api-catalog-item mono', id);
+        item.type = 'button';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(id === current));
+        item.dataset.useCatalogModel = id;
+        item.dataset.apiConfigId = configId;
+        return item;
+      }));
+    };
+    search.addEventListener('input', draw);
+    draw();
+    box.append(search, list);
+    search.focus();
+  };
+
+  const dropApiTemplate = async (configId, button) => {
+    await bootstrap();
+    const next = structuredClone(state.settings);
+    const service = next.model_services.find((row) => row.config_id === configId);
+    if (!service) throw new Error('MODEL_SERVICE_NOT_FOUND');
+    button.disabled = true;
+    try {
+      delete service.api_request_template;
+      service.connection_status = 'UNVERIFIED';
+      next.mode = settingsDraftMode();
+      return await saveSettings(next, '已改用内置配置；请再次验证。');
+    } finally {
+      button.disabled = false;
     }
   };
 
@@ -3567,7 +3819,13 @@
     button.disabled = true;
     button.textContent = '保存中…';
     try {
+      if (!service.model_name) {
+        service.api_reasoning = {mode: 'default'};
+        service.thinking = false;
+        service.thinking_mode = '';
+      }
       service.model_name = modelId;
+      service.tier ||= 'default';
       service.connection_status = 'UNVERIFIED';
       next.mode = settingsDraftMode();
       const receipt = await saveSettings(
@@ -4031,6 +4289,18 @@
     } else if (target.dataset.validateApi) {
       stopOriginal(event);
       void runApiValidation(target.dataset.validateApi, target).catch(fail('验证失败'));
+    } else if (target.id === 'settings-api-code-preview') {
+      stopOriginal(event);
+      void previewDeveloperRequest().catch(fail('预览失败'));
+    } else if (target.dataset.listApiModels) {
+      stopOriginal(event);
+      void listApiModels(target.dataset.listApiModels, target).catch(fail('读取模型失败'));
+    } else if (target.dataset.dropApiTemplate) {
+      stopOriginal(event);
+      void dropApiTemplate(target.dataset.dropApiTemplate, target).catch(fail('改用内置配置失败'));
+    } else if (target.dataset.previewApiRequest !== undefined) {
+      stopOriginal(event);
+      void previewApiRequest(target).catch(fail('预览失败'));
     } else if (target.dataset.useCatalogModel) {
       stopOriginal(event);
       void applyCatalogModel(
@@ -4131,6 +4401,7 @@
   }, true);
 
   root.addEventListener('change', (event) => {
+    if (event.target.matches('#settings-api-code-ref')) { insertDeveloperRef(); return; }
     markDirty();
     if (event.target.closest('[data-panel="cli"]')) setCliDraftDirty(true);
     if (event.target.matches('#settings-language')) previewAppearance();

@@ -88,6 +88,8 @@
       }
       let match=actions[node.id];
       if(node.matches('[data-validate-cli],[data-validate-api],[data-local-model-verify]'))match=['verify','验证模型'];
+      if(node.matches('[data-list-api-models]'))match=['refresh','读取模型'];
+      if(node.matches('[data-preview-api-request],#settings-api-code-preview'))match=['preview',node.textContent.trim()];
       const text=node.textContent.trim();
       if(text==='删除'||node.matches('[data-delete-model-service],[data-remove-cli-model],[data-delete-local-model],[data-research-delete-direction]'))match=['trash',node.getAttribute('aria-label')||'删除'];
       if(!match && /-code-format$/.test(node.id))match=['code','格式化代码'];
