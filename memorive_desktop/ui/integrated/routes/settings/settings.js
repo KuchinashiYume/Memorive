@@ -2557,11 +2557,11 @@
           'config_id', 'provider', 'credential_ref', 'model_name', 'api_protocol', 'api_base_url',
           'tier', 'thinking_mode', 'plan', 'api_key', ...API_OPTIONAL_FIELDS.filter((key) => key in service)
         ], path);
+        const current = currentById.get(service.config_id);
         if (current && 'api_catalog_capacity' in service
             && JSON.stringify(service.api_catalog_capacity) !== JSON.stringify(current.api_catalog_capacity)) {
           throw developerError('DEVELOPER_CATALOG_CAPACITY_READ_ONLY', path);
         }
-        const current = currentById.get(service.config_id);
         if (typeof service.config_id !== 'string' || service.config_id !== service.config_id.trim()
             || !modelSegmentPattern.test(service.config_id)) {
           throw developerError('DEVELOPER_CONFIG_ID_INVALID', path);
