@@ -3691,8 +3691,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/THIRD_PARTY_NOTICES.md",
-      "sha256": "9d4769b35845352cc2657eb2c2a9e10ff4697c049f8b8d6ad379ff50a55a20b5",
-      "bytes": 5022
+      "sha256": "9c3643d52cbab146a6b1871be9534a2ceb8aca9f908f7ca3a5e2a8c88e25d3b8",
+      "bytes": 5260
     },
     {
       "path": "memorive_desktop/release_materials/upstream-source-supplement.json",
@@ -3761,8 +3761,8 @@
     },
     {
       "path": "memorive_desktop/THIRD_PARTY_NOTICES.md",
-      "sha256": "9d4769b35845352cc2657eb2c2a9e10ff4697c049f8b8d6ad379ff50a55a20b5",
-      "bytes": 5022
+      "sha256": "9c3643d52cbab146a6b1871be9534a2ceb8aca9f908f7ca3a5e2a8c88e25d3b8",
+      "bytes": 5260
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
@@ -10883,6 +10883,11 @@
       "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
       "sha256": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c",
       "bytes": 14844
+    },
+    {
+      "path": "memorive_desktop/release_materials/licenses/lucide/LICENSE",
+      "sha256": "46bdadbf490b95246a588bdb6926bb2cc5bb4be56d2070ff2a6f8042b911a22f",
+      "bytes": 2103
     }
   ]
 }
