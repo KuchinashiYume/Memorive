@@ -872,10 +872,13 @@ Select text and look for **Find in the Memo project** and **Ask about this** in 
 
 *Figure 37　Three ways to connect models.*
 
-**API.** Go to **Settings** → **Model Services & API**. Click **Add**. Enter the provider, key, API format, address, model ID, and level, then click **Secure Save**.
+**API.** Go to **Settings** → **Model Services & API** and click **Add**. Enter the provider, API key, API format, and address, then click **Secure Save**. You can choose a model after saving. On the service card, click **Read models**, search the list, and click a model to save the selection. You can also enter the model ID your provider gives you.
 
 - For official endpoints, select **Official endpoint (automatic)**. You can leave the address blank. For another provider, select a compatible format and enter the HTTPS address it supplies.
-- Copy the model ID exactly as the provider gives it. For your own service, enter a recognizable name for the provider.
+- If you enter the model ID by hand, copy it exactly as the provider gives it. For your own service, enter a name you recognize in the **Provider** field.
+- Under **Thinking**, choose **Follow the model** to use the provider's default. If the model lets you turn thinking on or off, you'll see **Thinking on** and **Thinking off**. If the provider offers reasoning levels, you'll see those too.
+- **Advanced Configuration** has more options. Leave **Reasoning strength** blank to follow the model, or enter on, off, the name of a reasoning level, or a number for the thinking budget. Leave **Maximum output** blank to use the default. Under **Authentication**, choose **By interface format**, **Authorization: Bearer**, or **x-api-key**. Click **Preview request** to see the destination address, headers, and body without sending the request. **Advanced Configuration** and **Normal Mode** edit the same thinking setting. A change in one is reflected in the other.
+- In **Developer Mode**, you can write a request template for a connection. Below the editor, click **Insert credential reference** to insert a reference to a saved key. Click **Preview the request at the cursor** to see what the request under the cursor would look like. A card that uses a template shows **Developer template in use**. Click **Use the built-in configuration** to switch back.
 - The key goes into Windows Credential Manager. It stays out of the settings file.
 
 **API relays.** Add a relay as a regular API service. Select **OpenAI compatible / Proxy** as the format, or the Anthropic or Gemini format if the relay uses it. Enter its HTTPS address in **API endpoint**, such as `https://…/v1`. Copy the model ID from its model list. The relay must meet three conditions:
@@ -1117,6 +1120,8 @@ Remove keys, account details, and private content before sending. For security i
 | **Move Memo to a shorter path and retry** | Move the data folder to a shorter path. |
 | **Selected model is unavailable; check its settings** | Validate the model again in Settings. |
 | **Model ID unavailable** | The provider's model list does not include the ID you entered. Use an ID from the list ([10.1](#101-three-ways-to-connect-models)). |
+| **Connected, but this catalog does not list this model.** | Click **Read models** and choose again ([10.1](#101-three-ways-to-connect-models)). |
+| **This interface does not offer this model at present.** | The provider's API endpoint does not offer this model. Switch models or use a different endpoint ([10.1](#101-three-ways-to-connect-models)). |
 | `STRUCTURED_CHAT_RETURNED_MODEL_MISMATCH` | The response reports a different model name. This often happens with a relay. Use the name reported or switch services ([10.1](#101-three-ways-to-connect-models)). |
 | `STRUCTURED_CHAT_TOKEN_EVIDENCE_MISSING` | The response lacks usage. This often happens with a relay. Switch services ([10.1](#101-three-ways-to-connect-models)). |
 | **Another task is processing this paper; see Current Tasks.** | Wait for it to finish or check **Current Tasks**. |
