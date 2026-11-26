@@ -89,7 +89,7 @@
     const stage = active.connectionLost ? '连接中断 · 正在重新查询' : job?.cancel_requested && !terminal ? '停止中 · 保留当前返回' : !terminal && job?.stage === 'WAITING_MODEL' ? '模型处理中' : phases[active.phase];
     const counts = job ? ` · 已返回 ${job.calls_returned} / ${job.maximum_calls ?? '—'} 次` : '';
     q('#settings-exam-progress-copy').textContent = `${stage} · ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}${counts}`;
-    bar.title = '按实际调用推进；分母为调用上限，包含两次定向修复的预留，不代表题目通过率';
+    bar.title = '按实际调用推进；分母是调用上限，含两次定向修复的预留';
     box.title = active.label;
   }
   function progress(phase, context = {}) {

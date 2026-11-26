@@ -159,7 +159,7 @@
   row.append(dot,line);
   host.append(row);
   if(processing){
-    if(state.profile_kind&&state.profile_kind!=='LOCAL')host.append(el('span','提问时，问题会发给流程 02 的向量服务换算成向量，论文不发。对话用本机模型时问题也不发，只按词检索。','desktop-settings-model-description'));
+    if(state.profile_kind&&state.profile_kind!=='LOCAL')host.append(el('span','提问时，问题会发给流程 02 的向量服务换算成向量；对话用本机模型时只按词检索。','desktop-settings-model-description'));
   }else if(state.state!=='UNAVAILABLE'&&(running||state.done<state.total)){
     const label=running?'停止':'开始计算',
       button=el('button',label,'soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-settings-action desktop-action-'+(running?'cancel':'refresh'));

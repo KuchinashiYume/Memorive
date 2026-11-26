@@ -342,8 +342,8 @@
     const mutableCount = cards().filter((card) => Boolean(card.dataset.delete)).length;
     q('#sessions-bulk').disabled = false;
     q('#sessions-bulk').title = mutableCount === 0
-      ? '可以进入批量管理；只读会话仍会显示，但不会修改源会话'
-      : `可移除 ${mutableCount} 条本地投影；只读会话仍会显示`;
+      ? '可以进入批量管理'
+      : `可以移除 ${mutableCount} 条`;
     q('#sessions-selected').textContent = `已选 ${selected.length} 项`;
     q('#sessions-batch-delete').textContent = '批量移除本地记录';
     q('#sessions-batch-delete').disabled = selected.length === 0;

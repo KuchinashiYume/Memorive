@@ -58,7 +58,7 @@ Memorive.i18n.define({
   'storage.data.move.STOPPING': ['正在停下别的功能…', 'Stopping everything else…', 'ほかの機能を停止しています…'],
   'storage.data.move.WAITING': ['正在等资料文件夹空出来…', 'Waiting for the data folder…', 'データフォルダーが空くのを待っています…'],
   'storage.data.move.USERS': ['这些程序还连着 Memorive：{users}。关掉它们以后就开始。', 'These programs are still connected to Memorive: {users}. The move begins once they are closed.', '次のプログラムがまだ Memorive に接続しています：{users}。閉じると開始します。'],
-  'storage.data.move.COPYING': ['正在复制：{copied} / {total}（{percent}%）。原来的资料不会改动。', 'Copying: {copied} of {total} ({percent}%). The old data is not changed.', 'コピー中：{copied} / {total}（{percent}%）。元のデータは変更されません。'],
+  'storage.data.move.COPYING': ['正在复制：{copied} / {total}（{percent}%）。', 'Copying: {copied} of {total} ({percent}%).', 'コピー中：{copied} / {total}（{percent}%）。'],
   'storage.data.move.SWITCHING': ['正在换到新位置…', 'Switching to the new place…', '新しい場所に切り替えています…'],
   'storage.data.move.STARTING': ['正在新位置打开 Memorive…', 'Opening Memorive at the new place…', '新しい場所で Memorive を開いています…'],
   'storage.data.move.NOT_SEEN': ['Memorive 在新位置还没有打开。可以再等一会儿，也可以退回原来的位置。原来的资料没有改动。', 'Memorive has not opened at the new place yet. Wait a little longer or go back to the old place. The old data is unchanged.', '新しい場所で Memorive がまだ開いていません。もう少し待つか、元の場所に戻せます。元のデータは変更されていません。'],

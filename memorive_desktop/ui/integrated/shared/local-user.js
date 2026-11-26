@@ -242,7 +242,7 @@
     });
     const help=Memorive.settingsControls?.help;
     if(help&&q('#settings-username-label'))help(q('#settings-username-label'),'用户名','用于工作区标题；留空显示 Memorive。最多 64 个字符，仅保存在本机。');
-    if(help&&q('#settings-avatar-label'))help(q('#settings-avatar-label'),'头像','显示在导航栏底部。上传后居中裁为 256×256，移除图片元数据；不会上传到外部服务。');
+    if(help&&q('#settings-avatar-label'))help(q('#settings-avatar-label'),'头像','显示在导航栏底部，图片会居中裁成 256×256。');
     const headerObserver=new MutationObserver(titles);
     for(const node of document.querySelectorAll('.desktop-app-title'))headerObserver.observe(node.parentElement,{childList:true,subtree:true,characterData:true});
     new MutationObserver(titles).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

@@ -1436,7 +1436,7 @@
         await toggleApiSummary(summary);
         return;
       }
-      if (event.target.closest('[data-replace-key]')) { showToast('凭据字段已进入替换态；预览不会保存或发送输入值。'); }
+      if (event.target.closest('[data-replace-key]')) { showToast('可以输入新的凭据了。'); }
     }));
     q('#settings-add-api').addEventListener('click', async () => {
       ++apiDisclosureVersion;
@@ -1508,7 +1508,7 @@
       const enabled = control.getAttribute('aria-checked') === 'true';
       selectedNode.dataset.enabled = String(enabled);
       renderWorkflow({ animateBypass: true });
-      if (enabled) showToast(`${selectedNode.dataset.node}已重新启用；主流程连线已恢复，其他绕过状态保持不变。`);
+      if (enabled) showToast(`${selectedNode.dataset.node}已重新启用。`);
       else {
         const meta = getBypassMetas().find((item) => item.key === selectedNode.dataset.step);
         showToast(`${selectedNode.dataset.node}已禁用；${meta?.aria || '当前路径已更新'}。`);

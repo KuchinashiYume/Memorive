@@ -752,7 +752,7 @@
       q('#tasks-research-actions')?.remove();
       if(binding.workflow_kind.startsWith('RESEARCH_')){
         q('#tasks-flow-source').textContent='实际研究任务 · '+completed+'/'+total+' 节点';
-        q('#tasks-flow-help').textContent='使用创建时冻结的研究方向与来源。只有用户的明确反馈影响下一批；不自动下载全文或生成 Analysis。';
+        q('#tasks-flow-help').textContent='按创建时定下的研究方向和来源检索；你的反馈用在下一批。';
         const name=researchNames[binding.workflow_kind];
         if(name){
           q('#tasks-flow-source').textContent=name;
@@ -1043,7 +1043,7 @@
         const enabled = isTaskNodeEnabled(snapshot, step);
         q('#tasks-node-toggle').setAttribute('aria-checked', String(enabled));
         q('#tasks-enable-label').textContent = enabled ? '节点已启用' : '节点已禁用';
-        q('#tasks-enable-copy').textContent = '只修改本任务未开始的可选节点；不会改变全局模板。';
+        q('#tasks-enable-copy').textContent = '改的是这个任务里还没开始的可选步骤。';
       }
       if (modelAllowed) {
         const model = snapshot.models[step] || defaultModels[step];
@@ -1781,7 +1781,7 @@
       q('#tasks-return-cancel').disabled = true;
       q('#tasks-return-commit').disabled = true;
       q('#tasks-return-commit').textContent = '测试请求已记录';
-      q('#tasks-return-help').textContent = '当前为示例 / 测试数据通道；不会修改生产任务或节点状态。';
+      q('#tasks-return-help').textContent = '这里是示例数据。';
       window.setTimeout(() => {
         q('#tasks-return-cancel').disabled = false;
         resetReturn();

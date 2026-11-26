@@ -41,7 +41,7 @@
    notice(known?errors[known]:problem(code),true);
  }
  // Why one paper could not be brought in.
- const problems={ATTACHMENT_MISSING:'文件不在本机，请先下载',SOURCE_TOO_LARGE:'文件超过 24 MB',CONNECTOR_FILE_FORMAT_UNSUPPORTED:'不支持这种文件（可用 PDF、Markdown、TXT）',SOURCE_OUTSIDE_VAULT:'文件不在允许的文件夹里，可在编辑连接里添加附件文件夹',SOURCE_ROOT_UNAVAILABLE:'资料文件夹现在打不开',SOURCE_PRIVATE_DIRECTORY:'隐藏的文件夹不会读取',SOURCE_LINK_REJECTED:'不读取指向别处的链接',SOURCE_PDF_UNREADABLE:'PDF 损坏，读不出来',PDF_PASSWORD_REQUIRED:'PDF 有密码',PREVIEW_SOURCE_CHANGED:'文件在预览以后变了，请重新加入',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新'};
+ const problems={ATTACHMENT_MISSING:'文件不在本机，请先下载',SOURCE_TOO_LARGE:'文件超过 24 MB',CONNECTOR_FILE_FORMAT_UNSUPPORTED:'不支持这种文件（可用 PDF、Markdown、TXT）',SOURCE_OUTSIDE_VAULT:'文件不在允许的文件夹里，可在编辑连接里添加附件文件夹',SOURCE_ROOT_UNAVAILABLE:'资料文件夹现在打不开',SOURCE_PRIVATE_DIRECTORY:'这个文件在隐藏的文件夹里',SOURCE_LINK_REJECTED:'不读取指向别处的链接',SOURCE_PDF_UNREADABLE:'PDF 损坏，读不出来',PDF_PASSWORD_REQUIRED:'PDF 有密码',PREVIEW_SOURCE_CHANGED:'文件在预览以后变了，请重新加入',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新'};
  const problem=code=>{const key=Object.keys(problems).find(k=>String(code).includes(k));return key?t(problems[key]):String(code);};
  const icons={'选择材料并预览':'import','插件接入':'code','关闭':'cancel','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
  function button(text,fn,cls='soft-button'){

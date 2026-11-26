@@ -195,7 +195,7 @@
     return (quote.source_name || quote.source_id || uiText('外部来源'))+' · '+(quote.retrieved_at || uiText('更新时间未提供'))+
       (m.price?uiText('\n常规价已核实，已排除渠道优惠。'):uiText('\n常规价待核实，当前渠道价不参与价格比较。'))+
       uiText('\n保持同一模型与渠道口径；长上下文、缓存及附加费用另计。')+
-      uiText('\n用于本榜单的价格比较；不代表已配置 API、CLI 或实际账单。');
+      uiText('\n用于本榜单的价格比较。');
   }
   function valueFor(m, key) {
     if (moneyKeys.has(key)) return amount(m,key);

@@ -836,7 +836,7 @@
       } else if (target.id === 'inbox-add') {
         const picked = await window.pywebview.api.pick_inbox_files();
         if (picked && picked.paths && picked.paths.length) await importPaths(picked.paths, 'picker');
-        else showToast('未选择文件；收件箱保持不变。');
+        else showToast('没有选文件。');
       } else if (target.id === 'inbox-refresh') {
         if(target.getAttribute('aria-busy')==='true')return;
         target.setAttribute('aria-busy','true');

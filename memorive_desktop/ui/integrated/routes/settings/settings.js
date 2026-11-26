@@ -311,7 +311,7 @@
     setText('#settings-local-model-custom-title', 'local.custom.title', '添加其他本机服务');
     const protocolHelp = q('#settings-local-model-protocol-help');
     if (protocolHelp) protocolHelp.setAttribute('aria-label', uiText('local.protocol.aria', '查看支持的本机模型服务协议'));
-    setText('#settings-local-model-protocol-tip', 'local.protocol.help', '自动检测常见的本机模型服务。界面提供三个预设，但实际适配两类模型列表协议：Ollama 原生与 OpenAI 兼容；llama.cpp 是 OpenAI 兼容协议的独立预设，并不限于三个软件品牌。');
+    setText('#settings-local-model-protocol-tip', 'local.protocol.help', '自动检测常见的本机模型服务，支持 Ollama 和 OpenAI 兼容两种接口。');
     setText('#settings-local-model-name-label', 'local.name.label', '显示名称');
     setText('#settings-local-model-kind-label', 'local.kind.label', '服务类型');
     setText('#settings-local-model-endpoint-label', 'local.endpoint.label', '本机服务地址');
@@ -353,8 +353,8 @@
     // CONVERSATION-REFINEMENT detailed design sections 3-4: typed candidates with source context,
     // human decisions, no automatic execution/ingest and no invented conclusions.
     const helpCopy={
-      tasks:['提取对话中尚未完成的行动与待办，保留来源和适用条件；仅生成候选，不自动创建或执行任务。','Extract unfinished actions with sources and conditions. Candidates only; no tasks are created or executed automatically.','未完了の行動・課題を出典と条件付きで抽出します。候補のみで、タスクの自動作成・実行はしません。'],
-      risks:['提取对话中明确提及的风险、限制与失败情况，保留上下文；不把推测当成事实，仍需人工复核。','Extract stated risks, limitations and failed attempts with context. Speculation is not fact; human review is required.','明示されたリスク・制約・失敗を文脈とともに抽出します。推測は事実とせず、人による確認が必要です。']
+      tasks:['找出对话里还没做完的事，列成待办候选，并记下出处。','Finds what is still to be done in a conversation and lists it as to-do candidates with where it came from.','会話の中でまだ終わっていない事柄を見つけ、出どころとともに ToDo 候補として並べます。'],
+      risks:['找出对话里提到的风险、限制和失败，记下上下文。','Finds the risks, limits and failures named in a conversation, with their context.','会話で挙がったリスク、制約、失敗を文脈とともに拾います。']
     };
     for(const [name,row] of [['tasks',taskRow],['risks',riskRow]]){
       if(!row)continue;
@@ -837,7 +837,7 @@
     preview.hidden = true;
     const previewRow = create('div', 'desktop-settings-control-row');
     const previewCopy = create('span');
-    previewCopy.append(create('strong', '', '请求预览'), create('small', '', '看看会发出去的请求；不会真的发送，也不带 Key。'));
+    previewCopy.append(create('strong', '', '请求预览'), create('small', '', '看看会发出去的请求。'));
     const previewButton = create('button', 'soft-button', '预览请求');
     previewButton.type = 'button';
     previewButton.dataset.previewApiRequest = '';
@@ -2703,7 +2703,7 @@
   const developerStatusCopy = (error) => {
     const code = error?.code || String(error?.message || error || 'DEVELOPER_VALIDATION_FAILED').split(':')[0];
     const messages = {
-      DEVELOPER_SECRET_FIELD_FORBIDDEN: '保存失败：仅 model_services 内的 api_key 支持只写；Token、密码及其他密钥字段仍被禁止。',
+      DEVELOPER_SECRET_FIELD_FORBIDDEN: '保存失败：只有 model_services 里的 api_key 能写 Key，别的密钥字段不能写。',
       DEVELOPER_UNKNOWN_FIELD: '保存失败：存在不受支持的字段，请使用当前生成的结构。',
       DEVELOPER_CATALOG_CAPACITY_READ_ONLY: '保存失败：api_catalog_capacity 由验证写入，不能在编辑器里改。',
       DEVELOPER_THINKING_MODE_WITH_REASONING: '保存失败：写了 api_reasoning 时 thinking_mode 要留空。',
@@ -2861,7 +2861,7 @@
     input.dataset.dirty = 'false';
     updateDeveloperVisuals(scope);
     setDeveloperStatus(scope, 'READY', scope === 'api'
-      ? '已生成脱敏代码；api_key 只写，空字符串保留现有凭据。'
+      ? '代码已生成；api_key 留空就沿用已存的 Key。'
       : scope === 'cli'
         ? '已生成'
         : '已生成');
@@ -3016,7 +3016,7 @@
       developerEditorMetrics.save_count += 1;
       developerEditorMetrics.dirty.api = false;
       refreshDeveloperEditor('api', state.settings, true);
-      setDeveloperStatus('api', 'SAVED', '配置与只写凭据已持久化；API Key 已从编辑器清空。');
+      setDeveloperStatus('api', 'SAVED', '已保存。');
     }
     return receipt;
   };
@@ -3625,8 +3625,8 @@
     });
     await refresh();
     showToast(receipt.credential_deleted
-      ? '模型配置及其未再使用的凭据引用已删除；其他设置保持不变。'
-      : '仅删除了当前模型；同一服务商的其他模型与凭据保持不变。');
+      ? '已删除这条配置和它的 Key。'
+      : '已删除这个模型。');
     return receipt;
   };
 
@@ -3651,7 +3651,7 @@
     }
     void Memorive.settingsView?.setApiDraftOpen?.(true);
     control('settings-api-key').focus();
-    showToast('可直接保存模型字段；仅在需要更换 Key 时输入新凭据。');
+    showToast('要换 Key 再填；不换就直接保存。');
   };
 
   const requireSavedValidationTarget = () => {
@@ -3688,7 +3688,7 @@
     API_SYSTEM_PROXY_RESOLUTION_FAILED: '系统代理解析失败。',
     API_CATALOG_REQUEST_FAILED: '模型目录请求失败。',
     API_CATALOG_RESPONSE_INVALID: '接口未返回受支持的模型目录格式。',
-    API_CATALOG_PAGINATION_LIMIT: '模型目录分页过多，已安全停止。'
+    API_CATALOG_PAGINATION_LIMIT: '模型目录太长，读到一半停下了。'
   });
 
   const receiptCatalogModels = (receipt) => {
@@ -3979,7 +3979,7 @@
           : cliValidationMessage(receipt));
       return receipt;
     } catch (error) {
-      renderCliValidationReceipt(profileRef,{status:'NOT_RUN',display_message:'验证结果未取得，请检查 CLI 或连接状态；上一次通过不代表本次通过。'});
+      renderCliValidationReceipt(profileRef,{status:'NOT_RUN',display_message:'没有拿到验证结果，请检查 CLI 或连接。'});
       showToast('CLI 验证未完成，请查看验证状态。');
       return {status:'NOT_RUN',reason:'CLI_VERIFICATION_NOT_ASSESSED'};
     } finally {

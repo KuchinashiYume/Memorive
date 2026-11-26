@@ -1144,7 +1144,7 @@ const collapsed=new Set();
       sources.append(label);
       choices.push([check,current.id]);
     }
-    sources.append(create('p',t(choices.length?'选择支持本次修订的当前来源；保存后仍需确认加入知识。':'暂无有效来源。请更新索引，使用更正后的资料提问，再返回修订并核对引用。')));
+    sources.append(create('p',t(choices.length?'选择支持这次修订的来源；保存后再确认加入知识。':'暂无有效来源。请更新索引，使用更正后的资料提问，再返回修订并核对引用。')));
     const type=create('select',null,'select');
     type.setAttribute('aria-label',t('知识类型'));
     for(const [key,title] of [['synthesis','综合结论'],['concept','概念与方法'],['annotation','批注与补充']])option(type,key,title);
@@ -1414,7 +1414,7 @@ const collapsed=new Set();
     panel.scrollIntoView({block:'nearest'});
     const d={body,footer};
     const task=field('继续研究的问题',question);
-    d.body.append(create('strong',agentName(state.settings.agent)),task.wrap,create('p',t('交接将核对当前可用历史与来源；停用内容不会加入。')));
+    d.body.append(create('strong',agentName(state.settings.agent)),task.wrap,create('p',t('交接时带上现在可用的历史和来源。')));
     const report=create('p',null,'memo-status');
     report.setAttribute('role','status');
     d.body.append(report);

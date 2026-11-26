@@ -8,7 +8,7 @@
   const words = {
     title:['软件更新','Software updates','ソフトウェア更新'],
     automatic:['自动检查更新','Check for updates automatically','更新を自動確認'],
-    autoHelp:['只检查正式版本，不会自动下载或安装。','Checks stable releases. Downloads and installation require your action.','正式リリースのみ確認します。ダウンロードとインストールは手動です。'],
+    autoHelp:['只检查正式版本。','Checks stable releases.','正式リリースだけを確認します。'],
     check:['检查更新','Check for updates','更新を確認'],
     prepare:['查看下载方案','Review download','ダウンロード内容を確認'],
     download:['下载更新','Download update','更新をダウンロード'],

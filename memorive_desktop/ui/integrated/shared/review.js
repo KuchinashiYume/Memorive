@@ -15,7 +15,7 @@
     '请同时填写 Card 位置和数值标签。':['Supply both the Card location and exact value label.','Card の位置と数値ラベルの両方を入力してください。'],'页码须为一至两个正整数。':['Enter one or two positive page numbers.','正のページ番号を一つまたは二つ入力してください。'],
     'scientific meaning':['Scientific interpretation','科学的な解釈','科研含义解释'],'images':['Images','画像','图像'],'unloaded supplements':['Unloaded supplementary materials','未読込の補足資料','未装入的补充材料'],'whole-paper authenticity':['Whole-paper authenticity','論文全体の真正性','整篇论文真实性'],'digit-frequency hypothesis tests':['Digit-frequency hypothesis tests','数字の頻度に関する仮説検定','末位频率假设检验'],'pixel image forensics':['Image pixel forensics','画像ピクセルの鑑定','图像像素取证'],'author investigation':['Investigation of authors','著者の調査','作者调查'],
     '已检查范围':['Checked scope','確認範囲'],'原文行数':['Source lines','原文行数'],'数值对象':['Numeric objects','数値項目'],'已完成核查':['Completed checks','完了した確認'],
-    '最小值':['Minimum','最小値'],'最大值':['Maximum','最大値'],'不同对象的数值描述，不代表同一研究样本。':['Values may describe different objects; this is not a single research sample.','異なる対象の数値を含み、一つの研究標本を表しません。'],
+    '最小值':['Minimum','最小値'],'最大值':['Maximum','最大値'],'这些数值来自不同对象。':['Values may describe different objects; this is not a single research sample.','異なる対象の数値を含み、一つの研究標本を表しません。'],
     '数值与原文':['Values and source','数値と原文'],'核查结果':['Check results','確認結果'],'公式':['Formula','式'],'期待区间':['Expected interval','期待区間'],'报告区间':['Reported interval','報告区間'],
     '条件相容':['Compatible under the conditions','条件下で整合'],'条件不相容':['Inconsistent under the conditions','条件下で不整合'],'信息不足':['Insufficient information','情報不足'],'输入问题':['Input issue','入力問題'],'不适用':['Not applicable','適用外'],
     '缺少参数':['Missing parameters','不足する条件'],'原始计算记录':['Calculation record','計算記録'],'更多数值':['More values','さらに表示'],'人工意见记录':['Disposition history','判断履歴'],'原文定位':['Locate source','原文を表示'],
@@ -341,7 +341,7 @@
   Object.assign(copy,{'核查报告':['Review report','確認レポート'],
     'Meaningful explicit conditions are missing; priority escalation is not supported.':['Key conditions are missing; clarification is required before priority review.','重要な条件が未記載のため、優先確認とする前に明確化が必要です。','关键条件未写明，暂列为待澄清。'],
     'Priority prerequisites are incomplete.':['The prerequisites for priority review are incomplete.','優先確認の前提条件が不足しています。','优先复核的前置条件不完整，暂列为待澄清。']});
-  Object.assign(copy,{"Check conversion, labels and the supplied method binding.": ["Check conversion, labels and the supplied method binding.", "換算、ラベル、指定された手法との対応を確認してください。", "请核对换算、标签和所提供的方法绑定。"], "Reported values do not overlap under the supplied conditions.": ["Reported values do not overlap under the supplied conditions.", "指定された条件では報告値の区間が重なりません。", "在所提供的条件下，报告数值的区间不重叠。"], "Descriptive only; mixed numeric objects are not a research sample; no uniform-digit assumption.": ["Descriptive only; mixed numeric objects are not a research sample; no uniform-digit assumption.", "記述のみです。異なる数値項目は一つの研究標本ではなく、数字の一様分布も仮定しません。", "仅作描述；不同数值对象不构成同一研究样本，也不假设数字均匀分布。"], "No explicit rule bindings; numeric descriptions are available.": ["No explicit rule bindings; numeric descriptions are available.", "明示的なルールの対応付けはありません。数値の記述は利用できます。", "没有明确的规则绑定；可查看数值描述。"]});
+  Object.assign(copy,{"Check conversion, labels and the supplied method binding.": ["Check conversion, labels and the supplied method binding.", "換算、ラベル、指定された手法との対応を確認してください。", "请核对换算、标签和所提供的方法绑定。"], "Reported values do not overlap under the supplied conditions.": ["Reported values do not overlap under the supplied conditions.", "指定された条件では報告値の区間が重なりません。", "在所提供的条件下，报告数值的区间不重叠。"], "Descriptive only; mixed numeric objects are not a research sample; no uniform-digit assumption.": ["Describes how these values are spread.", "これらの値の分布を表します。", "描述这些数值的分布。"], "No explicit rule bindings; numeric descriptions are available.": ["No explicit rule bindings; numeric descriptions are available.", "明示的なルールの対応付けはありません。数値の記述は利用できます。", "没有明确的规则绑定；可查看数值描述。"]});
   async function openReport(id){
     const library=q('#desktop-library-preview');
     if(!library||library.closest('.desktop-route-surface')?.hidden)return;
@@ -382,14 +382,14 @@
     if(report.descriptions){
       fact('最小值',report.descriptions.minimum);
       fact('最大值',report.descriptions.maximum);
-      body.append(el('p',rt('不同对象的数值描述，不代表同一研究样本。')));
+      body.append(el('p',rt('这些数值来自不同对象。')));
     }
     if(report.numeric_blocks){
       const block=el('details');
       const columns=report.numeric_blocks.table_columns||[];
       block.append(el('summary',rt('数值列摘要')+' · '+columns.length));
       for(const c of columns)block.append(el('p',c.header_literal+' · L'+c.header_line+' · '+c.record_count+' · '+c.minimum+' — '+c.maximum));
-      block.append(el('p',rt('字面加减对')+' · '+(report.numeric_blocks.plus_minus_pairs||[]).length),el('p',rt('不同对象的数值描述，不代表同一研究样本。')));
+      block.append(el('p',rt('字面加减对')+' · '+(report.numeric_blocks.plus_minus_pairs||[]).length),el('p',rt('这些数值来自不同对象。')));
       body.append(block);
     }
     if(scope.global_relationship_check){
