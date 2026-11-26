@@ -5,6 +5,7 @@ runner.py uses it.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Mapping, Sequence
 import unicodedata
 from urllib.parse import urlencode, urlsplit, urlunsplit
@@ -20,6 +21,35 @@ MAX_CATALOG_CURSOR_CHARS = 2048
 MAX_CATALOG_CHOICES = 50
 
 
+def catalog_reasoning(profile, document, model):
+    """Project only the selected official model's advertised effort values."""
+    location = urlsplit(profile.url)
+    if location.scheme != "https" or location.port not in (None, 443):
+        return None
+    rows = document.get("data")
+    if not isinstance(rows, list):
+        return None
+    row = next((r for r in rows if isinstance(r, Mapping) and r.get("id") == model), {})
+    if (location.hostname == "api.deepseek.com" and location.path in ("/models", "/v1/models")
+            and profile.provider_family == "OPENAI_COMPATIBLE"):
+        effort = row.get("effort")
+        if not isinstance(effort, Mapping) or not isinstance(effort.get("supported_levels"), list):
+            return None
+        levels = effort["supported_levels"]
+        default = effort.get("default_level")
+    elif location.hostname == "api.anthropic.com" and location.path == "/v1/models" and profile.provider_family == "ANTHROPIC":
+        capabilities = row.get("capabilities")
+        effort = capabilities.get("effort") if isinstance(capabilities, Mapping) else None
+        if not isinstance(effort, Mapping):
+            return None
+        levels = [name for name, flag in effort.items() if isinstance(flag, Mapping) and flag.get("supported") is True] if effort.get("supported") is True else []
+        default = None
+    else:
+        return None
+    levels = list(dict.fromkeys(v for v in levels if isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", v)))
+    return {"model":model, "effort_values":levels, "default_effort":default if default in levels else None}
+
+
 def _catalog_document(body: bytes) -> Mapping[str, Any]:
     try:
         value = json.loads(body.decode("utf-8", errors="strict"))
@@ -28,6 +58,21 @@ def _catalog_document(body: bytes) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise ValueError("API_CATALOG_RESPONSE_INVALID")
     return value
+
+
+def catalog_output_capacity(profile, document, model):
+    """Messages requires max_tokens. Use the official model row read during verification."""
+    address = urlsplit(profile.url)
+    if (profile.provider_family != "ANTHROPIC" or address.scheme != "https"
+            or address.hostname != "api.anthropic.com" or address.port not in (None, 443)
+            or address.path != "/v1/models"):
+        return None
+    for row in document["data"]:
+        if isinstance(row, Mapping) and row.get("id") == model:
+            limit = row.get("max_tokens")
+            if type(limit) is int and limit > 0:
+                return {"model": model, "catalog_url": profile.url, "max_tokens": limit}
+    return None
 
 
 def _catalog_model_ids(
@@ -95,7 +140,7 @@ def _catalog_match(
     return None
 
 
-def _catalog_choices(catalog: Sequence[str]) -> list[str]:
+def _catalog_choices(catalog: Sequence[str], *, limited: bool = True) -> list[str]:
     choices: list[str] = []
     seen: set[str] = set()
     for candidate in catalog:
@@ -103,7 +148,7 @@ def _catalog_choices(catalog: Sequence[str]) -> list[str]:
             continue
         seen.add(candidate)
         choices.append(candidate)
-        if len(choices) >= MAX_CATALOG_CHOICES:
+        if limited and len(choices) >= MAX_CATALOG_CHOICES:
             break
     return choices
 

@@ -68,6 +68,127 @@ def _ask_api(runner):
         prompt="Return one object.", response_schema=SCHEMA, purpose="research_chat")
 
 
+def _call_profile(tmp_path, http, service, name="test-model"):
+    return _api_runner(tmp_path, http).execute_structured_chat(
+        profile_kind="API", service={"provider":"relay", "api_base_url":"https://relay.example/v1",
+                                    "credential_ref":"REF:test", **service},
+        model={"model_name":name,"max_output_tokens_mode":"EXPLICIT"}, prompt="Return one object.",
+        response_schema=SCHEMA, purpose="research_chat", max_output_tokens=32)
+
+
+def test_responses_through_live_runner_returns_only_final_text_and_usage(tmp_path):
+    payload = {"model":"test-model","status":"completed","usage":{"input_tokens":8,"output_tokens":4},
+               "output":[{"type":"reasoning","summary":[]},{"type":"message","content":[
+                   {"type":"output_text","text":'{"ok":true}'}]}]}
+    http = _FailingHttp(200, json.dumps(payload).encode())
+    result = _call_profile(tmp_path, http, {"api_protocol":"OPENAI_RESPONSES",
+        "api_reasoning":{"mode":"effort","value":"future-high"}, "user_max_output_tokens":16})
+    assert result["status"] == "PASS" and result["response"] == {"ok":True}
+    request, = http.calls
+    assert request["url"] == "https://relay.example/v1/responses"
+    wire = json.loads(request["body"])
+    assert wire["max_output_tokens"] == 16 and wire["reasoning"] == {"effort":"future-high"}
+    assert "reasoning_effort" not in wire and wire["store"] is False
+    receipt = result["execution_receipt"]
+    assert receipt["transport_diagnostic"]["reasoning_effort"] == "future-high"
+    assert receipt["token_usage"]["completion_tokens"] == 4
+
+
+@pytest.mark.parametrize("error_field", ["type","code"])
+def test_relay_model_not_found_preserves_connectivity_and_never_retries(tmp_path, error_field):
+    http = _FailingHttp(404, json.dumps({"error":{error_field:"model_not_found","message":"private detail"}}).encode())
+    result = _call_profile(tmp_path, http, {"api_protocol":"ANTHROPIC", "api_auth_mode":"BEARER",
+                                          "api_reasoning":{"mode":"default"}})
+    assert result["reason"] == "API_MODEL_NOT_AVAILABLE" and len(http.calls) == 1
+    assert "private detail" not in json.dumps(result)
+    assert result["execution_receipt"]["transport_diagnostic"]["http_status"] == 404
+
+
+def test_native_body_pointer_and_output_cap_through_runner(tmp_path):
+    http = _FailingHttp(200, b'{"model":"test-model","usage":{"prompt_tokens":3,"completion_tokens":4},"reply":[{"text":"{\\"ok\\":true}"}]}')
+    template = {"body":{"model":"{{model}}","turns":"{{messages}}","shape":"{{schema}}","vendor":{"new":False},
+                        "max_tokens":999}, "text_pointer":"/reply/0/text"}
+    result = _call_profile(tmp_path,http,{"api_protocol":"OPENAI_COMPATIBLE","api_request_template":template})
+    assert result["status"] == "PASS" and result["response"] == {"ok":True}
+    wire = json.loads(http.calls[0]["body"])
+    assert wire["model"] == "test-model" and wire["max_tokens"] == 32 and wire["shape"] == SCHEMA
+    assert wire["vendor"] == {"new":False} and "Return one object" in wire["turns"][0]["content"]
+
+
+def test_messages_auth_header_refs_are_resolved_at_dispatch_only(tmp_path):
+    class CapturingHttp(_FailingHttp):
+        def request(self, **req):
+            self.headers = dict(req["headers"])
+            return super().request(**req)
+    http = CapturingHttp(404, b'{"error":{"type":"model_not_found"}}')
+    result = _call_profile(tmp_path,http,{"api_protocol":"ANTHROPIC","api_auth_mode":"BEARER",
+        "api_header_refs":{"x-tenant-key":"REF:aux"}, "api_reasoning":{"mode":"default"}})
+    assert http.headers["Authorization"] == "Bearer fixture-secret" and http.headers["x-tenant-key"] == "fixture-secret"
+    assert "x-api-key" not in http.headers and "fixture-secret" not in json.dumps(result)
+
+
+def test_smaller_native_limit_is_reported_verbatim(tmp_path):
+    http = _FailingHttp(404, b'{"error":{"type":"model_not_found"}}')
+    result = _call_profile(tmp_path,http,{"api_protocol":"ANTHROPIC","api_request_template":{"body":{"max_tokens":8}}})
+    assert json.loads(http.calls[0]["body"]) == {"max_tokens":8,"model":"test-model"}
+    receipt = result["execution_receipt"]
+    assert receipt["output_budget"]["effective_sent_tokens"] == receipt["transport_diagnostic"]["request_max_output_tokens"] == 8
+
+
+def test_incomplete_responses_preserves_only_visible_text(tmp_path):
+    response = {"model":"test-model","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},
+                "output":[{"type":"reasoning","content":[{"type":"output_text","text":"internal"}]},
+                          {"type":"message","content":[{"type":"output_text","text":"partial"}]}]}
+    result = _call_profile(tmp_path, _FailingHttp(200,json.dumps(response).encode()), {"api_protocol":"OPENAI_RESPONSES"})
+    assert result["reason"] == "STRUCTURED_CHAT_JSON_TRUNCATED"
+    evidence = result["execution_receipt"]["transport_diagnostic"]
+    assert Path(evidence["visible_response_path"]).read_text() == "partial"
+
+
+@pytest.mark.parametrize("body,reason", [
+    ({"max_tokens":10, "max_output_tokens":20},"API_OUTPUT_LIMIT_AMBIGUOUS"),
+    ({"model":"another-model"},"API_REQUEST_TEMPLATE_MODEL_MISMATCH")])
+def test_ambiguous_native_request_fails_before_sending(tmp_path,body,reason):
+    http = _FailingHttp()
+    with pytest.raises(ValueError, match=reason):
+        _call_profile(tmp_path,http,{"api_protocol":"OPENAI_COMPATIBLE","api_request_template":{"body":body}})
+    assert not http.calls
+
+
+def test_responses_sse_requires_terminal_even_with_valid_json_delta():
+    from memorive.models.validation.transport import _read_chat_stream, _ResponseInterrupted
+    from memorive.models.validation.api_route import _api_chat_response
+    from memorive.models.endpoints import _api_profile
+    class Stream(io.BytesIO):
+        status = 200
+    def event(kind, **data):
+        return b'data: '+json.dumps({"type":kind,**data}).encode()+b'\n\n'
+    url = "https://relay.example/v1/responses"
+    profile = _api_profile({"provider":"test","api_base_url":"https://relay.example/v1","api_protocol":"OPENAI_RESPONSES"})
+    delta = event("response.output_text.delta",delta='{"ok":true}')
+    with pytest.raises(_ResponseInterrupted):
+        _read_chat_stream(Stream(delta), b'{}', url)
+    terminal = {"status":"completed","model":"test-model","output":[{"type":"message","content":[
+        {"type":"output_text","text":'{"ok":true}'}]}],"usage":{"input_tokens":3,"output_tokens":4}}
+    completed = _read_chat_stream(Stream(delta+event("response.completed",response=terminal)), b'{}', url)
+    assert _api_chat_response(profile,completed.body) == ("test-model",{"ok":True},terminal["usage"])
+    terminal.update(status="incomplete",incomplete_details={"reason":"max_output_tokens"})
+    short = _read_chat_stream(Stream(event("response.incomplete",response=terminal)), b'{}', url)
+    with pytest.raises(ValueError,match="JSON_TRUNCATED"):
+        _api_chat_response(profile,short.body)
+
+
+def test_light_subtasks_respect_always_on_and_unknown_defaults():
+    from memorive.models.execution.runs import least_thinking
+    for service, model, expected in [
+        ({"provider":"Claude"},"claude-opus-5-5",{"mode":"effort","value":"low"}),
+        ({"provider":"Qwen"},"qwen-flash",{"mode":"off"}),
+        ({"provider":"relay","api_protocol":"ANTHROPIC","api_base_url":"https://relay.example/v1"},"future",{"mode":"default"}),
+    ]:
+        result = least_thinking("API",service,{"model_name":model,"api_reasoning":{"mode":"effort","value":"high"}})
+        assert result["api_reasoning"] == expected
+
+
 def test_an_api_request_answered_with_a_server_error_fails(tmp_path):
     http = _FailingHttp()
     result = _ask_api(_api_runner(tmp_path, http))

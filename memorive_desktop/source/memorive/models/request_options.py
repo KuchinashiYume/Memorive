@@ -51,18 +51,25 @@ def reasoning_profiles() -> dict[str, Any]:
             control=entry.get('capabilities',{}).get('reasoning_control')
             if control:
                 found.setdefault(name,[]).append({'provider':provider,**project_reasoning_control(control)})
+    for entry in raw.get('reasoning_interfaces', []):
+        control = project_reasoning_control({k:v for k,v in entry.items() if k != 'models'})
+        for name in entry['models']:
+            found.setdefault(name, []).append(control)
     return found
 
 def reasoning_profile(model, url, protocol):
     from urllib.parse import urlsplit
-    host=(urlsplit(url).hostname or '').lower()
-    matches=[v for v in reasoning_profiles().get(model,[]) if host in v.get('origins',[]) and protocol in v.get('protocols',[])]
+    location = urlsplit(url)
+    matches = [v for v in reasoning_profiles().get(model, [])
+               if location.scheme == 'https' and location.port in {None, 443}
+               and location.hostname in v['origins'] and protocol in v['protocols']
+               and location.path in v.get('catalog_paths', ('/models', '/v1/models'))]
     if len(matches)>1:
         raise ValueError('API_REASONING_CAPABILITY_AMBIGUOUS')
     return matches[0] if matches else None
 
 def _wire_set(body, path, value):
-    if path not in {'thinking.type','thinking.budget_tokens','reasoning_effort','output_config.effort','generationConfig.thinkingConfig.thinkingBudget'}:
+    if path not in {'thinking.type','thinking.budget_tokens','enable_thinking','reasoning_effort','output_config.effort','generationConfig.thinkingConfig.thinkingBudget'}:
         raise ValueError('API_REASONING_WIRE_FIELD_INVALID')
     keys=path.split('.')
     target=body
@@ -70,7 +77,45 @@ def _wire_set(body, path, value):
         target=target.setdefault(key,{})
     target[keys[-1]]=value
 
-def resolve_reasoning_options(control, config):
+def validate_reasoning(intent):
+    """A missing intent retains the legacy profile. Explicit default means provider-owned."""
+    if not isinstance(intent, Mapping):
+        raise ValueError('API_REASONING_INTENT_INVALID')
+    mode = intent.get('mode')
+    if mode in ('default', 'on', 'off') and set(intent) == {'mode'}:
+        return dict(intent)
+    if set(intent) == {'mode', 'value'}:
+        value = intent['value']
+        if mode == 'effort' and isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', value):
+            return dict(intent)
+        if mode == 'budget' and type(value) is int and value > 0:
+            return dict(intent)
+    raise ValueError('API_REASONING_INTENT_INVALID')
+
+
+def resolve_reasoning_options(control, config, *, protocol=None):
+    intent = config.get('api_reasoning')
+    if intent is not None:
+        mode = validate_reasoning(intent)['mode']
+        if mode == 'default':
+            return {}
+        if control is None:
+            if mode == 'effort' and protocol in ('OPENAI_COMPATIBLE', 'OPENAI', 'OPENAI_RESPONSES'):
+                return {'reasoning_effort': intent['value']}
+            if mode == 'effort' and protocol == 'ANTHROPIC':
+                return {'output_config': {'effort': intent['value']}}
+            raise ValueError('API_REASONING_CAPABILITY_UNKNOWN')
+        if mode in ('on', 'off') and control['thinking_mode'] != 'OPTIONAL':
+            raise ValueError('API_THINKING_TOGGLE_UNSUPPORTED')
+        if mode == 'effort' and not control.get('effort_wire'):
+            raise ValueError('API_REASONING_EFFORT_UNSUPPORTED')
+        if mode == 'effort' and not control.get('effort_values'):
+            raise ValueError('API_REASONING_EFFORT_UNSUPPORTED')
+        config = {'thinking': mode != 'off'}
+        if mode == 'effort':
+            config['reasoning_effort'] = intent['value']
+        elif mode == 'budget':
+            config['thinking_budget_tokens'] = intent['value']
     if control is None:
         return None
     control=project_reasoning_control(control)
@@ -89,11 +134,14 @@ def resolve_reasoning_options(control, config):
         point['effort']=explicit
     if budget is not None:
         point['budget_tokens']=budget
-    if point.get('effort') is not None and point['effort'] not in control['effort_values']:
+    if intent is None and point.get('effort') is not None and point['effort'] not in control['effort_values']:
         raise ValueError('API_REASONING_EFFORT_UNSUPPORTED')
+    if point.get('thinking') and control.get('recommended_budget_tokens') and 'budget_tokens' not in point:
+        point['budget_tokens'] = control['recommended_budget_tokens'][0]
     if 'budget_tokens' in point:
         limits=control.get('budget_range') or {}
-        if type(point['budget_tokens']) is not int or not limits or not limits['min']<=point['budget_tokens']<=limits['max']:
+        if (type(point['budget_tokens']) is not int or not limits or point['budget_tokens'] < limits['min']
+                or ('max' in limits and point['budget_tokens'] > limits['max'])):
             raise ValueError('API_REASONING_BUDGET_UNSUPPORTED')
     # An explicit advanced effort enables an optional reasoning mode. A stale
     # false checkbox must not silently discard a selected effort.
@@ -123,7 +171,8 @@ def anthropic_options(model: str, config: Mapping[str, Any], output_limit: int) 
     adaptive = config.get('adaptive_thinking')
     effort = config.get('reasoning_effort')
     if effort is None and enabled is True:
-        effort = config.get('tier') or None
+        tier = config.get('tier')
+        effort = tier if tier in EFFORTS else None
     if effort is not None:
         if effort not in EFFORTS:
             raise ValueError('API_REASONING_EFFORT_INVALID')
@@ -149,10 +198,10 @@ def anthropic_options(model: str, config: Mapping[str, Any], output_limit: int) 
 
 ERROR_TYPES = frozenset({'invalid_request_error','authentication_error','permission_error',
     'not_found_error','rate_limit_error','request_too_large','api_error','overloaded_error',
-    'invalid_api_key','insufficient_quota','context_length_exceeded','invalid_parameter'})
+    'invalid_api_key','insufficient_quota','context_length_exceeded','invalid_parameter','model_not_found'})
 ERROR_FIELDS = frozenset({'model','max_tokens','max_completion_tokens','temperature','top_p',
     'top_k','thinking','thinking.budget_tokens','budget_tokens','output_config.effort',
-    'reasoning_effort','response_format','messages','stream'})
+    'reasoning_effort','reasoning.effort','enable_thinking','max_output_tokens','response_format','messages','stream'})
 
 def safe_error_details(value: Mapping[str, Any]) -> dict[str, Any]:
     """Retain actionable categories and hashes, never provider-echoed user text."""

@@ -16,7 +16,25 @@ import unicodedata
 from urllib.parse import urlsplit, urlunsplit
 
 
-API_PROTOCOLS = frozenset({"AUTO", "OPENAI_COMPATIBLE", "ANTHROPIC", "GEMINI"})
+API_PROTOCOLS = frozenset({"AUTO", "OPENAI_COMPATIBLE", "OPENAI_RESPONSES", "ANTHROPIC", "GEMINI"})
+API_AUTH_HEADERS = {"BEARER": "Authorization", "API_KEY": "x-api-key"}
+
+
+def api_credential_refs(service):
+    return {service.get("credential_ref"), *service.get("api_header_refs", {}).values()}
+
+
+def credential_headers(profile, service, secret, resolve):
+    headers = {profile.auth_header: f"Bearer {secret}" if profile.auth_header == "Authorization" else secret}
+    for name, ref in service.get("api_header_refs", {}).items():
+        value = resolve(ref)
+        if not isinstance(value, bytes) or not value:
+            raise ValueError("API_CREDENTIAL_UNAVAILABLE")
+        text = value.decode("utf-8")
+        if "\r" in text or "\n" in text:
+            raise ValueError("API_HEADER_VALUE_INVALID")
+        headers[name] = text
+    return headers
 
 
 def normalize_external_api_base_url(value: Any) -> str:
@@ -103,7 +121,7 @@ def _catalog_url(base_url: str, protocol: str) -> str:
         catalog_path = path
     elif protocol == "OPENAI_COMPATIBLE" and lowered.endswith("/chat/completions"):
         catalog_path = f"{path[:-len('/chat/completions')]}/models"
-    elif protocol == "OPENAI_COMPATIBLE" and lowered.endswith("/responses"):
+    elif protocol in {"OPENAI_COMPATIBLE", "OPENAI_RESPONSES"} and lowered.endswith("/responses"):
         catalog_path = f"{path[:-len('/responses')]}/models"
     elif protocol == "ANTHROPIC" and lowered.endswith("/messages"):
         catalog_path = f"{path[:-len('/messages')]}/models"
@@ -121,7 +139,7 @@ def _catalog_url(base_url: str, protocol: str) -> str:
     return urlunsplit((parsed.scheme, parsed.netloc, catalog_path, query, ""))
 
 
-def _api_profile(service: Mapping[str, Any]) -> _ApiProfile | None:
+def _default_api_profile(service: Mapping[str, Any]) -> _ApiProfile | None:
     provider = service.get("provider")
     if not isinstance(provider, str):
         return None
@@ -135,7 +153,7 @@ def _api_profile(service: Mapping[str, Any]) -> _ApiProfile | None:
         ):
             raise ValueError("API_ENDPOINT_INVALID")
         base_url = normalize_external_api_base_url(base_url)
-        if protocol == "OPENAI_COMPATIBLE":
+        if protocol in {"OPENAI_COMPATIBLE", "OPENAI_RESPONSES"}:
             return _ApiProfile(
                 protocol,
                 _catalog_url(base_url, protocol),
@@ -189,4 +207,24 @@ def _api_profile(service: Mapping[str, Any]) -> _ApiProfile | None:
             "Authorization",
             {},
         )
+    if re.fullmatch(r"(?:qwen|dashscope|bailian|百炼|通义千问)(?:apikey[a-z0-9]*)?", identity):
+        return _ApiProfile("OPENAI_COMPATIBLE", "https://dashscope.aliyuncs.com/compatible-mode/v1/models", "Authorization", {})
     return None
+
+
+def catalog_capacity_matches(capacity, service, model_name):
+    if not isinstance(capacity, Mapping) or capacity.get("model") != model_name:
+        return False
+    profile = _api_profile(service)
+    return bool(profile and profile.provider_family == "ANTHROPIC" and profile.url == capacity.get("catalog_url"))
+
+
+def _api_profile(service: Mapping[str, Any]) -> _ApiProfile | None:
+    profile = _default_api_profile(service)
+    if profile is None:
+        return None
+    mode = service.get("api_auth_mode", "AUTO")
+    header = profile.auth_header if mode == "AUTO" else API_AUTH_HEADERS.get(mode)
+    if not header:
+        raise ValueError("MODEL_API_AUTH_MODE_INVALID")
+    return _ApiProfile(profile.provider_family, profile.url, header, profile.extra_headers)

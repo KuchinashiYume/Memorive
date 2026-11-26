@@ -30,16 +30,20 @@ from memorive.models.output_limits import (
     workflow_exam_output_limit_contract,
 )
 from memorive.models.capabilities import infer_api_model_capability
-from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, json_sha256
+from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, credential_headers, json_sha256
 from memorive.models.gateway.resource_limits import resolve_call_limits
 
 from memorive.models.validation.api_route import (
+    api_output_limit,
+    responses_visible_text,
     _api_chat_request,
     _api_chat_response,
     _api_chat_url,
     _api_failure_evidence,
 )
 from memorive.models.validation.catalog import (
+    catalog_reasoning,
+    catalog_output_capacity,
     MAX_CATALOG_PAGES,
     _catalog_choices,
     _catalog_document,
@@ -82,7 +86,7 @@ from memorive.models.validation.usage import (
 class ModelValidationRunner(Protocol):
     """Explicit validation boundary; saving settings never invokes it."""
 
-    def verify_api_model(self, service: Mapping[str, Any]) -> Mapping[str, Any]: ...
+    def verify_api_model(self, service: Mapping[str, Any], *, catalog_only: bool = False) -> Mapping[str, Any]: ...
 
     def verify_cli_model(
         self,
@@ -216,7 +220,7 @@ class FailClosedModelValidationRunner:
             "reason": "RERANK_RUNNER_NOT_CONFIGURED",
         }
 
-    def verify_api_model(self, service: Mapping[str, Any]) -> Mapping[str, Any]:
+    def verify_api_model(self, service: Mapping[str, Any], *, catalog_only: bool = False) -> Mapping[str, Any]:
         return self.not_run("API")
 
     def verify_cli_model(
@@ -533,6 +537,8 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 choices = value.get('choices') or []
                 if choices:
                     visible = choices[0].get('message', {}).get('content')
+                elif isinstance(value.get('output'), list):
+                    visible = responses_visible_text(value)
                 elif isinstance(value.get('message'), Mapping):
                     visible = value['message'].get('content')
                 elif isinstance(value.get('content'), list):
@@ -592,7 +598,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
 
     @scheduled('MODEL_VERIFICATION')
     @recorded_execution
-    def verify_api_model(self, service: Mapping[str, Any]) -> Mapping[str, Any]:
+    def verify_api_model(self, service: Mapping[str, Any], *, catalog_only: bool = False) -> Mapping[str, Any]:
         provider = service.get("provider")
         if not isinstance(provider, str):
             return self._base("API", status="NOT_RUN", reason="API_PROVIDER_UNSUPPORTED")
@@ -602,14 +608,13 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             return self._base("API", status="NOT_RUN", reason="API_ENDPOINT_INVALID")
         if profile is None:
             return self._base("API", status="NOT_RUN", reason="API_PROVIDER_UNSUPPORTED")
-        requested_model = service.get("model_name")
-        if not isinstance(requested_model, str) or not requested_model:
+        requested_model = None if catalog_only else service.get("model_name")
+        if not catalog_only and (not isinstance(requested_model, str) or not requested_model):
             return self._base("API", status="NOT_RUN", reason="API_MODEL_NOT_CONFIGURED")
         result = self._base("API", status="INVALID", reason="API_VALIDATION_FAILED")
         result["requested_model"] = requested_model
-        result["model_capability"] = infer_api_model_capability(
-            provider, requested_model
-        )
+        if requested_model:
+            result["model_capability"] = infer_api_model_capability(provider, requested_model)
         result["validation_endpoint_kind"] = "MODEL_CATALOG"
         credential_ref = service.get("credential_ref")
         if not isinstance(credential_ref, str):
@@ -620,6 +625,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             if not isinstance(secret_bytes, bytes) or not secret_bytes or len(secret_bytes) > 512:
                 raise ValueError("API_CREDENTIAL_INVALID")
             secret = secret_bytes.decode("utf-8", errors="strict")
+            authentication = credential_headers(profile, service, secret, self._credential_resolver)
         except (OSError, PermissionError, UnicodeDecodeError, ValueError):
             result["reason"] = "API_CREDENTIAL_UNAVAILABLE"
             return result
@@ -628,9 +634,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             "User-Agent": "Memorive-Model-Validation/1",
             **dict(profile.extra_headers),
         }
-        headers[profile.auth_header] = (
-            f"Bearer {secret}" if profile.auth_header == "Authorization" else secret
-        )
+        headers.update(authentication)
         proxy_mode, proxy_address, timeout = self.preferences()
         started_at = time.monotonic()
         next_url = profile.url
@@ -673,15 +677,23 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 except ValueError:
                     result["reason"] = "API_CATALOG_RESPONSE_INVALID"
                     return result
-                available_models = _catalog_choices([*available_models, *catalog])
-                matched = _catalog_match(profile, requested_model, catalog)
+                available_models = _catalog_choices([*available_models, *catalog], limited=not catalog_only)
+                result["catalog_reachable"] = True
+                result["available_models"] = available_models
+                matched = _catalog_match(profile, requested_model, catalog) if requested_model else None
                 from memorive.models.provider_aliases import catalog_alias
-                alias = catalog_alias(service, requested_model, catalog) if matched is None else None
+                alias = catalog_alias(service, requested_model, catalog) if requested_model and matched is None else None
                 if alias is not None:
                     result.update(status="AVAILABLE", reason="API_MODEL_CATALOG_MATCH",
                                   returned_model=alias['canonical_model'], alias_evidence=alias)
                     return result
                 if matched is not None:
+                    capacity = catalog_output_capacity(profile, document, matched)
+                    if capacity:
+                        result["api_catalog_capacity"] = capacity
+                    hint = catalog_reasoning(profile, document, matched)
+                    if hint is not None:
+                        result["catalog_reasoning"] = hint
                     result.update(
                         status="AVAILABLE",
                         reason="API_MODEL_CATALOG_MATCH",
@@ -694,6 +706,9 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                     result["reason"] = "API_CATALOG_RESPONSE_INVALID"
                     return result
                 if following_url is None:
+                    if catalog_only:
+                        result.update(status="AVAILABLE", reason="API_CATALOG_READ")
+                        return result
                     result["reason"] = "API_MODEL_NOT_LISTED"
                     result["available_models"] = available_models
                     result["suggested_model"] = _catalog_suggestion(
@@ -901,6 +916,9 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         A request that fails at any point ends with _ChatAttempt.failed."""
         if profile_kind not in {"API", "CLI", "LOCAL"}:
             raise ValueError("STRUCTURED_CHAT_PROFILE_KIND_INVALID")
+        if profile_kind == "API":
+            model = {**{k:service[k] for k in ("api_reasoning", "api_request_template", "user_max_output_tokens")
+                        if k in service}, **model}
         requested_model = model.get("model_name")
         if (
             not isinstance(requested_model, str)
@@ -980,19 +998,9 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         if profile is None:
             raise ValueError("API_PROVIDER_UNSUPPORTED")
         attempt.api_provider_family = profile.provider_family
-        if (attempt.output_limit_mode == "PROVIDER_DEFAULT"
-                and attempt.api_provider_family != "ANTHROPIC"
-                and attempt.limits["capacity"]["user_output_limit_tokens"] is None):
-            # Omit the optional wire field when the user-selected execution
-            # policy delegates it. The known provider ceiling remains evidence,
-            # not an application-imposed generation cutoff.
-            attempt.effective_max_output_tokens = None
+        attempt.effective_max_output_tokens = api_output_limit(profile, attempt.limits, attempt.output_limit_mode)
+        if attempt.output_limit_mode == "PROVIDER_DEFAULT" and attempt.effective_max_output_tokens is None:
             attempt.limits["wire_output_policy"] = "PROVIDER_DEFAULT"
-        if (
-            attempt.api_provider_family == "ANTHROPIC"
-            and attempt.effective_max_output_tokens is None
-        ):
-            raise ValueError("API_OUTPUT_CAPACITY_REQUIRED")
         credential_ref = attempt.service.get("credential_ref")
         if not isinstance(credential_ref, str) or not credential_ref:
             raise ValueError("API_CREDENTIAL_UNAVAILABLE")
@@ -1009,9 +1017,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             "User-Agent": "Memorive-Structured-Chat/1",
             **dict(profile.extra_headers),
         }
-        headers[profile.auth_header] = (
-            f"Bearer {secret}" if profile.auth_header == "Authorization" else secret
-        )
+        headers.update(credential_headers(profile, attempt.service, secret, self._credential_resolver))
         proxy_mode, proxy_address, configured_timeout = self.preferences()
         timeout = attempt.timeout_seconds
         request_body = _api_chat_request(
@@ -1022,6 +1028,17 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             max_output_tokens=attempt.effective_max_output_tokens,
             model_config=attempt.model,
         )
+        wire = json.loads(request_body)
+        from memorive.models.validation.request_template import output_binding
+        output_target, output_field = output_binding(wire, profile.provider_family)
+        attempt.effective_max_output_tokens = output_target.get(output_field)
+        if attempt.effective_max_output_tokens is not None:
+            attempt.limits.pop("wire_output_policy", None)
+        thinking = wire.get("thinking")
+        effort = wire.get("reasoning_effort")
+        for field in ("reasoning", "output_config"):
+            if isinstance(wire.get(field), dict):
+                effort = wire[field].get("effort", effort)
         attempt.transport_diagnostic = {
             "api_request_body_sha256": hashlib.sha256(
                 request_body
@@ -1032,15 +1049,12 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 else "EXPLICIT"
             ),
             "request_max_output_tokens": attempt.effective_max_output_tokens,
-            "wire_max_tokens_field_present": (
-                b'"max_tokens":' in request_body
-                or b'"max_completion_tokens":' in request_body
-                or b'"maxOutputTokens":' in request_body
-            ),
-            "streaming": json.loads(request_body).get("stream") is True,
-            "reasoning_effort": json.loads(request_body).get("reasoning_effort"),
-            "thinking_option": json.loads(request_body).get("thinking"),
-            "enable_thinking": json.loads(request_body).get("enable_thinking"),
+            "wire_max_tokens_field_present": attempt.effective_max_output_tokens is not None,
+            "streaming": wire.get("stream") is True,
+            "reasoning_effort": effort if isinstance(effort, str) and SAFE_MODEL.fullmatch(effort) else None,
+            "thinking_option": ({k:v for k,v in thinking.items() if (k == "type" and v in ("enabled","disabled","adaptive","between_tools"))
+                                or (k == "budget_tokens" and type(v) is int)} if isinstance(thinking, dict) else None),
+            "enable_thinking": wire.get("enable_thinking") if type(wire.get("enable_thinking")) is bool else None,
         }
         api_max_response_bytes = attempt.model.get("api_max_response_bytes")
         if api_max_response_bytes is not None and (
@@ -1101,7 +1115,9 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 )
             if http_response.status_code != 200:
                 return attempt.failed(
-                    "API_STRUCTURED_CHAT_REQUEST_FAILED",
+                    ("API_MODEL_NOT_AVAILABLE" if http_response.status_code == 404 and
+                     "model_not_found" in (rejection.get("provider_error_code"), rejection.get("provider_error_type"))
+                     else "API_STRUCTURED_CHAT_REQUEST_FAILED"),
                     returned_model=None,
                     raw_usage=None,
                     external_network_calls=1,
@@ -1150,7 +1166,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 returned_model=None, raw_usage=None, external_network_calls=1,
                 provider_calls=1, external_model_calls=1, external_process_launches=0,
                 route='EXISTING_SETTINGS_API_TRANSPORT', region='PROVIDER_MANAGED_UNDISCLOSED',
-                egress='PROVIDER_API', transport_diagnostic={**error.diagnostic,
+                egress='PROVIDER_API', transport_diagnostic={**dict(attempt.transport_diagnostic or {}), **error.diagnostic,
                     **self._preserve_capacity_response(error.partial, partial=True),
                     'automatic_duplicate_request_safe': False},
             )

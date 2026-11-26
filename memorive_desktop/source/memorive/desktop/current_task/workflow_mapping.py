@@ -61,6 +61,7 @@ def _api_services_and_models(accepted):
                 "tier": row.get("tier", ""),
                 "thinking_mode": row.get("thinking_mode", ""),
                 "thinking": row.get("thinking", False),
+                **{k:row[k] for k in ("api_reasoning", "api_request_template", "user_max_output_tokens") if k in row},
             },
         }
         for row in accepted["model_services"]

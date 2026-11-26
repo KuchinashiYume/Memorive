@@ -23,7 +23,7 @@ from memorive.models.output_limits import (
     WORKFLOW_EXAM_REPLY_TOKEN_CEILING,
     workflow_exam_output_limit_contract,
 )
-from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, json_sha256
+from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, credential_headers, json_sha256
 from memorive.models.gateway.resource_limits import resolve_call_limits
 
 from memorive.models.validation.api_route import _api_chat_url
@@ -330,9 +330,7 @@ class _SpecializedModelExecutionMixin:
             "User-Agent": "Memorive-OCR-Exam/1",
             **dict(profile.extra_headers),
         }
-        attempt.headers[profile.auth_header] = (
-            f"Bearer {attempt.secret}" if profile.auth_header == "Authorization" else attempt.secret
-        )
+        attempt.headers.update(credential_headers(profile, attempt.service, attempt.secret, self._credential_resolver))
         detail = attempt.model.get("image_detail", "high")
         if detail not in {"auto", "low", "high"}:
             raise ValueError("OCR_IMAGE_DETAIL_INVALID")
@@ -357,7 +355,7 @@ class _SpecializedModelExecutionMixin:
         }
         from memorive.models.request_options import reasoning_profile, resolve_reasoning_options, apply_reasoning_options
         control = reasoning_profile(attempt.requested_model, profile.url, profile.provider_family)
-        options = resolve_reasoning_options(control, attempt.model)
+        options = resolve_reasoning_options(control, attempt.model, protocol=profile.provider_family)
         if options is not None:
             apply_reasoning_options(payload, options)
         if attempt.max_output_tokens is not None:
@@ -960,9 +958,7 @@ class _SpecializedModelExecutionMixin:
             "User-Agent": "Memorive-Reranker-Exam/1",
             **dict(profile.extra_headers),
         }
-        attempt.headers[profile.auth_header] = (
-            f"Bearer {attempt.secret}" if profile.auth_header == "Authorization" else attempt.secret
-        )
+        attempt.headers.update(credential_headers(profile, attempt.service, attempt.secret, self._credential_resolver))
         proxy_mode, proxy_address, _ = self.preferences()
         attempt.model_calls = 1
         response = self._http.request(

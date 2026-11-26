@@ -53,6 +53,13 @@ def describe_capacity(*, profile_kind, execution_profile, node_requested_output_
     saved_output = _minimum(_values(rows, output_keys))
     provider_input = _minimum([saved_input, *_values((registry,), input_keys)])
     provider_output = _minimum([saved_output, *_values((registry,), output_keys)])
+    catalog = service.get('api_catalog_capacity')
+    catalog_source = None
+    if profile_kind == 'API' and catalog:
+        from memorive.models.endpoints import catalog_capacity_matches
+        if catalog_capacity_matches(catalog, service, name):
+            provider_output = _minimum([provider_output, catalog.get('max_tokens')])
+            catalog_source = catalog['catalog_url']
     # DeepSeek's legacy registry field is labelled max_input, but its source says
     # shared context. Do not treat a general max_input value as shared context.
     shared = _minimum(_values((*rows, registry), ('context_window_tokens', 'context_length')))
@@ -77,7 +84,7 @@ def describe_capacity(*, profile_kind, execution_profile, node_requested_output_
         'user_output_limit_tokens': user_output,
         'effective_capacity': {'input_tokens': effective_input, 'output_tokens': effective_output,
                                'shared_context_tokens': effective_shared},
-        'capacity_source': source or 'PROVIDER_OR_RUNTIME_MANAGED_CAPACITY_UNKNOWN',
+        'capacity_source': catalog_source or source or 'PROVIDER_OR_RUNTIME_MANAGED_CAPACITY_UNKNOWN',
         'registry_source': registry_source,
         'effective_capacity_source': 'INTERSECTION_OF_KNOWN_CONSTRAINTS',
         'product_hard_limit_added': False,

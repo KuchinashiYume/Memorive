@@ -34,6 +34,7 @@ from memorive.models.capabilities import infer_api_model_capability
 from memorive.desktop.settings.store import SettingsStore
 from memorive.desktop.settings.external_sources import ExternalDataSources
 from memorive.desktop.settings.verification_state import adopt_saved_verifications, api_identity, cli_identity, invalidate_changed_targets
+from memorive.models.endpoints import api_credential_refs
 
 
 RESET_SCOPE_PREFERENCE_FIELDS = {
@@ -941,7 +942,7 @@ class SettingsController:
                     }
                 )
         for service in settings["model_services"]:
-            if service["credential_ref"] != credential_ref:
+            if credential_ref not in api_credential_refs(service):
                 continue
             service["connection_status"] = "UNVERIFIED"
             invalidated_model_service_count += 1
@@ -981,6 +982,10 @@ class SettingsController:
             for row in settings["model_services"]
             if row["credential_ref"] != credential_ref
         ]
+        for row in settings["model_services"]:
+            if credential_ref in row.get("api_header_refs", {}).values():
+                row["api_header_refs"] = {k:v for k,v in row["api_header_refs"].items() if v != credential_ref}
+                row["connection_status"] = "UNVERIFIED"
         settings["credential_references"] = [
             row
             for row in settings["credential_references"]
@@ -1016,7 +1021,7 @@ class SettingsController:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
                 node["test_score"] = None
         credential_deleted = not any(
-            row["credential_ref"] == credential_ref
+            credential_ref in api_credential_refs(row)
             for row in settings["model_services"]
         )
         if credential_deleted:
@@ -1218,6 +1223,12 @@ class SettingsController:
             ),
             **exam_fields,
         }
+        if kind == "API" and validation_endpoint_kind == "MODEL_CATALOG":
+            receipt["catalog_reachable"] = bool(result.get("catalog_reachable") or result.get("status") == "AVAILABLE")
+            if result.get("catalog_reasoning") is not None:
+                receipt["catalog_reasoning"] = result["catalog_reasoning"]
+            if result.get("api_catalog_capacity"):
+                receipt["api_catalog_capacity"] = result["api_catalog_capacity"]
         if kind == 'CLI' and isinstance(result.get('cli_diagnostic'), Mapping):
             diagnostic=result['cli_diagnostic']
             receipt['cli_diagnostic']={key:deepcopy(diagnostic[key]) for key in (
@@ -1249,6 +1260,51 @@ class SettingsController:
     def api_verification_status(self, *, job_id=None, config_id=None, idempotency_key=None):
         return self.api_verification_jobs.status(job_id=job_id, config_id=config_id, idempotency_key=idempotency_key)
 
+    def list_api_models(self, *, config_id):
+        settings = self.store.load(recover_corruption=False)["settings"]
+        service = next((row for row in settings["model_services"] if row["config_id"] == config_id), None)
+        if service is None:
+            raise ValueError("MODEL_SERVICE_NOT_FOUND")
+        if kimi_auto_resolution_requested(service) and not service.get("api_base_url"):
+            return {"config_id":config_id, "status":"NOT_RUN", "reason":"KIMI_PLATFORM_REQUIRED",
+                    "available_models":[], "external_network_calls":0, "external_model_calls":0}
+        result = self.model_validation_runner.verify_api_model(immutable(service), catalog_only=True)
+        self._record_validation_effects(result)
+        return {"config_id":config_id, "target_sha256":api_identity(settings, service),
+                **{key:result.get(key) for key in ("status", "reason", "external_network_calls", "external_model_calls")},
+                "catalog_reachable":bool(result.get("catalog_reachable")), "available_models":result.get("available_models", [])}
+
+    def preview_api_request(self, *, service, max_output_tokens=None):
+        """Render a synthetic prompt with the production builder, without resolving any credential."""
+        from memorive.desktop.settings.contracts import _validate_model_services
+        from memorive.models.endpoints import _api_profile
+        from memorive.models.gateway.resource_limits import resolve_call_limits
+        from memorive.models.validation.api_route import _api_chat_request, _api_chat_url, api_output_limit
+        from memorive.models.request_options import reasoning_profile
+        import json
+
+        if not isinstance(service, Mapping):
+            raise ValueError("MODEL_SERVICE_TYPE_INVALID")
+        scan_sensitive(service)
+        draft = {"config_id":"preview", "credential_ref":"REF:windows:Memorive/preview/model",
+                 "plan":"STANDARD", "thinking":False, "tier":"default", "connection_status":"UNVERIFIED", **service}
+        row, = _validate_model_services([draft])
+        profile = _api_profile(row)
+        if profile is None:
+            raise ValueError("API_PROVIDER_UNSUPPORTED")
+        model = row["model_name"]
+        if max_output_tokens is not None and (type(max_output_tokens) is not int or max_output_tokens < 1):
+            raise ValueError("API_OUTPUT_LIMIT_INVALID")
+        mode = "PROVIDER_DEFAULT" if max_output_tokens is None else "EXPLICIT"
+        limits = resolve_call_limits(profile_kind="API", service=row, model={**row,"max_output_tokens_mode":mode},
+                                     requested_output_tokens=max_output_tokens)
+        body = _api_chat_request(profile, model=model, prompt="Preview", response_schema={"type":"object"},
+                                 max_output_tokens=api_output_limit(profile, limits, mode), model_config=row)
+        return {"protocol":profile.provider_family, "url":_api_chat_url(profile, model),
+                "header_names":sorted({profile.auth_header, *profile.extra_headers, *row.get("api_header_refs", {})}),
+                "body":json.loads(body), "reasoning_control":reasoning_profile(model, profile.url, profile.provider_family),
+                "external_network_calls":0, "external_model_calls":0}
+
     def verify_api_model(self, *, config_id: str, target_sha256=None) -> dict[str, Any]:
         current = self.store.load(recover_corruption=False)
         services = current["settings"]["model_services"]
@@ -1268,7 +1324,7 @@ class SettingsController:
                 requested_model=requested_model,
                 platform="AUTO",
                 verify_api_model=lambda candidate: self.model_validation_runner.verify_api_model(
-                    immutable(candidate)
+                    immutable({**candidate, **{k: service[k] for k in ("api_auth_mode", "api_header_refs") if k in service}})
                 ),
                 # Clicking the existing API verification control is the
                 # explicit user action that authorizes metadata-only probing.
@@ -1327,6 +1383,9 @@ class SettingsController:
         if target is None or api_identity(settings, target) != identity:
             raise ValueError('API_VERIFICATION_TARGET_CHANGED')
         target["connection_status"] = status
+        target.pop("api_catalog_capacity", None)
+        if status == "AVAILABLE" and result.get("api_catalog_capacity"):
+            target["api_catalog_capacity"] = result["api_catalog_capacity"]
         resolved_api_base_url = result.get("resolved_api_base_url")
         if status == "AVAILABLE" and isinstance(resolved_api_base_url, str):
             target["api_protocol"] = "OPENAI_COMPATIBLE"

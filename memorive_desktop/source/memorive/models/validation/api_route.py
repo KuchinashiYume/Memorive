@@ -8,9 +8,16 @@ import json
 from typing import Any, Mapping
 from urllib.parse import quote, urlsplit, urlunsplit
 from memorive.models.endpoints import SAFE_MODEL, _ApiProfile
-from memorive.models.gateway.resource_limits import _registry_entry
+from memorive.models.validation.request_template import bind_template, pointer_text, render_body
 
 from memorive.models.validation.structured import _json_object_from_text, _structured_prompt
+
+
+def api_output_limit(profile, limits, mode):
+    if (mode == "PROVIDER_DEFAULT" and profile.provider_family != "ANTHROPIC"
+            and limits["capacity"]["user_output_limit_tokens"] is None):
+        return None
+    return limits["max_output_tokens"]
 
 
 def _api_chat_url(profile: _ApiProfile, model: str) -> str:
@@ -19,7 +26,9 @@ def _api_chat_url(profile: _ApiProfile, model: str) -> str:
     if not path.casefold().endswith("/models"):
         raise ValueError("API_CHAT_ENDPOINT_INVALID")
     root = path[: -len("/models")]
-    if profile.provider_family == "ANTHROPIC":
+    if profile.provider_family == "OPENAI_RESPONSES":
+        chat_path = f"{root}/responses"
+    elif profile.provider_family == "ANTHROPIC":
         chat_path = f"{root}/messages"
     elif profile.provider_family == "GEMINI":
         chat_path = f"{root}/models/{quote(model, safe='._-')}:generateContent"
@@ -38,10 +47,28 @@ def _api_chat_request(
     model_config: Mapping[str, Any],
 ) -> bytes:
     prompt_text = _structured_prompt(prompt, response_schema).decode("utf-8")
+    template = model_config.get("api_request_template")
+    if template is not None:
+        value = render_body(template, model=model, prompt=prompt_text, schema=response_schema, limit=max_output_tokens)
+        default_field = ("max_output_tokens" if profile.provider_family == "OPENAI_RESPONSES" else
+                         "max_completion_tokens" if urlsplit(profile.url).hostname == "api.openai.com" else "max_tokens")
+        bind_template(value, model=model, protocol=profile.provider_family, default_field=default_field, limit=max_output_tokens)
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
     from memorive.models.request_options import reasoning_profile, resolve_reasoning_options, apply_reasoning_options
     reasoning_control = reasoning_profile(model, profile.url, profile.provider_family)
-    reasoning_options = resolve_reasoning_options(reasoning_control, model_config)
-    if profile.provider_family == "ANTHROPIC":
+    reasoning_options = resolve_reasoning_options(reasoning_control, model_config, protocol=profile.provider_family)
+    if profile.provider_family == "OPENAI_RESPONSES":
+        value = {"model": model, "input": prompt_text, "store": False, "text": {"format": {"type": "json_object"}}}
+        if max_output_tokens is not None:
+            value["max_output_tokens"] = max_output_tokens
+        if model_config.get("streaming") is True:
+            value["stream"] = True
+        effort = (reasoning_options or {}).get("reasoning_effort")
+        if reasoning_options is None:
+            effort = model_config.get("reasoning_effort")
+        if effort is not None:
+            value["reasoning"] = {"effort": effort}
+    elif profile.provider_family == "ANTHROPIC":
         if max_output_tokens is None:
             raise ValueError("API_OUTPUT_CAPACITY_REQUIRED")
         value = {
@@ -69,13 +96,13 @@ def _api_chat_request(
     else:
         value = {
             "model": model,
-            "stream": bool(model_config.get("streaming", _registry_entry(model)[0].get("capabilities", {}).get("streaming", False))),
+            "stream": bool(model_config.get("streaming", False)),
             "messages": [{"role": "user", "content": prompt_text}],
             "response_format": {"type": "json_object"},
         }
         api_host = (urlsplit(profile.url).hostname or "").casefold()
         if (
-            api_host == "dashscope.aliyuncs.com"
+            reasoning_options is None and api_host == "dashscope.aliyuncs.com"
             and model.startswith("qwen3.8-")
             and isinstance(model_config.get("thinking"), bool)
         ):
@@ -85,15 +112,16 @@ def _api_chat_request(
             value["stream_options"] = {"include_usage": True}
         if max_output_tokens is not None:
             output_field = model_config.get(
-                "max_output_tokens_wire_field", "max_tokens"
+                "max_output_tokens_wire_field", "max_completion_tokens" if api_host == "api.openai.com" else "max_tokens"
             )
-            if reasoning_options is not None:
+            if reasoning_control is not None:
                 output_field = reasoning_control['output_field']
             if output_field not in {"max_tokens", "max_completion_tokens"}:
                 raise ValueError("API_MAX_OUTPUT_TOKENS_FIELD_INVALID")
             value[output_field] = max_output_tokens
         if (
             reasoning_options is None
+            and "enable_thinking" not in value
             and model_config.get("thinking") is True
             and model_config.get("reasoning_effort") is None
         ):
@@ -103,18 +131,33 @@ def _api_chat_request(
             if reasoning_effort not in {"low", "medium", "high", "xhigh", "max"}:
                 raise ValueError("API_REASONING_EFFORT_INVALID")
             value["reasoning_effort"] = reasoning_effort
-    if reasoning_options is not None:
+    if reasoning_options is not None and profile.provider_family != "OPENAI_RESPONSES":
         apply_reasoning_options(value, reasoning_options)
-        if reasoning_control.get('streaming') and profile.provider_family != 'GEMINI':
+        if (reasoning_control or {}).get('streaming') and profile.provider_family != 'GEMINI':
             value['stream'] = True
             if profile.provider_family == 'OPENAI_COMPATIBLE':
                 value['stream_options'] = {'include_usage': True}
+    if profile.provider_family == "ANTHROPIC":
+        budget = value.get("thinking", {}).get("budget_tokens")
+        if budget is not None and budget >= max_output_tokens:
+            raise ValueError("API_REASONING_BUDGET_UNSUPPORTED")
     if model_config.get('prompt_cache_layout')=='MEMO_RESEARCH_PREFIX_V1' and profile.provider_family=='ANTHROPIC' and urlsplit(profile.url).hostname=='api.anthropic.com':
         from memorive.models.gateway.research_prompt_cache import prefix_parts
         parts=prefix_parts(prompt_text)
         if parts and len(parts[0])>=2048:
             value['messages'][0]['content']=[{'type':'text','text':parts[0],'cache_control':{'type':'ephemeral','ttl':'5m'}},{'type':'text','text':parts[1]}]
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+
+
+def responses_visible_text(value):
+    if not isinstance(value.get("output"), list):
+        return ""
+    return "".join(
+        part["text"] for item in value["output"]
+        if isinstance(item, Mapping) and item.get("type") == "message" and isinstance(item.get("content"), list)
+        for part in item["content"]
+        if isinstance(part, Mapping) and part.get("type") == "output_text" and isinstance(part.get("text"), str)
+    )
 
 
 def _api_chat_response(
@@ -128,7 +171,7 @@ def _api_chat_response(
     ):
         return _anthropic_stream_response(body)
     if (
-        profile.provider_family == "OPENAI_COMPATIBLE"
+        profile.provider_family in {"OPENAI_COMPATIBLE", "OPENAI"}
         and body.lstrip().startswith((b"event:", b"data:"))
     ):
         return _openai_compatible_stream_response(body)
@@ -142,7 +185,15 @@ def _api_chat_response(
     returned_model = value.get("model") or value.get("modelVersion")
     text_value: Any = None
     finish_reason = None
-    if profile.provider_family == "ANTHROPIC":
+    if profile.provider_family == "OPENAI_RESPONSES":
+        if value.get("status") == "incomplete":
+            details = value.get("incomplete_details")
+            reason = details.get("reason") if isinstance(details, Mapping) else None
+            raise ValueError("STRUCTURED_CHAT_JSON_TRUNCATED" if reason == "max_output_tokens" else "STRUCTURED_CHAT_RESPONSE_INCOMPLETE")
+        if value.get("status") != "completed":
+            raise ValueError("STRUCTURED_CHAT_RESPONSE_INVALID")
+        text_value = responses_visible_text(value)
+    elif profile.provider_family == "ANTHROPIC":
         finish_reason = value.get('stop_reason')
         content = value.get("content")
         if isinstance(content, list):
@@ -179,12 +230,13 @@ def _api_chat_response(
         raise ValueError("STRUCTURED_CHAT_RETURNED_MODEL_MISSING")
     if finish_reason in {"length", "max_tokens", "MAX_TOKENS"}:
         raise ValueError("STRUCTURED_CHAT_JSON_TRUNCATED")
+    pointer = ((model_config or {}).get("api_request_template") or {}).get("text_pointer")
+    if pointer:
+        text_value = pointer_text(value, pointer)
     if not isinstance(text_value, str) or not text_value.strip():
         raise ValueError("STRUCTURED_CHAT_RESPONSE_EMPTY")
     document = _json_object_from_text(text_value)
     if document is None:
-        if profile.provider_family == "OPENAI_COMPATIBLE" and finish_reason == "length":
-            raise ValueError("STRUCTURED_CHAT_JSON_TRUNCATED")
         raise ValueError("STRUCTURED_CHAT_RESPONSE_INVALID")
     return returned_model, document, usage
 
@@ -332,12 +384,12 @@ def _openai_compatible_stream_response(
     if returned_model is None:
         raise ValueError("STRUCTURED_CHAT_RETURNED_MODEL_MISSING")
     text_value = "".join(text_parts)
+    if finish_reason == "length":
+        raise ValueError("STRUCTURED_CHAT_JSON_TRUNCATED")
     if not text_value.strip():
         raise ValueError("STRUCTURED_CHAT_RESPONSE_EMPTY")
     document = _json_object_from_text(text_value)
     if document is None:
-        if finish_reason == "length":
-            raise ValueError("STRUCTURED_CHAT_JSON_TRUNCATED")
         raise ValueError("STRUCTURED_CHAT_RESPONSE_INVALID")
     return returned_model, document, usage
 
