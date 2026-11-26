@@ -187,6 +187,15 @@ def test_light_subtasks_respect_always_on_and_unknown_defaults():
     ]:
         result = least_thinking("API",service,{"model_name":model,"api_reasoning":{"mode":"effort","value":"high"}})
         assert result["api_reasoning"] == expected
+    # A model saved before api_reasoning, unknown to the registry, keeps its old lowering: thinking off where it can be off.
+    from memorive.models.endpoints import _api_profile
+    from memorive.models.validation.api_route import _api_chat_request
+    service = {"provider":"Qwen","api_protocol":"OPENAI_COMPATIBLE","api_base_url":"https://dashscope.aliyuncs.com/compatible-mode/v1"}
+    light = least_thinking("API",service,{"model_name":"qwen3.8-27b","thinking":True,"reasoning_effort":"high"})
+    assert light == {"model_name":"qwen3.8-27b","tier":"economy","thinking":False}
+    body = json.loads(_api_chat_request(_api_profile(service), model="qwen3.8-27b", prompt="{}", response_schema={"type": "object"},
+                                        max_output_tokens=24, model_config=light))
+    assert body["enable_thinking"] is False
 
 
 def test_an_api_request_answered_with_a_server_error_fails(tmp_path):

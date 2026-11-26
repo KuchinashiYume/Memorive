@@ -39,6 +39,9 @@ def least_thinking(kind, service, model):
             return model
         profile = _api_profile(service)
         control = reasoning_profile(model.get('model_name'), profile.url, profile.provider_family) if profile else None
+        if control is None and 'api_reasoning' not in model:
+            # COMPATIBILITY (兼容): a model saved before api_reasoning is lowered as it was (on DashScope qwen3.8 thinking off).
+            return dict(own, tier='economy', thinking=False)
         point = control['points'][0] if control else {}
         intent = {'mode':'default'}
         if point.get('thinking') is False:

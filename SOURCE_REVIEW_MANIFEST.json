@@ -3936,7 +3936,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "58bf2c842e04317e4b95626218325c86ce7ea8e7e441f5f5b3fcbe9c298bfaf6",
+      "sha256": "fbbaef03bc0635c86a15705a51eda5bdbe4b81fac847bff3f4d05279f63eac8d",
       "bytes": 284058
     },
     {
@@ -5136,8 +5136,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/execution/runs.py",
-      "sha256": "4e01b128b2c7c85bcdbec20a48150b82d2f6a5655058fc2d465d89909db5ad40",
-      "bytes": 18158
+      "sha256": "33bc153f9127db209c3325c2c635fb5269541767007704e07244ac9758d6b094",
+      "bytes": 18414
     },
     {
       "path": "memorive_desktop/source/memorive/models/kimi_endpoint.py",
