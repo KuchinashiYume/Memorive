@@ -1,5 +1,34 @@
 {
   "schema_version": "model_gateway-provider-capability-registry-1.0",
+  "reasoning_interfaces": [
+    {
+      "provider": "bailian", "models": ["qwen-flash", "qwen-flash-2025-07-28", "kimi-k2.6"],
+      "origins": ["dashscope.aliyuncs.com"], "catalog_paths": ["/compatible-mode/v1/models"],
+      "protocols": ["OPENAI_COMPATIBLE"], "auto_provider_aliases": ["qwen", "bailian", "dashscope", "百炼", "通义千问"],
+      "thinking_mode": "OPTIONAL", "thinking_wire": "enable_thinking", "thinking_values": {"on": true, "off": false},
+      "effort_values": [], "output_field": "max_tokens", "source_url": "https://help.aliyun.com/zh/model-studio/deep-thinking/"
+    },
+    {
+      "provider": "anthropic", "models": ["claude-opus-5-5"],
+      "origins": ["api.anthropic.com"], "catalog_paths": ["/v1/models"], "protocols": ["ANTHROPIC"], "auto_provider_aliases": ["anthropic", "claude"],
+      "thinking_mode": "ALWAYS", "thinking_wire": "thinking.type", "thinking_values": {"on": "adaptive"},
+      "effort_values": ["low", "medium", "high", "xhigh", "max"], "effort_wire": "output_config.effort", "output_field": "max_tokens",
+      "source_url": "https://platform.claude.com/docs/en/build-with-claude/thinking"
+    },
+    {
+      "provider": "anthropic", "models": ["claude-haiku-4-5-20251001"],
+      "origins": ["api.anthropic.com"], "catalog_paths": ["/v1/models"], "protocols": ["ANTHROPIC"], "auto_provider_aliases": ["anthropic", "claude"],
+      "thinking_mode": "OPTIONAL", "thinking_wire": "thinking.type", "thinking_values": {"on": "enabled", "off": "disabled"},
+      "effort_values": [], "budget_wire": "thinking.budget_tokens", "recommended_budget_tokens": [1024], "budget_range": {"min": 1024},
+      "output_field": "max_tokens", "source_url": "https://platform.claude.com/docs/en/build-with-claude/thinking"
+    },
+    {
+      "provider": "openai", "models": ["gpt-5-nano"], "origins": ["api.openai.com"], "catalog_paths": ["/v1/models"],
+      "protocols": ["OPENAI", "OPENAI_COMPATIBLE", "OPENAI_RESPONSES"], "auto_provider_aliases": ["openai"],
+      "thinking_mode": "ALWAYS", "effort_values": ["minimal", "low", "medium", "high"], "effort_wire": "reasoning_effort",
+      "output_field": "max_completion_tokens", "source_url": "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5"
+    }
+  ],
   "providers": {
     "deepseek": {
       "deepseek-v4-flash": {

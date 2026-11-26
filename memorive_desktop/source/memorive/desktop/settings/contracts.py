@@ -18,7 +18,9 @@ from memorive.models.capabilities import (
     workflow_node_accepts_capability,
 )
 from memorive.models.kimi_endpoint import KIMI_ENDPOINTS, is_kimi_service
-from memorive.models.endpoints import API_PROTOCOLS, normalize_external_api_base_url
+from memorive.models.endpoints import API_AUTH_HEADERS, API_PROTOCOLS, api_credential_refs, normalize_external_api_base_url
+from memorive.models.request_options import validate_reasoning
+from memorive.models.validation.request_template import validate_template
 
 
 SETTINGS_SCHEMA_VERSION = "SettingsTemplate-v7"
@@ -275,7 +277,7 @@ def _validate_settings(value: Any) -> dict[str, Any]:
     references = _validate_credential_references(value["credential_references"])
     reference_ids = {row["credential_ref"] for row in references}
     for row in model_services:
-        if row["credential_ref"] not in reference_ids:
+        if not api_credential_refs(row).issubset(reference_ids):
             raise ValueError("MODEL_SERVICE_CREDENTIAL_REFERENCE_MISSING")
     workflow = _validate_workflow(value["workflow"])
     configured_profile_refs = {row["config_id"] for row in model_services}
@@ -421,6 +423,7 @@ def _validate_model_services(value: Any) -> list[dict[str, Any]]:
             - descriptor_fields
             - connection_fields
             - platform_fields
+            - {"api_auth_mode", "api_header_refs", "api_reasoning", "api_request_template", "user_max_output_tokens", "api_catalog_capacity"}
         )
         if missing:
             raise ValueError(f"MODEL_SERVICE_MISSING_FIELD:{','.join(missing)}")
@@ -454,6 +457,38 @@ def _validate_model_services(value: Any) -> list[dict[str, Any]]:
             "thinking": row["thinking"],
             "connection_status": row["connection_status"],
         }
+        if "api_auth_mode" in row:
+            if row["api_auth_mode"] not in ("AUTO", *API_AUTH_HEADERS):
+                raise ValueError("MODEL_API_AUTH_MODE_INVALID")
+            accepted_row["api_auth_mode"] = row["api_auth_mode"]
+        if "api_header_refs" in row:
+            refs = row["api_header_refs"]
+            if not isinstance(refs, dict):
+                raise ValueError("MODEL_API_HEADER_REF_INVALID")
+            normalized = {}
+            for name, ref in refs.items():
+                if (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]+", name)
+                        or name.lower() in {"host", "authorization", "x-api-key", "x-goog-api-key", "content-length",
+                                            "transfer-encoding", "connection", "proxy-authorization", "content-type", "accept"}
+                        or name.lower() in normalized or not isinstance(ref, str) or not REFERENCE.fullmatch(ref)):
+                    raise ValueError("MODEL_API_HEADER_REF_INVALID")
+                normalized[name.lower()] = ref
+            accepted_row["api_header_refs"] = normalized
+        if "api_reasoning" in row:
+            accepted_row["api_reasoning"] = validate_reasoning(row["api_reasoning"])
+        if "api_request_template" in row:
+            accepted_row["api_request_template"] = deepcopy(validate_template(row["api_request_template"]))
+        if "user_max_output_tokens" in row:
+            limit = row["user_max_output_tokens"]
+            if type(limit) is not int or limit < 1:
+                raise ValueError("API_OUTPUT_LIMIT_INVALID")
+            accepted_row["user_max_output_tokens"] = limit
+        if "api_catalog_capacity" in row:
+            cap = row["api_catalog_capacity"]
+            if (not isinstance(cap, Mapping) or not isinstance(cap.get("model"), str)
+                    or not isinstance(cap.get("catalog_url"), str) or type(cap.get("max_tokens")) is not int or cap["max_tokens"] < 1):
+                raise ValueError("API_CATALOG_CAPACITY_INVALID")
+            accepted_row["api_catalog_capacity"] = {key: cap[key] for key in ("model", "catalog_url", "max_tokens")}
         if descriptor_fields & set(row):
             descriptor = {}
             error_labels = {
@@ -520,7 +555,10 @@ def _validate_model_services(value: Any) -> list[dict[str, Any]]:
             accepted_row["api_platform"] = platform
         profile_identity = (
             provider_identity,
-            _display_name_identity(accepted_row.get("model_name", "")),
+            accepted_row.get("api_protocol", "AUTO"), accepted_row.get("api_base_url", ""),
+            canonical_json_bytes({k: accepted_row[k] for k in ("api_auth_mode", "api_header_refs", "api_reasoning",
+                                   "api_request_template", "user_max_output_tokens") if k in accepted_row}),
+            accepted_row.get("model_name", ""),
             _display_name_identity(accepted_row.get("tier", "")),
             _display_name_identity(accepted_row.get("thinking_mode", "")),
         )
@@ -931,6 +969,12 @@ def settings_field_contract() -> dict[str, Any]:
             "immediate",
         ),
         ("model_services[].provider", "string", None, "USER", "PUBLIC", "next_job"),
+        ("model_services[].api_auth_mode", "enum_optional", "AUTO", "USER", "PUBLIC", "next_job"),
+        ("model_services[].api_header_refs", "object_optional", None, "CREDENTIAL_MANAGER", "REFERENCE_ONLY", "next_job"),
+        ("model_services[].api_reasoning", "object_optional", None, "USER", "PUBLIC", "next_job"),
+        ("model_services[].api_catalog_capacity", "object_optional", None, "SYSTEM", "PUBLIC", "next_job"),
+        ("model_services[].api_request_template", "object_optional", None, "USER", "PUBLIC", "next_job"),
+        ("model_services[].user_max_output_tokens", "integer_optional", None, "USER", "PUBLIC", "next_job"),
         (
             "model_services[].api_protocol",
             "enum_optional",

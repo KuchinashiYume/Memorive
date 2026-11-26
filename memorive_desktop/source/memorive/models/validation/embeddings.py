@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 from urllib.error import HTTPError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import ProxyHandler, Request, build_opener
-from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile
+from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, credential_headers
 
 from memorive.models.validation.transport import _NoRedirect
 from memorive.models.validation.usage import _normalise_token_usage
@@ -291,11 +291,7 @@ class _EmbeddingExecutionMixin:
             "User-Agent": "Memorive-Embedding-Exam/1",
             **dict(profile.extra_headers),
         }
-        attempt.headers[profile.auth_header] = (
-            f"Bearer {attempt.secret}"
-            if profile.auth_header == "Authorization"
-            else attempt.secret
-        )
+        attempt.headers.update(credential_headers(profile, attempt.service, attempt.secret, self._credential_resolver))
         attempt.proxy_mode, attempt.proxy_address, _ = self.preferences()
 
     def _prepare_embedding_local(self, attempt: _EmbeddingAttempt) -> None:

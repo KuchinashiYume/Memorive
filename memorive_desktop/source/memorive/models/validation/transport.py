@@ -20,6 +20,7 @@ import subprocess
 import time
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.parse import urlsplit
 
 
 MAX_EMBEDDING_HTTP_BODY_BYTES = None
@@ -42,7 +43,7 @@ class _ResponseInterrupted(OSError):
         self.diagnostic = dict(diagnostic)
 
 
-def _read_chat_stream(response, request_body: bytes | None) -> HttpResponse:
+def _read_chat_stream(response, request_body: bytes | None, url: str = "") -> HttpResponse:
     """Reuse MODEL_GATEWAY SSE parsers. Heartbeats show connectivity, not model progress."""
     from memorive.models.gateway.providers.deepseek import _read_sse_response as read_openai
     from memorive.models.gateway.providers.anthropic import _read_sse_response as read_anthropic
@@ -52,11 +53,14 @@ def _read_chat_stream(response, request_body: bytes | None) -> HttpResponse:
                   'last_progress_monotonic': None, 'complete': False,
                   'silence_is_disconnect': False, 'remote_cancellation_confirmed': False}
     request = json.loads(request_body or b'{}')
-    # Anthropic uses messages without response_format; Gemini remains non-SSE.
-    anthropic = 'response_format' not in request
+    path = urlsplit(url).path.rstrip('/')
+    anthropic = path.endswith('/messages') if path else 'response_format' not in request
+    responses_api = path.endswith('/responses')
+    terminal = None
     text_parts = []
 
     def observed_lines():
+        nonlocal terminal
         for raw in response:
             diagnostic['received_bytes'] += len(raw)
             diagnostic['last_byte_monotonic'] = time.monotonic()
@@ -66,6 +70,18 @@ def _read_chat_stream(response, request_body: bytes | None) -> HttpResponse:
             elif line.startswith('data:') and line[5:].strip() not in ('', '[DONE]'):
                 event = json.loads(line[5:].strip())
                 if isinstance(event, Mapping):
+                    if responses_api:
+                        event_type = event.get('type')
+                        if event_type in ('response.completed', 'response.incomplete', 'response.failed'):
+                            terminal = event.get('response')
+                        elif event_type == 'response.output_text.delta' and isinstance(event.get('delta'), str):
+                            text_parts.append(event['delta'])
+                            diagnostic['progress_event_count'] += 1
+                            diagnostic['last_progress_monotonic'] = time.monotonic()
+                        yield raw
+                        if terminal is not None:
+                            return
+                        continue
                     if event.get('type') == 'ping':
                         diagnostic['heartbeat_count'] += 1
                     delta = event.get('delta') or {}
@@ -80,7 +96,14 @@ def _read_chat_stream(response, request_body: bytes | None) -> HttpResponse:
                         text_parts.append(text)
             yield raw
     try:
-        value, parsed = (read_anthropic if anthropic else read_openai)(observed_lines())
+        if responses_api:
+            for _ in observed_lines():
+                pass
+            if not isinstance(terminal, Mapping):
+                raise ValueError("RESPONSES_STREAM_TERMINAL_MISSING")
+            value, parsed = terminal, {}
+        else:
+            value, parsed = (read_anthropic if anthropic else read_openai)(observed_lines())
     except (IncompleteRead, OSError, ValueError, RuntimeError) as error:
         diagnostic['exception_type'] = type(error).__name__
         # Keep only visible answer text, not provider reasoning or credentials.
@@ -181,12 +204,15 @@ class UrllibHttpTransport:
         def read(response):
             response_headers = getattr(response, 'headers', {})
             if 'text/event-stream' in response_headers.get('Content-Type', ''):
-                return _read_chat_stream(response, body)
+                return _read_chat_stream(response, body, url)
             try:
                 payload = response.read()
             except IncompleteRead as error:
-                raise _ResponseInterrupted(error.partial, {
+                # A partial JSON envelope may start with hidden reasoning. Only SSE deltas
+                # are already separated into visible output and safe to retain as text.
+                raise _ResponseInterrupted(b"", {
                     'stream': False, 'complete': False, 'exception_type': 'IncompleteRead',
+                    'received_bytes': len(error.partial),
                     'remote_cancellation_confirmed': False,
                 }) from error
             return HttpResponse(status_code=int(response.status), body=payload)

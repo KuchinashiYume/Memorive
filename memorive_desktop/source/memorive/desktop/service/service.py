@@ -67,6 +67,8 @@ CANCELLABLE_METHODS = frozenset(
         "settings.capability_state",
         "settings.credential_status",
         "settings.verify_api_model",
+        "settings.preview_api_request",
+        "settings.list_api_models",
         "settings.verify_cli_model",
         "settings.cli_verification_status",
         "settings.test_workflow_node",

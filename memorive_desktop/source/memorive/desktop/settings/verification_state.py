@@ -1,5 +1,6 @@
 """Verification belongs to a target, not to its editable row or display label."""
 from copy import deepcopy
+from memorive.models.endpoints import catalog_capacity_matches
 from memorive.platform.json_files import canonical_sha256
 
 
@@ -12,7 +13,9 @@ def api_identity(settings, service):
     credential = next((r for r in settings['credential_references']
         if r['credential_ref'] == service['credential_ref']), None)
     return canonical_sha256({'service':{k:v for k,v in service.items()
-        if k not in {'connection_status','display_name'}},
+        if k not in {'connection_status','display_name','api_catalog_capacity'}},
+        **({'header_credentials':[r for r in settings['credential_references']
+            if r['credential_ref'] in service['api_header_refs'].values()]} if service.get('api_header_refs') else {}),
         'credential_metadata':credential, 'network':network_identity(settings)})
 
 
@@ -57,6 +60,10 @@ def invalidate_changed_targets(previous, proposed):
     for row in result['model_services']:
         old = old_api.get(row['config_id'])
         same = old is not None and api_identity(previous,old) == api_identity(result,row)
+        row.pop('api_catalog_capacity', None)
+        capacity = old.get('api_catalog_capacity') if old else None
+        if catalog_capacity_matches(capacity, row, row.get('model_name')):
+            row['api_catalog_capacity'] = deepcopy(capacity)
         row['connection_status'] = old['connection_status'] if same and row['connection_status'] != 'UNVERIFIED' else 'UNVERIFIED'
     old_cli = {r['config_id']:r for r in previous['cli_services']}
     for service in result['cli_services']:

@@ -32,8 +32,25 @@ def require_snapshot_id(value):
 def least_thinking(kind, service, model):
     """The model of a profile with as little thinking as it allows. A local chat model is never sent with thinking."""
     if kind == 'API':  # the lowest of the model's steps (request_options.py); off where it can be off
-        own = {k: v for k, v in model.items() if k not in ('reasoning_effort', 'thinking_budget_tokens', 'adaptive_thinking')}
-        return dict(own, tier='economy', thinking=False)
+        from memorive.models.endpoints import _api_profile
+        from memorive.models.request_options import reasoning_profile
+        own = {k: v for k, v in model.items() if k not in ('reasoning_effort', 'thinking_budget_tokens', 'adaptive_thinking', 'api_reasoning')}
+        if model.get('api_request_template') is not None:
+            return model
+        profile = _api_profile(service)
+        control = reasoning_profile(model.get('model_name'), profile.url, profile.provider_family) if profile else None
+        if control is None and 'api_reasoning' not in model:
+            # COMPATIBILITY (兼容): a model saved before api_reasoning is lowered as it was (on DashScope qwen3.8 thinking off).
+            return dict(own, tier='economy', thinking=False)
+        point = control['points'][0] if control else {}
+        intent = {'mode':'default'}
+        if point.get('thinking') is False:
+            intent = {'mode':'off'}
+        elif 'effort' in point:
+            intent = {'mode':'effort', 'value':point['effort']}
+        elif 'budget_tokens' in point:
+            intent = {'mode':'budget', 'value':point['budget_tokens']}
+        return dict(own, api_reasoning=intent, tier='economy', thinking=False)
     if kind == 'CLI' and service.get('adapter_id') in ('codex_cli', 'claude_code'):
         return dict(model, thinking_mode='low')
     return model
