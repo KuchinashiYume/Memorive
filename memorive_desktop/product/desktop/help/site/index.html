@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Memorive</title>
+  <link rel="icon" href="memorive-symbol.svg">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-languages='["zh-CN"]'>
+  <svg id="sprite" width="0" height="0" aria-hidden="true" style="position:absolute"></svg>
+  <div class="window" id="window">
+    <header class="global-bar" id="bar">
+      <button class="icon-button" id="toggle-left" type="button"></button>
+      <a class="app-title" id="brand" href="#">Memorive</a><span class="view-name" id="view-name"></span>
+      <span class="space"></span>
+      <div class="search" id="search-box" role="search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-action-search"></use></svg>
+        <span class="field"><input id="search" type="search" autocomplete="off" spellcheck="false"><span class="whisper" id="whisper" aria-hidden="true"></span></span>
+        <span class="watcher kaomoji" id="watcher" aria-hidden="true"></span>
+        <kbd>Ctrl K</kbd>
+        <div class="results" id="results" hidden></div>
+      </div>
+      <label class="language" id="version-box" hidden><select id="version"></select></label>
+      <label class="language" id="language-box" hidden><select id="language"></select></label>
+      <button class="icon-button" id="toggle-right" type="button"></button>
+    </header>
+    <div class="workspace">
+      <nav class="navigation" id="navigation">
+        <a class="logo" id="logo" href="#"><img src="memorive-symbol.svg" alt="Memorive" width="48" height="42"></a>
+        <div class="nav-search" id="nav-search"></div>
+        <div class="nav-list" id="nav"></div>
+        <a class="nav-item nav-foot" id="project" href="https://github.com/KuchinashiYume/Memorive" target="_blank" rel="noopener"></a>
+      </nav>
+      <main class="central" id="central"></main>
+      <aside class="right-panel" id="right"></aside>
+    </div>
+  </div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="zoomed" id="zoomed" hidden>
+    <button class="icon-button" type="button" data-do="close"></button>
+    <button class="icon-button" type="button" data-do="left">‹</button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button class="icon-button" type="button" data-do="right">›</button>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
