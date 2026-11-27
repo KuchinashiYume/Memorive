@@ -194,8 +194,10 @@ In the research workspace this is done in one place, `Store` (`research/workspac
 transaction commits, and a failure there rolls the transaction back. Such a kind is deleted with
 `Store.delete`, never with a DELETE of its own, or the next start would bring it back from its files.
 If any file of a transaction cannot be written, or the commit fails, the files it had written are put back as
-they were. A record whose file is gone while the catalog still lists it (a deletion that stopped before its
-commit, or a file deleted by hand) loses its row at the next start instead of being exported again.
+they were. A row is deleted at start only when the files say so: its files hold a deletion of it (a line marking it
+deleted), or the file the catalog lists for it is gone (a deletion that stopped before its commit, or a file
+deleted by hand). A file that is there but cannot be read (damaged by hand, or held by another program) deletes
+nothing and is not overwritten; it is reported, and while any file cannot be read no row is deleted at all.
 
 Records from before their kind was kept in files are exported at the first start: their files are written
 with the ids and revisions they have, so exporting twice gives one record. Before that first export the

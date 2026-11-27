@@ -54,15 +54,16 @@ class Catalog:
         db.execute("DELETE FROM refs WHERE kind=? AND id=?", (kind, identity))
         db.executemany("INSERT INTO refs VALUES(?,?,?,?,?)", [(kind, identity, *ref) for ref in refs])
 
-    def revisions(self) -> dict[tuple[str, str], int]:
-        """Each record the catalog lists, with its revision; empty when there is no catalog or it cannot be read."""
+    def revisions(self) -> dict[tuple[str, str], tuple[int, str]]:
+        """Each record the catalog lists, with its revision and file; empty when there is no catalog or it cannot
+        be read."""
         if not self.path.exists():
             return {}
         try:
             db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=15)
             try:
-                return {(kind, identity): revision for kind, identity, revision in
-                        db.execute("SELECT kind, id, revision FROM items")}
+                return {(kind, identity): (revision, path) for kind, identity, revision, path in
+                        db.execute("SELECT kind, id, revision, path FROM items")}
             finally:
                 db.close()
         except sqlite3.DatabaseError:

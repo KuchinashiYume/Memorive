@@ -401,3 +401,28 @@ def test_old_material_is_exported_with_its_excerpts(data_root):
     report = _store(data_root).bring_up_to_files()
     assert set(report["exported"]) == {"artifact:art_old", "project:default"}
     assert "old text" in (_materials(data_root) / "materials" / "art_old.jsonl").read_text(encoding="utf-8")
+
+
+def test_a_file_that_cannot_be_read_deletes_nothing(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    (path,) = [p for p in _project_files(data_root) if p.parent.name.endswith("] A")]
+    path.write_text("{ broken by hand", encoding="utf-8")
+    report = _store(data_root).bring_up_to_files()
+    assert report["removed"] == [] and report["problems"] == [f"PROJECT_FILE_INVALID:{_store(data_root).files.relative(path)}"]
+    assert report["unread"] == ["project:project_a"] and report["exported"] == []
+    assert store.get("project", "project_a")["name"] == "A"
+    assert path.read_text(encoding="utf-8") == "{ broken by hand"  # not overwritten from the row
+
+
+def test_a_deletion_kept_as_a_line_is_finished_at_start(data_root):
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1"])
+    _material(store, "art_2", chunks=["ev_2"])
+    row = store.get("artifact", "art_2")
+    # Store.delete wrote the deletion line, then the program stopped before the commit.
+    store.files.write_files([Entry("artifact", "art_2", "default", None, row["revision"], "2026-11-28T09:00:00+00:00")])
+    report = _store(data_root).bring_up_to_files()
+    assert report["removed"] == ["artifact:art_2"] and report["exported"] == []
+    assert store.get("artifact", "art_2") is None and store.get("artifact", "art_1") is not None
+    assert store.rebuild_from_files()["records"]["artifact"] == 1

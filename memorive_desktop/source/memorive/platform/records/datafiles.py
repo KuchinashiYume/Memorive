@@ -42,7 +42,8 @@ class FileKind(Protocol):
 
     def read(self, files: "DataFiles") -> Iterable[tuple[Entry, Path]]:
         """Every record of the kind with the file it was read from; files that cannot be read are reported
-        with files.problem, never skipped silently."""
+        with files.problem, never skipped silently. A kind whose files keep a deletion as a line (line records)
+        yields the deleted record with body None."""
 
     # Optional: keeps(body) says whether a record with this body is kept in files at all (material of a
     # temporary conversation is not); without it every record of the kind is.
@@ -75,6 +76,7 @@ def _ref_id(text: str) -> str:
 @dataclass
 class Scan:
     entries: dict[tuple[str, str], tuple[Entry, Path]] = field(default_factory=dict)
+    deleted: dict[tuple[str, str], int] = field(default_factory=dict)  # records the files say were deleted: revision
     duplicates: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
 
@@ -165,6 +167,9 @@ class DataFiles:
         for kind in self.kinds.values():
             for entry, path in kind.read(self):
                 key = (entry.kind, entry.id)
+                if entry.body is None:
+                    result.deleted[key] = entry.revision
+                    continue
                 held = result.entries.get(key)
                 if held is not None:
                     result.duplicates.append(f"{entry.kind}:{entry.id}:{self.relative(held[1])}|{self.relative(path)}")

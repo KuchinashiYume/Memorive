@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from memorive.platform.language.text import choose
+from memorive.platform.windows_paths import windows_io_path
 
 CONTEXT_CHARS=40000  # how many characters a research question's request may hold, unless the user sets another number
 
@@ -257,7 +258,8 @@ class Store:
         kinds=sorted(self.files.kinds)
         marks=','.join('?'*len(kinds))
         rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
-        held={key:entry.revision for key,(entry,_path) in scan.entries.items()}
+        held=dict(scan.deleted)  # a deletion the files hold counts as holding the row's revision
+        held.update({key:entry.revision for key,(entry,_path) in scan.entries.items()})
         revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']))}
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
@@ -269,8 +271,10 @@ class Store:
         kind was kept in files: the first start after an update exports them, with their ids and revisions, so
         exporting twice gives one record); rebuild the catalog; say what was done. Before the first export the
         database is copied once to BACKUP_NAME, which nothing writes to afterwards.
-        A row whose file is gone although the catalog lists it at its revision was deleted (by Store.delete that
-        stopped before its commit, or by hand): its row goes too, and it is not exported again."""
+        A row is deleted at start only when the files say so: its files hold a deletion at its revision or later,
+        or the file the catalog lists for it at its revision is gone (Store.delete that stopped before its commit,
+        or a file deleted by hand). A file that is there but cannot be read deletes nothing, and while any file
+        cannot be read no row is deleted at all: it is reported instead."""
         if self.files is None:
             return None
         listed=self.files.catalog.revisions()
@@ -287,7 +291,7 @@ class Store:
                 source.close()
             os.replace(partial,backup)
         restored=0
-        removed=[]
+        removed,unread=[],[]
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
             scan=self.files.scan()
@@ -296,12 +300,23 @@ class Store:
                 if revisions.get(key,0)<entry.revision:
                     self.restore(entry,db)
                     restored+=1
-            for item in list(behind):
-                key=tuple(item.split(':',1))
-                if key not in scan.entries and listed.get(key,0)>=revisions[key]:
+            for key,revision in sorted(revisions.items()):
+                if key in scan.entries:
+                    continue
+                listed_revision,path=listed.get(key,(0,None))
+                gone=(not scan.problems and listed_revision>=revision and path is not None
+                      and not windows_io_path(self.files.root/path).exists())
+                item=f'{key[0]}:{key[1]}'
+                if scan.deleted.get(key,0)>=revision or gone:
                     db.execute('DELETE FROM objects WHERE kind=? AND id=?',key)
-                    behind.remove(item)
+                    if item in behind:
+                        behind.remove(item)
                     removed.append(item)
+                elif path is not None and windows_io_path(self.files.root/path).exists() and item in behind:
+                    # Its file is there but was not read (damaged, or held by another program): left as it is,
+                    # neither overwritten from the row nor taken as deleted.
+                    behind.remove(item)
+                    unread.append(item)
             from memorive.platform.records.datafiles import Entry
             # Projects first: the folder of a project is named after it, and other kinds write into that folder.
             for item in sorted(behind,key=lambda item:(not item.startswith('project:'),item)):
@@ -309,7 +324,7 @@ class Store:
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         self.files.rebuild_catalog(self.files.scan())
-        return {'restored':restored,'exported':behind,'removed':removed,'duplicates':scan.duplicates,'problems':scan.problems}
+        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,'problems':scan.problems}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while

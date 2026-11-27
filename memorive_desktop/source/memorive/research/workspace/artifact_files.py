@@ -78,6 +78,7 @@ class ArtifactFiles:
             files.problem(f'MATERIAL_LINE_DAMAGED:{files.relative(path)}:{problem}')
         for record in current(lines.records).values():
             if record.get('deleted'):
+                yield Entry('artifact', record['id'], record['project'], None, record['revision'], record['updated']), path
                 continue
             try:
                 yield Entry('artifact', record['id'], record['project'], record['body'], record['revision'], record['updated']), path
