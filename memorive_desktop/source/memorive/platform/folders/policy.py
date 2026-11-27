@@ -1,6 +1,6 @@
 """The folder policy of a profile (contracts/extensions/DesktopFolderManagementPolicy.json):
 ProfileFolderManager maps a logical folder to its path; document_folder and document_artifact_path
-name a paper's folder and files.
+name a paper's folder and files. The layout and the data files in it are described in DATA_FILES.md.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def _validate_policy(payload: Any) -> Mapping[str, Any]:
         raise ValueError("FOLDER_POLICY_INVALID_ROOT")
     if payload.get("schema_version") != "DesktopFolderManagementPolicy-v1":
         raise ValueError("FOLDER_POLICY_SCHEMA_INVALID")
-    if payload.get("revision") != "r1.0" or payload.get("effective_from_version") != "1.01":
+    if payload.get("revision") != "r1.1" or payload.get("effective_from_version") != "2.00":
         raise ValueError("FOLDER_POLICY_REVISION_INVALID")
     if payload.get("deletion_policy") != "NEVER_AUTOMATIC":
         raise ValueError("FOLDER_POLICY_DELETION_BOUNDARY_INVALID")
@@ -60,6 +60,9 @@ def _validate_policy(payload: Any) -> Mapping[str, Any]:
         for key, value in profile.items()
     ):
         raise ValueError("FOLDER_POLICY_PROFILE_DIRECTORY_PATH_INVALID")
+    # A reserved name must stay free: no logical folder may take it before it is meant to.
+    if set(payload.get("reserved_directories") or ()) & set(profile.values()):
+        raise ValueError("FOLDER_POLICY_RESERVED_DIRECTORY_TAKEN")
     artifacts = payload.get("document_artifacts")
     if (
         not isinstance(artifacts, dict)

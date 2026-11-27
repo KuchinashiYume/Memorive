@@ -1,0 +1,204 @@
+# Data files
+
+From v2.00 the user's data lives in plain files; the SQLite databases are an index over them that can be
+rebuilt. This page fixes the folder layout, the two kinds of record file, how records are numbered and
+referenced, the order of a write and what a rebuild covers. Every kind of data that moves to files uses
+these rules and the code in `source/memorive/platform/records/`; no kind invents its own.
+
+The folder policy `contracts/extensions/DesktopFolderManagementPolicy.json` lists the folders below; code
+finds a folder by its logical name (`ProfileFolderManager.path_for`), never by spelling the path.
+
+## The data folder
+
+```
+<data root>/
+  MEMORIVE.json              who this data is: data id, layout version, which program made it
+  README.md                  for people and agents: what each folder is, what may be edited by hand
+  AGENTS.md                  for agents: what to read first, how to look things up, how to write
+
+  artifacts/                 LIBRARY of papers: one folder per paper (later renamed library/papers/)
+    [Smith2024] Sleep and memory/
+      [FolderManifest][Smith2024] Sleep and memory.json   the paper's identity and file list (below)
+      [PDF] [RawMD] [CleanMD] [Chunks] [Card] [Analysis] ...   as before, unchanged
+      checks/                data.md, data.jsonl, logic.md, logic.jsonl
+      review.jsonl           the user's notes on the card, the analysis and the checks (append only)
+      history/               cards and analyses from before a paper was processed again
+  library/                   LIBRARY: everything read in that is not a paper
+    sessions/                imported AI conversations, one folder each
+    web/                     pages the browser extension recorded (later)
+    notes/                   snapshots of Obsidian and Zotero notes (later)
+    locations.json           the storage locations on other drives
+  projects/                  PROJECTS: one folder per project
+    [P-4F2A] Memorive development/
+      project.json           identity, bound external folders, settings of the project
+      STATE.md               where the project stands (generated)
+      conventions.md         the user's conventions (the user's to edit)
+      inbox.md               what an agent noted while memo was not running
+      materials.jsonl        the material the project uses: library ids only, nothing copied
+      work/works.jsonl       the works of the project's working memory
+      work/records/2026-11.jsonl   their records, one file per month
+      knowledge/             confirmed knowledge, one file per entry; history/ for replaced versions
+      memory.jsonl           background used in this project only
+      chats/[C-…] title/     messages.jsonl; answers/[A-…] v1.md, v2.md …
+  global/                    GLOBAL: memory.jsonl and conventions.md used by every project
+  ledger/                    LEDGER: redactions.jsonl (what was erased: id, time, reason, no text)
+  index/                     INDEX: catalog.sqlite3, BUILD.json; may be deleted and rebuilt
+  inbox/ settings/ ui/ workspace/ core_jobs/ ...   as before
+```
+
+`ledger/` will also hold other append-only accounts later (`verdicts/`, `suggestions/`, `outcomes/`);
+`runtime/`, `trash/` and `extensions/` are reserved names: the policy keeps them free and nothing creates
+them yet. Folders that only change their name (`artifacts/` to `library/papers/`, `core_jobs/` to
+`runtime/` and so on) keep their present names in v2.00.
+
+Paper folders stay as they are inside. Two old report names, `数据分析摘要.md` and `逻辑分析报告.md`, become
+`checks/data.md` and `checks/logic.md`; files under the old names are still read.
+
+## Names of folders and files
+
+A folder or file that holds one record is named `[<label>] <title>`. The label is for people: a kind
+prefix, a hyphen and the first four characters (Crockford base32) of the SHA-256 of the record's id,
+for example `[P-4F2A]`. When two labels collide in the same folder, the later one takes six characters,
+then eight. The id itself is written inside the file (`id` in `project.json`, in the header, in each line),
+and the catalog finds a record by its id, never by its path. A name is chosen once: renaming a project
+changes `project.json`, not the folder.
+
+Titles go through `memorive/platform/naming.py` like paper titles. A full path stays within five levels
+below the data root.
+
+| Kind | Prefix |
+| --- | --- |
+| project | `P` |
+| chat (research conversation) | `C` |
+| answer | `A` |
+| knowledge | `K` |
+| work | `W` |
+| work record | `R` |
+| memory | `M` |
+| imported session | `S` |
+
+## Ids
+
+- **Ids that exist are kept as they are.** A record that is already in the database keeps its id (`default`,
+  `thread…`, `fb_…`, `mem_…`, a paper id like `Smith2024`). Writing the same old record to a file twice
+  gives one record, because the id is the same.
+- **A new id** is the kind prefix, a hyphen and a ULID: 26 characters of Crockford base32, the first ten the
+  time in milliseconds, the other sixteen random (`records.ids.new_id("K")` gives `K-01JDK3M8Q2…`). Ids sort
+  by the time they were made, and two computers do not make the same one.
+- Ids use only `A–Z a–z 0–9 . _ -`.
+
+## References
+
+A reference to another record is `<id>`, optionally followed by `#<part>` and `@<version>`:
+
+| Reference | Means |
+| --- | --- |
+| `Smith2024#c0042` | chunk `c0042` of the paper `Smith2024` |
+| `thread3f2a…#m42` | message `m42` of a conversation |
+| `A-01JDK…@2` | version 2 of an answer |
+| `fb_91c0…` | a knowledge entry, as it is now |
+
+`#` and `@` never occur in ids, so a reference splits without ambiguity (`records.ids.parse_ref`).
+References are written where they are used (`basis`, `replaces`, a citation); the catalog keeps them in
+both directions, so it can say what a record rests on and what rests on it.
+
+## Line records
+
+Append-only data is kept as one JSON object per line: work records, memory, the user's review notes,
+the ledger, a chat's messages.
+
+```
+{"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"S-…#m42"}],"by":{"as":"agent","who":"codex"},"id":"R-01JDK3M8Q2…","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | the record's id |
+| `kind` | what the record is (`decision`, `memory`, …) |
+| `schema` | the version of this kind's format, an integer |
+| `at` | when it was written, ISO 8601 with the offset |
+| `by` | who wrote it: `{"who": …, "as": "user" / "agent" / "program"}`, and a program's version when a program wrote it |
+| `basis` | what it rests on: a list of `{"ref": …}`, optionally with `"quote"` |
+| `replaces` | the id of the record this one replaces, or `null` |
+| `revision` | the record's revision in the database, when the record has one there |
+
+A kind may add fields; it never removes or renames one (a new meaning gets a new field and a higher
+`schema`). Values the program already uses stay as they are: a status of `review_pending` is written as
+`review_pending`, not translated into another word.
+
+- UTF-8 without a byte-order mark, LF line ends, keys sorted, no spaces between tokens.
+- **Changing a record is writing it again.** The later line with the same id is the record as it is now;
+  the earlier lines stay. A line replacing another record names it in `replaces`. When two lines both
+  replace the same record, both stay and the catalog lists them as a conflict for a person to decide.
+- One append writes one whole line and flushes it to disk before the write counts as done. A last line
+  without its line end was cut off by a crash: readers skip it and report it, and the next append first
+  cuts it away. A line in the middle that is not valid JSON is reported, never silently dropped.
+- Files that grow without end are split by month (`2026-11.jsonl`, by the month of `at`).
+- **Erasing.** When the user has something forgotten or erased, its text must not stay in any line. This is
+  the one case where a line file is rewritten: the whole file is written again (temporary file, then moved
+  over) with that record's text fields emptied in every line, a line is appended that marks it erased, and
+  `ledger/redactions.jsonl` gets a line with the id, the time and the reason, never the text.
+
+## File records
+
+Data that is one record per file (knowledge, an answer version) is a header and a body:
+
+```
+---
+id: "fb_91c0…"
+kind: "knowledge"
+schema: 1
+status: "active"
+revision: 3
+by: {"as":"user","who":"user"}
+at: "2026-11-27T10:12:03+08:00"
+basis: [{"quote":"12% lower","ref":"Smith2024#c0042"},{"ref":"A-01JDK…@2"}]
+review_due: "2027-05-26"
+---
+Subjects who slept less than six hours scored 12% lower on the working memory task. It holds for …
+```
+
+- Each header line is `<key>: <value>`, the key in `a-z 0-9 _`, the value one line of JSON. JSON on one
+  line is also YAML, so Obsidian shows the header as properties, and memo reads it without a YAML library.
+- The body is Markdown, UTF-8, LF.
+- Every state of a record is a file, drafts and rejected ones too; `status` says which.
+- A file is written whole: a temporary file in the same folder, flushed, then moved over the old one.
+- When a newer version replaces a record that has its own id, the old record's file moves to `history/`
+  next to it, unchanged. Its id stays findable through the catalog.
+
+## Paper folders
+
+`[FolderManifest]…json` is the paper's identity card (`unit.json` in the plan; the name stays).
+`DesktopDocumentFolderManifest-v2` adds to v1:
+
+| Field | Meaning |
+| --- | --- |
+| `unit_id`, `unit_kind` | the paper id again, and `paper` |
+| `source` | where the original is: `{"held_by": "memo"}` for a copy memo keeps; for Zotero or Obsidian `{"held_by": "zotero" / "obsidian", "item": …, "path": …, "sha256": …, "bytes": …}` |
+| `files[].made_by` | which step and which version of it wrote the file |
+
+v1 manifests are still read; a v1 manifest means `source` `{"held_by": "memo"}`.
+
+## The order of a write
+
+memo's service is the only writer. A change is written to its file first and to the database after;
+reads keep going through the database. If the program stops between the two, the next start compares the
+files with the catalog and brings the database up to the files. The old databases that the first start of
+v2.00 exports to files are kept as a frozen backup: nothing writes to them afterwards.
+
+Files that the database already points to elsewhere (for example the confirmed knowledge texts in
+`workspace/feedback_artifacts/`) stay where they are; a record names them by their path relative to the
+data root.
+
+## Rebuilding
+
+Rebuilding from files recreates `index/` and, in the databases, the rows of every kind that is kept in
+files. Settings, jobs, logs and the agent clients' registrations are not data files: a rebuild leaves them
+as they are. The rebuild is built next to the index in use and replaces it only when it is complete.
+
+After a rebuild the projects, their material, the records and their revisions, every version, every status,
+every reference and what each agent may reach are the same as before, and no record appears twice.
+Vectors are made again only with the model that made them; vectors of a cloud vector model may not be
+remade offline.
+
+`index/BUILD.json` holds the layout version and the time of the last full rebuild.

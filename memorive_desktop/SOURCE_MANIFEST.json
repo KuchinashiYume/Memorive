@@ -6792,8 +6792,8 @@
     },
     {
       "path": "source/memorive/platform/folders/policy.py",
-      "sha256": "eed92d65fd72f757a3c3b17a42033798da6043da2f91280a2a2d5375a9658863",
-      "bytes": 6560
+      "sha256": "901df98870f2b1c0a2c0a21af73aaeca38bdc7b99eb2dbdde75109717a7b0489",
+      "bytes": 6868
     },
     {
       "path": "source/memorive/platform/folders/roles.py",
@@ -7079,6 +7079,26 @@
       "path": "source/memorive/platform/public_roots_manifest.json",
       "sha256": "4f7cad52438a97737f5a2ed9666da749323e04f0e7a5e17137a68a72ab5ff2bd",
       "bytes": 9440
+    },
+    {
+      "path": "source/memorive/platform/records/__init__.py",
+      "sha256": "f017f804d2cef67dedbc468be4f1826396dc1a61c36d279fd45307a35bc7681e",
+      "bytes": 1337
+    },
+    {
+      "path": "source/memorive/platform/records/ids.py",
+      "sha256": "97d7c7b96a18ce890c4c797a85f31dd4a5b08b5bf8109135bfbda35f11b68d64",
+      "bytes": 3437
+    },
+    {
+      "path": "source/memorive/platform/records/lines.py",
+      "sha256": "7a251d103f90bd71e38a14285c20a8ffd68c35b71f4755ec3fa67a5c382d376b",
+      "bytes": 6053
+    },
+    {
+      "path": "source/memorive/platform/records/notes.py",
+      "sha256": "59e7b411c6521db5656155d173c10b0fb64e014d0b18df46e56dada88c449d30",
+      "bytes": 3084
     },
     {
       "path": "source/memorive/platform/sensitive.py",

@@ -1,8 +1,8 @@
 {
   "schema_version": "DesktopFolderManagementPolicy-v1",
   "policy_id": "Memorive-Desktop-FOLDER-MANAGEMENT",
-  "revision": "r1.0",
-  "effective_from_version": "1.01",
+  "revision": "r1.1",
+  "effective_from_version": "2.00",
   "authority_scope": {
     "decision_source": "user_instructions_instruction",
     "project_rules": [
@@ -120,7 +120,30 @@
     "SERVICE": "service",
     "SETTINGS": "settings",
     "UI_STATE": "ui",
-    "WORKSPACE": "workspace"
+    "WORKSPACE": "workspace",
+    "GLOBAL": "global",
+    "INDEX": "index",
+    "LEDGER": "ledger",
+    "LIBRARY": "library",
+    "PROJECTS": "projects"
+  },
+  "reserved_directories": [
+    "extensions",
+    "runtime",
+    "trash"
+  ],
+  "profile_files": {
+    "DATA_IDENTITY": "MEMORIVE.json",
+    "DATA_README": "README.md",
+    "DATA_AGENTS": "AGENTS.md"
+  },
+  "data_files": {
+    "format_description": "memorive_desktop/DATA_FILES.md",
+    "code": "memorive.platform.records",
+    "line_records": "UTF8_LF_ONE_JSON_OBJECT_PER_LINE_APPEND_ONLY",
+    "file_records": "HEADER_OF_ONE_LINE_JSON_VALUES_THEN_MARKDOWN",
+    "write_order": "FILE_FIRST_THEN_INDEX",
+    "index_rebuildable_from_files": true
   },
   "document_artifacts": {
     "layout": "ONE_PAPER_ONE_FOLDER_FLAT",
@@ -173,7 +196,21 @@
       "Judgment",
       "HumanReview",
       "FolderManifest"
-    ]
+    ],
+    "allowed_subdirectories": [
+      "checks",
+      "history"
+    ],
+    "allowed_files": [
+      "review.jsonl"
+    ],
+    "folder_manifest_schemas": {
+      "read": [
+        "DesktopDocumentFolderManifest-v1",
+        "DesktopDocumentFolderManifest-v2"
+      ],
+      "write": "DesktopDocumentFolderManifest-v2"
+    }
   },
   "build_outputs": {
     "package_id_pattern": "^v[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:-[0-9a-f]{12})?$",
