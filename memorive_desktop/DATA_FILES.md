@@ -36,7 +36,8 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
       STATE.md               where the project stands (generated)
       conventions.md         the user's conventions (the user's to edit)
       inbox.md               what an agent noted while memo was not running
-      materials.jsonl        the material the project uses: library ids only, nothing copied
+      materials.jsonl        the material the project uses: one line per change of each one's record
+      materials/<id>.jsonl   the excerpts of one material, as answers and knowledge cite them
       work/works.jsonl       the works of the project's working memory
       work/records/2026-11.jsonl   their records, one file per month
       knowledge/             confirmed knowledge, one file per entry; history/ for replaced versions

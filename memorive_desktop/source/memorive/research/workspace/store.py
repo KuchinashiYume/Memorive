@@ -24,6 +24,7 @@ class _Connection(sqlite3.Connection):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
         self.pending={}
+        self.restored=set()  # (kind, id) written by Store.restore in this transaction
 
 class Store:
     def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN',files=None):
@@ -34,6 +35,7 @@ class Store:
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'research_workspace_v1.sqlite3'
         self.lifecycle_clock=lifecycle_clock or time.time
+        self._watch_excerpts=False  # set once the tables exist: excerpts changed in a transaction are written with their material
         with self.tx() as db:
             db.executescript('''
               CREATE TABLE IF NOT EXISTS objects(kind TEXT NOT NULL,id TEXT NOT NULL,project TEXT NOT NULL,
@@ -66,6 +68,7 @@ class Store:
             if self.get('project','default',db=db) is None:
                 name=choose(language(),'默认研究项目','Default research project','既定の研究プロジェクト')  # the user's to rename
                 self.put('project','default','default',{'name':name,'vault':None,'index_epoch':0},db=db)
+        self._watch_excerpts=self.files is not None and self.files.keeps('artifact')
 
     @contextmanager
     def tx(self):
@@ -73,9 +76,22 @@ class Store:
         db.row_factory=sqlite3.Row
         db.execute('PRAGMA busy_timeout=15000')
         db.execute('PRAGMA journal_mode=WAL')
+        if self._watch_excerpts:
+            # Six places write excerpts with SQL of their own; the triggers note whose excerpts changed.
+            db.executescript('''
+              CREATE TEMP TABLE IF NOT EXISTS changed_excerpts(artifact_id TEXT PRIMARY KEY);
+              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_added AFTER INSERT ON main.chunks
+                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(new.artifact_id); END;
+              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_removed AFTER DELETE ON main.chunks
+                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id); END;
+              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_changed AFTER UPDATE ON main.chunks
+                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id), (new.artifact_id); END;
+            ''')
         db.execute('BEGIN IMMEDIATE')
         try:
             yield db
+            if self._watch_excerpts:
+                self._pend_changed_excerpts(db)
             if not db.pending:
                 db.commit()
                 return
@@ -83,7 +99,7 @@ class Store:
             # Files first: a crash after them and before the commit leaves the files ahead, and the next start
             # brings the database up to them. An error in either puts the files back as they were.
             with undo_on_error():
-                written=self.files.write_files(list(db.pending.values()))
+                written=self.files.write_files(list(db.pending.values()),db)
                 db.commit()
             self.files.update_catalog(written)
         except BaseException:
@@ -171,7 +187,7 @@ class Store:
         updated=now()
         db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
             (kind,identity,project,serialized,rev,updated))
-        if self.files is not None and self.files.keeps(kind):
+        if self.files is not None and self.files.keeps(kind,body):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,project,json.loads(serialized),rev,updated)
         from memorive.research.workspace.conversation_storage import sync,overlay
@@ -198,13 +214,26 @@ class Store:
     def delete(self,kind,identity,db):
         """Delete one row. A kind kept in files must be deleted here, not by its own DELETE: its files go with it,
         or the next start would bring it back from them."""
-        row=db.execute('SELECT project,revision FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
+        row=db.execute('SELECT project,revision,body FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
         db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
-        if row is not None and self.files is not None and self.files.keeps(kind):
+        if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body'])):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
 
     # --- kinds kept in files -----------------------------------------------------------------------------
+
+    def _pend_changed_excerpts(self,db):
+        """A material whose excerpts changed in this transaction is written again with them, also where its row
+        did not change; excerpts that Store.restore put back are as their files have them already."""
+        from memorive.platform.records.datafiles import Entry
+        for (identity,) in db.execute('SELECT artifact_id FROM temp.changed_excerpts').fetchall():
+            key=('artifact',identity)
+            if key in db.pending or key in db.restored:
+                continue
+            row=db.execute("SELECT project,body,revision,updated FROM objects WHERE kind='artifact' AND id=?",(identity,)).fetchone()
+            if row is not None and self.files.keeps('artifact',json.loads(row['body'])):
+                db.pending[key]=Entry('artifact',identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        db.execute('DELETE FROM temp.changed_excerpts')
 
     def restore(self,entry,db):
         """Write one record read back from its files as its row: same revision, same time of change; no file is
@@ -217,6 +246,8 @@ class Store:
         sync(db,entry.kind,entry.id,entry.project,dict(entry.body),entry.revision,len(serialized.encode('utf-8')),new=new,clock=self.lifecycle_clock())
         if entry.kind=='thread':
             db.execute('UPDATE conversation_migration SET nav_epoch=nav_epoch+1 WHERE id=1')
+        if hasattr(db,'restored'):
+            db.restored.add((entry.kind,entry.id))
         restored=getattr(self.files.kinds.get(entry.kind),'restored',None) if self.files is not None else None
         if restored is not None:
             restored(self.files,entry,db)
@@ -225,9 +256,9 @@ class Store:
         """Rows of kinds kept in files that hold more than their files: (kind, id) of each, sorted."""
         kinds=sorted(self.files.kinds)
         marks=','.join('?'*len(kinds))
-        rows=db.execute(f'SELECT kind,id,revision FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
+        rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
         held={key:entry.revision for key,(entry,_path) in scan.entries.items()}
-        revisions={(r['kind'],r['id']):r['revision'] for r in rows}
+        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']))}
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
     BACKUP_NAME='research_workspace_v1.before-files.sqlite3'
@@ -288,8 +319,8 @@ class Store:
             _revisions,behind=self._behind(db,scan)
             if behind:
                 raise ValueError('REBUILD_FILES_BEHIND:'+' '.join(behind[:20]))
-            kinds=sorted(self.files.kinds)
-            db.execute(f"DELETE FROM objects WHERE kind IN ({','.join('?'*len(kinds))})",kinds)
+            for kind,identity in _revisions:  # the rows kept in files; material of a temporary conversation stays
+                db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
             for entry,_path in scan.entries.values():
                 self.restore(entry,db)
         self.files.rebuild_catalog(scan)

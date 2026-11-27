@@ -44,6 +44,8 @@ class FileKind(Protocol):
         """Every record of the kind with the file it was read from; files that cannot be read are reported
         with files.problem, never skipped silently."""
 
+    # Optional: keeps(body) says whether a record with this body is kept in files at all (material of a
+    # temporary conversation is not); without it every record of the kind is.
     # Optional: restored(files, entry, db) runs after Store.restore wrote the record's row, for rows of other
     # tables that the record brings with it (the artifact and chunk of a confirmed knowledge entry). It must
     # write them so that running it twice gives the same rows (INSERT ... ON CONFLICT / OR REPLACE).
@@ -88,9 +90,14 @@ class DataFiles:
             self.kinds[kind.kind] = kind
         self.catalog = Catalog(self.folders.path_for("INDEX") / "catalog.sqlite3")
         self._problems: list[str] = []
+        self.transaction = None  # while write_files runs: the database connection of the transaction it writes
 
-    def keeps(self, kind: str) -> bool:
-        return kind in self.kinds
+    def keeps(self, kind: str, body: Mapping[str, Any] | None = None) -> bool:
+        """Whether records of this kind are kept in files; with a body, whether this one is."""
+        if kind not in self.kinds:
+            return False
+        test = getattr(self.kinds[kind], "keeps", None)
+        return body is None or test is None or bool(test(body))
 
     def path_for(self, logical: str) -> Path:
         return self.folders.path_for(logical)
@@ -109,15 +116,20 @@ class DataFiles:
         database never holds what the files do not."""
         self.update_catalog(self.write_files(entries))
 
-    def write_files(self, entries: Iterable[Entry]) -> list[tuple[Entry, Path | None]]:
-        """Each record's files through its kind; a deleted record's files are taken away (path None)."""
+    def write_files(self, entries: Iterable[Entry], db=None) -> list[tuple[Entry, Path | None]]:
+        """Each record's files through its kind; a deleted record's files are taken away (path None). db: the
+        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction)."""
         written = []
-        for entry in entries:
-            if entry.body is None:
-                self.kinds[entry.kind].remove(self, entry)
-                written.append((entry, None))
-            else:
-                written.append((entry, self.kinds[entry.kind].write(self, entry)))
+        self.transaction = db
+        try:
+            for entry in entries:
+                if entry.body is None:
+                    self.kinds[entry.kind].remove(self, entry)
+                    written.append((entry, None))
+                else:
+                    written.append((entry, self.kinds[entry.kind].write(self, entry)))
+        finally:
+            self.transaction = None
         return written
 
     def update_catalog(self, written: list[tuple[Entry, Path | None]]) -> None:

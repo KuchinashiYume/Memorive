@@ -11,8 +11,10 @@ from memorive.platform.records.datafiles import DataFiles
 
 
 def kinds():
+    from memorive.research.workspace.artifact_files import ArtifactFiles
     from memorive.research.workspace.project_files import ProjectFiles
-    return [ProjectFiles()]
+    projects = ProjectFiles()
+    return [projects, ArtifactFiles(projects)]
 
 
 def data_files(workspace_root):

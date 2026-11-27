@@ -333,3 +333,71 @@ def test_store_delete_takes_the_file_away_with_the_row(data_root):
     assert not (data_root / "notes" / "n1.json").exists()
     assert store.files.catalog.find("n1") == []
     assert _notes_store(data_root).bring_up_to_files()["exported"] == []
+
+
+def _material(store, identity, project="default", *, chunks=(), temporary=None):
+    with store.tx() as db:
+        store.put("artifact", identity, project, {"project": project, "title": identity, "kind": "library",
+                                                  "state": "active", "content_hash": "h", "temporary_thread": temporary}, db=db)
+        db.execute("DELETE FROM chunks WHERE artifact_id=?", (identity,))
+        db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?,?,?)",
+                       [(c, identity, project, f"text of {c}", 1, 2, None, "x") for c in chunks])
+
+
+def _materials(data_root):
+    (folder,) = [p for p in (data_root / "projects").iterdir() if (p / "project.json").is_file()]
+    return folder
+
+
+def test_material_and_its_excerpts_are_kept_in_the_project_folder(data_root):
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1", "ev_2"])
+    folder = _materials(data_root)
+    lines = (folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and json.loads(lines[0])["body"]["title"] == "art_1"
+    excerpts = [json.loads(line) for line in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["id"] for e in excerpts] == ["ev_1", "ev_2"] and excerpts[0]["text"] == "text of ev_1"
+    # Excerpts added without a change of the material's row (as card fields are) reach the file too.
+    again = _store(data_root)
+    with again.tx() as db:
+        db.execute("INSERT INTO chunks VALUES('evf_1','art_1','default','a field',1,1,NULL,'y')")
+    assert "evf_1" in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8")
+    assert len((folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_material_of_a_temporary_conversation_is_not_kept_in_files(data_root):
+    store = _store(data_root)
+    _material(store, "art_t", chunks=["ev_t"], temporary="thread_1")
+    folder = _materials(data_root)
+    assert not (folder / "materials.jsonl").exists() and not (folder / "materials").exists()
+    assert store.bring_up_to_files()["exported"] == []
+    store.rebuild_from_files()
+    assert store.get("artifact", "art_t") is not None
+
+
+def test_a_damaged_database_comes_back_with_the_material_and_the_excerpts_answers_cite(data_root):
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1", "ev_2"])
+    _material(store, "art_1", chunks=["ev_1", "ev_3"])
+    kept = lambda: ([r for r in structure(data_root)["objects"] if r[0] in {"project", "artifact"}],
+                    structure(data_root)["chunks"])
+    before = kept()
+    database = data_root / "workspace" / "research_workspace" / "research_workspace_v1.sqlite3"
+    for leftover in database.parent.glob("research_workspace_v1.sqlite3-*"):
+        leftover.unlink()
+    database.write_bytes(b"\0" * 100)
+    run(data_root)
+    assert kept() == before
+    assert [c[0] for c in before[1]] == ["ev_1", "ev_3"]
+
+
+def test_old_material_is_exported_with_its_excerpts(data_root):
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    with old.tx() as db:
+        old.put("artifact", "art_old", "default", {"project": "default", "title": "old", "kind": "library", "state": "active"}, db=db)
+        db.execute("INSERT INTO chunks VALUES('ev_o','art_old','default','old text',1,1,NULL,'z')")
+    report = _store(data_root).bring_up_to_files()
+    assert set(report["exported"]) == {"artifact:art_old", "project:default"}
+    assert "old text" in (_materials(data_root) / "materials" / "art_old.jsonl").read_text(encoding="utf-8")
