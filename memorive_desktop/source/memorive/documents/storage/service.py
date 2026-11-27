@@ -13,7 +13,8 @@ from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
 STORAGE_METHODS = ("storage.list", "storage.add", "storage.rename", "storage.set_default", "storage.set_import_to",
-                   "storage.remove", "storage.point_to", "storage.move", "storage.moves", "storage.stop")
+                   "storage.remove", "storage.point_to", "storage.move", "storage.moves", "storage.stop",
+                   "storage.merge_originals")
 
 
 def _owner(start: Path, marker: str) -> Path | None:
@@ -56,7 +57,8 @@ class StorageService:
             "default": register.default == location.id, "papers": len(papers.get(location.id, ())),
             "bytes": sizes.get(location.id, 0), **self._space(location.path),
         } for location in register.locations.values())],
-            "import_to": register.import_to, "moving": len(self._on_their_way()), "to_clear": len(register.cleanups)}
+            "import_to": register.import_to, "moving": len(self._on_their_way()), "to_clear": len(register.cleanups),
+            "merging": self.mover.merging}
 
     @staticmethod
     def _space(folder: Path) -> dict[str, int | None]:
@@ -107,6 +109,12 @@ class StorageService:
                   for paper, location in self.storage.register().papers.items()}
         states.update({paper: dict(state) for paper, state in list(self.mover.states.items())})
         return states
+
+    def merge_originals(self) -> dict[str, Any]:
+        """Keep each paper's original once per drive (PaperMover.merge_originals). storage.list shows how far it is
+        ("merging"): state WAITING, COPYING (at work) or DONE, papers looked at, names linked, bytes freed, names left
+        as copies, papers left because a job of them was at work."""
+        return self.mover.merge_originals()
 
     def stop(self, papers: list[str]) -> dict[str, Any]:
         for paper in papers:

@@ -72,9 +72,9 @@ def check(program: Path, data: Path, chosen: Path, keep_out: Iterable[Path] = ()
         here = tree(data)
     except DataMoveError as error:
         return Check(target, 0, 0, [*refusals, Refusal(error.code, error.detail)])
-    size = sum(facts[0] for facts in here.files.values())
+    size = here.bytes
     free = shutil.disk_usage(target.anchor).free
-    there = sum(facts[0] for facts in tree(copy).files.values()) if copy else 0
+    there = tree(copy).bytes if copy else 0
     if free < size - min(there, size) + SPARE_BYTES:
         refusals.append(Refusal("DATA_MOVE_NO_SPACE"))
     long = _too_long(data, target, here.files)

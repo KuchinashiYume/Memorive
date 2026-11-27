@@ -31,6 +31,7 @@ from memorive.documents.processing.registration import PaperIdRegistry
 from memorive.platform.naming import display_title, file_name, folder_name
 from memorive.documents.processing.ocr_page_rescue import rescue_pdf_pages
 from memorive.documents.processing.types import ConvertResult, RawObject
+from memorive.documents.storage.files import keep_one
 
 
 _PAGE_MARKER_RE = re.compile(r"<!--\s*memorive:page:\d+\s*-->")
@@ -200,10 +201,12 @@ def _frontmatter(paper_id, title, meta, report, engine_name, converted_at) -> st
 def convert(raw: RawObject, *, paper_id: str, title: str,
             target: str = "sandbox", engine: str | None = None,
             allow_short: bool = False,
-            ocr_pages: list[int] | None = None) -> ConvertResult:
+            ocr_pages: list[int] | None = None,
+            source_is_kept: bool = False) -> ConvertResult:
     """Convert one RawObject. paper_id and title are given or confirmed by a person, not taken from
     metadata. allow_short=True: a person confirmed the file is not a scan, just short; the scan check
-    lets it through and records that."""
+    lets it through and records that. source_is_kept: the source is the inbox's own copy, which the
+    folder then shares (one file under two names, documents/storage/files.keep_one) instead of a copy."""
     fmt = raw.meta.original_format
     engine_name = engine or engine_for(fmt, target)
     source_sha256 = _sha256(raw.path)
@@ -362,15 +365,16 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
     folder.mkdir(parents=True, exist_ok=True)
     rawmd_path = folder / file_name("RawMD", paper_id, disp, "md")
     pdf_path: Path | None = None
-    original_path: Path | None = None
     if fmt == "pdf":
         pdf_path = folder / file_name("PDF", paper_id, disp, "pdf")
-        shutil.copy2(raw.path, pdf_path)            # the source, kept as [PDF]
-        original_path = pdf_path
+        original_path = pdf_path                    # the source, kept as [PDF]
     else:
         original_extension = raw.path.suffix.lower().lstrip(".") or fmt
         original_path = folder / file_name(
             "Original", paper_id, disp, original_extension)
+    if source_is_kept:
+        keep_one(raw.path, original_path)
+    else:
         shutil.copy2(raw.path, original_path)
     if _sha256(original_path) != source_sha256:
         raise DocumentProcessingError("原件存档 hash 与导入源不一致;已阻断 RawMD 投影")

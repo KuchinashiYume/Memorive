@@ -33,7 +33,7 @@ def remove(program: Path, kept: Path) -> dict:
     root, removed, stays, here = windows_io_path(kept), 0, [], tree(kept)
     for name, facts in here.files.items():
         if copied.get(name) == list(facts) and _remove(root / name):
-            removed += facts[0]
+            removed += 0 if name in here.same else facts[0]  # a file with several names frees its space once
         else:
             stays.append(name)
     for name in LEFT_OUT:  # written by the program itself

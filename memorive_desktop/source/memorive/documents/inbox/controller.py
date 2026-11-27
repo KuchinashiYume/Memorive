@@ -13,6 +13,7 @@ from functools import wraps
 from typing import Any, Mapping, Sequence
 
 from memorive.documents.inbox.import_binding import FileImportBinder
+from memorive.documents.storage.files import remove_file
 from memorive.platform.windows_paths import windows_io_path
 
 from memorive.documents.inbox.contracts import (
@@ -1232,7 +1233,8 @@ class InboxController:
                     if io_source.exists():
                         if not io_source.is_file() or hashlib.sha256(io_source.read_bytes()).hexdigest().upper()!=entry["content_sha256"]:
                             raise InboxError("INBOX_UNDO_BOUND_CONFLICT")
-                        io_source.unlink()  # Verified redundant session-trash copy; live custody remains.
+                        if not remove_file(io_source):  # Verified redundant session-trash copy; live custody remains.
+                            raise PermissionError(str(io_source))  # (read-only like every original; see remove_file)
                 elif io_source.exists():
                     os.replace(io_source, io_target)
             self.store.update_item(
