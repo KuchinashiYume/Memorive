@@ -997,8 +997,8 @@
     },
     {
       "path": "product/desktop/help/en-US/index.html",
-      "sha256": "bf0076914cc7e327c0867af049bc01e295aaaa010a540ab13ccdc1f4ab758205",
-      "bytes": 219
+      "sha256": "d8851fcc47b1239208ecbee70324720e80d912c067149849078b625815b7ed91",
+      "bytes": 203
     },
     {
       "path": "product/desktop/help/en-US/license-privacy.html",
@@ -1542,8 +1542,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/index.html",
-      "sha256": "6c3b8097387f827710d8d303199948a70eb7e83baa21eed0d64d87e41186527f",
-      "bytes": 219
+      "sha256": "b79c3611601afd51fac300014cc774cca0f9c566f34935509bbd4063bef4d13e",
+      "bytes": 203
     },
     {
       "path": "product/desktop/help/ja-JP/license-privacy.html",
@@ -1586,19 +1586,39 @@
       "bytes": 44842
     },
     {
+      "path": "product/desktop/help/site/content/codes.en-US.js",
+      "sha256": "1a9de0552df193a149d4be1228e6023bf277d1a13d02bb466768cc4ff59c705a",
+      "bytes": 210868
+    },
+    {
+      "path": "product/desktop/help/site/content/codes.ja-JP.js",
+      "sha256": "c66df34b3c508e1b07258c10282cba79f190c45ef9ee4402d8abda0381c5ae3a",
+      "bytes": 218360
+    },
+    {
       "path": "product/desktop/help/site/content/codes.zh-CN.js",
       "sha256": "d9f610300310d0df04edaaeb6b6b0e0654a7c51fc1a473959f346a84ab565ec2",
       "bytes": 208811
     },
     {
+      "path": "product/desktop/help/site/content/en-US.js",
+      "sha256": "02bbbbfe0f029fa2c5021a5ee054dfd63baa5d303c2fdbecc5a70337d660e160",
+      "bytes": 545180
+    },
+    {
+      "path": "product/desktop/help/site/content/ja-JP.js",
+      "sha256": "48067a0579ec233bf29d8a52d790e0c11cf4b9183d25e781041bbf27762ff774",
+      "bytes": 581795
+    },
+    {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "a8d7c76074636b2d4cb591eb889e84372c590a08920a287bb814ef89338e24a2",
-      "bytes": 501342
+      "sha256": "ac30bf5107734daa8ea0e57c5bf14fe6f2cd1e06daedf379f8c8fb5bfea55e7b",
+      "bytes": 501576
     },
     {
       "path": "product/desktop/help/site/index.html",
-      "sha256": "edb09e4689c0bb52ad58bf1cb09dbf9553f81ba100c2c13de5d427c3376cc77a",
-      "bytes": 2826
+      "sha256": "e1df17c4983c964c70da8b04a2a4fea3d97042cf0fc776737ed2d96c4fcd05e5",
+      "bytes": 2844
     },
     {
       "path": "product/desktop/help/site/memorive-symbol.svg",
