@@ -509,7 +509,6 @@
   });
   const workspaceInput = settingsRoot.querySelector('#settings-workspace-root');
   const artifactInput = settingsRoot.querySelector('#settings-artifact-root');
-  const libraryProvider = settingsRoot.querySelector('#settings-library-provider');
   await window.Memorive?.settingsBridge.call('settings.register_directory', {
     role: 'workspace_root', path: __WORKSPACE_ROOT__
   });
@@ -520,49 +519,11 @@
   workspaceInput.dispatchEvent(new Event('change', { bubbles: true }));
   artifactInput.value = __ARTIFACT_ROOT__;
   artifactInput.dispatchEvent(new Event('change', { bubbles: true }));
-  libraryProvider.value = 'OBSIDIAN';
-  libraryProvider.dispatchEvent(new Event('change', { bubbles: true }));
-  settingsRoot.querySelector('#settings-library-name').value = '研究资料库';
-  settingsRoot.querySelector('#settings-library-name').dispatchEvent(new Event('change', { bubbles: true }));
-  settingsRoot.querySelector('#settings-library-root').value = __OBSIDIAN_ROOT__;
-  settingsRoot.querySelector('#settings-library-root').dispatchEvent(new Event('change', { bubbles: true }));
-  settingsRoot.querySelector('#settings-library-test').click();
-  await waitUntil(
-    () => settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用',
-    () => !settingsRoot.querySelector('#settings-library-test').disabled,
-  );
   await saveSettingsPage();
   settingsSavedState = await window.Memorive?.settingsBridge.call('settings.get_state', {});
-  settingsRoot.querySelector('#settings-library-test').click();
-  await waitUntil(
-    () => settingsRoot.querySelector('#settings-library-status').textContent.trim() === '本地可用',
-    () => !settingsRoot.querySelector('#settings-library-test').disabled,
-  );
-  const externalLibraryEvidence = {
-    provider_kind: settingsSavedState.settings.directories.external_library.provider_kind,
-    enabled: settingsSavedState.settings.directories.external_library.enabled,
-    display_name: settingsSavedState.settings.directories.external_library.display_name,
-    root: settingsSavedState.settings.directories.external_library.root,
+  const directoriesEvidence = {
     workspace_root: settingsSavedState.settings.directories.workspace_root,
     artifact_root: settingsSavedState.settings.directories.artifact_root,
-    external_refresh: settingsSavedState.settings.preferences.external_refresh,
-    status_copy: settingsRoot.querySelector('#settings-library-status').textContent.trim(),
-    detail_copy: settingsRoot.querySelector('#settings-library-copy').textContent.trim(),
-    display_name_help_absent: !settingsRoot.querySelector('#settings-library-name').closest('label').querySelector('small'),
-    display_name_placeholder: settingsRoot.querySelector('#settings-library-name').placeholder,
-    root_help: settingsRoot.querySelector('#settings-library-root-help').textContent.trim(),
-    alignment: (() => {
-      const display = settingsRoot.querySelector('#settings-library-name').getBoundingClientRect();
-      const rootInput = settingsRoot.querySelector('#settings-library-root').getBoundingClientRect();
-      const rootHelp = settingsRoot.querySelector('#settings-library-root-help').getBoundingClientRect();
-      return {
-        input_top_delta: Math.abs(display.top - rootInput.top),
-        input_height_delta: Math.abs(display.height - rootInput.height),
-        root_help_below_input: rootHelp.top >= rootInput.bottom - 1,
-        display_input_height: display.height,
-        root_input_height: rootInput.height,
-      };
-    })(),
   };
 
   window.__Desktop_NATIVE_STAGE__ = 'settings-notifications';
@@ -796,7 +757,7 @@
     local_reference: localReferenceEvidence,
     orphan_reference: orphanReferenceEvidence,
     mapping: mappingEvidence,
-    external_library: externalLibraryEvidence,
+    directories: directoriesEvidence,
     notification: notificationEvidence,
     mode_scope: {
       hidden_in_directory: modeHiddenInDirectory,

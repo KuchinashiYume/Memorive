@@ -538,28 +538,11 @@ def pages(run: Run) -> dict[str, bool]:
                 "judgment_review": "AUTO_HETEROGENEOUS",
             }
         ),
-        "ui_settings_directories_and_obsidian_live": (
-            run.ui_regression["settings"]["external_library"]["provider_kind"] == "OBSIDIAN"
-            and run.ui_regression["settings"]["external_library"]["enabled"] is True
-            and run.ui_regression["settings"]["external_library"]["display_name"] == "研究资料库"
-            and run.ui_regression["settings"]["external_library"]["root"] == str(run.native_obsidian_root)
-            and run.ui_regression["settings"]["external_library"]["workspace_root"] == str(run.native_workspace_root)
-            and run.ui_regression["settings"]["external_library"]["artifact_root"] == str(run.native_artifact_root)
-            and run.ui_regression["settings"]["external_library"]["external_refresh"] is True
-            and run.ui_regression["settings"]["external_library"]["status_copy"] == "本地可用"
-            and run.ui_regression["settings"]["external_library"]["display_name_help_absent"] is True
-            and run.ui_regression["settings"]["external_library"]["display_name_placeholder"] == "研究资料库"
-            and ".obsidian" in run.ui_regression["settings"]["external_library"]["root_help"]
-            and run.ui_regression["settings"]["external_library"]["alignment"]["input_top_delta"] <= 1
-            and run.ui_regression["settings"]["external_library"]["alignment"]["input_height_delta"] <= 1
-            and run.ui_regression["settings"]["external_library"]["alignment"]["root_help_below_input"] is True
+        "ui_settings_directories_live": (
+            run.ui_regression["settings"]["directories"]["workspace_root"] == str(run.native_workspace_root)
+            and run.ui_regression["settings"]["directories"]["artifact_root"] == str(run.native_artifact_root)
             and run.directory_runtime_evidence["workspace_effective"] == str(run.native_workspace_root.resolve())
             and run.directory_runtime_evidence["artifact_effective"] == str(run.native_artifact_root.resolve())
-            and run.directory_runtime_evidence["external_library_effective"] == str(run.native_obsidian_root.resolve())
-            and run.directory_runtime_evidence["external_library_test"]["status"] == "PASS"
-            and run.directory_runtime_evidence["external_library_test"]["marker"] == ".obsidian"
-            and run.directory_runtime_evidence["external_library_test"]["external_network_calls"] == 0
-            and run.directory_runtime_evidence["external_library_test"]["external_process_launches"] == 0
         ),
         "ui_windows_notification_settings_and_native_presenter_live": (
             run.ui_regression["settings"]["notification"]["error_toggle_cycle"]

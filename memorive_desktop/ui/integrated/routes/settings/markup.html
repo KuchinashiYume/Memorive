@@ -422,22 +422,6 @@
                       <label class="field-label"><span class="desktop-settings-field-name" data-i18n="settings.viewer.pick-from">选择文件时先打开</span><span class="desktop-settings-inline"><input class="field mono" id="settings-workspace-root"><button class="soft-button" id="settings-workspace-browse" type="button">…</button></span></label>
                       <label class="field-label"><span class="desktop-settings-field-name" data-i18n="settings.viewer.export-from">导出设置时先打开</span><span class="desktop-settings-inline"><input class="field mono" id="settings-artifact-root"><button class="soft-button" id="settings-artifact-browse" type="button">…</button></span></label>
                     </div>
-                    <!-- Hidden: what is chosen here is saved, but nothing acts on it: opening a result by itself, the way to view,
-                         the external library, reading changed files again. The saved values stay as they are. To come back, working, with the Obsidian
-                         and Zotero connections. -->
-                    <div hidden>
-                      <div class="desktop-settings-two">
-                        <label class="field-label"><span class="desktop-settings-field-name">生成完成后</span><select class="select" id="settings-auto-open-preview"><option value="true">自动打开内置预览</option><option value="false">不自动打开</option></select></label>
-                        <label class="field-label"><span class="desktop-settings-field-name">默认查看方式</span><select class="select" id="settings-document-viewer"><option value="INTERNAL">内置预览</option><option value="FOLDER">打开所在文件夹</option><option value="EXTERNAL_LIBRARY">用已配置外部资料库打开</option></select></label>
-                      </div>
-                      <label class="field-label"><span class="desktop-settings-field-name">默认外部资料库</span><select class="select" id="settings-library-provider"><option value="NONE">尚未配置</option><option value="OBSIDIAN">Obsidian</option><option value="LOGSEQ">Logseq</option><option value="ZOTERO">Zotero</option><option value="CUSTOM">自定义打开方式</option></select></label>
-                      <div class="desktop-settings-two">
-                        <label class="field-label desktop-settings-library-field"><span class="desktop-settings-field-name">显示名称</span><input class="field" id="settings-library-name" placeholder="研究资料库" disabled></label>
-                        <label class="field-label desktop-settings-library-field"><span class="desktop-settings-field-name">资料库根目录</span><span class="desktop-settings-inline desktop-settings-library-input-row"><input class="field" id="settings-library-root" value="" placeholder="请选择资料库根目录" disabled><button class="soft-button" id="settings-library-browse" type="button" disabled>…</button></span><small id="settings-library-root-help">选择 Obsidian 时，请选择包含 .obsidian 文件夹的 Vault 根目录。</small></label>
-                      </div>
-                      <div class="desktop-settings-control-row"><span><strong>可用状态</strong><small id="settings-library-copy">尚未配置</small></span><span class="desktop-settings-inline"><span class="status-dot yellow" id="settings-library-dot"></span><span id="settings-library-status">未检测</span><button class="soft-button" id="settings-library-test" type="button" disabled>检测</button></span></div>
-                      <div class="switch-row"><span class="switch-copy"><strong>同步外部修改</strong><span>重新读取文件内容</span></span><button class="switch" id="settings-external-refresh" type="button" role="switch" aria-checked="true" data-local-switch></button></div>
-                    </div>
                   </div>
 
                   <div class="desktop-settings-panel" data-panel="notice" hidden>

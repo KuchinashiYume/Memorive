@@ -1811,19 +1811,6 @@
 
       q('#settings-workspace-root').value = settings.directories.workspace_root;
       q('#settings-artifact-root').value = settings.directories.artifact_root;
-      setSelect('settings-auto-open-preview', String(preferences.auto_open_preview));
-      setSelect('settings-document-viewer', preferences.document_viewer);
-
-      const library = settings.directories.external_library;
-      setSelect('settings-library-provider', library.enabled ? library.provider_kind : 'NONE');
-      q('#settings-library-name').value = library.display_name || '';
-      q('#settings-library-root').value = library.root || '';
-      q('#settings-library-status').textContent = library.enabled ? '已保存 · 待本地检测' : '未配置';
-      q('#settings-library-copy').textContent = library.enabled
-        ? '目录已保存；点击检测核对当前可访问状态'
-        : '尚未配置';
-      q('#settings-library-dot').className = 'status-dot yellow';
-      setSwitch('settings-external-refresh', preferences.external_refresh);
 
       setSwitch('settings-notify-complete', preferences.task_complete_notification);
       setSwitch('settings-notify-error', preferences.task_error_notification);
@@ -1988,9 +1975,7 @@
   const collectSettings = () => {
     if (!state?.settings) throw new Error('SETTINGS_STATE_NOT_READY');
     [
-      'settings-workspace-root', 'settings-artifact-root', 'settings-library-provider',
-      'settings-library-name', 'settings-library-root', 'settings-auto-open-preview',
-      'settings-document-viewer', 'settings-dnd-start', 'settings-dnd-end',
+      'settings-workspace-root', 'settings-artifact-root', 'settings-dnd-start', 'settings-dnd-end',
       'settings-close-behavior', 'settings-proxy-mode', 'settings-proxy-address',
       'settings-request-timeout', 'settings-log-level', 'settings-retention-days',
       'settings-cache-limit', 'settings-language', 'settings-font-size'
@@ -2000,18 +1985,8 @@
 
     next.directories.workspace_root = q('#settings-workspace-root').value.trim();
     next.directories.artifact_root = q('#settings-artifact-root').value.trim();
-    const libraryEnabled = q('#settings-library-provider').value !== 'NONE';
-    next.directories.external_library = {
-      enabled: libraryEnabled,
-      provider_kind: libraryEnabled ? q('#settings-library-provider').value : 'NONE',
-      display_name: libraryEnabled ? q('#settings-library-name').value.trim() : '',
-      root: libraryEnabled ? (q('#settings-library-root').value.trim() || null) : null
-    };
 
     const preferences = next.preferences;
-    preferences.auto_open_preview = q('#settings-auto-open-preview').value === 'true';
-    preferences.document_viewer = q('#settings-document-viewer').value;
-    preferences.external_refresh = switchValue('settings-external-refresh');
     preferences.task_complete_notification = switchValue('settings-notify-complete');
     preferences.task_error_notification = switchValue('settings-notify-error');
     preferences.approval_notification = switchValue('settings-notify-approval');
