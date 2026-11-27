@@ -86,9 +86,10 @@ class ResearchFeedback:
             draft['state'] = 'active' if accept else 'rejected'
             draft['human_confirmed'] = True
             draft['reviewed_at'] = now()
+            # The new version is put first, so its file is written before the files of the versions it replaces.
+            row = self.store.put('feedback', identity, draft['project'], draft, expected=expected_revision, db=db)
             for old in earlier:
                 self._retire(old, draft, db)
-            row = self.store.put('feedback', identity, draft['project'], draft, expected=expected_revision, db=db)
             self.store.event('KNOWLEDGE_ADMISSION_FEEDBACK_' + draft['state'].upper(), identity,
                              {'proposal_hash': proposal_hash, 'artifact_id': draft.get('artifact_id')}, db)
             return row

@@ -7367,8 +7367,8 @@
     },
     {
       "path": "source/memorive/research/knowledge_feedback/research_ingest.py",
-      "sha256": "aca9e32a571441a2b4cd01000641368eeea2ecfdb1fb79f105593acb5b825abb",
-      "bytes": 15343
+      "sha256": "39f4480a8d44ddc696992f5b44c16a14cc52eaaa9c454bb5f3c038df69d8f5cb",
+      "bytes": 15457
     },
     {
       "path": "source/memorive/research/opportunities/__init__.py",
@@ -8027,8 +8027,8 @@
     },
     {
       "path": "source/memorive/research/workspace/file_kinds.py",
-      "sha256": "d243d20f1c87167cb4aff7058551f91f8c439a7b83d8940170cf97bce1e234c4",
-      "bytes": 1256
+      "sha256": "cb259a9ab68cf4d9539fc218bd76263135ffa6257f917044e088ea46982a4cf6",
+      "bytes": 1378
     },
     {
       "path": "source/memorive/research/workspace/handoffs.py",
@@ -8039,6 +8039,11 @@
       "path": "source/memorive/research/workspace/headless_models.py",
       "sha256": "4039994094885b0d634c539d43f7b50798d838d2fdbd2afa07a0c395b234acb3",
       "bytes": 2819
+    },
+    {
+      "path": "source/memorive/research/workspace/knowledge_files.py",
+      "sha256": "80998e3636442f86fae10c5f2de5614880f0bc1d61331c1b3ad58483d73b4530",
+      "bytes": 11423
     },
     {
       "path": "source/memorive/research/workspace/knowledge_health.py",
