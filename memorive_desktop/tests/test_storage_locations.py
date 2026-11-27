@@ -493,7 +493,7 @@ def test_a_paper_whose_drive_is_away_does_not_stop_a_search_for_opportunities():
 # ── what the window asks ──
 
 def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
-    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None, merging=None))
     built_in, location = service.call("storage.list", {})["locations"]
     assert built_in["built_in"] and built_in["default"] and built_in["free_bytes"] > 0
     assert (location["id"], location["papers"], location["bytes"], location["online"]) == (desk.location.id, 1, 10, True)
@@ -522,7 +522,7 @@ def test_the_window_sees_the_locations_and_changes_them(desk, tmp_path, drive):
 def test_the_window_learns_why_something_cannot_be_done(desk):
     """Other errors of a value lose their text on the way to the window."""
     from memorive.desktop.service.service import _safe_error
-    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None, merging=None))
     with pytest.raises(ValueError) as caught:
         service.call("storage.add", {"path": str(desk.profile.path_for("INBOX"))})
     assert _safe_error(caught.value) == ("STORAGE_FOLDER_IN_USE", "validation", False, "STORAGE_FOLDER_IN_USE")
@@ -532,7 +532,7 @@ def test_the_window_opens_the_folder_of_a_location(desk, monkeypatch):
     from memorive.desktop.api.settings_page import SettingsPageMixin
     opened = []
     monkeypatch.setattr(os, "startfile", lambda path, how: opened.append(path), raising=False)
-    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None))
+    service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None, merging=None))
     window = SimpleNamespace(_service=service)
     assert SettingsPageMixin.open_storage_location(window, desk.location.id)["status"] == "OPENED"
     assert opened == [str(desk.location.path)]
