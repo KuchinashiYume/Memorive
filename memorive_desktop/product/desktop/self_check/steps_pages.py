@@ -104,10 +104,8 @@ def pages_are_used(run: Run) -> None:
     native_settings_root = run.evidence_dir / "native-settings-directories"
     run.native_workspace_root = native_settings_root / "用户工作区"
     run.native_artifact_root = native_settings_root / "用户产物"
-    run.native_obsidian_root = native_settings_root / "Research Vault"
     run.native_workspace_root.mkdir(parents=True)
     run.native_artifact_root.mkdir()
-    (run.native_obsidian_root / ".obsidian").mkdir(parents=True)
     ui_script = PAGE_SCRIPT.read_text("utf-8").replace("__REAL_ITEM_ID__", json.dumps(run.native_pdf_item["item_id"]))
     ui_script = ui_script.replace("__CUSTOM_PROVIDER__", json.dumps(run.native_provider))
     ui_script = ui_script.replace("__CUSTOM_CREDENTIAL__", json.dumps(native_credential_input))
@@ -117,7 +115,6 @@ def pages_are_used(run: Run) -> None:
     ui_script = ui_script.replace("__CUSTOM_CREDENTIAL_3__", json.dumps(native_credential_input_3))
     ui_script = ui_script.replace("__WORKSPACE_ROOT__", json.dumps(str(run.native_workspace_root)))
     ui_script = ui_script.replace("__ARTIFACT_ROOT__", json.dumps(str(run.native_artifact_root)))
-    ui_script = ui_script.replace("__OBSIDIAN_ROOT__", json.dumps(str(run.native_obsidian_root)))
     native_credential_input = ""
     native_credential_input_2 = ""
     native_credential_input_3 = ""
@@ -134,12 +131,6 @@ def pages_are_used(run: Run) -> None:
     run.directory_runtime_evidence = {
         "workspace_effective": str(run.api._effective_directory("workspace_root")),
         "artifact_effective": str(run.api._effective_directory("artifact_root")),
-        "external_library_effective": str(run.api._effective_directory("external_library")),
-        "external_library_test": run.api.test_external_library({
-            "provider_kind": "OBSIDIAN",
-            "display_name": "研究资料库",
-            "root": str(run.native_obsidian_root),
-        }),
     }
 
 

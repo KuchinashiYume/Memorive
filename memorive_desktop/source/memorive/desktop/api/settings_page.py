@@ -118,6 +118,9 @@ class SettingsPageMixin:
         return {"path": path, "status": "OPENED"}
 
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Checks that a folder is an Obsidian vault, a Logseq graph, a Zotero data folder or any readable folder.
+        The page no longer calls it: the external-library setting was taken off in v2.00, its saved value stays in
+        settings.json. Kept for the Obsidian and Zotero connection that will use that value."""
         if not isinstance(request, dict) or set(request) != {
             "provider_kind", "display_name", "root"
         }:

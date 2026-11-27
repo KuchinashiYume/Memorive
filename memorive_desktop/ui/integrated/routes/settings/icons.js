@@ -38,7 +38,6 @@
     'memo-bridge-copy-folder':['copy','复制插件路径'],
     'memo-bridge-open-folder':['folder-open','打开插件文件夹'],
     'memo-bridge-check':['verify','检查插件连接'],
-    'settings-library-test':['search','检测文献库'],
     'settings-network-test':['search','检查网络'],
     'settings-notification-test':['notify','保存并发送测试通知'],
     'settings-open-log':['external','打开日志目录'],
@@ -57,7 +56,7 @@
     'settings-toast-close':['close','关闭提示']
   };
   const TEXT_ACTIONS={
-    'settings-library-test':'检测文献库','settings-network-test':'检查网络',
+    'settings-network-test':'检查网络',
     'settings-notification-test':'保存并发送测试通知',
     'settings-assistant-show':'显示桌面助手','settings-assistant-hide':'隐藏桌面助手',
     'settings-reset-layout':'恢复默认布局','settings-shortcuts':'查看快捷键'
