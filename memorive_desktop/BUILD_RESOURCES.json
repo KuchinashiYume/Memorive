@@ -3400,12 +3400,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/en-US.js",
       "destination": "help/site/content/en-US.js",
-      "sha256": "795d3b92aba72b06898dedb0492ef9ad03e9f9c14d8baf7a60cf3c0e82837385"
+      "sha256": "02bbbbfe0f029fa2c5021a5ee054dfd63baa5d303c2fdbecc5a70337d660e160"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/content/ja-JP.js",
       "destination": "help/site/content/ja-JP.js",
-      "sha256": "d338c67875bf742346a49dc479ae69e9af1ea25d716a705cd4fc14c7568add84"
+      "sha256": "48067a0579ec233bf29d8a52d790e0c11cf4b9183d25e781041bbf27762ff774"
     }
   ],
   "icon": {
