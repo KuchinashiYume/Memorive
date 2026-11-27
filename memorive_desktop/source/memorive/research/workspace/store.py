@@ -5,7 +5,7 @@ The kinds kept in files (DATA_FILES.md) are written to their files just before a
 and a failure there rolls the transaction back. bring_up_to_files, at start, gives the database what the files
 hold beyond it; rebuild_from_files makes those rows again from the files alone.
 """
-import json, sqlite3, hashlib, uuid,time
+import json, os, sqlite3, hashlib, uuid,time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -217,12 +217,28 @@ class Store:
         revisions={(r['kind'],r['id']):r['revision'] for r in rows}
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
+    BACKUP_NAME='research_workspace_v1.before-files.sqlite3'
+
     def bring_up_to_files(self):
         """At start: give the database every record whose file is newer than its row (a write that stopped
-        between the two), rebuild the catalog from the files, and say what was found. Rows newer than their
-        files belong to kinds whose old records are not exported yet; they are counted, not changed."""
+        between the two); write the files of rows that have none yet or an older one (records from before their
+        kind was kept in files: the first start after an update exports them, with their ids and revisions, so
+        exporting twice gives one record); rebuild the catalog; say what was done. Before the first export the
+        database is copied once to BACKUP_NAME, which nothing writes to afterwards."""
         if self.files is None:
             return None
+        with self.read() as db:
+            _revisions,behind=self._behind(db,self.files.scan())
+        backup=self.root/self.BACKUP_NAME
+        if behind and not backup.exists():
+            partial=backup.with_name(backup.name+'.partial')
+            source,target=sqlite3.connect(self.path,timeout=15),sqlite3.connect(partial)
+            try:
+                source.backup(target)
+            finally:
+                target.close()
+                source.close()
+            os.replace(partial,backup)
         restored=0
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
@@ -232,8 +248,13 @@ class Store:
                 if revisions.get(key,0)<entry.revision:
                     self.restore(entry,db)
                     restored+=1
-        self.files.rebuild_catalog(scan)
-        return {'restored':restored,'files_behind':behind,'duplicates':scan.duplicates,'problems':scan.problems}
+            from memorive.platform.records.datafiles import Entry
+            for item in behind:
+                kind,identity=item.split(':',1)
+                row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
+                db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        self.files.rebuild_catalog(self.files.scan())
+        return {'restored':restored,'exported':behind,'duplicates':scan.duplicates,'problems':scan.problems}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while

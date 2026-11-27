@@ -185,9 +185,18 @@ v1 manifests are still read; a v1 manifest means `source` `{"held_by": "memo"}`.
 ## The order of a write
 
 memo's service is the only writer. A change is written to its file first and to the database after;
-reads keep going through the database. If the program stops between the two, the next start compares the
-files with the catalog and brings the database up to the files. The old databases that the first start of
-v2.00 exports to files are kept as a frozen backup: nothing writes to them afterwards.
+reads keep going through the database. If the program stops between the two, the next start brings the
+database up to the files.
+
+In the research workspace this is done in one place, `Store` (`research/workspace/store.py`): a kind listed in
+`research/workspace/file_kinds.py` has its files written whenever `Store.put` changes it, just before the
+transaction commits, and a failure there rolls the transaction back. Such a kind is deleted with
+`Store.delete`, never with a DELETE of its own, or the next start would bring it back from its files.
+
+Records from before their kind was kept in files are exported at the first start: their files are written
+with the ids and revisions they have, so exporting twice gives one record. Before that first export the
+database is copied once to `research_workspace_v1.before-files.sqlite3` next to it, a frozen backup that
+nothing writes to afterwards.
 
 Files that the database already points to elsewhere (for example the confirmed knowledge texts in
 `workspace/feedback_artifacts/`) stay where they are; a record names them by their path relative to the
