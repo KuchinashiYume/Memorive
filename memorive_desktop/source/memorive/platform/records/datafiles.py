@@ -44,6 +44,10 @@ class FileKind(Protocol):
         """Every record of the kind with the file it was read from; files that cannot be read are reported
         with files.problem, never skipped silently."""
 
+    # Optional: restored(files, entry, db) runs after Store.restore wrote the record's row, for rows of other
+    # tables that the record brings with it (the artifact and chunk of a confirmed knowledge entry). It must
+    # write them so that running it twice gives the same rows (INSERT ... ON CONFLICT / OR REPLACE).
+
 
 def references(body: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     """The basis and replaces of a record body, as (relation, reference, id); a reference that does not parse
@@ -100,8 +104,13 @@ class DataFiles:
     # --- writing -------------------------------------------------------------------------------------
 
     def write(self, entries: Iterable[Entry]) -> None:
-        """Write the files of these records, then note them in the catalog. Called before the database commits;
-        an error here stops the commit, so the database never holds what the files do not."""
+        """Write the files of these records (write_files), then note them in the catalog (update_catalog).
+        Called by Store.tx before the database commits; an error in write_files stops the commit, so the
+        database never holds what the files do not."""
+        self.update_catalog(self.write_files(entries))
+
+    def write_files(self, entries: Iterable[Entry]) -> list[tuple[Entry, Path | None]]:
+        """Each record's files through its kind; a deleted record's files are taken away (path None)."""
         written = []
         for entry in entries:
             if entry.body is None:
@@ -109,6 +118,11 @@ class DataFiles:
                 written.append((entry, None))
             else:
                 written.append((entry, self.kinds[entry.kind].write(self, entry)))
+        return written
+
+    def update_catalog(self, written: list[tuple[Entry, Path | None]]) -> None:
+        """Note written records in index/catalog.sqlite3. A failure is only reported: the files are on disk, and
+        the next start makes the catalog again from them."""
         if not written:
             return
         try:

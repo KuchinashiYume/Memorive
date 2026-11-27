@@ -49,6 +49,11 @@ class Store:
             db.execute('BEGIN IMMEDIATE')
             from memorive.research.workspace.conversation_storage import bootstrap
             bootstrap(db,self.lifecycle_clock())
+            if self.files is not None and db.execute('SELECT 1 FROM objects LIMIT 1').fetchone() is None:
+                # A new database next to data files (the database was deleted, or moved aside as damaged): the
+                # records come from the files before any default is made, so no default overwrites one.
+                for entry,_path in self.files.scan().entries.values():
+                    self.restore(entry,db)
             settings=self.get('settings','default',db=db)
             if settings is None:
                 self.put('settings','default','',{'profile_ref':None,'memory_enabled':True,'use_recent_interests':False,
@@ -207,6 +212,9 @@ class Store:
         sync(db,entry.kind,entry.id,entry.project,dict(entry.body),entry.revision,len(serialized.encode('utf-8')),new=new,clock=self.lifecycle_clock())
         if entry.kind=='thread':
             db.execute('UPDATE conversation_migration SET nav_epoch=nav_epoch+1 WHERE id=1')
+        restored=getattr(self.files.kinds.get(entry.kind),'restored',None) if self.files is not None else None
+        if restored is not None:
+            restored(self.files,entry,db)
 
     def _behind(self,db,scan):
         """Rows of kinds kept in files that hold more than their files: (kind, id) of each, sorted."""
