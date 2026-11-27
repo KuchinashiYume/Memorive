@@ -8,6 +8,8 @@ knows the formats only, not what a record means.
   lines.py   one JSON object per line, appended; read back with a cut-off last line skipped and reported;
              erase, the one rewrite (forgotten text); month_file
   notes.py   one record per file: a header of one-line JSON values, then Markdown
+  datafiles.py  DataFiles: the kinds kept in files in one data folder (FileKind), their writes, a scan of them
+  catalog.py    index/catalog.sqlite3: each record's file, revision and status, references both ways, conflicts
 """
 
 from memorive.platform.records.ids import Ref, label, new_id, parse_ref, pick_label

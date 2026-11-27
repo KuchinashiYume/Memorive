@@ -1,4 +1,10 @@
-"""Transactional local history; model providers never own the canonical history."""
+"""Transactional local history; model providers never own the canonical history.
+
+The kinds kept in files (DATA_FILES.md) are written to their files just before a transaction commits: files
+(memorive/platform/records DataFiles, given by file_kinds.data_files) receives the records the transaction put,
+and a failure there rolls the transaction back. bring_up_to_files, at start, gives the database what the files
+hold beyond it; rebuild_from_files makes those rows again from the files alone.
+"""
 import json, sqlite3, hashlib, uuid,time
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,9 +19,17 @@ def uid(prefix): return prefix+uuid.uuid4().hex
 def packed(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))
 def digest(value): return hashlib.sha256((value if isinstance(value,bytes) else packed(value).encode('utf-8'))).hexdigest()
 
+class _Connection(sqlite3.Connection):
+    """A connection that carries the records of kinds kept in files that its transaction put."""
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.pending={}
+
 class Store:
-    def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN'):
-        """language: returns the language the first project of a new workspace is named in."""
+    def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN',files=None):
+        """language: returns the language the first project of a new workspace is named in. files: the DataFiles
+        of the data folder this workspace belongs to, or None (a workspace outside a data folder, as in tests)."""
+        self.files=files
         self.root=Path(root).resolve()
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'research_workspace_v1.sqlite3'
@@ -50,13 +64,17 @@ class Store:
 
     @contextmanager
     def tx(self):
-        db=sqlite3.connect(self.path,timeout=15,isolation_level=None)
+        db=sqlite3.connect(self.path,timeout=15,isolation_level=None,factory=_Connection)
         db.row_factory=sqlite3.Row
         db.execute('PRAGMA busy_timeout=15000')
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('BEGIN IMMEDIATE')
         try:
             yield db
+            if db.pending:
+                # Files first: a crash after this and before the commit leaves the files ahead, and the next
+                # start brings the database up to them.
+                self.files.write(list(db.pending.values()))
             db.commit()
         except BaseException:
             db.rollback()
@@ -140,8 +158,12 @@ class Store:
         rev=(old or {}).get('revision',0)+1
         body={k:v for k,v in value.items() if k not in {'id','revision'}}
         serialized=packed(body)
+        updated=now()
         db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
-            (kind,identity,project,serialized,rev,now()))
+            (kind,identity,project,serialized,rev,updated))
+        if self.files is not None and self.files.keeps(kind):
+            from memorive.platform.records.datafiles import Entry
+            db.pending[(kind,identity)]=Entry(kind,identity,project,json.loads(serialized),rev,updated)
         from memorive.research.workspace.conversation_storage import sync,overlay
         sync(db,kind,identity,project,body,rev,len(serialized.encode('utf-8')),new=old is None,clock=self.lifecycle_clock())
         if kind=='thread':
@@ -162,3 +184,78 @@ class Store:
     def event(self,event,identity,body,db):
         # Never record full chat prompts, credentials or forgotten memory text in audit events.
         db.execute('INSERT INTO events(event,object_id,at,body) VALUES(?,?,?,?)',(event,identity,now(),packed(body)))
+
+    def delete(self,kind,identity,db):
+        """Delete one row. A kind kept in files must be deleted here, not by its own DELETE: its files go with it,
+        or the next start would bring it back from them."""
+        row=db.execute('SELECT project,revision FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
+        db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
+        if row is not None and self.files is not None and self.files.keeps(kind):
+            from memorive.platform.records.datafiles import Entry
+            db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
+
+    # --- kinds kept in files -----------------------------------------------------------------------------
+
+    def restore(self,entry,db):
+        """Write one record read back from its files as its row: same revision, same time of change; no file is
+        written and no event recorded."""
+        serialized=packed(dict(entry.body))
+        new=db.execute('SELECT 1 FROM objects WHERE kind=? AND id=?',(entry.kind,entry.id)).fetchone() is None
+        db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
+            (entry.kind,entry.id,entry.project,serialized,entry.revision,entry.updated))
+        from memorive.research.workspace.conversation_storage import sync
+        sync(db,entry.kind,entry.id,entry.project,dict(entry.body),entry.revision,len(serialized.encode('utf-8')),new=new,clock=self.lifecycle_clock())
+        if entry.kind=='thread':
+            db.execute('UPDATE conversation_migration SET nav_epoch=nav_epoch+1 WHERE id=1')
+
+    def _behind(self,db,scan):
+        """Rows of kinds kept in files that hold more than their files: (kind, id) of each, sorted."""
+        kinds=sorted(self.files.kinds)
+        marks=','.join('?'*len(kinds))
+        rows=db.execute(f'SELECT kind,id,revision FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
+        held={key:entry.revision for key,(entry,_path) in scan.entries.items()}
+        revisions={(r['kind'],r['id']):r['revision'] for r in rows}
+        return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
+
+    def bring_up_to_files(self):
+        """At start: give the database every record whose file is newer than its row (a write that stopped
+        between the two), rebuild the catalog from the files, and say what was found. Rows newer than their
+        files belong to kinds whose old records are not exported yet; they are counted, not changed."""
+        if self.files is None:
+            return None
+        restored=0
+        with self.tx() as db:
+            # Read inside the transaction: no other writer can write a file while this one holds the database.
+            scan=self.files.scan()
+            revisions,behind=self._behind(db,scan)
+            for key,(entry,_path) in scan.entries.items():
+                if revisions.get(key,0)<entry.revision:
+                    self.restore(entry,db)
+                    restored+=1
+        self.files.rebuild_catalog(scan)
+        return {'restored':restored,'files_behind':behind,'duplicates':scan.duplicates,'problems':scan.problems}
+
+    def rebuild_from_files(self):
+        """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while
+        a row holds more than its files (REBUILD_FILES_BEHIND): rebuilding then would lose it."""
+        with self.tx() as db:
+            scan=self.files.scan()
+            _revisions,behind=self._behind(db,scan)
+            if behind:
+                raise ValueError('REBUILD_FILES_BEHIND:'+' '.join(behind[:20]))
+            kinds=sorted(self.files.kinds)
+            db.execute(f"DELETE FROM objects WHERE kind IN ({','.join('?'*len(kinds))})",kinds)
+            for entry,_path in scan.entries.values():
+                self.restore(entry,db)
+        self.files.rebuild_catalog(scan)
+        counts={}
+        for kind,_identity in scan.entries:
+            counts[kind]=counts.get(kind,0)+1
+        self.files.note_build(now(),counts)
+        return {'records':counts,'duplicates':scan.duplicates,'problems':scan.problems}
+
+    def snapshot(self,kinds):
+        """The rows of these kinds as they are, for comparing before and after a rebuild."""
+        marks=','.join('?'*len(kinds))
+        with self.read() as db:
+            return [tuple(r) for r in db.execute(f'SELECT kind,id,project,revision,updated,body FROM objects WHERE kind IN ({marks}) ORDER BY kind,id',list(kinds))]

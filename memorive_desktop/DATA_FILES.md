@@ -16,7 +16,9 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
   README.md                  for people and agents: what each folder is, what may be edited by hand
   AGENTS.md                  for agents: what to read first, how to look things up, how to write
 
-  artifacts/                 LIBRARY of papers: one folder per paper (later renamed library/papers/)
+  core_jobs/<job>/artifacts/ the products of a processing job: the folder of the paper it processed
+                             (a paper in a storage location on another drive has it there instead;
+                             MaterialPlaces.products(job) in memorive/platform/folders/places.py knows where)
     [Smith2024] Sleep and memory/
       [FolderManifest][Smith2024] Sleep and memory.json   the paper's identity and file list (below)
       [PDF] [RawMD] [CleanMD] [Chunks] [Card] [Analysis] ...   as before, unchanged
@@ -48,9 +50,10 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
 
 `ledger/` will also hold other append-only accounts later (`verdicts/`, `suggestions/`, `outcomes/`);
 `runtime/`, `trash/` and `extensions/` are reserved names: the policy keeps them free and nothing creates
-them yet. Folders that only change their name (`artifacts/` to `library/papers/`, `core_jobs/` to
+them yet. Folders that only change their name or place (paper folders to `library/papers/`, `core_jobs/` to
 `runtime/` and so on) keep their present names in v2.00.
 
+A paper folder is found through its job, as before; a later version gathers them under `library/papers/`.
 Paper folders stay as they are inside. Two old report names, `数据分析摘要.md` and `逻辑分析报告.md`, become
 `checks/data.md` and `checks/logic.md`; files under the old names are still read.
 
@@ -175,7 +178,7 @@ Subjects who slept less than six hours scored 12% lower on the working memory ta
 | --- | --- |
 | `unit_id`, `unit_kind` | the paper id again, and `paper` |
 | `source` | where the original is: `{"held_by": "memo"}` for a copy memo keeps; for Zotero or Obsidian `{"held_by": "zotero" / "obsidian", "item": …, "path": …, "sha256": …, "bytes": …}` |
-| `files[].made_by` | which step and which version of it wrote the file |
+| `files[].made_by` | `{"job": …}`: the job that wrote the file; the job's own records say which steps and versions made it |
 
 v1 manifests are still read; a v1 manifest means `source` `{"held_by": "memo"}`.
 

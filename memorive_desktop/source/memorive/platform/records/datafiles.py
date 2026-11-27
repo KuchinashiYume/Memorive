@@ -1,0 +1,166 @@
+"""The kinds of data kept in files in one data folder, and the catalog over them (DATA_FILES.md).
+
+A kind (FileKind) knows how one record becomes files and how its files are read back; DataFiles knows nothing
+of what records mean. The database that owns a kind (the research workspace's Store) hands DataFiles the
+records a transaction changed just before it commits; DataFiles writes their files and the catalog. A record
+read back is an Entry: the same kind, id, project, body, revision and time of change that the database row has,
+so a rebuild gives the row back as it was.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+from typing import Any, Iterable, Mapping, Protocol
+
+from memorive.platform.folders.policy import ProfileFolderManager
+from memorive.platform.records.catalog import Catalog, replace_file
+from memorive.platform.records.ids import parse_ref
+from memorive.platform.records.lines import write_atomic
+
+LAYOUT = 1
+
+
+@dataclass(frozen=True)
+class Entry:
+    kind: str
+    id: str
+    project: str
+    body: Mapping[str, Any] | None  # None: the record was deleted
+    revision: int
+    updated: str
+
+
+class FileKind(Protocol):
+    kind: str
+
+    def write(self, files: "DataFiles", entry: Entry) -> Path:
+        """Write the record's file(s); returns the file that holds it, for the catalog."""
+
+    def remove(self, files: "DataFiles", entry: Entry) -> None:
+        """The record was deleted (entry.body is None): take its file(s) away, so a rebuild does not bring it back."""
+
+    def read(self, files: "DataFiles") -> Iterable[tuple[Entry, Path]]:
+        """Every record of the kind with the file it was read from; files that cannot be read are reported
+        with files.problem, never skipped silently."""
+
+
+def references(body: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """The basis and replaces of a record body, as (relation, reference, id); a reference that does not parse
+    is kept with itself as its id, so it still shows up."""
+    found = []
+    basis = body.get("basis")
+    for item in basis if isinstance(basis, list) else ():
+        text = item.get("ref") if isinstance(item, Mapping) else item
+        if isinstance(text, str):
+            found.append(("basis", text, _ref_id(text)))
+    if isinstance(body.get("replaces"), str):
+        found.append(("replaces", body["replaces"], _ref_id(body["replaces"])))
+    return found
+
+
+def _ref_id(text: str) -> str:
+    try:
+        return parse_ref(text).id
+    except ValueError:
+        return text
+
+
+@dataclass
+class Scan:
+    entries: dict[tuple[str, str], tuple[Entry, Path]] = field(default_factory=dict)
+    duplicates: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+
+class DataFiles:
+    def __init__(self, root: Path | str, kinds: Iterable[FileKind] = ()):
+        self.root = Path(root).resolve(strict=False)
+        self.folders = ProfileFolderManager(self.root)
+        self.kinds: dict[str, FileKind] = {}
+        for kind in kinds:
+            if kind.kind in self.kinds:
+                raise ValueError("DATA_FILES_KIND_TWICE:" + kind.kind)
+            self.kinds[kind.kind] = kind
+        self.catalog = Catalog(self.folders.path_for("INDEX") / "catalog.sqlite3")
+        self._problems: list[str] = []
+
+    def keeps(self, kind: str) -> bool:
+        return kind in self.kinds
+
+    def path_for(self, logical: str) -> Path:
+        return self.folders.path_for(logical)
+
+    def relative(self, path: Path) -> str:
+        return Path(path).resolve(strict=False).relative_to(self.root).as_posix()
+
+    def problem(self, text: str) -> None:
+        self._problems.append(text)
+
+    # --- writing -------------------------------------------------------------------------------------
+
+    def write(self, entries: Iterable[Entry]) -> None:
+        """Write the files of these records, then note them in the catalog. Called before the database commits;
+        an error here stops the commit, so the database never holds what the files do not."""
+        written = []
+        for entry in entries:
+            if entry.body is None:
+                self.kinds[entry.kind].remove(self, entry)
+                written.append((entry, None))
+            else:
+                written.append((entry, self.kinds[entry.kind].write(self, entry)))
+        if not written:
+            return
+        try:
+            with self.catalog.tx() as db:
+                for entry, path in written:
+                    if path is None:
+                        db.execute("DELETE FROM items WHERE kind=? AND id=?", (entry.kind, entry.id))
+                        db.execute("DELETE FROM refs WHERE kind=? AND id=?", (entry.kind, entry.id))
+                    else:
+                        self._note(db, entry, path)
+        except Exception as exc:
+            # The catalog is rebuilt from the files; a failure here must not undo a write that is on disk.
+            self.problem(f"CATALOG_NOT_UPDATED:{type(exc).__name__}")
+
+    def _note(self, db, entry: Entry, path: Path) -> None:
+        status = entry.body.get("status")
+        self.catalog.put(db, kind=entry.kind, identity=entry.id, project=entry.project, path=self.relative(path),
+                         revision=entry.revision, status=status if isinstance(status, str) else None,
+                         refs=references(entry.body))
+
+    # --- reading -------------------------------------------------------------------------------------
+
+    def scan(self) -> Scan:
+        """Read every record of every kind from the files. The same record in two files is a duplicate:
+        the higher revision is kept and both files are reported."""
+        result = Scan()
+        self._problems = []
+        for kind in self.kinds.values():
+            for entry, path in kind.read(self):
+                key = (entry.kind, entry.id)
+                held = result.entries.get(key)
+                if held is not None:
+                    result.duplicates.append(f"{entry.kind}:{entry.id}:{self.relative(held[1])}|{self.relative(path)}")
+                    if held[0].revision >= entry.revision:
+                        continue
+                result.entries[key] = (entry, path)
+        result.problems = list(self._problems)
+        return result
+
+    def rebuild_catalog(self, scan: Scan) -> None:
+        """Build the catalog from a scan next to the one in use, then put it in its place, and note the rebuild
+        in index/BUILD.json."""
+        target = self.catalog.path
+        fresh = target.with_name(target.name + ".new")
+        if fresh.exists():
+            fresh.unlink()
+        with Catalog(fresh).tx() as db:
+            for entry, path in scan.entries.values():
+                self._note(db, entry, path)
+        replace_file(fresh, target)
+
+    def note_build(self, at: str, counts: Mapping[str, int]) -> None:
+        payload = {"layout": LAYOUT, "rebuilt_at": at, "records": dict(sorted(counts.items()))}
+        write_atomic(self.path_for("INDEX") / "BUILD.json",
+                     json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8") + b"\n")

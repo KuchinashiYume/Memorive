@@ -320,6 +320,14 @@ if __name__ == "__main__":
         from memorive.research.workspace.skill_runner import run as run_skill_script
         option = '--memo-bridge' if '--memo-bridge' in sys.argv else '--memo-sources'
         raise SystemExit(run_skill_script(option, [v for v in sys.argv[1:] if v != option]))
+    if '--memo-rebuild-index' in sys.argv:
+        # Rebuild a data folder's index from its files (memorive/research/workspace/rebuild.py; DATA_FILES.md).
+        root = resource_root()
+        configure_resource_imports(root)
+        if not getattr(sys, 'frozen', False):
+            configure_resource_imports(root.parents[1])
+        from memorive.research.workspace.rebuild import main as rebuild_main
+        raise SystemExit(rebuild_main([v for v in sys.argv[1:] if v != '--memo-rebuild-index']))
     if '--memo-agent' in sys.argv or ('--workspace' in sys.argv and any(v in sys.argv for v in ('--mcp','--call','--connector-call'))):
         root=resource_root()
         configure_resource_imports(root)

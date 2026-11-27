@@ -71,7 +71,9 @@ class ResearchWorkspace:
         from memorive.research.workspace.skill_bridge import ResearchSkill
         from memorive.research.workspace.topic import Topic
         self.language_settings_get = language_settings_get or (lambda: dict(revision=0, settings=dict(preferences=dict(language='zh-CN'))))
-        self.store = Store(root, lifecycle_clock=lifecycle_clock, language=lambda: freeze_language(self.language_settings_get()))
+        from memorive.research.workspace.file_kinds import data_files
+        self.store = Store(root, lifecycle_clock=lifecycle_clock, language=lambda: freeze_language(self.language_settings_get()),
+                           files=data_files(root))
         self.index = EvidenceIndex(self.store)
         self.model = model
         self.catalog = catalog or (lambda: [])
@@ -114,7 +116,10 @@ class ResearchWorkspace:
         # with their next actual content edit, never by a startup body scan.
         self._developer = None
         self.interrupted_during_model_call = []  # filled by _recover_after_restart
+        # What the start found in the data files: records brought into the database, rows still ahead of their files.
+        self.files_report = None
         if recover:
+            self.files_report = self.store.bring_up_to_files()
             self._recover_after_restart()
 
     def _recover_after_restart(self):
