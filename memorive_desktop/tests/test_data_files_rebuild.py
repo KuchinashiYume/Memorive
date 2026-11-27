@@ -238,3 +238,98 @@ def test_projects_are_exported_before_the_kinds_that_write_into_their_folders(da
     folders = [p.name for p in (data_root / "projects").iterdir()]
     assert any(name.endswith("] Named") for name in folders)
     assert not any(name.endswith("] project_a") for name in folders)
+
+
+class _Notes:
+    """A kind of test records, one file each, for what projects do not do (deletion)."""
+    kind = "note"
+
+    def write(self, files, entry):
+        from memorive.platform.records.lines import write_atomic
+        path = files.root / "notes" / f"{entry.id}.json"
+        write_atomic(path, json.dumps(dict(entry.body, id=entry.id, project=entry.project, revision=entry.revision,
+                                           updated=entry.updated)).encode("utf-8"))
+        return path
+
+    def remove(self, files, entry):
+        from memorive.platform.records.lines import remove_file
+        remove_file(files.root / "notes" / f"{entry.id}.json")
+
+    def read(self, files):
+        for path in sorted((files.root / "notes").glob("*.json")):
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            body = {k: v for k, v in payload.items() if k not in {"id", "project", "revision", "updated"}}
+            yield Entry("note", payload["id"], payload["project"], body, payload["revision"], payload["updated"]), path
+
+
+def _notes_store(data_root):
+    from memorive.platform.records.datafiles import DataFiles
+    from memorive.research.workspace.file_kinds import kinds
+    return Store(data_root / "workspace" / "research_workspace", files=DataFiles(data_root, kinds() + [_Notes()]))
+
+
+def test_a_write_that_fails_halfway_puts_back_the_files_it_wrote(data_root, monkeypatch):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    (path,) = [p for p in _project_files(data_root) if p.parent.name.endswith("] A")]
+    before = path.read_bytes()
+    kind = store.files.kinds["project"]
+    original = kind.write
+    calls = []
+
+    def second_fails(files, entry):
+        calls.append(entry.id)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        return original(files, entry)
+
+    monkeypatch.setattr(kind, "write", second_fails)
+    with pytest.raises(OSError):
+        with store.tx() as db:
+            store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 9}, db=db)
+            store.put("project", "project_new", "project_new", {"name": "New", "vault": None, "index_epoch": 0}, db=db)
+    assert path.read_bytes() == before
+    assert not any(p.parent.name.endswith("] New") for p in _project_files(data_root))
+    monkeypatch.setattr(kind, "write", original)
+    assert _store(data_root).bring_up_to_files()["restored"] == 0
+    assert store.get("project", "project_a")["index_epoch"] == 0
+
+
+def test_a_commit_that_fails_puts_back_the_files(data_root, monkeypatch):
+    from memorive.research.workspace import store as store_module
+    store = _store(data_root)
+    (path,) = _project_files(data_root)
+    before = path.read_bytes()
+
+    def failing_commit(self):
+        raise store_module.sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(store_module._Connection, "commit", failing_commit)
+    with pytest.raises(store_module.sqlite3.OperationalError):
+        store.put("project", "default", "default", {"name": "changed", "vault": None, "index_epoch": 0}, expected=1)
+    monkeypatch.undo()
+    assert path.read_bytes() == before
+    assert store.get("project", "default")["revision"] == 1
+
+
+def test_a_deletion_that_stopped_before_its_commit_is_finished_at_start_not_exported_again(data_root):
+    store = _notes_store(data_root)
+    store.put("note", "n1", "default", {"text": "keep"})
+    store.put("note", "n2", "default", {"text": "to delete"})
+    row = store.get("note", "n2")
+    # Store.delete took the file away, then the program stopped before the commit.
+    store.files.write_files([Entry("note", "n2", "default", None, row["revision"], "2026-11-28T09:00:00+00:00")])
+    report = _notes_store(data_root).bring_up_to_files()
+    assert report["removed"] == ["note:n2"] and report["exported"] == []
+    assert store.get("note", "n2") is None and store.get("note", "n1")["text"] == "keep"
+    assert not (data_root / "notes" / "n2.json").exists()
+
+
+def test_store_delete_takes_the_file_away_with_the_row(data_root):
+    store = _notes_store(data_root)
+    store.put("note", "n1", "default", {"text": "x"})
+    with store.tx() as db:
+        store.delete("note", "n1", db)
+    assert not (data_root / "notes" / "n1.json").exists()
+    assert store.files.catalog.find("n1") == []
+    assert _notes_store(data_root).bring_up_to_files()["exported"] == []

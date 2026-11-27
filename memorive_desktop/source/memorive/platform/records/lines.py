@@ -4,9 +4,15 @@ The later line with an id is the record as it is now; earlier lines stay. An app
 and flushes it to disk. A last line without its line end was cut off by a crash: read_lines skips and
 reports it and the next append cuts it away first. erase is the one rewrite, for text the user had
 forgotten or erased. Only memo's service writes these files, so a lock per file within the process is enough.
+
+Inside undo_on_error every write of this package (append, write_atomic, erase, remove_file, and move_to_history in
+notes.py) notes what the file was before; an error inside puts all of them back, the latest first. Store.tx
+writes a transaction's files and commits inside it, so a write that fails halfway leaves no file of it behind.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 import json
 import os
@@ -22,6 +28,39 @@ from memorive.platform.windows_paths import windows_io_path
 _LOCKS: dict[str, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
 _MONTH = re.compile(r"\d{4}-\d{2}")
+_JOURNAL: ContextVar[list | None] = ContextVar("records_journal", default=None)
+
+
+@contextmanager
+def undo_on_error():
+    """Put back every file this package changed inside the block if the block raises."""
+    journal: list = []
+    token = _JOURNAL.set(journal)
+    try:
+        yield
+    except BaseException:
+        for undo in reversed(journal):
+            undo()
+        raise
+    finally:
+        _JOURNAL.reset(token)
+
+
+def note_undo(undo) -> None:
+    """Remember how to put a change back, when inside undo_on_error."""
+    journal = _JOURNAL.get()
+    if journal is not None:
+        journal.append(undo)
+
+
+def _restore_bytes(target: Path, before: bytes | None):
+    def undo():
+        if before is None:
+            if target.exists():
+                target.unlink()
+        else:
+            write_atomic(target, before, journal=False)
+    return undo
 
 
 @dataclass
@@ -81,8 +120,13 @@ def append(path: Path | str, record: Mapping[str, Any]) -> None:
     target = windows_io_path(Path(path))
     with _lock(Path(path)):
         target.parent.mkdir(parents=True, exist_ok=True)
+        existed = target.exists()
         with target.open("a+b") as stream:
             size = stream.seek(0, os.SEEK_END)
+            if existed:
+                note_undo(_restore_bytes(target, target.read_bytes()))
+            else:
+                note_undo(_restore_bytes(target, None))
             if size:
                 stream.seek(size - 1)
                 if stream.read(1) != b"\n":
@@ -104,10 +148,12 @@ def current(records: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     return latest
 
 
-def write_atomic(path: Path, data: bytes) -> None:
+def write_atomic(path: Path, data: bytes, *, journal: bool = True) -> None:
     """Write a whole file: a temporary file in the same folder, flushed, then moved over the old one."""
     target = windows_io_path(Path(path))
     target.parent.mkdir(parents=True, exist_ok=True)
+    if journal:
+        note_undo(_restore_bytes(target, target.read_bytes() if target.exists() else None))
     temporary = target.parent / f".{uuid.uuid4().hex}.tmp"
     try:
         with temporary.open("xb") as stream:
@@ -127,8 +173,10 @@ def erase(path: Path | str, identity: str, fields: Iterable[str]) -> int:
     names = tuple(fields)
     with _lock(Path(path)):
         lines = read_lines(path)
-        if lines.problems:
-            raise ValueError("RECORD_LINES_DAMAGED:" + ",".join(lines.problems))
+        # A cut-off last line was never a record; the rewrite drops it, as the next append would.
+        damaged = [problem for problem in lines.problems if not problem.startswith("LINE_CUT_OFF:")]
+        if damaged:
+            raise ValueError("RECORD_LINES_DAMAGED:" + ",".join(damaged))
         changed = 0
         for record in lines.records:
             if record["id"] == identity and any(record.get(name) for name in names):
@@ -136,9 +184,17 @@ def erase(path: Path | str, identity: str, fields: Iterable[str]) -> int:
                     if name in record:
                         record[name] = ""
                 changed += 1
-        if changed:
+        if changed or len(lines.problems) > len(damaged):
             write_atomic(Path(path), b"".join(encode_line(record) for record in lines.records))
         return changed
+
+
+def remove_file(path: Path | str) -> None:
+    """Delete a file of a record (a deleted record); put back inside undo_on_error if the write fails."""
+    target = windows_io_path(Path(path))
+    if target.exists():
+        note_undo(_restore_bytes(target, target.read_bytes()))
+        target.unlink()
 
 
 def month_file(folder: Path | str, at: str) -> Path:

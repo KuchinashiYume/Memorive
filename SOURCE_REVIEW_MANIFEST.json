@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d694274235c527ed0034f50cdaa0d800c90ad9da8b62d69bf8b78961b422e8aa",
+      "sha256": "5ec61f140cdb075b28f52a544841bb0968bf27bf86155038274ab0eebe2e1775",
       "bytes": 323952
     },
     {
@@ -8756,8 +8756,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/store.py",
-      "sha256": "0fd8920759413e44a174ba867ae3c016578fa2c0c8545b9c638ff7d3871183cd",
-      "bytes": 17755
+      "sha256": "1c731f8a584d329275eb44ae544d6fca57dadb9324821a20d293c0be440c45a4",
+      "bytes": 18657
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/topic.py",
@@ -11916,8 +11916,8 @@
     },
     {
       "path": "memorive_desktop/DATA_FILES.md",
-      "sha256": "1baa708ad42cb8dcd2f2babc5b8fa2f9b2f28b4aef263f78dbaa7368a1081d0f",
-      "bytes": 12365
+      "sha256": "69ad2d7f4cb0c3a8d3f7bdcf12322828a4bc4ac545965bcf3ae5873056884a5f",
+      "bytes": 12683
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/__init__.py",
@@ -11931,18 +11931,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/lines.py",
-      "sha256": "7a251d103f90bd71e38a14285c20a8ffd68c35b71f4755ec3fa67a5c382d376b",
-      "bytes": 6053
+      "sha256": "84fa5e67ac096c5e616bc136cb31ceb4f51352fc667ea0b340035238fcb3c191",
+      "bytes": 8248
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/notes.py",
-      "sha256": "59e7b411c6521db5656155d173c10b0fb64e014d0b18df46e56dada88c449d30",
-      "bytes": 3084
+      "sha256": "f7c2b334a3be9769228f656dacb46f55a5c43adfc33038f4ccb1e821e5fb429e",
+      "bytes": 3166
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/catalog.py",
-      "sha256": "c56007ec0e518c234a48a0622232dd08488ad5429c3c9eef7e6176a4a43b31c8",
-      "bytes": 3813
+      "sha256": "a20b31fa578a689d75570716fb27b21b96a032c8fa93d396c90cb70cad9e36b8",
+      "bytes": 4452
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/datafiles.py",

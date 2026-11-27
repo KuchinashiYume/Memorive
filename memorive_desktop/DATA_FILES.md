@@ -192,6 +192,9 @@ In the research workspace this is done in one place, `Store` (`research/workspac
 `research/workspace/file_kinds.py` has its files written whenever `Store.put` changes it, just before the
 transaction commits, and a failure there rolls the transaction back. Such a kind is deleted with
 `Store.delete`, never with a DELETE of its own, or the next start would bring it back from its files.
+If any file of a transaction cannot be written, or the commit fails, the files it had written are put back as
+they were. A record whose file is gone while the catalog still lists it (a deletion that stopped before its
+commit, or a file deleted by hand) loses its row at the next start instead of being exported again.
 
 Records from before their kind was kept in files are exported at the first start: their files are written
 with the ids and revisions they have, so exporting twice gives one record. Before that first export the

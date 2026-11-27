@@ -116,6 +116,34 @@ def test_erasing_leaves_no_text_in_any_line(tmp_path):
     assert erase(path, "mem_1", ["text"]) == 0
 
 
+def test_erasing_works_past_a_cut_off_last_line(tmp_path):
+    path = tmp_path / "memory.jsonl"
+    append(path, {"kind": "memory", "id": "mem_1", "text": "my secret plan", "revision": 1})
+    with path.open("ab") as stream:
+        stream.write(b'{"id":"mem_2","kind":"memory","text":"half')
+    assert erase(path, "mem_1", ["text"]) == 1
+    assert b"secret" not in path.read_bytes() and b"half" not in path.read_bytes()
+    assert read_lines(path).problems == []
+
+
+def test_undo_on_error_puts_files_back_latest_first(tmp_path):
+    from memorive.platform.records.lines import remove_file, undo_on_error, write_atomic
+    kept, new, gone = tmp_path / "kept.jsonl", tmp_path / "new.md", tmp_path / "gone.md"
+    append(kept, {"kind": "x", "id": "R-1"})
+    gone.write_bytes(b"old")
+    before = kept.read_bytes()
+    with pytest.raises(RuntimeError):
+        with undo_on_error():
+            append(kept, {"kind": "x", "id": "R-2"})
+            write_atomic(new, b"new")
+            remove_file(gone)
+            write_note(tmp_path / "k.md", {"id": "K-1"}, "x")
+            move_to_history(tmp_path / "k.md")
+            raise RuntimeError
+    assert kept.read_bytes() == before and not new.exists() and gone.read_bytes() == b"old"
+    assert not (tmp_path / "k.md").exists() and not (tmp_path / "history" / "k.md").exists()
+
+
 def test_month_files():
     assert month_file("records", "2026-11-27T10:12:03+08:00").name == "2026-11.jsonl"
     with pytest.raises(ValueError):

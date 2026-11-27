@@ -54,6 +54,20 @@ class Catalog:
         db.execute("DELETE FROM refs WHERE kind=? AND id=?", (kind, identity))
         db.executemany("INSERT INTO refs VALUES(?,?,?,?,?)", [(kind, identity, *ref) for ref in refs])
 
+    def revisions(self) -> dict[tuple[str, str], int]:
+        """Each record the catalog lists, with its revision; empty when there is no catalog or it cannot be read."""
+        if not self.path.exists():
+            return {}
+        try:
+            db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=15)
+            try:
+                return {(kind, identity): revision for kind, identity, revision in
+                        db.execute("SELECT kind, id, revision FROM items")}
+            finally:
+                db.close()
+        except sqlite3.DatabaseError:
+            return {}
+
     def find(self, identity: str) -> list[dict]:
         with self.tx() as db:
             return [dict(row) for row in db.execute("SELECT * FROM items WHERE id=? ORDER BY kind", (identity,))]

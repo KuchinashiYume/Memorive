@@ -12,7 +12,7 @@ import re
 from typing import Any, Mapping
 
 from memorive.platform.records.ids import ID
-from memorive.platform.records.lines import write_atomic
+from memorive.platform.records.lines import note_undo, write_atomic
 from memorive.platform.windows_paths import windows_io_path
 
 _KEY = re.compile(r"[a-z0-9_]{1,64}")
@@ -74,4 +74,5 @@ def move_to_history(path: Path | str) -> Path:
         raise ValueError("RECORD_HISTORY_TAKEN")
     target_io.parent.mkdir(parents=True, exist_ok=True)
     os.replace(windows_io_path(source), target_io)
+    note_undo(lambda: os.replace(target_io, windows_io_path(source)))
     return target

@@ -76,11 +76,16 @@ class Store:
         db.execute('BEGIN IMMEDIATE')
         try:
             yield db
-            if db.pending:
-                # Files first: a crash after this and before the commit leaves the files ahead, and the next
-                # start brings the database up to them.
-                self.files.write(list(db.pending.values()))
-            db.commit()
+            if not db.pending:
+                db.commit()
+                return
+            from memorive.platform.records.lines import undo_on_error
+            # Files first: a crash after them and before the commit leaves the files ahead, and the next start
+            # brings the database up to them. An error in either puts the files back as they were.
+            with undo_on_error():
+                written=self.files.write_files(list(db.pending.values()))
+                db.commit()
+            self.files.update_catalog(written)
         except BaseException:
             db.rollback()
             raise
@@ -232,9 +237,12 @@ class Store:
         between the two); write the files of rows that have none yet or an older one (records from before their
         kind was kept in files: the first start after an update exports them, with their ids and revisions, so
         exporting twice gives one record); rebuild the catalog; say what was done. Before the first export the
-        database is copied once to BACKUP_NAME, which nothing writes to afterwards."""
+        database is copied once to BACKUP_NAME, which nothing writes to afterwards.
+        A row whose file is gone although the catalog lists it at its revision was deleted (by Store.delete that
+        stopped before its commit, or by hand): its row goes too, and it is not exported again."""
         if self.files is None:
             return None
+        listed=self.files.catalog.revisions()
         with self.read() as db:
             _revisions,behind=self._behind(db,self.files.scan())
         backup=self.root/self.BACKUP_NAME
@@ -248,6 +256,7 @@ class Store:
                 source.close()
             os.replace(partial,backup)
         restored=0
+        removed=[]
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
             scan=self.files.scan()
@@ -256,6 +265,12 @@ class Store:
                 if revisions.get(key,0)<entry.revision:
                     self.restore(entry,db)
                     restored+=1
+            for item in list(behind):
+                key=tuple(item.split(':',1))
+                if key not in scan.entries and listed.get(key,0)>=revisions[key]:
+                    db.execute('DELETE FROM objects WHERE kind=? AND id=?',key)
+                    behind.remove(item)
+                    removed.append(item)
             from memorive.platform.records.datafiles import Entry
             # Projects first: the folder of a project is named after it, and other kinds write into that folder.
             for item in sorted(behind,key=lambda item:(not item.startswith('project:'),item)):
@@ -263,7 +278,7 @@ class Store:
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         self.files.rebuild_catalog(self.files.scan())
-        return {'restored':restored,'exported':behind,'duplicates':scan.duplicates,'problems':scan.problems}
+        return {'restored':restored,'exported':behind,'removed':removed,'duplicates':scan.duplicates,'problems':scan.problems}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while
