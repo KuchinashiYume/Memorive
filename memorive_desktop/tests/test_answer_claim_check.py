@@ -1,8 +1,8 @@
 """Checking the sentences of an answer against the excerpts (research/workspace/answer_evidence.py).
 
-What a model calls supported is kept only when the numbers and units of the sentence, and in one language
-also its words, are in an excerpt the model named. A sentence and an excerpt in two languages are compared
-by their numbers and units alone. All papers here are made up.
+The model's supported verdict is checked against its source quotes. For Chinese pairs and pairs in two
+languages the mechanical comparison checks numbers and units. Other same-language pairs also compare
+words. All papers here are made up.
 """
 from __future__ import annotations
 
@@ -188,12 +188,61 @@ def test_the_numbers_of_one_sentence_are_looked_for_in_one_excerpt():
     ("Habitual sleep under 6 hours went with scores 12% lower.", "Those with habitual sleep under 6 hours had scores 12% lower.", ("SUPPORTED", [])),
     ("Habitual sleep under 6 hours went with scores 15% lower.", "Those with habitual sleep under 6 hours had scores 12% lower.", ("NEEDS_REVIEW", [NUMBERS])),
     ("Reaction time rose by 12%.", "Those with habitual sleep under 6 hours had scores 12% lower.", ("NEEDS_REVIEW", [WORDS])),
+    ("反応時間は12%長くなった。", "睡眠が6時間未満の参加者では、作業記憶の得点が12%低かった。", ("NEEDS_REVIEW", [WORDS])),
     ("COD removal reached 95% per cycle.", "Removal of COD reached 95% per cycle.", ("SUPPORTED", [])),
     ("COD removal reached 95% per cycle.", "De Man, A. et al. 95 (2019).", ("NEEDS_REVIEW", [WORDS])),       # a list of references
 ])
 def test_in_one_language_the_words_count_as_before(sentence, source, expected):
     assert same_language(sentence, source)
     assert judged(sentence, source) == expected
+
+
+@pytest.mark.parametrize("sentence,source,expected", [
+    pytest.param("结果显示，COD 去除率达到 95%，出水水质稳定。",
+                 "本研究中，反应器运行 40 天后 COD 去除率达到 95%，出水水质保持稳定。",
+                 ("SUPPORTED", []), id="chinese-cod"),
+    pytest.param("睡眠不足 6 小时的人工作记忆得分低 12%。",
+                 "睡眠不足 6 小时的受试者在工作记忆任务上的得分低 12%。",
+                 ("SUPPORTED", []), id="chinese-short-sleep"),
+    pytest.param("最年长组的样本量较小。",
+                 "最年长组的样本量较小，且睡眠时长为自我报告。",
+                 ("SUPPORTED", []), id="chinese-shortened"),
+    pytest.param("该研究的局限在于样本量较小。",
+                 "本研究存在局限：最年长组的样本量较小，且睡眠时长为自我报告。",
+                 ("SUPPORTED", []), id="chinese-limitations"),
+    pytest.param("最年长组的样本量较小，且睡眠时长为自我报告。",
+                 "最年长组的样本量较小，且睡眠时长为自我报告。",
+                 ("SUPPORTED", []), id="chinese-exact"),
+    pytest.param("睡眠が6時間未満の人は得点が12%低かった。",
+                 "睡眠が6時間未満の参加者では、作業記憶の得点が12%低かった。",
+                 ("SUPPORTED", []), id="japanese-short-sleep"),
+    pytest.param("最高齢群の標本は小さい。",
+                 "最高齢群は標本が小さく、睡眠は自己報告であった。",
+                 ("SUPPORTED", []), id="japanese-limitations"),
+    pytest.param("Those who slept under six hours scored 12% lower.",
+                 "Adults who slept under six hours scored 12% lower on the working-memory task.",
+                 ("SUPPORTED", []), id="english-short-sleep"),
+])
+def test_same_language_paraphrase(sentence, source, expected):
+    assert same_language(sentence, source)
+    assert judged(sentence, source) == expected
+
+
+@pytest.mark.parametrize("sentence,source", [
+    ("睡眠不足6小时的人工作记忆得分低15%。", "睡眠不足6小时的受试者在工作记忆任务上的得分低12%。"),
+    ("反应器装了 2.5 毫升混合液。", "实验采用的反应器内装有 2.5 升混合液。"),
+], ids=["wrong-number", "wrong-unit"])
+def test_chinese_paraphrase_with_a_wrong_number_or_unit_needs_review(sentence, source):
+    assert same_language(sentence, source)
+    assert judged(sentence, source) == ("NEEDS_REVIEW", [NUMBERS])
+
+
+def test_chinese_paraphrase_requires_a_source_quote_with_the_claimed_number():
+    sentence = "工作记忆得分低了 12%。"
+    source = "受试者在工作记忆任务上的得分低 12%。睡眠时长为自我报告。"
+    with pytest.raises(ValueError, match="REVIEW_QUOTE_NOT_IN_SOURCE"):
+        judged(sentence, source, quote=sentence)
+    assert judged(sentence, source, quote="睡眠时长为自我报告。") == ("NEEDS_REVIEW", [NUMBERS])
 
 
 def test_a_quote_that_is_not_in_the_source_stops_the_check():

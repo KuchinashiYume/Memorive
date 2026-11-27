@@ -11,7 +11,7 @@ from memorive.platform.language.evidence import generated, followup
 from memorive.research.workspace.store import digest,uid,now,packed
 from memorive.research.workspace import answer_coverage as coverage
 from memorive.research.workspace.context_selection import request_chars
-from memorive.research.workspace.search_words import same_language
+from memorive.research.workspace.search_words import language_of, same_language
 from memorive.documents.card_review.atomic_review import split_free_text
 from memorive.documents.card_review.claim_evidence import REVIEW_STATUSES,_claim_atoms,_scope_compatibility,validate_claim_evidence_review
 from memorive.documents.card_review.reviewer_routing import classify_delta_risk,reviewer_mode_for_risk
@@ -153,10 +153,10 @@ def _percentages_agree(text,quote):
 
 
 def _compare(claim,quote):
-    """Whether a quote agrees with a sentence of the answer. In one language: its words, numbers and units. The words of a
-    sentence do not occur in a quote in another language, so there only its numbers and units are looked for."""
+    """Compare numbers and units for Chinese pairs and for pairs in two languages.
+    Other same-language pairs also compare words."""
     text=claim['original_text']
-    if same_language(text,quote):
+    if same_language(text,quote) and language_of(text)!='Chinese':
         codes=list(_scope_compatibility(claim,quote)['reason_codes'])
         if not _volume_units_match(text,quote):
             codes.append('UNIT_MISMATCH')
