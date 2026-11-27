@@ -204,3 +204,37 @@ def test_structure_is_the_same_after_a_rebuild_and_a_kind_can_restore_rows_it_br
     assert sorted(calls) == ["default", "project_a"]
     assert structure(data_root) == first
     assert first["catalog"] and first["duplicates"] == []
+
+
+def test_projects_are_exported_before_the_kinds_that_write_into_their_folders(data_root):
+    from memorive.research.workspace.file_kinds import kinds
+    from memorive.platform.records.datafiles import DataFiles
+
+    class Notes:
+        kind = "memory"
+
+        def __init__(self, projects):
+            self.projects = projects
+
+        def write(self, files, entry):
+            path = self.projects.folder(files, entry.project, None) / "memory.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"id": entry.id}), encoding="utf-8")
+            return path
+
+        def remove(self, files, entry):
+            pass
+
+        def read(self, files):
+            return []
+
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    old.put("project", "project_a", "project_a", {"name": "Named", "vault": None, "index_epoch": 0})
+    old.put("memory", "mem_1", "project_a", {"text": "SI units", "active": True})
+    registered = kinds()
+    registered.append(Notes(registered[0]))
+    Store(root, files=DataFiles(data_root, registered)).bring_up_to_files()
+    folders = [p.name for p in (data_root / "projects").iterdir()]
+    assert any(name.endswith("] Named") for name in folders)
+    assert not any(name.endswith("] project_a") for name in folders)

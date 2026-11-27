@@ -257,7 +257,8 @@ class Store:
                     self.restore(entry,db)
                     restored+=1
             from memorive.platform.records.datafiles import Entry
-            for item in behind:
+            # Projects first: the folder of a project is named after it, and other kinds write into that folder.
+            for item in sorted(behind,key=lambda item:(not item.startswith('project:'),item)):
                 kind,identity=item.split(':',1)
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])

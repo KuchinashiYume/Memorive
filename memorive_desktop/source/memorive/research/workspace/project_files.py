@@ -24,7 +24,8 @@ class ProjectFiles:
     def __init__(self):
         self._folders = None  # project id -> its folder, read from the project.json files once
 
-    def _known(self, files):
+    def known(self, files):
+        """Each project id with its folder, read from the project.json files once."""
         if self._folders is None:
             self._folders = {}
             for entry, path in self.read(files):
@@ -32,7 +33,7 @@ class ProjectFiles:
         return self._folders
 
     def folder(self, files, identity, name):
-        known = self._known(files)
+        known = self.known(files)
         if identity not in known:
             root = files.path_for('PROJECTS')
             taken = {m.group(1) for m in (_LABEL.match(p.name) for p in root.iterdir()) if m} if root.is_dir() else set()
