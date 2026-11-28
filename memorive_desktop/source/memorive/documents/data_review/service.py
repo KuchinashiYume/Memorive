@@ -34,6 +34,8 @@ class ReviewService:
         self.worker=worker
         self.runner=validation_runner
         self.store=ReviewStore(worker.places.jobs)
+        # The user's notes on findings are kept in the papers' review.jsonl; the database is brought up to them.
+        self.notes_brought_up=self.store.bring_up_notes(worker.places.products)
         self.lock=threading.RLock()
         self.active=set()
         self.structure=StructureDesktop(worker.places.jobs,worker.places)
@@ -460,7 +462,8 @@ class ReviewService:
             report=self.store.report(**params)
             return {'report':report,'dispositions':self.store.dispositions(report['report_id']),'source_status':self.store.source_status(report)}
         if method=='review.disposition':
-            return self.store.disposition(**params)
+            report=self.store.report(params['report_id'])
+            return self.store.disposition(**params,products=self.worker.places.products(report['source_id']))
         if method=='review.control':
             return self.control(**params)
         raise ValueError('REVIEW_METHOD_NOT_ALLOWLISTED')

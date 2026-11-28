@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6187ac117371f0483657e94049cb781e8d65714b4918a5202f99399af596330e",
+      "sha256": "60f783fc7f49ae27fbbc1253a59b3225330954b714e9f2cf28840906ecad6d7b",
       "bytes": 325654
     },
     {
@@ -7781,13 +7781,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/service.py",
-      "sha256": "3252837f07a4751bcaa3f20e50f08dcdd32b4b9d483288b64d1b7ffb65ed26cc",
-      "bytes": 32702
+      "sha256": "f26a48d137aac6be4cbb45ce6569f9e0ef946b715a27ac40a4b8131fa81630db",
+      "bytes": 33011
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/store.py",
-      "sha256": "a95ef967ae3c996891c6496e50d4b668a75df2f151b19bc3415238a454a19657",
-      "bytes": 18726
+      "sha256": "45a3c8b305315f031a0bb66cfc8d368c780c843870e769a0e0c016a19a8e7df4",
+      "bytes": 23810
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/__init__.py",
@@ -11961,8 +11961,8 @@
     },
     {
       "path": "memorive_desktop/DATA_FILES.md",
-      "sha256": "8a32010b2fe2bcd84cf3c15a5977fd3aa319cf34e804c2d906482e82ed4c17db",
-      "bytes": 16298
+      "sha256": "b5f93b8831e4410b5b0867d11abd7d2bd46a38a44ee200e743f0602367bd78f9",
+      "bytes": 16981
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/__init__.py",
