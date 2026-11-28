@@ -40,6 +40,9 @@ def encode_note(header: Mapping[str, Any], body: str) -> bytes:
     return ("\n".join(lines) + "\n" + text).encode("utf-8")
 
 
+_NEWER_NOTES: set[str] = set()  # note files a later version wrote, as read_note last found them
+
+
 def read_note(path: Path | str) -> Note:
     text = windows_io_path(Path(path)).read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     lines = text.split("\n")
@@ -50,6 +53,8 @@ def read_note(path: Path | str) -> Note:
         if line == FENCE:
             if not isinstance(header.get("id"), str):
                 raise ValueError("RECORD_FILE_ID_INVALID")
+            from memorive.platform.records.lines import _key, newer
+            (_NEWER_NOTES.add if newer(header) else _NEWER_NOTES.discard)(_key(path))
             return Note(header, "\n".join(lines[number:]))
         key, separator, value = line.partition(": ")
         if not separator or _KEY.fullmatch(key) is None:
@@ -62,6 +67,10 @@ def read_note(path: Path | str) -> Note:
 
 
 def write_note(path: Path | str, header: Mapping[str, Any], body: str) -> None:
+    """Write a note whole; one a later version wrote (read_note saw its schema) is not written over."""
+    from memorive.platform.records.lines import _key
+    if _key(path) in _NEWER_NOTES:
+        raise ValueError("RECORD_SCHEMA_NEWER")
     write_atomic(Path(path), encode_note(header, body))
 
 

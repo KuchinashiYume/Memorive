@@ -23,7 +23,7 @@ from memorive.platform.language.text import choose
 from memorive.platform.naming import display_title
 from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.ids import label, pick_label
-from memorive.platform.records.lines import append, current, erase, read_lines, remove_file
+from memorive.platform.records.lines import append, current, erase, newer, read_lines, remove_file
 from memorive.platform.records.notes import move_to_history, read_note, write_note
 from memorive.research.workspace.store import now
 
@@ -99,6 +99,8 @@ class KnowledgeFiles:
                     except (OSError, UnicodeError, ValueError) as error:
                         files.problem(f'{error}:{files.relative(path)}')
                         continue
+                    if newer(header):  # shown as it is; this version does not write over it (write_note)
+                        files.problem(f'KNOWLEDGE_SCHEMA_NEWER:{files.relative(path)}')
                     body = {k: v for k, v in header.items() if k not in _HEADER_OWN}
                     body['state'] = header['status']
                     yield Entry('feedback', header['id'], project, body, header['revision'], header['updated']), path
