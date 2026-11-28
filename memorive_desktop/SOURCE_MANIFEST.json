@@ -8052,8 +8052,8 @@
     },
     {
       "path": "source/memorive/research/workspace/file_kinds.py",
-      "sha256": "a2c4aa968b2c07dfc792da3317b626fb34ea6278e830e3fefcaf4b8f114cb9f3",
-      "bytes": 2518
+      "sha256": "13af0ca9c5aa7ecb1506d9a963eb3bf9970f77966b9a358b61919ca5ac55c42a",
+      "bytes": 2687
     },
     {
       "path": "source/memorive/research/workspace/handoffs.py",
@@ -8166,9 +8166,14 @@
       "bytes": 24135
     },
     {
+      "path": "source/memorive/research/workspace/work_files.py",
+      "sha256": "64cc7f7f335847fd453765b6d2f7941eb3fda0ca2b411fc3af93a577e1419e60",
+      "bytes": 10187
+    },
+    {
       "path": "source/memorive/research/workspace/work_memory.py",
-      "sha256": "67bef15b4f51b474453158dc78b6af6b75e8475fdace4312c9306c0943733569",
-      "bytes": 18369
+      "sha256": "b857066bbb0f5c97a8acdadbb1883c40cf389b3b7b6851eefab29f279ab961b6",
+      "bytes": 19985
     },
     {
       "path": "source/memorive/sessions/__init__.py",
