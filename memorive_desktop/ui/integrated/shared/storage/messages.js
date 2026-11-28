@@ -2,7 +2,6 @@
    message, zh-CN, en-US, ja-JP (see shared/i18n.js). {name} is the name of a location. */
 Memorive.i18n.define({
   'storage.title': ['存储位置', 'Storage locations', '保存場所'],
-  'storage.help': ['处理好的文献放在哪里。设置、对话和研究用的文字留在 Memorive 自带的位置。', 'Where processed papers are kept. Settings, conversations and the text used for research stay in the built-in location.', '処理済みの文献の保存先です。設定、会話、研究用のテキストは内蔵の場所に残ります。'],
   'storage.location': ['存储位置', 'Storage location', '保存場所'],
   'storage.built-in': ['Memorive 自带（{drive}）', 'Memorive built-in ({drive})', 'Memorive 内蔵（{drive}）'],
   'storage.built-in.plain': ['Memorive 自带', 'Memorive built-in', 'Memorive 内蔵'],
@@ -152,13 +151,14 @@ Memorive.i18n.define({
   'storage.error.other': ['读写磁盘出错（{code}）', 'Disk error ({code})', 'ディスクエラー（{code}）'],
 
   // Merging the copies of the originals (storage.merge_originals; storage.list says how far it is).
-  'storage.merge': ['合并重复的原件', 'Merge duplicate originals', '重複した原本をまとめる'],
-  'storage.merge.help': ['同一篇论文的原件在同一个盘上只留一份文件，省出空间。合并以后论文文件夹里的 PDF 是只读的，用 Acrobat 加了批注要另存为新文件', 'Keeps one file of each paper’s original per drive, to free space. After that the PDFs in the paper folders are read-only: save annotations made in Acrobat as a new file', '各論文の原本を同じドライブ上では 1 つのファイルにまとめ、空き容量を増やします。その後、論文フォルダーの PDF は読み取り専用になります。Acrobat で注釈を付けたら別のファイルとして保存してください'],
-  'storage.merge.run': ['合并', 'Merge', 'まとめる'],
+  'storage.merge': ['合并重复的原件：同一篇论文的原件在同一个盘上只留一份', 'Merge duplicate originals: one file of each paper’s original per drive', '重複した原本をまとめる：各論文の原本を同じドライブ上では 1 つに'],
+  'storage.merge.confirm': ['再点一次开始合并', 'Click again to merge', 'もう一度クリックでまとめる'],
+  'storage.merge.warn': ['合并重复的原件，省出空间。合并以后论文文件夹里的 PDF 是只读的，用 Acrobat 加了批注要另存为新文件。再点一次开始合并', 'This merges duplicate originals to free space. Afterwards the PDFs in the paper folders are read-only: save annotations made in Acrobat as a new file. Click again to merge', '重複した原本をまとめて空き容量を増やします。その後、論文フォルダーの PDF は読み取り専用になります。Acrobat で注釈を付けたら別のファイルとして保存してください。もう一度クリックすると始まります'],
+  'storage.merge.result': ['{main}{left}{busy}', '{main}{left}{busy}', '{main}{left}{busy}'],
   'storage.merge.waiting': ['等着开始…', 'Waiting to start…', '開始を待っています…'],
   'storage.merge.doing': ['正在合并：已看 {papers} 篇，省出 {size}', 'Merging: {papers} papers looked at, {size} freed', 'まとめています：{papers} 件を確認、{size} 空きました'],
   'storage.merge.done': ['合并完：看了 {papers} 篇，省出 {size}', 'Done: {papers} papers looked at, {size} freed', '完了：{papers} 件を確認、{size} 空きました'],
   'storage.merge.none': ['合并完：看了 {papers} 篇，没有重复的', 'Done: {papers} papers looked at, no duplicates', '完了：{papers} 件を確認、重複はありませんでした'],
-  'storage.merge.left': ['{count} 份没合并（正被别的程序打开，或那个盘不能这样合并），可以再点一次', '{count} copies were left (open in another program, or the drive cannot merge them); you can try again', '{count} 件はまとめられませんでした（別のプログラムで開いているか、そのドライブでは対応していません）。もう一度お試しいただけます'],
-  'storage.merge.busy': ['{count} 篇正在处理，先跳过了，处理完可以再点一次', '{count} papers were being processed and were skipped; try again when they are done', '{count} 件は処理中のためスキップしました。終わったらもう一度お試しください'],
+  'storage.merge.left': [' · {count} 份没合并（正被别的程序打开，或那个盘不能这样合并），可以再点一次', ' · {count} copies were left (open in another program, or the drive cannot merge them); you can try again', ' · {count} 件はまとめられませんでした（別のプログラムで開いているか、そのドライブでは対応していません）。もう一度お試しいただけます'],
+  'storage.merge.busy': [' · {count} 篇正在处理，先跳过了，处理完可以再点一次', ' · {count} papers were being processed and were skipped; try again when they are done', ' · {count} 件は処理中のためスキップしました。終わったらもう一度お試しください'],
 });

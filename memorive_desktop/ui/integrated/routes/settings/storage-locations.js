@@ -184,47 +184,46 @@
   }).catch(failed));
   q('#settings-storage-moving button').addEventListener('click', (event) => storage.showMoves(event.currentTarget));
 
-  // Merging the copies of the originals: storage.merge_originals starts it in the mover's thread; storage.list says how
-  // far it is (merging: state WAITING, COPYING or DONE, papers looked at, names linked, bytes freed, names left as
-  // copies, papers skipped because a job of them was at work). It is read again every two seconds while it runs and
-  // the block is on screen.
-  let mergeTimer = 0;
+  // Merging the copies of the originals (the icon left of "check again"): the first click says that the PDFs in the
+  // paper folders become read-only and asks for a second one, which starts storage.merge_originals in the mover's
+  // thread. storage.list says how far it is (merging: state WAITING, COPYING or DONE, papers looked at, names linked,
+  // bytes freed, names left as copies, papers skipped because a job of them was at work); it is read every two seconds
+  // while it runs and the block is on screen, and the status line shows each new state of a merge asked here or one
+  // under way. The button is greyed while it runs.
+  const mergeButton = q('#settings-storage-merge');
+  let mergeTimer = 0, mergeSeen = null, mergeAsked = false;
   const merging = () => {
     const state = storage.list()?.merging || null;
-    const button = q('#settings-storage-merge button');
-    const line = q('#settings-storage-merging');
-    const busy = Boolean(state && state.state !== 'DONE');
-    button.disabled = busy;
-    if (busy) button.setAttribute('aria-busy', 'true');
-    else button.removeAttribute('aria-busy');
-    line.hidden = !state;
-    line.dataset.error = String(Boolean(state && state.state === 'DONE' && (state.left || state.busy)));
+    const running = Boolean(state && state.state !== 'DONE');
+    mergeButton.disabled = running;
     clearTimeout(mergeTimer);
-    if (!state) return;
-    const parts = [];
-    const say = (key, values = null) => {
-      const part = make('span');
-      i18n.set(part, key, values);
-      parts.push(part);
-    };
-    const done = { papers: state.papers, size: storage.size(state.bytes) };
-    if (state.state === 'WAITING') say('storage.merge.waiting');
-    else if (state.state === 'COPYING') say('storage.merge.doing', done);
-    else say(state.linked || state.bytes ? 'storage.merge.done' : 'storage.merge.none', done);
-    if (state.state === 'DONE' && state.left) say('storage.merge.left', { count: state.left });
-    if (state.state === 'DONE' && state.busy) say('storage.merge.busy', { count: state.busy });
-    line.replaceChildren(...parts.flatMap((part, index) => (index ? [' · ', part] : [part])));
-    if (busy) mergeTimer = setTimeout(() => {
-      if (q('#settings-storage-merge').getClientRects().length) void storage.load().catch(failed);
+    if (running) mergeTimer = setTimeout(() => {
+      if (mergeButton.getClientRects().length) void storage.load().catch(failed);
     }, 2000);
+    const seen = JSON.stringify(state);
+    if (!state || seen === mergeSeen || !(running || mergeAsked)) return;
+    mergeSeen = seen;
+    if (!running) mergeAsked = false;
+    const done = { papers: state.papers, size: storage.size(state.bytes) };
+    const main = state.state === 'WAITING' ? { key: 'storage.merge.waiting' }
+      : state.state === 'COPYING' ? { key: 'storage.merge.doing', values: done }
+        : { key: state.linked || state.bytes ? 'storage.merge.done' : 'storage.merge.none', values: done };
+    const after = (key, count) => (state.state === 'DONE' && count ? { key, values: { count } } : '');
+    const left = after('storage.merge.left', state.left), busy = after('storage.merge.busy', state.busy);
+    say('storage.merge.result', { main, left, busy }, Boolean(left || busy));
   };
-  // Not Memorive.controls.busy: that gives the button back when the call ends, while the merge goes on.
-  q('#settings-storage-merge button').addEventListener('click', async (event) => {
-    event.currentTarget.disabled = true;
+  mergeButton.addEventListener('click', async () => {
+    if (!Memorive.controls.confirmAction(mergeButton, 'storage-merge', i18n.text('storage.merge.confirm'))) {
+      if (mergeButton.dataset.restartArmed) say('storage.merge.warn');
+      return;
+    }
+    mergeButton.disabled = true;
+    mergeAsked = true;
     try {
       await Memorive.service.call('storage.merge_originals');
       await storage.load();
     } catch (error) {
+      mergeAsked = false;
       failed(error);
       merging();
     }
