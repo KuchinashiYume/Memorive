@@ -165,6 +165,7 @@ def test_a_paper_handed_over_for_processing_brings_its_bibliography(tmp_path):
                                                                   "duplicate_of": "i0"}}]} if method == "inbox.import_paths"
         else {"item_id": "i0", "job_id": "j0", "state": "DONE"})
     workspace.connector_thread.join(5)
-    document = dict(ZOTERO, document_id="doc_1", project="default", path=str(tmp_path / "paper.pdf"), file_hash=SOURCE.lower())
+    document = dict(ZOTERO, document_id="doc_1", connection_id="conn_1", project="default", path=str(tmp_path / "paper.pdf"),
+                    file_hash=SOURCE.lower())
     assert workspace.connections.processing_submit(document, "request-1")["item_id"] == "i0"  # the PDF was there before
     assert remembered == [(SOURCE, document)]
