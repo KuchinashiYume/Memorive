@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import threading
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -193,13 +194,33 @@ def test_merging_leaves_a_copy_that_is_not_the_papers_original(tmp_path):
     assert foreign.read_bytes() == b"not the paper"
 
 
+def _merged_by_the_mover(desk):
+    """Ask for the merge as the settings page does and let the mover's own thread do it; what storage.list then says."""
+    stopping = threading.Event()
+    mover = threading.Thread(target=desk.mover.run, args=(stopping,), daemon=True)
+    asked = desk.service.call("storage.merge_originals", {})
+    mover.start()
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            merging = desk.service.call("storage.list", {})["merging"]
+            if merging["state"] == "DONE":
+                return asked, merging
+            time.sleep(0.05)
+        raise AssertionError("the merge did not finish")
+    finally:
+        stopping.set()
+        mover.join(5)
+
+
 def test_the_merge_action_goes_over_every_paper_and_says_what_it_freed(tmp_path):
     desk = Desk(tmp_path)
 
-    assert desk.service.call("storage.merge_originals", {})["state"] == "WAITING"
-    desk.mover._merge_all(threading.Event())
+    asked, merging = _merged_by_the_mover(desk)
 
-    merging = desk.service.call("storage.list", {})["merging"]
+    assert asked["state"] == "WAITING"
+    # One paper with three names of its original: the inbox's stays, the working copy's [PDF] and the job
+    # product's [PDF] become links to it, so two copies of the PDF's size are freed.
     assert merging == {"state": "DONE", "papers": 1, "linked": 2, "bytes": 2 * len(PDF), "left": 0, "busy": 0}
 
 
@@ -207,10 +228,9 @@ def test_a_paper_at_work_is_left_by_the_merge(tmp_path):
     desk = Desk(tmp_path)
     desk.busy.add(PAPER)
 
-    desk.service.call("storage.merge_originals", {})
-    desk.mover._merge_all(threading.Event())
+    _asked, merging = _merged_by_the_mover(desk)
 
-    assert desk.mover.merging["busy"] == 1 and desk.mover.merging["linked"] == 0
+    assert merging["busy"] == 1 and merging["linked"] == 0
     assert not os.path.samefile(*_names(desk)[:2])
 
 
