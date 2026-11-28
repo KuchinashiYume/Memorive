@@ -991,3 +991,19 @@ def test_papers_on_their_way_to_a_location_that_is_removed_stay(desk):
     desk.busy.clear()
     desk.mover.look(PAPER)
     assert desk.work_off() is None and desk.products() == WHOLE
+
+
+def test_a_copy_cut_off_before_its_name_reached_the_disk_is_made_again_from_where_it_came_from(desk, monkeypatch):
+    """The register says the paper is on the drive, the products are still in the data, and the copy there is short."""
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.mover, "_clear", lambda *_: None)  # the power went before the data was cleared
+        desk.move()
+    lose_the_names(desk.places.products("job-1"))
+    (remain,) = [p for p in desk.drive.iterdir() if p.name.endswith(".moving")]
+    cut = sorted((remain / FOLDER).iterdir())[0]
+    cut.write_bytes(cut.read_bytes()[: len(cut.read_bytes()) // 2])
+
+    desk.mover.remove_remains()
+
+    assert desk.products() == WHOLE
+    assert not [p for p in desk.drive.iterdir() if p.name.endswith(".moving")]

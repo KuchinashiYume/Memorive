@@ -325,21 +325,20 @@ class PaperMover:
     def _remove_remain(self, folder: Path, job: str, location: str) -> None:
         final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
-            # The register was written after the copy was whole; its name, and that of the file copied last, may not
-            # have reached the disk before the power went or the drive was pulled. Where the products came from is
-            # still there then (nothing is cleared while the folder here has not its name): the copy becomes the
-            # products only with every file of that one, the same bytes; else it is made again from it.
+            # The register was written after the copy was whole; its name, and that of the file copied last, did not
+            # reach the disk before the power went or the drive was pulled. While the products are still where they
+            # came from, the copy becomes them only with every file of that folder, the same bytes; else it is made
+            # again from it. Where they came from was cleared only once each of its files was here with the same
+            # bytes (files.clear): then this is all there is of the paper, and it is taken.
             source = self._former_folder(job, location)
-            if source is not None and _same_files(folder, source):
-                for file in files_in(folder).values():
-                    if file.name.endswith(TEMPORARY) and not final_name(file).exists():
-                        file.rename(final_name(file))
-                folder.rename(final)
-            elif source is not None:
+            if source is not None and not _same_files(folder, source):
                 remove_folder(folder)
                 copy_folder(source, final, lambda _size: None)
-            else:  # nothing to check it with: it stays as it is, for the user to look at
-                self._show(self.papers.paper_of(job), location, FAILED, error="STORAGE_REMAIN_NOT_CHECKED")
+                return
+            for file in files_in(folder).values():
+                if file.name.endswith(TEMPORARY) and not final_name(file).exists():
+                    file.rename(final_name(file))
+            folder.rename(final)
         else:
             remove_folder(folder)
 
