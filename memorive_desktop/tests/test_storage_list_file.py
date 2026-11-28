@@ -114,3 +114,18 @@ def test_an_unreadable_file_is_left_and_the_database_used(paths, tmp_path):
     assert _register(paths).bring_up_to_file() == "unreadable"
     assert paths[1].read_text(encoding="utf-8") == "{not json"
     assert first.id in _register(paths).register().locations
+
+
+def test_a_file_that_reads_but_holds_no_register_is_left_and_the_database_used(paths, tmp_path):
+    register = _register(paths)
+    first = register.add(_drive(tmp_path, "D"))
+    tables = _tables(paths[0])
+    listed = json.loads(paths[1].read_text(encoding="utf-8"))
+    del listed["moving"]
+    listed["locations"].append(dict(listed["locations"][0], name="the same id again"))
+    paths[1].write_text(json.dumps(listed), encoding="utf-8")
+    text = paths[1].read_text(encoding="utf-8")
+
+    assert _register(paths).bring_up_to_file() == "unreadable"
+    assert paths[1].read_text(encoding="utf-8") == text and _tables(paths[0]) == tables
+    assert first.id in _register(paths).register().locations

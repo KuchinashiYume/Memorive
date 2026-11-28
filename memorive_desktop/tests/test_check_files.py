@@ -129,3 +129,58 @@ def test_products_that_cannot_be_reached_are_passed_over_and_nothing_is_made(mad
     assert reviews.bring_up_notes(offline) == {"restored": 0, "exported": 0, "problems": []}
     gone = tmp_path / "elsewhere"
     assert reviews.bring_up_notes(lambda job: gone)["exported"] == 0 and not gone.exists()
+
+
+def test_a_paper_whose_notes_cannot_be_brought_up_does_not_stop_the_others(made, tmp_path, monkeypatch):
+    reviews, products = made
+    report = _report("job_1", "first")
+    _publish(reviews, products, report)
+    reviews.create("job_2", item_id="item_2", source_sha256="d" * 64, config={}, logic_selected=False, source_name="Other.pdf")
+    other_products = tmp_path / "core_jobs" / "job_2" / "artifacts"
+    other = _report("job_2", "second")
+    reviews.publish("job_2", other, products=other_products, binder=lambda _a: None)
+    paper, other_paper = _paper(products), _paper(other_products)
+    # A line that is JSON with an id but no note, and a note an earlier version kept in the database only.
+    (paper / "review.jsonl").write_text('{"id":"x1","kind":"card_note","text":"Looks fine."}\n', encoding="utf-8")
+    reviews.disposition(other["report_id"], finding_id=other["findings"][0]["finding_id"], action="DEFERRED",
+                        reason="Later", evidence="", operation_id="op_other", products=None)
+    real = review_store.append
+
+    def full_for_one(path, record):
+        if path.parent == paper:
+            raise OSError(28, "No space left on device")
+        return real(path, record)
+
+    reviews.disposition(report["report_id"], finding_id=report["findings"][0]["finding_id"], action="DEFERRED",
+                        reason="Later", evidence="", operation_id="op_first", products=None)
+    monkeypatch.setattr(review_store, "append", full_for_one)
+    result = reviews.bring_up_notes(lambda job: products if job == "job_1" else other_products)
+
+    assert any(p.startswith("NOTE_LINE_NOT_USED:x1:") for p in result["problems"])
+    assert any(p.startswith("NOTES_NOT_BROUGHT_UP:OSError:") for p in result["problems"])
+    assert [line["id"] for line in read_lines(other_paper / "review.jsonl").records] == ["op_other"]
+    assert "op_first" not in {line["id"] for line in read_lines(paper / "review.jsonl").records}  # tried again next start
+
+
+def test_a_report_an_earlier_version_bound_beside_the_products_is_finished_there(made):
+    reviews, products = made
+    report = _report("job_1", "first")
+    paper = ReviewStore.paper_folder(products, reviews.get("job_1"))
+    # The earlier version wrote and bound <id>.md, then stopped before the report counted as published.
+    (paper / (report["report_id"] + ".md")).write_bytes(review_store.render(report).encode("utf-8"))
+    bound = []
+    _publish(reviews, products, report, bound)
+
+    assert {a.path.parent for a in bound} == {paper}
+    assert not (paper / "checks" / "history").exists() or not any((paper / "checks" / "history").iterdir())
+    assert (paper / "checks" / "data.md").is_file()
+
+
+def test_a_finding_keeps_its_own_kind_in_data_jsonl(made):
+    reviews, products = made
+    report = _report("job_1", "first")
+    report["findings"][0]["kind"] = "CONDITIONAL_NUMERIC_INCONSISTENCY"
+    report["report_sha256"] = digest({k: v for k, v in report.items() if k != "report_sha256"})
+    _publish(reviews, products, report)
+    finding = read_lines(_paper(products) / "checks" / "data.jsonl").records[1]
+    assert (finding["kind"], finding["finding_kind"]) == ("finding", "CONDITIONAL_NUMERIC_INCONSISTENCY")
