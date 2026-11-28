@@ -124,8 +124,13 @@ class InboxController:
             row=self.store.read_item(item_id)
             if row['state'] in {'TRASHED','DELETED','DEDUPLICATED'} or not row.get('bound_locator'):
                 return None
-            return row if (windows_io_path(self.path_of(row['bound_locator'])).is_file()
-                           or self._elsewhere(row.get('content_sha256'))) else None
+            if windows_io_path(self.path_of(row['bound_locator'])).is_file() or self._elsewhere(row.get('content_sha256')):
+                return row
+            # A paper whose original stays in Zotero or Obsidian has no inbox copy once processed: it is the same
+            # paper while that file is the one processed (documents/storage/external.py).
+            from memorive.documents.storage import external
+            held = row.get('held_elsewhere')
+            return row if held and external.state(held) == external.PRESENT else None
         except InboxError:
             return None
 
@@ -1436,6 +1441,7 @@ class InboxController:
             "workload": immutable(item.get("workload")),
             "bound_locator": item.get("bound_locator"),
             "content_sha256": item.get("content_sha256"),
+            **({"held_elsewhere": immutable(item["held_elsewhere"])} if item.get("held_elsewhere") else {}),
             "storage_location": self._storage_location(item),
             "source_kind": item.get("source_kind"),
             "item_kind": item.get("item_kind", "FILE"),
