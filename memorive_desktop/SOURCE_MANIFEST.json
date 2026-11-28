@@ -8102,8 +8102,8 @@
     },
     {
       "path": "source/memorive/research/workspace/library_bridge.py",
-      "sha256": "de4a626506386281aff24741060b3a94efc22c0f484a30d64a393cb4d61ead8b",
-      "bytes": 3901
+      "sha256": "92a776d564b1b65e6c3bf843361e5d06f0fafb9d2cf87960e00fb61e866a14e7",
+      "bytes": 3933
     },
     {
       "path": "source/memorive/research/workspace/material_files.py",

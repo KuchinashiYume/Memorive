@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "347cff166f361d5b31213046aac0b8fe77bc36d0d888a19169e3c06609b4f074",
+      "sha256": "8446391dd668f26b9bc42ba6b34a77230bd85892d97d0d9db7c292c0d9852d9f",
       "bytes": 326960
     },
     {
@@ -8741,8 +8741,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/library_bridge.py",
-      "sha256": "de4a626506386281aff24741060b3a94efc22c0f484a30d64a393cb4d61ead8b",
-      "bytes": 3901
+      "sha256": "92a776d564b1b65e6c3bf843361e5d06f0fafb9d2cf87960e00fb61e866a14e7",
+      "bytes": 3933
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/model_receipts.py",

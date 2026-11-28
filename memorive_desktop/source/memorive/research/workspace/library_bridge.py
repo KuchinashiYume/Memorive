@@ -44,10 +44,11 @@ def bind(workspace, library):
                 raise ValueError('LIBRARY_SELECTION_STALE')
             path = library.resolve_core_private_artifact(artifact_id)
             try:
+                source_hash = document_hash(record)
                 row = workspace.index.add_library_file(
                     project, path=path, root=record['artifact_root'], external_id=artifact_id,
                     expected_hash=record['content_sha256'], title=record['row']['display_name'],
-                    document_id='doc_' + document_hash(record), source_content_hash=document_hash(record),
+                    document_id='doc_' + source_hash, source_content_hash=source_hash,
                     material_layer=MATERIAL_LAYERS[record['artifact_kind']],
                     structure_bundle=page_layout(record, path), job_id=record['job_id'])
             except (ValueError, OSError) as exc:
