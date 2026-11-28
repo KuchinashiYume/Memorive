@@ -11981,8 +11981,8 @@
     },
     {
       "path": "memorive_desktop/DATA_FILES.md",
-      "sha256": "98384166071c645bb87a8674fec6db36c89e3ad767b89d766dc7c4a7b27f0cb6",
-      "bytes": 19208
+      "sha256": "08030b14c9e370449e7f5578c9b462cc3a66b68ea4b5037429a9508637b2cd4a",
+      "bytes": 21170
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/__init__.py",

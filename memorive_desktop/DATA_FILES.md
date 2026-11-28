@@ -95,11 +95,16 @@ below the data root.
 - **Ids that exist are kept as they are.** A record that is already in the database keeps its id (`default`,
   `thread…`, `fb_…`, `mem_…`, a paper id like `Smith2024`). Writing the same old record to a file twice
   gives one record, because the id is the same.
-- **A new id** is the kind prefix, a hyphen and a ULID: 26 characters of Crockford base32, the first ten the
-  time in milliseconds, the other sixteen random (`records.ids.new_id("K")` gives `K-01JDK3M8Q2…`). Ids sort
-  by the time they were made, and two computers do not make the same one.
-- New ids use only `A–Z a–z 0–9 - `; ids that are kept may hold other characters (`default:doc_…:3`), never a
-  line break. A reference can name an id of `A–Z a–z 0–9 . _ : -`.
+- **A new id** in v2.00 is made as before: a prefix of the record's kind and a random UUID in hex
+  (`store.uid`): `project_…`, `chat_…`, `msg_…` (a message, and an answer), `fb_…` (knowledge), `mem_…` (memory).
+  A work is `work_` and twelve hex characters, its records `<work id>-r<n>` (`work_3f2a9c1d0b7e-r4`).
+  Two computers do not make the same one. The prefixes `P`, `C`, `K` … in the table above are only for the
+  labels in folder and file names.
+- **Readers take every form.** `records.ids.new_id("K")` makes the form a later version may write, the prefix,
+  a hyphen and a ULID (`K-01JDK3M8Q2…`); the files of v2.00 hold the forms above. A reader treats an id as a
+  name: it does not take the kind or the time from it (they are in `kind` and `at`).
+- Ids hold no line break and no `#` or `@`; ids that are kept may hold other characters (`default:doc_…:3`).
+  A reference can name an id of `A–Z a–z 0–9 . _ : -`.
 
 ## References
 
@@ -108,8 +113,8 @@ A reference to another record is `<id>`, optionally followed by `#<part>` and `@
 | Reference | Means |
 | --- | --- |
 | `Smith2024#c0042` | chunk `c0042` of the paper `Smith2024` |
-| `thread3f2a…#m42` | message `m42` of a conversation |
-| `A-01JDK…@2` | version 2 of an answer |
+| `chat_3f2a…#msg_9b1c…` | a message of a conversation |
+| `msg_9b1c…@2` | version 2 of an answer |
 | `fb_91c0…` | a knowledge entry, as it is now |
 
 `#` and `@` never occur in ids, so a reference splits without ambiguity (`records.ids.parse_ref`).
@@ -122,8 +127,14 @@ Append-only data is kept as one JSON object per line: work records, memory, the 
 the ledger, a chat's messages.
 
 ```
-{"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"S-…#m42"}],"by":{"as":"agent","who":"codex"},"id":"R-01JDK3M8Q2…","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
+{"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"chat_3f2a…#msg_9b1c…"}],"by":{"as":"agent","who":"codex"},"id":"<id>","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
 ```
+
+The example is the shape every kind of line takes; `schema`, `at` and `by` are being added where a kind still
+lacks them. A work record of v2.00 has these fields instead: `id`, `kind`, `schema`, `schema_version`, `revision`,
+`updated`, `project`, `work_id`, `number`, `version`, `text`, `source`, `applies` and `action` (filled for a
+convention), `evidence`, `first_at`, `first_by`, `at`, and `by` as `{"client_id": …, "name": …}`; it has no
+`basis` or `replaces`.
 
 | Field | Meaning |
 | --- | --- |
@@ -147,7 +158,12 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
 - One append writes one whole line and flushes it to disk before the write counts as done. A last line
   without its line end was cut off by a crash: readers skip it and report it, and the next append first
   cuts it away. A line in the middle that is not valid JSON is reported, never silently dropped.
-- Files that grow without end are split by month (`2026-11.jsonl`, by the month of `at`).
+- **Split by month** (`2026-11.jsonl`, `records.lines.month_file`): a work's records in `work/records/`, by
+  the month the record was first written (`first_at`), so every line of a record is in one file and its last
+  line is the record now; the versions in `work/versions/`, by the month each version was saved (`at`); the
+  imports in `library/sessions/runs/`, by the month of the import. The other line files are one file each, written on: `memory.jsonl` (in a project and in
+  `global/`), `materials.jsonl`, `records/<kind>.jsonl`, `ledger/redactions.jsonl`, a chat's `messages.jsonl`.
+  A reader takes a folder of month files and a single file alike.
 - **Erasing.** When the user has something forgotten or erased, its text must not stay in any line. This is
   the one case where a line file is rewritten: the whole file is written again (temporary file, then moved
   over) with that record's text fields emptied in every line, a line is appended that marks it erased, and
@@ -229,8 +245,13 @@ database is copied once to `research_workspace_v1.before-files.sqlite3` next to 
 nothing writes to afterwards.
 
 Files that the database already points to elsewhere (for example the confirmed knowledge texts in
-`workspace/feedback_artifacts/`) stay where they are; a record names them by their path relative to the
-data root.
+`workspace/feedback_artifacts/`) stay where they are. Paths are written as they are now:
+
+- A knowledge file's header names its text by the path relative to the data root (`note`).
+- The lines of `materials.jsonl` keep the paths the database recorded, which are absolute. When the data
+  folder was moved as a whole (a backup restored, another drive), the program finds each file at the same
+  place below the folder of the same name and compares its hash (`MaterialFiles._here`). An original in the
+  user's own folders (`kind` `source`) is read where it was recorded.
 
 ## What is kept in files
 
