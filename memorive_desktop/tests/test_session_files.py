@@ -358,3 +358,48 @@ def test_a_version_missing_below_the_last_one_is_reported_when_the_database_is_m
     finally:
         again.close()
     assert revisions.read_bytes() == b"".join(lines[1:])  # the files are left as they are
+
+
+CRASH_AFTER_THE_FIRST_SESSION = r"""
+import json, os, sys
+from pathlib import Path
+from memorive.sessions.archive import BrowserLibraryImporter, SessionArchive
+from memorive.sessions.archive import files
+
+state, library, payload_file = (Path(a) for a in sys.argv[1:4])
+real = files.SessionFiles.write_session
+
+def then_the_process_dies(self, *args, **kwargs):
+    real(self, *args, **kwargs)
+    os._exit(9)  # the first conversation's files are written; the second's and the commit never come
+
+files.SessionFiles.write_session = then_the_process_dies
+payload = json.loads(payload_file.read_text(encoding="utf-8"))
+archive = SessionArchive(state / "archive.sqlite3", state / "snapshots", library)
+archive.ingest(BrowserLibraryImporter.parse_payload(payload, raw_bytes=payload_file.read_bytes()))
+"""
+
+
+def test_an_import_of_two_conversations_cut_off_halfway_is_taken_as_none(tmp_path):
+    first = _conversation(capture_method="BROWSER_COMPANION_BACKGROUND_TAB_V4", messages=FIRST)
+    second = dict(_conversation(capture_method="BROWSER_COMPANION_BACKGROUND_TAB_V4", messages=LONGER),
+                  provider_session_id="kimi-successor-repair-002", title="Kimi 第二段",
+                  source_url="https://www.kimi.com/chat/kimi-successor-repair-002")
+    payload = dict(_library(first), conversations=[first, second], enumerated_count=2, captured_count=2)
+    (tmp_path / "payload.json").write_text(json.dumps(payload), encoding="utf-8")
+    child = subprocess.run([sys.executable, "-c", CRASH_AFTER_THE_FIRST_SESSION, str(tmp_path / "state"),
+                            str(tmp_path / "data" / "library" / "sessions"), str(tmp_path / "payload.json")],
+                           cwd=ROOT, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(ROOT / "source"), str(ROOT / "product" / "desktop")])),
+                           capture_output=True, text=True, timeout=120)
+    assert child.returncode == 9, child.stderr
+
+    again = _archive(tmp_path)
+    try:
+        assert again.brought_up["restored"] == 0 and again.brought_up["problems"] == []
+        assert again.get_session("kimi", "kimi-successor-repair-001") is None
+        again.ingest(BrowserLibraryImporter.parse_payload(payload, raw_bytes=json.dumps(payload).encode("utf-8")))
+        assert {again.get_session("kimi", f"kimi-successor-repair-00{n}")["message_count"] for n in (1, 2)} == {2, 4}
+    finally:
+        again.close()
+    for folder in (p for p in (tmp_path / "data" / "library" / "sessions").iterdir() if (p / "revisions.jsonl").is_file()):
+        assert [r["revision_id"] for r in read_lines(folder / "revisions.jsonl").records] in ([1], [2])  # one version each
