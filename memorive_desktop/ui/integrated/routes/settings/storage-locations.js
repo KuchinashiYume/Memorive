@@ -1,6 +1,6 @@
 /* Settings › Documents and external viewing › storage locations: the list of the locations with their space and
    papers, adding and removing one, its name, the default for new imports, its folder, and where it is now when a
-   drive letter changed. What the locations are and do is in shared/storage/locations.js (Memorive.storage); changing
+   drive letter changed; and merging the copies of the papers' originals into one file per drive. What the locations are and do is in shared/storage/locations.js (Memorive.storage); changing
    the place of the built-in one, which is the program's own data, is in data-location.js; the window methods are
    pick_storage_folder and open_storage_location. */
 (() => {
@@ -183,6 +183,52 @@
     await storage.load();
   }).catch(failed));
   q('#settings-storage-moving button').addEventListener('click', (event) => storage.showMoves(event.currentTarget));
+
+  // Merging the copies of the originals (the icon left of "check again"): the first click says that the PDFs in the
+  // paper folders become read-only and asks for a second one, which starts storage.merge_originals in the mover's
+  // thread. storage.list says how far it is (merging: state WAITING, COPYING or DONE, papers looked at, names linked,
+  // bytes freed, names left as copies, papers skipped because a job of them was at work); it is read every two seconds
+  // while it runs and the block is on screen, and the status line shows each new state of a merge asked here or one
+  // under way. The button is greyed while it runs.
+  const mergeButton = q('#settings-storage-merge');
+  let mergeTimer = 0, mergeSeen = null, mergeAsked = false;
+  const merging = () => {
+    const state = storage.list()?.merging || null;
+    const running = Boolean(state && state.state !== 'DONE');
+    mergeButton.disabled = running;
+    clearTimeout(mergeTimer);
+    if (running) mergeTimer = setTimeout(() => {
+      if (mergeButton.getClientRects().length) void storage.load().catch(failed);
+    }, 2000);
+    const seen = JSON.stringify(state);
+    if (!state || seen === mergeSeen || !(running || mergeAsked)) return;
+    mergeSeen = seen;
+    if (!running) mergeAsked = false;
+    const done = { papers: state.papers, size: storage.size(state.bytes) };
+    const main = state.state === 'WAITING' ? { key: 'storage.merge.waiting' }
+      : state.state === 'COPYING' ? { key: 'storage.merge.doing', values: done }
+        : { key: state.linked || state.bytes ? 'storage.merge.done' : 'storage.merge.none', values: done };
+    const after = (key, count) => (state.state === 'DONE' && count ? { key, values: { count } } : '');
+    const left = after('storage.merge.left', state.left), busy = after('storage.merge.busy', state.busy);
+    say('storage.merge.result', { main, left, busy }, Boolean(left || busy));
+  };
+  mergeButton.addEventListener('click', async () => {
+    if (!Memorive.controls.confirmAction(mergeButton, 'storage-merge', i18n.text('storage.merge.confirm'))) {
+      if (mergeButton.dataset.restartArmed) say('storage.merge.warn');
+      return;
+    }
+    mergeButton.disabled = true;
+    mergeAsked = true;
+    try {
+      await Memorive.service.call('storage.merge_originals');
+      await storage.load();
+    } catch (error) {
+      mergeAsked = false;
+      failed(error);
+      merging();
+    }
+  });
+  window.addEventListener('desktop:storage-changed', merging);
   window.addEventListener('desktop:storage-changed', () => draw());
   window.addEventListener('desktop:settings-category-changed', (event) => {
     if (event.detail.category !== 'viewer') return;
