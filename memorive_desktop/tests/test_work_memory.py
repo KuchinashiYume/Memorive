@@ -293,3 +293,15 @@ def test_the_report_for_an_issue_has_numbers_and_nothing_that_was_written(desk, 
     said = json.dumps(report, ensure_ascii=False)
     for written in ("rise was doubted", "Answer in Chinese", "Paused one", "Measure again", work_id, "Claude"):
         assert written not in said
+
+
+def test_a_kind_edited_by_hand_in_the_files_does_not_reach_the_report(desk, claude):
+    begin(claude, records=[{"kind": "decision", "text": "Use the second way."}])
+    with desk.ws.store.tx() as db:  # as a hand edit of work/records/*.jsonl brings it to the database at the next start
+        row = db.execute("SELECT id, body FROM objects WHERE kind='work_record'").fetchone()
+        db.execute("UPDATE objects SET body=? WHERE kind='work_record' AND id=?",
+                   (json.dumps(dict(json.loads(row["body"]), kind="Call Dr. Wang at 555 0123"), ensure_ascii=False), row["id"]))
+
+    report = claude.do("memo_work_report")
+
+    assert report["records"] == {"other": 1} and "Wang" not in json.dumps(report, ensure_ascii=False)

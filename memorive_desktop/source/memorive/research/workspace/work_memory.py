@@ -315,16 +315,19 @@ class WorkMemory:
 
     def report(self, projects):
         """Numbers of the working memory of these projects, for a report a user attaches to an issue (H3): nothing of
-        what was written, no name and no id."""
+        what was written, no name and no id. A kind or status the files hold that memo does not know (edited by hand)
+        counts as other: the report goes to a public issue, and no text of the files may reach it."""
         import json
         works, kinds, resting, changed, gone, sizes = {s: 0 for s in STATUSES}, {}, 0, 0, 0, []
         for project in projects:
             with self.store.read() as db:
                 found, records = self._works(project, db), self._records(project, db)
             for work in found:
-                works[work['status']] += 1
+                status = work['status'] if work['status'] in STATUSES else 'other'
+                works[status] = works.get(status, 0) + 1
             for record in records:
-                kinds[record['kind']] = kinds.get(record['kind'], 0) + 1
+                kind = record['kind'] if record['kind'] in KINDS else 'other'
+                kinds[kind] = kinds.get(kind, 0) + 1
             for shown in self._shown(project, [r for r in records if r['evidence']]):
                 resting += 1
                 changed += bool(shown.get('evidence_changed'))
