@@ -30,6 +30,8 @@ const MEMO_STRINGS = {
   'action.again': ['再试一次', 'Try again', 'もう一度'],
   'action.update': ['更新资料', 'Update', '更新'],
   'action.openMemo': ['打开 Memo', 'Open Memo', 'Memo を開く'],
+  'action.memoryFolder': ['记忆文件夹', 'Memory folder', '記憶フォルダー'],
+  'tip.memoryFolder': ['打开这个项目的记忆文件夹：确认过的知识、背景记忆、对话和工作记录都在里面', "Open this project's memory folder: its confirmed knowledge, background memory, conversations and work records", 'このプロジェクトの記憶フォルダーを開きます。確認済みの知識、背景メモリー、会話、作業記録が入っています'],
   'action.cancel': ['取消', 'Cancel', 'キャンセル'],
   'action.copy': ['复制', 'Copy', 'コピー'],
   'action.draft': ['提交为知识草稿', 'Submit as a knowledge draft', '知識の下書きとして提出'],
@@ -135,6 +137,7 @@ const MEMO_STRINGS = {
   'settings.saved': ['已保存', 'Saved', '保存しました'],
   // the app's commands and menus
   'command.open': ['打开 Memo 侧栏', 'Open the Memo panel', 'Memo パネルを開く'],
+  'command.memoryFolder': ['打开这个项目的记忆文件夹', "Open this project's memory folder", 'このプロジェクトの記憶フォルダーを開く'],
   'command.search': ['用选中的文字在 Memo 里检索', 'Search Memo for the selected text', '選択した文字を Memo で検索'],
   'command.ask': ['就选中的文字提问', 'Ask about the selected text', '選択した文字について質問'],
   'command.add': ['把当前文件加入 Memo 项目', 'Add this file to the Memo project', 'このファイルを Memo プロジェクトに追加'],
@@ -145,6 +148,8 @@ const MEMO_STRINGS = {
   'column.title': ['Memo', 'Memo', 'Memo'],
   // what went wrong
   'error.other': ['没有完成：{code}', 'It did not work: {code}', '完了できませんでした：{code}'],
+  'error.PROJECT_FOLDER_NOT_FOUND': ['这个项目还没有记忆文件夹，请打开一次 Memo 再试', 'This project has no memory folder yet: open Memo once and try again', 'このプロジェクトにはまだ記憶フォルダーがありません。Memo を一度開いてからお試しください'],
+  'error.NOT_A_DATA_FOLDER': ['这个工作区不在 Memorive 的资料文件夹里，没有记忆文件夹', 'This workspace is not in a Memorive data folder, so it has no memory folder', 'このワークスペースは Memorive のデータフォルダーにないため、記憶フォルダーがありません'],
   'error.PROGRAM_NOT_FOUND': ['没有找到 Memorive，请在插件设置里填写程序路径', 'Memorive was not found: give its path in the plugin settings', 'Memorive が見つかりません。プラグイン設定で場所を指定してください'],
   'error.PROGRAM_TIMEOUT': ['Memorive 没有响应，请重试', 'Memorive did not answer, try again', 'Memorive が応答しません。もう一度お試しください'],
   'error.PROGRAM_ENDED': ['Memorive 没有完成这次请求，请确认版本是 2.00 或更新', 'Memorive did not complete the request: version 2.00 or newer is needed', 'Memorive が要求を完了できませんでした。2.00 以降が必要です'],
@@ -332,6 +337,8 @@ function MemoPanel(root, host) {
   ui.tools = el(ui.head, 'span', null, 'memo-tools');
   button(ui.tools, t('action.update'), () => update(), 'memo-link', t('tip.update'));
   button(ui.tools, t('action.openMemo'), () => host.openMemo(), 'memo-link');
+  // A host that can open a folder on this computer offers the project's memory folder (Obsidian).
+  if (host.openMemoryFolder) button(ui.tools, t('action.memoryFolder'), async () => { try { await host.openMemoryFolder(); } catch (e) { say(e); } }, 'memo-link', t('tip.memoryFolder'));
   ui.connect = el(root, 'div', null, 'memo-connect');
   ui.body = el(root, 'div', null, 'memo-body');
   ui.now = el(ui.body, 'div', null, 'memo-now');
@@ -851,6 +858,7 @@ module.exports = class MemoriveCompanion extends Plugin {
       offer: async () => ({ items: [await plugin.item(plugin.current())] }),
       open: found => plugin.openFound(found),
       reveal: document => plugin.reveal(document),
+      openMemoryFolder: () => plugin.openMemoryFolder(),
       insert: found => plugin.insertQuote(found),
       saveAnswer: note => plugin.saveAnswer(note),
       keepOutputs: (document, ids) => plugin.keepOutputs(document, ids),
@@ -996,6 +1004,14 @@ module.exports = class MemoriveCompanion extends Plugin {
     if (found.uri) { window.open(found.uri); return; }
     require('electron').shell.openPath(found.file);
   }
+  /* The project's memory folder (projects/[P-…] <name>/ in Memorive's data folder), opened in Explorer. */
+  async openMemoryFolder() {
+    const found = await this.call('memory_folder');
+    if (!found.path) throw Error(found.reason || 'PROJECT_FOLDER_NOT_FOUND');
+    const failed = await require('electron').shell.openPath(found.path);
+    if (failed) throw Error('PROJECT_FOLDER_NOT_FOUND');
+    return found.path;
+  }
   reveal(document) {
     const file = document.source_key && this.app.vault.getAbstractFileByPath(document.source_key.split('\\').join('/'));
     if (!(file instanceof TFile)) throw Error('ATTACHMENT_MISSING');
@@ -1069,6 +1085,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     const t = this.t, fail = e => new Notice(this.explain(e));
     const selected = async (editor, now) => { const text = editor.getSelection().trim(), panel = await this.openPanel(); if (text && panel) await panel.ask(text, now); };
     this.addCommand({ id: 'open-workbench', name: t('command.open'), callback: () => this.openPanel().catch(fail) });
+    this.addCommand({ id: 'open-memory-folder', name: t('command.memoryFolder'), callback: () => this.openMemoryFolder().catch(fail) });
     this.addCommand({ id: 'research-selection', name: t('command.search'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, true).catch(fail); return has; } });
     this.addCommand({ id: 'ask-selection', name: t('command.ask'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, false).catch(fail); return has; } });
     this.addCommand({ id: 'send-current-note', name: t('command.add'), checkCallback: checking => { const file = this.current(); if (file && !checking) this.add([file]).catch(fail); return !!file; } });

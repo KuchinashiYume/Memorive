@@ -29,6 +29,8 @@ const MEMO_STRINGS = {
   'action.again': ['再试一次', 'Try again', 'もう一度'],
   'action.update': ['更新资料', 'Update', '更新'],
   'action.openMemo': ['打开 Memo', 'Open Memo', 'Memo を開く'],
+  'action.memoryFolder': ['记忆文件夹', 'Memory folder', '記憶フォルダー'],
+  'tip.memoryFolder': ['打开这个项目的记忆文件夹：确认过的知识、背景记忆、对话和工作记录都在里面', "Open this project's memory folder: its confirmed knowledge, background memory, conversations and work records", 'このプロジェクトの記憶フォルダーを開きます。確認済みの知識、背景メモリー、会話、作業記録が入っています'],
   'action.cancel': ['取消', 'Cancel', 'キャンセル'],
   'action.copy': ['复制', 'Copy', 'コピー'],
   'action.draft': ['提交为知识草稿', 'Submit as a knowledge draft', '知識の下書きとして提出'],
@@ -134,6 +136,7 @@ const MEMO_STRINGS = {
   'settings.saved': ['已保存', 'Saved', '保存しました'],
   // the app's commands and menus
   'command.open': ['打开 Memo 侧栏', 'Open the Memo panel', 'Memo パネルを開く'],
+  'command.memoryFolder': ['打开这个项目的记忆文件夹', "Open this project's memory folder", 'このプロジェクトの記憶フォルダーを開く'],
   'command.search': ['用选中的文字在 Memo 里检索', 'Search Memo for the selected text', '選択した文字を Memo で検索'],
   'command.ask': ['就选中的文字提问', 'Ask about the selected text', '選択した文字について質問'],
   'command.add': ['把当前文件加入 Memo 项目', 'Add this file to the Memo project', 'このファイルを Memo プロジェクトに追加'],
@@ -144,6 +147,8 @@ const MEMO_STRINGS = {
   'column.title': ['Memo', 'Memo', 'Memo'],
   // what went wrong
   'error.other': ['没有完成：{code}', 'It did not work: {code}', '完了できませんでした：{code}'],
+  'error.PROJECT_FOLDER_NOT_FOUND': ['这个项目还没有记忆文件夹，请打开一次 Memo 再试', 'This project has no memory folder yet: open Memo once and try again', 'このプロジェクトにはまだ記憶フォルダーがありません。Memo を一度開いてからお試しください'],
+  'error.NOT_A_DATA_FOLDER': ['这个工作区不在 Memorive 的资料文件夹里，没有记忆文件夹', 'This workspace is not in a Memorive data folder, so it has no memory folder', 'このワークスペースは Memorive のデータフォルダーにないため、記憶フォルダーがありません'],
   'error.PROGRAM_NOT_FOUND': ['没有找到 Memorive，请在插件设置里填写程序路径', 'Memorive was not found: give its path in the plugin settings', 'Memorive が見つかりません。プラグイン設定で場所を指定してください'],
   'error.PROGRAM_TIMEOUT': ['Memorive 没有响应，请重试', 'Memorive did not answer, try again', 'Memorive が応答しません。もう一度お試しください'],
   'error.PROGRAM_ENDED': ['Memorive 没有完成这次请求，请确认版本是 2.00 或更新', 'Memorive did not complete the request: version 2.00 or newer is needed', 'Memorive が要求を完了できませんでした。2.00 以降が必要です'],

@@ -55,6 +55,8 @@ function MemoPanel(root, host) {
   ui.tools = el(ui.head, 'span', null, 'memo-tools');
   button(ui.tools, t('action.update'), () => update(), 'memo-link', t('tip.update'));
   button(ui.tools, t('action.openMemo'), () => host.openMemo(), 'memo-link');
+  // A host that can open a folder on this computer offers the project's memory folder (Obsidian).
+  if (host.openMemoryFolder) button(ui.tools, t('action.memoryFolder'), async () => { try { await host.openMemoryFolder(); } catch (e) { say(e); } }, 'memo-link', t('tip.memoryFolder'));
   ui.connect = el(root, 'div', null, 'memo-connect');
   ui.body = el(root, 'div', null, 'memo-body');
   ui.now = el(ui.body, 'div', null, 'memo-now');

@@ -23,7 +23,7 @@ METHODS = frozenset({
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
     'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove',
-    'connector.annotations'})
+    'connector.annotations', 'connector.memory_folder'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 IDLE_SECONDS, MOST = 20, 8 * 1024 * 1024  # serve() ends when no call came for so long; characters of one call
@@ -69,7 +69,8 @@ def call(connections, method, params):
            'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
            'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue,
            'connector.search': connections.search, 'connector.open': connections.open, 'connector.answer': connections.answer,
-           'connector.update': connections.update, 'connector.moved': connections.moved, 'connector.remove': connections.remove}
+           'connector.update': connections.update, 'connector.moved': connections.moved, 'connector.remove': connections.remove,
+           'connector.memory_folder': connections.memory_folder}
     return own[method](connection['id'], **p)
 
 

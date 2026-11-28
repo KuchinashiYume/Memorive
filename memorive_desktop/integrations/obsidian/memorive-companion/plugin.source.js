@@ -112,6 +112,7 @@ module.exports = class MemoriveCompanion extends Plugin {
       offer: async () => ({ items: [await plugin.item(plugin.current())] }),
       open: found => plugin.openFound(found),
       reveal: document => plugin.reveal(document),
+      openMemoryFolder: () => plugin.openMemoryFolder(),
       insert: found => plugin.insertQuote(found),
       saveAnswer: note => plugin.saveAnswer(note),
       keepOutputs: (document, ids) => plugin.keepOutputs(document, ids),
@@ -257,6 +258,14 @@ module.exports = class MemoriveCompanion extends Plugin {
     if (found.uri) { window.open(found.uri); return; }
     require('electron').shell.openPath(found.file);
   }
+  /* The project's memory folder (projects/[P-…] <name>/ in Memorive's data folder), opened in Explorer. */
+  async openMemoryFolder() {
+    const found = await this.call('memory_folder');
+    if (!found.path) throw Error(found.reason || 'PROJECT_FOLDER_NOT_FOUND');
+    const failed = await require('electron').shell.openPath(found.path);
+    if (failed) throw Error('PROJECT_FOLDER_NOT_FOUND');
+    return found.path;
+  }
   reveal(document) {
     const file = document.source_key && this.app.vault.getAbstractFileByPath(document.source_key.split('\\').join('/'));
     if (!(file instanceof TFile)) throw Error('ATTACHMENT_MISSING');
@@ -330,6 +339,7 @@ module.exports = class MemoriveCompanion extends Plugin {
     const t = this.t, fail = e => new Notice(this.explain(e));
     const selected = async (editor, now) => { const text = editor.getSelection().trim(), panel = await this.openPanel(); if (text && panel) await panel.ask(text, now); };
     this.addCommand({ id: 'open-workbench', name: t('command.open'), callback: () => this.openPanel().catch(fail) });
+    this.addCommand({ id: 'open-memory-folder', name: t('command.memoryFolder'), callback: () => this.openMemoryFolder().catch(fail) });
     this.addCommand({ id: 'research-selection', name: t('command.search'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, true).catch(fail); return has; } });
     this.addCommand({ id: 'ask-selection', name: t('command.ask'), editorCheckCallback: (checking, editor) => { const has = !!editor.getSelection().trim(); if (has && !checking) selected(editor, false).catch(fail); return has; } });
     this.addCommand({ id: 'send-current-note', name: t('command.add'), checkCallback: checking => { const file = this.current(); if (file && !checking) this.add([file]).catch(fail); return !!file; } });

@@ -635,6 +635,18 @@ class Connections:
             done.append(dict(self._again(connection, {'path': new, 'title': title, 'source_key': new}), **{'from': old}))
         return {'items': done}
 
+    def memory_folder(self, connection_id):
+        """The memory folder of the connection's project (projects/[P-…] <name>/, DATA_FILES.md), for the companion to
+        open: the same folders the settings page lists (data_folder.py)."""
+        connection = self.connection(connection_id)
+        state = self.ws.data_folder.state()
+        if state.get('reason'):
+            return {'path': None, 'reason': state['reason']}
+        found = next((p for p in state['projects'] if p['id'] == connection['project']), None)
+        if not found or not found['path'] or not Path(found['path']).is_dir():
+            return {'path': None, 'reason': 'PROJECT_FOLDER_NOT_FOUND'}
+        return {'path': found['path'], 'project_name': found['name']}
+
     def remove(self, connection_id, source_ids):
         """Take papers out of the project again. Their files in the app stay; what answers cite of them is kept with the
         answers, and bringing a paper in again brings it back."""
