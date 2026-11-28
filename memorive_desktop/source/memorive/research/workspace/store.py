@@ -116,10 +116,10 @@ class Store:
                 except BaseException:
                     # The files are back as they were: the note would undo a later write that has the same records.
                     if note is not None and getattr(state,'undone',False):
-                        note.unlink()
+                        note.unlink(missing_ok=True)  # a start may have settled it already
                     raise
                 if note is not None:
-                    note.unlink()
+                    note.unlink(missing_ok=True)  # a start may have settled it already
                 self.files.update_catalog(written)
             if db.forgetting:
                 # Pages the change freed are zeroed (secure_delete); the log of earlier page versions is emptied.
@@ -369,9 +369,12 @@ class Store:
         for note in self._unfinished():
             try:
                 items=json.loads(note.read_text(encoding='utf-8'))
-            except (OSError,ValueError):
-                # Notes are written whole before any file of their write: a note that cannot be read held no write.
+            except ValueError:
+                # Notes are written whole before any file of their write: a note that does not parse held no write.
                 notes.append(note)
+                continue
+            except OSError:
+                problems.append(f'UNFINISHED_WRITE_NOT_READ:{note.name}')  # held by another program: next start
                 continue
             def written(item):
                 key=(item['kind'],item['id'])
@@ -467,7 +470,7 @@ class Store:
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         for note in notes:
-            note.unlink()
+            note.unlink(missing_ok=True)  # a start may have settled it already
         self.files.rebuild_catalog(self.files.scan())
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
         return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone),

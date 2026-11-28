@@ -93,7 +93,11 @@ class DataFolder:
             outcome = dict(done, state=DONE)
         except ValueError as error:
             outcome = {'state': REFUSED, 'reason': str(error).split(':', 1)[0]}
-        except Exception as error:  # the database was busy past its timeout, a file could not be written
+        except BaseException as error:  # the database was busy past its timeout, a file could not be written
             outcome = {'state': REFUSED, 'reason': 'REBUILD_FAILED:' + type(error).__name__}
+            if not isinstance(error, Exception):
+                with self._lock:
+                    self.rebuild.update(outcome, finished=now())
+                raise
         with self._lock:
             self.rebuild.update(outcome, finished=now())
