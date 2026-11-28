@@ -220,10 +220,10 @@ def test_state_md_is_made_once_per_update_after_it_committed(ws, data_root, monk
     calls = []
     real = work_files.write_state
 
-    def watched(folder, works, records):
+    def watched(folder, works, records, *more):
         # Read with a connection of its own: what the page is made from is committed already.
         calls.append(sorted(r["text"] for r in Store(ws.store.root).list("work_record", "default")))
-        return real(folder, works, records)
+        return real(folder, works, records, *more)
 
     monkeypatch.setattr(work_files, "write_state", watched)
     WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], version=made["work"]["version"],

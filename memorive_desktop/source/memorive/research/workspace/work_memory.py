@@ -31,6 +31,9 @@ STATUSES = ('active', 'paused', 'done')
 APPLIES = ('conversation', 'action', 'always')
 FORMATS = {'work': 'MemoWork-v1', 'work_record': 'MemoWorkRecord-v1', 'work_version': 'MemoWorkVersion-v1',
            'work_inbox': 'MemoWorkInbox-v1'}
+# An excerpt a record rests on, read now: changed (依据已变), the material is another version now or a file under it
+# changed; gone (依据不在了), the excerpt or its material is not there any more.
+EVIDENCE_CHANGED, EVIDENCE_GONE = 'changed', 'gone'
 PAGE_CHARS = 16000  # of records in one answer: an agent takes about 25,000 tokens, and a Chinese character is about one
 BEFORE_YOU_ACT = 'This project has conventions for doing things. Before you merge, push, delete or publish, call memo_work_search with before_action.'
 
@@ -99,7 +102,7 @@ DESCRIPTIONS = {
         'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
         'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
         'what the client named in by wrote, and the word of the user only where its source quotes them. When you find that one is wrong, change it '
-        'with memo_work_update. versions_of shows what it said before. conventions_file is what the user wrote in conventions.md of the project: '
+        'with memo_work_update. versions_of shows what it said before. An excerpt a record rests on with state changed is another version now, with state gone it is not there any more: check what the record says before you go on from it. conventions_file is what the user wrote in conventions.md of the project: '
         'follow it like the conventions. inbox holds notes an agent wrote while memo was not running: write them down with memo_work_update and '
         'pass its sha256 as inbox_filed.',
     'memo.work_update':
@@ -187,10 +190,11 @@ class WorkMemory:
             if page and size > PAGE_CHARS:
                 break
             page.insert(0, record)
-        out = {'work': _shown_work(work), 'records': [_shown_record(r) for r in page], 'earlier_records': len(told) - len(page)}
+        out = {'work': _shown_work(work), 'records': self._shown(project, page), 'earlier_records': len(told) - len(page)}
         if before is None:
             conventions = [r for r in records if r['kind'] == 'convention']
-            out['conventions'] = [dict(_shown_record(r), work_id=r['work_id']) for r in conventions if r['applies'] != 'action']
+            shown = [r for r in conventions if r['applies'] != 'action']
+            out['conventions'] = [dict(one, work_id=r['work_id']) for one, r in zip(self._shown(project, shown), shown)]
             if len(out['conventions']) < len(conventions):
                 out['before_you_act'] = BEFORE_YOU_ACT
             folder = self._folder(project)
@@ -231,8 +235,10 @@ class WorkMemory:
             ranked = [((row, title, text), score) for (row, title, text), score in ranked
                       if score > 0 and len(wanted & set(words(title + '\n' + text))) * 10 >= len(wanted)][:limit]
         names = {w['id']: w['name'] for w in works}
-        return {'results': [dict(_shown_record(row), work_id=row['work_id'], work=names[row['work_id']]) if 'work_id' in row else _shown_work(row)
-                            for (row, _, _), _ in ranked]}
+        found = [row for (row, _, _), _ in ranked]
+        records = iter(self._shown(project, [row for row in found if 'work_id' in row]))
+        return {'results': [dict(next(records), work_id=row['work_id'], work=names[row['work_id']]) if 'work_id' in row else _shown_work(row)
+                            for row in found]}
 
     # Writing -----------------------------------------------------------------------------------
 
@@ -279,7 +285,7 @@ class WorkMemory:
             if inbox_filed is not None:
                 self._keep_inbox(project, inbox_filed, work_id, written, by, at, db)
         if self.store.files is not None and self.store.files.keeps('work'):
-            state_after_commit(self.store.files, project)
+            state_after_commit(self.store.files, project, self.evidence_state)
         out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
         if inbox_filed is not None:
             folder = self._folder(project)
@@ -325,6 +331,32 @@ class WorkMemory:
         if content['applies'] != 'action':
             content['action'] = ''
         return self._save('work_record', identity, project, old, content, by, at, db, **fixed)
+
+    def _shown(self, project, records):
+        """Records as an agent is shown them, each excerpt they rest on read again: one that is not the excerpt the
+        record was written from says so (state changed or gone), and the record counts them."""
+        shown = [_shown_record(r) for r in records]
+        if not any(one.get('evidence') for one in shown):
+            return shown
+        with self.store.read() as db:
+            for one in shown:
+                marked = [dict(e, state=s) if (s := self.evidence_state(project, e, db)) else e for e in one.get('evidence', [])]
+                if any('state' in e for e in marked):
+                    one['evidence'] = marked
+                    for state, key in ((EVIDENCE_CHANGED, 'evidence_changed'), (EVIDENCE_GONE, 'evidence_gone')):
+                        if any(e.get('state') == state for e in marked):
+                            one[key] = sum(e.get('state') == state for e in marked)
+        return shown
+
+    def evidence_state(self, project, evidence, db=None):
+        """'' while an excerpt a record rests on is the one it was written from, else changed or gone."""
+        try:
+            self.index.read(evidence['id'], project, expected_hash=evidence.get('content_hash'), db=db)
+        except ValueError as error:
+            return EVIDENCE_GONE if str(error) in ('EVIDENCE_NOT_FOUND', 'EVIDENCE_INACTIVE') else EVIDENCE_CHANGED
+        except OSError:  # a file under it cannot be read now
+            return EVIDENCE_GONE
+        return ''
 
     def _evidence(self, project, evidence_id, db):
         """What finds an excerpt again: memo.read_evidence takes the id, and content_hash as expected_hash."""
