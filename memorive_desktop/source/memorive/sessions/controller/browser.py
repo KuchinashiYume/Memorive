@@ -39,8 +39,6 @@ from memorive.sessions.controller.common import (
 
 
 class BrowserSessionsMixin:
-    """Browser conversations and the visible-UI reader: their checks, import into the archive, and rows."""
-
     def _validated_visible_ui_path(self, raw_path: Any) -> Path | None:
         if not isinstance(raw_path, str) or not raw_path.strip():
             return None

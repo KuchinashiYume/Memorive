@@ -1,9 +1,6 @@
-"""The browser extension that records web AI conversations (extension/), and its desktop side: the installed
-browsers (browsers.py) and the official chat websites it records on (site_profiles.py).
-
-desktop.py (BrowserCompanionDesktop) is what the desktop runs: preparing the extension, telling whether the
-browser loaded it, and importing its recordings. ProductApi (memorive/desktop/api/) builds it; api/browser_companion.py
-forwards the window's calls to it; the session controller and archive (memorive/sessions/) use site_profiles.py.
+"""The browser extension that records web AI conversations (extension/) and its desktop side:
+browsers.py, site_profiles.py (official chat sites, also used by the session controller and archive)
+and desktop.py (BrowserCompanionDesktop, built by ProductApi).
 """
 
 from pathlib import Path

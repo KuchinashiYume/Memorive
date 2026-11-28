@@ -1,10 +1,7 @@
-"""The queue of conversations waiting for refinement: RefinementQueueMixin of the sessions controller.
-
-The queue's entries are inbox items (the inbox.* refinement calls of the service), so they survive a
-restart; one worker thread takes them in turn and refinement_tasks.py runs each. At start
-end_interrupted_refinements closes tasks that were running when the app ended: a task whose draft was
-already written ends as done, the others as interrupted. sync_refinement_queue schedules waiting
-conversations while automatic refinement is on.
+"""The queue of conversations waiting for refinement (RefinementQueueMixin). Entries are inbox items
+(inbox.* refinement calls of the service), so they survive restarts; one worker runs them with
+refinement_tasks.py. At start end_interrupted_refinements ends tasks the app's exit interrupted;
+sync_refinement_queue schedules waiting ones while automatic refinement is on.
 """
 from __future__ import annotations
 
@@ -19,8 +16,6 @@ from memorive.sessions.controller.common import SessionProductError
 
 
 class RefinementQueueMixin:
-    """The queue of conversations waiting for refinement: scheduling, draining, notifications."""
-
     def _inbox_refinement_call(
         self, method: str, params: Mapping[str, Any]
     ) -> Any:
@@ -226,15 +221,11 @@ class RefinementQueueMixin:
                 self._refinement_queue.task_done()
 
     def end_interrupted_refinements(self) -> dict[str, Any]:
-        """Called once when the app starts, before the queue runs.
-
-        A refinement whose worker had started when the app closed has no worker now. Its task stayed RUNNING
-        (or QUEUED, when the app closed just after its inbox card became 处理中), the card showed 处理中 for
-        good, a new request for the conversation got the old task back, and the queue waited for it. Such a
-        task ends here as the worker would have ended it: when its draft had been written, the draft is put in
-        the library (as the worker does before it marks success) and the task succeeds; otherwise it ends
-        FAILED with SESSION_REFINEMENT_INTERRUPTED. A card still 处理中 whose task has ended, here or before the
-        app closed (between the task's end and the card's), ends the same way as its task. A task may have no card.
+        """Called once at app start, before the queue runs. A task whose worker had started has none now; left
+        alone, its card stayed 处理中, new requests got the old task and the queue waited. It ends as the
+        worker would: with a written draft, that draft goes into the library and it succeeds; otherwise
+        FAILED with SESSION_REFINEMENT_INTERRUPTED. A card still 处理中 whose task ended ends the same way.
+        A task may have no card.
         """
         manager = self._refinement_task_manager
         processing = {}  # job id -> inbox item id, for the cards still 处理中

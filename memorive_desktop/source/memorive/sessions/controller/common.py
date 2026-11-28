@@ -220,10 +220,8 @@ def _full_message_text(content: Any) -> str:
 
 
 def _cli_user_presentation(text: str) -> str:
-    """Remove recognized leading runtime envelopes, never arbitrary quoted text.
-
-    For the session page and the refinement input; raw capture and source hashes stay unchanged.
-    Match complete envelopes before clipping metadata into a one-line title.
+    """Removes recognized, complete runtime envelopes at the start (never quoted text), for the session page
+    and refinement input, before metadata is clipped into a title; raw capture and source hashes stay.
     """
     value = text.strip()
     runtime_envelopes = (
@@ -358,13 +356,10 @@ def _legacy_inline_fragment(
     previous_assistant: str,
     next_assistant: str,
 ) -> bool:
-    """COMPATIBILITY (兼容): conservatively identify a rich-text child mislabelled as a user turn, in
-    conversations read from a page's accessibility tree (sessions/edge_visible_ui.py).
-
-    Chromium UIA can expose headings, counters and bold spans as independent
-    Text controls.  Geometry alone then makes a right-indented child look like
-    a user bubble.  This repair is intentionally limited to a short row between
-    two assistant rows; normal short conversational replies remain intact.
+    """COMPATIBILITY (兼容): a rich-text child mislabelled as a user turn in pages read from the
+    accessibility tree (sessions/edge_visible_ui.py). Chromium UIA gives headings, counters and bold
+    spans as separate Text controls, and a right-indented one can look like a user bubble; only a short
+    row between two assistant rows is repaired, so normal short replies stay.
     """
 
     rendered = text.strip()

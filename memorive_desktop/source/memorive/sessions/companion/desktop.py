@@ -1,15 +1,9 @@
-"""The browser extension as the desktop runs it: prepare the extension for the user's browser, tell whether the
-browser has loaded it, and bring the conversations it records into the session library.
-
-ProductApi builds one BrowserCompanionDesktop at startup and forwards to it the window's
-browser_companion_status, install_browser_companion, confirm_browser_companion_setup,
-open_browser_companion_folder, sync_browser_sessions_from_downloads and import_browser_sessions_file calls
-(memorive/desktop/api/browser_companion.py). The extension saves each recording, and an identity receipt when it
-starts, into the browser's download folder ("Memorive会话桥接"); refreshing the sessions page hands each recording
-to the sessions controller (memorive/sessions/controller/). Its own state is in the BROWSER_COMPANION profile
-folder (setup_v1.json, session-library); the prepared extension is under AppData/Local/Memorive/Bridge.
-
-The site sync of earlier versions is gone; the files it wrote still import (saved_site_settings).
+"""The browser extension's desktop side: prepare it for the user's browser, tell whether it is loaded,
+import its recordings. ProductApi builds it (calls forwarded by desktop/api/browser_companion.py).
+The extension saves recordings, and an identity receipt when it starts, into the browser's download
+folder "Memorive会话桥接"; refreshing the sessions page hands recordings to the sessions controller.
+State is in the BROWSER_COMPANION profile folder, the prepared extension under
+AppData/Local/Memorive/Bridge. Files of the earlier site sync still import (saved_site_settings).
 """
 from __future__ import annotations
 
@@ -31,11 +25,10 @@ from memorive.sessions.companion.browsers import BROWSERS, FAMILIES, discover as
 
 
 class BrowserCompanionDesktop:
-    """profile_root and source_root are the app's folders; sessions is the sessions controller;
-    profile_path resolves a profile folder; write_json_file is ProductApi's JSON writer;
-    effective_directory resolves the folders the user chose; system_effects_enabled is False in
-    tests that must not start a browser or open a folder; window is the main window once attached
-    (ProductApi.attach_window), used for the file picker."""
+    """profile_path resolves a profile folder, write_json_file is ProductApi's JSON writer,
+    effective_directory the folders the user chose; system_effects_enabled is False in tests that must
+    not open a browser or folder; window (ProductApi.attach_window) is for the file picker.
+    """
 
     def __init__(self, *, profile_root: Path, source_root: Path, sessions: Any,
                  profile_path: Callable[[str], Path], write_json_file: Callable[[Path, dict], None],
@@ -167,12 +160,11 @@ class BrowserCompanionDesktop:
         expected_browser: str | None = None,
         prepared_at_unix: int | None = None,
     ) -> dict[str, Any] | None:
-        """The newest identity receipt of the loaded extension (kept under session-library), or None.
-
-        The extension saves one when its service worker starts with a new version (background.js
-        writeIdentityReceipt). A receipt counts only for the prepared version, saved after the extension was
-        prepared or updated, by the same extension id and browser when those are known, so an older file left
-        in Downloads cannot stand for the extension now loaded."""
+        """The newest identity receipt of the loaded extension (kept in session-library), or None. The service
+        worker saves one when it starts with a new version (background.js writeIdentityReceipt). It counts
+        only for the prepared version, saved after preparing or updating, from the same extension id and
+        browser when known, so an old file in Downloads cannot stand for the loaded one.
+        """
 
         candidates: list[Path] = []
         for root in self._browser_session_download_roots():
@@ -274,9 +266,10 @@ class BrowserCompanionDesktop:
         }
 
     def browser_companion_status(self) -> dict[str, Any]:
-        """The extension's setup as the settings and sessions pages show it. It counts as connected
-        (bridge_identity_verified, configured) once the browser has saved an identity receipt for the prepared
-        package; update_available means a newer extension waits to be prepared."""
+        """The extension's setup as the settings and sessions pages show it. Connected
+        (bridge_identity_verified, configured) once the browser saved a receipt for the prepared package;
+        update_available: a newer extension waits to be prepared.
+        """
         _source, _required, package_sha256 = self._browser_companion_package()
         identity = self._browser_companion_manifest_projection()
         path = self._browser_companion_state_path()
@@ -381,10 +374,10 @@ class BrowserCompanionDesktop:
                 for key, label, _exe, _manager, _suffix in BROWSERS]
 
     def install_browser_companion(self, preferred_browser: str | None = None) -> dict[str, Any]:
-        """Copy the extension into the folder for the chosen browser and, unless that browser already runs this
-        very package, open the folder and the browser's extensions page: the user loads the folder the first time
-        and reloads the extension after an update. Another browser or another folder (where the unpacked
-        extension gets a new id) needs a fresh load."""
+        """Copies the extension into the chosen browser's folder and, unless that browser already runs this
+        package, opens the folder and the extensions page: the user loads it the first time and reloads after
+        updates. Another browser or folder (the unpacked extension gets a new id) needs a fresh load.
+        """
         source, required, package_sha256 = self._browser_companion_package()
         setup_path = self._browser_companion_state_path()
         prior_state: dict[str, Any] = {}
@@ -522,8 +515,6 @@ class BrowserCompanionDesktop:
         return {**status, "schema_version": "DesktopBrowserCompanionConfirmationReceipt-v2"}
 
     def _browser_session_managed_root(self) -> Path:
-        """Return the app-owned durable intake next to the user's Memorive state."""
-
         destination = (
             self.profile_path("BROWSER_COMPANION") / "session-library"
         ).resolve(strict=False)
@@ -556,10 +547,10 @@ class BrowserCompanionDesktop:
         return destination
 
     def _clear_retained_download(self, source: Path, retained: Path, payload_bytes: bytes) -> bool:
-        """Remove a bridge file from the browser's download folder once Memorive keeps an identical copy, so
-        captures move out of Downloads instead of piling up there. Only files in the extension's own
-        "Memorive会话桥接" download folder go; Memorive's own folder and folders the user granted stay as
-        they are, and so does a file whose copy is missing or differs."""
+        """Removes a bridge file from Downloads once an identical copy is kept, so captures do not pile up. Only
+        files in the extension's "Memorive会话桥接" folder go; Memorive's own and user-granted folders stay,
+        as does a file whose copy is missing or differs.
+        """
         managed_root = self._browser_session_managed_root().resolve(strict=False)
         source = source.resolve(strict=False)
         if source.parent.name != "Memorive会话桥接" or source.is_relative_to(managed_root):

@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "f1f9dfdde60b6e4af116d32e31507e30196ba817e512b6c94a3242de6339398d",
+      "sha256": "ca8d081a5f6b7baf3816e4bcff9fbf390c12888024a4f94d99d5166042e95439",
       "bytes": 326953
     },
     {
@@ -6701,18 +6701,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/__init__.py",
-      "sha256": "68519c6bef6c6a538ee353d5374565c8fa9e33517cd622c331ef385073be22d1",
-      "bytes": 745
+      "sha256": "e514874f7e4fa611d1b95195b2609f9b96056969632d78f08b6cbee204fd64f6",
+      "bytes": 303
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/archive/__init__.py",
-      "sha256": "347b55e8432607f0493235ccbaead5b965afcf0c5de53079d2feda7008cabca9",
-      "bytes": 615
+      "sha256": "b1f2cec1867887f0ccebda695ce3aedf02b567b3d443e1a0d26702c6ce2c1200",
+      "bytes": 576
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/archive/importers.py",
-      "sha256": "551a7c271c9e5f8368d379e8848ec867c158f8e67334316ea9757ef477166998",
-      "bytes": 34667
+      "sha256": "27c822ffa2dadae3793166e70d8f2c9cb29f45e8ace8c129a8192d04e6849c58",
+      "bytes": 34574
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/archive/models.py",
@@ -6721,18 +6721,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/archive/store.py",
-      "sha256": "be504ac87cff54fd883fb5088f8d565594868ad22129d4af175bdc670d54adb3",
-      "bytes": 39325
+      "sha256": "1adc7158e89febb047fe811dc8dfa60db49325d12b6f2d70fad4a77dd75232e3",
+      "bytes": 39078
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/archive/files.py",
-      "sha256": "4e195d2a7d294ca3db64d26e285f93598a92721d8f75554a110c1d77f62cfd95",
-      "bytes": 24973
+      "sha256": "a443d3b69fcad69526d4efc0b27766ca4fa2de09baeaa28be3deae50582be266",
+      "bytes": 23695
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/__init__.py",
-      "sha256": "226dfb1e29ea4ce1ecde0e97801a5d20bc3cae10941df61527687fbde08b4a02",
-      "bytes": 843
+      "sha256": "4f61e1d5f6a5d2cc632212bfaa95da4f76f7e9993523d4a97c6dea7bfe27c77e",
+      "bytes": 559
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/browsers.py",
@@ -6741,8 +6741,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/desktop.py",
-      "sha256": "153c504fe12276575ea1a323e0dfe7e202437e37db47a365e3d807886d022d56",
-      "bytes": 44698
+      "sha256": "ef0fc9a8a998001beb501da1345f115df30ab06414343c5fdbf3454bbda1ecef",
+      "bytes": 43775
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/README.txt",
@@ -6796,18 +6796,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/site_profiles.py",
-      "sha256": "0fad25d7412b5067f5ec84275e4aa3d390edbad8ae8b35bdbcd0cdd31db62636",
-      "bytes": 10728
+      "sha256": "80e763e6fddc621f7df4da6a420d7e9831b97e405108fe09df03fa92b9c3a43b",
+      "bytes": 10436
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/edge_visible_ui.py",
-      "sha256": "a4eb2d13ad4b541e3eba4221535852ad055d24e25865a238f458c2a5165e503c",
-      "bytes": 26002
+      "sha256": "85d50bcf6f2bea414c3d3d7ed259f1c8b258074d71d1297f69d5bc9deeefb123",
+      "bytes": 25660
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/__init__.py",
-      "sha256": "c1713d94b63273357cc7fcebd292c277a68b2bd36eb0f566dd552306b63a90ce",
-      "bytes": 5392
+      "sha256": "b1aec7c4966dfd56c8977be42963cf10b58a56e4426cb8ae3bf65a6206939a5e",
+      "bytes": 5146
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/batch.py",
@@ -6816,8 +6816,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/contracts.py",
-      "sha256": "c5a201e79fb757a6652d16c2393adf74d381d48af9cfe980c3bb69cb88f7351b",
-      "bytes": 29080
+      "sha256": "5a085737615d48b16e99563161bea2647e5acbacce8959cec377177b717c2ce1",
+      "bytes": 28959
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/destination.py",
@@ -6846,8 +6846,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/provider_adapter.py",
-      "sha256": "7780105e5c37065ebfc61de9a6c8bae3754c5504cd17da7be7c78933c68d458d",
-      "bytes": 33575
+      "sha256": "0dca7a956b30b4b7e454e1fd9be104397bc6f666b38daa2455623f63b6d068cc",
+      "bytes": 33319
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/redaction.py",
@@ -6856,8 +6856,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/refinement.py",
-      "sha256": "86b752f5cc7711af1440082bad3264982f01627d5df5abf49cc415a25e2af4ef",
-      "bytes": 21545
+      "sha256": "e55b415378230b1bbcb6d8864abb392436b08088e7762fd0fd5fe6caec9aab1d",
+      "bytes": 21444
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/decision.py",
@@ -6866,8 +6866,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/brief.py",
-      "sha256": "11ab815640d67d333f038b3a08145bdc4056642281abd090d60b7223fd393d23",
-      "bytes": 8775
+      "sha256": "7b532b0f3a06181c53c7da24a58d88ae7fed993d53d7390b1cd54bc22cbd62b0",
+      "bytes": 8437
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/__init__.py",
@@ -9796,43 +9796,43 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/browser.py",
-      "sha256": "94e58d19700d6ca4e1bd9fbaa4d85fb2dcf9eafb61e23fb7e5ae06a8e988872e",
-      "bytes": 44634
+      "sha256": "ae757da2e3518cbf91d55b655b3beadb1b386ded1f1a6219e30d5895b7dfd107",
+      "bytes": 44523
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/common.py",
-      "sha256": "ea81cf5870d36d13fe1ab5a9b0490afe021c9bbdc42b044cef3580980db2a140",
-      "bytes": 15461
+      "sha256": "3eee1d9c4e17f90bd5382640d7068720f52c290fbf0abfa59d7bc06fe754037c",
+      "bytes": 15291
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/listing.py",
-      "sha256": "afe6f2f7dfbe1097a05014321820ac7b1457297d4f10c4148e1742f61b125f25",
-      "bytes": 27732
+      "sha256": "64abfeb73af266c7cb02e80750c61d51fc1106538ee4db2e85d268df1a446982",
+      "bytes": 27632
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/local_cli.py",
-      "sha256": "fdbd7d67116e8b87214d6f6c8b1ca8d55092385bcea3c8ef98b0f90957a5fe29",
-      "bytes": 25671
+      "sha256": "5badd83cdd9f7faddc701e990cc19d177830e1c383c6ab0db7c8cb5b223aa9f8",
+      "bytes": 25392
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/product_controller.py",
-      "sha256": "d90ef84020ae2ff1206ad6199b8004b515cbde035cfd44c15232488faa000369",
-      "bytes": 29655
+      "sha256": "08c69545a1db5a47a0634db8418b8ada8a6308e3a21c38abe896c2bbfabf6347",
+      "bytes": 29304
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/refinement_queue.py",
-      "sha256": "e8d84b7ecee13d3956b0fdda8cecf16221f50386992360c0c85feb15e59904c6",
-      "bytes": 17097
+      "sha256": "4f425b63121223542a02ae914d11670bff69f79648ca8bc40b69a02a54902681",
+      "bytes": 16438
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/refinement_tasks.py",
-      "sha256": "f3efbbe50dab56931900c839c69c80561eecf5d82daff86c9d3aa3f59efe57c7",
-      "bytes": 38410
+      "sha256": "a6c5ee04a368a7bf47ce87f64dc2b4adbbf8dc716e4a5921d926c22d26f496cc",
+      "bytes": 37844
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/controller/state.py",
-      "sha256": "228338f8f527efe5c9a752a76537b935d6b77542093d26a4bccb432d8f9a725d",
-      "bytes": 10372
+      "sha256": "d611737cfaa0d13e177f5e42a9ff7f9959ecb3adad2c968ecfba5e214b8b4736",
+      "bytes": 10097
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/api/__init__.py",

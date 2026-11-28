@@ -64,14 +64,11 @@ class SessionsProductController(
         self.fixture_root = fixture_root.resolve()
         self.state_root = state_root.resolve()
         self.state_root.mkdir(parents=True, exist_ok=True)
-        # Preserve the v1 synthetic projection for audit/replay.  The live UI
-        # owns a separate metadata-only index and never migrates sample rows.
+        # The v1 synthetic projection is kept for audit and replay; the live UI has its own metadata-only
+        # index and never migrates sample rows.
         self.state_path = self.state_root / "session_projection_v2.json"
-        # pywebview may create more than one controller for the same profile
-        # and dispatch bootstrap, refresh and filter changes from separate
-        # threads.  Every controller targeting this projection therefore
-        # shares one load/mutate/save critical section.  RLock is required
-        # because bulk operations deliberately re-enter ``call``.
+        # pywebview may build several controllers for one profile and call them from different threads, so all
+        # for this file share one load/change/save lock; reentrant because bulk operations call ``call``.
         self._state_lock = _projection_state_lock(self.state_path)
         self._source_roots = self._resolve_source_roots(source_roots)
         self._source_root_selection = self._source_root_selection_metadata(source_roots)
@@ -426,8 +423,8 @@ class SessionsProductController(
 
     def _get_refinement(self, accepted: dict[str, Any]) -> Any:
         """A session's refinement as the page shows it: the task in progress or last ended, and the saved
-        versions. The newest version (or the one asked for by job_id) is shown, also while a newer one is
-        queued, runs or failed."""
+        versions. The newest (or job_id's) is shown also while a newer one is queued, runs or failed.
+        """
         self._require_keys(accepted, {"local_projection_id"}, {"job_id"})
         projection_id = str(accepted["local_projection_id"])
         self._get_internal(projection_id)
@@ -475,9 +472,8 @@ class SessionsProductController(
         if draft is None:
             if task is not None:
                 raise SessionProductError("SESSION_REFINEMENT_DRAFT_NOT_FOUND")
-            # No task, nothing in the inbox and no draft: the session was never refined, or its queued refinement
-            # was cancelled in the inbox before it became a task. That is a state the page shows, not an error;
-            # this used to raise SESSION_REFINEMENT_DRAFT_NOT_FOUND, logged as a traceback on every detail open.
+            # No task, inbox card or draft: never refined, or cancelled in the inbox before becoming a task. The
+            # page shows this state; it is not an error.
             return {
                 "schema_version": "DesktopSessionRefinementDraftProjection-v1",
                 "local_projection_id": projection_id,

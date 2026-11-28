@@ -1,13 +1,11 @@
-"""Refinement of a conversation, one task at a time: RefinementTasksMixin of the sessions controller.
+"""Refinement of a conversation, one task at a time (RefinementTasksMixin): its settings
+(refinement_settings_v1.json), start, run and cancel, and saved drafts, one per job so earlier
+versions stay. The model is called through sessions/refinement. Task records are stored by
+desktop/current_task/refinement_tasks.py (same name, another job); refinement_queue.py decides when
+tasks start.
 
-The settings a refinement runs with (refinement_settings_v1.json in the sessions state folder),
-starting, running and cancelling a task, and the saved refinements of a conversation: one draft file
-per job, so earlier versions stay. The model is called through memorive/sessions/refinement; the
-task records are memorive/desktop/current_task/refinement_tasks.py (same name, another job: that
-module stores the tasks, this one runs them). refinement_queue.py decides when a task starts.
-
-COMPATIBILITY (兼容): _refinement_versions also reads the single file that versions before v2.00
-kept per conversation, and _legacy_local_profile_ref the local model reference they saved.
+COMPATIBILITY (兼容): _refinement_versions also reads the single per-conversation file of versions
+before v2.00, and _legacy_local_profile_ref the local model reference they saved.
 """
 from __future__ import annotations
 
@@ -37,8 +35,6 @@ from memorive.sessions.controller.common import (
 
 
 class RefinementTasksMixin:
-    """Refinement tasks: the settings they run with, and starting, running and cancelling them."""
-
     def _configured_refinement_models(self) -> list[dict[str, Any]]:
         from memorive.sessions.refinement.model_choices import configured_refinement_models
         try:
@@ -418,12 +414,10 @@ class RefinementTasksMixin:
             raise RefinementTaskCancelled('REFINEMENT_TASK_CANCELLED')
 
     def _refinement_input(self, projection_id: str) -> tuple[dict[str, Any], list[dict[str, str]], dict[str, Any], str]:
-        """What a refinement of this session reads, and its hash.
-
-        The messages are the user and assistant text the session page shows: runtime envelopes and
-        meta records of Codex and Claude Code are left out, text mixed with them is kept. The hash
-        covers the session's identity, its coverage and the messages in order, nothing else: a re-sync,
-        a new title or appended tool logs keep the existing refinement; new conversation makes a new one.
+        """What a refinement reads, and its hash. Messages are the user and assistant text the session page
+        shows (Codex and Claude Code runtime envelopes and meta records left out). The hash covers only the
+        session's identity, coverage and messages, so a re-sync, new title or tool logs keep the refinement
+        and new conversation makes a new one.
         """
         row = self._get_internal(projection_id)
         source_messages, completeness = self._messages_for(row, presentation=True)
@@ -441,7 +435,6 @@ class RefinementTasksMixin:
         return row, messages, source_binding, _sha256_json({"source": source_binding, "messages": messages})
 
     def _refinement_source_changed(self, projection_id: str, made: Mapping[str, Any]) -> bool:
-        """Whether the session changed since this refinement (its task or its draft) was made."""
         current = self._refinement_input(projection_id)[3]
         return str(made.get("source_snapshot_sha256") or "").upper() != current.upper()
 
@@ -465,7 +458,6 @@ class RefinementTasksMixin:
 
     @staticmethod
     def _refinement_version_row(draft: Mapping[str, Any]) -> dict[str, Any]:
-        """One version as the page lists it."""
         brief = draft.get("brief")
         return {
             "job_id": draft.get("task_id"),

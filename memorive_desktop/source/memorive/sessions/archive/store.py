@@ -1,8 +1,5 @@
-"""SessionArchive: the archive of imported conversations; imports never delete what is there.
-
-With a files folder (library/sessions/, files.py) the conversations are kept in files and the SQLite database is
-their index: each transaction writes the files of what it changed before it commits (_transaction), and the
-start brings the database up to the files.
+"""The archive of imported conversations; imports never delete. With a files folder (files.py) the
+conversations are kept in files and the database is their index (_transaction, bring_up_to_files).
 """
 from __future__ import annotations
 
@@ -147,8 +144,6 @@ def _synchronized(method):
 
 
 class SessionArchive:
-    """Non-destructive local archive for normalized AI conversation exports."""
-
     def __init__(self, database_path: Path, snapshot_root: Path, files_root: Path | None = None):
         self.database_path = Path(database_path)
         self.snapshot_root = Path(snapshot_root)

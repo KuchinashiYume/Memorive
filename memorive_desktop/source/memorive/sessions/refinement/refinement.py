@@ -80,11 +80,8 @@ def make_refinement_subject_binding(
     prompt_body: str,
     prompt_version: str,
 ) -> dict[str, Any]:
-    """Freeze the user-replaceable MODEL_GATEWAY slot without reading its credential.
-
-    The logical slot name is stable while provider/model/request defaults remain
-    configuration.  Any configured change therefore produces a different
-    content hash and invalidates an older qualification binding.
+    """Freezes the configurable MODEL_GATEWAY slot without reading its credential: the slot name stays, and
+    any configured change gives a new content hash that invalidates earlier qualification bindings.
     """
 
     if getattr(slot, "task_type", None) != REFINEMENT_SUBJECT_SLOT:

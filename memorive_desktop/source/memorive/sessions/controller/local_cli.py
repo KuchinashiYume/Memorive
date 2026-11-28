@@ -27,20 +27,15 @@ _CODEX_FILE_SESSION_ID = re.compile(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 
 
 class LocalCliSessionsMixin:
-    """Sessions of local command-line tools (Codex, Claude Code) found on disk, as page rows."""
-
     def _is_recent_row(self, row: Mapping[str, Any]) -> bool:
         lineage = row.get("lineage")
         if (
             isinstance(lineage, Mapping)
             and lineage.get("source_kind") in BROWSER_CAPTURE_SOURCE_KINDS
         ):
-            # V4 browser-library rows have already passed the bounded source
-            # proof: recent 14 days first, otherwise the provider sidebar's
-            # most recent 30 conversations (with a hard 50-row ceiling).
-            # Reapplying the generic 30-day timestamp filter here would erase
-            # the explicitly allowed fallback whenever a provider exposes an
-            # old or unreliable conversation timestamp.
+            # V4 browser-library rows already passed the source proof (last 14 days, else the sidebar's latest 30,
+            # at most 50); the 30-day timestamp filter would drop that fallback when a provider's timestamps are
+            # old or unreliable.
             return True
         captured_at = str(row.get("captured_at") or "")
         observed: datetime | None = None
