@@ -35,7 +35,8 @@ class MaterialPlaces:
 
     def __init__(self, profile_path: Callable[[str], Path]):
         self._profile_path = profile_path
-        self.storage = StorageLocations(lambda: self.jobs / "storage.sqlite3")
+        self.storage = StorageLocations(lambda: self.jobs / "storage.sqlite3",
+                                        lambda: self._profile_path("LIBRARY") / "locations.json")
 
     @classmethod
     def of_workspace(cls, workspace: Path) -> "MaterialPlaces | None":

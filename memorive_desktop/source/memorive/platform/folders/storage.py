@@ -10,6 +10,10 @@ uninstall page (installer/windows/storage_places.cs). There is none until the us
 folder with a file that has the location's id: while there is no such folder, or it is another location's, the
 location is offline. Nothing is written to the data instead.
 
+The register is kept in a file too, library/locations.json (DATA_FILES.md): every write writes it whole before
+the commit (write_listing), and the desktop service's start makes the database as the file says
+(bring_up_to_file), so a lost or older storage.sqlite3 is made again from it.
+
 MaterialPlaces (places.py) asks for the location of a job; documents/storage moves papers.
 """
 from __future__ import annotations
@@ -24,6 +28,7 @@ from typing import Callable, Iterable, NamedTuple
 import uuid
 
 from memorive.platform.errors import ApplicationError
+from memorive.platform.records.lines import undo_on_error, write_atomic
 from memorive.platform.windows_paths import plain_path, windows_io_path
 
 BUILT_IN = "built-in"  # the data itself, where products are that no row of the register names
@@ -91,10 +96,12 @@ def identity(folder: Path) -> str | None:
 
 
 class StorageLocations:
-    """database gives the place of the register; the file need not exist."""
+    """database gives the place of the register; the file need not exist. listing: the place of the file that
+    keeps it (library/locations.json); without it the register is in the database only."""
 
-    def __init__(self, database: Callable[[], Path]):
+    def __init__(self, database: Callable[[], Path], listing: Callable[[], Path] | None = None):
         self._database = database
+        self._listing = listing
         self._read: tuple[tuple, Register] | None = None
         self._online: dict[str, tuple[float, Path, bool]] = {}
 
@@ -147,10 +154,78 @@ class StorageLocations:
             db.execute("BEGIN IMMEDIATE")
             try:
                 yield db
+                # The file first: a crash before the commit leaves it ahead, and the next start brings the
+                # database up to it. A commit that fails puts the file back.
+                with undo_on_error():
+                    self.write_listing(db)
+                    db.execute("COMMIT")
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
-            db.execute("COMMIT")
+
+    # ── the file that keeps the register ──
+
+    _TABLE_COLUMNS = (("locations", "id, name, path, removed"), ("choices", "name, location"),
+                      ("papers", "sha256, location"), ("products", "job_id, sha256, location, bytes"),
+                      ("cleanups", "job_id, location"))
+
+    @classmethod
+    def _listed(cls, db) -> dict:
+        """The register as the transaction db sees it, as library/locations.json holds it."""
+        tables = {name: [list(row) for row in db.execute(f"SELECT {columns} FROM {name} ORDER BY rowid")]
+                  for name, columns in cls._TABLE_COLUMNS}
+        return {"schema": 1, "kind": "storage_locations",
+                "locations": [{"id": i, "name": n, "path": p, "removed": bool(r)} for i, n, p, r in tables["locations"]],
+                "choices": dict(tables["choices"]),
+                "moving": dict(tables["papers"]),  # papers that are to go to another location
+                "products": {job: {"sha256": s, "location": l, "bytes": b} for job, s, l, b in tables["products"]},
+                "cleanups": tables["cleanups"]}  # job and location of products to remove where they were
+
+    def write_listing(self, db) -> None:
+        """Write the register of the transaction db to library/locations.json, whole."""
+        if self._listing is None:
+            return
+        data = json.dumps(self._listed(db), ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8") + b"\n"
+        target = self._listing()
+        try:
+            if windows_io_path(target).read_bytes() == data:
+                return
+        except OSError:
+            pass
+        write_atomic(windows_io_path(target), data)
+
+    def bring_up_to_file(self) -> str:
+        """At the desktop service's start: the database as library/locations.json says, or the file written from
+        a database an earlier version kept alone. 'restored', 'exported', 'same', or 'unreadable' (the file is
+        left as it is and the database is used)."""
+        if self._listing is None:
+            return "same"
+        try:
+            listed = json.loads(windows_io_path(self._listing()).read_text(encoding="utf-8"))
+            if listed.get("kind") != "storage_locations":
+                raise ValueError
+        except FileNotFoundError:
+            listed = None
+        except (OSError, ValueError, AttributeError):
+            return "unreadable"
+        if listed is None and not os.path.exists(self._database()):
+            return "same"  # no location was ever added
+        with self.writing() as db:
+            now = self._listed(db)
+            if listed is None:
+                return "exported" if any(now[k] for k in ("locations", "choices", "products", "cleanups", "moving")) else "same"
+            if listed == now:
+                return "same"
+            for name, _columns in self._TABLE_COLUMNS:
+                db.execute(f"DELETE FROM {name}")
+            db.executemany("INSERT INTO locations(id, name, path, removed) VALUES(?, ?, ?, ?)",
+                           [(l["id"], l["name"], l["path"], int(l["removed"])) for l in listed["locations"]])
+            db.executemany("INSERT INTO choices VALUES(?, ?)", sorted(listed["choices"].items()))
+            db.executemany("INSERT INTO papers VALUES(?, ?)", sorted(listed["moving"].items()))
+            db.executemany("INSERT INTO products VALUES(?, ?, ?, ?)",
+                           [(job, p["sha256"], p["location"], p["bytes"]) for job, p in listed["products"].items()])
+            db.executemany("INSERT INTO cleanups VALUES(?, ?)", [tuple(c) for c in listed["cleanups"]])
+        return "restored"
 
     def add(self, folder: Path | str, keep_out: Iterable[Path] = ()) -> Location:
         """Add the folder the user chose. A folder that is a location already is taken as that one; in a folder with
