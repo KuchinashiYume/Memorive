@@ -160,6 +160,7 @@ async function zotero() {
     Items: { get: ids => (Array.isArray(ids) ? ids.map(i => items.get(i)) : items.get(ids)), getByLibraryAndKey: (library, key) => [...items.values()].find(i => i.libraryID === library && i.key === key) || false },
     Libraries: { userLibraryID: 1, get: id => ({ libraryID: id, waitForDataLoad: async () => {}, ...(id === 1 ? { isGroup: false } : { isGroup: true, groupID: 777 }) }) }, Groups: { getLibraryIDFromGroupID: () => 2 },
     Date: { strToDate: d => ({ year: (/\d{4}/.exec(d) || [])[0] }) },
+    CreatorTypes: { getName: id => ({ 1: "author", 2: "editor" })[id] || "" },
     Utilities: { randomString: n => "abcdefghijklmnopqrstuvwxyz".repeat(2).slice(0, n - 4) + String(1000 + Math.floor(Math.random() * 8999)), unescapeHTML: h => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<"), Internal: { copyTextToClipboard: t => { Zotero.copied = t; }, openPreferences: id => opened.push(id) } },
     ProgressWindow: class { changeHeadline() {} addDescription(t) { notices.push(t); } show() {} startCloseTimer() {} },
     ItemPaneManager: { registerSection: o => { made.panes.push(o); return o.paneID; } }, MenuManager: { registerMenu: o => { made.menus.push(o); return o.menuID; } },

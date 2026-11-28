@@ -1,5 +1,5 @@
-/* The library page's calls to the desktop service (library.*): the list of processed papers and its filters, an item's
-   files and lineage, opening files, and confirming reviews. Publishes Memorive.libraryBridge;
+/* The library page's calls to the desktop service (library.*): the list of processed papers with its filters and search,
+   an item's files and lineage, opening files, confirming reviews, and a paper's short name (library.rename_paper). Publishes Memorive.libraryBridge;
    shared/product-bridge.js and memorive/desktop/api/page_events.py call its refresh(). */
 (() => {
   'use strict';
@@ -22,7 +22,8 @@
     'library.refresh',
     'library.inject_fault',
     'library.restore',
-    'library.effect_metrics'
+    'library.effect_metrics',
+    'library.rename_paper'
   ]);
   const bindings = new Map();
   let receiptCount = 0;
@@ -227,6 +228,14 @@
     return receipt;
   };
 
+  // A paper's short name ('' goes back to the automatic one); the list is read again, so its row and the open
+  // detail show the new name.
+  const renamePaper = async (artifactId, shortName) => {
+    const receipt = await nativeCall('library.rename_paper', { artifact_id:artifactId, short_name:shortName });
+    await refresh();
+    return receipt;
+  };
+
   const confirmRefinementReview = async () => {
     if (!selectedArtifactId) throw new Error('请先选择精炼成品');
     const isPaper=bindings.get(selectedArtifactId)?.record?.product_kind==='Core_ARTIFACT';
@@ -335,6 +344,7 @@
     openArtifactByLocator,
     openRefinementProduct,
     confirmRefinementReview,
+    renamePaper,
     call: nativeCall,
     inspect: () => ({
       method_count: methods.length,

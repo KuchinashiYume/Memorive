@@ -1736,7 +1736,7 @@
 
 #desktop-sessions-preview .desktop-sessions-shell { grid-template-rows:auto auto minmax(0,1fr); font-size:var(--memo-size-small); font-weight:400; line-height:1.4; }
 
-#desktop-sessions-preview .desktop-sessions-tools .search-field { width:210px; padding-right:34px; }
+#desktop-sessions-preview .desktop-sessions-tools .search-field, #desktop-library-preview .desktop-library-tools .search-field { width:210px; padding-right:34px; }
 
 #desktop-sessions-preview .desktop-sessions-tools .desktop-settings-select-shell { width:calc(155px * max(1, var(--desktop-scale))); }
 
@@ -1748,7 +1748,7 @@
 
 #desktop-sessions-preview #sessions-refresh.is-spinning .desktop-sessions-refresh-glyph { animation:desktop-sessions-refresh-spin 720ms linear infinite; }
 
-#desktop-sessions-preview .desktop-sessions-searchbox { position:relative; }
+#desktop-sessions-preview .desktop-sessions-searchbox, #desktop-library-preview .desktop-library-searchbox { position:relative; }
 
 @scope (#desktop-worklog-preview, #desktop-leaderboard-preview) {
   .desktop-app { --inspector-size: 390px; }
@@ -3187,9 +3187,12 @@
   #desktop-messages-preview .desktop-messages-body { padding-block:8px; }
 }
 
-#desktop-sessions-preview .desktop-sessions-searchbox:not([hidden]) { display:inline-flex; }
+#desktop-sessions-preview .desktop-sessions-searchbox:not([hidden]), #desktop-library-preview .desktop-library-searchbox:not([hidden]) { display:inline-flex; }
 
-#desktop-sessions-preview .desktop-sessions-searchbox .icon-button { position:absolute; top:2px; right:2px; width:30px; height:30px; }
+#desktop-sessions-preview .desktop-sessions-searchbox .icon-button, #desktop-library-preview .desktop-library-searchbox .icon-button { position:absolute; top:2px; right:2px; width:30px; height:30px; }
+
+/* The box's own × closes the search; the browser's clear button would be a second one beside it. */
+#desktop-sessions-preview .desktop-sessions-searchbox input::-webkit-search-cancel-button, #desktop-library-preview .desktop-library-searchbox input::-webkit-search-cancel-button { display:none; }
 
 #desktop-sessions-preview .desktop-sessions-batch { display:grid; gap:8px; padding:9px 18px; border-bottom:1px solid var(--border-default); background:var(--surface-subtle); }
 
@@ -3380,7 +3383,7 @@
 @container (max-width:720px) {
   #desktop-sessions-preview .desktop-sessions-tools { gap:5px; }
 
-  #desktop-sessions-preview .desktop-sessions-tools .search-field { width:170px; }
+  #desktop-sessions-preview .desktop-sessions-tools .search-field, #desktop-library-preview .desktop-library-tools .search-field { width:170px; }
 
   #desktop-sessions-preview .desktop-sessions-tools .desktop-settings-select-shell { width:calc(125px * max(1, var(--desktop-scale))); }
 }
@@ -3596,6 +3599,11 @@
 :is(#desktop-library-preview, #desktop-chat-preview) {
   & .desktop-library-inspector-identity { min-width:0; }
 }
+
+/* A paper's short name being written in place of its title (routes/library/view.js), as a storage location's name in settings. */
+#desktop-library-preview .desktop-library-rename:not([hidden]) { display:flex; min-width:0; align-items:center; gap:7px; }
+
+#desktop-library-preview .desktop-library-rename > .field { min-width:0; flex:1; }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
   & .desktop-library-inspector-head .inspector-kicker { font-size:var(--memo-size-small); font-weight:400; line-height:1.4; }

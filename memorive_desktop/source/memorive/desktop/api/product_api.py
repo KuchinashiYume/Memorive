@@ -244,6 +244,8 @@ class ProductApi(
                 include_synthetic_projection=test_fixture_mode,
                 core_artifact_provider=self._core_products.rows,
                 core_job_artifact_provider=lambda job_id: self._core_products.rows(job_id),
+                bibliography=importlib.import_module("memorive.documents.library.bibliography").PaperBibliography(
+                    self._profile_path("LIBRARY") / "bibliography.jsonl"),
             )
             sessions_module = importlib.import_module("memorive.sessions.controller")
             if session_visible_ui_reader is None:
