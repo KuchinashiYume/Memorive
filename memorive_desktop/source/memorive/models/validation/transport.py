@@ -1,9 +1,7 @@
-"""How a request goes out and its reply comes back.
-
-HttpResponse and ProcessResult are what a transport returns; HttpTransport and ProcessTransport are
-the interfaces the runner calls, and tests pass fakes in their place. UrllibHttpTransport sends over
-urllib without following redirects, reads streamed chat replies and stops when the call is cancelled;
-BoundedSubprocessTransport runs a command-line tool without a shell and spools its output to disk.
+"""How requests go out and replies come back: HttpResponse, ProcessResult and the transport interfaces
+(tests pass fakes). UrllibHttpTransport never follows redirects, reads streamed chats and stops on
+cancel; BoundedSubprocessTransport runs a command-line tool without a shell and spools output to
+disk.
 COMPATIBILITY (兼容): MAX_PROCESS_CAPTURE_BYTES and MAX_EMBEDDING_HTTP_BODY_BYTES are old names kept for
 importers; both are None, no size cap.
 """
@@ -169,10 +167,8 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 class UrllibHttpTransport:
-    """HTTPS client that never follows redirects with an API key.
-
-    Model/provider capacity is enforced at the execution-profile layer.  This
-    transport does not add a smaller generic one-megabyte response ceiling.
+    """HTTPS client that never follows redirects with an API key. Capacity is the execution profile's; no
+    extra response ceiling here.
     """
 
     def request(

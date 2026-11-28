@@ -4,7 +4,6 @@ from memorive.platform.language.policy import freeze
 
 def describe(value):
     text=value if isinstance(value,str) else '\n'.join(str(v or '') for v in value)
-    # Remove identifiers and code before counting linguistic evidence.
     probe=re.sub(r'```[\s\S]*?```|https?://\S+|10\.\d{4,9}/\S+', '', text)
     han=len(re.findall(r'[\u3400-\u9fff]',probe))
     kana=len(re.findall(r'[\u3040-\u30ff]',probe))

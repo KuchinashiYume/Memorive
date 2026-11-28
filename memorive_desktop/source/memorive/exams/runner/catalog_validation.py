@@ -1,8 +1,6 @@
-"""Reading a stored workflow exam score catalog: validate_workflow_exam_catalog takes a catalog of any
-revision (the current one, 8 and 9 through _validate_workflow_exam_catalog_v8, 1 to 7 itself) and returns
-its entries and historical entries. WorkflowExams loads its catalog through it.
-
-COMPATIBILITY (兼容): the catalogs are scores saved by earlier versions; the desktop supplies none today
+"""Reads a stored exam score catalog of any revision (validate_workflow_exam_catalog: current, 8 and 9,
+and 1 to 7) into entries and historical entries; WorkflowExams loads its catalog through it.
+COMPATIBILITY (兼容): scores saved by earlier versions; the desktop supplies none today
 (tests/test_exam_catalog_revisions_4_to_7.py, tests/test_exam_catalog_revision9.py).
 """
 from __future__ import annotations
@@ -68,7 +66,6 @@ def _historical_entries_v8(value):
 
 
 def _entry_row_v8(raw, allow_frozen_successor_cohort):
-    """One entry as a dict: its strings, hashes, verdicts, scores, counts and token usage well formed."""
     string_fields = (
         "node_id",
         "model_name",
@@ -673,7 +670,6 @@ def _historical_entries(schema_version, value):
 
 
 def _entry_row(raw):
-    """One entry as a dict, with the fields every revision has present and well formed."""
     if not isinstance(raw, Mapping):
         raise ValueError("WORKFLOW_MODEL_EXAM_CATALOG_ENTRY_INVALID")
     row = dict(raw)
@@ -1360,11 +1356,7 @@ def _entry_identity(row, schema_version, api_required, cli_required, local_requi
 def validate_workflow_exam_catalog(
     value: Mapping[str, Any] | None,
 ) -> tuple[tuple[dict[str, Any], ...], tuple[dict[str, Any], ...]]:
-    """The entries of a stored workflow exam score catalog, and the historical entries kept with it.
-
-    The current catalog goes to validate_quality_new_catalog, revisions 8 and 9 to
-    _validate_workflow_exam_catalog_v8; revisions 1 to 7 are read here, entry by entry. A malformed
-    catalog raises ValueError. WorkflowExams loads its catalog through this function."""
+    """The stored catalog's entries and historical entries; a malformed catalog raises ValueError."""
     if value is None:
         return (), ()
     schema_version = value.get("schema_version")

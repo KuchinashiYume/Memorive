@@ -1,8 +1,6 @@
-"""open_pdf and PdfReader, on PDFium.
-
-The library is loaded when a PDF is opened, so importing this module costs nothing and a missing library shows
-as ImportError at that point. A damaged or empty file raises PdfUnreadable (a RuntimeError). A file that needs
-a password opens with locked set and no pages: PDFium shows nothing of it; reading from it raises ValueError.
+"""open_pdf and PdfReader, on PDFium. The library is loaded when a PDF is opened, so a missing one shows
+as ImportError there. A damaged or empty file raises PdfUnreadable (a RuntimeError). A file that
+needs a password opens with locked set and no pages; reading from it raises ValueError.
 """
 from __future__ import annotations
 
@@ -39,7 +37,6 @@ def engine_version() -> str:
 
 
 def open_pdf(source: Path | str | bytes) -> PdfReader:
-    """Open a PDF from a path or from its bytes. Close the reader, or use it in a with statement."""
     try:
         return PdfReader(source, open_document(source))
     except PdfUnreadable as error:
@@ -80,7 +77,6 @@ class PdfReader:
 
     @property
     def locked(self) -> bool:
-        """Whether it needs a password."""
         return self._document is None
 
     def metadata(self) -> dict[str, str]:
@@ -107,7 +103,6 @@ class PdfReader:
     # ── the text of a page ──
 
     def text(self, page: int) -> str:
-        """The page's text, line by line."""
         return "".join(line + "\n" for _, lines in self._blocks(page) for line in lines)
 
     def text_lines(self, page: int) -> list[tuple[int, list[str]]]:

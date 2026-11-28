@@ -79,11 +79,8 @@ class GatewayConfig:
         return sorted(self._slots)
 
     def price_for(self, model_id: str | None):
-        """Deprecated non-dated projection; exact callers use AccountingKernel.
-
-        A catalog cannot be selected safely from model_id alone because date,
-        region, service tier and alias-binding evidence are required.  Legacy
-        callers therefore receive unknown rather than a guessed numeric cost.
+        """Deprecated undated price: callers get unknown rather than a guess, because choosing a catalog price
+        needs date, region, tier and alias evidence (use AccountingKernel).
         """
         if self.price_catalog_path is not None:
             return None, None

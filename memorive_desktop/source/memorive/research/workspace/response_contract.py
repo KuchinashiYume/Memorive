@@ -17,10 +17,9 @@ def bind_evidence(schema, evidence_ids):
     allowed.sort()
     value = copy.deepcopy(schema)
 
-    # Only the answer's own references are held to the list. Those of an opportunity, a knowledge draft or a
-    # research note are checked one by one once the answer is kept (a wrong one is left out and noted); held to
-    # the list here, one wrong reference among them turned away the whole answer where a command-line tool checks
-    # its answer against this schema.
+    # Only the answer's own references are held to the list. Those of opportunities, knowledge drafts and
+    # notes are checked once the answer is kept: held here, one wrong one made command-line tools that
+    # check this schema reject the whole answer.
     def visit(node, own):
         if isinstance(node, list):
             for child in node:

@@ -134,8 +134,6 @@ class _CheckpointStore:
 
 
 class CoreVerticalWorker:
-    """Consume Inbox intents and project one Core run through the shared facade."""
-
     def __init__(
         self,
         *,
@@ -239,9 +237,8 @@ class CoreVerticalWorker:
                 self.places.job(predecessor_job_id), node_ids
             ).load()
             completed = tuple(predecessor_checkpoint["completed_node_ids"])
-            # A failed node is necessarily absent from the completed prefix.
-            # Permit that exact next node on FAILED jobs; rollback of completed
-            # nodes keeps its previous behavior, and forward skipping is rejected.
+            # A failed node is not in the completed prefix, so a FAILED job may resume at exactly the next node;
+            # skipping ahead is refused.
             next_node = node_ids[len(completed)] if len(completed) < len(node_ids) else None
             retry_failed_node = predecessor['control_state'] == 'FAILED' and resume_from == next_node
             if resume_from not in completed and not retry_failed_node:

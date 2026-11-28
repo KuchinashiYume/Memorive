@@ -1,10 +1,6 @@
-"""The check that keeps secrets out of what the app writes: scan_sensitive refuses a value whose keys
-name a secret (api key, password, token, gold answers and the like) or whose strings look like one
-(sk-..., GitHub tokens, private keys).
-
-The settings (memorive/desktop/settings/contracts.py) and model execution run it on what they save.
-memorive/desktop/current_task/actions.py and memorive/desktop/messages/privacy.py have rules of their own and do not
-use this one.
+"""Keeps secrets out of what the app writes: scan_sensitive refuses keys that name a secret and strings
+that look like one. Used on what the settings and model execution save;
+desktop/current_task/actions.py and desktop/messages/privacy.py have rules of their own.
 """
 from __future__ import annotations
 

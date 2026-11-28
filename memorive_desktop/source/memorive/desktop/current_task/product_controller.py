@@ -290,11 +290,7 @@ class CurrentTaskProductController:
             self._seed_synthetic_jobs()
 
     def update_workflow_settings(self, state: Mapping[str, Any]) -> dict[str, Any]:
-        """Refresh the mapping used by future Core job starts.
-
-        Existing jobs retain their immutable snapshots; only subsequent starts
-        receive the newly saved Settings revision.
-        """
+        """Later job starts use the newly saved Settings revision; existing jobs keep their snapshots."""
 
         if not isinstance(state, Mapping) or not isinstance(state.get("settings"), Mapping):
             raise RuntimeError("CURRENT_TASK_SETTINGS_STATE_INVALID")
@@ -329,12 +325,8 @@ class CurrentTaskProductController:
 
     @property
     def sample_job_ids(self) -> frozenset[str]:
-        """Return the opaque job ids owned by the visual sample track.
-
-        The Application Facade deliberately issues normal, content-derived job ids,
-        so callers must not infer sample ownership from an id prefix.  Exposing this
-        read-only set keeps the sample cards available without allowing them to drive
-        real runtime notifications such as the desktop assistant animation.
+        """The ids of the visual sample jobs. The facade gives them ordinary content-derived ids, so callers
+        must not tell them by prefix; this keeps sample cards from driving real notifications.
         """
 
         return frozenset(self._jobs_by_run.values())
@@ -521,12 +513,9 @@ class CurrentTaskProductController:
         )
         if option is None:
             raise ValueError("CURRENT_TASK_MODEL_PROFILE_UNAVAILABLE")
-        # A task override is configuration, not execution.  Keep every
-        # credential-backed profile selectable here even when its connection
-        # has not yet been verified; the execution adapter remains responsible
-        # for failing closed before an actual request is sent.  Requiring
-        # AVAILABLE at this layer made the UI advertise a saved model and then
-        # reject the user's selection.
+        # A task override is configuration, not execution: every profile with a stored credential stays
+        # selectable even before its connection is verified, and execution still fails closed before sending.
+        # Requiring AVAILABLE rejected a saved model the UI offered.
         if option.get("credential_reference_stored") is not True:
             raise ValueError("CURRENT_TASK_MODEL_PROFILE_UNAVAILABLE")
         if node_id == "02_CHUNK_EMBEDDING":
@@ -856,9 +845,9 @@ class CurrentTaskProductController:
         }
 
     def core_job_rows(self, *, include_history: bool = False) -> list[dict[str, Any]]:
-        """The document jobs on this page (with the history when asked), each with its state,
-        workflow nodes, failed node and error code. Used by the messages (a message for each finished
-        job), the work log and ProductApi's document event pump."""
+        """The page's document jobs (history when asked) with state, nodes, failed node and error code; used by
+        messages, the work log and ProductApi's document event pump.
+        """
 
         projection = self._list(history_details=include_history)
         bindings = (
@@ -985,10 +974,8 @@ class CurrentTaskProductController:
                 continue
             job = self.adapter.call("get_job", {"job_id": job_id})
             resolved = job.get("snapshots", {}).get("resolved_task_input", {}).get("content", {})
-            # Metadata-only consumers of current jobs do not need graphs,
-            # artifacts or retry receipts belonging to expired history. Keep
-            # the lineage identifiers: a historical successor still supersedes
-            # its predecessor even when its detail is not requested.
+            # Metadata-only readers of current jobs do not need expired history's graphs, artifacts or receipts.
+            # Lineage ids stay: a historical successor still supersedes its predecessor.
             summary = {
                 "job_id": job_id,
                 "attempt_id": job["attempt_id"],

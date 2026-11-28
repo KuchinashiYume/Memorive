@@ -1,21 +1,13 @@
-"""Ranking of research material, shared hashing helpers, and field-vector tools.
-
-Used by research Q&A and the research runtime: research_policy.py, research_ranking.py,
-research_rule.py and research_interests.py rank excerpts by the user's weights, rules and interests.
-research_ranking.py finds the excerpts first, by words (word_search.py) and by vectors (piece_vectors.py): those
-step 02 made of the papers (processed_vectors.py), or of a vector model the user chose.
-contracts.py also offers the hashed-payload helpers of platform/hashed_payloads.py, which other
-areas now import from platform directly;
-derived_penalty.py is used by knowledge_feedback.
-
-The command line (python -m memorive.research.ranking with a request file) builds, migrates and
-validates field-vector indexes: cli.py, candidate_index.py, migration.py, locator.py,
-field_vectors.py. shadow_contracts.py holds input checks that query_dimensions.py uses, so
-research Q&A reaches it through research_ranking.py and research_fields.py. The other shadow
-ranking modules (aggregation, providers, candidate_union, counterevidence, field_search,
-semantic_field_profiles, semantic_field_search, semantic_shadow_contracts, source_snapshot,
-structural_candidate, retrieval_calibration_block_role_calibration) are reached by neither;
-only a direct import uses them, as the tests do.
+"""Ranking of research material. For research Q&A and the runtime, research_policy.py,
+research_ranking.py, research_rule.py and research_interests.py rank excerpts by the user's weights,
+rules and interests, after finding them by words (word_search.py) and vectors (piece_vectors.py,
+processed_vectors.py or a model the user chose). derived_penalty.py serves knowledge_feedback.
+python -m memorive.research.ranking builds field-vector indexes (cli, candidate_index, migration,
+locator, field_vectors). Research Q&A reaches shadow_contracts.py through query_dimensions.py. Only
+direct imports (tests) reach the other shadow ranking modules: aggregation, providers,
+candidate_union, counterevidence, field_search, semantic_field_profiles, semantic_field_search,
+semantic_shadow_contracts, source_snapshot, structural_candidate and
+retrieval_calibration_block_role_calibration.
 """
 
 from memorive.research.ranking.locator import (

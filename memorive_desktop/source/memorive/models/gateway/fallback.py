@@ -1,14 +1,10 @@
-"""What the gateway does when a model call fails, and the four error classes shown to the user.
-
-- A transient error (network, timeout, 429, 5xx) is retried up to MAX_RETRIES times with back-off;
-  if it still fails, the class is transient_exhausted (class 4), not "service down".
-- Configuration errors (key, service, the analysis or review model) are not retried; the call
-  stops at once with its class.
-- For analysis and card review, the user sees class 3 (analysis or review paused); the log context
-  keeps the underlying root_class.
-- Every failure writes an error entry to the runtime log: action=retry for a retry, action=block
-  for the final stop. The user gets a DependencyError with a four-part message, not a crash.
-- Switching to a backup slot is not built; there is no verified backup slot.
+"""What the gateway does when a call fails, and the four error classes the user sees.
+- Transient errors (network, timeout, 429, 5xx) are retried MAX_RETRIES times with back-off, then
+  transient_exhausted (class 4), not "service down".
+- Key, service and analysis or review model errors stop at once; analysis and card review show class
+  3, and the log keeps root_class.
+- Every failure is logged (action retry or block) and ends in a DependencyError, not a crash.
+- There is no backup slot switching.
 """
 from __future__ import annotations
 
@@ -47,8 +43,6 @@ FORBIDDEN_FALLBACK = frozenset({("embed_local", "embed_cloud")})
 
 
 def is_fallback_forbidden(src: str, dst: str) -> bool:
-    """Whether switching from src to dst is forbidden: embed_local to embed_cloud would send data
-    entrusted to the user to the cloud, so it never happens."""
     return (src, dst) in FORBIDDEN_FALLBACK
 
 
@@ -71,8 +65,6 @@ class FallbackPolicy:
             raise ValueError("backoff must contain at least one delay when retries are enabled")
         self.max_retries = max_retries
         self.max_attempts = max_retries + 1
-        # Switching to a backup slot is not built. A future switch must check
-        # is_fallback_forbidden(src, dst) first, which refuses embed_local -> embed_cloud.
 
     def run(self, task_type: str, slot, dispatch_fn):
         """Run one request: retry transient errors, stop at configuration errors, log every failure.

@@ -1,10 +1,7 @@
-"""The window methods of expression packs (表情包): ExpressionPacksMixin.
-
-The main window's faces (ui/integrated/shared/expression-pack.js) and Settings › 外观与辅助功能 › 表情包
-(ui/integrated/routes/settings/expression-packs.js) call these; the work is done by
-memorive/desktop/settings/expression_packs.py. The desk assistant (product/desktop/desk_assistant) reads the pack in use
-through expression_pack_for_assistant and redraws its faces when attach_expression_pack_listener tells it the
-choice changed.
+"""Window methods of expression packs (表情包), called by the main window's faces
+(ui/integrated/shared/expression-pack.js) and its settings page; the work is in
+desktop/settings/expression_packs.py. The desk assistant reads the pack through
+expression_pack_for_assistant and redraws when attach_expression_pack_listener says it changed.
 """
 from __future__ import annotations
 
@@ -22,8 +19,6 @@ def _refusal(error: PackError) -> dict[str, Any]:
 
 
 class ExpressionPacksMixin:
-    """Expression pack calls of ProductApi."""
-
     def _expression_packs(self) -> ExpressionPacks:
         packs = getattr(self, "_expression_pack_store", None)
         if packs is None:
@@ -45,7 +40,7 @@ class ExpressionPacksMixin:
         return self._expression_packs().state()
 
     def expression_pack_active(self) -> dict[str, Any] | None:
-        """The pack in use for the main window (pictures are fetched with expression_pack_image), or None."""
+        """The pack in use (pictures via expression_pack_image), or None."""
         pack = self._expression_packs().active()
         if pack is not None:
             pack.pop("root")
@@ -88,7 +83,7 @@ class ExpressionPacksMixin:
             return _refusal(error)
 
     def expression_pack_open_guide(self) -> dict[str, Any]:
-        """Open the pack makers' guide shipped beside the shipped packs, in Notepad (any computer has it)."""
+        """Opens the pack makers' guide shipped beside the packs, in Notepad (every computer has it)."""
         guide = self._expression_packs().builtin_root / "表情包制作说明.md"
         subprocess.Popen(["notepad.exe", str(guide)])
         return {"status": "OK"}

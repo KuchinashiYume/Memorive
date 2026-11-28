@@ -1,9 +1,5 @@
-"""The records of a registry migration: the batch and item contracts, item envelopes and receipts.
-
-The module deliberately has no filesystem discovery helpers.  A caller must
-name every source item explicitly; identity is derived from frozen
-``identity_basis`` bytes and never from a mutable path. Used by migration.py,
-query_projection.py and maintenance.py.
+"""The records of a registry migration. No file discovery: the caller names every source, and identity
+comes from identity_basis bytes, never from a path.
 """
 
 from __future__ import annotations
@@ -107,8 +103,6 @@ _ITEM_OPTIONAL = {"paper_ids", "created_at", "registered_at", "metadata"}
 
 
 class MigrationContractError(ValueError):
-    """A batch, item or receipt violates the closed Logging contract."""
-
     def __init__(self, code: str, message: str, *, retryable: bool = False) -> None:
         super().__init__(f"{code}: {message}")
         self.code = code
@@ -266,7 +260,7 @@ def validate_item(item: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def item_contract_rejection(item: Mapping[str, Any]) -> str | None:
-    """Return the frozen capability-mode rejection code without reading source bytes."""
+    """Without reading source bytes."""
 
     rights = item["rights"]
     classification = item["classification"]
@@ -286,9 +280,8 @@ def item_contract_rejection(item: Mapping[str, Any]) -> str | None:
 def build_item_envelope(batch: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     registered_at = item.get("registered_at") or batch["created_at"]
     metadata = copy.deepcopy(dict(item.get("metadata", {})))
-    # Batch/item execution identities belong in receipts, not immutable
-    # Artifact facts.  Keeping them out makes the same exact source proposal
-    # idempotent across later batches.
+    # Batch and item identities stay in receipts, not in the artifact, so the same source proposal is
+    # idempotent across batches.
     metadata["asset_migration_migration_identity"] = {
         "identity_basis": item["identity_basis"],
         "adapter_key": item["adapter_key"],

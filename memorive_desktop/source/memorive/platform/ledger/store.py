@@ -33,12 +33,8 @@ _YEAR_FILE = re.compile(r"^[0-9]{4}\.jsonl$")
 
 
 class LedgerStore:
-    """One physical annual stream, partitioned by record and ledger type.
-
-    The authority is the JSONL stream, never an index or synthesized view.
-    Writers coordinate through one OS kernel-lock abstraction.  Persistent
-    LockLease metadata is evidence only; stale/unknown evidence is never
-    silently deleted and requires the sandbox recovery contract.
+    """The JSONL stream is the authority, never an index or a view. Stale or unknown LockLease evidence is
+    never silently deleted; it needs the sandbox recovery.
     """
 
     def __init__(
@@ -55,7 +51,7 @@ class LedgerStore:
         )
 
     def append(self, record: dict[str, Any]) -> str:
-        """Append one canonical record, returning ``appended`` or ``noop``."""
+        """Returns 'appended' or 'noop'."""
         validate_record(record)
         if record.get("schema_version") != SCHEMA_VERSION:
             raise SchemaValidationError(
@@ -98,7 +94,7 @@ class LedgerStore:
         ledger_type: str | None = None,
         run_id: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Read all complete records; any malformed tail fails the whole read."""
+        """A malformed tail fails the whole read."""
         records: list[dict[str, Any]] = []
         seen_ids: dict[str, str] = {}
         for path in self._year_files():
@@ -128,7 +124,6 @@ class LedgerStore:
         run_id: str | None = None,
         include_history: bool = False,
     ) -> list[dict[str, Any]]:
-        """Return a read-only logical view without changing authoritative lines."""
         records = self.read_records(
             record_type="ledger_record", ledger_type=ledger_type, run_id=run_id
         )
@@ -180,7 +175,6 @@ class LedgerStore:
         return copy.deepcopy(self._run_terminal_head(events))
 
     def attempt_chain(self, attempt_id: str) -> list[dict[str, Any]]:
-        """Expand the immutable terminal attempt and every later amendment."""
         records = self.read_records(ledger_type="attempt")
         return copy.deepcopy(
             [
@@ -192,7 +186,6 @@ class LedgerStore:
         )
 
     def current_attempt(self, attempt_id: str) -> dict[str, Any]:
-        """Synthesize current visible information while retaining raw-chain access."""
         chain = self.attempt_chain(attempt_id)
         terminals = [r for r in chain if r["record_kind"] == "terminal"]
         if len(terminals) != 1:

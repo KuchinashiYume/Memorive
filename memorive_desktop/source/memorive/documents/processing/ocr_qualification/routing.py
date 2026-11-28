@@ -26,7 +26,7 @@ def explain_route(
     preferred_candidate_order: Sequence[str] = (),
     runtime_availability: Mapping[str, bool] | None = None,
 ) -> dict[str, Any]:
-    """Explain an exact-cell route without executing or enabling a channel."""
+    """Executes and enables nothing."""
 
     required = {
         "native_text_quality",

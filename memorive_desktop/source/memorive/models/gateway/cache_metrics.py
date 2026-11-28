@@ -1,8 +1,6 @@
-"""Prompt cache and throughput figures of one model call, from the usage the provider returned.
-
-Called by the model runner (memorive/models/validation/, into the call's
-transport_diagnostic), cost.py (into the runtime-log accounting record) and research_prompt_cache.py
-(into its cache observation). It computes no prices: callers pass in the cost they worked out.
+"""Prompt cache and throughput figures of one call from the provider's usage, for the model runner
+(transport_diagnostic), cost.py and research_prompt_cache.py. Computes no prices; callers pass cost
+in.
 """
 from __future__ import annotations
 

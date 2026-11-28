@@ -67,11 +67,7 @@ def normalize_transcription(
     payload: Mapping[str, Any],
     page_subject_input: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Normalize a provider/local payload without inventing missing fields.
-
-    The local envelope is authoritative for page/image/candidate identity.  Any
-    mismatch fails before the object can reach a scorer.
-    """
+    """The local envelope decides page, image and candidate identity; a mismatch fails before scoring."""
 
     envelope = validate_page_subject_input(page_subject_input)
     if not isinstance(payload, Mapping):
@@ -90,12 +86,8 @@ def normalize_transcription(
 
 
 def normalize_provider_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Normalize already anchor-checked provider output deterministically.
-
-    This layer never reads Gold.  It only canonicalizes emitted fields and
-    derives mechanically visible critical items and chart labels from the same
-    emitted blocks.  Derived values are exact contiguous substrings of those
-    blocks; no Gold, hidden text, or external context is consulted.
+    """Never reads Gold or other context: derived critical items and chart labels are exact substrings of
+    the emitted blocks.
     """
 
     if not isinstance(payload, Mapping):

@@ -1,8 +1,6 @@
-"""The prompt registry: each module's prompt templates, stored by module name and version.
-
-Each version is one Markdown file, prompts/<module>/v<N>.md, with a small front matter (module,
-version, created_at, note) and the template. A change is a new v(N+1).md; an old version is never
-overwritten, so every prompt sent can be traced. Three operations: get, add a version, list the history.
+"""Prompt templates, one Markdown file prompts/<module>/v<N>.md with front matter (module, version,
+created_at, note). A change is a new v(N+1).md and old ones are never overwritten, so every sent
+prompt is traceable.
 """
 from __future__ import annotations
 
@@ -81,7 +79,6 @@ class PromptRegistry:
             return None
 
     def set(self, module: str, body: str, note: str | None = None) -> PromptTemplate:
-        """Add a version: the next number, a new file; older versions stay as they are."""
         nxt = (self.latest_version(module) or 0) + 1
         created = datetime.now().isoformat(timespec="seconds")
         d = self._dir(module)
@@ -98,7 +95,6 @@ class PromptRegistry:
         return PromptTemplate(module, nxt, created, note, body.strip("\n"))
 
     def history(self, module: str) -> list[PromptTemplate]:
-        """All versions in order."""
         return [self._read(module, v) for v in self._versions(module)]
 
     def modules(self) -> list[str]:

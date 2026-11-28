@@ -1,11 +1,6 @@
-"""Records the cost of each ModelGateway call (gateway.py) in the runtime log.
-
-CostManager.record maps the gateway's task type to the runtime log's, estimates the cost with the
-accounting kernel (memorive/models/gateway/accounting) when a price catalog is configured, and writes one
-accounting record with memorive.platform.logs.log_accounting.
-
-Missing date/region/alias/cache evidence produces
-NOT_ASSESSED rather than a guessed zero or guessed actual cost.
+"""Records each ModelGateway call's cost in the runtime log (accounting kernel when a price catalog is
+configured). Missing date, region, alias or cache evidence gives NOT_ASSESSED, never a guessed zero
+or cost.
 """
 from __future__ import annotations
 

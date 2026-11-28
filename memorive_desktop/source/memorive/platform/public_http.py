@@ -1,11 +1,6 @@
-"""Public HTTP helpers for fetching public metadata over HTTPS without credentials.
-
-The settings' public metadata transport (memorive/desktop/settings/metadata_transport.py) and research
-discovery's metadata transport (memorive/research/discovery/transport.py) both use them:
-MetadataResponse (status, body and how the request went), MetadataRateLimitError, metadata_error_code
-and transient_metadata_error (the error code of a failed fetch and whether it is worth trying again
-later), curl_path (curl.exe in the Windows system folder) and curl_proxy (its --proxy value from the
-proxy setting).
+"""Helpers for fetching public metadata over HTTPS without credentials, used by the settings' metadata
+transport and research discovery's (memorive/desktop/settings/metadata_transport.py,
+memorive/research/discovery/transport.py).
 """
 from dataclasses import dataclass
 import ctypes
@@ -59,7 +54,7 @@ class MetadataResponse:
 
 
 def curl_path():
-    """curl.exe in the Windows system folder; public metadata requests go through it (also research's transport.py)."""
+    """curl.exe in the Windows system folder; public metadata requests go through it."""
     folder = ctypes.create_unicode_buffer(32768)
     length = ctypes.windll.kernel32.GetSystemDirectoryW(folder, len(folder))
     if not 0 < length < len(folder):
@@ -71,7 +66,6 @@ def curl_path():
 
 
 def curl_proxy(mode, address, hostname):
-    """The --proxy value for curl from the proxy setting: '' for none, the system's or the user's address."""
     if mode == "NONE":
         return ""
     if mode == "SYSTEM":

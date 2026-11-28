@@ -1,16 +1,8 @@
-"""Checks shared by the structural shadow ranking steps of this package.
-
-The ranking steps (aggregation, candidate_union, counterevidence, derived_penalty) all take a
-retrieval policy snapshot. validate_retrieval_policy_snapshot() returns a copy of it after checking
-the parts that a step reads without checking them itself: the provider tables, the channel caps
-and the snapshot's content_hash. Each step checks the numbers it uses where it uses them, and
-derived_penalty checks the derived-penalty policy. Other fields of a snapshot are carried along.
-
-The require_* helpers and reject_scorer_or_oracle_fields() are used by the other modules of the
-package.
-
-Switches such as activation_authorized or production_writes_allowed in a snapshot are carried along;
-nothing in this package reads them.
+"""Checks shared by the structural shadow ranking steps (aggregation, candidate_union, counterevidence,
+derived_penalty). validate_retrieval_policy_snapshot checks what a step reads without checking: the
+provider tables, channel caps and content_hash. Steps check their own numbers, and derived_penalty
+its policy. Other snapshot fields, switches such as activation_authorized included, are carried
+along unread. Other modules use the require_* helpers.
 """
 
 from __future__ import annotations
@@ -44,8 +36,6 @@ def _mapping(value: Any, field_name: str) -> dict[str, Any]:
 def require_exact_keys(
     value: Mapping[str, Any], expected: set[str], field_name: str
 ) -> None:
-    """Require one mapping to match its frozen key set byte-for-byte."""
-
     actual = set(value)
     if actual != expected:
         raise ContractViolation(
@@ -58,8 +48,6 @@ def require_exact_keys(
 
 
 def require_boolean(value: Any, field_name: str) -> bool:
-    """Validate a JSON boolean without accepting integers."""
-
     if not isinstance(value, bool):
         raise ContractViolation(f"{field_name} must be a boolean")
     return value
@@ -72,8 +60,6 @@ def require_finite_number(
     minimum: float | None = None,
     maximum: float | None = None,
 ) -> float:
-    """Validate a finite JSON number and optional inclusive bounds."""
-
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ContractViolation(f"{field_name} must be a finite number")
     number = float(value)
@@ -93,8 +79,6 @@ def require_string_list(
     allow_empty: bool,
     sorted_required: bool = True,
 ) -> list[str]:
-    """Validate a duplicate-free deterministic list of exact references."""
-
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
         raise ContractViolation(f"{field_name} must be an array")
     result = [require_non_empty_string(item, f"{field_name}[]") for item in value]
@@ -110,12 +94,7 @@ def require_string_list(
 def reject_scorer_or_oracle_fields(
     value: Any, field_name: str = "payload"
 ) -> None:
-    """Recursively reject evaluator-only or secret-bearing field names.
-
-    Values are deliberately not substring-scanned: the boundary is structural,
-    not a lossy content classifier.  Every mapping key at every nesting depth is
-    normalized to ASCII alphanumerics before comparison.
-    """
+    """Key names at every depth, normalized to ASCII letters and digits; values are not scanned."""
 
     if isinstance(value, Mapping):
         for key, child in value.items():
@@ -151,8 +130,6 @@ def reject_scorer_or_oracle_fields(
 
 
 def validate_derived_penalty_policy(value: Any) -> dict[str, Any]:
-    """A copy of a derived-penalty policy, with the fields that derived_penalty.py reads checked."""
-
     result = _mapping(value, "derived_penalty_policy")
     require_non_empty_string(result.get("policy_version"), "derived_penalty_policy.policy_version")
     penalties = _mapping(result.get("type_penalties"), "derived_penalty_policy.type_penalties")
@@ -173,8 +150,6 @@ def validate_derived_penalty_policy(value: Any) -> dict[str, Any]:
 
 
 def validate_retrieval_policy_snapshot(snapshot: Mapping[str, Any]) -> dict[str, Any]:
-    """A copy of a retrieval policy snapshot; its provider tables, channel caps and content_hash are checked."""
-
     result = _mapping(snapshot, "retrieval_policy_snapshot")
     providers = _mapping(result.get("provider_policy"), "provider_policy")
     for table in ("provider_versions", "normalization_profiles", "weights"):

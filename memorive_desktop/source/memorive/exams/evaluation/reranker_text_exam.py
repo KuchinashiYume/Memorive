@@ -1,9 +1,5 @@
-"""The ``reranker_text`` exam, run against the reference pack kept in the repository.
-
-The formal entrypoint is bound to one repository-resident reference pack and
-one frozen low-cost rehearsal receipt.  Provider requests contain only the
-model ID, query, candidate documents, and frozen rerank parameters.  Gold is
-loaded only after provider output has been persisted by the local scorer.
+"""The reranker_text exam on its one reference pack and frozen rehearsal receipt: requests carry only
+model id, query, documents and rerank parameters; Gold is loaded after the output is saved.
 """
 
 from __future__ import annotations

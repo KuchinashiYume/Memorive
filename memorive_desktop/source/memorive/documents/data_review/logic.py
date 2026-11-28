@@ -15,9 +15,9 @@ GLOBAL_INPUT_CONTRACT='LiteratureGlobalInput-v2-local-coverage'
 GLOBAL_PROMPT_VERSION='LiteratureLogicGlobalPrompt-v7-claim-scope'
 DECISION_POLICY_VERSION='LiteratureLogicDecisionPolicy-v4-quotes-across-lines'
 LOGIC_NODE='E2_LOGIC_REVIEW'
-# How long a request to a local model may be, in bytes. What context a local program loads by itself is not known
-# beforehand; Ollama often takes 4096 tokens, and leaves out half of a longer request without a word. So the model is loaded
-# with what this request needs (_local_context), a longer one is to be refused, and what was read is looked at (_read_in_full).
+# The longest request to a local model, in bytes. Ollama often loads 4096 tokens of context and
+# silently drops half of a longer request. So the model is loaded with what this request needs
+# (_local_context), a longer one is refused, and what was read is checked (_read_in_full).
 LOCAL_INPUT_BYTES=24000
 
 def prompt_version(part):
@@ -68,10 +68,8 @@ def model_profile(node):
     return deepcopy(dict(node))
 
 def source_packet(lines, selected):
-    """Lossless dictionary of repeated fragments, with explicit original line IDs.
-
-    No summarizer chooses or drops source text. Every selected line is verified
-    by round trip before this representation can enter a model request.
+    """Repeated fragments as a lossless dictionary with the original line IDs. Nothing is summarized or
+    dropped, and the round trip is checked before it can go into a request.
     """
     selected=list(selected)
     whole=selected==list(range(1,len(lines)+1))
@@ -99,11 +97,10 @@ def source_packet(lines, selected):
     return result
 
 def segments(text,max_chars=18000,*,full_document_budget=None,packed_document_budget=None,calculation_headroom=0):
-    """The parts of the text the review sends, with original line addresses, budgeted in UTF-8 bytes of
-    the JSON input. The whole text goes in one request when it fits: as plain lines within
-    full_document_budget, else as a lossless source packet within packed_document_budget. Only a text
-    that fits neither is split into local segments of at most max_chars."""
-    # the model reads the paper, not the RawMD file facts above it; line numbers stay the same
+    """The parts the review sends, with original line addresses, budgeted in UTF-8 bytes of the JSON input.
+    A text that fits goes whole, as lines or as a lossless source packet; only one that fits neither is
+    split into segments of at most max_chars.
+    """
     lines=body_text(text).splitlines()
     whole={'segment_id':'segment-1','mode':'FULL_DOCUMENT','start_line':1,'end_line':len(lines),'context_start_line':1}
     if lines and full_document_budget:
@@ -149,7 +146,6 @@ def segments(text,max_chars=18000,*,full_document_budget=None,packed_document_bu
     return result
 
 def global_segment(text,parts,responses,*,max_chars,packed_max_chars=None):
-    """Build a distinct relation review from grounded inventories and original lines."""
     lines=text.splitlines()
     selected=set()
     inventory=[]
@@ -402,8 +398,7 @@ def validate_response(value,*,text,segment):
     return {**value,'findings':findings}
 
 def _local_context(source_prompt,schema):
-    """The context, in tokens, for a request and its answer: three letters or more make a token, of numbers and signs
-    nearly every one is a token of its own. No request of LOCAL_INPUT_BYTES needs more than the largest."""
+    """Counted as three letters or more a token, nearly every number or sign one of its own."""
     text=source_prompt+json.dumps(schema)
     letters=sum(char.isascii() and char.isalpha() for char in text)
     needed=letters//3+len(text)-letters+4096
@@ -411,8 +406,9 @@ def _local_context(source_prompt,schema):
 
 
 def _read_in_full(source_prompt,result,context_tokens):
-    """Whether a local model read all of the request: it says how many tokens it read. A text has no fewer than these,
-    and a program that does not refuse a longer one leaves out a part when the context is full."""
+    """A program that does not refuse a longer request drops part of it when its context is full; the
+    tokens it says it read show that.
+    """
     usage=(result.get('execution_receipt') or {}).get('token_usage',{})
     read,written=usage.get('prompt_tokens'),usage.get('completion_tokens')
     data=source_prompt.encode('utf-8')
@@ -422,10 +418,8 @@ def _read_in_full(source_prompt,result,context_tokens):
 
 
 def invoke(node,*,validation_runner,evidence_root,job_id,request_id,source_prompt,response_schema=None):
-    """Existing bridge creates pre/post receipts; its runner retains all cost gates.
-
-    Each uncertain network attempt is persisted by the caller and never retried
-    automatically. There is no fallback to another model or source-triggered tool use.
+    """The bridge writes the receipts and its runner keeps the cost gates. The caller saves each uncertain
+    network attempt, which is never retried automatically; there is no fallback model.
     """
     from memorive.documents.workflow.model_bridge import CoreModelBridge
     from memorive.models.gateway.resource_limits import resolve_call_limits

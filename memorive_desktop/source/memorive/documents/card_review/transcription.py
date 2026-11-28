@@ -1,25 +1,10 @@
 """The transcription check of a card: each item against its source, by the rules R1 to R9.
-
-Steps: collect the subjects (key_data entries with needs_review=true and every by_field field), send
-all of them with their anchored source text in one batch for a first review, then once more for a
-final review, parse the reply and check its quotes word for word against the card and the chunks,
-and decide (any R1 to R9 violation is FAIL, otherwise PASS). The result is an EvidenceReviewReport
-(with the same-source confidence); verify_and_drive turns it into a ReviewDecision for auto_review.
-
-It calls the model through the gateway, checks distilled cards only, and never lets the
-distilling model check itself: when the card's distill_model and the verify slot share a vendor,
-confidence is low and the core fields wait for a check by another vendor. A bad reply or a failed
-call raises DecisionError (auto_review retries, hands over after two failures, the card stays
-pending) and never counts as PASS. A card costs two calls, none when there is nothing to check, and six
-at the most: each of the two asks again at most twice when its reply is malformed. A subject without a
-value or a chunk is skipped as malformed, never sent empty.
-
-The two whole-card calls replaced, on 2026-07-13, a check field by field with a search for missed
-conflicts and follow-up questions (18 calls for a card): the first review looks at every field and
-across fields (r1_r9_transcription_batch_v1.md), the final one scans them all again for what was missed
-or wrongly reported (r1_r9_transcription_batch_review_v1.md), and the old retry is now
-_run_batch_stage_with_one_contract_retry. Versions up to v1.03 still carry the old code and its prompts,
-without a caller.
+1. Subjects: key_data entries with needs_review and every by_field field.
+2. One whole-card first review, then a final review that rescans for missed or wrong findings.
+3. Quotes checked word for word against the card and chunks; any R1 to R9 violation is FAIL.
+The distilling model never checks itself: when both come from one vendor, confidence is low and the
+core fields wait for another vendor. A bad reply or failed call raises DecisionError, never PASS.
+A card takes two calls (none with nothing to check), six at most with retries.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import policy_first, source_first
@@ -44,8 +29,8 @@ from memorive.documents.card_review import parser as _parser
 from memorive.documents.card_review.parser import parse_violations
 from memorive.documents.card_review.problems import Problem
 
-# The R1 to R9 prompts: v10 is the full baseline, v13 adds rules on relation precision and counting
-# recall; the rerun section is used only in a bypass_cache disaster-recovery round.
+# The R1 to R9 prompts: v10 is the full baseline, v13 adds relation precision and counting recall; the
+# rerun section is only for a bypass_cache round.
 _PROMPT_DIR = PROMPT_DIR / "verify"
 _PROMPT_BASE_PATH = _PROMPT_DIR / "r1_r9_transcription_v10.md"
 _PROMPT_DELTA_PATHS = (
@@ -79,7 +64,6 @@ def _now_iso() -> str:
 
 
 def _load_chunk_texts(card_path: Path) -> dict:
-    """{chunk_id: text} from the one [Chunks]*.jsonl next to the card; a missing or unreadable file raises ChunkStoreError."""
     folder = card_path.parent
     matches = sorted(p for p in folder.glob("*.jsonl") if p.name.startswith("[Chunks]"))
     if not matches:
@@ -104,7 +88,7 @@ def _load_chunk_texts(card_path: Path) -> dict:
 def _render_value(v) -> str:
     if isinstance(v, list):
         return "\n".join(f"- {x}" for x in v)
-    if isinstance(v, dict):                      # a key_data entry as JSON, so field boundaries are clear (no value=>70 ambiguity)
+    if isinstance(v, dict):                      # JSON keeps the field boundaries clear (no value=>70 ambiguity)
         rendered = {
             key: v.get(key)
             for key in ("value", "unit", "metric", "sample", "stat")
@@ -115,8 +99,7 @@ def _render_value(v) -> str:
 
 
 def _by_field_chunk_ids(anchors):
-    """The chunk ids of one by_field anchor (v2 {chunk_ids: [...]}, v3 {chunk_id} alone or in a list);
-    None for an unknown form (recorded as malformed, nothing sent). The same forms as the mechanical check."""
+    """v2 and v3 anchor forms, as in mechanical.py; None for an unknown one (recorded, nothing sent)."""
     if isinstance(anchors, dict):
         cids = anchors.get("chunk_ids")
         if isinstance(cids, list):
@@ -136,18 +119,16 @@ def _by_field_chunk_ids(anchors):
 
 
 def _collect_subjects(fm: dict) -> list:
-    """The subjects: key_data entries with needs_review=true and every by_field field the card has, one
-    each; only exact repeats of (location, chunks) are merged."""
+    """Only exact repeats of (location, chunks) are merged."""
     subjects, seen = [], set()
 
     def add(location, field, value, chunk_ids):
         key = (location, frozenset(chunk_ids or []))
-        if key in seen:                          # only exact repeats of (subject, chunks)
+        if key in seen:
             return
         seen.add(key)
         subjects.append(_Subject(location, field, _render_value(value), list(chunk_ids or [])))
 
-    # (1) key_data entries with needs_review=true, the risky ones, once each
     kd = fm.get("key_data")
     if isinstance(kd, list):
         for i, e in enumerate(kd):
@@ -155,7 +136,6 @@ def _collect_subjects(fm: dict) -> list:
                 cid = e.get("chunk_id")
                 add(f"key_data[{i}]", "key_data", e, [cid] if isinstance(cid, str) and cid else [])
 
-    # (2) every by_field field the card has, once each, with all its anchored chunks
     sa = fm.get("source_anchor")
     by_field = sa.get("by_field") if isinstance(sa, dict) else None
     if isinstance(by_field, dict):
@@ -166,15 +146,12 @@ def _collect_subjects(fm: dict) -> list:
 
 
 def _vendor(model_id) -> str:
-    """The vendor prefix of a model id (deepseek-v4-pro -> deepseek)."""
     return str(model_id or "").split("-")[0].lower()
 
 
 def _expand_absence_scope(subjects, chunk_texts):
-    """A claim of missing information needs the whole document, not one anchor.
-
-    Only the review subject is widened. Original Card anchors and source text
-    remain immutable; an accepted correction still needs explicit re-anchoring.
+    """A claim of missing information is checked against the whole document. Only the review subject is
+    widened; the card's anchors stay.
     """
     expanded = []
     for subject in subjects:
@@ -189,8 +166,9 @@ def _expand_absence_scope(subjects, chunk_texts):
 
 
 def _same_source(distill_model, verify_provider, verify_model):
-    """Whether the card's distill_model and the verify slot share a vendor: (True, reason) if so. A card
-    without distill_model counts as the same source. flash and pro are one family."""
+    """(True, reason) when the card's distill_model and the verify slot share a vendor; a card without
+    distill_model counts as the same source. flash and pro are one family.
+    """
     if not distill_model:
         return True, "卡无 distill_model 字段,保守按同源处理(核心字段照挂升级异源)"
     dv = _vendor(distill_model)
@@ -201,7 +179,7 @@ def _same_source(distill_model, verify_provider, verify_model):
 
 
 def _verify_slot():
-    """The verify slot's provider and model, for the same-source test; no call is made."""
+    """No call is made."""
     from memorive.models.gateway.gateway import current_gateway
     runtime_identity = getattr(current_gateway(), 'review_identity', None)
     if callable(runtime_identity):
@@ -324,7 +302,6 @@ def _card_item_texts(value_text: str) -> list[str]:
 
 
 def _build_batch_input(subjects: list, chunk_texts: dict) -> dict:
-    """Build one subject list and one de-duplicated chunk map for the card."""
     source_ids = []
     seen = set()
     rendered_subjects = []
@@ -353,11 +330,8 @@ def _build_batch_input(subjects: list, chunk_texts: dict) -> dict:
 
 
 def _wire_batch_input(batch_input: dict, source_context: dict) -> dict:
-    """Compress repeated full-source ID lists without changing review scope.
-
-    The validator retains the original subject IDs. Only the prompt projection
-    uses a named scope, and only when it means exactly the transmitted catalog.
-    A retained prior catalog must never broaden a narrower delta subject.
+    """The validator keeps the original ids. The prompt names a scope only when it means exactly the sent
+    catalog; a retained prior catalog never widens a narrower Delta subject.
     """
     payload = {
         "subjects": batch_input["subjects"],
@@ -390,12 +364,8 @@ def _partition_batch_subjects(
     max_subjects: int = NODE04_BATCH_MAX_SUBJECTS,
     max_items: int = NODE04_BATCH_MAX_ITEMS,
 ) -> list[list]:
-    """Create deterministic, source-bounded review batches.
-
-    A subject whose authorized source set exceeds the limit is reviewed in
-    source shards. All shards must complete; violations from any shard are
-    retained. This keeps whole-document absence checks fail-closed without one
-    long connection carrying the full document.
+    """A subject over the source limit is reviewed in shards: all must finish and every violation counts, so
+    absence checks stay fail-closed without one request carrying the whole document.
     """
     if min(max_source_chars, max_subjects, max_items) < 1:
         raise ValueError("EVIDENCE_REVIEW_NODE04_BATCH_LIMIT_INVALID")
@@ -415,10 +385,8 @@ def _partition_batch_subjects(
             subject._replace(chunk_ids=ids) for ids in (shards or [[]])
         ])
 
-    # Interleave equal-position source shards across fields. Absence-scope
-    # subjects usually share the same whole-document chunks; source maps then
-    # deduplicate inside one request and the provider can reuse the stable
-    # prefix/cache instead of receiving one near-identical request per field.
+    # Shards in the same position go together across fields: they often hold the same chunks, which are
+    # deduplicated in the request and reuse the provider's cache.
     units = []
     for shard_index in range(max(map(len, per_subject_units), default=0)):
         units.extend(
@@ -450,7 +418,6 @@ def _partition_batch_subjects(
 
 
 def _source_bound_batch_prompt(template: str, batch_input: dict, *, prior_source_context=None) -> str:
-    """Reuse only this batch's already-authorized sources, keeping per-item anchors."""
     if set(batch_input) != {"subjects", "sources"}:
         raise ValueError("EVIDENCE_REVIEW_BATCH_CACHE_INPUT_SHAPE_INVALID")
     policy = _batch_policy_text()
@@ -475,10 +442,8 @@ def _source_bound_batch_prompt(template: str, batch_input: dict, *, prior_source
         "including research_question and subjects with empty anchor lists. The unchanged evidence "
         "policy governs each judgment. Metadata alone never substitutes for an item judgment.\n"
         + json.dumps(coverage, ensure_ascii=False, separators=(",", ":")))
-    # The full unchanged policy and exact authorized source catalog are stable.
-    # A targeted Delta can retain the exact catalog already sent in its Full
-    # review. Its subjects and validators remain restricted to current chunk_ids.
-    # New or changed anchors start a fresh catalog instead of inheriting stale text.
+    # Policy and source catalog are stable text for caching. A Delta may keep the catalog its Full review
+    # sent; its subjects still see only their own chunk_ids, and changed anchors start a new catalog.
     source = json.dumps(sources, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return policy + "\n\n" + source_first("__CACHE_SOURCE_MAP__\n" + task, "__CACHE_SOURCE_MAP__", source)
 
@@ -557,7 +522,6 @@ def _parse_batch_response(
     expected_locations: list[str],
     expected_items: dict[str, list[int]],
 ) -> list[dict]:
-    """Strict batch shell plus the existing strict four-field evidence parser."""
     if not isinstance(response_text, str) or not response_text.strip():
         raise DecisionError("EVIDENCE_REVIEW 整批响应为空 / 非字符串")
     body = _parser._FENCE_RE.sub("", response_text.strip()).strip()
@@ -690,11 +654,8 @@ def _parse_batch_response(
             in {"direct_conflict", "explicit_omission"}
             and not evidence["source_quote"]
         ):
-            # A model verdict without literal source-side evidence cannot be
-            # accepted as a direct conflict or omission. Preserve the item as
-            # a violation, but contain the invalid evidence to this one item by
-            # degrading it to the existing fail-closed R8 relation. The later
-            # validator still binds the Card quote and drops the affected item.
+            # A verdict without literal source evidence cannot be a direct conflict or omission: the violation is
+            # kept, downgraded to R8 for this item only; the later validator still drops the item.
             evidence["evidence_relation"] = "missing_from_given_chunks"
             evidence["source_quote"] = None
         evidence_rows.append(evidence)
@@ -717,7 +678,7 @@ def _parse_batch_response(
 
 
 def _invalid_evidence_feedback(row, subject, chunk_texts, error) -> str:
-    """Localize a failed contract; search hints never become accepted evidence."""
+    """Search hints never become accepted evidence."""
     quote = row.get("source_quote")
     candidates = []
     if isinstance(quote, str) and quote:
@@ -789,7 +750,7 @@ def _validate_batch_rows(
 
 
 def _is_cjk_character(char: str) -> bool:
-    """Only CJK characters; restoring spaces never crosses an English word boundary, a digit or punctuation."""
+    """Restoring spaces never crosses an English word boundary, a digit or punctuation."""
     if not char:
         return False
     codepoint = ord(char)
@@ -802,8 +763,7 @@ def _is_cjk_character(char: str) -> bool:
 
 
 def _normalize_cjk_pdf_whitespace(text: str) -> tuple[str, list[int]]:
-    """Remove only whitespace with a CJK character on both sides, keeping the map from normalized
-    characters to offsets in the original."""
+    """Only spaces between two CJK characters go; offsets map back to the original."""
     normalized, offsets = [], []
     index = 0
     while index < len(text):
@@ -826,8 +786,7 @@ def _normalize_cjk_pdf_whitespace(text: str) -> tuple[str, list[int]]:
 
 
 def _recover_unique_cjk_pdf_quote(source_quote: str, chunk_text: str) -> str | None:
-    """When a quote matches the chunk exactly once after spaces inside Chinese words are normalized,
-    return the real continuous substring of the original."""
+    """None unless the match is unique."""
     normalized_quote, _ = _normalize_cjk_pdf_whitespace(source_quote)
     normalized_chunk, offsets = _normalize_cjk_pdf_whitespace(chunk_text)
     if (
@@ -849,11 +808,8 @@ def _recover_unique_cjk_pdf_quote(source_quote: str, chunk_text: str) -> str | N
 
 
 def _recover_unique_pdf_whitespace_quote(source_quote: str, chunk_text: str) -> str | None:
-    """Recover one literal source span differing only in whitespace runs.
-
-    Keep word boundaries, every non-whitespace character, and source offsets.
-    Never repair spelling, punctuation, numbers, signs, or a missing word.
-    Ambiguous normalized matches stay invalid rather than choosing evidence.
+    """Only runs of whitespace may differ. Spelling, punctuation, numbers, signs and words are never
+    repaired, and an ambiguous match stays invalid.
     """
     def normalize(text):
         chars, offsets = [], []
@@ -878,8 +834,7 @@ def _recover_unique_pdf_whitespace_quote(source_quote: str, chunk_text: str) -> 
 
 
 def _validate_violation_evidence(violation: dict, value_text: str, chunk_text: str) -> dict:
-    """Check the model's word-for-word quotes on both sides; a quote not found in the given chunks is
-    turned into an R8 anchor misplacement."""
+    """A quote not found in the given chunks turns the violation into an R8 anchor misplacement."""
     card_quote = violation.get("card_quote")
     if not isinstance(card_quote, str) or not card_quote or card_quote not in value_text:
         raise DecisionError("EVIDENCE_REVIEW evidence.card_quote 不是卡上内容的连续逐字子串(不落错误信用档)")
@@ -958,11 +913,8 @@ def _propagate_literal_direct_conflicts(
     chunk_texts: dict,
     checked_locations: list[str],
 ) -> list[Problem]:
-    """Reuse an already validated direct conflict across exact checked fields.
-
-    Only by_field subjects participate. Both the same card_quote and the same
-    source_quote must be literal substrings in the target field/value and its
-    own anchored chunks. Omission/missing relations and key_data never spread.
+    """Only by_field subjects, and only when both quotes are literal in the target's value and its own
+    anchored chunks. Omissions and key_data never spread.
     """
     out = list(problems)
     checked = set(checked_locations)
@@ -1057,12 +1009,10 @@ def _propagate_literal_direct_conflicts(
 
 
 def _default_call_verify(prompt: str, *, bypass_cache: bool = False) -> str:
-    """The real check through the gateway's verify slot (Anthropic Sonnet 5, another vendor); a gateway
-    failure raises DecisionError (retried)."""
     from memorive.models.gateway import call
     from memorive.models.gateway.errors import GatewayError
-    # Sonnet 5 uses adaptive thinking at xhigh; max_tokens covers thinking and the final JSON. The
-    # region check already ran once per card in transcription_verify.
+    # max_tokens covers Sonnet 5's thinking (xhigh) and the JSON. The region check already ran once per
+    # card.
     try:
         resp = call("verify", {"messages": [{"role": "user", "content": prompt}],
                                "max_tokens": 16384, "timeout": 180},
@@ -1072,23 +1022,19 @@ def _default_call_verify(prompt: str, *, bypass_cache: bool = False) -> str:
     return resp.get("text") or ""
 
 
-# ── the region check before the verify call (Anthropic is overseas) ──────────
-# Only "not gated and reason in {domestic_skip, region_ok}" passes; gated, region_unknown and any
-# future reason stop with DecisionError: auto_review escalates and the card stays pending for a person.
+# ── the region check before the verify call (Anthropic is overseas) ──
+# Only "not gated, reason in _REGION_PASS_REASONS" passes; anything else, a future reason too,
+# stops with DecisionError and the card stays pending for a person.
 _REGION_PASS_REASONS = ("domestic_skip", "region_ok")
 
 
 def _default_region_check() -> None:
-    """The region check, region_preflight('verify'), decided by the verify slot's provider: domestic or
-    local passes, another country passes, mainland China and an unknown region stop with DecisionError
-    (retried, or escalated with the card pending)."""
     from memorive.models.gateway import region_preflight
     from memorive.models.gateway.errors import GatewayError
     try:
         rc = region_preflight("verify")
     except GatewayError as e:
         raise DecisionError(f"EVIDENCE_REVIEW verify 区域门预检失败(可重跑):{type(e).__name__}: {e}") from e
-    # Only "not gated and reason in {domestic_skip, region_ok}" passes, as for the analysis.
     if (not rc.get("gated")) and rc.get("reason") in _REGION_PASS_REASONS:
         return
     msg = rc.get("message") or f"区域门挡下:reason={rc.get('reason')}, gated={rc.get('gated')}"
@@ -1096,23 +1042,22 @@ def _default_region_check() -> None:
 
 
 def _evidence_review_local_ready() -> bool:
-    """Whether a local review model is ready. None is built, so always False and entrusted data always stops."""
+    """No local review model is built, so entrusted data always stops."""
     return False
 
 
 def _ownership_gate(fm) -> None:
-    """The data ownership check, the same as distillation's: anything not clearly 'self' stops. self may
-    go to the cloud model; entrusted needs a local model (there is none, so it stops); missing or
-    unknown stops too, which is stricter than stopping only entrusted. It runs before any outside call
-    (the region probe, the model) and raises OwnershipFailClosed."""
+    """Like distillation's: only 'self' may reach the cloud model. entrusted needs a local model (there is
+    none), and missing or unknown stops too. It runs before any outside call.
+    """
     own = fm.get("data_ownership") if isinstance(fm, dict) else None
     if own == "self":
-        return                                             # self: the user's own data may go to the cloud model
+        return
     if own == "entrusted" and _evidence_review_local_ready():
         return                                             # a ready local review model (there is none)
     msg = (f"数据归属非明确 self(得 {own!r};entrusted / 缺失 / 未知一律挡)+ 本地 EVIDENCE_REVIEW 校核槽未就绪(Core 占位)→ "
            "fail-closed 挡下;绝不静默送 Haiku 境外云、手动订阅档亦不可绕过(承归属安全阀·对齐 distill 口径)")
-    title = fm.get("title") if isinstance(fm, dict) else None   # a front matter that is not a dict does not break this
+    title = fm.get("title") if isinstance(fm, dict) else None
     log_reason("EVIDENCE_REVIEW", "EVIDENCE_REVIEW 归属安全阀挡下", msg, event_category="verify", target=str(title or ""))
     raise OwnershipFailClosed(msg)
 
@@ -1148,9 +1093,6 @@ def _bind_batch_rows_to_exact_card_items(
                 or card_quote not in items[item_index]
             )
         ):
-            # The strict batch shell already binds location and item_index.
-            # Use the exact indexed local text as Card-side evidence; source-side
-            # evidence remains subject to the unchanged literal source validator.
             normalized["card_quote"] = items[item_index].strip()
         bound.append(normalized)
     return bound
@@ -1185,15 +1127,9 @@ def _contain_exhausted_batch_evidence(
     subjects_by_location: dict,
     chunk_texts: dict,
 ) -> tuple[list[dict], list[Problem]]:
-    """Keep valid evidence and fail closed only the invalid indexed items.
-
-    This is used only after the original response plus both bounded technical
-    corrections have failed.  A structurally valid row is never promoted into
-    literal evidence: if its evidence still cannot pass the unchanged local
-    validator, the exact indexed Card item is marked as the existing R8
-    ``missing_from_given_chunks`` relation.  That item is therefore removed by
-    the repair flow, while other rows in the same batch retain their validated
-    evidence and the whole document can continue.
+    """Used after the reply and both corrections failed: an item whose evidence still does not validate
+    becomes R8 missing_from_given_chunks, so the repair drops it. Other rows keep their validated
+    evidence and the document goes on.
     """
     contained = []
     for row in rows:
@@ -1238,7 +1174,7 @@ def _run_batch_stage_with_one_contract_retry(
     call,
     retry_call,
 ) -> tuple[list[dict], list[Problem]]:
-    """Run one semantic stage with two bounded output-contract corrections."""
+    """Despite the name, up to two corrections of the output contract."""
     last_bound_rows = None
     try:
         response = call(prompt)
@@ -1308,12 +1244,9 @@ def _run_batch_stage_with_one_contract_retry(
 def transcription_verify(
     card_path, *, call_verify=None, region_check=None, bypass_cache: bool = False
 ) -> "_report.EvidenceReviewReport":
-    """Run the transcription check once, write the EvidenceReviewReport and return it. It changes no
-    card state (verify_and_drive does). call_verify can be injected (tests; by default the gateway).
-    bypass_cache is only for a disaster-recovery retry that skips an old bad reply. Gateway, parsing
-    or shape failures raise DecisionError. region_check can be injected; by default it runs when the
-    verify slot's provider is overseas. A card that is not the user's own stops before any outside
-    call (OwnershipFailClosed)."""
+    """Writes an EvidenceReviewReport and changes no card state (verify_and_drive does). call_verify and
+    region_check can be injected by tests; bypass_cache is only for a disaster-recovery retry.
+    """
     card_path = Path(card_path)
     if call_verify is None:
         def call(prompt: str) -> str:
@@ -1324,15 +1257,14 @@ def transcription_verify(
     else:
         call = call_verify
         technical_retry_call = call_verify
-    fm = _read_frontmatter(card_path)                      # read the card first (CardUnreadable, CardParseError)
-    _ownership_gate(fm)                                    # data ownership first, before any outside call
-    # The region check runs on the real gateway path only; tests inject region_check. With call_verify
-    # injected and no region_check, no real call is made and the check is skipped, as for the analysis.
+    fm = _read_frontmatter(card_path)
+    _ownership_gate(fm)
+    # The region check runs on the real gateway path only, as for the analysis.
     if region_check is not None:
         region_check()
     elif call_verify is None:
         _default_region_check()
-    chunk_texts = _load_chunk_texts(card_path)             # raises ChunkStoreError
+    chunk_texts = _load_chunk_texts(card_path)
     verify_provider, verify_model = _verify_slot()
     distill_model = fm.get("distill_model")
     same_src, same_reason = _same_source(distill_model, verify_provider, verify_model)
@@ -1342,7 +1274,7 @@ def transcription_verify(
     eligible_subjects = []
     for subj in subjects:
         chunk_text = "\n\n".join(chunk_texts.get(c, "") for c in subj.chunk_ids).strip()
-        if not subj.value_text.strip() or not chunk_text:  # no value or no chunk: malformed, never sent empty
+        if not subj.value_text.strip() or not chunk_text:
             problems.append(Problem(source="transcription", severity="warn", kind="malformed_subject",
                                     location=subj.location, field=subj.field,
                                     chunk_id=subj.chunk_ids[0] if subj.chunk_ids else None,
@@ -1402,8 +1334,7 @@ def transcription_verify(
         checked_locations,
     )
 
-    # The verdict: any R1 to R9 violation is FAIL, otherwise PASS (malformed subjects and low
-    # same-source confidence do not change it).
+    # malformed subjects and low same-source confidence do not change the verdict
     verdict = "FAIL" if any(p.kind in _VALID_RULES for p in problems) else "PASS"
     confidence = _report.CONFIDENCE_SAME_SOURCE if same_src else _report.CONFIDENCE_CROSS_SOURCE
     upgrade_pending = ([f"{loc}(核心字段,同供应商复核,可配置其他供应商再核)" for loc in checked_core]
@@ -1430,15 +1361,8 @@ def make_evidence_review_source(*, call_verify=None, region_check=None):
 
 
 def verify_and_drive(card_path, *, call_verify=None, region_check=None, escalate_after=2) -> AutoResult:
-    """The transcription check driving the card state through auto_review
-    (trigger=Trigger.EVIDENCE_REVIEW_VERDICT): PASS makes the card active, FAIL quarantines it; gateway,
-    parsing or region failures raise DecisionError, are retried, and after two in a row the card is
-    escalated and stays pending.
-
-    This is the older whole-card verdict path, not graded admission: FAIL quarantines the whole card
-    and no per-entry credibility is written. Graded admission goes through
-    memorive.documents.card_review.grade_and_admit; this function stays for the whole-card verdict and
-    its tests and must not be used to admit cards in the graded pipeline. (Even so, build_card marks
-    unchecked entries from the start, so a card admitted this way has no unmarked unknown entries.)"""
+    """The older whole-card path: FAIL quarantines the card and no per-entry credibility is written. Graded
+    admission goes through grade_and_admit; do not admit graded cards with this.
+    """
     return auto_review(Path(card_path), make_evidence_review_source(call_verify=call_verify, region_check=region_check),
                        trigger=Trigger.EVIDENCE_REVIEW_VERDICT, escalate_after=escalate_after)

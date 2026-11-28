@@ -1,10 +1,5 @@
-"""Versioned model prompts reused by the desktop product.
-
-The desktop package also owns prompt asset directories below this package,
-while Core historically exposes its registry from the sibling
-``memorive/models/gateway/prompts.py`` module.  Python gives the package precedence over the
-module when both exist, so explicitly re-export the frozen Core registry
-without copying or changing any prompt body.
+"""Versioned prompts and their registry. The package takes precedence over the sibling prompts.py
+module, so its registry is re-exported here unchanged.
 """
 
 from importlib.util import module_from_spec, spec_from_file_location

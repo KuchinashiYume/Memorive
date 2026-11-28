@@ -64,7 +64,7 @@ def build_intake_repair_loop_decision(
     ),
     status: str = "Proposed",
 ) -> dict[str, Any]:
-    """Build and validate the DECISION_LOG why-record for keeping a second loop closed."""
+    """The record of why a second repair loop stays closed."""
 
     record = {
         "schema_version": "1.0",

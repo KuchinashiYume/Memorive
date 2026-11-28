@@ -1,8 +1,5 @@
-"""One lock per log file, held by every process that appends to the log and by the retention pass.
-
-The lock is the first byte of ``<log>.lock`` next to the log. Byte-range locks on Windows and ``flock`` elsewhere
-hold across processes, so an append can never fall between the retention pass's last read and its replacement
-of the file.
+"""One lock per log file (the first byte of <log>.lock), held across processes by every appender and by
+retention, so no append is lost while retention replaces the file.
 """
 from __future__ import annotations
 
@@ -16,11 +13,7 @@ LOCK_SUFFIX = ".lock"
 
 @contextmanager
 def log_lock(log_path: Path | str) -> Iterator[None]:
-    """Hold the lock of ``log_path`` for the duration of the block.
-
-    Waiting is bounded: on Windows the lock is tried for about ten seconds, then OSError is raised and the
-    caller fails visibly instead of writing unprotected.
-    """
+    """On Windows it gives up after about ten seconds with OSError rather than writing unprotected."""
     path = Path(log_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(path.with_name(path.name + LOCK_SUFFIX), os.O_RDWR | os.O_CREAT, 0o644)

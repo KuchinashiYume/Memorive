@@ -98,8 +98,8 @@ PUBLICATION_FIELDS = {
     "absence_reason",
 }
 
-# The package that owns a record format also provides its validator. The files
-# are listed so that a report can say which code checked its records.
+# The package that owns a record format also provides its validator; its files are listed so a report
+# can say which code checked its records.
 _OFFICIAL_MODULE_FILES = {
     "memorive.platform.ledger.schema": ("memorive/platform/ledger/schema.py",),
     "memorive.documents.registry.schema_v2": ("memorive/documents/registry/schema.py", "memorive/documents/registry/schema_v2.py"),
@@ -109,11 +109,8 @@ _RECEIPT_MODULES: dict[str, tuple[Any, ...]] = {}   # the module objects each re
 
 
 def _official_callable(module_name: str, function_name: str):
-    """Return the validator that the owning package provides for its records.
-
-    Every module the receipt lists must be loaded from this source tree; a module of the same name loaded
-    from another folder first is refused rather than used. The receipt hashes the files of the modules that
-    are actually loaded and is built again when one of them has been replaced.
+    """The validator must be loaded from this source tree: a same-named module loaded from elsewhere is
+    refused. The receipt hashes the loaded files and is rebuilt when a module was replaced.
     """
     files = _OFFICIAL_MODULE_FILES.get(module_name)
     if files is None:
@@ -231,7 +228,7 @@ def _enum(value: Any, allowed: set[str], field: str) -> str:
 
 
 def _safe_ref(value: Any, field: str) -> str:
-    """Keep public opaque references; hash path-like references before output."""
+    """Path-like references are hashed before output."""
 
     ref = _output_text(value, field)
     normalized = ref.replace("\\", "/")
@@ -244,7 +241,7 @@ def _safe_ref(value: Any, field: str) -> str:
 
 
 def _validate_raw_text_safety(value: Any, field: str = "record") -> None:
-    """Reject Unicode/control hazards everywhere without semanticizing raw text."""
+    """Only Unicode and control hazards; the text is not interpreted."""
 
     if isinstance(value, str):
         try:
@@ -294,8 +291,8 @@ def _common_research_event(
         "consumers": ["RESEARCH_REPORTS"],
         "state": "recorded",
         "parent_refs": [],
-        # The source line anchor must be independently frozen by the DataContracts
-        # reference-authority manifest.  Projection hashes are not authorities.
+        # Only the reference authority manifest can freeze the source line anchor; projection hashes are not
+        # authorities.
         "provenance_refs": common_refs,
         "supersedes": None,
         "immutable_fields": IMMUTABLE_FIELDS,
@@ -455,9 +452,8 @@ def _adapt_knowledge_admission(
     if trigger not in KNOWLEDGE_ADMISSION_TRIGGERS:
         _error("UNSUPPORTED_KNOWLEDGE_ADMISSION_TRIGGER", "KNOWLEDGE_ADMISSION trigger is outside the frozen enum", "trigger")
     _text(record["reason"], "reason")
-    # The formal natural key is the eight structural fields.  ``reason`` is
-    # still bound by source_content_hash, so two reason variants become a
-    # same-ID/different-content blocking conflict rather than two events.
+    # The natural key is the eight structural fields; source_content_hash still binds reason, so two
+    # reasons are a blocking same-ID conflict, not two events.
     identity_fields = {key: record[key] for key in sorted(required - {"reason"})}
     stable = "KnowledgeAdmissionROW-" + sha256_bytes(canonical_json_bytes(identity_fields))
     if to_state == "quarantined":

@@ -18,14 +18,13 @@ class IngestMeta:
 
 @dataclass(frozen=True)
 class RawObject:
-    """What ingest returns: the source file and its metadata (with data_ownership)."""
+    """The source file and its metadata."""
     path: Path
     meta: IngestMeta
 
 
 @dataclass(frozen=True)
 class ConvertReport:
-    """The conversion report."""
     engine: str
     pages_total: int
     pages_failed: list = field(default_factory=list)
@@ -45,7 +44,7 @@ class ConvertReport:
 
 @dataclass(frozen=True)
 class ConvertResult:
-    """What conversion returns. meta goes on to cleaning, chunking and embedding; cleaning reads rawmd_path."""
+    """meta goes on to cleaning, chunking and embedding."""
     paper_id: str
     title: str
     folder: Path
@@ -53,6 +52,5 @@ class ConvertResult:
     pdf_path: Path | None      # None when the source is not a PDF
     report: ConvertReport
     meta: IngestMeta
-    # DOCUMENT-FORMATS successor projection. For PDF this equals pdf_path; for every
-    # admitted non-PDF format it points at the byte-identical [Original] copy.
+    # For a PDF this equals pdf_path; for other formats it is the byte-identical [Original] copy.
     original_path: Path | None = None

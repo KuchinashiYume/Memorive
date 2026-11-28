@@ -1,4 +1,4 @@
-"""Bind the same saved profiles to the integrated stdio process without opening a window."""
+"""Binds the saved model profiles to the stdio process without opening a window."""
 import json
 from pathlib import Path
 

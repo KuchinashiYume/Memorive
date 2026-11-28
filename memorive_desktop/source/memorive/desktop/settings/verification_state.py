@@ -30,11 +30,9 @@ def cli_identity(settings, service, model):
 
 
 def adopt_saved_verifications(store):
-    """Rewrite verifications that an earlier version saved, and return how many.
-
-    COMPATIBILITY (兼容): earlier versions bound a verification to the sha256 of the tool's files. While those
-    files are still the ones verified, the value is replaced by the current form, which
-    does not depend on them; the tool can then update itself without losing it.
+    """COMPATIBILITY (兼容): earlier versions bound a verification to the sha256 of the tool's files; while
+    those are still the verified files, it is rewritten in the current form (returns how many), so the
+    tool can update itself without losing it.
     """
     from memorive.models.cli.templates import is_custom,stable_configuration_identity,verification_current
     envelope = store.load()

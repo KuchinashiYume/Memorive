@@ -1,7 +1,6 @@
-"""MCP stdio and a single-call CLI share the exact read/propose service surface.
-
-JSON-RPC 2.0, newline-delimited UTF-8 per MCP 2025-11-25. No listener, no
-credentials, no agent execution, no automatic confirmation or Vault writes.
+"""MCP stdio and a one-call CLI over the same read and propose methods: newline-delimited JSON-RPC 2.0
+per MCP 2025-11-25. No listener, credentials, agent execution, automatic confirmation or Vault
+writes.
 """
 import json,sys
 from memorive.research.workspace.service import PUBLIC_METHODS

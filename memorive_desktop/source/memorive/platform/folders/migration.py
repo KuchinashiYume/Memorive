@@ -1,9 +1,9 @@
-"""ensure_legacy_core_projection: copies the files of an older folder layout, after checking them,
-into the current one-folder-per-paper layout.
+"""Copies an older layout's files, after checking them, into the one-folder-per-paper layout.
 
-COMPATIBILITY (兼容): for jobs of earlier versions, whose products lie in one folder per step (analysis, card,
-context, document, review, verification). The originals stay where they are.
-memorive/documents/library/core_products.py calls it for a job without a folder manifest.
+COMPATIBILITY (兼容): jobs of earlier versions keep their products in one folder per step (analysis,
+card, context, document, review, verification). memorive/documents/library/core_products.py calls it
+for a job without a folder manifest. The originals stay, so old runs remain reproducible through
+their original locators.
 """
 from __future__ import annotations
 
@@ -164,14 +164,6 @@ def ensure_legacy_core_projection(
     source_sha256: str | None = None,
     source_document: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Copy verified legacy artifacts into the canonical flat document folder.
-
-    This is a compatibility projection, not a destructive migration: every
-    original file and every durable Core binding remains in place.  Library
-    consumers can use ``canonical_path_by_artifact_id`` immediately, while old
-    runs remain reproducible through their original locators.
-    """
-
     root = Path(artifact_root).resolve(strict=True)
     if not root.is_dir() or root.is_symlink():
         raise ValueError("FOLDER_MIGRATION_ARTIFACT_ROOT_INVALID")

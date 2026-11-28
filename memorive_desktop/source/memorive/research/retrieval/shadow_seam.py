@@ -1,10 +1,5 @@
-"""Running the shadow ranking beside a retrieval while keeping the retrieval's own result unchanged.
-Off by default; only tests call it.
-
-The module is intentionally not imported by the current retrieval entry point.  A
-caller must pass ``shadow_enabled=True`` explicitly; no environment variable
-can activate it.  Candidate or receipt-sink failures never alter or replace the
-already-produced baseline result.
+"""Runs shadow ranking beside a retrieval without changing its result. Only shadow_enabled=True turns
+it on (no environment variable), and its failures never touch the baseline. Only tests call it.
 """
 
 from __future__ import annotations
@@ -114,12 +109,8 @@ def preserve_baseline_with_shadow_observation(
     receipt_path: str | os.PathLike[str] | None = None,
     allowed_receipt_root: str | os.PathLike[str] | None = None,
 ) -> Any:
-    """Optionally observe a candidate while returning the same baseline object.
-
-    The observer is responsible for sandbox-only output.  Its return value is a
-    public-safe receipt projection, not the candidate payload.  This seam never
-    writes RUNTIME_LOG/DECISION_LOG/ARTIFACT_REGISTRY, switches a route, or interprets the observation as an
-    acceptance decision.
+    """The observer writes only in the sandbox and returns a public-safe receipt; nothing is written to the
+    ledgers or registry, and the observation is not an acceptance verdict.
     """
 
     if not isinstance(shadow_enabled, bool):

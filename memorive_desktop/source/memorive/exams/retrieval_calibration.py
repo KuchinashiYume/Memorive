@@ -1,14 +1,8 @@
-"""What an embedding or reranker exam score says about the node's job: the limits, and the assessment.
-
-assess_embedding_role_adequacy judges first-stage recall (embedding/new_executor.py calls it);
-calibrate_reranker_series judges two separate reranker samples together (only
-tests/test_retrieval_exam_calibration.py calls it; reranker/language_bank_executor.py uses its
-limits). No model is called.
-
-The two policies (EMBEDDING_ROLE_ADEQUACY_POLICY, RERANKER_TWO_SLOT_POLICY) go into the policy hash
-of saved score catalogs (catalog.py): a changed value makes a catalog saved before unreadable.
-memorive/research/retrieval/retrieval_calibration/ has a similar name and no connection: it
-calibrates the candidates of a search before reranking.
+"""What an embedding or reranker score means for its node: assess_embedding_role_adequacy (first-stage
+recall, embedding/new_executor.py) and calibrate_reranker_series (two reranker samples; only tests
+call it, though language_bank_executor.py uses its limits). Both policies are in catalog.py's policy
+hash, so changing a value makes earlier catalogs unreadable. Unrelated to
+research/retrieval/retrieval_calibration/.
 """
 from __future__ import annotations
 
@@ -97,11 +91,8 @@ def _not_assessed_reranker(reason: str) -> dict[str, Any]:
 def calibrate_reranker_series(
     slots: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Assess two disjoint reranker samples without promoting a model FAIL.
-
-    A single slot remains descriptive.  Two complete, distinct slots may
-    establish current-configuration role adequacy, but a failed aggregate is
-    still not sufficient evidence that the underlying model itself has failed.
+    """Two complete, distinct samples may show role adequacy; one is only descriptive, and even a failed
+    pair does not show the model itself failed.
     """
 
     if len(slots) != int(RERANKER_TWO_SLOT_POLICY["required_distinct_slots"]):

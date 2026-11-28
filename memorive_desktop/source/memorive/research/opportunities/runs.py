@@ -1,21 +1,7 @@
-"""Finding research opportunities: a run of the research runtime, like the AI briefing.
-
-ProductApi forwards opportunities.* here (Opportunities.call). opportunities.find starts a run in its
-own thread:
-
-  COLLECTING   the fact sheets of the processed papers (facts.papers), or of a comparison group's
-               papers when the user chose one (groups.py)
-  COMPOSING    one request per group of papers (finder.groups) to the model chosen for research Q&A,
-               each answer checked (finder.checked); a group whose request fails is reported and the
-               other groups go on (the run is then PARTIAL)
-  PUBLISHING   result.json / result.md in the run's folder, published to the library
-  NOTIFYING    a message that the result is ready
-
-The ledger, research/opportunities.json, keeps every opportunity found, by fingerprint, with what the
-user did with it: new, kept, dismissed, or asked (a follow-up conversation was started). Finding it
-again keeps that status. Cancelling stops the run before the next group's request; a request already
-sent is answered first. Nothing runs by itself: papers processed after the last run only show up as
-papers_since_last_run in the state, and the user decides when to look again.
+"""Finding research opportunities, a run of the research runtime (opportunities.* from ProductApi):
+fact sheets, one request per group of papers (a failed group makes the run PARTIAL), the result in
+the run folder and the library, then a message. research/opportunities.json keeps each opportunity by
+fingerprint with the user's status. Cancelling stops before the next request; nothing runs by itself.
 """
 import re, threading
 from memorive.research.common import read, write, sealed, sha, now
@@ -75,7 +61,6 @@ class Opportunities:
         return facts.papers(library.core_artifacts(), library.resolve_core_private_artifact, only)
 
     def model(self):
-        """The model chosen for research Q&A, when it can be used; None otherwise."""
         from memorive.research.briefing.jobs import workspace_settings
         from memorive.research.reports.models import catalog
         ref = workspace_settings(self.r.host).get('profile_ref')
@@ -147,7 +132,6 @@ class Opportunities:
         return self.get(p['run_id']) if method == 'opportunities.get' else self.r.call('research.cancel', p)
 
     def mark(self, fingerprint, status, expected_revision):
-        """Record what the user did with an opportunity: kept, dismissed, asked, or new again."""
         if status not in STATUSES:
             raise ValueError('OPPORTUNITIES_STATUS_INVALID')
         with self.r.lock:
@@ -162,7 +146,6 @@ class Opportunities:
         return self.state()
 
     def chosen(self, group_id):
-        """The group a search is limited to, with its admitted papers: {group_id, name, job_ids}."""
         group = self.groups.group(group_id)
         job_ids = [paper['job_id'] for paper in group['papers'] if paper['card_status'] == 'active']
         if len(job_ids) < MIN_PAPERS:
@@ -203,7 +186,7 @@ class Opportunities:
             return item
 
     def _ask(self, run_id, number, group, params, check):
-        """One group's request and its checked opportunities: (kept, dropped, snapshot, calls)."""
+        """Returns (kept, dropped, snapshot, calls)."""
         from memorive.research.workspace.model_receipts import verified_result
         service = self.r.host.service
         # Each request needs a snapshot of its own: a snapshot is sent once.

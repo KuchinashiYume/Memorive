@@ -1,9 +1,6 @@
-"""The retrieval role of the local capability broker: its adapter and the check of a reply.
-
-A reply is either the search's own order (BASELINE_NO_RERANKER) or a list order given by the
-multimodal model, with a receipt; a dedicated local reranker is refused. The caller supplies the
-function that runs the model (see adapters/__init__.py). plan_isolated_generation names the folder a
-new retrieval index would go to, without creating it.
+"""The broker's retrieval role: a reply is the search's own order (BASELINE_NO_RERANKER) or a
+multimodal model's list order with a receipt; a dedicated local reranker is refused.
+plan_isolated_generation names a new index folder without creating it.
 """
 
 from __future__ import annotations
@@ -93,8 +90,6 @@ def plan_isolated_generation(
     *,
     protected_roots: tuple[str | Path, ...],
 ) -> dict[str, Any]:
-    """Return a create-only isolated generation plan without touching disk."""
-
     if not generation_id or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-" for character in generation_id):
         raise ContractViolation("ISOLATED_GENERATION_ID_INVALID")
     root = Path(run_root).resolve(strict=False)

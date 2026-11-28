@@ -1,8 +1,5 @@
-"""Reference builder for AccountingPanelProjection-v3.
-
-Inputs are normalized, allowlisted accounting rows plus a frozen
-SharedModelCommerceContext-v1 snapshot.  The builder reads no files, secrets or
-provider APIs and never invents a missing charge or exchange rate.
+"""Builds AccountingPanelProjection-v3 from normalized accounting rows and a frozen
+SharedModelCommerceContext-v1. Reads no files, secrets or APIs and never invents a charge or rate.
 """
 
 from __future__ import annotations

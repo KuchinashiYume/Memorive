@@ -52,8 +52,6 @@ def _as_string_list(value: Any) -> list[str]:
 
 
 class ChannelSelector:
-    """Deterministic, fail-closed channel selection without process start."""
-
     def __init__(
         self,
         core_schema: Mapping[str, Any],

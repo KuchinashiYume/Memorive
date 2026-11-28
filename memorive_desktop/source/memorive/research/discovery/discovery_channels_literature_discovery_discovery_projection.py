@@ -1,8 +1,5 @@
-"""Projecting accepted configuration facts of discovery candidates for the research recommendations.
-Nothing imports it.
-
-This module is deliberately pure and offline. It does not perform discovery,
-identity resolution, relation inference, ranking, persistence, or network I/O.
+"""Projects accepted configuration facts of discovery candidates for research recommendations, purely
+and offline. Nothing imports it.
 """
 
 from __future__ import annotations
@@ -65,8 +62,6 @@ Configuration_ZERO_SIDE_EFFECT_KEYS = {
 
 
 class DiscoveryProjectionError(ValueError):
-    """Fail-closed input or authority error with a stable code."""
-
     def __init__(self, code: str, detail: str = "") -> None:
         super().__init__(code if not detail else f"{code}: {detail}")
         self.code = code
@@ -185,8 +180,6 @@ def project_candidate_fact(
     comparison: Mapping[str, Any],
     ranking_metadata: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Create one immutable Intake fact projection without altering upstream objects."""
-
     candidate_before = canonical_json(candidate)
     comparison_before = canonical_json(comparison)
     _assert_sealed(candidate, "Configuration_CANDIDATE_HASH_INVALID")

@@ -1,8 +1,6 @@
-"""The application's error types: ApplicationError and its subclasses, each with a stable code, a
-category and whether a retry may help.
-
-Raised by the job stores and contracts in platform/jobs, the application facade (memorive/desktop/service), the
-document workflow worker and the desktop service. error_envelope.py turns one into the reply payload.
+"""The application's error types, each with a stable code, a category and whether a retry may help.
+Raised by platform/jobs, memorive/desktop/service and the document workflow; error_envelope.py turns
+one into the reply.
 """
 from __future__ import annotations
 
@@ -10,7 +8,7 @@ from typing import Any
 
 
 class ApplicationError(RuntimeError):
-    """Stable public application error; raw exceptions stay behind cause refs."""
+    """Raw exceptions stay behind cause refs."""
 
     code = "APPLICATION_ERROR"
     category = "internal"

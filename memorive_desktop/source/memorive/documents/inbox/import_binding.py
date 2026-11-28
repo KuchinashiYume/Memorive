@@ -17,8 +17,6 @@ _SAFE_SUFFIX = re.compile(r"^\.[A-Za-z0-9]{1,16}$")
 
 
 class FileImportBinder:
-    """Copy the bytes from one already-open source handle into immutable custody."""
-
     def __init__(self, destination_root: Path | str):
         self.destination_root = Path(destination_root).resolve()
         windows_io_path(self.destination_root).mkdir(parents=True, exist_ok=True)

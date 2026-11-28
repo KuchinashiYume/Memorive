@@ -1,10 +1,7 @@
-"""The application's shared contracts: job control states, the sets of verdicts and statuses,
-canonical JSON and its SHA-256, field checks (require_text, require_timestamp, require_sha256) and the
-resolved profile snapshot.
-
-utc_now is platform/clock.py's and the canonical encoding is platform/json_files.py's; here a value
-JSON cannot hold raises ContractViolation('CANONICAL_JSON_INVALID'). Used by the job stores, the
-application facade and support bundle (memorive/desktop/service), the desktop harness and the document workflow.
+"""Shared job contracts: control states, verdict and status sets, canonical JSON and its SHA-256 (a
+value JSON cannot hold raises ContractViolation('CANONICAL_JSON_INVALID')), field checks and the
+resolved profile snapshot. Used by the job stores, memorive/desktop/service, the desktop harness and
+the document workflow.
 """
 from __future__ import annotations
 

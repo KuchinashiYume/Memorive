@@ -1,8 +1,6 @@
-"""A loopback bridge for the separate Memorive Test Console app.
-
-The desktop service wraps its service in it only when started for a console session
-(MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION=DISABLED); it lets the console drive product
-stores and take visual probes. The window does not use it.
+"""A loopback bridge for the separate Memorive Test Console app. The service wraps itself in it only for
+a console session (MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION=DISABLED), so the console can drive product
+stores and take visual probes; the window does not use it.
 """
 
 from __future__ import annotations

@@ -29,14 +29,11 @@ from memorive.exams.runner.catalog_validation import validate_workflow_exam_cata
 
 
 class WorkflowExams:
-    """The workflow exams: the exam catalog, planning and running the exam of one workflow node, and
-    the stored scores (SettingsController.test_workflow_node and the exam jobs call it).
-
-    runner is the model runner (LiveModelValidationRunner): the exam's requests go through its
-    execute_* methods, and its scratch_root holds the score history. executable_resolver finds the
-    command-line tool for the OCR exam; local_profile_resolver turns a local:... profile into the
-    local model it names. catalog holds scores of earlier versions (None for new installations);
-    executors are the exam executors, each with plan() and execute()."""
+    """Plans and runs one workflow node's exam and keeps scores (SettingsController.test_workflow_node and
+    exam jobs). runner: the model runner, whose scratch_root holds the score history;
+    executable_resolver: the OCR exam's command-line tool; local_profile_resolver: local:... profiles;
+    catalog: earlier versions' scores (None on new installs); executors: each with plan() and execute().
+    """
 
     _base = staticmethod(validation_result)
 

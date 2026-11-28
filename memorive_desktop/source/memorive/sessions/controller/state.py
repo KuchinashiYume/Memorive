@@ -1,12 +1,9 @@
-"""The sessions page's saved state: SessionStateMixin of the sessions controller.
+"""The sessions page's saved state (SessionStateMixin): session_projection_v2.json (load, check,
+migrate, save), the fields the page gets, and the folders searched for command-line tools' sessions
+(CODEX_HOME, CLAUDE_CONFIG_DIR or their defaults). Conversations are kept by sessions/archive.
 
-Loading, checking, migrating and saving session_projection_v2.json in the sessions state folder, the
-fields the page gets of it, and the folders the sessions of command-line tools are looked for in
-(CODEX_HOME, CLAUDE_CONFIG_DIR, or their defaults in the user folder). The conversations themselves
-are kept by memorive/sessions/archive.
-
-COMPATIBILITY (兼容): _migrate_state takes over state files written by earlier versions. The file of
-the first version, with sample rows, is left untouched and not read.
+COMPATIBILITY (兼容): _migrate_state takes over earlier versions' state files; the first version's
+file with sample rows is left unread.
 """
 from __future__ import annotations
 
@@ -20,8 +17,6 @@ from memorive.sessions.controller.common import SessionProductError, _PUBLIC_FIE
 
 
 class SessionStateMixin:
-    """The page state file of the sessions page: its fields, migration and checks, and the source roots."""
-
     @staticmethod
     def _resolve_source_roots(source_roots: Mapping[str, Path] | None) -> dict[str, Path]:
         if source_roots is not None:

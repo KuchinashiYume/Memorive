@@ -1,9 +1,7 @@
-"""Receipts of model channel attempts (one try of a model call on one channel) and the checks on their
-accounting; ChannelAttemptBuilder builds the record that the local embedding model's binding feeds.
-store.py stores them; nothing in the app writes them yet.
-
-It reads the execution core's handoff events as they are and classifies each attempt on four
-axes; it never sends a request or writes the operations ledger.
+"""Records of model channel attempts and their accounting checks (ChannelAttemptBuilder, fed by the
+local embedding model's binding). Reads the execution core's handoff events as they are and
+classifies each attempt on four axes; sends nothing and writes no operations ledger. store.py stores
+them; nothing in the app writes them yet.
 """
 
 from __future__ import annotations
@@ -331,7 +329,6 @@ def _require_timestamp(value: Any, name: str) -> datetime:
 
 
 def validate_channel_attempt(record: Mapping[str, Any]) -> None:
-    """Validate one immutable terminal channel attempt."""
     if not isinstance(record, Mapping):
         raise ChannelEvidenceError("CHANNEL_RECORD_NOT_OBJECT")
     _validate_machine(record)

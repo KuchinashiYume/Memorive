@@ -86,8 +86,7 @@ def merge_wrapped_paragraphs(blocks):
                 and prev['page_end'] <= block['page'] <= prev['page_end'] + 1
                 and re.search(fr'[{HAN}]$', a) and re.match(fr'[{HAN}]', b)
                 and '参考文献' not in prev['section']):
-            # Merely retain an uninterrupted Chinese clause across a converter
-            # blank line/page boundary; page range still covers both sources.
+            # Keep one Chinese clause across a converter's blank line or page break; its page range covers both.
             prev['lines'].extend(block['lines'])
             prev['page_end'] = block['page_end']
         else:

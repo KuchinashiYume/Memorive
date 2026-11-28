@@ -1,7 +1,5 @@
-"""Review work owned by the existing Core scheduler and facade.
-
-Waiting inputs and failed requests hold no worker slot. A durable SENDING marker
-is never silently replayed after a lost process or an ambiguous provider result.
+"""Data and logic reviews, run by the job scheduler and facade. Waiting inputs and failed requests hold
+no worker. A SENDING marker is never replayed after a lost process or an unclear provider result.
 """
 from __future__ import annotations
 from memorive.platform.language.source import context as source_language_context, describe as source_language_evidence
@@ -34,9 +32,9 @@ class ReviewService:
         self.worker=worker
         self.runner=validation_runner
         self.store=ReviewStore(worker.places.jobs)
-        # The user's notes on findings are kept in the papers' review.jsonl; the database is brought up to them. The
-        # register of storage locations first (it says where each paper's folder is); a location that cannot be
-        # reached now is not looked at, so a network drive away does not hold up the start.
+        # The user's notes are in each paper's review.jsonl; the database is brought up to them. The storage
+        # register goes first, as it says where papers are; an unreachable location is skipped, so an absent
+        # network drive does not hold up the start.
         worker.places.storage.bring_up_to_file()
         places=worker.places
         def reachable_products(job_id):
@@ -70,7 +68,6 @@ class ReviewService:
         pending={'WAITING_INPUT','QUEUED','RUNNING','SENDING','PUBLISHING'}
         with self.lock:
             for state in self.store.states():
-                # Only a review that is still open can be changed below.
                 if state['data_state'] not in {'WAITING_INPUT','RUNNING'} and state['logic_state'] not in pending:
                     continue
                 job_id=state['job_id']
@@ -94,8 +91,9 @@ class ReviewService:
                         if str(error)!='REVIEW_VERSION_CONFLICT':
                             raise
     def _document_jobs(self):
-        """(job_id, register) of each document job with a data review step that the review database does not have:
-        register() makes its row from the job's own snapshot, as register(context) did when it started."""
+        """Document jobs with a data review step that the review database lacks, each with a register() that
+        makes its row from the job's own snapshot, as at its start.
+        """
         from types import SimpleNamespace
         known={job['job_id'] for job in self.store.jobs()}
         found=[]

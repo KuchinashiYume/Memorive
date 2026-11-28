@@ -1,9 +1,6 @@
-"""A dry run of submitting knowledge feedback into the library, recording the states it would take.
-The registry's knowledge feedback preview uses it.
-
-This adapter never calls ``transition()``, card I/O, a real writer, the artifact registry, or
-an index.  It records the candidate state and the distinct derived-artifact state
-without conflating ``approved_for_controlled_ingest`` with ``active``.
+"""A dry run of submitting knowledge feedback, recording the states it would take
+(approved_for_controlled_ingest is not active). No card, writer, registry or index is touched. The
+registry's knowledge feedback preview uses it.
 """
 
 from __future__ import annotations

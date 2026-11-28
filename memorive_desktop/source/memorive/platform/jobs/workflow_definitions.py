@@ -19,8 +19,6 @@ _WORKFLOW_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 
 
 class WorkflowDefinitionProvider:
-    """Resolve immutable workflow definitions from one canonical directory."""
-
     def __init__(self, root: Path | str):
         self.root = Path(root).resolve()
 

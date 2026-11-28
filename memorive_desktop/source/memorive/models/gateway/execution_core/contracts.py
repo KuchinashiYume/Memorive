@@ -54,8 +54,6 @@ def bytes_sha256(value: bytes) -> str:
 
 
 def immutable_copy(value: Any) -> Any:
-    """Return a JSON-domain copy, rejecting runtime-only object types."""
-
     return json.loads(canonical_json_bytes(value).decode("utf-8"))
 
 

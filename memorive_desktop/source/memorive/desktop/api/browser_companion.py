@@ -1,4 +1,5 @@
-"""The browser companion's window calls: BrowserCompanionCallsMixin.
+"""BrowserCompanionCallsMixin: the window's calls, forwarded to BrowserCompanionDesktop
+(sessions/companion/desktop.py).
 """
 from __future__ import annotations
 
@@ -6,10 +7,6 @@ from typing import Any
 
 
 class BrowserCompanionCallsMixin:
-    """The browser companion's window calls, forwarded to BrowserCompanionDesktop."""
-
-    # The browser extension and its recordings: the window calls these; memorive/sessions/companion/desktop.py
-    # (BrowserCompanionDesktop) does the work.
     def open_browser_companion_folder(self):
         return self._browser_companion.open_browser_companion_folder()
 

@@ -1,8 +1,6 @@
-"""How one candidate came to its place in a calibrated search: build_trace and explain_result.
-
-A trace holds scores, ranks, the calibration applied and hashes, never an expected answer
-(_assert_gold_free). profile_compare.py builds traces and cli.py prints one; see the package's
-__init__.py for how the package is entered.
+"""How one candidate came to its place in a calibrated search (build_trace, explain_result): scores,
+ranks, calibration and hashes, never an expected answer. profile_compare.py builds traces and cli.py
+prints one.
 """
 from __future__ import annotations
 

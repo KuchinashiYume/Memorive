@@ -57,8 +57,6 @@ def _sha256(value: Any) -> str:
 
 
 def validate_counterevidence_field_path(value: Any) -> str:
-    """Require one parsed ServiceContracts Field Registry path from the frozen counter set."""
-
     field_path = _non_empty_string(value, "field_id")
     if not _COUNTEREVIDENCE_FIELD_PATH_RE.fullmatch(field_path):
         raise ContractViolation(
@@ -75,8 +73,6 @@ def make_frozen_distance_matrix(
     distance_matrix: Mapping[str, Mapping[str, float]],
     candidate_ids: Sequence[str],
 ) -> dict[str, Any]:
-    """Validate and hash one complete symmetric candidate distance matrix."""
-
     if not isinstance(distance_matrix, Mapping):
         raise ContractViolation("distance_matrix must be an object")
     if isinstance(candidate_ids, (str, bytes)) or not isinstance(candidate_ids, Sequence):
@@ -132,8 +128,6 @@ def validate_frozen_distance_matrix(
     *,
     expected_matrix_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Verify matrix membership, structure and the pre-selection freeze hash."""
-
     if not isinstance(value, Mapping):
         raise ContractViolation("frozen_distance_matrix must be an object")
     frozen = deepcopy(dict(value))
@@ -230,8 +224,6 @@ def select_counterevidence_candidates(
     frozen_distance_matrix: Mapping[str, Any],
     expected_matrix_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Select diverse candidates with deterministic MMR and honest underfill."""
-
     if isinstance(candidates, (str, bytes)) or not isinstance(candidates, Sequence):
         raise ContractViolation("candidates must be a sequence")
     snapshot = validate_retrieval_policy_snapshot(policy_snapshot)

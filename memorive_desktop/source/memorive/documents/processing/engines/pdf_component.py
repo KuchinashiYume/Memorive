@@ -1,10 +1,8 @@
-"""Memorive-PDF, from this side: finding the program, starting it and reading its answer.
-
-Memorive-PDF (memorive_pdf/ at the top of the repository) is a program of its own, under its own licence. With PyMuPDF
-it converts what PDFium cannot: papers in two families of old fonts, and files PDFium cannot open. pdfium_engine.py
-asks for it. Users download it from the release page and open it once; from then on it is found by the record it wrote
-(memorive_pdf/place.py there). Nothing is imported from it: it is started with a request file and writes an answer file
-(program.py there). Without it, or when it fails, PDFium's own result stays.
+"""Memorive-PDF (memorive_pdf/, a program under its own licence) from this side: finding it, starting
+it and reading its answer. It uses PyMuPDF for what PDFium cannot: two families of old fonts, and
+files PDFium cannot open (pdfium_engine.py asks). Users download it and open it once; it is then
+found by the record it wrote (memorive_pdf/place.py). Nothing is imported from it: it gets a request
+file and writes an answer file. Without it, or when it fails, PDFium's result stays.
 """
 from __future__ import annotations
 
@@ -31,8 +29,9 @@ class _Failed(RuntimeError):
 
 
 def convert(raw: RawObject, reason: str) -> tuple[tuple[str, ConvertReport] | None, str]:
-    """The paper's Markdown and report from Memorive-PDF, reason being why it was asked; or None and what the report
-    should say about that: nothing when Memorive-PDF is not on this computer."""
+    """reason: why it was asked. On None, the second value is what the report should say: nothing when
+    Memorive-PDF is not on this computer.
+    """
     program = _program()
     if program is None:
         return None, ""

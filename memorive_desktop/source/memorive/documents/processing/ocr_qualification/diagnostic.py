@@ -49,8 +49,6 @@ def diagnose_page(
     data_ownership: str,
     signals: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return a deterministic diagnostic that cannot itself execute a route."""
-
     if not isinstance(native_text, str):
         raise OCRQualificationContractError("NATIVE_TEXT_TYPE_INVALID")
     if data_ownership not in {"self", "public-safe", "entrusted", "unknown"}:

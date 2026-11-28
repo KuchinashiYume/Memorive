@@ -1,14 +1,8 @@
-"""The analysis records: from a context pack and a question, suggestions in four fixed sections
-(suggestions, not conclusions). Literature support and AI general knowledge are kept apart, every
-literature sentence names its source, and a disclaimer ends the analysis. Job folders pickle
-AnalysisResult (memorive/platform/pickle_compat.py reads old ones).
-
-These hold by construction, not by the model remembering them:
-- the four section labels and the closing disclaimer are rendered by this module;
-- each literature sentence's source_id is rebuilt by the module from the given blocks; the model
-  gives only source_chunk_id, the module adds paper_id and field;
-- a sentence whose source_chunk_id is not among the given blocks is moved out of the literature
-  section into flagged_unsourced.
+"""The analysis records: suggestions in four fixed sections, literature support kept apart from AI
+general knowledge, then a disclaimer. Job folders pickle AnalysisResult (platform/pickle_compat.py
+reads old ones). By construction, not by the model remembering: labels and disclaimer are rendered
+here; each source_id is rebuilt from the given blocks (the model gives only source_chunk_id); an
+unknown one goes to flagged_unsourced.
 """
 from __future__ import annotations
 
@@ -88,8 +82,6 @@ _LOCALIZED_TEXT = {
 
 
 def disclaimer_for(language: str | None) -> str:
-    """Return the system disclaimer in the source language."""
-
     key = "zh" if language is None else normalize_source_language(language)
     return _LOCALIZED_TEXT.get(key, _LOCALIZED_TEXT["en"])["disclaimer"]
 
@@ -101,8 +93,6 @@ def _localized(language: str | None) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class LiteratureClaim:
-    """A sentence of the literature section, with its source_id ({chunk_id, paper_id, field}, rebuilt
-    by the module from the given blocks)."""
     text: str
     source_id: dict          # {"chunk_id", "paper_id", "field"}; field may be None
     origin: str = "unknown"
@@ -111,20 +101,17 @@ class LiteratureClaim:
 
 @dataclass(frozen=True)
 class FlaggedClaim:
-    """A sentence whose source_chunk_id is missing or not among the given blocks. It is moved out of
-    the literature section for a person to check."""
     text: str
-    claimed_chunk_id: str | None    # the chunk_id the model gave; None if none
+    claimed_chunk_id: str | None
 
 
 @dataclass(frozen=True)
 class PossiblyIrrelevantClaim:
-    """A sentence that may be off topic: its source_chunk_id resolves to a real block, but the content
-    is about another field or system than the question. Unlike FlaggedClaim (a source that does not
-    resolve), it carries the real source_id; a person decides whether to use it. It is only sorted
-    apart, never declared unusable."""
+    """Resolves to a real block but is about another field or system than the question. A person decides;
+    it is only sorted apart, never declared unusable.
+    """
     text: str
-    source_id: dict                 # {"chunk_id", "paper_id", "field"}, rebuilt; field may be None
+    source_id: dict
     reason: str | None = None       # the model's reason it is off topic, for the person; optional
 
 
@@ -148,15 +135,14 @@ def _bullets(items, none_text: str) -> list:
 
 @dataclass(frozen=True)
 class AnalysisResult:
-    """An analysis: suggestions in four fixed sections (each may be empty) and the closing disclaimer."""
     question: str
-    literature_support: tuple        # tuple[LiteratureClaim], each with its rebuilt source_id
+    literature_support: tuple
     ai_general_knowledge: tuple      # tuple[str]
     risks_and_uncertainties: tuple   # tuple[str]
     recheck_locations: tuple         # tuple[str]
     flagged_unsourced: tuple         # tuple[FlaggedClaim], moved out of the literature section
     disclaimer: str                  # always DISCLAIMER
-    analysis_model: str              # the model that answered
+    analysis_model: str
     analyzed_at: str                 # when, local time to the minute
     possibly_irrelevant: tuple = ()  # tuple[PossiblyIrrelevantClaim]; a default, so older pickles still load
     coverage_status: str = "not_assessed"
@@ -184,8 +170,6 @@ class AnalysisResult:
     review_limitations: tuple[str, ...] = ()
 
     def render(self, *, language: str | None = None) -> str:
-        """The analysis as people read it: the four sections, literature and AI knowledge clearly apart,
-        and the disclaimer."""
         labels = _localized(language)
         L = [f"{labels['question']} {self.question}", "", labels["literature"]]
         if self.literature_support and any(c.facet_ids for c in self.literature_support):

@@ -1,9 +1,5 @@
-"""Building a field-vector index from a manifest, as a candidate beside the active index.
-
-This is not a Chroma adapter.  It creates a new directory exclusively under
-the supplied run-owned root and materializes only canonical JSON/JSONL files.
-The resulting candidate is never production eligible and never activated.
-The ranking command line (cli.py, migration.py) uses it.
+"""Builds a field-vector index from a manifest as a candidate beside the active one, in new files under
+a run-owned root, never activated. Not a Chroma adapter. Used by the ranking command line.
 """
 
 from __future__ import annotations
@@ -216,8 +212,6 @@ def validate_source_snapshot(source_snapshot: Mapping[str, Any]) -> dict[str, An
 
 
 def validate_active_index_baseline(value: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate the runner-measured active-index authority receipt."""
-
     if not isinstance(value, Mapping):
         raise ContractViolation("active_index_baseline must be an explicit object")
     checked = deepcopy(dict(value))
@@ -813,11 +807,8 @@ def build_candidate_index(
     predecessor_vector_ids: Iterable[str] = (),
     tombstone_transitions: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Build one immutable candidate index by exclusive creation.
-
-    Duplicate records with the same ``vector_id`` and typed content hash are
-    idempotent.  A different hash for the same identity is rejected.  The
-    returned object is a strict locator; it is not written automatically.
+    """The same vector_id and content hash is idempotent; another hash for it is refused. The returned
+    locator is not written.
     """
 
     if not isinstance(source_snapshot, Mapping) or not source_snapshot:

@@ -1,13 +1,12 @@
-"""Line records (DATA_FILES.md, "Line records"): one JSON object per line, UTF-8, LF, keys sorted, appended.
+"""Line records (DATA_FILES.md, "Line records"): one JSON object per line, appended. The later line with
+an id is the record as it is now. A last line without its line end was cut off by a crash: read_lines
+skips and reports it, and the next append cuts it away. erase is the one rewrite, for text the user had
+forgotten or erased. Only memo's service writes these files, so a per-file lock in the process is
+enough.
 
-The later line with an id is the record as it is now; earlier lines stay. An append writes one whole line
-and flushes it to disk. A last line without its line end was cut off by a crash: read_lines skips and
-reports it and the next append cuts it away first. erase is the one rewrite, for text the user had
-forgotten or erased. Only memo's service writes these files, so a lock per file within the process is enough.
-
-Inside undo_on_error every write of this package (append, write_atomic, erase, remove_file, and move_to_history in
-notes.py) notes what the file was before; an error inside puts all of them back, the latest first. Store.tx
-writes a transaction's files and commits inside it, so a write that fails halfway leaves no file of it behind.
+Inside undo_on_error, every write of this package (and of notes.py) notes what the file was, and an
+error puts them all back, latest first. Store.tx writes and commits inside it, so a write that fails
+halfway leaves no file of it behind.
 """
 from __future__ import annotations
 
@@ -40,8 +39,7 @@ class _Undo:
 
 @contextmanager
 def undo_on_error():
-    """Put back every file this package changed inside the block if the block raises. The object it gives says
-    afterwards whether that went through (undone)."""
+    """The object it gives says afterwards whether putting the files back went through (undone)."""
     journal: list = []
     state = _Undo()
     token = _JOURNAL.set(journal)
@@ -64,7 +62,6 @@ def undo_on_error():
 
 
 def note_undo(undo) -> None:
-    """Remember how to put a change back, when inside undo_on_error."""
     journal = _JOURNAL.get()
     if journal is not None:
         journal.append(undo)
@@ -96,7 +93,6 @@ def _lock(path: Path) -> threading.Lock:
 
 
 def newer(record: Mapping[str, Any]) -> bool:
-    """Whether a later version wrote this record (its schema is above this version's)."""
     schema = record.get("schema")
     return isinstance(schema, int) and not isinstance(schema, bool) and schema > SCHEMA
 
@@ -113,7 +109,6 @@ def encode_line(record: Mapping[str, Any]) -> bytes:
 
 
 def read_lines(path: Path | str) -> Lines:
-    """The records of a line file in order; a missing file has none."""
     target = windows_io_path(Path(path))
     if not target.is_file():
         return Lines()
@@ -193,7 +188,6 @@ def append(path: Path | str, record: Mapping[str, Any]) -> None:
 
 
 def current(records: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Each id with its last line: the records as they are now, in the order they first appeared."""
     latest: dict[str, dict[str, Any]] = {}
     for record in records:
         latest[record["id"]] = dict(record)
@@ -201,7 +195,6 @@ def current(records: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
 
 
 def write_atomic(path: Path, data: bytes, *, journal: bool = True) -> None:
-    """Write a whole file: a temporary file in the same folder, flushed, then moved over the old one."""
     target = windows_io_path(Path(path))
     target.parent.mkdir(parents=True, exist_ok=True)
     if journal:
@@ -219,10 +212,10 @@ def write_atomic(path: Path, data: bytes, *, journal: bool = True) -> None:
 
 
 def erase(path: Path | str, identity: str, fields: Iterable[str], *, then: Mapping[str, Any] | None = None) -> int:
-    """Empty the given text fields of every line of one record, rewriting the file whole; returns how many
-    lines changed. then: the line that marks the record erased, added in the same rewrite, so that a stop
-    leaves the file with the text or with the erasure, never with neither. The caller notes it in
-    ledger/redactions.jsonl (id, time, reason, never the text)."""
+    """Empties the given fields on every line of one record; returns how many lines changed. then: the line
+    marking the record erased, added in the same rewrite, so a stop leaves the file with either the text
+    or the erasure, never neither. The caller notes it in ledger/redactions.jsonl, without the text.
+    """
     names = tuple(fields)
     with _lock(Path(path)):
         lines = read_lines(path)
@@ -245,7 +238,6 @@ def erase(path: Path | str, identity: str, fields: Iterable[str], *, then: Mappi
 
 
 def remove_file(path: Path | str) -> None:
-    """Delete a file of a record (a deleted record); put back inside undo_on_error if the write fails."""
     target = windows_io_path(Path(path))
     if target.exists():
         note_undo(_restore_bytes(target, target.read_bytes()))
@@ -253,7 +245,6 @@ def remove_file(path: Path | str) -> None:
 
 
 def month_file(folder: Path | str, at: str) -> Path:
-    """The file of the month of at (ISO 8601): <folder>/2026-11.jsonl."""
     month = at[:7] if isinstance(at, str) else ""
     if _MONTH.fullmatch(month) is None:
         raise ValueError("RECORD_TIME_INVALID")

@@ -1,8 +1,6 @@
-"""OCR rescue of single PDF pages during conversion, and the check between the two paths.
-
-The digital engine stays the first path; this module handles only pages with no text, too little
-text, text known to be garbled, or pages chosen for a spot check. OCR runs page by page; entrusted
-data is stopped before the source file is read, rendered or base64-encoded.
+"""OCR rescue of single PDF pages during conversion. The digital engine stays the first path; only
+pages with no or too little text, garbled text or a spot check are OCRed, page by page. Entrusted
+data is stopped before the source file is read, rendered or encoded.
 """
 from __future__ import annotations
 
@@ -145,7 +143,7 @@ def _rebuild_pages(pages: dict[int, str], pages_total: int) -> str:
 
 
 class _PdfRenderer:
-    """Open the PDF once and render candidate pages as needed, instead of opening it for every page."""
+    """Opens the PDF once for all candidate pages."""
 
     def __init__(self, path: Path):
         self._document = open_pdf(path)
@@ -169,11 +167,9 @@ def rescue_pdf_pages(
     render_page: Callable[[Path, int], bytes] | None = None,
     ocr_client: Callable[..., dict] | None = None,
 ) -> tuple[str, ConvertReport]:
-    """Rescue the candidate pages; returns the rebuilt Markdown and a copy of the report.
-
-    Usable digital text always wins a conflict; a page is replaced only when the digital text is
-    unusable and the OCR result is valid. A failed page keeps the pages already done, and the report
-    says complete=False when the digital text is unusable too.
+    """Usable digital text always wins; a page is replaced only when it is unusable and the OCR result is
+    valid. A failed page keeps the pages done, and the report says complete=False when its digital text
+    is unusable too.
     """
     pages = _parse_pages(raw_md_text, report.pages_total)
     forced = set(forced_pages or ())

@@ -1,21 +1,11 @@
-"""The region check before an overseas API is called: whether this computer's exit IP is in mainland China.
-
-Pure logic: no configuration, no SDK, no key, no logging. It takes a SlotConfig and always returns a
-dict; it does not raise to say "blocked". gateway.ModelGateway looks up the slot, and call, embed,
-rerank and ocr all require this check's result before they send an overseas request.
-
+"""The region check before an overseas API: whether this computer's exit IP is in mainland China. Pure
+logic on a SlotConfig, always returning a dict; an overseas request needs ok and not gated, and
+domestic APIs are skipped.
 Premises:
-- Only an allowed HTTPS geo source is used, and the geo URL and the provider's endpoint must
-  resolve, through urllib.request's default opener, to the same explicit proxy route. A direct or
-  TUN route, a PAC split route, a bypass or an unknown system route cannot prove the same exit, so
-  the check fails closed. Before the request is sent, the receipt is checked again against the
-  current proxy state; a changed route blocks it.
-- A passed region does not mean the key works, has quota or a subscription; the connection test
-  after the check finds that out.
-
-It only judges the region: no key checks, balances, subscriptions, error classes or proxy
-switching. Domestic APIs are skipped. An overseas request may be sent only when ok is true and
-gated is false.
+- only an allowlisted HTTPS geo source, and it and the provider must use the same explicit proxy
+  through urllib's default opener; direct, TUN, PAC-split, bypass or unknown routes cannot prove the
+  same exit and fail closed; the route is rechecked just before sending
+- passing does not mean the key works or has quota; the connection test finds that out
 """
 from __future__ import annotations
 
@@ -260,15 +250,10 @@ def _unknown_message(slot) -> str:
 
 
 def preflight_for_slot(slot, *, probe=None) -> dict:
-    """The check for one SlotConfig, steps A to E below; always returns a dict, never raises to say
-    "mainland" or "unknown".
-
-    probe: the exit lookup, (slot) -> evidence dict, replacing _default_probe (tests pass a fake
-           one so no network is used).
-
-    The dict has at least ok, gated, region, reason, message, skipped, provider, geo_provider and
-    checked_at; for an overseas slot also transport, route_binding and evidence_valid. It holds no
-    key and no full IP: region is a country code, geo_provider a host.
+    """The check for one SlotConfig (steps A-E below); always returns a dict, never raises for mainland or
+    unknown. probe replaces _default_probe (tests). The dict has ok, gated, region, reason, message,
+    skipped, provider, geo_provider, checked_at, and for overseas slots transport, route_binding and
+    evidence_valid; no key or full IP (region is a country code, geo_provider a host).
     """
     provider = getattr(slot, "provider", None)
     checked_at = _now_iso()
@@ -318,10 +303,8 @@ def preflight_for_slot(slot, *, probe=None) -> dict:
         return {**base, "ok": False, "gated": True, "region": "CN",
                 "reason": _R_BLOCKED, "message": _gated_message(slot, region)}
 
-    # D: any other country code passes (SG, TW, JP, HK, US ...); only "CN" blocks. There is no list
-    #   of allowed countries, which would block valid exits. Still open: confirming with the allowed
-    #   HTTPS geo source that HK and TW exits report HK and TW, not CN (SG was confirmed on two
-    #   networks).
+    # D: any other country code passes; only "CN" blocks, since an allowlist would block valid exits. Still
+    # unconfirmed: that HK and TW exits report HK and TW through the allowed geo source.
     return {**base, "ok": True, "gated": False, "region": region,
             "reason": _R_OK, "message": _pass_message(slot, region)}
 

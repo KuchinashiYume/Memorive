@@ -11,11 +11,11 @@ class TerminalLedgerError(RuntimeError):
 
 
 class RealPublicationForbidden(TerminalLedgerError):
-    """ANALYSIS-ADMISSION preview code was asked to perform a real publication action."""
+    """Preview code was asked to publish for real."""
 
 
 class SchemaValidationError(ValueError):
-    """A record does not satisfy the frozen DataContracts schema."""
+    """A record does not satisfy the ledger schema."""
 
 
 class AppendOnlyViolation(TerminalLedgerError):
@@ -31,8 +31,6 @@ class ConcurrentWriterError(TerminalLedgerError):
 
 
 class CorruptLedgerError(TerminalLedgerError):
-    """The ledger cannot be trusted and was therefore rejected fail-closed."""
-
     def __init__(self, message: str, *, ledger_path: Path, evidence_path: Path):
         super().__init__(message)
         self.ledger_path = ledger_path
@@ -62,8 +60,6 @@ class PolicyViolation(TerminalLedgerError):
 
 
 class ChannelEvidenceError(TerminalLedgerError):
-    """A Execution channel attempt violates the frozen ServiceContracts evidence contract."""
-
     def __init__(self, code: str, details: tuple[str, ...] | list[str] = ()):
         self.code = code
         self.details = tuple(details)

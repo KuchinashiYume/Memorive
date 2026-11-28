@@ -1,9 +1,6 @@
-"""Turns historical model-call records into cost-routing evidence: each record is classified as exact,
-partial or unknown from what it contains (recover_historical_record). Nothing in the app calls it.
-
-It reads no provider service, changes no runtime-log ledger and does not infer missing
-identity fields.  Callers must supply source
-records and receive deterministic append-ready projections.
+"""Classifies historical model-call records as exact, partial or unknown cost routing evidence
+(recover_historical_record) without inferring missing identity fields, calling providers or changing
+ledgers. Nothing in the app calls it.
 """
 
 from __future__ import annotations

@@ -1,9 +1,5 @@
-"""The review and one targeted repair of a card distilled in segments from a long document. The
-research workspace's answer evidence uses it.
-
-This module owns only the order of the review steps.  It keeps the existing
-``atomic_repair`` implementation read-only and can carry an existing repair
-bundle reference without mutating that implementation.
+"""The review and one targeted repair of a card distilled in segments, for the research workspace's
+answer evidence. It only orders the review steps; atomic_repair is used unchanged.
 """
 
 from __future__ import annotations

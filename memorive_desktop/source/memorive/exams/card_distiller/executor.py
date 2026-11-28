@@ -57,11 +57,10 @@ from memorive.exams.card_distiller.policy import (
 
 @dataclass
 class _DistillerStage:
-    """One stage of the card distiller exam while it runs (QualityCardDistillerExamExecutor._run_stage).
-
-    The stage's inputs and folder are set when it starts; _distiller_stage_responses asks the model under
-    test for forms A and B; when items are wrong, _repair_distiller_stage runs the repair rounds and
-    fixes the final scores; _distiller_stage_result scores what is left and writes the stage result."""
+    """One stage of the exam: _distiller_stage_responses asks for forms A and B, _repair_distiller_stage
+    runs repair rounds and fixes the final scores, _distiller_stage_result scores and writes the stage
+    result.
+    """
 
     # The stage as asked for.
     target: Mapping[str, Any]
@@ -99,8 +98,7 @@ class _DistillerStage:
 
 @dataclass
 class _Shard:
-    """One shard of a card distiller stage: the fact map or card projection rows of some targets, which
-    the model under test answers in one request (QualityCardDistillerExamExecutor._run_shard)."""
+    """Fact map or card projection rows of some targets, answered in one request (_run_shard)."""
 
     protocol: Any
     run_id: str
@@ -116,12 +114,10 @@ class _Shard:
 
     @property
     def name(self) -> str:
-        """The shard's name in its audit and patch file names."""
         return f"{self.artifact}-{self.target_ids[0]}-{self.target_ids[-1]}"
 
     @cached_property
     def source(self) -> list[dict[str, Any]]:
-        """The form's source rows of the targets: its cases for a fact map, its packs for a projection."""
         source_collection = "cases" if self.artifact == "fact_map" else "packs"
         source_id_field = "case_id" if self.artifact == "fact_map" else "pack_id"
         return [
@@ -157,7 +153,6 @@ class _Shard:
         )
 
     def audit(self, response: Mapping[str, Any]) -> dict[str, Any]:
-        """The exam protocol's audit of a reply to this shard."""
         return self.protocol.audit_artifact(
             form=dict(self.form),
             response=response,
@@ -638,10 +633,11 @@ class QualityCardDistillerExamExecutor:
         schema: Mapping[str, Any],
         structured_chat: Callable[..., Mapping[str, Any]],
     ) -> dict[str, Any]:
-        """Ask the model under test for one shard, then repair it until the protocol's audit passes, in at
-        most MAX_STRUCTURAL_REPAIR_ROUNDS rounds. A round asks for the whole shard again (_repair_shard),
-        except the last round of a card projection with cases missing or doubled, which asks only where
-        those cases go (_patch_shard_partition). Every audit is written to the stage's audits folder."""
+        """Asks for one shard and repairs it until the protocol's audit passes, at most
+        MAX_STRUCTURAL_REPAIR_ROUNDS rounds. Each asks the whole shard again (_repair_shard), except the last
+        round of a card projection with missing or doubled cases, which only asks where they go
+        (_patch_shard_partition). Every audit is written to the audits folder.
+        """
         shard = _Shard(
             protocol=modules["protocol"],
             run_id=run_id,
@@ -697,8 +693,6 @@ class QualityCardDistillerExamExecutor:
         audit: Mapping[str, Any],
         diagnostics: list[dict[str, Any]],
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """One repair round: ask for the whole shard again with the last audit's defects, the contract,
-        the partition diagnostics and the source rows. Returns the reply and its audit."""
         repair_prompt = shard.request(
             {
                 "instruction": (
@@ -781,7 +775,6 @@ class QualityCardDistillerExamExecutor:
         response_schema: Mapping[str, Any],
         call_kind: str,
     ) -> dict[str, Any]:
-        """One request of a shard to the model under test (_provider_call)."""
         return self._provider_call(
             run_id=shard.run_id,
             stage_root=shard.stage_root,
@@ -1196,7 +1189,6 @@ class QualityCardDistillerExamExecutor:
         return self._distiller_stage_result(stage)
 
     def _distiller_stage_responses(self, stage: _DistillerStage) -> None:
-        """Ask the model under test for forms A and B, shard by shard, and keep each reply."""
         for slot in ("A", "B"):
             form = stage.forms[slot]
             form_schema = stage.schemas_by_form[slot]
@@ -1255,8 +1247,6 @@ class QualityCardDistillerExamExecutor:
             stage.responses[slot] = response
 
     def _repair_distiller_stage(self, stage: _DistillerStage) -> None:
-        """Repair rounds for the wrong items: directed repair packages, the repaired replies and their
-        scores, the penalty and the final scores."""
         current_responses = deepcopy(stage.responses)
         current_scores = deepcopy(stage.initial_scores)
         initial_contract: Mapping[str, Any] | None = None
@@ -1471,8 +1461,6 @@ class QualityCardDistillerExamExecutor:
         stage.final_scores = deepcopy(current_scores)
 
     def _distiller_stage_result(self, stage: _DistillerStage) -> Any:
-        """Score what is left after the repairs, decide the blocking failures and the stage verdict, check
-        the stage's cost, and write and return the stage result."""
         score_projection = self._stage_score_projection(
             protocol=stage.protocol,
             forms=stage.forms,

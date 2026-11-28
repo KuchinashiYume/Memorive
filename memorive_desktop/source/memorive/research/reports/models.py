@@ -21,10 +21,9 @@ def config(root):
     return value
 
 def profile_options(settings_state, local_models, capability='CHAT'):
-    """The model profiles of one capability (CHAT, EMBEDDING ...) that research can choose, from the
-    saved settings (as settings.get_state returns them) and the recognized local models. A profile is
-    eligible when it is connected and its credential is stored; a local model must also be eligible to
-    run and have an exact identity."""
+    """A profile is eligible when connected with its credential stored; a local model must also be able to
+    run and have an exact identity.
+    """
     return _options(_snapshot(settings_state, local_models), capability)
 
 
@@ -64,13 +63,13 @@ def _recognized(local_models):
 
 
 def profiles_offered(service, local_models, capability='CHAT'):
-    """profile_options read from the settings service and the local model registry (None when there
-    is none). The research workspace, the window-less process and the research runtime all use it."""
+    """Used by the research workspace, the window-less process and the research runtime. local_models may be
+    None.
+    """
     return profile_options(service.call('settings.get_state', {}), _recognized(local_models), capability)
 
 
 def catalog(runtime, capability='CHAT'):
-    """profiles_offered for the desktop research runtime, from the desktop host it holds."""
     return profiles_offered(runtime.host.service, runtime.host.local_models, capability)
 
 def projection(runtime):
@@ -118,7 +117,6 @@ def compose(runtime,run_id,params,result):
         return result
     prompt,schema=prepare_mapped_briefing(digest,language=params.get('language_context'))
     language=params['report_language']
-    # Language requirements are already frozen inside the original prompt contract.
     if runtime.stop.is_set():
         raise ValueError('RESEARCH_CANCELLED')
     claim=sealed({'snapshot_id':frozen['snapshot_id'],'profile_ref':frozen['profile_ref'],

@@ -1,19 +1,13 @@
-"""Queuing a question, answering it again, and the branches of answers in a conversation.
-
-How a conversation stores its answers: thread['messages'] holds every message ever written, all
-versions included. A question (role 'user') names the answer it follows in parent_answer_id; an
-answer (role 'assistant') names its question in question_id. Answering again adds another answer
-with the same question_id, so one question can have several answers. thread['selected_answers']
-maps a question's parent to the answer shown, and visible() follows these choices from the start to
-give the conversation as the user sees it.
-
-COMPATIBILITY (兼容): messages written before branches existed have neither field; normalize() records their
+"""Queuing a question, answering it again, and the answer branches of a conversation.
+- thread['messages'] holds every message ever written. A question (role 'user') names the answer it
+  follows (parent_answer_id), an answer its question (question_id); answering again adds another
+  answer to the same question.
+- thread['selected_answers'] maps a question's parent to the shown answer; visible() follows it from
+  the start.
+- enqueue() freezes what the answer depends on into a job that the worker pool runs
+  (answering.answer_job); validate_context() checks before saving that those inputs still hold.
+COMPATIBILITY (兼容): messages from before branches have neither field; normalize() records their
 parent as the message before them (legacy_message_parents).
-
-enqueue() is where a question becomes a job: it freezes everything the answer depends on (model,
-answer style, memories, material, research topic, the conversation path) and hands the job to the
-worker pool, which runs answering.answer_job. validate_context() checks, before the answer is
-saved, that those inputs still hold.
 """
 import copy,re
 from memorive.research.workspace.store import digest,uid,now,packed
@@ -38,8 +32,7 @@ def normalize(thread):
         if key not in message:
             legacy.setdefault(message['id'], previous)
         previous = message['id']
-    # A legacy root assistant has no parent selection slot. Earlier writes
-    # could persist that None key as "null"; retain actual message-ID keys.
+    # A legacy root assistant has no parent slot, and earlier writes could keep that None key as "null".
     by_id = {m['id']: m for m in thread['messages']}
     for key, identity in list(thread['selected_answers'].items()):
         message = by_id.get(identity)
@@ -56,7 +49,6 @@ def parent_id(thread, message):
 
 
 def ancestry(thread, answer_id):
-    """The messages from the start of the conversation down to answer_id."""
     by_id = {m['id']: m for m in thread['messages']}
     path, seen, identity = [], set(), answer_id
     while identity is not None:
@@ -70,7 +62,6 @@ def ancestry(thread, answer_id):
 
 
 def visible(thread):
-    """The conversation as shown: from the start, the selected answer (or the first) at each branch."""
     normalize(thread)
     path, parent, seen = [], None, set()
     while True:
@@ -118,8 +109,8 @@ def retry_style_override(thread, answer):
         override = answer_styles.effective_override(style)
         if 'overrides_question_style' in style or style.get('source') != 'RETRY_ORIGINAL':
             return override
-        # Before priority-v2, ordinary retries recorded the operation but lost
-        # the explicit selection flag. Follow the existing retry_of evidence.
+        # Before priority-v2, ordinary retries recorded the operation but lost the explicit-selection flag;
+        # retry_of shows it.
         parent = generation.get('retry_of')
         answer = by_id.get(parent) or copied.get(parent)
         if not answer:
@@ -150,8 +141,9 @@ def project(thread):
 
 
 def append(thread, user, answer, *, selection_revision):
-    """Add a question (unless it is there already) and its answer; show the answer unless the user
-    changed the selection while it was being written."""
+    """Adds a question, unless already there, and its answer; the answer is shown unless the user changed
+    the selection while it was written.
+    """
     normalize(thread)
     existing = next((m for m in thread['messages'] if m['id'] == user['id']), None)
     if existing is None:
@@ -173,7 +165,6 @@ class AnswerVersions:
         self.store = workspace.store
 
     def select(self, thread_id, answer_id, expected_revision):
-        """Show answer_id (and the answers above it) in the conversation."""
         with self.store.tx() as db:
             thread = self.store.get('thread', thread_id, db=db)
             if not thread:
@@ -191,8 +182,9 @@ class AnswerVersions:
             return project(result)
 
     def retry(self, thread_id, answer_id, request_id, style_id=None, output_language=None):
-        """Answer the question of answer_id again, with the inputs frozen for it (memo.answer_retry);
-        style_id picks another answer style."""
+        """Answers answer_id's question again with the inputs frozen for it (memo.answer_retry); style_id picks
+        another style.
+        """
         if style_id is not None:
             answer_styles.validate_style(style_id)
         thread = self.store.get('thread', thread_id)
@@ -230,8 +222,9 @@ class AnswerVersions:
 
     def enqueue(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None,
                 path_token_expected=None, retry=None, output_language=None):
-        """Queue a question as a job and hand it to the worker pool. The same request id gives back the
-        same job. retry: answer an earlier question again with the inputs frozen for it."""
+        """The same request id returns the same job. retry: answer an earlier question again with its frozen
+        inputs.
+        """
         if not isinstance(question, str) or not question.strip() or len(question) > 8000:
             raise ValueError('QUESTION_INVALID')
         if not isinstance(request_id, str) or not re.fullmatch(r'[\w-]{8,96}', request_id):
@@ -312,7 +305,6 @@ class AnswerVersions:
 
     @staticmethod
     def _inputs_of_retried_answer(retry):
-        """Answering again uses the inputs frozen with the earlier answer (only the style may change)."""
         generation = retry['generation']
         return {'selected': generation['artifact_ids'], 'named': generation.get('named_ids'), 'settings': copy.deepcopy(generation['model_settings']),
                 'style': retry['style'], 'binding': generation['model_binding'],
@@ -358,8 +350,7 @@ class AnswerVersions:
                 raise ValueError('MATERIAL_NOT_READY')
 
     def generation_thread(self, job, *, db=None):
-        """The conversation as it was when the question was asked: the messages on its path must not
-        have changed since."""
+        """The conversation as asked: the messages on its path must not have changed since."""
         thread = self.store.get('thread', job['thread_id'], db=db)
         if not thread:
             raise ValueError('THREAD_NOT_FOUND')
@@ -377,8 +368,6 @@ class AnswerVersions:
         return thread
 
     def validate_context(self, job, context, refs, *, db=None):
-        """Before the answer is saved: what was frozen with the question must still hold (research
-        topic, memories, the excerpts' files, the model configuration, for a retry the material)."""
         if db is None:
             with self.store.read() as conn:
                 return self.validate_context(job, context, refs, db=conn)
@@ -407,12 +396,10 @@ class AnswerVersions:
                 raise ValueError('RETRY_MATERIAL_SCOPE_CHANGED')
 
     def validate_retry_topic(self, job, prior, context):
-        """Keep frozen retries, but do not revive changed/deleted topic inputs.
-
-        A commit advances the topic revision/position even if no input changed.
-        Compare branch-visible semantic inputs instead of incidental revisions.
-        Pre-E3 generations have no topic snapshot: add its current projection
-        over the same frozen ancestors without another retrieval/model call.
+        """A topic commit raises its revision even if no input changed, so the branch-visible inputs are
+        compared; a changed or deleted topic input is not revived. Generations from before E3 have no topic
+        snapshot: its current projection over the same frozen ancestors is added without another retrieval or
+        model call.
         """
         current = job['topic_snapshot']
         saved = prior.get('topic_snapshot')
@@ -433,11 +420,8 @@ class AnswerVersions:
             used_history = {m['message_id'] for name in ('recent_messages', 'extractive_summary') for m in context[name]}
             if used_history.intersection(after['withheld_message_ids']):
                 raise ValueError('RETRY_TOPIC_CONTEXT_CHANGED')
-            # Later entries in another branch/thread are not part of the
-            # original generation. Neither admit them nor invalidate a replay
-            # merely because the project now contains additional work.
-            # Frozen text remains identical. Commit validation uses the newly
-            # captured topic binding, while generation retains its input snapshot.
+            # Later entries of another branch or thread are not part of the original generation: neither admitted
+            # nor a reason to reject the replay. The frozen text stays; the commit checks the new topic binding.
             return
         budget = job['model_settings']['context_chars']
         blocked = set(current.get('withheld_message_ids', []))

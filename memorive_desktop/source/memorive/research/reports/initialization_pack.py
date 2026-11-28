@@ -1,10 +1,6 @@
-"""Checking a pack of common research objects with the same rules and hashes as the accepted research
-contracts validator. The report authority and command line use it.
-
-The accepted validator's hard-coded five-object fixture remains the oracle for
-overlapping rules.  This adapter applies the same JCS hash and invariants to an
-arbitrary non-empty DataContracts pack; it does not claim byte identity with that
-five-object validator.
+"""Checks a pack of common research objects with the accepted contracts validator's rules and JCS
+hashes, for any non-empty pack (not byte-identical with its five-object fixture). Used by the report
+authority and command line.
 """
 
 from __future__ import annotations
@@ -65,8 +61,6 @@ STATE_MACHINES = {
 
 
 class InitializationPackError(ResearchReportsError):
-    """A candidate pack violates accepted Initialization common-object semantics."""
-
     def __init__(self, issues: list[str]):
         self.issues = sorted(set(issues))
         super().__init__("; ".join(self.issues))

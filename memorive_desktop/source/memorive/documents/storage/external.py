@@ -1,12 +1,9 @@
-"""Originals held elsewhere: a PDF from Zotero or Obsidian that memo processes but does not keep (DATA_FILES.md).
-
-The research workspace hands such a paper to the inbox with a record of where it is (held_elsewhere): the app, its
-item, the path, sha256 and size. Processing works on the inbox's own copy, as for any paper; once the job has
-succeeded that copy and the paper's [PDF] names are taken away, and the paper's original is the file in the other
-app. Whoever needs the original asks state(): present (the file is there with the bytes processed), missing (memo
-gives only the text it kept, and says it cannot go back to the original now) or changed (marked "source changed,
-check again"; processing it again is the user's choice). Callers: the inbox (import, duplicates), the worker
-(after success, retries), the library (listing, opening the original), storage (working copies).
+"""Originals held elsewhere: a Zotero or Obsidian PDF that memo processes but does not keep
+(DATA_FILES.md). The research workspace hands it over with a held_elsewhere record (app, item,
+path, sha256, size). It is processed on the inbox's copy; after success that copy and the [PDF]
+names go, and the other app's file is the original. state() says present, missing (only the kept
+text; no way back to the original now) or changed (reprocessing is the user's choice). Used by the
+inbox, the worker, the library and storage.
 """
 from __future__ import annotations
 
@@ -23,7 +20,7 @@ HELD_BY = ('zotero', 'obsidian')
 PRESENT, MISSING, CHANGED = 'present', 'missing', 'changed'
 _SHA = re.compile(r'[0-9A-Fa-f]{64}')
 _KEYS = {'held_by', 'path', 'sha256', 'bytes', 'item', 'attachment', 'library', 'bibliographic'}
-_BIBLIOGRAPHIC = {'doi'}  # author, year and short name come from library/bibliography.jsonl (G4)
+_BIBLIOGRAPHIC = {'doi'}  # author, year and short name come from library/bibliography.jsonl
 
 
 def checked(value: Any) -> dict | None:
@@ -75,16 +72,18 @@ _LOCATORS_LOCK = threading.Lock()
 
 
 def locate_with(held_by: str, locator) -> None:
-    """A function record -> path or None: where the app that holds the original keeps it now (a Zotero attachment
-    renamed or moved keeps its keys). Set by the window process when it binds its workspace (the last one counts);
-    a process without one finds an original only at its path."""
+    """record -> path or None: where the app now keeps the original (a renamed or moved Zotero attachment
+    keeps its keys). The window process sets it with its workspace, the last one counting; a process
+    without it finds an original only at its path.
+    """
     with _LOCATORS_LOCK:
         _LOCATORS[held_by] = locator
 
 
 def where(record: Mapping[str, Any]) -> tuple[str, Path]:
-    """The state of the original and the file to read: its path, or, when nothing is there any more, where the app
-    keeps it now if that file has the sha256 processed (or other bytes: changed). Missing otherwise."""
+    """(state, file to read): the recorded path, or when nothing is there, where the app keeps it now if
+    that file has the processed sha256 (other bytes: changed).
+    """
     found = state(record)
     if found != MISSING:
         return found, Path(record['path'])
@@ -103,8 +102,7 @@ def where(record: Mapping[str, Any]) -> tuple[str, Path]:
 
 
 def state(record: Mapping[str, Any]) -> str:
-    """present, missing or changed: whether the original is still the file that was processed, at its path (where()
-    also looks where the app keeps it now)."""
+    """present, missing or changed at the recorded path; where() also looks where the app keeps it now."""
     path = Path(record['path'])
     try:
         found = os.stat(windows_io_path(path))

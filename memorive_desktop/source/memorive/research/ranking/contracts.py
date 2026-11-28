@@ -57,8 +57,6 @@ _INDEX_KEYS = {
 
 
 def require_storage_token(value: Any, field_name: str) -> str:
-    """Validate a path-independent token allowed by the normative storage-key grammar."""
-
     token = require_non_empty_string(value, field_name)
     if len(token) > 256 or not _STORAGE_TOKEN_RE.fullmatch(token):
         raise ContractViolation(f"{field_name} is not a valid storage identity token")
@@ -66,16 +64,12 @@ def require_storage_token(value: Any, field_name: str) -> str:
 
 
 def require_vector_id(value: Any, field_name: str = "vector_id") -> str:
-    """Validate the normative ``fv1_`` plus lowercase SHA-256 vector identity."""
-
     if not isinstance(value, str) or not _VECTOR_ID_RE.fullmatch(value):
         raise ContractViolation(f"{field_name} must match ^fv1_[a-f0-9]{{64}}$")
     return value
 
 
 def require_utc_timestamp(value: Any, field_name: str) -> str:
-    """Validate a timezone-aware ISO-8601 timestamp whose explicit offset is UTC."""
-
     text = require_non_empty_string(value, field_name)
     normalized = text[:-1] + "+00:00" if text.endswith("Z") else text
     try:
@@ -88,8 +82,6 @@ def require_utc_timestamp(value: Any, field_name: str) -> str:
 
 
 def require_non_empty_refs(value: Any, field_name: str) -> list[str]:
-    """Validate, deduplicate and deterministically sort explicit lineage references."""
-
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes)) or not value:
         raise ContractViolation(f"{field_name} must be a non-empty reference list")
     refs = [require_non_empty_string(item, f"{field_name}[]") for item in value]
@@ -99,15 +91,11 @@ def require_non_empty_refs(value: Any, field_name: str) -> list[str]:
 
 
 def make_vector_id(identity_payload: Mapping[str, Any]) -> str:
-    """Derive the normative lowercase ``fv1_`` vector ID from exact identity fields."""
-
     payload = deepcopy(dict(_mapping(identity_payload, "identity_payload")))
     return "fv1_" + sha256_bytes(canonical_json_bytes(payload)).lower()
 
 
 def make_value_hash(canonical_value: str) -> dict[str, str]:
-    """Hash one canonical field value as a typed JCS payload."""
-
     require_non_empty_string(canonical_value, "canonical_value")
     return typed_payload_hash({"canonical_value": canonical_value})
 
@@ -115,8 +103,6 @@ def make_value_hash(canonical_value: str) -> dict[str, str]:
 def validate_card_authority(
     authority: Mapping[str, Any], card_payload: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Validate explicit Card authority and bind it to the exact Card v6 payload."""
-
     result = deepcopy(dict(_mapping(authority, "authority")))
     _exact_keys(result, _CARD_AUTHORITY_KEYS, "authority")
     require_non_empty_string(result["card_artifact_ref"], "authority.card_artifact_ref")
@@ -138,8 +124,6 @@ def validate_card_authority(
 def validate_doc_type_metadata(
     metadata: Mapping[str, Any], authority: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Validate one explicit DocTypeMetadata sidecar and its Card binding."""
-
     result = deepcopy(dict(_mapping(metadata, "doc_type_metadata")))
     required = {
         "schema_version",
@@ -219,8 +203,6 @@ def validate_doc_type_metadata(
 
 
 def validate_embedding_profile(profile: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate the normative offline fixture profile without accepting provider routes."""
-
     result = deepcopy(dict(_mapping(profile, "profile")))
     _exact_keys(result, _PROFILE_KEYS, "profile")
     require_storage_token(result["embedding_profile_id"], "profile.embedding_profile_id")
@@ -247,8 +229,6 @@ def validate_ownership_partition(
     index_id: str,
     collection_id: str,
 ) -> None:
-    """Enforce self versus entrusted profile/index/collection separation."""
-
     if ownership not in {"self", "entrusted"}:
         raise SourceEligibilityError("DATA_OWNERSHIP_UNKNOWN")
     checked_profile = validate_embedding_profile(profile)
@@ -266,8 +246,6 @@ def validate_ownership_partition(
 
 
 def validate_index_identity(index_identity: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate a typed, non-production card-field candidate index identity."""
-
     result = deepcopy(dict(_mapping(index_identity, "index_identity")))
     _exact_keys(result, _INDEX_KEYS, "index_identity")
     verify_hashed_payload(result, "index_identity")

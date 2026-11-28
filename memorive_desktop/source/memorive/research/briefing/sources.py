@@ -149,8 +149,8 @@ class PublicSources:
         if len(body)>BODY_LIMIT:
             raise ValueError('AI_SOURCE_BODY_LIMIT')
         if encoding in {'gzip','x-gzip'}:
-            # Some servers compress although the request did not ask for it (DeepMind's feed did on
-            # 2026-11-18, and the feed was reported as failed). The size limit holds for the inflated text.
+            # Some servers compress although not asked to (DeepMind's feed did); the size limit applies to the
+            # inflated text.
             inflater=zlib.decompressobj(16+zlib.MAX_WBITS)
             body=inflater.decompress(body,BODY_LIMIT+1)
             if len(body)>BODY_LIMIT or inflater.unconsumed_tail:

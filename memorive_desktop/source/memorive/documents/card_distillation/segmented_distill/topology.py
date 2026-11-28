@@ -1,10 +1,7 @@
-"""Cutting a long document into segments: the source manifest and the segment plan.
-
-build_source_manifest records the paper's chunks, build_topology groups them into segments
-(splitting a chunk only between sentences, with its positions kept), and plan_bounded_segment_split
-halves a segment whose reply did not fit. The same input gives the same segments, so a resumed task
-finds its finished ones. memorive/documents/workflow/segmented_distill.py uses it; shards.py checks
-the replies.
+"""Cuts a long document into segments: build_source_manifest records its chunks, build_topology groups
+them (a chunk is split only between sentences, keeping positions), plan_bounded_segment_split halves
+a segment whose reply did not fit. The same input gives the same segments, so a resumed task finds
+its finished ones. Used by workflow/segmented_distill.py.
 """
 
 from __future__ import annotations
@@ -79,8 +76,6 @@ def _sentence_ranges(value: str) -> list[tuple[int, int]]:
 
 
 def _split_chunk(chunk: Mapping[str, Any], limit: int) -> list[dict[str, Any]]:
-    """Split only at sentence boundaries and preserve original offsets."""
-
     ranges = _sentence_ranges(chunk["text"])
     if len(ranges) < 2:
         raise SegmentedDistillContractError(
@@ -267,11 +262,8 @@ def plan_bounded_segment_split(
     *,
     segment_id: str,
 ) -> dict[str, Any]:
-    """Plan one deterministic binary recovery split without rewriting topology.
-
-    The result is an immutable successor-plan input.  Existing terminal shards
-    remain bound to the predecessor topology; a caller must explicitly freeze a
-    successor topology before scheduling the children.
+    """The result is a successor plan: finished shards stay with the old topology until the caller freezes
+    the new one.
     """
 
     matches = [item for item in topology["segments"] if item["segment_id"] == segment_id]

@@ -1,7 +1,5 @@
-"""Associate actual Card omission anchors with a currently missing numeric input.
-
-Removed Card values are deliberately never read. A literal source formula and its
-known inputs establish the association; page numbers come from its current chunk.
+"""Ties a card's omission anchors to a numeric input that is now missing. Removed card values are never
+read; a formula in the source and its known inputs make the link.
 """
 import re
 from memorive.documents.data_review.engine import digest

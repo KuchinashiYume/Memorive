@@ -72,12 +72,9 @@ CORE_CARD_REVIEWER_SOURCE_MANIFEST_SHA256 = (
 
 
 def core_card_reviewer_workload_profile() -> dict[str, Any]:
-    """Return the aggregate-only Core workload reference bundled in the EXE.
-
-    The source texts and private PDFs are deliberately not embedded.  The
-    aggregate is bound to the formal Core publication manifest and uses the
-    19 text-supported Core Final papers; the correctly blocked Guo2011 OCR case
-    is excluded from the mean.
+    """The aggregate-only Core workload reference in the EXE (no source texts or PDFs), bound to the Core
+    publication manifest: the mean over 19 text-supported Core Final papers, without the correctly
+    blocked Guo2011 OCR case.
     """
 
     profile = {
@@ -117,11 +114,8 @@ def _api_worst_case_request_reserve_cny(
     prompt_metrics: Mapping[str, Any],
     request_max_output_tokens: int | None,
 ) -> float | None:
-    """Return a conservative pre-send reserve for explicitly opted-in APIs.
-
-    The UTF-8 byte count is a safe upper bound for the tokenizer input count
-    used by the supported byte-backed model APIs.  The output side uses the
-    exact provider ceiling bound into the request, not an observed average.
+    """A conservative pre-send cost reserve for opted-in APIs: UTF-8 bytes bound the input tokens, and the
+    request's provider output ceiling is used, not an average.
     """
 
     if target.get("enforce_per_call_worst_case_reserve") is not True:

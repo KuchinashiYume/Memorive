@@ -39,11 +39,9 @@ def utc_now() -> str:
 
 
 class LocalCapabilityBroker:
-    """The only process-local entry point for Runtime role adapters.
-
-    The default is deliberately inert: live execution requires both an explicit
-    constructor authorization and a profile that is activated and route-eligible.
-    Offline A1 uses injected workers and cannot identify an actual runtime/model.
+    """The only process-local entry point to the role adapters. Inert by default: live runs need both a
+    constructor authorization and an activated, route-eligible profile; offline A1 uses injected workers
+    and cannot identify a real runtime or model.
     """
 
     def __init__(

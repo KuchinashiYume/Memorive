@@ -1,8 +1,5 @@
-"""Build independent, qualification-ineligible Card rehearsal assets.
-
-The canonical E/F reference pack is never regenerated here.  This deterministic
-self-synthetic builder is only for low-cost rehearsal identities in an
-authorised sandbox.  It uses no model and no external source material.
+"""Builds self-synthetic, qualification-ineligible card rehearsal assets for low-cost runs; no model or
+external material, and never the canonical E/F pack.
 """
 
 from __future__ import annotations

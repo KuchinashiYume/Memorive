@@ -1,13 +1,9 @@
-"""What the companion in a connected app (Obsidian, Zotero) may call, and the answers it gets.
-
-call(connections, method, params) serves the connector.* methods. One call answers all a panel needs (connector.view), without
-the long parts of the records, and a part the companion already has is answered by its stamp alone. Anything a call names (a
-preview, a job, an action, a conversation) must belong to its connection; a temporary conversation and its material are never
-given out.
-
-serve() answers calls line by line while the reader is at it: starting the program takes most of a call's time. It ends soon
-after the last call, and with the app, so that it stands in nobody's way (moving the data folder and updates need every
-process of the program to end).
+"""The connector.* methods of the companion in a connected app (Obsidian, Zotero). One connector.view
+answers a whole panel without the long parts; a part the companion already has is answered by its
+stamp. Whatever a call names must belong to its connection; temporary conversations and their
+material are never given out. serve() answers calls line by line (starting the program is most of a
+call's time) and ends soon after the last one and with the app, since moving the data folder and
+updates need every process to end.
 """
 import json
 import queue
@@ -31,7 +27,6 @@ PARTS = ('documents', 'tasks', 'threads', 'thread')
 
 
 def call(connections, method, params):
-    """A connector.* call from the companion."""
     if method not in METHODS:
         raise ValueError('CONNECTOR_METHOD_NOT_ALLOWED')
     p, store, ws = dict(params), connections.store, connections.ws
@@ -144,7 +139,6 @@ def annotations(connections, connection):
 
 
 def tasks(connections, connection):
-    """What was brought in and asked for last, and how it went."""
     mine = lambda kind: [r for r in connections.store.list(kind, connection['project']) if r['connection_id'] == connection['id']]
     jobs = [{'id': j['id'], 'status': j['status'], 'elapsed_ms': j.get('elapsed_ms'), 'total': len(j['steps']),
              'done': sum(s['status'] == 'COMPLETE' for s in j['steps']),
@@ -166,7 +160,6 @@ def threads(connections, connection):
 
 
 def thread(connections, connection, thread_id):
-    """A conversation as a panel shows it: the last messages, with what they cite."""
     row = answer_versions.project(connections.shared_thread(connection, thread_id))
     messages = []
     for m in row['messages'][-MESSAGES:]:
@@ -180,7 +173,6 @@ def thread(connections, connection, thread_id):
 
 
 def citation(ref):
-    """An excerpt an answer cites, as it was when it was cited."""
     return {'id': ref['id'], 'title': ref['title'], 'content_hash': ref['content_hash'], 'text': ref['text'][:QUOTE], **place(ref)}
 
 

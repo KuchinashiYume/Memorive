@@ -54,10 +54,8 @@ def _public_resolution(host: str, port: int, resolver) -> tuple[str, ...]:
 
 
 class SafeRelayClient:
-    """Single-attempt, no-redirect, bounded relay HTTP client.
-
-    Credential values exist only while constructing the request header.  They
-    are never returned, hashed, measured or included in an exception.
+    """Single-attempt, no-redirect, bounded. Credentials exist only while building the header and are never
+    returned, hashed, measured or put in an exception.
     """
 
     def __init__(

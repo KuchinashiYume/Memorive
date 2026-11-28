@@ -1,8 +1,6 @@
-"""Cooperatively stop an owned urllib HTTP read without killing the provider.
-
-The caller supplies its existing opener, preserving proxy/redirect policy.
-Only the request's connections are closed. The original timeout, including
-None, remains unchanged; cancellation is separate from a model timeout.
+"""Cooperatively stops an owned urllib HTTP read without killing the provider. The caller's opener keeps
+its proxy and redirect policy, only this request's connections are closed, and the timeout (also
+None) is unchanged: cancelling is not a model timeout.
 """
 from __future__ import annotations
 

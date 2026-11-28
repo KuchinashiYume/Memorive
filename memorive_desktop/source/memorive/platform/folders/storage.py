@@ -1,20 +1,14 @@
-"""Storage locations: folders, as a rule on other drives, that hold the products of papers.
-
-The program and its data are in one place, and so are the products of a paper at first. The user can add folders on
-other drives, as a game platform has library folders there: then the products of a paper, those of all its jobs,
-are in one of these locations or in the data (BUILT_IN). Everything else of a paper stays in the data: what its jobs
-need to run, the vectors, and the copies the research workspace searches and cites.
-
-The register is core_jobs/storage.sqlite3. The desktop service writes it, the window and the agents read it, and the
-uninstall page (installer/windows/storage_places.cs). There is none until the user adds a location. A location is a
-folder with a file that has the location's id: while there is no such folder, or it is another location's, the
-location is offline. Nothing is written to the data instead.
-
-The register is kept in a file too, library/locations.json (DATA_FILES.md): every write writes it whole before
-the commit (write_listing), and the desktop service's start makes the database as the file says
-(bring_up_to_file), so a lost or older storage.sqlite3 is made again from it.
-
-MaterialPlaces (places.py) asks for the location of a job; documents/storage moves papers.
+"""Storage locations: folders, usually on other drives, that hold papers' products (DATA_FILES.md).
+MaterialPlaces asks it for a job's location; documents/storage moves papers.
+- All of a paper's products are in one location or in the data (BUILT_IN); everything else of the
+  paper stays in the data.
+- The register is core_jobs/storage.sqlite3, written by the desktop service and read by the window,
+  the agents and the uninstall page (installer/windows/storage_places.cs). There is none until the
+  user adds a location.
+- A location is a folder with a marker file holding its id. Without it (or with another id) the
+  location is offline, and nothing is written to the data instead.
+- library/locations.json keeps the register too: each write writes it whole before the commit
+  (write_listing), and the service's start makes the database as the file says (bring_up_to_file).
 """
 from __future__ import annotations
 
@@ -55,8 +49,6 @@ class StorageError(ApplicationError, ValueError):
 
 
 class StorageOffline(StorageError):
-    """The products needed are in a location that cannot be reached now."""
-
     def __init__(self, location: "Location"):
         super().__init__("STORAGE_LOCATION_OFFLINE")
         self.location = location
@@ -73,8 +65,6 @@ class Location(NamedTuple):
 
 
 class Register(NamedTuple):
-    """The register as it was read."""
-
     locations: dict[str, Location] = {}
     default: str = BUILT_IN  # where new papers go
     import_to: str | None = None  # where the inbox offers to import to, if the user chose it there
@@ -83,12 +73,11 @@ class Register(NamedTuple):
     cleanups: tuple[tuple[str, str], ...] = ()  # job id and location: where products were that are elsewhere now
 
     def of_paper(self, sha256: str) -> str:
-        """The location a paper is in. A new job of it puts its products into the data first."""
+        """A new job of the paper puts its products into the data first."""
         return next((location for paper, location, _bytes in self.products.values() if paper == sha256), BUILT_IN)
 
 
 def identity(folder: Path) -> str | None:
-    """The id of the location a folder is, None if it is none or cannot be read."""
     try:
         return str(json.loads((windows_io_path(folder) / MARKER).read_text(encoding="utf-8"))["id"])
     except (OSError, ValueError, KeyError, TypeError):
@@ -96,7 +85,6 @@ def identity(folder: Path) -> str | None:
 
 
 def _newer_listing(listed) -> bool:
-    """Whether library/locations.json (its bytes, or as read) was written by a later version of its format."""
     if isinstance(listed, (bytes, bytearray)):
         try:
             listed = json.loads(listed.decode("utf-8"))
@@ -145,8 +133,7 @@ class StorageLocations:
         return None if row is None else register.locations[row[1]]
 
     def online(self, location: Location, *, now: bool = False) -> bool:
-        """Whether the location can be reached. Asked for every paper of a list, so an answer holds for two seconds;
-        now: look."""
+        """Cached for two seconds, since it is asked for every paper of a list; now=True looks again."""
         known = self._online.get(location.id)
         if now or known is None or known[1] != location.path or time.monotonic() - known[0] > 2:
             known = self._online[location.id] = (
@@ -157,7 +144,6 @@ class StorageLocations:
 
     @contextmanager
     def writing(self):
-        """A transaction on the register, which is made if there is none."""
         database = self._database()
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(database, timeout=15, isolation_level=None)) as db:
@@ -181,14 +167,12 @@ class StorageLocations:
                 raise
 
     def _listing_newer(self) -> bool:
-        """Whether library/locations.json was written by a later version (write_listing leaves it alone)."""
         try:
             return self._listing is not None and _newer_listing(windows_io_path(self._listing()).read_bytes())
         except OSError:
             return False
 
     def _listing_ahead(self, db) -> bool:
-        """Whether library/locations.json says other than the database after a failed write (unreadable counts)."""
         if self._listing is None:
             return False
         try:
@@ -217,7 +201,6 @@ class StorageLocations:
                 "cleanups": tables["cleanups"]}  # job and location of products to remove where they were
 
     def write_listing(self, db) -> None:
-        """Write the register of the transaction db to library/locations.json, whole."""
         if self._listing is None:
             return
         data = json.dumps(self._listed(db), ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8") + b"\n"
@@ -235,11 +218,13 @@ class StorageLocations:
         write_atomic(windows_io_path(target), data)
 
     def bring_up_to_file(self) -> str:
-        """At the desktop service's start: the database as library/locations.json says, or the file written from
-        a database an earlier version kept alone. 'restored', 'exported', 'same', 'unreadable' (the file is
-        left as it is and the database is used), 'products_not_there' (the file names a folder of products that
-        is not there: written ahead of a move that failed, see writing; the database is kept), or 'newer' (a later
-        version wrote it: left as it is, the database is used, and this version cannot change the register)."""
+        """At the desktop service's start: makes the database as library/locations.json says, or writes the
+        file from a database that an earlier version kept alone. Returns 'restored', 'exported', 'same', or:
+        - 'unreadable': the file is left, the database used;
+        - 'products_not_there': the file names a products folder that is not there (written ahead of a move
+          that failed, see writing), so the database is kept;
+        - 'newer': a later version wrote the file; this version uses the database and cannot change it.
+        """
         if self._listing is None:
             return "same"
         try:
@@ -292,8 +277,9 @@ class StorageLocations:
         return False
 
     def add(self, folder: Path | str, keep_out: Iterable[Path] = ()) -> Location:
-        """Add the folder the user chose. A folder that is a location already is taken as that one; in a folder with
-        other files, or the top of a drive, one of its own is made. keep_out: the data and the program."""
+        """A folder that is a location already is taken as that one; a folder with other files, or the top of a
+        drive, gets one of its own inside. keep_out: the data and the program.
+        """
         chosen = plain_path(folder)
         if not chosen.is_absolute() or not windows_io_path(chosen).is_dir():
             raise StorageError("STORAGE_FOLDER_NOT_FOUND")

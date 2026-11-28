@@ -1,31 +1,12 @@
-"""Saved versions of an answer: every successful save of an answer keeps a version that can be read,
-compared and restored.
-
-An answer is an assistant message of a conversation; its text and citations are what a person reads,
-edits and cites. Each save writes one 'answer_save' record holding the text and the citations exactly
-as saved, the version it follows (parent_version_id), when and how it was saved (source):
-
-  GENERATED       the answer as the model or an Agent first wrote it (recorded on the first save)
-  EDIT, AUTOSAVE  the person's edit, saved by hand or by the editor (memo.answer_save)
-  AGENT           an Agent's reply in the same conversation taken over as this answer (memo.answer_adopt)
-  CLAIM_REVISION  one claim replaced (answer_evidence.py, memo.answer_revise)
-  RESTORE         the content of an earlier version saved again (memo.answer_restore)
-
-A version also keeps what a claim check of it reads (answer_evidence.check): the evidence context the
-answer was written from (question, coverage, the excerpts kept) and its material scope (artifact_ids).
-An edit keeps those of the version it edits; taking over an Agent's reply takes the reply's; restoring
-takes the restored version's, and a version that kept only its citations is then checked against its
-citations alone. How the answer was first generated (model, usage, receipts) stays on the message.
-
-Restoring never moves back in history: it saves the old content as a new version and every version
-stays readable. A save that changes neither the text, the citations nor the evidence makes no version.
-Answering a question again (answer_versions.py) is a different thing: it adds another answer, with a
-history of its own. Answers revised before this module existed keep their earlier texts in
-'answer_history' records (answer_evidence.py); the first save turns those into versions, marked
-seeded_from 'answer_history'.
-
-Window methods (DESKTOP only): memo.answer_history, memo.answer_version_get, memo.answer_save,
-memo.answer_adopt, memo.answer_restore, memo.answer_diff. Nothing here calls a model.
+"""Saved versions of an answer: each save that changes its text, citations or evidence keeps an
+'answer_save' record that can be read, compared and restored. source is GENERATED, EDIT, AUTOSAVE,
+AGENT (an adopted reply), CLAIM_REVISION or RESTORE.
+- A version also keeps what a claim check reads (evidence context, artifact_ids): an edit keeps the
+  edited version's, an adopted reply brings its own, a restore takes the restored one's.
+- Restoring saves the old content as a new version; history never goes back.
+- Answering again (answer_versions.py) adds another answer with its own history.
+- Texts kept before this module in 'answer_history' become versions at the first save.
+The memo.answer_* methods are desktop only; nothing here calls a model.
 """
 import copy
 from memorive.platform.text_diff import line_diff
@@ -41,7 +22,6 @@ REVIEW_INPUTS = ('evidence_context', 'artifact_ids')
 
 
 def _content(state):
-    """The saved content of a version or a message: text, citations and the review inputs."""
     content = {'text': state['text'], 'citations': copy.deepcopy(state.get('citations') or [])}
     content.update({key: copy.deepcopy(state.get(key)) for key in REVIEW_INPUTS})
     return content
@@ -142,7 +122,6 @@ class AnswerSaves:
         return seeded
 
     def _append(self, thread, message, latest, source, content, content_hash, db, **links):
-        """The next version after latest, for content message now holds."""
         record = self._record(thread, message['id'], latest['number'] + 1, latest['version_id'], source, content,
                               message.get('answer_version', 1), **links)
         self.store.put('answer_save', record['version_id'], thread['project'], record, expected=0, db=db)
@@ -205,7 +184,6 @@ class AnswerSaves:
                             lambda thread, message, versions: dict(_content(message), text=text), source)
 
     def adopt(self, thread_id, answer_id, from_message_id, expected_version_id):
-        """Take over an Agent's reply in the same conversation: its text, citations and evidence."""
         def change(thread, message, versions):
             reply = next((m for m in thread['messages'] if m['id'] == from_message_id and m['role'] == 'assistant'), None)
             if reply is None or reply['id'] == answer_id or not reply.get('agent_result'):
@@ -214,7 +192,6 @@ class AnswerSaves:
         return self._change(thread_id, answer_id, expected_version_id, change, 'AGENT', adopted_from=from_message_id)
 
     def restore(self, thread_id, answer_id, version_id, expected_version_id):
-        """Save the content of an earlier version, with its evidence, as the newest version."""
         def change(thread, message, versions):
             return _content(self._find(versions, version_id))
         return self._change(thread_id, answer_id, expected_version_id, change, 'RESTORE', restored_from=version_id)
@@ -240,8 +217,6 @@ class AnswerSaves:
 
 
 def citation_diff(old, new):
-    """Citations added and removed, citations kept under the same id whose saved record changed (the
-    fields that differ), and whether the kept ones changed order."""
     before = {c.get('id'): c for c in old}
     after = {c.get('id'): c for c in new}
     row = lambda c: {'id': c.get('id'), 'title': c.get('title')}

@@ -1,8 +1,6 @@
-"""The settings' public metadata transport (PublicMetadataHttpTransport): GET requests over HTTPS,
-without credentials or redirects, to the built-in public sources the leaderboard, reference prices
-and exchange rates read (OpenRouter, LMArena, LiveBench, Epoch AI, the ECB), and the back-off after a source's
-rate limit. Kept apart from the model and API transports. external_sources.py uses it; the HTTP
-helpers it shares with research discovery are in memorive/platform/public_http.py.
+"""PublicMetadataHttpTransport: HTTPS GETs without credentials or redirects to the built-in public
+sources (OpenRouter, LMArena, LiveBench, Epoch AI, ECB), with rate-limit back-off; apart from the
+model and API transports. Shared HTTP helpers are in platform/public_http.py.
 """
 from datetime import datetime, timezone
 import os

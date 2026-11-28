@@ -1,18 +1,14 @@
-"""Rebuild the index of a data folder from its files (DATA_FILES.md, "Rebuilding"), and compare a data folder's
-structure before and after.
+"""Rebuilds a data folder's index from its files (DATA_FILES.md, "Rebuilding") and compares a data
+folder's structure before and after:
 
     python -m memorive.research.workspace.rebuild --data-root <folder> [--check]
     Memorive.exe --memo-rebuild-index --data-root <folder> [--check]
 
---check only reads, the database through a read-only connection: it says what the files hold, which rows are
-ahead of their files and what is damaged; with no database it says so (WORKSPACE_DATABASE_MISSING) and makes none.
-Without it the rows of every kind kept in files and index/catalog.sqlite3 are made again from the files; a
-rebuild is refused while a row holds more than its files. A workspace database that cannot be read is moved
-aside (research_workspace_v1.damaged-<n>.sqlite3, kept) and a new one is made from the files. Prints one JSON
-object; exit 0 when done, 2 when refused or the folder is not a data folder.
-
-From Python: run(data_root) rebuilds, run(data_root, check=True) reports, structure(data_root) gives what a
-rebuild must keep, as plain data two calls can be compared by ==.
+--check only reads (the database read-only) and reports what the files hold, rows ahead of files and
+damage; without a database it says WORKSPACE_DATABASE_MISSING and makes none. A rebuild is refused
+while a row holds more than its files; an unreadable database is moved aside (kept) and made anew.
+One JSON object; exit 0 done, 2 refused or not a data folder. From Python: run(data_root,
+check=False) and structure(data_root).
 """
 import argparse
 import json
@@ -107,10 +103,9 @@ def run(data_root, *, check=False):
 
 
 def structure(data_root):
-    """What a rebuild must keep, read without writing: every row of the workspace's object table (projects,
-    material, conversations, answers and their versions, knowledge and its states, memory, working memory,
-    agent clients and what they may reach), the chunks the research search cites, and the catalog. Lists are
-    sorted, so two calls compare with ==; duplicates in the files are listed separately."""
+    """What a rebuild must keep, read without writing, as sorted lists two calls compare with ==:
+    object rows, cited chunks and the catalog; duplicates in the files are listed apart.
+    """
     root = _workspace(data_root)
     result = {'objects': [], 'chunks': [], 'catalog': [], 'references': [], 'duplicates': []}
     database = root / DATABASE

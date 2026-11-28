@@ -1,14 +1,7 @@
-"""The judgment check of the card review: a second model (GPT) tries to refute an analysis conclusion.
-
-GPT takes the opposite side and looks for conclusions their evidence does not carry (overstated,
-distorted, without evidence, beyond scope). It is given only the conclusion and the chunks the
-conclusion cites, never the whole paper and never the reasoning, through the gateway's
-verify_judgment slot.
-
-It never asks the model that wrote the conclusion to check itself, keeps no long-term statistics, and
-never changes a card's state: it checks analysis conclusions, not cards. Two layers: first the
-mechanical check that the cited chunk ids exist, then GPT. verify_research_analysis connects it to the
-analysis output (AnalysisResult).
+"""The judgment check: a second model (the gateway's verify_judgment slot, GPT) tries to refute analysis
+conclusions. It gets only the conclusion and the chunks it cites, never the whole paper or the
+reasoning, after a mechanical check that the cited chunks exist. It never asks the model that wrote
+the conclusion, and never changes a card's state.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import source_first
@@ -53,8 +46,7 @@ _PROVIDER_PREFIXES = (("claude", "anthropic"), ("gpt", "openai"), ("deepseek", "
 
 @dataclass
 class Conclusion:
-    """A conclusion to check: text, the chunks it cites (cited_chunk_ids, taken exactly) and the six
-    signals that decide whether it is sent."""
+    """cited_chunk_ids are taken exactly; the six signals decide whether it is sent."""
     text: str
     cited_chunk_ids: list = field(default_factory=list)
     will_publish: bool = False          # a key conclusion that will be published
@@ -78,8 +70,6 @@ class VerifierCandidate:
 
 
 def should_gpt_verify(conclusion) -> tuple:
-    """Whether to send it: any of the six signals gives (True, None); otherwise (False, skip_reason) to
-    save quota, the reason saying why it was not sent."""
     hits = [s for s in _GRADE_SIGNALS if getattr(conclusion, s, False)]
     if hits:
         return True, None
@@ -98,7 +88,7 @@ def _provider_for_model(model_id: str | None) -> str | None:
 
 
 def select_judgment_candidates(producer_model: str | None) -> tuple[str | None, list[VerifierCandidate]]:
-    """Pick configured verifiers that are provably different from the RESEARCH_ANALYSIS producer."""
+    """Only verifiers provably different from the analysis's model."""
     producer_provider = _provider_for_model(producer_model)
     if producer_provider is None:
         return None, []
@@ -140,8 +130,7 @@ def build_gpt_payload(
     *,
     output_language: str | None = None,
 ) -> dict:
-    """What GPT is given: the conclusion and the chunks it cites, taken exactly by cited_chunk_ids even
-    when chunk_texts holds the whole paper; never the whole paper, never the reasoning."""
+    """Only the cited chunks, even when chunk_texts holds the whole paper; never the reasoning."""
     cited = {cid: chunk_texts.get(cid, "") for cid in conclusion.cited_chunk_ids}
     template = (_prompt_template(output_language=output_language)
                 .replace("__CONCLUSION__", conclusion.text)
@@ -154,9 +143,7 @@ def build_gpt_payload(
 
 
 def parse_gpt_disputes(text, *, output_language: str | None = None) -> dict:
-    """Parse GPT's reply into {agrees: bool, disputes: [{type, detail, quote}]}. A broken, empty or
-    invalid reply raises DecisionError and never counts as "no dispute"; type must be one of the four
-    dispute types and detail must not be empty."""
+    """A broken, empty or invalid reply raises DecisionError and never counts as "no dispute"."""
     if not isinstance(text, str) or not text.strip():
         raise DecisionError("GPT 异源响应为空 / 非字符串(不当无异议)")
     body = text.strip()
@@ -200,9 +187,7 @@ def parse_gpt_disputes(text, *, output_language: str | None = None) -> dict:
 
 
 def _default_region_check(task_type: str = "verify_judgment") -> None:
-    """The region check before calling GPT (overseas): region_preflight('verify_judgment'), the same as
-    for the analysis and the transcription check. Mainland China or an unknown region raises
-    DecisionError (retried or escalated) instead of running into a 403."""
+    """Mainland China or an unknown region raises DecisionError instead of running into a 403."""
     from memorive.models.gateway import region_preflight
     from memorive.models.gateway.errors import GatewayError
     try:
@@ -216,7 +201,6 @@ def _default_region_check(task_type: str = "verify_judgment") -> None:
 
 
 def _default_verifier_call(task_type: str, payload: dict) -> str:
-    """The real check: the gateway's verify_judgment slot (GPT); a gateway failure raises DecisionError."""
     from memorive.models.gateway import call
     from memorive.models.gateway.errors import GatewayError
     try:
@@ -232,20 +216,16 @@ def _default_gpt_call(payload: dict) -> str:
 
 
 def _judgment_local_ready() -> bool:
-    """Whether a local model for judgments (other than the one that wrote the conclusion) is ready.
-    There is none, judgments always go to GPT overseas, so this is always False and entrusted or
-    unclear data always stops. Built like transcription._evidence_review_local_ready."""
+    """No local judgment model exists, so this is always False and unclear data always stops."""
     return False
 
 
 def _judgment_ownership_gate(data_ownership) -> None:
-    """The data ownership check: a judgment sends chunk text to GPT overseas, like the transcription
-    check sends it to another vendor, so anything not clearly the user's own stops. Built like
-    transcription._ownership_gate: self passes; entrusted would pass with a ready local judgment model
-    (there is none); anything else (entrusted, missing, unknown, None) raises OwnershipFailClosed before
-    any GPT call."""
+    """A judgment sends chunk text to GPT overseas, so anything not clearly the user's own raises
+    OwnershipFailClosed before any call.
+    """
     if data_ownership == "self":
-        return                                             # self: the user's own data may go to GPT
+        return
     if data_ownership == "entrusted" and _judgment_local_ready():
         return                                             # a ready local judgment model (there is none)
     msg = (f"判断类校核:数据归属非明确 self(得 {data_ownership!r};entrusted / 缺失 / 未知一律挡)+ "
@@ -257,45 +237,39 @@ def _judgment_ownership_gate(data_ownership) -> None:
 def judgment_verify(conclusion, chunk_texts: dict, *, gpt_call=None, region_check=None,
                     data_ownership=None, verify_task_type: str = "verify_judgment",
                     output_language: str | None = None, force_review: bool = False) -> dict:
-    """Check one conclusion with GPT, in two layers:
-    1. mechanical: do all cited chunk ids exist? If not, stop without sending.
-    2. the six signals decide whether to send; a skip carries skip_reason.
-    3. on the real gateway path (gpt_call not injected) the region check runs first; a test double skips it.
-    4. send only the conclusion and its cited chunks, and parse the disputes.
-    Returns a dict (with stage, gpt_sent, payload_sent, so tests can check what was sent). It changes
-    no card state. region_check can be injected; by default it runs when the slot's provider is overseas.
-    data_ownership: anything but an explicit 'self' raises OwnershipFailClosed before any call, real or test."""
-    _judgment_ownership_gate(data_ownership)               # ownership first, before anything else
+    """Checks one conclusion: the cited chunks must exist, then the signals decide whether to send. A real
+    call runs the region check first (an injected gpt_call skips it). stage, gpt_sent and payload_sent
+    let tests see what was sent. Anything but data_ownership='self' raises before any call.
+    """
+    _judgment_ownership_gate(data_ownership)
     cited = conclusion.cited_chunk_ids
-    if not cited:                                       # no citation: nothing to check against; not sent
+    if not cited:
         return {"stage": "mechanical_failed", "gpt_sent": False, "broken_chunk_ids": [],
                 "note": "结论无 cited_chunk_ids(无依据可证伪),机械层拦下、不送 GPT"}
-    # The mechanical layer: a broken citation or an empty chunk text means nothing is sent.
     bad = [c for c in cited if c not in chunk_texts or not (chunk_texts.get(c) or "").strip()]
     if bad:
         return {"stage": "mechanical_failed", "gpt_sent": False, "broken_chunk_ids": bad,
                 "note": "结论引用的 chunk_id 未 resolve 或原文为空 / 空白,机械层拦下、不送 GPT(不发空 prompt)"}
-    send, skip_reason = should_gpt_verify(conclusion)   # the six signals
+    send, skip_reason = should_gpt_verify(conclusion)
     if not send and not force_review:
         return {"stage": "graded_skip", "gpt_sent": False, "skip_reason": skip_reason}
     payload = build_gpt_payload(
         conclusion, chunk_texts, output_language=output_language
-    )   # only the conclusion and its cited chunks
-    if region_check is not None:                           # the region check before a real call (an injected gpt_call skips it)
+    )
+    if region_check is not None:
         region_check()
     elif gpt_call is None:
         _default_region_check(verify_task_type)
     resp = (gpt_call or (lambda body: _default_verifier_call(verify_task_type, body)))(payload)
     parsed = parse_gpt_disputes(
         resp, output_language=output_language
-    )                                                      # a bad reply raises DecisionError
+    )
     return {"stage": "gpt_verified", "gpt_sent": True, "conclusion": conclusion.text,
             "agrees": parsed["agrees"], "disputes": parsed["disputes"], "payload_sent": payload,
             "verifier_task_type": verify_task_type}
 
 
-# ── from analysis conclusions to the judgment check ──────────────────────────────
-# It changes no card state and never quarantines a source card: it checks analysis conclusions, not cards.
+# ── from analysis conclusions to the judgment check (no card changes) ──
 _NUM_RE = re.compile(r"\d")
 _CAUSAL_WORDS = ("因", "导致", "使得", "从而", "因此", "由于", "促使", "造成", "提高", "增加", "降低",
                  "减少", "改善", "增强", "抑制", "达到", "取决于", "influence", "cause", "lead", "result",
@@ -377,14 +351,13 @@ def _deferred_ruling(
 
 
 def _has_number_or_causal(text: str) -> bool:
-    """A rough test for a number or a causal claim in the conclusion (a signal; erring wide sends more, the safe side)."""
+    """A rough signal; erring wide sends more, the safe side."""
     t = text or ""
     return bool(_NUM_RE.search(t)) or any(w in t for w in _CAUSAL_WORDS)
 
 
 def conclusion_from_claim(claim, *, will_publish=False, manual_override=False) -> Conclusion:
-    """A literature sentence of the analysis (LiteratureClaim: text and source_id {chunk_id, paper_id,
-    field}) as a Conclusion citing exactly its source, not neighbouring chunks. The analysis is not changed."""
+    """Cites exactly the sentence's source, not neighbouring chunks."""
     sid = getattr(claim, "source_id", None) or {}
     cid = sid.get("chunk_id")
     members = sid.get("member_chunk_ids")
@@ -412,14 +385,11 @@ def verify_research_analysis(analysis_result, chunk_texts: dict, *, data_ownersh
                        candidate_resolver=None,
                        output_language: str | None = None,
                        claim_indexes=None) -> dict:
-    """An AnalysisResult -> a judgment report. It changes no card.
-    data_ownership must be 'self' explicitly; the default None stops (OwnershipFailClosed) rather than
-      raising TypeError, and anything else stops before any GPT call. Still open: checking each
-      source's card ownership by source_id.paper_id instead of trusting the caller.
-    1. Mechanical: each literature sentence's source_id.chunk_id must resolve to a given chunk.
-    2. Up to max_gpt conclusions with a number or causal claim and a resolving source go to GPT.
-    3. Each verdict targets the analysis sentence; a weak sentence does not mean its source card should
-       be quarantined, so source cards are untouched."""
+    """AnalysisResult -> judgment report; changes no card. data_ownership must be 'self' (None stops with
+    OwnershipFailClosed). Up to max_gpt conclusions with a number or causal claim go to GPT; a weak
+    sentence does not mean its source card should be quarantined.
+    Still open: checking each source card's ownership by paper_id instead of trusting the caller.
+    """
     if data_ownership is not None and legacy_data_ownership is not None:
         if data_ownership != legacy_data_ownership:
             raise OwnershipFailClosed(

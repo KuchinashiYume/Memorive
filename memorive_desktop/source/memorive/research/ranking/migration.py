@@ -40,7 +40,7 @@ FAIL_POINTS = frozenset(
 
 
 class MigrationFailure(FieldVectorError):
-    """A migration failed; ``receipt`` proves the bounded rollback result."""
+    """receipt shows how far the rollback went."""
 
     code = "CANDIDATE_MIGRATION_FAILED_ROLLED_BACK"
 
@@ -124,8 +124,6 @@ def _check_cross_candidate_identity(
 
 
 def _semantic_slot(record: Mapping[str, Any]) -> tuple[Any, ...]:
-    """Return the revision-stable field slot used for successor matching."""
-
     slot = (
         record.get("paper_id"),
         record.get("card_id"),
@@ -340,11 +338,8 @@ def migrate_candidate(
     previous_locator: Mapping[str, Any] | None = None,
     fail_at: str | None = None,
 ) -> dict[str, Any]:
-    """Migrate through ``snapshot -> staging -> validate -> immutable``.
-
-    All injectable failures occur before finalization.  Failure cleanup targets
-    only the exact staging directory created by this invocation.  A prior
-    immutable candidate is revalidated before promotion and on every rollback.
+    """Failures can only happen before the final step. Cleanup removes only this call's staging folder, and
+    the earlier candidate is checked again before promotion and on every rollback.
     """
 
     if fail_at is not None and fail_at not in FAIL_POINTS:

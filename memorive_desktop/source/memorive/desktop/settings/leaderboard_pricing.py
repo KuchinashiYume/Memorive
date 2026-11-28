@@ -1,8 +1,6 @@
-"""Price selection for the leaderboard.
-
-The channel catalog quote is the adaptive-capacity baseline.  Endpoint evidence may
-replace it with a verified non-promotional quote, but missing or inconclusive
-verification must never erase a numeric catalog price.
+"""Leaderboard price selection: the channel catalog quote is the baseline; only a verified
+non-promotional endpoint quote replaces it, and failed or unclear verification never erases a numeric
+price.
 """
 from copy import deepcopy
 import math
@@ -15,12 +13,7 @@ def _number(value):
 
 
 def select_leaderboard_price(channel_price, pricing, operational, model_id):
-    """Return ``(selected_price, evidence)`` without inventing a price.
-
-    A verified endpoint quote is allowed to remove an observed promotion.
-    Every other outcome retains the exact numeric channel quote from adaptive-capacity.
-    ``None`` is returned only when the channel itself has no usable quote.
-    """
+    """(selected_price, evidence); None only when the channel itself has no usable quote."""
     channel = deepcopy(channel_price)
     regular = operational.get("regular_pricing") or {}
     verified = False

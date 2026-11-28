@@ -337,11 +337,9 @@ def _dedupe(values: Sequence[Any]) -> list[Any]:
 
 
 def _executable_topology(records, manifest, core_limit, serialized_limit):
-    """Budget the actual legacy input, including IDs, headings and page labels.
-
-    The historical size threshold routes long documents into smaller calls; it
-    is not a terminal document-size rejection. Each refinement strictly reduces
-    the core budget. Original chunks and source coordinates remain immutable.
+    """Budgets the real input, with ids, headings and page labels. The size threshold only splits long
+    documents into smaller calls, never rejects them; each refinement shrinks the core budget, and the
+    original chunks stay.
     """
     while True:
         topology = build_topology(
@@ -455,14 +453,12 @@ class _SourcePaper:
     manifest: dict[str, Any]
 
     def card_path(self) -> Path:
-        """Where the paper's card goes, next to its CleanMD."""
         return self.folder / file_name(
             "Card", self.frontmatter["paper_id"], display_title(self.frontmatter["title"]), "md"
         )
 
 
 def _read_source_paper(source: Path | str) -> _SourcePaper:
-    """Find the paper's CleanMD and chunks, check the ownership and build the source manifest."""
     folder, cleanmd, chunks_path = _locate(source)
     frontmatter = _read_frontmatter(cleanmd)
     records, ownership = _read_chunks(
@@ -492,7 +488,6 @@ class _ChosenRoute:
 
 def _legacy_kwargs(legacy_distill: Callable[..., DistillResult], profile: CapacityProfile | None, *,
                    target: str, overwrite: bool) -> dict[str, Any]:
-    """The keyword arguments for one call of the card distiller: the options it accepts."""
     parameters = signature(legacy_distill).parameters
     kwargs: dict[str, Any] = {"target": target, "overwrite": overwrite}
     if "max_tokens" in parameters and profile is not None:
@@ -538,8 +533,6 @@ def _admit_segment(validator: SegmentShardValidator, ledger: SegmentCompletionLe
 
 
 class CoreSegmentedDistiller:
-    """Activate LONG-DOCUMENT capacity routing without changing Core's short path."""
-
     def __init__(self, *, workflow_config: Mapping[str, Any], evidence_root: Path | str, _split_depth: int = 0):
         self.workflow_config = deepcopy(dict(workflow_config))
         self.evidence_root = Path(evidence_root).resolve(strict=False)
@@ -804,7 +797,6 @@ class CoreSegmentedDistiller:
         comparison_mode: bool,
         force_segment: bool,
     ) -> dict[str, Any]:
-        """Split the paper into segments that fit the model's input, and write topology.json."""
         manifest = paper.manifest
         profile = route.profile
         topology_core_limit = (
@@ -826,10 +818,8 @@ class CoreSegmentedDistiller:
             )
         )
         if comparison_mode and force_segment and len(manifest["chunks"]) > 1:
-            # A forced comparison must actually yield a comparative segmented
-            # topology even when the selected model has enough capacity for the
-            # entire synthetic document.  This branch is forbidden in product
-            # execution and therefore does not impose a production hard cap.
+            # A forced comparison must really split even when the model could take the whole document; product
+            # runs never take this branch, so it sets no limit there.
             topology_core_limit = min(
                 topology_core_limit,
                 max(int(chunk["estimated_tokens"]) for chunk in manifest["chunks"]),

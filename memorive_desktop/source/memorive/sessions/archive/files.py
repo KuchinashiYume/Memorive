@@ -1,19 +1,8 @@
-"""Imported AI conversations kept in files: library/sessions/ (DATA_FILES.md). The archive's database is the index.
-
-  library/sessions/
-    [S-4F2A] <title>/
-      session.json      the conversation's row as the archive has it, the ids that are aliases of it, and the
-                        number of its last version
-      messages.jsonl    its messages as they are now, one per line, written whole after each change (an import
-                        replaces them; what they were before is in revisions.jsonl)
-      revisions.jsonl   each version an import brought, one per line; lines are only added
-    runs/2026-11.jsonl  each import with what became of each conversation in it, by the month it ran
-
-SessionArchive (store.py) writes them in each of its transactions, before the commit: triggers note which
-conversations, versions and imports the transaction changed, and SessionFiles.write_changed writes their files. A
-crash after the files and before the commit leaves the files ahead; at the next start bring_up_to_files() makes the
-database as the files say, and exports what an earlier version wrote only to the database. Nothing here deletes:
-imports never delete conversations.
+"""Imported AI conversations kept in library/sessions/ (layout in DATA_FILES.md); the archive database
+is their index. store.py writes them in each transaction before commit, from what its triggers noted.
+A crash before the commit leaves the files ahead; bring_up_to_files() makes the database match and
+exports what an earlier version wrote only to the database. Nothing is deleted: imports never delete
+conversations.
 """
 from __future__ import annotations
 
@@ -31,11 +20,10 @@ from memorive.platform.windows_paths import windows_io_path
 
 SCHEMA = 1
 SESSION, MESSAGES, REVISIONS, RUNS = 'session.json', 'messages.jsonl', 'revisions.jsonl', 'runs'
-# The write of one import under way: its conversations and runs, written before any of their files and removed after
-# the commit. At start, one whose runs the database does not have is undone whole (bring_up).
+# The import under way: its conversations and runs, written before their files and removed after the
+# commit; at start one whose runs the database lacks is undone whole (bring_up).
 UNFINISHED = 'import-unfinished.json'
-# Every line has the fields of a line record (DATA_FILES.md): schema, at (when it was written), by. An import is
-# the program's writing.
+# Every line has a line record's fields (DATA_FILES.md): schema, at, by (the program, for an import).
 PROGRAM = program()
 _LABEL = re.compile(r'^\[(S-[0-9A-Z]{4,8})\] ')
 CONVERSATION_COLUMNS = ('provider', 'provider_conversation_id', 'title', 'created_at', 'updated_at', 'first_seen_at',
@@ -119,9 +107,10 @@ class SessionFiles:
     # --- writing: in the archive's transaction, before its commit -------------------------------------------
 
     def write_changed(self, db, sessions, revisions, runs):
-        """The files of what the transaction db changed. For each conversation its new versions first, then its
-        messages, session.json last: a crash in between leaves a session.json that is still the committed one, and
-        the start (bring_up) finds the half by the messages' body hash and the versions after last_revision."""
+        """Each conversation's new versions, then messages, session.json last: after a crash session.json is
+        still the committed one, and bring_up finds the half by the messages' body hash and the versions
+        after last_revision.
+        """
         note = {'kind': 'session_import_unfinished', 'sessions': sorted(map(list, set(sessions) | {
             tuple(db.execute('SELECT provider, provider_conversation_id FROM revisions WHERE revision_id=?', (r,)).fetchone())
             for r in revisions})), 'runs': sorted(runs), 'written': False}
@@ -176,13 +165,13 @@ class SessionFiles:
             by=dict(PROGRAM), items=items)
 
     def finished(self):
-        """The import's write committed (or was put back whole): its note goes."""
         windows_io_path(self.root / UNFINISHED).unlink(missing_ok=True)
 
     def _undo_unfinished(self, db):
-        """An import whose files were begun, not all written, and whose commit never came: each of its conversations gets its files
-        again as the database has them, one the database does not have loses its folder, and its runs leave the
-        runs files. Returns the conversations undone; None when there is no such import."""
+        """Undoes an import whose files were not all written and never committed: its conversations get the
+        database's files again (one the database lacks loses its folder) and its runs leave the runs files.
+        Returns the conversations undone, or None without such an import.
+        """
         note = windows_io_path(self.root / UNFINISHED)
         try:
             written = json.loads(note.read_text(encoding='utf-8'))
@@ -227,8 +216,9 @@ class SessionFiles:
     # --- reading -------------------------------------------------------------------------------------------
 
     def sessions(self):
-        """(payload of session.json, folder) of each conversation folder that can be read. Read in the long form of
-        the path, as the files are written: a long path or a name Windows would change is found too."""
+        """(session.json payload, folder) of each readable conversation folder, read by the long path form as
+        written, so a long path or a name Windows would change is found too.
+        """
         root = windows_io_path(self.root)
         if not root.is_dir():
             return
@@ -259,9 +249,10 @@ class SessionFiles:
     # --- the database as the files say ---------------------------------------------------------------------
 
     def _complete(self, payload, folder):
-        """Whether a conversation's files are whole: the messages are those session.json was written with, and the
-        versions go up to its last_revision and no further, as many as it says (a session.json of an earlier version
-        does not say how many). (whole, the version lines)"""
+        """(whole, version lines): whole when the messages are those session.json was written with and the
+        versions reach its last_revision exactly, as many as it says (an earlier version's session.json does
+        not say).
+        """
         revisions = self.lines(folder / REVISIONS)
         last = payload.get('last_revision')
         ids = {line.get('revision_id') for line in revisions}
@@ -271,12 +262,12 @@ class SessionFiles:
         return body_sha256(self.lines(folder / MESSAGES)) == payload['body_sha256'] and versions, revisions
 
     def bring_up(self, db):
-        """Make the archive's rows as the files say where they differ (a crash after a conversation's files and
-        before the commit, a lost or restored database); a conversation whose files a crash left half written
-        while session.json is still the committed one gets them again from the database; write the files of what
-        the database holds and the files do not (an earlier version). One conversation or import whose content
-        cannot be taken is reported and left; a session.json that cannot be read now stops only the export, so no
-        second folder is made for it. Returns what was done; the caller commits."""
+        """Makes the rows match the files where they differ (a crash before commit, a lost or restored
+        database). Half-written conversations with a committed session.json are rewritten from the database;
+        what only the database holds (an earlier version) gets files. A bad conversation or import is
+        reported and left; an unreadable session.json only stops the export, so no second folder is made.
+        Returns what was done; the caller commits.
+        """
         rows = {(r['provider'], r['provider_conversation_id']): r for r in db.execute('SELECT * FROM conversations')}
         aliases = {}
         for provider, alias, canonical in db.execute('SELECT provider, alias_id, canonical_id FROM capture_aliases'):

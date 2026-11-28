@@ -1,12 +1,10 @@
-"""What the glyphs of audited old fonts show, found by the SHA-256 of the embedded font program. Data only.
+"""Audited tables of what the glyphs of old fonts show, keyed by the embedded program's SHA-256; an
+unknown program is never guessed from its name. Data only, for glyphs.py and for Memorive-PDF
+(memorive_pdf/), which packages this file with old_type1_tables.py (hence the relative import);
+TYPE1_NAMES and TYPE1_RULES include that file's tables.
 
-glyphs.py uses these tables, and so does Memorive-PDF, a program of its own (memorive_pdf/ at the top of the
-repository): it takes this file and old_type1_tables.py into a package of its own, so the import below is relative. The
-largest table, of old Type 1 symbol fonts, is in old_type1_tables.py; TYPE1_NAMES and TYPE1_RULES below include it. An
-unknown font program is in no table and is never guessed from its name.
-
-COMPATIBILITY (兼容): for papers whose PDF was made with such fonts (tests/modules/document_processing/test_pdfium_glyphs.py
-and the tests of memorive_pdf).
+COMPATIBILITY (兼容): papers whose PDF was made with such fonts
+(tests/modules/document_processing/test_pdfium_glyphs.py and the tests of memorive_pdf).
 """
 from .old_type1_tables import AUDITED_TYPE1_NAMES, AUDITED_TYPE1_RULES
 

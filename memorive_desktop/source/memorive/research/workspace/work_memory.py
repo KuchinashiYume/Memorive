@@ -1,24 +1,10 @@
-"""The working memory of a project (beta): what one agent leaves behind, so that another one, another day, goes on from there.
-
-A project has works (a thing being done), a work has records. External agents reach them through four methods of
-developer_api.py, with the permission 'work', which a client has only if the user ticked it:
-
-  memo.work_list    the works there are
-  memo.work_resume  one work, to go on with it; or the versions of the work or of one of its records
-  memo.work_update  a new work, where a work stands, new and changed records
-  memo.work_search  the records that fit a question, or the conventions for something about to be done
-
-Nothing else reads or writes it: not the window, not research chat and its memories. No model is called here.
-
-In the object table of the workspace (store.py), each with its format in schema_version:
-
-  work          name, status, next step
-  work_record   kind, text in its author's words, source; for a convention also when it applies
-  work_version  each of the two as it was saved, every time; never changed afterwards
-
-Who wrote is the client the call came from; nothing here says that the user confirmed anything. The order is always
-that in which things were first written: reading, repeating or rewording a record does not move it to the front, and
-a search goes by the words alone.
+"""A project's working memory (beta): what one agent leaves so another can go on. Works and their
+records, reached only by external agents through developer_api.py with the 'work' permission the user
+ticked: memo.work_list, work_resume, work_update, work_search. Not used by the window or research
+chat; no model. Object kinds work, work_record and work_version (each saved version, never changed),
+each with schema_version. The writer is the calling client, and nothing says the user confirmed
+anything. Order is always that of first writing: reading or rewording does not move a record, and
+search goes by words alone.
 """
 from datetime import datetime
 from pathlib import Path
@@ -251,10 +237,11 @@ class WorkMemory:
     # Writing -----------------------------------------------------------------------------------
 
     def update(self, project, by, work_id=None, version=None, name=None, status=None, next_step=None, records=(), inbox_filed=None):
-        """by: who writes, {'client_id', 'name'}. All of one call is written, or nothing. inbox_filed: the sha256 of inbox.md
-        whose notes this call writes down as records; it is emptied afterwards, if nobody changed it meanwhile. Its notes
-        are kept with the records they became (work_inbox, work/inbox/), so emptying loses nothing, and the same sha256
-        again (a call after an emptying that failed or a crash) gives those records instead of writing them twice."""
+        """by: {'client_id', 'name'}. All of one call is written or nothing. inbox_filed: the sha256 of inbox.md
+        whose notes this call files as records; it is then emptied if unchanged. The notes are kept with
+        their records (work_inbox), so nothing is lost, and the same sha256 again (after a failed emptying or
+        crash) returns those records instead of writing twice.
+        """
         if inbox_filed is not None and not records:
             raise ValueError('INBOX_FILED_NEEDS_RECORDS')
         at = now()
@@ -301,8 +288,9 @@ class WorkMemory:
         return out
 
     def _keep_inbox(self, project, sha256, work_id, written, by, at, db):
-        """The notes of inbox.md that this call wrote down, kept with the records they became before the inbox is
-        emptied; only while inbox.md is still the file of that sha256 (else nothing is emptied either)."""
+        """Keeps the filed inbox.md notes with their records before it is emptied, only while it still has that
+        sha256.
+        """
         import hashlib
         folder = self._folder(project)
         try:
@@ -317,9 +305,9 @@ class WorkMemory:
             'records': [{'record_id': r['id'], 'version': r['version']} for r in written], 'by': by, 'at': at}, db=db)
 
     def report(self, projects):
-        """Numbers of the working memory of these projects, for a report a user attaches to an issue (H3): nothing of
-        what was written, no name and no id. A kind or status the files hold that memo does not know (edited by hand)
-        counts as other: the report goes to a public issue, and no text of the files may reach it."""
+        """Numbers of these projects' working memory for a report attached to a public issue (H3): no text, name
+        or id. Hand-edited unknown kinds or statuses count as other, so no file text can get out.
+        """
         import json
         works, kinds, resting, changed, gone, sizes = {s: 0 for s in STATUSES}, {}, 0, 0, 0, []
         for project in projects:

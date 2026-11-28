@@ -79,13 +79,9 @@ def _collection_values(collection: Any) -> Iterable[Any]:
 
 
 class EdgeDeepSeekVisibleUIReader:
-    """Read only the currently rendered DeepSeek page through Windows UI Automation.
-
-    The adapter never activates, clicks, types into, or navigates Edge.  It also
-    never reads browser storage, cookies, credentials, the clipboard, or a
-    network endpoint.  Browser and Windows profile locations are discovered at
-    runtime, so the implementation has no user name, drive, DPI, or screen-size
-    dependency.
+    """Reads only the rendered DeepSeek page through Windows UI Automation: it never clicks, types or
+    navigates, and reads no browser storage, cookies, credentials, clipboard or network. Profile
+    locations are found at runtime (no user name, drive, DPI or screen size assumed).
     """
 
     provider_id = "deepseek"
@@ -306,13 +302,9 @@ class EdgeDeepSeekVisibleUIReader:
 
     @staticmethod
     def _canonical_visual_nodes(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Keep the largest message control when Chromium exposes rich children.
-
-        UI Automation often emits both an entire message Text control and the
-        heading/strong/list children inside it.  A nested child can be far to
-        the right and therefore receive the opposite geometry role.  Retaining
-        only the containing control prevents that child from becoming a fake
-        turn while preserving repeated text in genuinely separate bubbles.
+        """UI Automation often gives a whole message and also its heading, bold and list children; a child far
+        to the right would get the other role and become a fake turn. Only the containing control is kept;
+        repeated text in separate bubbles stays.
         """
 
         def area(node: dict[str, Any]) -> float:

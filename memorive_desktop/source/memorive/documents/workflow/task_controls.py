@@ -109,11 +109,8 @@ def _override(value: Mapping[str, Any]) -> dict[str, Any]:
 
 
 class TaskControlStore:
-    """Cross-process, job-scoped controls for the packaged Core worker.
-
-    The desktop process writes only resolved profile metadata and retry counts;
-    the service process atomically locks a node before its first effect.
-    Credential values and document/session content are never stored here.
+    """The window writes only resolved profile metadata and retry counts; the service locks a node before
+    its first effect. No credential or document content is stored here.
     """
 
     def __init__(self, root: Path | str):

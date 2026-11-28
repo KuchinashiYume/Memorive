@@ -1,11 +1,6 @@
-"""The research runtime's entry to bibliographic identity resolution.
-
-verify_source_observation and _claim_from_observation read the desktop's source observations with
-DESKTOP_RULES (the shared module's checks; the desktop's observations include the kind whose authors
-may be empty). resolve_identity_batch runs the
-shared algorithm (resolve_identity_batch_with in
-memorive/research/discovery/bibliographic_identity_literature_discovery_bibliographic_identity.py) with
-this module's PRODUCER. acquisition.py calls it.
+"""The research runtime's entry to bibliographic identity resolution, called by acquisition.py: the
+shared checks with DESKTOP_RULES (the desktop's observations include a kind whose authors may be
+empty) and the shared algorithm with this module's PRODUCER.
 """
 
 from __future__ import annotations
@@ -84,12 +79,10 @@ def verify_source_observation(
     observation: Mapping[str, Any],
     evidence_registry: Mapping[str, Mapping[str, Any]],
 ) -> None:
-    """The shared check of a source observation, with the desktop's rules."""
     shared_verify_source_observation(observation, evidence_registry, DESKTOP_RULES)
 
 
 def _claim_from_observation(observation: Mapping[str, Any]) -> dict[str, Any]:
-    """The shared identity claim of a source observation, with the desktop's rules."""
     return shared_claim_from_observation(observation, DESKTOP_RULES)
 
 
@@ -100,11 +93,6 @@ def resolve_identity_batch(
     version_links: Sequence[Mapping[str, Any]] = (),
     hints: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Resolve one deterministic offline batch of research runtime observations without any I/O.
-
-    The algorithm is the one literature discovery uses (resolve_identity_batch_with); this module
-    passes its own observation check and claim reader, its PRODUCER, and is_synthetic=False."""
-
     return resolve_identity_batch_with(
         observations,
         evidence_registry,

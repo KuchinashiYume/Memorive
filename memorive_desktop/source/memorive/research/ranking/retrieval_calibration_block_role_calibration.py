@@ -54,8 +54,6 @@ class CalibrationDecision:
 
 
 class BlockRoleCalibrationPolicy:
-    """Frozen Installation v1 soft-calibration policy."""
-
     def __init__(
         self,
         *,

@@ -1,6 +1,5 @@
-"""Whether a vision model can do page recognition, decided without running it: the checks before a
-request is sent and the projections of what Claude, OpenAI and command-line image requests would
-look like. Not reached from the app's own code.
+"""Whether a vision model can recognize pages, decided without running it: pre-send checks and request
+projections for Claude, OpenAI and command-line images. Not reached from the app's code.
 
 COMPATIBILITY (兼容): for the image interfaces of Claude, OpenAI and command-line models.
 tests/modules/model_gateway/test_vision_qualification.py keeps it.

@@ -1,10 +1,6 @@
-"""The admission log: one JSON line per review-state move, one file per year.
-
-Each line holds the time, the card's data ID, the old and new state, the trigger and the reason.
-The files live outside the library, in MEMORIVE_KNOWLEDGE_ADMISSION_LOG_DIR or by default in the
-knowledge_admission folder of the ops area (memorive/platform/data_folders.py, ops_root). This module only
-appends and reads; it offers no way to rewrite a file. The log is operational data: it is never
-embedded or searched.
+"""The admission log: one JSON line per review-state move, a file per year, in
+MEMORIVE_KNOWLEDGE_ADMISSION_LOG_DIR or the ops area's knowledge_admission. Appended and read only;
+never embedded or searched.
 """
 from __future__ import annotations
 
@@ -30,8 +26,7 @@ def _log_path(year: int) -> Path:
 
 
 def preflight() -> None:
-    """Make sure the log folder exists and can be written. Called before a card is changed, so a
-    missing or read-only folder stops the move instead of leaving it unlogged."""
+    """Called before a card is changed, so an unwritable folder stops the move."""
     d = log_dir()
     try:
         d.mkdir(parents=True, exist_ok=True)
@@ -43,8 +38,7 @@ def preflight() -> None:
 
 def append_transition(*, data_id: str, from_status: str, to_status: str,
                       trigger: str, reason: str, event_category: str = "review_status") -> dict:
-    """Append one move to this year's file and return the line written. transition() has checked
-    every field before it calls this."""
+    """transition() has already checked the fields."""
     now = datetime.now().astimezone()
     entry = {"ts": now.isoformat(timespec="seconds"), "module": "KNOWLEDGE_ADMISSION", "record_type": "reason",
              "event_category": event_category, "data_id": data_id,
@@ -60,8 +54,7 @@ def append_transition(*, data_id: str, from_status: str, to_status: str,
 
 
 def read_records(year: int) -> list[dict]:
-    """Every line of one year's file; [] when there is none. A line that is not JSON, such as a
-    half-written last line after a crash, is skipped."""
+    """Skips lines that are not JSON, such as one cut off by a crash."""
     path = _log_path(year)
     if not path.exists():
         return []

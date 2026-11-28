@@ -1,9 +1,6 @@
-"""The version-2 product envelope and its registry events: building, checking and reading them.
-
-The v2 persistence contract has one authoritative direct-parent field:
-``parent_artifacts``.  ``resolved_parent_links`` is exposed only as a derived
-read helper and is never serialized by this module. Retrieval, research analysis, reports,
-recommendations and knowledge feedback build their envelopes with it.
+"""The version-2 product envelope and its events, used by retrieval, analysis, reports, recommendations
+and knowledge feedback. parent_artifacts is the one stored direct-parent field;
+resolved_parent_links is only a derived read helper, never written.
 """
 
 from __future__ import annotations
@@ -34,14 +31,10 @@ _LEDGER_RECORD_TYPES = {"ledger_record", "run_terminal_event"}
 
 
 def canonical_json(value: Any) -> str:
-    """Return the stable UTF-8 comparison representation."""
-
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def sha256_file(path: Path | str) -> str:
-    """Hash exact file bytes without semantic normalization."""
-
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -64,7 +57,7 @@ def legacy_artifact_id(
     content_hash: str,
     identity_scope: str,
 ) -> str:
-    """Create a stable legacy-import identity without using a locator."""
+    """The locator is not part of the identity."""
 
     for field, value in (
         ("run_ref", run_ref),
@@ -87,8 +80,6 @@ def parent_link(
     evidence_ref: str,
     details: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build one verified direct-parent reference with explicit evidence."""
-
     value = {
         "parent_artifact_id": parent_artifact_id,
         "parent_content_hash": parent_content_hash,
@@ -112,8 +103,6 @@ def unresolved_requirement(
     candidate_artifact_ids: Iterable[str] = (),
     search_hints: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Describe a required relationship without inventing a parent."""
-
     value = {
         "requirement": requirement,
         "reason_code": reason_code,
@@ -133,7 +122,7 @@ def ledger_record_ref(
     contract_ref: str,
     ledger_type: str | None = None,
 ) -> dict[str, Any]:
-    """Build a typed reference to DataContracts without pretending it is an Artifact."""
+    """A typed reference to a ledger record, which is not an artifact."""
 
     value = {
         "record_type": record_type,
@@ -167,8 +156,6 @@ def build_envelope(
     evidence_refs: Iterable[str],
     metadata: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build an immutable v2 Envelope with no duplicated lineage authority."""
-
     envelope = {
         "schema_version": ENVELOPE_SCHEMA_VERSION,
         "artifact_id": artifact_id,
@@ -203,7 +190,7 @@ def build_envelope(
 
 
 def validate_envelope(envelope: Mapping[str, Any]) -> None:
-    """Validate a writable v2 Envelope (v1: validate_readable_envelope)."""
+    """Writable v2 envelopes only; v1 ones go to validate_readable_envelope."""
 
     if not isinstance(envelope, Mapping):
         raise EnvelopeValidationError("envelope must be an object")
@@ -313,7 +300,7 @@ def validate_envelope(envelope: Mapping[str, Any]) -> None:
 
 
 def validate_readable_envelope(envelope: Mapping[str, Any]) -> None:
-    """Validate either current v2 or historical v1 without rewriting it."""
+    """v2 or historical v1, without rewriting it."""
 
     version = envelope.get("schema_version") if isinstance(envelope, Mapping) else None
     if version == ENVELOPE_SCHEMA_VERSION:
@@ -327,15 +314,12 @@ def validate_readable_envelope(envelope: Mapping[str, Any]) -> None:
     raise EnvelopeValidationError(f"unsupported envelope schema_version: {version!r}")
 
 
-# The three readers below take an envelope that has been checked already: one the registry
-# read (every event is checked when its file is read) or one that build_envelope made.
+# The three readers below take an already checked envelope: one the registry read (every event is
+# checked when its file is read) or one build_envelope made.
 
 
 def resolved_parent_links(envelope: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Return a derived read-only alias; never persist this result separately.
-
-    The envelope must be checked already (validate_readable_envelope, or read from the registry, or
-    made by build_envelope); an unchecked bad one raises TypeError or KeyError."""
+    """A derived read-only alias; never persist it. An unchecked bad envelope raises TypeError or KeyError."""
 
     if envelope["schema_version"] == ENVELOPE_SCHEMA_VERSION:
         return copy.deepcopy(envelope["parent_artifacts"])
@@ -343,9 +327,7 @@ def resolved_parent_links(envelope: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def lineage_status(envelope: Mapping[str, Any]) -> str:
-    """Derive display state from the authoritative lineage fields.
-
-    The envelope must be checked already, as for resolved_parent_links."""
+    """Derived for display; the envelope must be checked already."""
 
     if envelope["schema_version"] == ENVELOPE_SCHEMA_VERSION:
         parents = envelope["parent_artifacts"]
@@ -367,12 +349,12 @@ def lineage_status(envelope: Mapping[str, Any]) -> str:
 
 
 def content_hash_value(envelope: Mapping[str, Any]) -> str:
-    """The envelope's content hash. The envelope must be checked already, as for resolved_parent_links."""
+    """The envelope must be checked already."""
     return str(envelope["content_hash"]["value"])
 
 
 def validate_event(event: Mapping[str, Any]) -> None:
-    """Validate v2 events and (COMPATIBILITY (兼容)) the v1 events of earlier registries."""
+    """COMPATIBILITY (兼容): also the v1 events of earlier registries."""
 
     version = event.get("event_schema_version") if isinstance(event, Mapping) else None
     if version == LEGACY_EVENT_SCHEMA_VERSION:

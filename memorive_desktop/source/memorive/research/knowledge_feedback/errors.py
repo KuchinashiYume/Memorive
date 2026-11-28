@@ -1,6 +1,4 @@
-"""The errors of knowledge feedback (KnowledgeFeedbackError and its subclasses). The package's
-contracts, eligibility, lineage and penalty modules raise them.
-"""
+"""The errors of knowledge feedback."""
 
 
 class KnowledgeFeedbackError(ValueError):

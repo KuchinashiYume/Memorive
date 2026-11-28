@@ -1,10 +1,6 @@
-"""One HTTPS GET for public scholarly metadata, with a receipt before and after it. transport.py uses
-it.
-
-The module deliberately contains no discovery, identity, ranking, Card, or
-promotion logic.  It accepts an already frozen request and a Schema-valid
-pre-send receipt, performs at most one HTTPS GET through an injected opener,
-persists the response before parsing, and returns a terminal receipt.
+"""One HTTPS GET for public scholarly metadata, for transport.py: a frozen request and a valid pre-send
+receipt go in, at most one GET runs through an injected opener, the response is saved before it is
+parsed, and a terminal receipt comes out. No discovery or ranking logic.
 """
 from __future__ import annotations
 
@@ -232,12 +228,7 @@ def _read_bounded(response: ResponseLike, ceiling: int) -> bytes:
 
 
 def _read_error_body_bounded(response: Any, ceiling: int) -> bytes:
-    """Read an HTTP error entity without requiring a non-empty body.
-
-    A non-2xx HTTP response is still a physical provider response.  Its exact
-    bytes (including the valid zero-byte case) must therefore be hash-bound
-    and persisted even though the source parser is intentionally not run.
-    """
+    """A non-2xx reply is still a real response: its bytes, even none, are saved and hashed."""
     raw = b"" if getattr(response, "fp", None) is None else response.read(ceiling + 1)
     if len(raw) > ceiling:
         raise LiveTransportError("RESPONSE_TOO_LARGE", f">{ceiling}")
@@ -287,7 +278,7 @@ def build_pre_send_receipt(
     terms_snapshot: Mapping[str, Any], source_evidence_refs: list[Mapping[str, Any]],
     attempt_index: int = 0, retry_ceiling: int = 0,
 ) -> dict[str, Any]:
-    """Build the immutable sidecar that must validate before any socket call."""
+    """It must validate before any socket call."""
 
     policy.validate()
     endpoint = ALLOWED_ENDPOINTS.get(provider)

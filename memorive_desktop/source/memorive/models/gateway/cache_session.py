@@ -68,9 +68,8 @@ class Continuation:
         reason = 'COLD_START'
         if latest and latest['binding'] != self.binding:
             prior = latest['binding']
-            # A portable profile may move with its immutable cache receipts.
-            # Keep that evidence, but never resume a CLI thread in a different
-            # workspace or subtract its cumulative usage from a fresh request.
+            # A portable profile may move with its cache receipts: keep them, but never resume a CLI thread in
+            # another workspace or subtract its cumulative usage from a new request.
             if (isinstance(prior, dict) and set(prior) == set(self.binding)
                     and isinstance(prior.get('workspace'), str) and prior['workspace']
                     and prior['workspace'] != self.binding['workspace']

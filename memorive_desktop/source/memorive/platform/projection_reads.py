@@ -1,6 +1,5 @@
-"""Coalesce duplicate source reads within one UI query, never across queries.
-
-projection_request wraps a query method; the work log and the library product controllers use it.
+"""Coalesces duplicate source reads within one UI query, never across queries. The work log and library
+product controllers wrap their query methods in projection_request.
 """
 from contextvars import ContextVar
 from functools import wraps

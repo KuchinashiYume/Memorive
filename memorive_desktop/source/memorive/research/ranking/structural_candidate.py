@@ -108,7 +108,7 @@ def build_structural_observed(
     field_export_sha256: str,
     injection_fixture_sha256: str,
 ) -> dict[str, Any]:
-    """Build candidate evidence from public inputs only; no scorer/Gold argument exists."""
+    """Takes no scorer or Gold argument."""
 
     for value, name in (
         (query_pack_sha256, "query_pack_sha256"),

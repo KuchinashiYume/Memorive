@@ -1,12 +1,7 @@
-"""The material of research projects kept in files (DATA_FILES.md): in each project's folder
-
-  materials.jsonl            one line per change of a material's row (its body as it is), the last line counts
-  materials/<id>.jsonl       the material's excerpts (rows of the chunks table) as they are now, one per line
-
-Saved answers and knowledge cite excerpts by id, and an earlier version may have cut a text otherwise, so the
-excerpts are kept as they were made rather than cut again on a rebuild. Material of a temporary conversation is
-not kept: it ends with the conversation. Registered in file_kinds.py; Store.tx hands this kind every material whose
-excerpts a transaction changed, also where the material's row did not change (watches).
+"""Research material kept in files (layout in DATA_FILES.md). Saved answers and knowledge cite excerpts
+by id, and a later version may cut a text otherwise, so excerpts are kept as made. Material of
+temporary conversations is not kept. Registered in file_kinds.py; Store.tx hands this kind every
+material whose excerpts changed, even with its row unchanged (watches).
 """
 import hashlib
 import json
@@ -26,8 +21,7 @@ def _fingerprint(entry):
 
 
 def _excerpt_file(path, head_only=False):
-    """The set an excerpt file names in its first line (None for a file written before sets, or for no file) and,
-    unless head_only, the file's excerpt lines as bytes."""
+    """(the set the first line names, None without one; unless head_only, the excerpt lines as bytes)."""
     try:
         with windows_io_path(path).open('rb') as stream:
             first = stream.readline()
@@ -66,9 +60,9 @@ class ArtifactFiles:
         return folder
 
     def write(self, files, entry):
-        """The material's line first, then its excerpts. The line names the set of excerpts it goes with (excerpts),
-        and the excerpt file names its set in its first line: a crash between the two leaves the file of the set
-        before, and reading takes the line of that set (_entries), never the new line with the old excerpts."""
+        """The material's line, then its excerpts. Both name the set of excerpts, so after a crash between the
+        two, reading takes the line of the old set (_entries), never the new line with old excerpts.
+        """
         folder = self._folder(files, entry.project)
         path = folder / 'materials.jsonl'
         excerpts_path = folder / 'materials' / f'{entry.id}.jsonl'
@@ -132,7 +126,6 @@ class ArtifactFiles:
             yield from self._entries(files, folder)
 
     def restored(self, files, entry, db):
-        """The material's excerpts as its file holds them; none when it has no file."""
         path = self.projects.folder(files, entry.project, None) / 'materials' / f'{entry.id}.jsonl'
         lines = read_lines(path)
         for problem in lines.problems:
@@ -158,10 +151,11 @@ class ArtifactFiles:
 
 
 def _document_from_binding(db, entry, binding):
-    """The row of the document a material came in with through a connection (Zotero, Obsidian), when the database
-    has none: a lost database is made again from the files, and that row is not kept in files. It holds what reading
-    the material's excerpts needs; the next look at the connection writes the whole row. A material brought in before
-    its binding kept the file's hash gives a row without the file: its excerpts are then checked on their own."""
+    """The document row of a material from a connection (Zotero, Obsidian) when the database lost it; files
+    do not keep that row. It holds what reading the excerpts needs, and the next look at the connection
+    writes the whole row. A binding from before it kept the file's hash gives a row without the file, and
+    the excerpts are checked on their own.
+    """
     from memorive.research.workspace.store import packed
     row = db.execute("SELECT body,revision FROM objects WHERE kind='connector_document' AND id=?", (binding['source_id'],)).fetchone()
     if row is not None:

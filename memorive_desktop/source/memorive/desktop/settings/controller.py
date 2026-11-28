@@ -339,8 +339,8 @@ class SettingsController:
         score = cached.get("score") if isinstance(cached, Mapping) else None
         if type(score) is not int or not 0 <= score <= 100:
             score = None
-        # Resolve from the same frozen/history/executor binding as the exam.
-        # Never copy another selection's mutable display score or send inference.
+        # Taken from the same frozen exam history and executor binding; never copy another selection's score or
+        # send inference.
         try:
             result = self.external_data_sources.references(ROLE_BY_NODE[node_id], target, internal_exam_score=score)
         except (ValueError, OSError, TypeError, KeyError):
@@ -832,9 +832,8 @@ class SettingsController:
             self.store.write_json(self.store.profile_root/('import_migration_'+original_hash+'.json'),{'schema_version':'E2ImportedSettingsMigration-v1','source_export_sha256':original_hash,'converted_export_sha256':payload['export_sha256']})
         settings = validate_settings(payload["settings"])
         current = self.store.load(recover_corruption=False)
-        # Keys are not exported. A key reference this computer has keeps its own row (status, times); one it does
-        # not have comes in as MISSING, for the user to enter the key here. This used to require the references to
-        # be identical, times included, so a file could only go back into the settings it came from.
+        # Keys are not exported: a key reference this computer has keeps its row, an unknown one comes in as
+        # MISSING for the user to enter.
         local = {row["credential_ref"]: row for row in current["settings"]["credential_references"]}
         imported = {row["credential_ref"] for row in settings["credential_references"]}
         settings["credential_references"] = sorted(

@@ -1,12 +1,6 @@
-"""Converting one document and writing what came out: DocumentConversionFacade.
-
-convert_document recognises the format (registry.py), reads it (adapters.py), and writes the text,
-the structure bundle and a receipt under the allowed folder, as a candidate: nothing is chosen or
-published here. compare_candidates, diagnose_conversion and amend_conversion work on such candidates.
-
-Called by the command line (cli.py) and tests/modules/document_processing/test_document_conversion.py.
-The app does not use it: it converts with document_convert_convert.py and the engines in
-memorive/documents/processing/engines.
+"""DocumentConversionFacade converts one document into candidate files (text, structure bundle,
+receipt) under the allowed folder; nothing is chosen or published. Called by cli.py and
+test_document_conversion.py; the app converts with other code.
 """
 from __future__ import annotations
 
@@ -105,7 +99,7 @@ def compare_candidates(candidates: list[ConversionCandidate]) -> SelectionDecisi
 
 
 class DocumentConversionFacade:
-    """Candidate-only facade; every write is contained under ``allowed_root``."""
+    """Candidates only; every write stays inside allowed_root."""
 
     def __init__(self, *, allowed_root: str | Path, profile_id: str = "document_formats_local_v1") -> None:
         self.allowed_root = Path(allowed_root).resolve()

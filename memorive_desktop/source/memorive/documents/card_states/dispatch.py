@@ -1,15 +1,7 @@
-"""Automatic review of one pending card: ask a decision source, then move the card by its verdict.
-
-The decision source is a callable taking the card's path. It returns
-- Verdict.PASS or Verdict.FAIL; FAIL is a normal result and quarantines the card;
-- or a ReviewDecision, a verdict with a summary of the rules it hit and a report ID, which are
-  added to the reason in the admission log;
-- or it raises DecisionError when the step failed for a passing reason (a timeout, a bad model
-  answer); the step is then run again. After escalate_after failures in a row the card stays pending
-  for a person, and nothing is written to the admission log. Retries and hand-overs go to the
-  runtime log.
-Any other answer is a bug and raises DecisionContractError; any other exception is not caught.
-This module calls no model itself.
+"""Automatic review of one pending card. The decision source (a callable taking the card's path)
+returns a Verdict or ReviewDecision; FAIL quarantines. DecisionError means retry; after
+escalate_after failures the card stays pending, with nothing in the admission log. Any other answer
+raises DecisionContractError. No model is called here.
 """
 from __future__ import annotations
 
@@ -36,8 +28,7 @@ class AutoResult:
 
 @dataclass(frozen=True)
 class ReviewDecision:
-    """A verdict with the summary of the rules it hit (such as "R1,R9") and the review report's ID.
-    The full findings stay in the report; the admission log only names it."""
+    """The full findings stay in the report; the admission log only names it."""
     verdict: Verdict
     reason_summary: str | None = None
     report_id: str | None = None
@@ -53,7 +44,6 @@ def _source_name(decision_source) -> str:
 def auto_review(card_path: Path, decision_source: DecisionSource, *,
                 escalate_after: int = ESCALATE_AFTER,
                 trigger: Trigger = Trigger.AUTO_RULE) -> AutoResult:
-    """Review a pending card with decision_source and move it by the verdict."""
     # Checked before the decision source runs, which may call a model.
     current = read_status(card_path)
     if current != PENDING:

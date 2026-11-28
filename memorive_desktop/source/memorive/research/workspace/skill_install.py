@@ -1,17 +1,13 @@
-"""Installing the memo-research Skill shipped with Memorive into the agents' own skills folders.
+"""Installs the shipped memo-research Skill into agents' own skills folders.
 
-COMPATIBILITY (兼容): the agents (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode,
-DeepSeek Harness, CodeBuddy) read Skills from folders of their own; this module is how a Skill made
-for one format reaches all of them. Its callers are the settings page (Agent, through
-the window methods memo_skill_targets, memo_skill_install, memo_skill_pick_folder and
-memo_skill_forget in desktop/api/research_memo.py) and desktop_handoff in agents.py (SKILL_FOLDERS).
-DEVELOPING.md lists it under "Compatibility code"; tests/test_skill_install.py installs into every
-agent's folder. Do not remove an agent because nothing in this repository names its folder: the
-agent outside the repository does.
+COMPATIBILITY (兼容): Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, DeepSeek
+Harness and CodeBuddy each read Skills from their own folders. Callers: the settings page
+(memo_skill_targets, _install, _pick_folder, _forget in desktop/api/research_memo.py) and
+desktop_handoff (agents.py, SKILL_FOLDERS). tests/test_skill_install.py installs into each. Keep an
+agent even if nothing here names its folder: the agent does.
 
-An agent counts as present when its home folder exists (AGENTS[...]['home'] under the user's home).
-Installing copies the shipped Skill folder into the agent's skills folder; a copy already there is
-moved to the backups folder first. Nothing is installed or updated without the person's click.
+An agent is present when its home folder exists. A copy already there is backed up first; nothing is
+installed or updated without a click.
 """
 import hashlib
 import json

@@ -1,8 +1,5 @@
-"""Secrets in Windows Credential Manager, stored and read by reference ("REF:windows:<name>"), so the
-settings keep only the reference.
-
-WindowsCredentialStore binds, resolves, deletes and checks a reference; the settings' credentials
-(memorive/desktop/settings/credentials.py) use it.
+"""Secrets in Windows Credential Manager, read by reference ("REF:windows:<name>") so the settings keep
+only the reference. Used by memorive/desktop/settings/credentials.py.
 """
 from __future__ import annotations
 
@@ -103,12 +100,7 @@ class _Win32CredentialBackend:
 
 
 class WindowsCredentialStore:
-    """Reference-only boundary over Windows Credential Manager.
-
-    Receipts contain only the opaque ``REF:windows:`` locator.  Secret bytes
-    are returned solely by an explicit ``resolve`` call and are never logged,
-    hashed, serialized, or placed in job state.
-    """
+    """Secret bytes leave only through resolve(); never log, hash, serialize or put them in job state."""
 
     def __init__(self, *, backend: CredentialBackend | None = None):
         self._backend = backend or _Win32CredentialBackend()

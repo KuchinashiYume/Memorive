@@ -1,22 +1,12 @@
-"""Graded admission: the card review's findings become a credibility for each field and each key_data
-entry, and the card becomes active carrying them, instead of the whole card being quarantined.
-
-The review has false positives (too strict, structural, new kinds), so findings only set a
-credibility and never remove a card. Quarantine is left for real failures (the gateway, parsing or
-the region check failing again and again: the card stays pending) and for manual rejection.
-The four credibilities, from the existing R1 to R9 rules and the anchor misplacement verdict:
-  - verified: actually checked, no violation (the only one that may be cited directly; danger None)
-  - anchor_uncertain: the content is probably elsewhere in the source, not in this chunk (structural,
-    not made up)
-  - flagged: a real violation (a word replaced, a number changed, generalized, added content ...)
-  - unknown: not actually checked (not taken as a subject, no anchor, chunk missing); never verified,
-    since no violations is not the same as checked
-Every key_data entry or content field that is not verified carries a mark: flagged the loudest
-(real violation, do not cite, check the source), anchor_uncertain and unknown a plain one (check the
-source). Only content a second vendor checked and found clean is verified without a mark. Admitting
-instead of quarantining is safe only because these marks are clear, so the per-entry list of what
-was checked decides verified.
-It never edits the card's content, does not touch the analysis, and keeps the two review layers apart.
+"""Graded admission: the review's findings become a credibility for each field and key_data entry, and
+the card becomes active carrying them. The review has false positives, so a finding never removes a
+card.
+- verified: checked, no violation; the only one that may be cited directly (danger None)
+- anchor_uncertain: the content is probably elsewhere in the source
+- flagged: a real violation (wording or number changed, generalized, added content)
+- unknown: not checked; never verified, since no violation found is not the same as checked
+Everything not verified carries a mark; admitting is safe only because the marks are clear. It never
+edits the card's content or the analysis.
 """
 from __future__ import annotations
 
@@ -40,24 +30,20 @@ _BATCH_ITEM_PREFIX_RE = re.compile(r"^item_index=\d+\s*[；;]\s*")
 
 
 def _is_anchor_uncertain(p) -> bool:
-    """Whether a problem is an anchor misplacement, judged strictly. The v2 prompt reports one only as
-    rule R8 with a detail that starts with the misplacement mark; a real R8 overreach starts its detail
-    differently. So it must be R8 and the stripped detail must start with the mark: limited to R8, so a
-    real R9 number error mentioning the words is not downgraded; at the start, so a real R8 mentioning
-    them later is not either. Any variation counts as flagged, the safe side."""
+    """Only R8 with a detail that starts with the mark: a real R9 number error, or a real R8 that mentions
+    it later, is not downgraded. Any variation counts as flagged, the safe side.
+    """
     detail = (getattr(p, "detail", "") or "").strip()
     detail = _BATCH_ITEM_PREFIX_RE.sub("", detail, count=1)
     return getattr(p, "kind", None) == "R8" and detail.startswith(_ANCHOR_MARK)
 
 
 def _r_problems(problems):
-    """Only R1 to R9 violations (warnings such as malformed_subject do not change the credibility)."""
+    """Warnings such as malformed_subject do not change a credibility."""
     return [p for p in problems if getattr(p, "kind", None) in _VALID_RULES]
 
 
 def _classify(rprobs):
-    """R1 to R9 problems -> (credibility, note): any real violation flagged, only misplacements
-    anchor_uncertain, none verified."""
     reals = [p for p in rprobs if not _is_anchor_uncertain(p)]
     anchors = [p for p in rprobs if _is_anchor_uncertain(p)]
     if reals:
@@ -81,9 +67,6 @@ class AdmitResult:
 
 
 def _mark(cred, rp, note: str, *, numeric: bool):
-    """The mark of anything not verified: flagged the loudest (the rule code and the review's verdict
-    with the source value), anchor_uncertain and unknown a plain one (check the source); verified None,
-    the only one that may be cited directly."""
     what = "数值" if numeric else "该字段"
     if cred == CRED_FLAGGED:
         rules = ",".join(sorted({p.kind for p in rp if not _is_anchor_uncertain(p)}))
@@ -92,36 +75,32 @@ def _mark(cred, rp, note: str, *, numeric: bool):
         return f"⚠ {what} EVIDENCE_REVIEW 疑锚点归位·未能在本块证实·勿直接引·须核原文 ── {note}"
     if cred == CRED_UNKNOWN:                                # the same mark text the card writer uses
         return DANGER_UNKNOWN_KD if numeric else DANGER_UNKNOWN_FIELD
-    return None                                             # verified: checked and clean, the only one without a mark
+    return None
 
 
 def _grade_one(cred_or_none, rp, note, *, numeric):
-    """The credibility of one field or key_data entry; cred_or_none=None means not checked, unknown."""
     cred, note = (CRED_UNKNOWN, None) if cred_or_none is None else (cred_or_none, note)
     return {"credibility": cred, "note": note, "danger": _mark(cred, rp, note, numeric=numeric)}
 
 
 def grade_from_report(rep, key_data_count: int):
-    """EvidenceReviewReport -> (field_credibility {field: {credibility, note, danger}},
-    key_data_credibility, a list in key_data order).
-
-    Only fields and key_data entries whose location is in rep.checked_locations (a prompt was really
-    sent) are graded by R1 to R9; the rest are unknown, never verified, so "no violations" never stands
-    for "checked". Anything not verified carries a mark (_mark)."""
+    """Only locations in rep.checked_locations (a prompt was really sent) are graded; the rest are unknown,
+    never verified.
+    """
     problems = list(getattr(rep, "problems", []) or [])
     checked = set(getattr(rep, "checked_locations", None) or [])
     field_cred = {}
-    for f in CONTENT_FIELDS:                                # the six core fields; subject location by_field.{f}
-        if f"by_field.{f}" not in checked:                 # not checked: unknown
+    for f in CONTENT_FIELDS:
+        if f"by_field.{f}" not in checked:
             field_cred[f] = _grade_one(None, [], None, numeric=False)
             continue
         rp = _r_problems([p for p in problems if getattr(p, "field", None) == f])
         cred, note = _classify(rp)
         field_cred[f] = _grade_one(cred, rp, note, numeric=False)
     kd_cred = []
-    for i in range(key_data_count):                        # key_data:subject location = key_data[i]
+    for i in range(key_data_count):
         loc = f"key_data[{i}]"
-        if loc not in checked:                             # not checked (needs_review false, or the chunk was missing): unknown
+        if loc not in checked:
             kd_cred.append(_grade_one(None, [], None, numeric=True))
             continue
         rp = _r_problems([p for p in problems if getattr(p, "location", None) == loc])
@@ -131,9 +110,9 @@ def grade_from_report(rep, key_data_count: int):
 
 
 def admit_unreviewed(card_path, **_ignored) -> AdmitResult:
-    """Admission when the card check (workflow node 04) is turned off: nothing is checked, so every field and
-    key_data entry is unknown (marked, never verified) and the card becomes active (trigger=GRADED_ADMIT).
-    documents/workflow/executor.py passes it to review_card_revision in place of the review."""
+    """The card check (workflow node 04) is turned off: every field and entry is unknown and marked, and the
+    card becomes active. workflow/executor.py passes this in place of the review.
+    """
     card_path = Path(card_path)
     fm = _read_frontmatter(card_path)
     kd = fm.get("key_data") if isinstance(fm, dict) else None
@@ -147,13 +126,9 @@ def admit_unreviewed(card_path, **_ignored) -> AdmitResult:
 
 
 def grade_and_admit(card_path, *, call_verify=None, region_check=None, escalate_after=2) -> AdmitResult:
-    """Graded admission: run the transcription check, write each field's and key_data entry's
-    credibility, move the card from pending to active (trigger=GRADED_ADMIT).
-
-    Review findings do not quarantine the card; the credibilities carry them. Gateway, parsing or
-    region check failures (DecisionError) up to the limit give outcome='escalated' and the card stays
-    pending; a bad reply never counts as no violations. call_verify and region_check can be injected
-    (tests); by default the real review runs with a second vendor, after the region check.
+    """Runs the transcription check and moves the card from pending to active. DecisionErrors up to the
+    limit give outcome='escalated' and the card stays pending; a bad reply never counts as no violations.
+    call_verify and region_check can be injected by tests.
     """
     card_path = Path(card_path)
     consecutive = 0
@@ -186,9 +161,8 @@ def grade_and_admit(card_path, *, call_verify=None, region_check=None, escalate_
                            event_category="verify", target=str(card_path))
                 return AdmitResult(outcome="escalated", attempts=consecutive)
             continue
-    # No subject was actually checked (all anchors broken, chunks missing, needs_review false
-    # everywhere): every field would come out verified from _classify([]), yet nothing was checked.
-    # The card is not admitted that way; it is escalated and stays pending.
+    # Nothing was really checked: _classify([]) would call every field verified, so the card is escalated
+    # and stays pending.
     if getattr(rep, "checked_count", 0) <= 0:
         log_reason("EVIDENCE_REVIEW", "grade_and_admit_escalate",
                    f"EVIDENCE_REVIEW 真核过 subject 数=0(锚点全断 / 缺 chunk / needs_review 全 false),verified 不可信,"
@@ -200,7 +174,7 @@ def grade_and_admit(card_path, *, call_verify=None, region_check=None, escalate_
     field_cred, kd_cred = grade_from_report(rep, len(kd) if isinstance(kd, list) else 0)
     apply_field_credibility(card_path, field_cred, kd_cred)      # writes the credibilities only, never the field values
     flagged_fields = [f for f, c in field_cred.items() if c["credibility"] == CRED_FLAGGED]
-    unknown_fields = [f for f, c in field_cred.items() if c["credibility"] == CRED_UNKNOWN]   # core fields not checked (active with a mark, for a person to check)
+    unknown_fields = [f for f, c in field_cred.items() if c["credibility"] == CRED_UNKNOWN]
     flagged_kd = sum(1 for c in kd_cred if c["credibility"] == CRED_FLAGGED)
     unknown_kd = sum(1 for c in kd_cred if c["credibility"] == CRED_UNKNOWN)
     reason = (f"分级信任准入:EVIDENCE_REVIEW 判 → 卡带 per-field 信用档进 active(不整卡 quarantine);report={rep.report_id}; "

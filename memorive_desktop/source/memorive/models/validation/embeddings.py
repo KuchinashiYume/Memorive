@@ -98,12 +98,10 @@ def _weighted_normalized_vector(
 
 @dataclass
 class _EmbeddingAttempt:
-    """One embedding request while it runs (execute_embeddings).
-
-    The request is set when it is made. Preparation (_prepare_embedding_api, _prepare_embedding_local)
-    sets where the batches go; sending (_send_embeddings_api, _send_embeddings_local) adds the vectors,
-    counts, usage and response hashes batch by batch; _embedding_result builds the result. A failure is
-    reported from the counts as they are."""
+    """One embedding request while it runs: preparation sets the destination, sending adds vectors, counts,
+    usage and response hashes batch by batch, _embedding_result builds the result; a failure reports the
+    counts as they are.
+    """
 
     # The request.
     profile_kind: str
@@ -354,7 +352,6 @@ class _EmbeddingExecutionMixin:
             raise ValueError("LOCAL_EMBEDDING_MODEL_IDENTITY_MISMATCH")
 
     def _send_embeddings_local(self, attempt: _EmbeddingAttempt) -> None:
-        """Send the inputs to the local model batch by batch."""
         def local_vector(value: str, *, depth: int = 0) -> list[float]:
             payload = {
                 "model": attempt.requested_model,
@@ -528,7 +525,6 @@ class _EmbeddingExecutionMixin:
                 ]
 
     def _embedding_result(self, attempt: _EmbeddingAttempt) -> Any:
-        """The result: one vector per input, the usage, the estimated cost and the receipt."""
         if len(attempt.vectors) != len(attempt.accepted_inputs):
             raise ValueError("EMBEDDING_VECTOR_COUNT_INVALID")
         input_price_cny_per_million = {"BAAI/bge-m3": 0.07, "Pro/BAAI/bge-m3": 0.07, "Qwen/Qwen3-VL-Embedding-8B": 0.70}.get(attempt.requested_model)

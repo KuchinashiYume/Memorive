@@ -65,13 +65,11 @@ from memorive.exams.card_reviewer.role_projection import score_card_reviewer_rol
 
 @dataclass
 class _CardReviewerExamRun:
-    """One run of the card reviewer exam (QualityCardReviewerExamExecutor.execute).
-
-    The plan, the run folder and the call counters are set when the run starts; _load_card_reviewer_inputs
-    reads the pack, its schemas and contracts and the two forms; execute sends forms A and B and scores
-    the replies; _repair_card_reviewer_forms runs the repair round and fixes the verdict, the scorecard
-    and the comparison; _publish_card_reviewer_exam decides the operational outcome, writes the
-    evidence and builds the result. A failure is reported from the plan and counters as they are."""
+    """One run of the exam: _load_card_reviewer_inputs reads pack and forms, execute sends and scores forms
+    A and B, _repair_card_reviewer_forms runs the repair round and fixes verdict, scorecard and
+    comparison, _publish_card_reviewer_exam writes evidence and result. A failure reports the plan and
+    counters as they are.
+    """
 
     # The run as planned.
     target: Mapping[str, Any]
@@ -204,8 +202,7 @@ class QualityCardReviewerExamExecutor:
                                          profile_kind=profile_kind))
                          for key, form in forms.items()
                          for artifact in ('claim_map', 'analysis_summary'))
-            # Existing analysis loop: initial + one structural repair; each may
-            # use the existing transient retries. No additional call is added.
+            # Initial plus one structural repair, each with the usual transient retries; no extra calls.
             return shards * 2 * (1 + self.TRANSIENT_RETRY_LIMIT)
         shards = sum(math.ceil(len(form['cases']) / (self.CASES_PER_CHUNK or len(form['cases'])))
                      for form in forms.values())
@@ -1540,8 +1537,6 @@ class QualityCardReviewerExamExecutor:
             return result
 
     def _load_card_reviewer_inputs(self, run: _CardReviewerExamRun) -> None:
-        """The reference pack, its schema, prompt contract and scoring protocol, the comparison metadata,
-        and the forms, golds and form schemas of this run."""
         modules = self._quality()
         run.protocol = modules["protocol"]
         run.exam = modules["exam"]
@@ -1586,8 +1581,6 @@ class QualityCardReviewerExamExecutor:
         run.form_schemas = run.exam_inputs["schemas"]
 
     def _repair_card_reviewer_forms(self, run: _CardReviewerExamRun) -> None:
-        """Run the repair round on the scored forms (or record why there is none) and fix the verdict, the
-        scorecard, the residual counts and the comparison."""
         if not all(run.scores[form_id].get("status") == "SCORED" for form_id in ("A", "B")):
             raise ValueError(
                 "CARD_REVIEWER_STRUCTURAL_SCORING_NOT_SCOREABLE"
@@ -1897,8 +1890,6 @@ class QualityCardReviewerExamExecutor:
             )
 
     def _publish_card_reviewer_exam(self, run: _CardReviewerExamRun) -> Any:
-        """Decide the operational outcome from the verdict and the blocking failures, check the call and
-        cost caps, write the evidence and the public result, and return the result."""
         raw_quality_verdict = run.verdict
         blocking_failures: list[dict[str, Any]] = []
         operational_rows = run.repair_projection.get(

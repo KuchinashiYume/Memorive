@@ -1,7 +1,5 @@
-"""The archive of imported chat sessions: a SQLite store (store.py) and importers for the export
-formats of chat services (importers.py).
-
-The sessions page (memorive/sessions/controller/) uses it.
+"""The archive of imported chat sessions: a SQLite store (store.py) and importers of chat services'
+export formats (importers.py), used by sessions/controller/.
 """
 
 from memorive.sessions.archive.store import SessionArchive

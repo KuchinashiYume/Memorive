@@ -103,7 +103,6 @@ class LibraryProductController:
         core_job_artifact_provider: Callable[[str], list[Mapping[str, Any]]] | None = None,
         bibliography: Any = None,
     ):
-        # bibliography: the papers' bibliographies and short names (bibliography.py, library/bibliography.jsonl).
         self.bibliography = bibliography
         self.service = service
         # Where a sync of Zotero has brought a changed original: (held record) -> {connection_id, source_id} or None
@@ -349,10 +348,8 @@ class LibraryProductController:
     def core_job_files(
         self, job_id: str, kinds: Collection[str]
     ) -> list[tuple[str, dict[str, Any], Path, bytes]]:
-        """The product files of one job whose artifact kind is in kinds, as (artifact id, record, path,
-        content): each read once and checked like read_core_artifact. Only this job's rows are built
-        (the provider is asked for this job alone when core_job_artifact_provider is given), and the
-        library's own index is left as it is. The records are copies, in the provider's order.
+        """Only this job's rows are built, and the library's own index is left as it is. Each file is read once
+        and checked like read_core_artifact; the records are copies, in the provider's order.
         """
         if self.include_synthetic_projection or self._core_artifact_provider is None:
             entries = self.core_entries_by_artifact_id
@@ -383,8 +380,6 @@ class LibraryProductController:
 
     @once_per_projection
     def _sync_core_artifacts(self) -> None:
-        """Refresh metadata-only Library rows from verified Core bindings."""
-
         if self.include_synthetic_projection or self._core_artifact_provider is None:
             return
         source = self._core_artifact_provider()
@@ -577,14 +572,10 @@ class LibraryProductController:
         self._sync_core_artifacts()
 
     def core_artifacts(self) -> dict[str, dict[str, Any]]:
-        """Every file that document processing produced, by artifact id, read fresh from the jobs.
-
-        Other parts of the app (the research workspace) read the products through this method and
-        resolve_core_private_artifact, not through the controller's own fields. Each record has
-        artifact_kind (CORE_CARD, CORE_ANALYSIS, CORE_RAW_DOCUMENT, CORE_CLEAN_DOCUMENT, ...; one
-        CORE_DOCUMENT record stands for each source document), job_id, content_sha256,
-        source_content_sha256, private_path, artifact_root and row, the library row shown for it
-        (display_name, status, ...). The records are copies; changing them changes nothing in the library.
+        """Every product file by artifact id, read fresh from the jobs. Other packages use this and
+        resolve_core_private_artifact, not the controller's fields. Records are copies, with artifact_kind
+        (one CORE_DOCUMENT per source document), job_id, content_sha256, source_content_sha256,
+        private_path, artifact_root and row (the library row shown).
         """
         self._sync_core_artifacts()
         return deepcopy(self.core_entries_by_artifact_id)
@@ -634,7 +625,6 @@ class LibraryProductController:
         return self.resolve_core_private_source(paper_row_id(source_sha256))
 
     def papers_of(self, artifact_ids: Collection[str]) -> list[str]:
-        """The sha256 of the source documents of these rows or files."""
         self._sync_core_artifacts()
         papers = []
         for artifact_id in artifact_ids:
@@ -865,18 +855,15 @@ class LibraryProductController:
             "status": "OPENED",
         }
 
-    # The user's edits on the items of a refinement brief, made while reviewing it: new wording ("text"), an AI
-    # suggestion adopted ("adopted": true) or an open question's conclusion ("answer"). Kept apart from the draft,
-    # whose hash the library pins, as a log of versions like Research Chat's answer versions
-    # (research/workspace/answer_saves.py): version 1 is the brief as the model wrote it, every change saves the
-    # edits of all items as the next version with its time and source, restoring saves an earlier version again as
-    # the newest one, and nothing is ever taken out of the log. The session page and the Markdown show the newest.
+    # The user's edits to a refinement brief during review: new text, an adopted AI suggestion or an answer
+    # to an open question. Kept apart from the draft, whose hash the library pins, as a version log like
+    # answer versions (research/workspace/answer_saves.py): version 1 is the model's brief, restoring
+    # saves an earlier version as the newest, and nothing is ever removed.
     _EDIT_KINDS = {"adopted": "ai_suggestion", "answer": "open_question"}
     # What a change did, by the field it changed: (set, taken back).
     _EDIT_SOURCES = {"text": ("REWORD", "UNREWORD"), "adopted": ("ADOPT", "UNADOPT"), "answer": ("ANSWER", "UNANSWER")}
 
     def _load_refinement_edit_log(self) -> dict[str, list[dict[str, Any]]]:
-        """{artifact id: the versions saved after version 1, oldest first}."""
         try:
             value = json.loads(self.refinement_edit_log_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -886,7 +873,6 @@ class LibraryProductController:
         return dict(value["artifacts"])
 
     def _refinement_history(self, artifact_id: str, draft: Mapping[str, Any]) -> list[dict[str, Any]]:
-        """Every version of a refinement's edits, oldest first; version 1 is the model's brief, without edits."""
         first = {"number": 1, "saved_at": draft["created_at"], "source": "ORIGINAL", "item": None,
                  "restored_from": None, "edits": {}}
         return [first, *self._load_refinement_edit_log().get(artifact_id, [])]
@@ -897,7 +883,7 @@ class LibraryProductController:
 
     @classmethod
     def _checked_item_edit(cls, edit: Any, kind: str) -> dict[str, Any] | None:
-        """The edit of one item as it is kept, or None for none; one that does not fit the item is refused."""
+        """An edit that does not fit its item is refused."""
         if edit is None:
             return None
         if not isinstance(edit, Mapping) or not edit or set(edit) - {"text", "adopted", "answer"}:
@@ -917,8 +903,9 @@ class LibraryProductController:
         return kept
 
     def _refinement_review(self, draft_id: str) -> dict[str, Any]:
-        """The library product of one refinement version (by its draft id), its edits with their history and
-        whether it was reviewed; the session page uses it to open the product and to show and change the edits."""
+        """By draft id: the library product, its edits with their history and whether it was reviewed, for the
+        session page.
+        """
         entry = next((row for row in self._load_refinement_catalog()["products"] if row["draft_id"] == draft_id), None)
         if entry is None:
             return {"schema_version": "DesktopLibraryRefinementReviewView-v1", "draft_id": draft_id,
@@ -967,7 +954,7 @@ class LibraryProductController:
                 "saved": saved, "edits": history[-1]["edits"], "history": history, "status": "PASS"}
 
     def _edit_refinement_item(self, artifact_id: str, item: Any, edit: Any) -> dict[str, Any]:
-        """Set the edit of one item (None takes it back) and save the result as the next version."""
+        """None takes the edit back."""
         with self._refinement_lock:
             original, draft = self._refinement_draft(artifact_id)
             items = (draft["brief"]["items"] if draft.get("schema_version") == "DesktopSessionRefinementDraft-v4"
@@ -996,7 +983,6 @@ class LibraryProductController:
                                                restored_from=number)
 
     def _refinement_edits_diff(self, artifact_id: str, from_number: Any, to_number: Any) -> dict[str, Any]:
-        """Two versions of the edits compared as the readable brief, line by line and word by word."""
         from memorive.documents.library.refinement_markdown import render
         from memorive.platform.text_diff import line_diff
         _original, draft = self._refinement_draft(artifact_id)
@@ -1033,11 +1019,9 @@ class LibraryProductController:
         }
 
     def register_refinement_draft(self, draft: Mapping[str, Any]) -> dict[str, Any]:
-        """Persist one private refinement draft as a reviewable Library product.
-
-        A v4 draft holds a conversation brief (sessions/refinement/brief.py). COMPATIBILITY (兼容): a v3
-        draft, made before v2.00, holds one typed item per message. Both are registered and opened; only
-        v4 drafts are made now.
+        """A v4 draft holds a conversation brief (sessions/refinement/brief.py).
+        COMPATIBILITY (兼容): a v3 draft, made before v2.00, holds one typed item per message. Both are
+        registered and opened; only v4 drafts are made now.
         """
 
         if not isinstance(draft, Mapping):
@@ -1273,7 +1257,7 @@ class LibraryProductController:
         result = deepcopy(dict(row))
         source = self._paper_source(row) if self.bibliography is not None else None
         if source:
-            # display_name: the name the file had when it came in (its product file is named [PDF][<id>] …)
+            # display_name is the name the file had when it came in (its product file is named [PDF][<id>] …).
             result.update(bibliography_shown(self.bibliography.of(source), str(row.get("display_name") or "")))
         result.update(self._refinement_metadata(str(row.get("artifact_id") or "")))
         result.update(self._core_metadata(str(row.get("artifact_id") or "")))

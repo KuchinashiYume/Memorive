@@ -1,17 +1,9 @@
-"""A research question with no material to answer from.
-
-AnswerJob (answering.py) comes here when a model is chosen and the search kept no excerpt: build_request
-takes RULES and SCHEMA instead of the chat rules, and ask_model turns the reply into the saved answer with
-answer(). The answer follows the memo-research Skill's rule for missing material: it says that nothing was
-found and what kind of material would answer the question, and gives no value from the model's memory.
-It may end with a background paragraph marked [AI], from the model's general knowledge: qualitative only
-(what the concepts mean, which methods or kinds of papers address the question, search terms). That
-paragraph is shown apart from the answer (the page folds it), is never cited, and does not become
-knowledge or a research note: the reply has no knowledge draft and no notes.
-
-Every sentence that holds a number is left out of both parts, so a value recalled from memory cannot
-reach the answer. Digits inside names (ResNet-34, VGG16) and numbers the question itself holds (a
-34-layer network) do not count.
+"""A research question with no material (AnswerJob, when a model is chosen and no excerpt was kept):
+RULES and SCHEMA replace the chat rules, and answer() makes the saved answer. As the memo-research
+Skill says, it states that nothing was found and what material would answer, with no value from the
+model's memory. An optional [AI] background paragraph is qualitative only, shown folded apart, never
+cited, and gives no knowledge draft or notes. Sentences with a number are dropped from both parts;
+digits in names (ResNet-34) and numbers in the question do not count.
 """
 import re
 

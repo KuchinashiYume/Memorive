@@ -1,16 +1,9 @@
-"""Records of a paper's product files (PDF, RawMD, CleanMD, chunks, cards, analyses): the envelope
-schema and an append-only registry.
-
-Used outside the package: schema_v2.py (build and check product envelopes) by retrieval, research
-analysis, research reports, research recommendations and knowledge_feedback; registry_v2.py (the
-append-only registry) by knowledge feedback and research recommendations; analysis_materialization.py
-and analysis_products.py by the card states (their publication preview included) and research
-recommendations.
-
-Not reached from the app's own code (tests call them): the asset migration tools (migration.py,
-migration_contracts.py, maintenance.py, query_projection.py, data_lifecycle.py), the first registry
-version (registry.py) and conversation_refinement_adapter.py. adapters.py (front matter of product
-files, envelopes for older files) is loaded with the package but has no caller outside it.
+"""Records of a paper's product files: the envelope schema and an append-only registry. Used outside:
+schema_v2.py (retrieval, analysis, reports, recommendations, knowledge_feedback), registry_v2.py
+(knowledge feedback, recommendations), analysis_materialization.py and analysis_products.py (card
+states, recommendations). Only tests reach the migration tools (migration*.py, maintenance.py,
+query_projection.py, data_lifecycle.py), registry.py and conversation_refinement_adapter.py;
+adapters.py has no caller outside the package.
 """
 
 from memorive.documents.registry.adapters import (

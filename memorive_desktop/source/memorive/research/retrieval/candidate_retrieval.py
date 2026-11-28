@@ -1,22 +1,13 @@
-"""Candidate retrieval: chunks recalled for a question, only from active cards, mapped back to their card fields.
-
-- The library holds vectors per chunk only, so chunks are recalled in one query with overfetch and
-  mapped back to cards and fields through paper_id and the card's source_anchor.
-- Only active cards count, decided after the query from the card's own front matter
-  (card_io.read_status), never from the review status frozen in the vector metadata.
-It recalls only; weights, counterexample room and tokens are context assembly's, and the
-five-dimension weights, DerivedPenalty and doc_type are not applied here either. It opens the
-existing Chroma collection and never creates one.
-
-Distance is not similarity: Chroma's query returns distances, smaller is closer, sorted ascending.
-A fixed number is recalled: one query (n_results=min(MAX_OVERFETCH, count)), then active only,
-then require_verified, then the per-card limit, then up to target. Whether there are enough is
-judged on the final list, not on the raw active hits.
-Reranking can be plugged in after the active filter: the older score reranker (legacy_score) is
-kept (COMPATIBILITY (兼容)); multimodal_listwise asks a local multimodal model for the full order of
-candidate ids, with no made-up 0-1 scores and no threshold. Both are off by default. The local
-listwise ranking may see entrusted data; any failure falls back to distance order for the whole
-batch, never to a cloud model.
+"""Candidate retrieval: chunks recalled for a question from active cards only, mapped back to card
+fields. It only recalls; weights, counterexample room and tokens are context assembly's.
+- One Chroma query with overfetch on an existing collection (never created); smaller distance is
+  closer.
+- Whether a card is active is read from its front matter, never from the vector metadata.
+- Then require_verified, reranking, the per-card limit and the target; enough is judged on the end.
+- Reranking is off by default: legacy_score (COMPATIBILITY (兼容): the older score reranker) or
+  multimodal_listwise (a local model's order of ids; it may see entrusted data); auto runs that only
+  for pages and questions that need it. A failure falls back to distance order, never to a cloud
+  model.
 """
 from __future__ import annotations
 
@@ -53,7 +44,6 @@ _TRIAL_CARD_SUFFIX = re.compile(r"__v\d+trial$")  # a card kept from a distillat
 
 
 def _cfg() -> dict:
-    """The settings from the environment; a value that is not positive or not readable falls back to the default."""
     out = {}
     for key, (env, default) in _ENV.items():
         raw = os.environ.get(env)
@@ -65,21 +55,18 @@ def _cfg() -> dict:
     return out
 
 
-# ── rerank settings: a bool and a float, apart from the integer _cfg; a threshold of 0 or less cuts nothing ──
+# ── rerank settings, apart from _cfg's integers; a threshold of 0 or less cuts nothing ──
 _RERANK_ENV = {
     "enabled": ("MEMORIVE_RETRIEVAL_RERANK_ENABLED", False),     # bool, off by default
-    "threshold": ("MEMORIVE_RETRIEVAL_RERANK_THRESHOLD", 0.3),   # float: a relevance_score below it is cut. 0.3 is cautious:
-    # measured on a review question, on-topic chunks scored 0.89 to 0.996 and off-topic ones 0.013 to
-    # 0.262, so 0.3 cuts the off-topic ones and keeps a wide margin, without starving the room for
-    # counterexamples. 0 or less only reorders.
+    "threshold": ("MEMORIVE_RETRIEVAL_RERANK_THRESHOLD", 0.3),   # a relevance_score below it is cut
+    # On a review question, on-topic chunks scored 0.89 or more and off-topic ones at most 0.262, so 0.3
+    # keeps a wide margin without starving the room for counterexamples.
 }
 _RANK_MODE_ENV = "MEMORIVE_RETRIEVAL_RANK_MODE"
 _RANK_MODES = frozenset({"off", "legacy_score", "multimodal_listwise", "auto"})
 
 
 def _rerank_cfg() -> dict:
-    """The rerank settings (bool enabled, float threshold); unreadable, NaN or infinite values fall back
-    to the default. The threshold may be 0 or negative, meaning nothing is cut."""
     raw = os.environ.get(_RERANK_ENV["enabled"][0])
     if raw is not None and raw.strip():
         enabled = raw.strip().lower() in ("1", "true", "yes", "on")
@@ -106,9 +93,9 @@ def _rerank_cfg() -> dict:
 
 # ── the question's vector (through the gateway; injectable; the slot is a parameter) ──
 def _default_embed(question: str, embed_task_type: str) -> list:
-    """The question's vector through the gateway, embed(embed_task_type, [question]). The model must be
-    bge-m3, the chunks' vector space, or the vector is refused. The question is the user's own data,
-    so the cloud slot is the default."""
+    """The vector must come from bge-m3, the chunks' space. The question is the user's own, so the cloud
+    slot is the default.
+    """
     from memorive.models.gateway import embed as model_gateway_embed     # imported here, so an injected embed_fn never loads the gateway
     res = model_gateway_embed(embed_task_type, [question])
     if res.get("embedding_model") != _CANON_EMBED:
@@ -122,10 +109,9 @@ def _default_embed(question: str, embed_task_type: str) -> list:
 
 # ── rerank scores (through the gateway; injectable) ──
 def _default_rerank(question: str, texts: list, rerank_task_type: str = "rerank") -> list:
-    """Reranking through the gateway, rerank(rerank_task_type, question, texts): one relevance_score per
-    text, in the order of texts (the gateway returns {"results": [{"index", "relevance_score"}, ...]}
-    sorted by index). The default is the cloud SiliconFlow slot (domestic, so the region check skips
-    it); a local rerank for entrusted data is not connected."""
+    """One score per text, in the order of texts. The default is the cloud SiliconFlow slot (domestic, so
+    the region check skips it); local reranking for entrusted data is not connected.
+    """
     from memorive.models.gateway import rerank as model_gateway_rerank      # imported here, so an injected rerank_fn never loads the gateway
     res = model_gateway_rerank(rerank_task_type, question, list(texts))
     results = res.get("results") or []
@@ -139,11 +125,7 @@ def _default_multimodal_rank(
     documents: list[dict],
     query_intent: str,
 ) -> dict:
-    """Invoke the disabled-by-default local MODEL_GATEWAY listwise adapter.
-
-    The exact local model digest must be configured; absence is a controlled
-    failure that the caller converts to the frozen distance fallback.
-    """
+    """The local model's exact digest must be configured; without it the caller falls back to distance."""
 
     from memorive.models.gateway.local_multimodal_ranker import LocalMultimodalRankerAdapter
 
@@ -188,7 +170,6 @@ def _default_multimodal_rank(
 
 # ── the existing Chroma collection; never created here ──
 def _open_collection(target: str):
-    """Open the existing collection (get_collection, not get_or_create); a missing one raises."""
     import chromadb
     from memorive.documents.processing.config import COLLECTION, chroma_dir
     client = chromadb.PersistentClient(path=str(chroma_dir(target)))
@@ -207,8 +188,7 @@ def _resolve_paper_folder(paper_id: str, lib_root: Path) -> Path | None:
 
 
 def _resolve_card(paper_id: str, lib_root: Path) -> Path | None:
-    """The card file, library/[<paper_id>] .../[Card][<paper_id>] ....md; None when there is no match or
-    more than one (the caller treats it as not active)."""
+    """None when no card or several match, which counts as not active."""
     folder = _resolve_paper_folder(paper_id, lib_root)
     if folder is None:
         return None
@@ -258,9 +238,9 @@ def resolve_chunk_metadata(paper_id: str, chunk_id: str, lib_root: Path,
 
 
 def _live_status(paper_id: str, lib_root: Path, cache: dict) -> str:
-    """The card's live review_status: active, pending or quarantined, or card_missing (no card file) or
-    card_state_error (read_status raised on a broken card); both of those count as not active, kept
-    apart in the counts. Each paper_id is read once (cache)."""
+    """active, pending or quarantined, or card_missing or card_state_error (both count as not active but are
+    counted apart). Each paper is read once.
+    """
     if paper_id in cache:
         return cache[paper_id]
     card = _resolve_card(paper_id, lib_root)
@@ -268,7 +248,7 @@ def _live_status(paper_id: str, lib_root: Path, cache: dict) -> str:
         st = "card_missing"
     else:
         try:
-            st = read_status(card)                          # active/pending/quarantined
+            st = read_status(card)
         except (CardStateError, OSError):
             st = "card_state_error"
     cache[paper_id] = st
@@ -289,9 +269,9 @@ def _read_frontmatter(card_path: Path) -> dict | None:
 
 
 def _field_for_chunk(paper_id: str, chunk_id: str, lib_root: Path, fm_cache: dict) -> str | None:
-    """The card field whose source_anchor.by_field holds this chunk_id, or None on any problem (the
-    chunk is kept). Reads all card versions: a dict of anchors (v2, chunk_ids), a list (v3, each
-    item's chunk_id, or v1 plain strings); anything else is skipped."""
+    """The card field whose anchors hold the chunk, or None (the chunk stays). Reads v2 anchor dicts and
+    v3 or v1 lists.
+    """
     try:
         if paper_id not in fm_cache:
             card = _resolve_card(paper_id, lib_root)
@@ -330,11 +310,8 @@ def _credibility_for_field(paper_id: str, field, fm_cache: dict):
 
 
 def _data_ownership_for_paper(paper_id: str, lib_root: Path, fm_cache: dict) -> str | None:
-    """The card's live data ownership; None when missing, invalid or unreadable, and then reranking
-    skips the cloud.
-
-    Ownership alone decides whether a candidate's text may go to the cloud, so like the active
-    filter it is read from the card's front matter, never from the copy in the vector metadata.
+    """Read from the card's front matter, never from vector metadata, since ownership alone decides whether
+    text may go to the cloud. None means cloud reranking is skipped.
     """
     try:
         if paper_id not in fm_cache:
@@ -352,12 +329,8 @@ def _data_ownership_for_paper(paper_id: str, lib_root: Path, fm_cache: dict) -> 
 
 def _ownership_for_candidate(paper_id: str, chunk_id: str, hit: dict,
                              lib_root: Path, fm_cache: dict):
-    """Bind the live Card authority to the vector projection without voting.
-
-    Existing Cards predate typed assertions.  A unique live Card is therefore
-    adapted explicitly with its safe locator hash and revision 1; vector
-    metadata remains compare-only.  Missing/invalid Card authority or any
-    vector mismatch yields a blocked snapshot and can never become ``self``.
+    """The live card is the authority and vector metadata is only compared: a missing card or a mismatch
+    blocks, and never becomes self.
     """
     card = _resolve_card(paper_id, lib_root)
     if paper_id not in fm_cache:
@@ -393,27 +366,25 @@ def _judge_verified(recs: list, evidence_review_value: str) -> bool:
     without a readable ts, or two records sharing the latest time, gives False; times are parsed,
     never compared as strings."""
     if not recs:
-        return False                                        # none found: not verified
+        return False
     parsed = []
     for r in recs:
         ts = r.get("ts")
         if not isinstance(ts, str) or not ts.strip():
-            return False                                    # a record without ts: not verified
+            return False
         try:
             dt = datetime.fromisoformat(ts)
         except (ValueError, TypeError):
-            return False                                    # an unreadable ts: not verified
+            return False
         parsed.append((dt, r))
     latest = max(dt for dt, _ in parsed)
     newest = [r for dt, r in parsed if dt == latest]
-    if len(newest) != 1:                                    # two latest records: not verified
+    if len(newest) != 1:
         return False
     return newest[0].get("trigger") == evidence_review_value
 
 
 def _verified_by_evidence_review(paper_id: str, cache: dict) -> bool:
-    """Read the card state logs (KNOWLEDGE_ADMISSION_log_YYYY.jsonl) for the paper's to=='active'
-    records and let _judge_verified decide."""
     if paper_id in cache:
         return cache[paper_id]
     from memorive.documents.card_states.machine import Trigger
@@ -434,8 +405,6 @@ def _verified_by_evidence_review(paper_id: str, cache: dict) -> bool:
 
 # ── Chroma query -> hits ──────────────────────────────────────────────
 def _query(col, qvec, n: int, *, where: dict | None = None) -> list:
-    """A Chroma query as [dict(chunk_id, paper_id, text, distance)]; a non-empty where limits the source
-    inside the vector store."""
     if n <= 0:
         return []
     kwargs = {
@@ -551,7 +520,6 @@ def _should_run_multimodal_rank(strategy, active: list[dict]) -> bool:
 
 
 def _count_for_scope(col, where: dict | None) -> int:
-    """collection.count in shared mode; with a source, the count under the same metadata where."""
     if where is None:
         return col.count()
     scoped = col.get(where=where, include=[])
@@ -564,18 +532,11 @@ def retrieve_candidates(question: str, strategy=None, *, target: str = "sandbox"
                         multimodal_rank_fn=None,
                         collection=None, lib_root=None,
                         paper_id: str | None = None) -> CandidateSet:
-    """Question -> CandidateSet: recall chunks, keep those of active cards, rerank, map back to cards.
-
-    paper_id=None searches the shared collection; a paper_id limits it in Chroma with
-    where={"paper_id": paper_id}. A title or id in the question text is not taken as a limit; callers
-    pass paper_id. The scope goes into the CandidateSet and the log.
-    embed_fn, rerank_fn, multimodal_rank_fn, collection and lib_root can be injected (tests).
-    One overfetch query up to min(MAX_OVERFETCH, count), then active only, then require_verified,
-    then reranking (off by default), then the per-card limit, then up to target.
-    MEMORIVE_RETRIEVAL_RANK_MODE=multimodal_listwise or auto uses a local model's full order of ids:
-      no relevance score, no threshold; any failure falls back to distance order. The older
-      rerank_fn(question, texts) -> list[float] is used only in legacy_score mode. All modes are off
-      by default. The number recalled is fixed and does not grow with the library.
+    """paper_id limits the search to that paper in Chroma; a title or id in the question does not. embed_fn,
+    rerank_fn, multimodal_rank_fn, collection and lib_root are for tests. Reranking is off by default;
+    MEMORIVE_RETRIEVAL_RANK_MODE=multimodal_listwise uses a local model's order without scores; auto
+    does so only for pages and questions that need it and else keeps distance order. rerank_fn serves
+    only legacy_score. The number recalled does not grow with the library.
     """
     paper_id, scope_where, scope_mode = _scope(question, paper_id)
     cfg = _cfg()
@@ -592,7 +553,6 @@ def retrieve_candidates(question: str, strategy=None, *, target: str = "sandbox"
     col = collection if collection is not None else _open_collection(target)
     count = _count_for_scope(col, scope_where)
 
-    # One overfetch query up to the cap; whether there are enough is judged on the final list.
     hits = _query(col, qvec, min(cfg["max_overfetch"], count), where=scope_where)
 
     drop = {k: 0 for k in ("pending", "quarantined", "card_missing", "card_state_error",
@@ -603,7 +563,6 @@ def retrieve_candidates(question: str, strategy=None, *, target: str = "sandbox"
         if len(examples) < _MAX_DROPPED_EXAMPLES:
             examples.append({"chunk_id": chunk_id, "reason": reason})
 
-    # Keep chunks of active cards (the card's live status), counting the rest by reason.
     st_cache, fm_cache, ver_cache, chunk_metadata_cache = {}, {}, {}, {}
     active = _active_hits(hits, lib_root, st_cache, drop, _ex)
     if require_verified:
@@ -632,7 +591,6 @@ def retrieve_candidates(question: str, strategy=None, *, target: str = "sandbox"
 
 
 def _scope(question, paper_id):
-    """The question must have text; a paper_id limits the search to that paper (a where clause)."""
     if not isinstance(question, str) or not question.strip():
         raise ValueError("CandidateRetrieval: question 必须是非空字符串(空 / 纯空白 fail-loud)")
     if paper_id is not None:
@@ -645,20 +603,18 @@ def _scope(question, paper_id):
 
 
 def _active_hits(hits, lib_root, st_cache, drop, _ex):
-    """Keep chunks of active cards (the card's live status), counting the rest by reason."""
     active = []
     for h in hits:
         st = _live_status(h["paper_id"], lib_root, st_cache)
         if st == "active":
             active.append(h)
         else:
-            drop[st] += 1                                   # pending/quarantined/card_missing/card_state_error
+            drop[st] += 1
             _ex(h["chunk_id"], st)
     return active
 
 
 def _verified_only(active, ver_cache, drop, _ex):
-    """require_verified (off by default): only cards admitted on a card review verdict."""
     kept = []
     for h in active:
         if _verified_by_evidence_review(h["paper_id"], ver_cache):
@@ -672,9 +628,6 @@ def _verified_only(active, ver_cache, drop, _ex):
 
 def _rank(question, strategy, active, lib_root, chunk_metadata_cache, fm_cache, drop,
           rerank_fn, rerank_task_type, multimodal_rank_fn):
-    """Reranking, off by default. legacy_score keeps the old scores and threshold; multimodal_listwise
-    accepts only a full order of ids; auto runs it only for pages and questions that need it. Any
-    failure falls back to the distance order."""
     rcfg = _rerank_cfg()
     # When off, nothing changes: no sidecar is read for a ranking that will not run.
     if rcfg["enabled"]:
@@ -712,15 +665,12 @@ def _rank(question, strategy, active, lib_root, chunk_metadata_cache, fm_cache, 
         else:
             active = _listwise(question, strategy, active, rerank_state, multimodal_rank_fn)
     else:
-        active.sort(key=lambda h: h["distance"])            # distance ascending, smaller is closer; the path without reranking
+        active.sort(key=lambda h: h["distance"])
     return rcfg, rerank_state, active, rr_dropped_examples, rr_dropped_ce
 
 
 def _legacy_scores(question, active, rcfg, rerank_state, drop, rr_dropped_examples, rr_dropped_ce, rerank_fn,
                    rerank_task_type):
-    """legacy_score: a relevance score per candidate from the reranker; scores below the threshold are cut
-    (counted, a likely counterexample among them noted) and the rest ordered by score. Invalid scores
-    or an error fall back to the distance order."""
     from memorive.research.retrieval.context_pack import _is_counterexample
     rf = rerank_fn or (lambda q, txts: _default_rerank(q, txts, rerank_task_type))
     scores = None
@@ -758,9 +708,6 @@ def _legacy_scores(question, active, rcfg, rerank_state, drop, rr_dropped_exampl
 
 
 def _listwise(question, strategy, active, rerank_state, multimodal_rank_fn):
-    """multimodal_listwise: a local model's full order of the candidate ids, with a receipt showing no
-    outside request and no fallback. This route is local-only, so entrusted content remains inside the
-    loopback boundary; anything else falls back to the distance order."""
     # This route is local-only, so entrusted content remains inside the
     # loopback boundary. No dedicated reranker or cloud fallback exists.
     ranker = multimodal_rank_fn or _default_multimodal_rank
@@ -820,8 +767,6 @@ def _listwise(question, strategy, active, rerank_state, multimodal_rank_fn):
 
 def _candidates(active, cfg, effective_per_card, lib_root, fm_cache, chunk_metadata_cache,
                 require_verified, drop, _ex):
-    """The per-card limit, then up to target, in order (the listwise place, the legacy score, or the
-    distance when reranking is off); each chunk with its card field, credibility, structure and ownership."""
     per_card, final = {}, []
     for h in active:
         if len(final) >= cfg["target"]:
@@ -834,7 +779,7 @@ def _candidates(active, cfg, effective_per_card, lib_root, fm_cache, chunk_metad
         field = _field_for_chunk(h["paper_id"], h["chunk_id"], lib_root, fm_cache)
         if field is None:
             drop["field_missing"] += 1
-        cred = _credibility_for_field(h["paper_id"], field, fm_cache)   # the card review's credibility of the field, passed on
+        cred = _credibility_for_field(h["paper_id"], field, fm_cache)
         structure = {
             key: h.get(key)
             for key in ("section_path", "block_type", "page_start", "page_end", "source_role")
@@ -883,7 +828,6 @@ def _candidates(active, cfg, effective_per_card, lib_root, fm_cache, chunk_metad
 def _log_retrieval(rcfg, rerank_state, drop, rr_dropped_ce, rr_dropped_examples, hits, non_active, final, cfg,
                    reached_cap, require_verified, scope_mode, paper_id, examples, effective_per_card, target,
                    count, strategy, active):
-    """The retrieval record in the log; a listwise place and a score are kept apart."""
     rerank_note = ""
     if rcfg["enabled"]:
         if rerank_state["skipped"]:

@@ -45,8 +45,6 @@ class RecognitionStatus(_ValueEnum):
 
 
 class DocumentConversionError(RuntimeError):
-    """Controlled, code-bearing Intake failure."""
-
     def __init__(self, code: str, message: str, *, details: dict[str, Any] | None = None):
         super().__init__(message)
         self.code = code

@@ -1,9 +1,5 @@
-"""Advice on which model to route a task to, from exam quality and cost.
-memorive/models/gateway/routing_advisory.py uses it.
-
-This surface emits advice only.  It never dispatches a model call, writes a
-route, records a decision, registers an artifact in the registry, moves a pointer, or
-claims scientific optimality.
+"""Advice only on routing a task by exam quality and cost (for gateway/routing_advisory.py): it
+dispatches, writes and records nothing and claims no scientific optimum.
 """
 
 from __future__ import annotations

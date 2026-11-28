@@ -28,8 +28,6 @@ class ExecutionOutcome:
 
 
 class ExecutionCore:
-    """Compose routing, local process execution, normalization, and ServiceContracts handoff."""
-
     def __init__(
         self,
         core_schema: Mapping[str, Any],

@@ -21,8 +21,6 @@ from memorive.sessions.controller.common import (
 
 
 class SessionListingMixin:
-    """The session list and one session's messages as the page shows them; the page contract."""
-
     def _refresh(self) -> dict[str, Any]:
         state = self._load()
         saved_ids = set(state["sessions"])

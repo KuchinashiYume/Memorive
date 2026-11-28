@@ -99,12 +99,8 @@ def _codex_refinement_transport_schema(source: Mapping[str, Any]) -> tuple[dict[
 def _codex_transport_schema(
     source: Mapping[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Project a Quality schema onto Codex structured-output's strict subset.
-
-    The source schema remains the authoritative post-response validator.  This
-    projection only removes constraints that the Codex/OpenAI transport rejects
-    (for example ``uniqueItems`` and ``minLength``), while retaining the same
-    object/array/scalar shape and closing every object.
+    """The schema reduced to Codex structured output's strict subset (uniqueItems, minLength and such
+    removed, objects closed, same shape); the source schema still validates the reply.
     """
 
     removed: dict[str, int] = {}
@@ -495,9 +491,10 @@ def _codex_agent_message_from_events(output: bytes) -> str:
 
 
 def _cli_receipt_route(adapter_id: str) -> tuple[str, str, str]:
-    """Route, region and egress in the receipt of a native command-line tool. codex_cli keeps its
-    names (CODEX_CLI_SUBSCRIPTION, OPENAI_MANAGED_UNDISCLOSED, CODEX_CLI); another tool writes its own
-    name the same way (claude_code: CLAUDE_CODE_SUBSCRIPTION, CLAUDE_CODE) and an undisclosed region."""
+    """(route, region, egress) for the receipt: codex_cli keeps CODEX_CLI_SUBSCRIPTION,
+    OPENAI_MANAGED_UNDISCLOSED, CODEX_CLI; other tools write their own name the same way with an
+    undisclosed region.
+    """
     name = adapter_id.upper()
     region = "OPENAI_MANAGED_UNDISCLOSED" if adapter_id == "codex_cli" else "PROVIDER_MANAGED_UNDISCLOSED"
     return name + "_SUBSCRIPTION", region, name

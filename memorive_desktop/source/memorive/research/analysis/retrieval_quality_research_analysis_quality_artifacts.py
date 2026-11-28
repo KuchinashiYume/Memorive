@@ -22,7 +22,7 @@ from memorive.research.analysis.types import AnalysisResult
 
 
 class AnalysisQualityValidationError(EvidenceArtifactValidationError):
-    """RESEARCH_ANALYSIS attempted to cross a producer or source-ID boundary."""
+    """The analysis crossed a producer or source ID boundary."""
 
 
 def validate_analysis_source_ids(
@@ -30,7 +30,7 @@ def validate_analysis_source_ids(
     *,
     source_authority_artifacts: Sequence[FrozenArtifactRecord],
 ) -> None:
-    """Validate claims against immutable RETRIEVAL artifacts, never a caller-made ID set."""
+    """Checked against retrieval's own artifacts, never an ID set the caller made."""
 
     if not source_authority_artifacts:
         raise AnalysisQualityValidationError("source authority artifacts must not be empty")
@@ -70,7 +70,7 @@ def project_coverage_onto_analysis(
     result: AnalysisResult,
     coverage: FrozenArtifactRecord,
 ) -> AnalysisResult:
-    """Return a new legacy Analysis projection; never mutates either input."""
+    """A new Analysis carrying coverage's legacy Analysis projection; neither input is changed."""
 
     projection = legacy_analysis_projection(coverage)
     if (

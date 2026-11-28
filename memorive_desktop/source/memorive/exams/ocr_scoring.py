@@ -1,12 +1,8 @@
-"""Scoring of the current OCR page exam: which cases are sent, and how a page's text is judged.
-
-ocr/executor.py uses it. MAIN_CASE_IDS are the nine pages, STABILITY_CASE_ID the page asked twice
-more for repeatability. score_case_successor takes the score of the exam module
-(evaluation/ocr_page_exam.py, passed in as exam) and drops only failures that come from the layout of
-the reply: it compares after deterministic_postprocess_text, which removes an outer code fence, table
-rules and line-break tags and never adds or corrects text. score_balanced_sample combines the pages.
-
-The first form of the exam (ocr/v1_executor.py) scores with the exam module alone.
+"""The current OCR page exam's cases and page scoring (for ocr/executor.py). MAIN_CASE_IDS are the nine
+pages and STABILITY_CASE_ID the one asked twice more. score_case_successor keeps the exam module's
+score but drops failures caused only by the reply's layout, comparing after
+deterministic_postprocess_text, which never adds or corrects text; score_balanced_sample combines
+pages. ocr/v1_executor.py scores with the exam module alone.
 """
 from __future__ import annotations
 
@@ -43,11 +39,9 @@ STABILITY_REPEAT_COUNT = 2
 
 
 def deterministic_postprocess_text(exam: Any, value: str) -> str:
-    """Return the Gold-free deterministic cleanup view used by the workflow.
-
-    Only a provably outer code fence, Markdown control-only rules/table
-    delimiters, HTML line breaks, and narrow scan-spacing variants are removed.
-    Missing text is never inferred and a value/sign/unit is never corrected.
+    """The workflow's Gold-free cleanup: removes only a provably outer code fence, Markdown rule and table
+    lines, HTML line breaks and narrow scan spacing; never infers text or corrects values, signs or
+    units.
     """
 
     outer = _OUTER_MARKDOWN_FENCE.fullmatch(value)
@@ -69,8 +63,7 @@ def deterministic_postprocess_text(exam: Any, value: str) -> str:
             continue
         cleaned_lines.append(line)
     text = exam.normalize_layout_text("\n".join(cleaned_lines))
-    # A blank around a degree mark and a line-wrap blank after an intact lexical
-    # hyphen are presentation variants, not evidence that a unit or word changed.
+    # Blanks around a degree mark and after a line-wrapped hyphen are layout, not a changed unit or word.
     text = re.sub(r"\s*°\s*(?=[A-Za-z])", "°", text)
     text = re.sub(r"(?<=[A-Za-z])-[ ]+(?=[A-Za-z])", "-", text)
     return text

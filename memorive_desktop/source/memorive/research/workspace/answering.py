@@ -1,36 +1,19 @@
-"""How a queued research question is answered, step by step.
-
-Where a question goes:
-
-  ResearchWorkspace.ask()        service.py          the window's "ask" arrives here
-  AnswerVersions.enqueue()       answer_versions.py  checks the request; freezes the model choice, answer
-                                                     style, memories and research topic in a QUEUED job;
-                                                     hands the job to the workspace's worker pool
-  answer_job()                   this file           what the worker runs, in this order:
-    AnswerJob.start                  the job becomes RUNNING, unless it was cancelled or the workspace is closing
-    AnswerJob.gather_evidence        a chat model writes search words (search_words.py); search the material and
-                                     build the model context from what is found and, of a few documents, their
-                                     pages; each source file is hashed once while doing so
-                                     (evidence.checking_each_file_once)
-      or reuse_evidence_of_retried_answer: answering again uses the evidence frozen with that answer
-    AnswerJob.build_request          bind the answer schema to the excerpt ids, check that the context still
-                                     fits and is unchanged, build the prompt
-    AnswerJob.ask_model              call the model function; with no model chosen, list the excerpts instead
-    AnswerJob.save_answer            in one transaction: the conversation, the answer version, a knowledge
-                                     draft, the research progress, the interest signal; the job becomes COMPLETE
-    AnswerJob.record_failure         any error ends the job as ERROR (CANCELLED when it was cancelled)
-
-The model function is given to the workspace by desktop.py: it freezes the chosen model profile in the
-settings service and runs it there (settings.research_chat_freeze / settings.research_chat_execute).
-
-Cancelling: ResearchWorkspace.cancel() marks the job CANCELLED at once. The checkpoints between the steps
-stop a cancelled job. A model call that is already running is not stopped; save_answer discards what it
-returns and keeps its usage on the job as late_usage.
-Restart: a workspace opened with recover=True marks QUEUED and RUNNING jobs INTERRUPTED. A job whose model call
-had finished is then answered again through these same steps with the result the settings service kept, in place
-of the call (ResearchWorkspace.finish_answers_received_before_restart); nothing is sent again. It is answered from
-the evidence and prompt it was sent with (sent_request, kept on the job before the call), so the saved answer
-records what the model was actually given. A job from before sent_request was kept searches its excerpts again.
+"""How a queued research question is answered. AnswerVersions.enqueue() freezes the model choice, answer
+style, memories and topic in a QUEUED job; the worker pool runs answer_job:
+- start: RUNNING, unless cancelled or closing
+- gather_evidence (or reuse_evidence_of_retried_answer): search words, search, model context
+- build_request: answer schema bound to the excerpt ids, context checked, prompt
+- ask_model: desktop.py's functions (settings.research_chat_freeze / research_chat_execute), or the
+  excerpt list without a model
+- save_answer: conversation, answer version, knowledge draft, progress and interest signal in one
+  transaction
+- record_failure: ERROR, or CANCELLED
+Cancel marks the job CANCELLED at once and checkpoints stop it; a running model call goes on, and
+save_answer drops its result but keeps its usage (late_usage).
+Restart (recover=True): QUEUED and RUNNING jobs become INTERRUPTED. One whose model call had finished
+runs these steps again with the result the settings service kept, nothing sent again, from
+sent_request (the evidence and prompt it was sent with); a job from before sent_request was kept
+searches again.
 """
 from __future__ import annotations
 
@@ -52,7 +35,7 @@ from memorive.research.workspace.topic import topic_share
 COMPARISON = re.compile(r'比较|对比|异同|差异|张力|矛盾|冲突|compare|comparison|differ|tension|conflict', re.I)
 CROSS_DOCUMENT = re.compile(r'跨篇|跨文献|不同文献|两篇|多篇|这些研究|这些文献|这些论文|between\s+(?:the\s+)?(?:papers|documents|studies)'
                             r'|across\s+(?:papers|documents|studies)', re.I)
-# When some of the excerpts are the reader's own (a note, an annotation of a connected app).
+# Added when some excerpts are the reader's own.
 READERS_OWN = ("\nAn excerpt whose material is note or annotation holds the reader's own words; of an annotation, the highlighted "
                "part is the paper's. Say whose words they are, and do not present the reader's view as a finding of a paper.")
 KNOWLEDGE = re.compile(r'回流|保存.*知识|整理.*结论|save.*knowledge', re.I)
@@ -66,7 +49,6 @@ LISTED_EXCERPTS = 8  # how many are listed when no model answers
 
 
 def answer_job(workspace, job_id, question, artifact_ids, received=None):
-    """Answer one queued question; the workspace's worker pool runs this."""
     AnswerJob(workspace, job_id, question, artifact_ids, received).run()
 
 
@@ -171,7 +153,6 @@ class AnswerJob:
     # --- 2. evidence ------------------------------------------------------------------------------
 
     def reuse_evidence_of_retried_answer(self):
-        """Answering again reuses the evidence and context frozen with the earlier answer."""
         prior = self.job['retry_snapshot']
         self.reuse_evidence(prior)
         self.ws.versions.validate_retry_topic(self.job, prior, self.context)
@@ -191,7 +172,6 @@ class AnswerJob:
         self.context.update(self.request_context, task_intent='agent' if self.job.get('kind') == 'agent' else self.intent)
 
     def gather_evidence(self):
-        """Search the material, choose the excerpts and build the model context."""
         question, project, artifact_ids = self.question, self.thread['project'], self.artifact_ids
         in_full = self.documents_read_in_full()
         # Coverage is reported against a list of sources only when the list is short enough to be read.
@@ -281,7 +261,6 @@ class AnswerJob:
         return words, [r for r in receipts if r], []
 
     def question_intent(self):
-        """What the question asks for: a comparison, knowledge to keep, or an answer."""
         if COMPARISON.search(self.question):
             return 'comparison'
         return 'knowledge' if KNOWLEDGE.search(self.question) else 'question'
@@ -416,7 +395,6 @@ class AnswerJob:
     # --- 3. request -------------------------------------------------------------------------------
 
     def build_request(self):
-        """Bind the answer schema to the excerpts shown, check the context, and build the prompt."""
         from memorive.models.gateway.research_prompt_cache import CHAT_RULES, research_prompt
         from memorive.research.workspace.skill_bridge import METHOD_RULES
         self.response_schema = None
@@ -454,7 +432,6 @@ class AnswerJob:
     # --- 4. model ---------------------------------------------------------------------------------
 
     def ask_model(self):
-        """Call the chosen model, or list the excerpts found when no model is chosen."""
         self.value = {}
         self.engine = 'evidence_only'
         self.citations = [r['id'] for r in self.refs[:LISTED_EXCERPTS]]
@@ -511,7 +488,6 @@ class AnswerJob:
         self.citations = self.value['citations']
 
     def excerpt_list(self):
-        """The reply without a model: the excerpts found, said in the conversation's language."""
         language = self.request_context['language_context']
         if not self.refs:
             return choose(language,
@@ -608,7 +584,6 @@ class AnswerJob:
                     'evidence_ids': self.citations, 'project': thread['project']}, db)
 
     def answer_message(self):
-        """The assistant message as saved in the conversation, with how it was generated."""
         job, search, context = self.job, self.search, self.context
         by_evidence_id = {r['id']: r for r in self.refs}
         language = copy.deepcopy(self.request_context['language_context'])

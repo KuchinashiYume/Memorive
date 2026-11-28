@@ -1,7 +1,5 @@
-"""The paper id registry: which folder each paper_id is bound to, confirmed by a person.
-
-document_convert_convert.py and the card promotion of research recommendations use it. The ids and names
-themselves come from memorive/platform/naming.py.
+"""The paper id registry: which folder each paper_id is bound to, confirmed by a person. Used by
+conversion and the card promotion of research recommendations.
 """
 from __future__ import annotations
 
@@ -12,14 +10,9 @@ from memorive.documents.processing.errors import DocumentProcessingError
 
 
 class PaperIdRegistry:
-    """The confirmed paper_id table.
-
-    Kept at {root(target)}/paper_id_registry.yaml, a file a person can read and review. The sandbox
-    registry goes with the sandbox; the registry of a real vault belongs under version control.
-    - ensure(): a paper_id already bound to a different folder is a collision; it raises and asks
-      for a person to tell them apart (an a/b suffix), never adding a suffix by import order;
-    - commit(): after the files are written, binds paper_id to the folder; running the same target
-      again changes nothing.
+    """{root(target)}/paper_id_registry.yaml, for people to read; a real vault's belongs in version
+    control. ensure() raises when a paper_id is bound to another folder, for a person to tell them apart,
+    never adding a suffix by import order. commit() binds after the files are written.
     """
 
     def __init__(self, target: str = "sandbox", path: Path | None = None):
@@ -34,8 +27,7 @@ class PaperIdRegistry:
 
     def ensure(self, paper_id: str, folder: Path) -> None:
         bound = self._data.get(paper_id)
-        # The registry lies beside the library it is about, so the folder's name says which folder it is; the
-        # recorded path is the one it had then (the whole data folder may have moved).
+        # Only the folder's name is compared: the recorded path is the old one if the data folder moved.
         if bound and Path(bound.get("folder", "")).name != Path(folder).name:
             raise DocumentProcessingError(
                 f"paper_id 碰撞:'{paper_id}' 已绑定 {bound['folder']};新目标 {folder} 不同。"

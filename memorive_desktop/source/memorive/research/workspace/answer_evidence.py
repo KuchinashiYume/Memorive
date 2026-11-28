@@ -36,9 +36,8 @@ def _review_schema(payload):
     rows['minItems']=rows['maxItems']=len(payload['claims'])
     fields=rows['items']['properties']
     fields['claim_id']['enum']=[c['id'] for c in payload['claims']]
-    # The model selects immutable source fragments; it does not transcribe PDF
-    # line wraps or damaged converter characters. The backend attaches their
-    # exact original bytes and existing locators to the review.
+    # The model picks fixed source fragments instead of transcribing PDF line wraps or damaged characters;
+    # the backend attaches their original bytes and locators.
     evidence=fields['evidence']['items']
     evidence['properties'].pop('quote')
     evidence['required']=['id']
@@ -66,9 +65,8 @@ def _source_quote(quote,text):
 
 def _claim_scope(claim_id,text,atoms):
     claim={'claim_id':claim_id,'original_text':text,'mapping_status':'resolved','atoms':atoms}
-    # Bind a literal, unambiguous metric translation, for a source that mixes
-    # Chinese and English. Numeric obligations remain the complete original
-    # claim, not a model-generated translation or a picked source value.
+    # A literal, unambiguous metric translation for a source mixing Chinese and English. The numbers to
+    # check stay the whole original claim, not the model's translation or a picked value.
     aliases={'工作容积':'working volume','水力停留时间':'hydraulic retention time','COD去除率':'COD removal'}
     metric=next((english for chinese,english in aliases.items() if chinese in text),None)
     if metric:
@@ -468,9 +466,8 @@ class AnswerEvidence:
         sources={r['artifact_id']:{k:r[k] for k in ('artifact_id','content_hash','source_content_hash','title','material_layer') if k in r} for r in check['retained_evidence']}
         return {'contract':CONTRACT,'binding':check['binding'],'question':check['question'],
             'claims':[{k:c[k] for k in ('id','review_text','role')} for c in check['claims'] if c['id'] in claim_ids],
-            # Retrieval rankings and local paths are not review evidence. Keep
-            # every retained text, its source identity, layer and locator; the
-            # complete backend records remain part of the immutable binding.
+            # Rankings and local paths are not review evidence. Every kept text with its source, layer and locator
+            # stays; the full backend records remain in the binding.
             'sources':list(sources.values()),
             'evidence':[{k:r[k] for k in ('id','artifact_id','page','line_start','line_end','text') if k in r}
                         for r in check['retained_evidence']],
@@ -517,9 +514,8 @@ class AnswerEvidence:
             if status=='SUPPORTED':
                 atoms=_claim_atoms(claim['id'],claim['review_text'])
                 c=_claim_scope(claim['id'],claim['review_text'],atoms)
-                # A contextual quote need not support every numeric atom.
-                # Bind atoms only to quotes that agree with the claim;
-                # preserve every exact quote in the review result.
+                # A contextual quote need not back every number: atoms are bound only to quotes that agree, and every
+                # quote stays in the result.
                 found=[_compare(c,record['quote'])['reason_codes'] for record in records]
                 scoped_ids=[link['link_id'] for link,codes in zip(links,found) if not codes]
                 for atom in atoms:

@@ -98,22 +98,12 @@ def project_card_reviewer_repair_prompt(
     *,
     reviewer_system_rubric: str,
 ) -> dict[str, Any]:
-    """Project scorer diagnostics onto provider-safe repair instructions.
-
-    Quality uses ``repair_targets[*].severity`` as scorer-side repair
-    priority (major/critical), while each replacement review row also has an
-    output field named ``severity`` (none/minor/major/critical).  Supplying or
-    reversibly remapping that priority next to
-    ``failed_output_fields=["severity"]`` steers the subject toward a local
-    answer.  The Desktop transport projection therefore omits the scorer priority
-    entirely; the frozen local package and merge contract retain it.  Quality
-    also exposed scorer
-    component names (for example ``evidence`` and ``target_match``) as if they
-    were output fields.  This projection maps those names back to the real
-    response-schema fields and keeps semantic checks separately labelled.  The
-    original reviewer rubric is rebound for the otherwise stateless repair
-    call.  The frozen package and contract remain unchanged and authoritative
-    for exact-set merge and local Gold scoring.
+    """Turns scorer diagnostics into repair instructions safe for the model. repair_targets[*].severity is
+    the scorer's priority while replacement rows also have a severity field; showing it beside
+    failed_output_fields=["severity"] steers the answer, so the transport omits it. Scorer component
+    names (evidence, target_match) are mapped to real response fields, semantic checks labelled apart,
+    and the reviewer rubric rebound for the stateless call. The frozen package and contract stay
+    authoritative for merging and local Gold scoring.
     """
 
     if not isinstance(package, Mapping):

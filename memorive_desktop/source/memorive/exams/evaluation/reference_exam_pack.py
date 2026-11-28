@@ -1,9 +1,6 @@
-"""Loads and checks the reference exam packs kept in the repository.
-
-Reference packs are fixed, non-blind regression assets.  The subject-facing
-transport may read only members explicitly marked provider-visible; Gold is
-loaded later by the local exam scorer.  A public projection, a locator, or a
-hash-only record is deliberately insufficient here.
+"""Loads and checks the reference exam packs (fixed, non-blind). The model-facing transport reads only
+members marked provider-visible; the local scorer loads Gold later. A projection, locator or hash
+alone is not enough.
 """
 
 from __future__ import annotations

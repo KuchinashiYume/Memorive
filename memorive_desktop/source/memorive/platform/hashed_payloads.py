@@ -1,16 +1,10 @@
-"""Payloads that carry their own content hash, and the checks they use.
+"""Payloads carrying their own content hash (jcs.py's typed RFC 8785 SHA-256) and the checks on them,
+used by ranking, knowledge feedback, refinement, the registry, card states, exam scoring and model
+routing.
 
-make_hashed_payload copies a payload and adds content_hash, the typed RFC 8785 SHA-256 descriptor
-that platform/jcs.py's typed_payload_hash computes; verify_hashed_payload checks that a payload
-carries a well-formed one (it does not recompute it); validate_hash_descriptor checks a descriptor's
-exact keys and values; make_stable_id derives an id from an identity payload. The ranking package,
-knowledge feedback, session refinement, the document registry and card states, the exam scoring
-and the models' cost routing and routing advice use them.
-
-FieldVectorError and ContractViolation keep the names the field-vector code wrote into its receipts;
-this ContractViolation is not platform.errors.ContractViolation. The ranking package's other errors
-subclass this FieldVectorError, and research/ranking/errors.py and contracts.py import these names
-back, so their callers and tests see the same classes.
+FieldVectorError and ContractViolation keep the names the field-vector code wrote into its receipts.
+This ContractViolation is not platform.errors.ContractViolation. research/ranking/errors.py and
+contracts.py import these names back, so their callers see the same classes.
 """
 
 from __future__ import annotations
@@ -28,7 +22,7 @@ _HASH_KEYS = {"algorithm", "hash_kind", "scope", "value"}
 
 
 class FieldVectorError(RuntimeError):
-    """Base error carrying a stable machine code and public-safe context."""
+    """The context must be safe to show."""
 
     code = "FIELD_VECTOR_ERROR"
 
@@ -37,8 +31,6 @@ class FieldVectorError(RuntimeError):
         self.context = deepcopy(dict(context or {}))
 
     def to_issue(self) -> dict[str, Any]:
-        """Return a serializable issue without a traceback or source payload."""
-
         return {
             "code": self.code,
             "message": str(self),
@@ -47,8 +39,6 @@ class FieldVectorError(RuntimeError):
 
 
 class ContractViolation(FieldVectorError):
-    """Raised when an input violates a frozen candidate contract."""
-
     code = "BLOCKED_FIELD_CONTRACT_CONFLICT"
 
 
@@ -71,7 +61,7 @@ def _exact_keys(value: Mapping[str, Any], expected: set[str], field_name: str) -
 
 
 def require_non_empty_string(value: Any, field_name: str) -> str:
-    """Validate an exact non-empty string without normalizing its identity bytes."""
+    """Not normalized: the bytes are part of identities."""
 
     if not isinstance(value, str) or not value:
         raise ContractViolation(f"{field_name} must be a non-empty string")
@@ -84,16 +74,12 @@ def require_non_empty_string(value: Any, field_name: str) -> str:
 
 
 def require_sha256(value: Any, field_name: str) -> str:
-    """Validate one uppercase 64-character SHA-256 hexadecimal digest."""
-
     if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
         raise ContractViolation(f"{field_name} must be uppercase SHA-256 hex")
     return value
 
 
 def validate_hash_descriptor(value: Any, field_name: str) -> dict[str, str]:
-    """Validate and copy the accepted Initialization typed RFC8785 SHA-256 descriptor."""
-
     descriptor = deepcopy(dict(_mapping(value, field_name)))
     _exact_keys(descriptor, _HASH_KEYS, field_name)
     if descriptor["algorithm"] != "sha256":
@@ -109,16 +95,12 @@ def validate_hash_descriptor(value: Any, field_name: str) -> dict[str, str]:
 
 
 def make_stable_id(prefix: str, identity_payload: Mapping[str, Any]) -> str:
-    """Derive a general stable identifier from an RFC8785 identity payload."""
-
     require_non_empty_string(prefix, "prefix")
     payload = deepcopy(dict(_mapping(identity_payload, "identity_payload")))
     return prefix + sha256_bytes(canonical_json_bytes(payload))
 
 
 def make_hashed_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Copy a payload and add its accepted-parity typed content hash."""
-
     result = deepcopy(dict(_mapping(payload, "payload")))
     if "content_hash" in result:
         raise ContractViolation("payload already contains content_hash")
@@ -129,11 +111,8 @@ def make_hashed_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
 def verify_hashed_payload(
     payload: Mapping[str, Any], field_name: str = "payload"
 ) -> dict[str, Any]:
-    """Copy a runtime object and check that it carries a well-formed content hash.
-
-    The hash is not compared with the content: the object is the app\'s own data,
-    and a value corrected by hand must stay readable. make_hashed_payload writes a
-    correct hash whenever an object is made.
+    """The hash is not recomputed: the object is the app's own data, and a value corrected by hand must
+    stay readable.
     """
 
     value = deepcopy(dict(_mapping(payload, field_name)))

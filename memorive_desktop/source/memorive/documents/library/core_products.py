@@ -1,13 +1,9 @@
-"""Document processing results as library rows: the files each finished document job delivered.
-
-ProductApi builds one CoreProducts at startup. LibraryProductController lists rows() among its
-entries (core_artifact_provider); research's periodic reports read job_rows() (ResearchHost).
-It asks the settings service for the jobs and their bindings and looks for the delivered files where
-MaterialPlaces has them; a job whose files cannot be shown gets one row saying so, written to
-<state folder>/library/core-unavailable. The content of a file is compared with the job's record when
-it is opened (LibraryProductController.read_core_entry_file), not when it is listed. What is known of a
-job is kept until its version changes: the library page asks for all rows on every click. A paper in a
-storage location that cannot be reached keeps its rows, as the job recorded them.
+"""Finished document jobs as library rows. ProductApi builds one CoreProducts; LibraryProductController
+lists rows() and research's periodic reports read job_rows(). A job whose files cannot be shown gets
+one row saying so (library/core-unavailable). Content is checked against the job's record when it is
+opened, not when listed. What is known of a job is kept until its version changes, since the library
+page asks for all rows on every click. A paper in a storage location that cannot be reached keeps
+its rows.
 """
 from __future__ import annotations
 
@@ -29,7 +25,7 @@ _REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
 # COMPATIBILITY (兼容): jobs of earlier versions kept their products in one folder per step;
 # memorive/platform/folders/migration.py projects them into a paper folder.
 _STEP_FOLDERS = frozenset({"analysis", "card", "context", "document", "review", "verification"})
-# What a row of a paper's files is called after the paper's title, in the interface language when the library is listed.
+# Row names after the paper's title, in the interface language when the library is listed.
 _KIND_NAMES = {
     "CORE_DATA_REVIEW": ("数据分析摘要", "Data review summary", "データ確認の要約"),
     "CORE_LOGIC_REVIEW": ("逻辑分析报告", "Logic review report", "論理確認レポート"),
@@ -95,7 +91,7 @@ class CoreProducts:
         self._reports: dict[str, dict[str, Any]] = {}  # published review reports, which do not change
 
     def rows(self, job_id: str | None = None) -> list[dict[str, Any]]:
-        """Project every job (or only job_id) independently so one legacy defect cannot fail the page."""
+        """Each job on its own, so one old defect cannot fail the whole page."""
 
         rows: list[dict[str, Any]] = []
         review_states = functools.cache(lambda: {state["job_id"]: state for state in self._reviews.states()})
@@ -127,12 +123,8 @@ class CoreProducts:
         return rows
 
     def job_rows(self, only_job_id: str | None = None) -> list[dict[str, Any]]:
-        """Return durable, successfully delivered Core products (of every job, or of only_job_id).
-
-        Current Task intentionally retains completed cards for only a short UI
-        window. Library is a durable product index and must therefore enumerate
-        Application Service jobs directly instead of inheriting that transient
-        retention policy.
+        """The library is a durable index, so it lists the service's jobs itself rather than following Current
+        Task's short retention of finished cards.
         """
 
         return [dict(job.row) for job in self._delivered(only_job_id)]
@@ -169,8 +161,6 @@ class CoreProducts:
         return jobs
 
     def _read_job(self, job_id: str, status: Mapping[str, Any]) -> _Job:
-        """Ask the service for a job and keep what its rows need."""
-
         job = self.service.call("get_job", {"job_id": job_id})
         bindings = job.get("artifact_bindings") or []
         resolved = (
@@ -380,7 +370,7 @@ class CoreProducts:
         return {"source_root": str(inbox), "private_path": str(target), "sha256": sha256}, None, candidate
 
     def _projection(self, job: _Job, products: Path, found: list, in_inbox: dict[str, str] | None) -> dict[str, Any]:
-        """The paper folder of a job without one (a job of an earlier version)."""
+        """A paper folder for a job of an earlier version, which has none."""
 
         job_id = job.row["job_id"]
         summary: dict[str, Any] = {}
@@ -403,15 +393,13 @@ class CoreProducts:
             bindings=[
                 {"artifact_id": artifact_id, "relative_path": relative, "sha256": sha256}
                 for artifact_id, _file, sha256, relative in found
-                # E2 supplements have their own immutable registry. They
-                # do not rewrite the completed mainline folder manifest.
+                # Data and logic review reports are published on their own and never rewrite the finished folder
+                # manifest.
                 if not artifact_id.startswith((*_REVIEW_PREFIXES, "core-structure-"))
             ],
         )
 
     def _rows_of(self, job: _Job, review_states: Callable[[], dict], language: str = "zh-CN") -> list[dict[str, Any]]:
-        """The library rows of one job."""
-
         core_job = job.row
         job_id = core_job["job_id"]
         review_only = core_job["review_only"]
@@ -420,7 +408,7 @@ class CoreProducts:
         for source_artifact_id, file, sha256, size in files.products:
             if review_only and not source_artifact_id.startswith(_REVIEW_PREFIXES):
                 continue
-            # E10 sidecars are reviewed through the source-bound structure dialog.
+            # Page structure files are reviewed through the structure dialog.
             if source_artifact_id.startswith('core-structure-'):
                 continue
             artifact_kind = source_artifact_id.replace("core-", "Core_").replace("-", "_").upper()
@@ -508,8 +496,6 @@ class CoreProducts:
         return None, None
 
     def _source_fields(self, job: _Job, files: _Files) -> dict[str, Any]:
-        """What the rows of a job say of its source document."""
-
         held = ({"source_held_by": files.held_by, "source_state": files.held_state, "source_held": dict(files.held or {})}
                 if files.held_by else {})
         if files.source is not None:
@@ -542,7 +528,7 @@ class CoreProducts:
     def unavailable_row(
         self, core_job: Mapping[str, Any], error: BaseException
     ) -> dict[str, Any]:
-        """Persist one public-safe degraded row without hiding the failed job."""
+        """A row for a job whose files cannot be shown, safe to display; the job is not hidden."""
 
         job_id = str(core_job.get("job_id") or "")
         error_code = self.projection_error_code(error)

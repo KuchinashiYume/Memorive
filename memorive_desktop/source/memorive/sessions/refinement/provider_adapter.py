@@ -1,8 +1,5 @@
-"""Versioned provider adapters for Extensions.
-
-The synthetic profile and two bounded local-JSONL profiles are admitted in
-Construction A.  The local profiles are based on current physical canaries and
-the pinned public CC Switch adapter reference; web profiles are never guessed.
+"""Versioned provider adapters: a synthetic profile and two bounded local-JSONL profiles, built from
+physical canaries and the pinned public CC Switch adapter reference; web profiles are never guessed.
 """
 
 from __future__ import annotations
@@ -454,11 +451,9 @@ def build_readonly_thread_bridge_snapshot(
     bundle: Mapping[str, Any],
     captured_at: str,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """Normalize one bounded, host-injected official read-only thread bundle.
-
-    The host connector performs the provider read.  This adapter never reads a
-    browser profile, cookie, credential, or provider storage and never claims
-    that Memorive can directly access ChatGPT's private storage.
+    """Normalizes one host-injected official read-only thread bundle. The host connector reads the provider;
+    this never reads browser profiles, cookies, credentials or provider storage, and claims no direct
+    access to ChatGPT's storage.
     """
 
     checked_envelope = validate_source_access_envelope(envelope)
@@ -607,12 +602,9 @@ def build_visible_ui_thread_bridge_snapshot(
     bundle: Mapping[str, Any],
     captured_at: str,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """Normalize one host-observed, bounded visible-UI conversation slice.
-
-    The host browser controller supplies only visible user/assistant text. This
-    adapter never reads browser storage, cookies, credentials, attachments, or
-    provider-private endpoints, and it never upgrades a visible slice to a
-    complete-history claim.
+    """Normalizes one host-observed visible-UI slice: only the visible user and assistant text, never
+    browser storage, cookies, credentials, attachments or private endpoints, and never claimed as the
+    complete history.
     """
 
     checked_envelope = validate_source_access_envelope(envelope)

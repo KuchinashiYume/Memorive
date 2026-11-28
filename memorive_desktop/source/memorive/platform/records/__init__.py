@@ -1,15 +1,12 @@
-"""The data files: ids and references, line records and file records, as DATA_FILES.md describes them.
+"""The data files as DATA_FILES.md describes them: ids and references, line records and file records.
+Every kind of data kept in files writes and reads them through this package, which knows the formats
+only, not what a record means.
 
-Every kind of data that is kept in files (project working memory, knowledge, memory, chats, imported sessions,
-checks and the user's notes, storage locations) writes and reads its files through this package; the package
-knows the formats only, not what a record means.
-
-  ids.py     new_id, label (the short name shown in a folder or file name), parse_ref
-  lines.py   one JSON object per line, appended; read back with a cut-off last line skipped and reported;
-             erase, the one rewrite (forgotten text); month_file
-  notes.py   one record per file: a header of one-line JSON values, then Markdown
-  datafiles.py  DataFiles: the kinds kept in files in one data folder (FileKind), their writes, a scan of them
-  catalog.py    index/catalog.sqlite3: each record's file, revision and status, references both ways, conflicts
+ids.py        new_id, label (the short name in a folder or file name), parse_ref
+lines.py      one JSON object per line, appended; erase is the one rewrite; month_file
+notes.py      one record per file: a header of one-line JSON values, then Markdown
+datafiles.py  DataFiles: the kinds (FileKind) in one data folder, their writes, a scan of them
+catalog.py    index/catalog.sqlite3: each record's file, revision, status, references, conflicts
 """
 
 from memorive.platform.records.ids import Ref, label, new_id, parse_ref, pick_label

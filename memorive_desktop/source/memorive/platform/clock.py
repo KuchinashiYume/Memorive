@@ -1,7 +1,5 @@
-"""The current time as the desktop writes it into receipts: UTC, ISO 8601 with microseconds and a Z.
-
-Other packages keep their own formats (seconds only, +00:00); they are not merged here, because the
-stored strings would change.
+"""The current time as receipts keep it: UTC, ISO 8601 with microseconds and a Z. Other packages' own
+formats are stored in files, so they are not merged into this one.
 """
 from datetime import datetime, timezone
 

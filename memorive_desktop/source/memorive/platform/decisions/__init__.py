@@ -1,6 +1,6 @@
-"""Design decision records: Markdown with a fixed schema (schema.py), stored append-only and
-searchable (store.py), and the four-axis baseline that capability claims are checked against
-(baseline.py). The card review's decision adapter builds its records on schema.py.
+"""Design decision records: Markdown with a fixed schema (schema.py), stored append-only and searchable
+(store.py), and the four-axis baseline that capability claims are checked against (baseline.py).
+The card review's decision adapter builds its records on schema.py.
 """
 
 from memorive.platform.decisions.baseline import (

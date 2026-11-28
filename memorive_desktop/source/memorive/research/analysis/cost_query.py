@@ -1,8 +1,5 @@
-"""How much the model calls cost, read back from the runtime log, so a person can see whether the
-spending limit (200 CNY) holds. It only reports; nothing is stopped or switched here.
-
-It sums est_cost (CNY) of the cost records (record_type='accounting') by task_type and quota_account.
-Enforcing the limit automatically is not built.
+"""Model call costs from the runtime log's cost records, so a person can see whether the 200 CNY limit
+(analysis and card review together) holds. It only reports; nothing enforces the limit.
 """
 from __future__ import annotations
 
@@ -15,11 +12,7 @@ RED_LINE_CNY = 200.0
 
 
 def cost_summary(*, log_path=None, month: str | None = None) -> dict:
-    """The sum of the gateway's cost records (est_cost, CNY) by task_type and quota_account; month
-    (a YYYY-MM prefix of ts) limits it to one month.
-
-    Returns {total_cny, by_task_type, by_quota_account, red_line_cny, within_red_line, record_count}.
-    Reports only. The limit covers research analysis and card review together."""
+    """month: a YYYY-MM prefix of ts."""
     lp = log_path or get_log_path()
     total = 0.0
     by_task: dict = {}

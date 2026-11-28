@@ -1,10 +1,6 @@
 """What the literature source connectors share: normalizing DOIs, arXiv ids, dates and text, hashing,
-offline fixture files, search results, a deterministic cache and back-off. Acquisition, identity,
-metadata and relations in this package use it.
-
-This module deliberately contains no HTTP, socket, DNS, browser, subprocess, or
-provider SDK transport.  It accepts exact fixture bytes, emits evidence-bound
-objects, and fails closed before any external request can be sent.
+offline fixtures, results, a cache and back-off. No HTTP, socket, browser, subprocess or SDK: it
+takes exact fixture bytes and refuses before any external request.
 """
 
 from __future__ import annotations
@@ -286,11 +282,8 @@ def make_frozen_response_snapshot(
     response_locator: str,
     captured_at: str,
 ) -> dict[str, Any]:
-    """Project one already-acquired A1 response into the offline replay contract.
-
-    This function performs no I/O.  ``network_used`` describes the current replay
-    operation (which is offline); the acquisition request remains bound by
-    ``request_id`` and the separately frozen terminal request receipt.
+    """No I/O: network_used describes this offline replay; the real request is bound by request_id and its
+    receipt.
     """
 
     if connector_id not in {"ARXIV", "CROSSREF"}:
@@ -393,8 +386,6 @@ def make_frozen_replay_observation(
     *,
     run_id: str,
 ) -> dict[str, Any]:
-    """Create the ServiceContracts input for an offline replay of a frozen real response."""
-
     if snapshot.get("schema_version") != "discovery.data_contracts.source-snapshot.0.2":
         raise ConnectorError("SOURCE_SCHEMA_DRIFT", connector_id, False, "TOTAL")
     if snapshot.get("fixture_classification") != "FROZEN_PUBLIC_METADATA_A1":
@@ -970,7 +961,7 @@ class RequestIdentityRegistry:
 
 
 class ExternalRequestGate:
-    """Produces a truthful blocked receipt and has no transport implementation."""
+    """Gives a truthful blocked receipt; there is no transport behind it."""
 
     def __init__(self, receipt_schema_path: str | Path) -> None:
         self.receipt_schema_path = Path(receipt_schema_path)

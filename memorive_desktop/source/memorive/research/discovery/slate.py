@@ -1,9 +1,6 @@
-"""The candidate slate: a fixed, deterministic set of candidates composed from five channels.
-
-The composition is shared with the sandbox candidate
-(recommendations/discovery_channels_research_recommendations_multichannel_slate.py); this module holds the
-desktop's own checks and channel rules (DESKTOP_RULES) and passes them in. The discovery run
-(desktop.py) calls compose_projection.
+"""The candidate slate, composed from five channels. The composition is shared with
+recommendations/discovery_channels_research_recommendations_multichannel_slate.py; this module
+passes the desktop's checks and channel rules (DESKTOP_RULES). desktop.py calls compose_projection.
 """
 
 from __future__ import annotations
@@ -202,8 +199,8 @@ def _eligible_channels(fact: Mapping[str, Any], context: Mapping[str, Any]) -> t
     if reasons:
         return [], sorted(set(reasons))
 
-    # Desktop successor: query recall is not a semantic match assertion.
-    # Exact direction + query proof is retained and shown as metadata-only.
+    # Query recall is not a claim of semantic match: the exact direction and query proof is kept and shown
+    # as metadata only.
     if "query_recall_evidence" in metadata:
         registered={d["direction_id"] for d in context["directions"]}
         channels={e["channel"] for e in metadata["query_recall_evidence"]

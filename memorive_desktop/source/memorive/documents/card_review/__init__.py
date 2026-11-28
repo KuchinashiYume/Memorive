@@ -1,17 +1,12 @@
-"""Card review: checking a written card against the paper and repairing it.
-
-Used outside the package: judgment.py, analysis_omission.py and analysis_revision.py by the
-workflow's review nodes; claim_evidence.py, atomic_review.py, reviewer_routing.py and
-segmented_distill_repair.py by research Q&A's claim check; mechanical.py and atomic_review.py by
-research recommendations; ownership_binding.py by the research analysis. transcription.py,
-repair_flow.py, grading.py and the other modules are used inside the package by these.
-
-Not reached from the app's own code (tests call them): review_orchestration/, an operator API
-(create_or_get_job, pause, resume, cancel, dispatch_once with an execute function the caller
-supplies); the two fact_identity_* modules; decision_adapter.py, which turns repair evidence into a
-design decision record; research_handoff_cross_analysis_review.py.
-opportunity_verification.py, which recomputes research opportunities independently of the code
-that produced them, has no caller outside the package and its tests.
+"""Card review: checking a written card against the paper and repairing it. Used outside the package:
+- judgment.py, analysis_omission.py, analysis_revision.py: the workflow's review nodes
+- claim_evidence.py, atomic_review.py, reviewer_routing.py, segmented_distill_repair.py: research
+  Q&A's claim check
+- mechanical.py, atomic_review.py: research recommendations
+- ownership_binding.py: the research analysis
+Not reached from the app (tests call them): review_orchestration/ (an operator API), the
+fact_identity_* modules, decision_adapter.py, research_handoff_cross_analysis_review.py, and
+opportunity_verification.py, which recomputes research opportunities independently of their producer.
 """
 from memorive.documents.card_review.errors import CardParseError, CardUnreadable, ChunkStoreError, EvidenceReviewError, OwnershipFailClosed
 from memorive.documents.card_review.parser import parse_violations

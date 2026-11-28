@@ -1,13 +1,7 @@
-"""What the command-line model adapters share: their error type, the checks of a pre-send sidecar,
-an entitlement snapshot or a login fact, the request-to-model binding hash, result normalization,
-the offline Q2 projection and the model execution receipt.
-
-Each adapter (gemini_cli.py, qwen_code.py, kimi_code.py, codebuddy_code.py, github_copilot_cli.py,
-claude_code.py) subclasses CommandLineAdapter and sets what differs as class attributes: VIOLATION,
-CODE_PREFIX (error codes are "<CODE_PREFIX>_<NAME>", such as GEMINI_ENTITLEMENT_NOT_ACTIVE), PRODUCER,
-SIDECAR_TASK_ID, PROVIDER and the result statuses. It keeps its own policy, manifest, behavior hash,
-invocation and output parsing, and overrides a shared method where its CLI differs. codex_cli.py has
-its own structure and does not use this module.
+"""Shared by the command-line adapters (error type, sidecar, entitlement and login checks, binding
+hash, result normalization, offline Q2 projection, receipt). Subclasses set VIOLATION, CODE_PREFIX
+(error codes "<CODE_PREFIX>_<NAME>"), PRODUCER, SIDECAR_TASK_ID, PROVIDER and statuses, and keep
+their own policy, manifest, behavior hash, invocation and parsing. codex_cli.py does not use it.
 """
 
 from __future__ import annotations

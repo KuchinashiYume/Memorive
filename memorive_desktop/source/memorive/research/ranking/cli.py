@@ -1,7 +1,5 @@
-"""Explicit-path CLI for the isolated ServiceContracts manifest index.
-
-The CLI accepts no environment-derived or default path.  Every invocation
-must provide ``--input``, ``--output``, ``--root`` and ``--cutoff``.
+"""The command line of the manifest index: every call gives --input, --output, --root and --cutoff;
+nothing is defaulted from the environment.
 """
 
 from __future__ import annotations
@@ -142,8 +140,6 @@ def execute_request(
     run_root: Path,
     cutoff: str,
 ) -> dict[str, Any]:
-    """Execute a validated ordinary-dict request inside one owned run root."""
-
     operation = _exact_request(request)
     if operation == "validate":
         locator = _require_mapping(request["locator"], "request.locator")

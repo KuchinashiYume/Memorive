@@ -74,11 +74,9 @@ def score_answers(cases,answers,key):
 
 class DataAnomalyExamExecutor:
     native_coverage_plan=True
-    # COMPATIBILITY (兼容): the name this exam's scores are filed under.
-    # It used to be computed with a hash of this
-    # file's bytes, so any edit of the file hid the scores saved before; it is now fixed at the
-    # value v1.02 to v1.03 wrote. Give it a new name when the questions, answer key, scoring,
-    # prompt or answer format change, as the other exams do.
+    # COMPATIBILITY (兼容): the name this exam's scores are filed under, fixed at the value v1.02 to v1.03
+    # wrote (it used to hash this file, so any edit hid saved scores). Rename it when questions, key,
+    # scoring, prompt or answer format change.
     EXECUTOR_REF='E2_DataAnomaly_v3_8390243B50F5CCB65F5E'
     def __init__(self,scratch_root):
         self._scratch_root=Path(scratch_root)

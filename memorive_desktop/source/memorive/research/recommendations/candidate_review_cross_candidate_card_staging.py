@@ -1,10 +1,6 @@
-"""Staging candidate cards from a recommended paper in a run folder: chunks, evidence extraction and
-evidence review, all offline. The atomic card promotion uses it.
-
-This run-local construction module deliberately exposes only the deterministic
-DocumentIngest-DocumentChunk, the evidence extraction card writer, and the deterministic evidence
-review path.  It has no production
-activation, promotion, Analysis, model, OCR, embedding, or network capability.
+"""Stages candidate cards from a recommended paper in a run folder (chunks, evidence extraction and
+review), offline, with no activation, promotion, model, OCR, embedding or network. The atomic card
+promotion uses it.
 """
 from __future__ import annotations
 
@@ -36,8 +32,8 @@ from memorive.documents.card_review.mechanical import mechanical_check
 
 ADAPTER_VERSION = "candidate_review-candidate-staging-a0-v1"
 RUN_ID = "CANDIDATE_REVIEW_CROSS_20260811_165122_candidate001"
-# Where the production candidate card space and its index belong, under the configured ops and
-# vector-store roots. The stager itself writes only under the space_root it is given.
+# Where the production candidate card space and index belong; the stager writes only under the
+# space_root it is given.
 PRODUCTION_FILE_ROOT = document_processing_config.OPS_ROOT / "候选卡片空间"
 PRODUCTION_INDEX_ROOT = document_processing_config.CHROMA_ROOT / "discovery-candidate-card-space-v1"
 PRODUCTION_NAMESPACE = "memorive_discovery_candidate_cards_v1"
@@ -227,7 +223,7 @@ class ExecutionCounters:
 
 
 class CandidateCardStager:
-    """Single-writer, run-local CandidateCardSpace shadow adapter."""
+    """One writer, run-local, shadow only."""
 
     def __init__(self, *, space_root: Path, fixture_root: Path, repo_root: Path):
         self.space_root = Path(space_root)

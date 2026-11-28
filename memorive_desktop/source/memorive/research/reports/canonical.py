@@ -86,8 +86,7 @@ def jcs_serialize(value: Any) -> str:
 
 
 def pretty_json_bytes(value: Any) -> bytes:
-    # Validate the complete value against the same I-JSON domain before using
-    # the human-readable serializer.
+    # checks the whole value in the same I-JSON domain before the readable serializer
     jcs_serialize(value)
     return (
         json.dumps(
@@ -120,7 +119,7 @@ def parse_datetime(value: str, *, field_name: str) -> datetime:
 
 
 def require_safe_text(value: Any, field_name: str, *, allow_empty: bool = False) -> str:
-    """Return exact text or fail; never normalize/strip an identity value."""
+    """Never normalized or stripped: it is an identity value."""
 
     if not isinstance(value, str):
         raise TypeError(f"{field_name} must be a string")
@@ -155,8 +154,6 @@ def forbidden_phrase(value: str) -> str | None:
 
 
 def validate_source_value(value: Any, field_name: str = "record") -> None:
-    """Recursively reject dangerous strings and conclusion-language inputs."""
-
     if isinstance(value, str):
         require_safe_text(value, field_name, allow_empty=True)
         hit = forbidden_phrase(value)

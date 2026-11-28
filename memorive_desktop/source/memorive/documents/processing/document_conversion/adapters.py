@@ -1,11 +1,9 @@
-"""Reading each document format into text with anchors (page, line, row, block, slide, sheet, frame).
+"""Reads each format into text with anchors (page, line, row, block, slide, sheet, frame);
+adapt_document picks the reader for the format registry.py recognised. Text, CSV, HTML and modern
+Office files use the standard library, PDF the desktop's engine; images give frames only, no OCR.
 
-adapt_document picks the reader for the format that registry.py recognised; facade.py calls it.
-Plain text, CSV, HTML and the modern Office formats are read with the standard library, PDF with the
-desktop's engine (engines/pdfium_engine.py), images frame by frame (frames only: no text recognition here).
-
-COMPATIBILITY (兼容): .doc, .ppt and .xls are first turned into .docx, .pptx and .xlsx by
-office_legacy_bridge.py with the Office installed on the computer.
+COMPATIBILITY (兼容): .doc, .ppt and .xls are first converted by office_legacy_bridge.py with the
+Office installed on the computer.
 """
 from __future__ import annotations
 

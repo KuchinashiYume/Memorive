@@ -1,11 +1,6 @@
-"""Where components keep their data when nothing has bound their folders to a profile.
-
-The desktop service binds every data folder to its profile when it starts, through the MEMORIVE_*
-variables (memorive/documents/workflow/executor.py, CorePipelineExecutor._bind_environment). A process or
-component that runs without that binding (the window process, a command-line tool, a component
-called on its own) uses default_runtime_root() with the same folder names. document
-processing, the model gateway, the card review, the card states and the runtime log take their
-defaults from here.
+"""Default data folders for code that runs without the desktop service's MEMORIVE_* bindings
+(CorePipelineExecutor._bind_environment): the window process, command-line tools, components called
+on their own.
 """
 from __future__ import annotations
 
@@ -16,16 +11,14 @@ ENV_OPS_ROOT = "MEMORIVE_OPS_ROOT"
 
 
 def default_runtime_root() -> Path:
-    """<LOCALAPPDATA>/Memorive/runtime, or ~/.memorive/runtime where LOCALAPPDATA is not set.
-
-    The installed and the portable app point LOCALAPPDATA into their own data folder at start-up
-    (product/desktop/product_identity.py), so for them this root lies inside that folder."""
+    """The installed and portable app point LOCALAPPDATA into their own data folder
+    (product/desktop/product_identity.py), so for them this lies inside it.
+    """
     local = os.environ.get("LOCALAPPDATA")
     return (Path(local) / "Memorive" if local else Path.home() / ".memorive") / "runtime"
 
 
 def ops_root() -> Path:
-    """The ops area that holds the log, the model cache, review reports and ledgers, each in its own
-    folder: MEMORIVE_OPS_ROOT, or ops under default_runtime_root()."""
+    """The folder for the log, the model cache, review reports and ledgers."""
     root = os.environ.get(ENV_OPS_ROOT)
     return Path(root) if root else default_runtime_root() / "ops"

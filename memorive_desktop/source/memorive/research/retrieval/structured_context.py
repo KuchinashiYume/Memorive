@@ -842,7 +842,6 @@ def retrieve_faceted_candidates(
     retrieve_fn: Callable[..., CandidateSet],
     **retrieve_kwargs,
 ) -> CandidateSet:
-    """Run one independent retrieval per required facet and merge by chunk ID."""
     query_facets = tuple(facets)
     results = []
     decorated = []

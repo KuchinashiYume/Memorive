@@ -85,7 +85,6 @@ def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
 def _bind_explicit_output_budget(
     execution_profile: Mapping[str, Any], maximum: Any
 ) -> dict[str, Any]:
-    """Copy a profile and bind a real workflow max_tokens value to the wire."""
     bound = deepcopy(dict(execution_profile))
     if (
         isinstance(maximum, int)
@@ -211,9 +210,8 @@ _JUDGMENT_SCHEMA = _object(
     }
 )
 
-# DeepSeek distillation uses several already-frozen Core response contracts
-# (core card, key-data, auxiliary extraction and bounded repairs).  The prompt
-# remains authoritative and the Core parser validates the exact shape.
+# DeepSeek distillation uses several frozen response contracts; the prompt is authoritative and the
+# Core parser checks the exact shape.
 _DISTILL_SCHEMA = {"type": "object"}
 _TASK_SUGGESTED_OUTPUT_TOKENS = {
     # Suggestions remain visible planning inputs.  They are never used as an
@@ -259,8 +257,6 @@ def _prompt_from_payload(payload: Mapping[str, Any]) -> str:
 
 
 class CoreModelBridge:
-    """Bind Core's existing MODEL_GATEWAY seams to the immutable Desktop job snapshot."""
-
     def __init__(
         self,
         *,
@@ -336,11 +332,8 @@ class CoreModelBridge:
     _wait_before_retry = staticmethod(retry.wait_before_retry)
 
     def select_judgment_candidates(self, producer_model: str | None):
-        """Project the saved node-08 profile into Core's verifier selector.
-
-        Core's default selector intentionally remains unchanged for legacy
-        callers.  Desktop jobs must use their immutable workflow snapshot instead
-        of consulting the legacy ``memorive/models/gateway/models.yaml`` a second time.
+        """Desktop jobs choose the verifier from their saved workflow snapshot, never from models.yaml again;
+        Core's default selector stays for earlier callers.
         """
         from memorive.documents.card_review import VerifierCandidate
 
@@ -457,9 +450,8 @@ class CoreModelBridge:
         if node_id is None:
             raise GatewayError(f"Core_TASK_NOT_MAPPED:{task_type}")
         node = self._node(node_id)
-        # A card repair uses the distillation model inside review node 04.
-        # Keep model selection tied to its configured role while recording the
-        # actual workflow node; model role is not an execution-lane identity.
+        # A card repair runs the distillation model inside review node 04: the model follows its role, the
+        # record names the actual node.
         execution_node_id = getattr(self, "active_node_id", node_id)
         prompt = _prompt_from_payload(payload)
         schema = _response_schema(task_type, prompt)
@@ -605,10 +597,8 @@ class CoreModelBridge:
                     "external_process_launches": 0,
                 }
             receipt = result.get("execution_receipt")
-            # DeepSeek's JSON mode guarantees a JSON object, not full JSON
-            # Schema conformance.  Normal Analysis responses therefore need
-            # the same local contract check as explicitly named response
-            # contracts, while still failing closed on malformed content.
+            # DeepSeek's JSON mode only guarantees a JSON object, so ordinary analysis replies get the same local
+            # contract check as named response contracts, and malformed ones fail.
             if (
                 result.get('status') == 'PASS'
                 and (
@@ -1026,8 +1016,8 @@ class CoreModelBridge:
                 role = 'FALLBACK'
         raise OcrResultInvalid('Core_PAGE_OCR_RETRIES_EXHAUSTED')
 
-    # A page of a file is the same page in whatever picture it was shown to the model. The pictures of v1.03 and
-    # of PDFium differ in their bytes, so a job that went on after an update would pay for its pages once more.
+    # The same page may be shown as a different picture: v1.03's and PDFium's pictures differ in bytes,
+    # so a job resumed after an update would pay for its pages again.
 
     def _page_read_from_another_picture(self, binding: Mapping[str, Any]) -> Path | None:
         """The result of this page by the same model and prompt, if all such results say the same."""

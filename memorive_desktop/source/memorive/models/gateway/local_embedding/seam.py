@@ -1,8 +1,6 @@
-"""Runs a local embedding model (LocalEmbeddingSeam) and checks its compatibility manifest.
-
-Process isolation, routing, normalization and the order of handoffs stay with the
-execution core (memorive/models/gateway/execution_core); the runtime log writes the call record. This module
-returns the binding that the call record's builder (ChannelAttemptBuilder) takes.
+"""Runs a local embedding model (LocalEmbeddingSeam) and checks its compatibility manifest. Isolation,
+routing, normalization and handoff order stay the execution core's, and the runtime log writes the
+call record; this returns the binding ChannelAttemptBuilder takes.
 """
 
 from __future__ import annotations
@@ -292,8 +290,6 @@ class LocalEmbeddingOutcome:
 
 
 class LocalEmbeddingSeam:
-    """Thin local-model adapter that composes, but does not replace, DataContracts."""
-
     def __init__(
         self,
         core_schema: Mapping[str, Any],

@@ -1,10 +1,7 @@
-"""Running model work in isolated local processes: job workspaces (JobWorkspace), the isolated runner
-(IsolatedJobRunner), channel selection, handoff and output contracts, and the command-line model
-adapters (adapters/). Document processing (the isolated PDF engine, Marker, vector generation), the
-local embedding and reranker components and the model channels use it.
-
-The package is deliberately separate from the existing ``ModelGateway`` path.
-Importing it performs no discovery, authentication, process, or network action.
+"""Model work in isolated local processes: job workspaces, the isolated runner, channel selection,
+handoff and output contracts, command-line adapters. Used by document processing (isolated PDF
+engine, Marker, vectors), local embedding and reranker components and model channels. Separate from
+ModelGateway; importing it discovers, authenticates, starts and sends nothing.
 """
 
 from memorive.models.gateway.execution_core.contracts import ContractViolation, canonical_sha256, validate_initialization_object

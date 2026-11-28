@@ -1,8 +1,5 @@
-"""Read-only, replaceable external model references. Never an exam scorer.
-
-Only public metadata is requested. No documents, prompts, Gold or inference
-requests enter this service. The existing no-redirect HTTPS transport and
-atomic settings writer are reused; settings keep environment names, not keys.
+"""Read-only, replaceable external model references, never an exam scorer. Only public metadata is
+requested, never documents, prompts, Gold or inference; settings keep environment names, not keys.
 """
 from __future__ import annotations
 
@@ -116,8 +113,8 @@ for _role in ('ANALYSIS_PRIMARY','ANALYSIS_REVIEWER'):
 
 def default_sources() -> list[dict[str, Any]]:
     rows = [
-        # Keep the persisted slot id for existing replaceable-source bindings; the slot held Artificial
-        # Analysis, then LiveBench (no release after 2026-06-25), and now LMArena's text board (CC BY 4.0).
+        # The slot id stays for existing source bindings; it held Artificial Analysis, then LiveBench (no
+        # release after 2026-06-25), now LMArena's text board (CC BY 4.0).
         ("artificial-analysis", "LMArena", "LMARENA_LEADERBOARD", LMARENA_ENDPOINT, "", "ATTRIBUTION_AND_UPSTREAM_LICENSES"),
         ("epoch-ai", "Epoch AI", "EPOCH_CSV_ZIP", "https://epoch.ai/data/benchmark_data.zip", "", "ATTRIBUTION_AND_UPSTREAM_LICENSES"),
         ("openrouter", "OpenRouter", "OPENROUTER", "https://openrouter.ai/api/v1/models", "", "PER_DATASET_LICENSE_REVIEW"),
@@ -623,9 +620,8 @@ class ExternalDataSources:
                 state['sources']=[replacement if row is legacy_aa else row for row in state['sources']]
             if legacy_daily_fx is not None:
                 legacy_daily_fx['refresh_mode']='WEEKLY'
-            # Missing refresh_mode was supplied by _load. Preserve explicit
-            # MANUAL/disabled sources; migrate the former built-in ECB daily
-            # default to the product-wide weekly cadence requested by the user.
+            # _load filled a missing refresh_mode; explicit manual or disabled sources stay, and the former
+            # built-in daily ECB default becomes weekly like the rest.
             state.update(schema_version="ExternalDataSourceSettings-v2", revision=state["revision"]+1)
             state["sha256"] = canonical_sha256(state)
             directory = self.root / "policy_migrations"

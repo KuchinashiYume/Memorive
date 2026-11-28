@@ -1,8 +1,5 @@
-"""Reranking with a local Qwen3 reranker model, run as an isolated job through execution_core.
-
-The parent side uses :class:`JobWorkspace` and :class:`IsolatedJobRunner`.
-The same file also contains the deliberately dependency-light worker entrypoint
-so the frozen model virtualenv does not need the repository test dependencies.
+"""Reranks with a local Qwen3 reranker as an isolated execution_core job. This file is also the worker's
+entry point and keeps its dependencies light, so the model's venv needs no test dependencies.
 """
 from __future__ import annotations
 

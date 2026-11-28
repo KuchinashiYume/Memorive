@@ -1,9 +1,7 @@
-"""Moving existing files into the registry from an explicit manifest, resumable after a crash.
-
-Planning is strictly read-only.  Applying is restricted to an explicitly
-bound isolated Registry root and records an append-only receipt chain.  The
-authoritative JSONL remains the source of truth when a crash separates a
-Registry append from its receipt commit. maintenance.py and tests call it.
+"""Moves existing files into the registry from an explicit manifest, resumable after a crash. Planning
+is read-only; applying needs an isolated registry root and keeps append-only receipts. If a crash
+parts a registry append from its receipt, the registry JSONL is the truth. maintenance.py and tests
+call it.
 """
 
 from __future__ import annotations
@@ -68,7 +66,7 @@ class MigrationDivergenceError(MigrationContractError):
 
 
 class PlannedMigrationFault(RuntimeError):
-    """Deterministic test/B fault used to exercise one frozen crash window."""
+    """A deliberate fault that tests use for one crash window."""
 
 
 def registry_baseline(registry_root: Path | str) -> dict[str, Any]:
@@ -94,7 +92,7 @@ def registry_baseline(registry_root: Path | str) -> dict[str, Any]:
 
 
 def read_registry_events_without_side_effects(root: Path | str) -> list[dict[str, Any]]:
-    """Validate Registry bytes without creating corruption evidence or locks."""
+    """Creates no corruption evidence or locks."""
 
     registry_root = Path(root)
     events: list[dict[str, Any]] = []

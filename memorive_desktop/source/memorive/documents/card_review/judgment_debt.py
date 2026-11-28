@@ -1,9 +1,6 @@
-"""A ledger of reviews that could not be done yet because no suitable verifier model was available
-(record_pending_judgment). judgment.py writes to it.
-
-When no eligible verifier is available, the research analysis result remains a suggestion rather
-than a blocked pipeline item.  This append-only operations ledger keeps the
-uncompleted review visible outside the runtime log without persisting source chunks or keys.
+"""Reviews that could not be done because no suitable verifier was available (record_pending_judgment,
+called by judgment.py), kept in an append-only ops ledger without source chunks or keys. The
+analysis stays a suggestion rather than a blocked item.
 """
 from __future__ import annotations
 
@@ -26,7 +23,6 @@ def _path() -> Path:
 def record_pending_judgment(*, target: dict, producer_model: str | None,
                             producer_provider: str | None, deferred: list,
                             failures: list) -> dict:
-    """Append one unresolved RESEARCH_ANALYSIS judgment-review task and return its public reference."""
     material = json.dumps(
         {"target": target, "producer_model": producer_model, "deferred": deferred},
         ensure_ascii=False, sort_keys=True, default=str,

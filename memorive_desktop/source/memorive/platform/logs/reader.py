@@ -1,8 +1,5 @@
-"""One module's lines from log.txt, picked by the module field.
-
-For troubleshooting: the lines of one module (DocumentConvert, say) can be handed to an AI without
-the whole log. It only filters by module; there is no index, query language or time range. The log
-is read line by line, so a long log is fine.
+"""One module's lines from log.txt, picked by the module field, for troubleshooting (such as handing
+them to an AI without the whole log).
 """
 from __future__ import annotations
 
@@ -14,14 +11,7 @@ from memorive.platform.logs.config import get_log_path
 
 def extract_module_logs(module: str, *, log_path: Path | str | None = None,
                         out_path: Path | str | None = None) -> list[str]:
-    """All log lines of one module, in file order, as the JSON lines they are.
-
-    module   : the module name, matched exactly against the module field.
-    log_path : the log to read; by default the log.txt in use.
-    out_path : if given, the lines are also written to this file. It may not be the log itself,
-               which would replace the log with the extract.
-    Returns the lines without line breaks; [] when the log does not exist.
-    """
+    """out_path, if given, also gets the lines; it may not be the log itself."""
     if not isinstance(module, str) or not module.strip():
         raise ValueError("module 必须是非空字符串(不能为空或纯空白)")
 
@@ -34,7 +24,7 @@ def extract_module_logs(module: str, *, log_path: Path | str | None = None,
 
     picked: list[str] = []
     if src.exists():
-        with src.open("r", encoding="utf-8") as f:      # line by line, for long logs
+        with src.open("r", encoding="utf-8") as f:
             for raw in f:
                 line = raw.strip()
                 if not line:

@@ -1,7 +1,4 @@
-"""Checking capability claims against the fixed four-axis baseline matrix of decision records.
-
-This module validates facts; it does not perform state transitions.
-"""
+"""Checks capability claims against the four-axis baseline matrix of decision records."""
 
 from __future__ import annotations
 
@@ -20,20 +17,16 @@ AXIS_VALUES: dict[str, tuple[str, ...]] = {
 
 
 class BaselineValidationError(ValueError):
-    """Raised when a frozen baseline or status claim violates G03."""
+    """A baseline matrix or a capability claim breaks its rules."""
 
 
 def load_matrix(path: str | Path) -> dict[str, Any]:
-    """Load and validate a four-axis matrix from JSON."""
-
     with Path(path).open("r", encoding="utf-8") as handle:
         matrix = json.load(handle)
     return validate_matrix(matrix)
 
 
 def validate_matrix(matrix: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate legal values, evidence, uniqueness, and axis independence."""
-
     if matrix.get("schema_version") != "1.0":
         raise BaselineValidationError("unsupported matrix schema_version")
     contract = matrix.get("axis_contract")
@@ -82,8 +75,6 @@ def validate_matrix(matrix: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def get_capability(matrix: Mapping[str, Any], capability_id: str) -> Mapping[str, Any]:
-    """Return one validated capability row."""
-
     validated = validate_matrix(matrix)
     for row in validated["capabilities"]:
         if row["capability_id"] == capability_id:
@@ -99,7 +90,7 @@ def validate_claim(
     *,
     derived_from_axis: str | None = None,
 ) -> bool:
-    """Reject cross-axis inference and claims that contradict the frozen fact."""
+    """One axis is never inferred from another."""
 
     if axis not in AXIS_VALUES:
         raise BaselineValidationError(f"unknown axis: {axis}")
@@ -123,8 +114,6 @@ def validate_claim(
 def validate_production_claim(
     matrix: Mapping[str, Any], capability_id: str, claimed_available: bool
 ) -> bool:
-    """Production availability is true only when deployment_status is active."""
-
     row = get_capability(matrix, capability_id)
     actual_available = row["deployment_status"] == "active"
     if claimed_available is not actual_available:

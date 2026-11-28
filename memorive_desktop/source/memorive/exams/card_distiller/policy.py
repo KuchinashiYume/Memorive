@@ -97,13 +97,8 @@ def _card_distiller_residual_materiality_projection(
 def _card_distiller_candidate_output_metrics(
     response: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Measure Card Distiller artifacts without conflating pipeline surfaces.
-
-    Quality deliberately asks for both a fact-map intermediary and a Card
-    projection. Core's measured final-Card ceiling is therefore applied to
-    each logical artifact, not to the byte sum of two independently consumed
-    artifacts. The combined size remains evidence-only so a naturally verbose
-    but complete answer cannot be converted into an execution failure.
+    """Core's final-card size ceiling applies to each artifact (fact map, card projection), not their byte
+    sum, which is evidence only, so a wordy complete answer is not an execution failure.
     """
 
     artifacts: dict[str, dict[str, int]] = {}

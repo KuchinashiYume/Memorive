@@ -1,8 +1,6 @@
-"""Keep native PDF CPU work outside the desktop service's control process.
-
-Only the existing local converter runs here. OCR, model calls, durable product
-artifacts and task state stay with the parent. The owned child can be discarded
-on cancellation without interrupting a write to a completed source checkpoint.
+"""Native PDF work in a child process, outside the desktop service's control process. Only the local
+converter runs there; OCR, model calls, products and task state stay with the parent, so the child
+can be dropped on cancellation without interrupting a finished checkpoint.
 """
 from dataclasses import asdict
 import hashlib

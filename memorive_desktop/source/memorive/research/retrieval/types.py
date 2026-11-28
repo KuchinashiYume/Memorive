@@ -1,16 +1,7 @@
-"""The records retrieval passes along: what the question asks, the candidate chunks, the context pack.
-
-Query understanding only classifies the question and sets strategy parameters; candidate retrieval
-recalls chunks; context assembly packs them for the analysis.
-- QueryType: the five question types (every question gets one).
-- RetrievalStrategy: the strategy parameters, including counterexample_boost for context assembly.
-- QueryUnderstanding: the whole output of query understanding (parameters only, no chunks, no pack).
-- Candidate, CandidateSet: what candidate retrieval recalls.
-- ContextBlock, ContextPack: what context assembly hands to the analysis. Job folders pickle the
-  pack (memorive/platform/pickle_compat.py reads old ones).
-
-limitation_interest is a side signal next to the question type (the question is about limitations
-the authors state); it is not a sixth type and does not set counterexample_boost.
+"""The records retrieval passes along: QueryType, RetrievalStrategy and QueryUnderstanding (parameters
+only), Candidate and CandidateSet (recall), ContextBlock and ContextPack (what the analysis gets;
+job folders pickle the pack, and platform/pickle_compat.py reads old ones). limitation_interest is a
+side signal beside the type, not a sixth type.
 """
 from __future__ import annotations
 
@@ -21,8 +12,7 @@ from memorive.research.retrieval.ownership import OwnershipContributor
 
 
 class QueryType(str, Enum):
-    """The question type. Every question gets one; with no signal at all it is LOOKUP_CONCEPT with
-    is_fallback set."""
+    """With no signal it is LOOKUP_CONCEPT with is_fallback set."""
     FIND_DATA = "find_data"                      # a number or measure
     FIND_METHOD = "find_method"                  # how something is done: a procedure, a technique
     FIND_COUNTEREXAMPLE = "find_counterexample"  # counter-evidence (sets counterexample_boost)
@@ -32,37 +22,28 @@ class QueryType(str, Enum):
 
 @dataclass(frozen=True)
 class RetrievalStrategy:
-    """The strategy parameters query understanding sets; candidate retrieval and context assembly read them.
-
-    counterexample_boost: more room for counterexamples in the pack. Set only when the question type
-      is FIND_COUNTEREXAMPLE; limitation_interest never sets it.
-    limitation_interest: the question is about limitations the authors state. It changes only
-      recall_emphasis, not the room for counterexamples (looking for limitations is not looking for
-      counter-evidence).
-    recall_emphasis: a coarse hint, recorded in the log; there are no per-field vectors, so it
-      changes retrieval little, and no field weights are built from it.
+    """counterexample_boost is set only for FIND_COUNTEREXAMPLE: looking for stated limitations is not
+    looking for counter-evidence. recall_emphasis is only a log hint.
     """
     qtype: QueryType
-    counterexample_boost: bool = False           # True only for FIND_COUNTEREXAMPLE
-    limitation_interest: bool = False            # about stated limitations; no more counterexample room
+    counterexample_boost: bool = False
+    limitation_interest: bool = False
     recall_emphasis: str | None = None           # 'key_data', 'method', 'diversity', 'counterexample', 'limitations' or None
 
 
 @dataclass(frozen=True)
 class QueryUnderstanding:
-    """The whole output of query understanding: strategy parameters only, no chunks and no pack
-    (recall is candidate retrieval's job, packing context assembly's)."""
     question: str
     qtype: QueryType
     strategy: RetrievalStrategy
     matched_signals: tuple = ()                  # the signal words that matched, in order, once each; () for the fallback
-    is_fallback: bool = False                    # no signal matched: a neutral strategy
+    is_fallback: bool = False
     confidence: str = "rule"                     # 'rule' (a rule matched) or 'low' (fallback)
 
 
 @dataclass(frozen=True)
 class QueryFacet:
-    """Core source-structure question facet used for independent retrieval coverage."""
+    """A question facet retrieved on its own."""
     id: str
     required: bool = True
     query_terms: tuple[str, ...] = ()
@@ -74,32 +55,22 @@ class QueryFacet:
 
 @dataclass(frozen=True)
 class Candidate:
-    """One recalled chunk. Recall only: no weight, tokens or counterexample fields (those are packing).
-
-    distance is Chroma's raw query distance, smaller is closer; candidates are sorted by it ascending,
-      never treated as a similarity. Context assembly converts it if it needs a similarity.
-    admission is always "active" (the card is admitted), which is not the same as reviewed.
-    field is filled when the card says which field the chunk belongs to, else None; the chunk is
-      kept either way. Required: the first four fields and admission.
-    verified_by_evidence_review is None when require_verified is off; True only when the card state
-      log admitted the card on a card review verdict (compared by the enum value
-      Trigger.EVIDENCE_REVIEW_VERDICT.value, not by a label text).
+    """distance is Chroma's, smaller is closer, never a similarity. admission is always "active", which is
+    not the same as reviewed. field is None when the card does not say. verified_by_evidence_review is
+    None unless require_verified, and True only for an admission whose trigger is
+    Trigger.EVIDENCE_REVIEW_VERDICT.value (the enum value, not a label).
     """
-    chunk_id: str                                # the vector's key (metadata.chunk_id)
-    paper_id: str                                # the paper (metadata.paper_id)
-    text: str                                    # the chunk's text (Chroma document)
-    distance: float                              # raw distance, smaller is closer
-    admission: str = "active"                    # always active; not the same as reviewed
-    field: str | None = None                     # the card field, when known
-    verified_by_evidence_review: bool | None = None           # None when require_verified is off
-    credibility: str | None = None               # the card review's credibility of the field (verified,
-                                                 # anchor_uncertain, flagged, unknown), read from the card's
-                                                 # field_credibility; passed on only, it changes no weight
-    rerank_score: float | None = None            # the cross-encoder's relevance score; None with reranking
-                                                 # off (the weight is then 1/(1+distance)). With reranking on,
-                                                 # context assembly uses it as the weight; larger is more relevant.
+    chunk_id: str
+    paper_id: str
+    text: str
+    distance: float
+    admission: str = "active"
+    field: str | None = None
+    verified_by_evidence_review: bool | None = None
+    credibility: str | None = None               # the card review's credibility of the field, passed on only
+    rerank_score: float | None = None            # the reranker's score, used as the weight; None with reranking off
     ranking_rank: int | None = None              # the place in a model-generated ranking; not a score
-    section_path: str | None = None               # source-structure: DocumentChunk structure metadata; missing stays unknown
+    section_path: str | None = None               # DocumentChunk structure; missing stays unknown
     block_type: str | None = None
     page_start: int | None = None
     page_end: int | None = None
@@ -132,31 +103,29 @@ class Candidate:
 
 @dataclass(frozen=True)
 class CandidateSet:
-    """What candidate retrieval returns: the candidates and counts (the log records the same counts).
-    No weights, tokens or counterexample slots; those are packing."""
+    """No packing fields."""
     candidates: tuple                            # tuple[Candidate], by distance, within the per-paper limit, at most target
     target_active_count: int                     # the fixed number to recall (set by environment, not by library size)
     raw_recall_count: int                        # what Chroma returned (with overfetch)
     filtered_non_active_count: int               # dropped: not active, or not reviewed when required
-    final_active_count: int                      # active candidates kept (at most target)
+    final_active_count: int
     reached_overfetch_cap: bool                  # MAX_OVERFETCH was reached with fewer than target
     require_verified: bool = False
-    scope_mode: str = "shared"                   # shared or paper_id; shared by default
-    scope_paper_id: str | None = None            # the paper when scope_mode is paper_id, else None
+    scope_mode: str = "shared"
+    scope_paper_id: str | None = None
 
 
 @dataclass(frozen=True)
 class ContextBlock:
-    """One chunk in the context pack. Packing fields only; nothing of the analysis or opportunities
-    (answer, analysis, claim, tension, judgement, final_conclusion ...)."""
-    content: str                                 # the chunk's text
+    """Packing fields only, nothing of the analysis or opportunities."""
+    content: str
     source: dict                                 # where it comes from: {"chunk_id", "paper_id", "field"}; field may be None
     weight: float                                # the weight: 1/(1+max(distance, 0)) times the rules
     is_counterexample: bool                      # a likely counterexample (strong signals only; the analysis judges it)
     tokens: int                                  # ceil(len(content) x ratio) + overhead, an upper estimate
-    admission: str = "active"                    # always active; not the same as reviewed
-    verified_by_evidence_review: bool | None = None           # as in the Candidate
-    credibility: str | None = None               # the Candidate's credibility, passed on
+    admission: str = "active"
+    verified_by_evidence_review: bool | None = None
+    credibility: str | None = None
     rerank_score: float | None = None            # the Candidate's rerank_score, for records and diagnosis
     member_chunk_ids: tuple[str, ...] = ()
     logical_span_id: str | None = None
@@ -190,13 +159,12 @@ class ContextBlock:
 
 @dataclass(frozen=True)
 class ContextPack:
-    """What context assembly hands to the analysis: the only literature context it gets. Packing fields
-    only; candidate retrieval's counts are passed through as they are, packing adds its own.
-    estimated_tokens <= token_hard_limit always holds: whole blocks are kept or dropped, never cut;
-    an empty pack is allowed."""
-    blocks: tuple                                # tuple[ContextBlock], by weight, counterexamples kept, within the token limit
-    estimated_tokens: int                        # the estimate with overhead, at most token_hard_limit
-    token_hard_limit: int                        # the hard limit, set by environment
+    """The only literature context the analysis gets. estimated_tokens never exceeds token_hard_limit:
+    whole blocks only, and an empty pack is allowed.
+    """
+    blocks: tuple
+    estimated_tokens: int
+    token_hard_limit: int
     counterexample_slots: dict                   # {"target": room for counterexamples, "filled": how many}; fewer are not padded
     truncated: bool                              # blocks were dropped for the token limit (details in the log)
     # ── candidate retrieval's counts, passed through unchanged ──
@@ -204,7 +172,7 @@ class ContextPack:
     filtered_non_active_count: int
     final_active_count: int
     require_verified: bool = False
-    scope_mode: str = "shared"                   # from the CandidateSet, so the analysis knows the scope
+    scope_mode: str = "shared"
     scope_paper_id: str | None = None
     retrieval_mode: str = "multi_paper_synthesis"
     query_facets: tuple[QueryFacet, ...] = ()

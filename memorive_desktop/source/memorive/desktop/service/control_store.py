@@ -1,10 +1,7 @@
-"""Window and navigation state of the desktop window, kept in control_store.json.
-
-The file holds {schema_version, revision, updated_at, state, state_sha256}. A state
-takes its known fields from what it is given and default values for the rest. A
-file that cannot be read is moved aside as control_store.corrupt.<hash>.json and
-replaced by the default state; a file of the first version (DesktopControlStore-v1)
-is converted when it is first loaded.
+"""Desktop window and navigation state in control_store.json ({schema_version, revision, updated_at,
+state, state_sha256}). Known fields are taken, the rest defaulted. An unreadable file is moved aside
+(control_store.corrupt.<hash>.json) for the default state; a DesktopControlStore-v1 file is converted
+on first load.
 """
 from __future__ import annotations
 

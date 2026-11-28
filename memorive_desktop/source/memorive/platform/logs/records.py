@@ -1,19 +1,16 @@
 """The two structured records of the runtime log, both written through logger.log().
-
-log_accounting(): each model call through the gateway writes one record_type='accounting' record
-  with eight fields, told apart by task_type. The gateway sums them up; the log only stores them.
-log_reason(): checks, spot checks, rollbacks and lifecycle changes write what happened and why
-  (record_type='reason'); a change of the analysis execution mode uses event_category='exec_mode_switch'.
-
-task_type and event_category take only the listed values; the fields get a basic shape check.
+- log_accounting(): one record per model call through the gateway, told apart by task_type; the
+  gateway sums them.
+- log_reason(): what checks, spot checks, rollbacks and lifecycle changes did and why; a change of
+  the analysis execution mode has event_category='exec_mode_switch'.
 """
 from __future__ import annotations
 
 from memorive.platform.logs.logger import log
 
-# The task types of accounting records: analysis is the research analysis, verify a card review that
-# checks transcription, verify_judgment a card review judgment by a second model. Cloud and local
-# embeddings are both 'embed'; model_id, quota_account and context.backend tell them apart.
+# analysis is the research analysis, verify a card review that checks transcription, verify_judgment a
+# second model's judgment. Cloud and local embeddings are both 'embed'; model_id, quota_account and
+# context.backend tell them apart.
 TASK_TYPES = ("distill", "embed", "rerank", "ocr", "analysis", "verify", "verify_judgment")
 
 # The categories of reason records, so the decision log and model evaluation can sort them.
@@ -37,8 +34,6 @@ def log_accounting(task_type: str, model_id: str, *,
                    module: str = "MODEL_GATEWAY",
                    event: str | None = None,
                    context: dict | None = None) -> dict:
-    """Write one accounting record (record_type='accounting', progress level) with its eight fields.
-    The log stores it as given; summing costs and enforcing the spending limit are the gateway's job."""
     if task_type not in TASK_TYPES:
         raise ValueError(f"未知 task_type: {task_type!r}(契约硬枚举,应为 {TASK_TYPES})")
     if not isinstance(model_id, str) or not model_id.strip():
@@ -67,12 +62,10 @@ def log_accounting(task_type: str, model_id: str, *,
 
 
 def log_reason(module: str, event: str, reason: str, *,
-               event_category: str | None = None,   # one of REASON_CATEGORIES
+               event_category: str | None = None,
                target: str | None = None,           # what it is about: a paper id, a card, a batch
                context: dict | None = None) -> dict:
-    """Write one reason record (record_type='reason', progress level): what happened and why, for
-    checks, spot checks, rollbacks and lifecycle changes. It is debugging context only; the card
-    state log is kept by memorive/documents/card_states. reason must not be empty."""
+    """Debugging context only; the card state log is kept by memorive/documents/card_states."""
     if not isinstance(reason, str) or not reason.strip():
         raise ValueError("reason 必须是非空字符串(原因记录必须写明为什么)")
     if event_category is not None and event_category not in REASON_CATEGORIES:
@@ -89,7 +82,6 @@ def log_reason(module: str, event: str, reason: str, *,
 
 # ── checks ──────────────────────────────────────────────────
 def _normalize_prompt_version(pv):
-    """A missing or empty prompt_version becomes 'n/a'; anything but a string is refused."""
     if pv is None or (isinstance(pv, str) and not pv.strip()):
         return "n/a"
     if not isinstance(pv, str):
@@ -122,8 +114,6 @@ def _validate_est_cost(est_cost):
 
 
 def _guard_no_secret(quota_account):
-    """Refuse a quota_account that looks like a real credential; it may hold only an alias, a
-    variable name or a quota pool name."""
     if quota_account is None:
         return
     if not isinstance(quota_account, str):

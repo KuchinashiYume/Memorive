@@ -1,12 +1,7 @@
-"""Resumable bounded-byte projection of oversized legacy JSON objects.
-
-COMPATIBILITY (兼容): conversations of earlier versions are stored as one JSON text; conversation_lifecycle.py
-has this module project the large ones piece by piece.
-
-SQLite's incremental BLOB reader also supports TEXT columns. Source bytes are
-read in 64 KiB pieces, with UTF-8 and JSON token state persisted atomically with
-the projection pieces. No canonical body is modified. Publication rechecks the
-source revision; a concurrent source write wins over the staged snapshot.
+"""COMPATIBILITY (兼容): conversations of earlier versions are one JSON text each;
+conversation_lifecycle.py has this module project the large ones in resumable 64 KiB pieces (SQLite's
+incremental BLOB reader, which also reads TEXT), saving UTF-8 and JSON parser state with the pieces.
+No canonical body changes; publishing rechecks the source revision, and a concurrent write wins.
 """
 import codecs,json,re,time
 from memorive.research.workspace import conversation_storage as cs
@@ -193,8 +188,8 @@ def step(lifecycle,row,budget,deadline):
             if complete:
                 body=state['body']
                 cs.sync(db,'thread',identity,row['project'],body,fresh['revision'],row['bytes'],new=False,clock=lifecycle.clock())
-                # Preserve separators even for empty messages and assemble the
-                # search projection within SQLite, without full JSON decoding.
+                # Keeps separators even for empty messages and builds the search projection in SQLite without decoding
+                # the whole JSON.
                 for ordinal in range(-1,len(body['messages'])):
                     db.execute('INSERT INTO conversation_pieces VALUES(?,?,?,?,?)',(identity,ordinal,-1,'',''))
                 db.execute('''WITH texts AS (SELECT ordinal,group_concat(text,'') AS text,group_concat(folded,'') AS folded

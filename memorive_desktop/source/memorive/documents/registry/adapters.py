@@ -1,7 +1,5 @@
-"""Read-only adapters that bring existing product files into the registry: read_frontmatter reads
-the front matter of a product file, P1LegacyAdapter registers an existing six-file Core chain without
-rewriting it, and build_open_type_envelope / build_successor_envelope make envelopes for other file
-kinds and for new versions. Loaded with the package; only tests call it (tests/modules/artifact_registry).
+"""Read-only adapters that bring existing product files into the registry: front matter, the six-file
+Core chain (P1LegacyAdapter), and envelopes for other kinds and new versions. Only tests call it.
 """
 
 from __future__ import annotations
@@ -53,8 +51,6 @@ class AdaptationResult:
 
 
 def read_frontmatter(path: Path | str) -> dict[str, Any]:
-    """Parse the first two standalone fences without mutating the source file."""
-
     source = Path(path)
     text = source.read_text(encoding="utf-8")
     parts = split_front_matter(text)
@@ -72,7 +68,7 @@ def read_frontmatter(path: Path | str) -> dict[str, Any]:
 
 
 def find_fixture_files(folder: Path | str) -> dict[str, Path]:
-    """Find one file per semantic role; the role is not inferred as lineage."""
+    """One file per role; roles do not imply lineage."""
 
     root = Path(folder)
     if not root.is_dir():
@@ -87,10 +83,9 @@ def find_fixture_files(folder: Path | str) -> dict[str, Path]:
 
 
 class P1LegacyAdapter:
-    """Adapt one authoritative CORE six-file chain without rewriting it.
-
-    COMPATIBILITY (兼容): products of earlier versions, registered as they are (legacy_import in the
-    envelope)."""
+    """COMPATIBILITY (兼容): registers an earlier version's six-file chain as it is, without rewriting it
+    (legacy_import in the envelope).
+    """
 
     def __init__(
         self,
@@ -303,9 +298,8 @@ class P1LegacyAdapter:
                 )
             )
         elif quote_mismatches:
-            # A quote that contradicts its chunk is a conflict, also when some anchors are missing;
-            # the envelope keeps a requirement either unresolved or conflicted, never both. Both
-            # lists of chunk ids stay in the metadata below.
+            # A quote that contradicts its chunk is a conflict even when anchors are missing too; the envelope
+            # keeps a requirement unresolved or conflicted, never both.
             card_conflicts.append(
                 {
                     "requirement": "source_chunks",
@@ -455,8 +449,6 @@ class P1LegacyAdapter:
 def register_adaptation(
     registry: ArtifactRegistry, result: AdaptationResult
 ) -> list[str]:
-    """Register an adaptation in dependency order without changing sources."""
-
     return [registry.register(envelope) for envelope in result.envelopes]
 
 
@@ -471,10 +463,7 @@ def build_open_type_envelope(
     legacy_import: bool = False,
     identity_scope: str | None = None,
 ) -> dict[str, Any]:
-    """Register any persistent open type, including archive receipts.
-
-    This function does not infer publication semantics from an artifact type.
-    """
+    """Infers no publication meaning from the artifact type."""
 
     source = Path(path)
     digest = sha256_file(source)
@@ -511,7 +500,7 @@ def build_successor_envelope(
     run_ref: str,
     evidence_ref: str,
 ) -> dict[str, Any]:
-    """Create a new version linked by ``supersedes``; old bytes stay immutable."""
+    """A new version linked by supersedes; the old bytes stay."""
 
     new_hash = sha256_file(new_path)
     old_hash = old_envelope["content_hash"]["value"]

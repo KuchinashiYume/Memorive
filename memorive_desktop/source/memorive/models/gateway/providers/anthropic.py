@@ -1,22 +1,13 @@
-"""The Anthropic adapter (Messages API, x-api-key).
-
-The Messages API differs from the OpenAI-compatible APIs:
-  POST https://api.anthropic.com/v1/messages
-  headers x-api-key: <key> and anthropic-version: 2023-06-01 (not Bearer)
-  body {model, max_tokens (required), messages: [{role, content}]}; research analysis sends user
-  messages only, no top-level system field
-  reply content[] (a list of blocks): the first block with type "text" holds the text; usage has
-  input_tokens and output_tokens
-It is an overseas API: region_preflight stops the call when the exit is in mainland China.
-The key is read only from the environment variable named by api_key_env (research analysis uses
-MEMORIVE_ANTHROPIC_KEY, not ANTHROPIC_API_KEY, which Claude Code strips for its subprocesses); it is
-never written into code or printed.
-Adaptive thinking and effort for Opus 4.8 and Sonnet 5 come from the slot or the payload:
-thinking={type: "adaptive"}, effort in output_config.effort (not inside thinking). The output limit
-covers thinking and the final text.
-usage is returned in OpenAI form {prompt_tokens, completion_tokens, completion_tokens_details,
-total_tokens}; reasoning_tokens carries Anthropic's output_tokens_details.thinking_tokens, and
-output_tokens stays the billed total that includes thinking.
+"""The Anthropic Messages API adapter.
+- POST /v1/messages with x-api-key and anthropic-version 2023-06-01 (not Bearer); max_tokens is
+  required and covers thinking and final text
+- the reply is the first "text" block of content[]
+- overseas: region_preflight stops mainland China exits
+- the key only from api_key_env (research analysis uses MEMORIVE_ANTHROPIC_KEY, since Claude Code
+  strips ANTHROPIC_API_KEY from subprocesses)
+- Opus 4.8 and Sonnet 5: thinking={type: "adaptive"}, effort in output_config.effort
+- usage in OpenAI form; reasoning_tokens is output_tokens_details.thinking_tokens, and output_tokens
+  stays the billed total including thinking
 """
 from __future__ import annotations
 

@@ -1,22 +1,9 @@
-"""Context assembly: the candidates packed into the context pack the analysis reads, with a simple
-weight, reserved room for counterexamples and a hard token limit.
-
-Input: candidate retrieval's CandidateSet and, optionally, query understanding's strategy. Nothing
-is recalled again.
-
-Two rules always hold:
-- Room for counterexamples: counterexample_target places are reserved for likely counterexamples,
-  which are protected when the pack is cut; when fewer are found, counterexample_filled < target is
-  recorded as it is. Getting more counterexamples into the candidates is future work for retrieval.
-- The token limit: the limit comes first, then protected counterexamples, then the rest. Whole
-  blocks are kept or dropped, never cut; a block larger than the limit is dropped
-  (single_block_over_limit). estimated_tokens <= token_hard_limit always holds; an empty pack is
-  allowed.
-
-The weight is the reranker's score when there is one (candidate_retrieval.py reranks), else
-1/(1+distance); weight_fn can replace it. admission is only marked active. The pack holds packing
-fields only, nothing of the analysis or opportunities; candidate retrieval's counts pass through.
-Counterexamples are found by strong signals only and marked "likely"; the analysis judges them.
+"""Context assembly: candidate retrieval's chunks, without a new recall, packed for the analysis. The
+weight is the reranker's score, else 1/(1+distance); weight_fn can replace it.
+- Places are reserved for likely counterexamples (strong signals only; the analysis judges them) and
+  protected when cutting; an underfill is recorded.
+- The token limit comes first: whole blocks are kept or dropped, estimated_tokens never exceeds
+  token_hard_limit, and the pack may be empty.
 """
 from __future__ import annotations
 
@@ -58,7 +45,6 @@ _WEAK_CE = ("但", "然而", "局限", "however", "but", "limitation")
 
 
 def _cfg() -> dict:
-    """The settings from the environment; a value that is not positive or not readable falls back to the default."""
     out = {}
     for key, (env, default) in _ENV.items():
         raw = os.environ.get(env)
@@ -74,16 +60,13 @@ def _cfg() -> dict:
 
 
 def _weight(distance, rule_weight: float = 1.0):
-    """1/(1+max(distance, 0)) times the rules; a missing, NaN or infinite distance gives None (the
-    caller then uses 0.0 and logs it, so the order is not disturbed)."""
+    """None for a missing or non-finite distance; the caller then uses 0.0 and logs it."""
     if distance is None or not isinstance(distance, (int, float)) or not math.isfinite(distance):
         return None
     return (1.0 / (1.0 + max(float(distance), 0.0))) * rule_weight
 
 
 def _default_weight(candidate):
-    """The reranker's relevance score when there is one (larger is more relevant); otherwise
-    1/(1+distance). Both are larger-is-better, so the order is the same kind."""
     rs = getattr(candidate, "rerank_score", None)
     if rs is not None and isinstance(rs, (int, float)) and math.isfinite(rs):
         return float(rs)
@@ -97,18 +80,13 @@ def _estimate_tokens(content, ratio: float, overhead: int) -> int:
 
 
 def _is_counterexample(text) -> bool:
-    """A likely counterexample: only strong signals count, weak ones alone do not. Chinese as
-    substrings, English in lower case."""
     t = (text or "").lower()
     return any(kw in t for kw in _STRONG_CE)
 
 
 def _ownership_block(row) -> ContextBlock:
-    """Build one immutable block from the selected Candidate snapshot.
-
-    A logical-span Candidate already contains every member contributor.  The
-    block therefore re-aggregates the complete contributor set under its own
-    identity instead of copying a caller hint or the first member only.
+    """A logical-span candidate holds every member's contributors, so the block re-aggregates them all
+    instead of copying a hint or the first member.
     """
     candidate = row["c"]
     source_id = candidate.logical_span_id or candidate.chunk_id
@@ -187,7 +165,6 @@ def _context_pack_identity(blocks: tuple[ContextBlock, ...], qualifications=()) 
 
 
 def validate_context_pack_binding(context_pack):
-    """Recompute block, order, content, and ownership bindings fail-closed."""
     blocks = tuple(getattr(context_pack, "blocks", ()) or ())
     expected_ref, expected_hash = _context_pack_identity(
         blocks, getattr(context_pack, "card_review_qualifications", ()) or ())
@@ -233,11 +210,8 @@ def build_context_pack(candidate_set, strategy=None, *, weight_fn=None,
                        retrieval_mode: str | None = None,
                        token_hard_limit: int | None = None,
                        card_review_qualifications=()) -> ContextPack:
-    """CandidateSet -> ContextPack: weights, reserved counterexample room, the token limit.
-
-    The limit first, then protected counterexamples, then the rest; whole blocks only;
-    estimated_tokens <= token_hard_limit always holds. Counterexamples and the rest are each sorted by
-    weight (descending), distance and chunk_id (ascending), so the result is the same every time.
+    """Counterexamples and the rest are each sorted by weight, distance and chunk_id, so the same input
+    gives the same pack.
     """
     cfg = _cfg()
     if token_hard_limit is not None and (
@@ -327,8 +301,6 @@ def _counterexample_room(cfg, candidate_set, strategy, retrieval_mode, cands):
 
 
 def _weighted(cands, wf, ratio, overhead):
-    """1. Weight, tokens and likely counterexample of each candidate; a weight that is not a finite
-    number counts as 0 (bad_distance)."""
     bad_distance = 0
     rows = []
     for c in cands:
@@ -342,13 +314,12 @@ def _weighted(cands, wf, ratio, overhead):
 
 
 def _pack(ce_pool, main_pool, ce_target, hard, review_tokens):
-    """3. Pack: the limit first, then protected counterexamples, then the rest; whole blocks only."""
     selected, total, ce_filled = [], review_tokens, 0
     single_over, ce_token_dropped, main_truncated = [], [], []
     for r in ce_pool:                                       # 3a: up to ce_target counterexamples, protected
         if ce_filled >= ce_target:
             break
-        if r["tok"] > hard:                                # a counterexample larger than the limit is dropped
+        if r["tok"] > hard:
             single_over.append(r["c"].chunk_id)
         elif total + r["tok"] > hard:                      # no room left for it: underfilled; try a smaller one
             ce_token_dropped.append(r["c"].chunk_id)
@@ -368,8 +339,6 @@ def _pack(ce_pool, main_pool, ce_target, hard, review_tokens):
 
 
 def _bound_blocks(selected, _key, qualifications):
-    """4. The pack's blocks by weight (the counterexamples are among them), its identity, and the
-    receipt that binds each selected chunk's ownership to its block and to the pack."""
     blocks = tuple(_ownership_block(row) for row in sorted(selected, key=_key))
     context_pack_ref, context_pack_hash = _context_pack_identity(blocks, qualifications)
     pack_snapshot = aggregate_blocks(blocks, subject_ref=context_pack_ref)
@@ -402,14 +371,13 @@ def _bound_blocks(selected, _key, qualifications):
 
 def _log_pack(pack, total, hard, ce_filled, ce_target, boosted, truncated, single_over, ce_token_dropped,
               main_truncated, bad_distance, blocks, cfg, token_hard_limit, retrieval_mode):
-    """The packing record in the retrieval log."""
     log_reason("RETRIEVAL", "ContextAssembly 打包",
                f"blocks={len(blocks)} tokens={total}/{hard} 反例={ce_filled}/{ce_target}"
                f"{' underfilled' if ce_filled < ce_target else ''}{' truncated' if truncated else ''}",
                event_category=None, context={
                    "estimated_tokens": total, "token_hard_limit": hard,
-                   "counterexample_slots": {"target": ce_target, "filled": ce_filled},   # the same form as in ContextPack
-                   "counterexample_target": ce_target, "counterexample_filled": ce_filled,  # flat copies for diagnosis
+                   "counterexample_slots": {"target": ce_target, "filled": ce_filled},
+                   "counterexample_target": ce_target, "counterexample_filled": ce_filled,
                    "counterexample_boost": boosted, "truncated": truncated,
                    "single_block_over_limit": single_over, "ce_token_dropped": ce_token_dropped,
                    "mainstream_truncated": main_truncated, "bad_distance": bad_distance,

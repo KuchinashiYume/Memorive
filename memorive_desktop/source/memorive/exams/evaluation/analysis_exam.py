@@ -1,11 +1,6 @@
-"""Checking an analysis written in an exam, without a model: listing its structural defects, one
-directed repair, scoring and publishing the result. The exam executors (analysis, card reviewer,
-card distiller) load it by name.
-
-This module never calls a model and never reads private Gold.  It owns the exam's
-quality boundary around the model gateway call under test: exhaustively inventory structural
-defects, freeze the complete repair exact-set, validate one directed repair,
-and publish a provider-blind dual-form adjudication.
+"""Checks an exam's analysis without a model or private Gold: lists every structural defect, freezes the
+repair exact set, validates one directed repair and publishes a provider-blind two-form result.
+Loaded by name by the analysis, card reviewer and card distiller executors.
 """
 
 from __future__ import annotations
@@ -749,12 +744,8 @@ def build_directed_repair_package(
     schema: Mapping[str, Any],
     artifact: str,
 ) -> dict[str, Any]:
-    """Freeze a complete repair exact-set and a no-Gold targeted prompt.
-
-    The v2 contract adopts the useful part of the Core atomic repair flow:
-    every target carries its current row plus the machine findings that caused
-    it to enter the repair whitelist.  The subject still returns the ordinary
-    artifact row shape, receives no Gold, and gets only one repair turn.
+    """Freezes the repair exact set with a targeted, Gold-free prompt: each target carries its current row
+    and the machine findings, the model returns the same row shape and gets one repair turn.
     """
 
     if artifact not in ANALYSIS_ARTIFACTS:
@@ -1201,11 +1192,9 @@ def score_analysis_form_v2(
     structure_counts: Mapping[str, Any] | None = None,
     repair_metrics: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Score successful directed repair by volume and severity, never by a blanket cap.
-
-    The v1 result remains reproducible evidence.  V2 reuses its semantic signals and
-    replaces only the structure/recovery treatment.  Scientific critical failures
-    remain capped at 59; any successful repair remains ineligible for 90+.
+    """Scores a successful directed repair by volume and severity, not a flat cap: v1 stays reproducible,
+    v2 reuses its signals with new structure and recovery treatment. Critical scientific failures stay
+    capped at 59, and a repaired answer cannot reach 90.
     """
 
     legacy = score_analysis_form(

@@ -1,10 +1,10 @@
-"""The folders of a user profile and how they are named on disk.
+"""The folders of a user profile and their names on disk, used by almost every desktop package.
 
-policy.py maps a logical folder (INBOX, SETTINGS, MODEL_VALIDATION ...) to its path in the profile
-(long Windows paths go through memorive/platform/windows_paths.py); places.py knows where the files of a
-document job lie and how its products are named, storage.py the folders on other drives that can hold them;
-migration.py copies files of older folder layouts into the current one. Almost every desktop package uses it. roles.py describes the roles of product folders (program, config, user data, cache, log ...) for the document registry's
-data lifecycle and the capability adapters.
+policy.py     logical folder (INBOX, SETTINGS ...) -> path in the profile
+places.py     where a document job's files lie and how its products are named
+storage.py    folders on other drives that can hold the products
+migration.py  copies files of older folder layouts into the current one
+roles.py      roles of product folders, for the registry's data lifecycle and capability adapters
 """
 
 from memorive.platform.folders.policy import (

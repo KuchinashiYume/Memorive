@@ -1,11 +1,8 @@
-"""Calling a model through another API endpoint or relay: endpoint profiles, protocol adapters, route
-planning and receipts (SafeRelayClient). Off by default; nothing in the app calls it (see
-DEVELOPING.md).
+"""Calls a model through another API endpoint or relay (SafeRelayClient: endpoint profiles, protocol
+adapters, route planning, receipts). Off by default; nothing in the app calls it (DEVELOPING.md).
 
 COMPATIBILITY (兼容): for API endpoints and relays other than the providers' own; keep it although nothing in
 the app calls it. tests/modules/model_gateway/test_model_api_relay.py runs it.
-
-It does not mutate ``models.yaml`` or activate a production route.
 """
 
 from memorive.models.gateway.model_api_relay.contracts import (

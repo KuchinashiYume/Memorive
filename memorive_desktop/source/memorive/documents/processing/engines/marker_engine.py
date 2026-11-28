@@ -1,7 +1,5 @@
-"""The main PDF engine, marker-pdf.
-
-marker is loaded when the engine runs; if it is missing or its API has changed, conversion stops
-and never falls back quietly to the light engine.
+"""The main PDF engine, marker-pdf. If it is missing or its API changed, conversion stops; it never
+falls back quietly to the light engine.
 """
 from __future__ import annotations
 

@@ -1,12 +1,9 @@
-"""The PDF engine of the desktop pipeline: PDFium reads the pages, our own code lays out the text (pdfium/).
-
-It writes one page after another, a marker <!-- memorive:page:N --> (N the physical page, from 1) before each,
-and says which pages may be wrong: an invisible OCR layer under a scan, characters no table knows, characters
-drawn where the PDF says "space". Those pages go to the page OCR (ocr_page_rescue.py).
-
-Two kinds of papers go to Memorive-PDF instead, when the user has it (pdf_component.py): papers in the old fonts whose
-characters need the PDF's own encoding (old_font_tables.py), and files PDFium cannot open. Without it the first kind
-has U+FFFD in place of those characters, and the second is refused.
+"""The desktop pipeline's PDF engine: PDFium reads the pages, our code lays out the text (pdfium/).
+Each page gets <!-- memorive:page:N --> before it (N the physical page, from 1). Pages that may be
+wrong (a hidden OCR layer, unknown characters, glyphs drawn where the PDF says "space") go to the
+page OCR (ocr_page_rescue.py). Papers in old fonts that need the PDF's own encoding, and files PDFium
+cannot open, go to Memorive-PDF when the user has it; without it the former get U+FFFD for those
+characters and the latter are refused.
 """
 from __future__ import annotations
 

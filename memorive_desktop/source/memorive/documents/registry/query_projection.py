@@ -1,8 +1,6 @@
-"""A disposable SQLite copy of the registry for queries (QueryProjectionBuilder, RegistryQueryService).
-
-The projection is never authoritative: every query rebinds it to an exact
-Registry fingerprint, stale data is never returned, and no API in this module
-writes back to Registry JSONL. maintenance.py and tests call it.
+"""A disposable SQLite copy of the registry for queries. Never authoritative: every query checks the
+registry fingerprint, stale data is never returned, and nothing is written back. maintenance.py and
+tests call it.
 """
 
 from __future__ import annotations

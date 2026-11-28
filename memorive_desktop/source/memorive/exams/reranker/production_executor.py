@@ -14,11 +14,9 @@ from memorive.exams.reranker.new_text_executor import QualityNewRerankerTextExam
 class QualityNewRerankerTextProductionExamExecutor(
     QualityNewRerankerTextExamExecutor
 ):
-    """English-production primary track plus an independent multilingual stress track.
-
-    The frozen Quality pack is reused unchanged.  Language mode is a hard sampling
-    dimension so the production score cannot be dominated by a multilingual
-    diagnostic mix that does not resemble the observed Core workload.
+    """An English-production track plus a separate multilingual stress track on the frozen Quality pack;
+    language mode is a fixed sampling dimension so the production score is not dominated by a mix unlike
+    the Core workload.
     """
 
     EXECUTOR_REF = "Quality_NEW_Quality_RERANKER_TEXT_PRODUCTION_EXECUTOR_V2"

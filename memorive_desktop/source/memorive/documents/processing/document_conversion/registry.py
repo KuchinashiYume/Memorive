@@ -1,8 +1,5 @@
-"""The fourteen document formats Memorive converts, and recognising a file's real format.
-
-probe_document looks at the content (signature, zip or OLE container, text encoding) and compares it
-with the extension; it only reads. facade.py, adapters.py and cli.py use it. The anchor kind of a
-format says how a place in it is named (page, line, row, ...).
+"""The fourteen formats Memorive converts. probe_document recognises a file's real format from its
+content (signature, zip or OLE container, encoding) against its extension, read-only.
 """
 from __future__ import annotations
 

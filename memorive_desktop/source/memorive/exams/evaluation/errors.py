@@ -1,8 +1,4 @@
-"""The errors of the exam scoring code in this package.
-
-The exam modules here raise them (analysis_exam.py, card_reviewer_exam.py, reference_exam_pack.py).
-The executors in memorive/exams load those modules by name and turn the error into an exam result.
-"""
+"""The errors of the exam modules here; the executors that load them by name turn them into results."""
 
 from __future__ import annotations
 

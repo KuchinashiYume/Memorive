@@ -25,7 +25,6 @@ class ProjectFiles:
         self._folders = None  # project id -> its folder, read from the project.json files once
 
     def known(self, files):
-        """Each project id with its folder, read from the project.json files once."""
         if self._folders is None:
             self._folders = {}
             for entry, path in self.read(files):

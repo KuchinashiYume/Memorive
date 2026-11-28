@@ -554,10 +554,8 @@ class BrowserLibraryImporter:
         generated_at = _iso_timestamp(payload.get("generated_at"), "generated_at")
         if current_page_capture:
             from memorive.sessions.companion.site_profiles import official_web_identity
-            # Manual visible-page capture uses the official-origin registry.
-            # Background-sync selections and their hashes do not grant or deny
-            # this user-triggered operation; the custom-sync branch above keeps
-            # its separate configuration and profile-hash checks.
+            # Manual visible-page capture uses the official-origin registry; background-sync choices and their
+            # hashes neither grant nor deny it (the custom-sync branch above keeps its own checks).
             for item in conversations_payload:
                 raw_url = item.get("source_url") if isinstance(item, dict) else None
                 if not official_web_identity(raw_url):

@@ -215,8 +215,6 @@ class _TreeController:
 
 
 class IsolatedJobRunner:
-    """Local argv runner with bounded capture and no-shell process-tree control."""
-
     def __init__(
         self,
         core_schema: Mapping[str, Any],

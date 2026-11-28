@@ -1,13 +1,8 @@
-"""The vectors of a paper's chunks kept once more, for the search of research Q&A.
-
-Step 02 (document_embed_embed.py) writes them here when it has written them to Chroma, and the window's process reads
-them (research/ranking/piece_vectors.py makes the vectors of the research pieces from them). A question never asks
-Chroma: that lives in the background service, where several papers are written at a time, and when its index breaks the
-whole store is set aside.
-
-One SQLite file next to Chroma's folder. A paper's rows are replaced together; a paper that has none here is searched
-by its words. The texts are kept with the vectors, so that nobody has to open the paper's own files, which may lie on
-another drive. The vectors are of length 1 and half precision.
+"""A paper's chunk vectors kept once more, for research Q&A's search. Step 02 writes them after Chroma;
+the window process reads them (research/ranking/piece_vectors.py). Questions never ask Chroma: it
+belongs to the background service, and a broken index gets the whole store set aside. One SQLite
+file beside Chroma's folder, a paper's rows replaced together, with the texts, so no paper file
+(perhaps on another drive) must be opened. Vectors have length 1, in half precision.
 """
 from __future__ import annotations
 

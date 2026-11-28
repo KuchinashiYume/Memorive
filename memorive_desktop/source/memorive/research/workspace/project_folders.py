@@ -1,27 +1,14 @@
-"""A research project bound to a folder of the user's own: a code repository, the working folder of a paper.
-
-Memo writes three things there (DATA_FILES.md, "Outside the data folder"):
-  .memorive/project.json   the project's id and name, and where its memory folder is (STATE.md, conventions.md,
-                           inbox.md)
-  .memorive/.gitignore     "*": Git leaves .memorive/ out of every repository, also one made after the binding
-  AGENTS.md                a short part between two marker lines that tells agents to read those two pages, to use
-                           memo's working memory, and to write in inbox.md while memo is not running. The same part
-                           goes into the folder's CLAUDE.md when it has one: Claude Code then reads CLAUDE.md and not
-                           AGENTS.md. Memo makes a CLAUDE.md only where one above the folder keeps Claude Code from
-                           reading AGENTS.md already (_claude_file).
-
-The part names no path of this computer: an agent finds the memory folder in .memorive/project.json, which
-.memorive/.gitignore keeps out of Git, so a public repository carries neither the user's paths nor anything of the
-memory. What is outside the marker lines is the user's and is never changed.
-
-Nothing is written before the user has seen it (yume 2026-11-27): preview() gives every change with the file as it
-will be and a token; apply() writes only while the files are as they were when the token was made. Callers: the
-settings page through memo_project_folder_preview and memo_project_folder_apply (desktop/api/research_memo.py).
-The project's row lists its folders (body "folders"), so project.json in the memory folder names them too.
-
-The one write nobody is shown: after the data folder moved (another drive, a portable copy, a new drive letter), the
-next start of the desktop writes the link again, memo's own file, and carries notes left in the old inbox.md into the
-project's (follow_moves; architecture 2026-11-29). inbox_moved.json in the memory folder remembers what was carried.
+"""Binds a research project to a folder of the user's own (a repository, a paper's folder). Memo writes
+there (DATA_FILES.md, "Outside the data folder"):
+- .memorive/project.json: id, name and the memory folder's paths; .memorive/.gitignore "*" keeps it
+  out of Git, also in repositories made later
+- a marked part in AGENTS.md, and in CLAUDE.md when there is one, since Claude Code then reads that
+  instead (_claude_file); it names no local path, so a public repository leaks none; text outside the
+  markers is never changed
+Nothing is written before the user has seen it: preview() gives each change and a token, apply()
+writes only while the files are unchanged (settings page, desktop/api/research_memo.py). The one
+unshown write: after the data folder moved, the next start rewrites the link and carries notes from
+the old inbox.md into the project's (follow_moves).
 """
 from __future__ import annotations
 
@@ -162,10 +149,10 @@ def _moved(memory: Path) -> dict:
 
 
 def _carry_notes(old: Path, memory: Path, present) -> bool:
-    """Add to the project's inbox.md the paragraphs below the line of an old inbox.md that it never had: not carried
-    before (inbox_moved.json remembers them, also once memo has emptied the inbox for an agent that filed them), not
-    in the inbox now, and not in it when the start began (present: the notes that came along with a copy of the data).
-    They go in as they are, under a line naming the old file. True when any were added."""
+    """Adds to the project's inbox.md the paragraphs under the line of an old inbox.md that it never had:
+    not carried before (inbox_moved.json, also after an agent emptied the inbox), not in it now, nor when
+    the start began (present). Added under a line naming the old file; True when any were.
+    """
     new = memory / INBOX
     if old.name != INBOX or not old.is_file() or os.path.samefile(old, new):
         return False
@@ -195,10 +182,9 @@ def _carry_notes(old: Path, memory: Path, present) -> bool:
 
 
 def start_following(ws):
-    """At the start of the desktop (research/workspace/desktop.py). The notes each project's inbox.md holds are read
-    now, before an agent can reach memo and file them; the rest runs on a thread of its own, so that a bound folder or
-    an old inbox on a network drive that does not answer cannot hold the start. What it did goes to the log, without
-    paths or notes."""
+    """At desktop start (desktop.py). Inbox notes are read now, before an agent can file them; the rest runs
+    on a thread so an unreachable network drive cannot hold the start. The log gets no paths or notes.
+    """
     folders = ProjectFolders(ws)
     present = folders.inbox_present()
 
@@ -248,10 +234,10 @@ class ProjectFolders:
         return path
 
     def plan(self, project, folder, action='bind'):
-        """The changes binding (or unbinding) makes, in the order they are written: .memorive/.gitignore before the
-        link (the link holds local paths), and after it when unbinding; then the instruction files. Each with its
-        role, its bytes now and as they will be (None: there is none / it is removed), and the part memo keeps where
-        it is an instruction file."""
+        """The changes of bind or unbind in write order: .gitignore before the link (it holds local paths), and
+        after it when unbinding, then the instruction files. Each has its role, bytes now and after (None:
+        absent or removed) and memo's part for an instruction file.
+        """
         if action not in ACTIONS:
             raise ValueError('PROJECT_FOLDER_ACTION_INVALID')
         row, path = self._project(project), self._folder(folder, action)
@@ -314,7 +300,6 @@ class ProjectFolders:
 
     @staticmethod
     def _link(row, memory, like):
-        """The bytes of .memorive/project.json for the project's memory folder as it is now."""
         payload = {'schema': 1, 'kind': 'memorive_project', 'project': row['id'], 'name': row.get('name', ''),
                    'memory_folder': str(memory), 'state': str(memory / STATE), 'conventions': str(memory / CONVENTIONS),
                    'inbox': str(memory / INBOX)}
@@ -328,13 +313,12 @@ class ProjectFolders:
                 for row in self.store.list('project') if row.get('folders')}
 
     def follow_moves(self, present=None):
-        """Every bound folder whose link names another memory folder than the project's now: the notes an agent left in
-        the old inbox.md go into the project's (_carry_notes), then .memorive/.gitignore and the link are written again
-        and the row lists the folder where it is. The old files stay, and an old inbox.md is looked at again at each
-        start while it is there: an agent that read the old link before the move may still write in it. A folder that
-        is not there (a drive not plugged in) is looked at the next time, and so is one that cannot be written. The
-        part in AGENTS.md and CLAUDE.md names no path and stays. present: as inbox_present() gave it at the start.
-        Returns for each folder or old inbox done or tried {folder, from, notes} or {folder, problem}."""
+        """Each bound folder whose link names an old memory folder: notes in the old inbox.md are carried over,
+        then .gitignore and link rewritten and the row updated. Old files stay, and an old inbox.md is read at
+        each start while there, since an agent with the old link may still write in it. A missing or
+        unwritable folder waits for the next start. present: from inbox_present() at start. Returns
+        {folder, from, notes} or {folder, problem} for each.
+        """
         if self.store.files is None:
             return []
         present = self.inbox_present() if present is None else present
@@ -456,7 +440,6 @@ class ProjectFolders:
         return _sha(json.dumps([project, str(path), action, seen], ensure_ascii=False).encode('utf-8'))
 
     def preview(self, project, folder, action='bind'):
-        """What apply() would write, for the user to see first."""
         row, path, memory, changes = self.plan(project, folder, action)
         shown = [{'role': role, 'path': str(target), 'exists': before is not None, 'removed': after is None,
                   'text': after.decode('utf-8-sig') if after is not None else None, 'part': new}
@@ -493,7 +476,6 @@ class ProjectFolders:
                 write_atomic(target, after)
 
     def record_binding(self, project, path, action):
-        """The project's row lists the folder (body "folders"), or no longer lists it."""
         with self.store.tx() as db:
             row = self.store.get('project', project, db=db)
             folders = [f for f in row.get('folders', []) if os.path.normcase(f['path']) != os.path.normcase(str(path))]

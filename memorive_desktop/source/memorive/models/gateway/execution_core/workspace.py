@@ -58,8 +58,6 @@ def _has_reparse_component(path: Path) -> bool:
 
 
 class JobWorkspace:
-    """Create-only job workspace with explicit read/write/process boundaries."""
-
     def __init__(
         self,
         root: Path,

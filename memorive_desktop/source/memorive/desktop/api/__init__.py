@@ -1,27 +1,19 @@
-"""ProductApi: every call from the window arrives here and goes to the part that owns it
-(settings, inbox, library, sessions, research, messages, the desk assistant ...). It starts and
-watches the background service (ServiceProcessManager) and builds the page controllers at start.
-product/desktop/app.py creates it.
+"""ProductApi: every call from the window goes through it to its owner; it starts and watches the
+background service and builds the page controllers. product/desktop/app.py creates it.
 
-  common.py             the method sets the window may call, the service IPC names, and helpers
-                        for terminal-job presentations, the source import path and the shutdown order
-  service_process.py    ServiceProcessManager: starts, calls and stops the background service
-  page_events.py        pushing changes to the page: the Core job event pump, sample rows, and the
-                        refinement observers that refresh the page bridges
-  assistant.py          the desk assistant's window calls, forwarded to AssistantDesktop
-  notifications.py      Windows notifications and bringing the main window to the front
-  window.py             the main window and the app's lifetime: attach, close and exit, window state,
-                        panel layout, the control state
-  inbox_files.py        files the window picks or drops, and the inbox items it previews and opens
-  research_memo.py      the research workspace's desktop actions: vault, materials, evidence and
-                        handing work to desktop agent apps
-  artifacts.py          opening and locating library and work-log files in Explorer
-  settings_page.py      the settings page's desktop actions: console connection, directories,
-                        external library test, import and export files, readiness, logs and cache
-  browser_companion.py  the browser companion's window calls, forwarded to BrowserCompanionDesktop
-  links.py              the project page, the developer SDK folder, local help and locators
-  product_api.py        ProductApi: construction, preferences, dispatch, call(), status and close;
-                        everything else comes from the mixins above
+  common.py             window method sets, service IPC names, shared helpers
+  service_process.py    starts, calls and stops the background service
+  page_events.py        pushes changes to the page
+  assistant.py          desk assistant calls
+  notifications.py      Windows notifications, bringing the window forward
+  window.py             main window and app lifetime, window state, panel layout
+  inbox_files.py        picked or dropped files, inbox item preview and open
+  research_memo.py      the research workspace's desktop actions
+  artifacts.py          opening and locating library and work-log files
+  settings_page.py      the settings page's desktop actions
+  browser_companion.py  browser companion calls
+  links.py              project page, SDK folder, local help, locators
+  product_api.py        ProductApi itself; the rest comes from the mixins
 
 ProductApi, ServiceProcessManager and the method sets stay importable from this package.
 """

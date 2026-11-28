@@ -32,8 +32,6 @@ class AdapterRecord:
 
 
 class AdapterRegistry:
-    """Exact-key, no-probe registry for versioned adapter manifests."""
-
     def __init__(self, core_schema: Mapping[str, Any]):
         self._core_schema = immutable_copy(core_schema)
         self._records: dict[tuple[str, str], AdapterRecord] = {}

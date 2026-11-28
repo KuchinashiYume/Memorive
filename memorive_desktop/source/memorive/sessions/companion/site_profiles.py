@@ -1,11 +1,9 @@
-"""The official AI chat websites the browser extension records on (OFFICIAL_WEB_SITES), and what follows from
-them: official_web_identity names a page's site (the sessions page's letter marks, the importer's check of a
-recorded page's address), capture_patterns are the extension's host permissions, and extension_site_script
-writes the extension's site_profiles.js with the same hosts and address check.
-
-BUILTINS, GENERIC, default_sites, normalize_sites, active_sites, profile_hash and saved_site_settings read the
-site list of the site sync of earlier versions, so the files that sync wrote still import
-(memorive/sessions/archive/importers.py). COMPATIBILITY (兼容); keep.
+"""The official AI chat websites the extension records on (OFFICIAL_WEB_SITES): official_web_identity
+(page marks, the importer's address check), capture_patterns (host permissions) and
+extension_site_script (the extension's site_profiles.js).
+COMPATIBILITY (兼容): BUILTINS, GENERIC, default_sites, normalize_sites, active_sites, profile_hash
+and saved_site_settings read the earlier site sync's list, so its files still import
+(archive/importers.py); keep.
 """
 from __future__ import annotations
 from copy import deepcopy
@@ -36,7 +34,7 @@ OFFICIAL_WEB_SITES = (
     ("chatgpt", "ChatGPT", ("chatgpt.com",), "https://help.openai.com/en/articles/9125172-the-chatgpt-home-page"),
     ("claude", "Claude", ("claude.ai",), "https://support.claude.com/en/articles/8114491-get-started-with-claude"),
     ("grok", "Grok", ("grok.com",), "https://docs.x.ai/grok/overview"),
-    # 2026-11-22: more chat websites to record. 千问 is Alibaba's consumer assistant (formerly 通义), now on qianwen.com.
+    # 千问 (formerly 通义) is now on qianwen.com.
     ("qianwen", "千问", ("www.qianwen.com", "qianwen.com", "tongyi.aliyun.com"), "https://www.qianwen.com/"),
     ("doubao", "豆包", ("www.doubao.com", "doubao.com"), "https://www.doubao.com/"),
     ("yuanbao", "腾讯元宝", ("yuanbao.tencent.com",), "https://yuanbao.tencent.com/"),

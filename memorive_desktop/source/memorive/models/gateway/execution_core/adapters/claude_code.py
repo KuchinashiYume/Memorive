@@ -1,21 +1,10 @@
-"""Runs Claude Code as a command-line model (ClaudeCodeAdapter with ClaudeCodePolicy) and records which
-executable and --model argument were used. Not used for the app's own requests: the window runs
-command-line models through memorive/models/validation/ (see DEVELOPING.md, "Code the
-window does not start").
-
-The adapter proves what local executable and exact ``--model`` argument were
-used.  It deliberately does *not* treat generated text, or a model label
-returned through a third-party relay, as proof of the provider-served backend.
-It does not activate routes, retry, fall back, write the runtime log, or read
-credential values for evidence.
+"""Runs Claude Code as a command-line model, proving the local executable and exact --model argument;
+generated text or a relay's model label never proves the served backend. Shared parts:
+cli_common.py. The app's own requests use models/validation/ (DEVELOPING.md, "Code the window does
+not start").
 
 COMPATIBILITY (兼容): for callers that drive Claude Code through the execution core; keep it although
 nothing in the app calls it. tests/modules/model_gateway/test_claude_code_adapter.py runs it.
-
-What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
-normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
-Claude Code: its policy, manifest, behavior hash, request binding, invocation,
-stream parsing, result normalization, receipt and qualification projection.
 """
 
 from __future__ import annotations

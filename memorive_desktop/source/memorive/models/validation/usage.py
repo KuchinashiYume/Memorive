@@ -198,14 +198,9 @@ def _target_estimated_cost_cny(
     model_config: Mapping[str, Any],
     usage: Mapping[str, int],
 ) -> float | None:
-    """Estimate a non-DeepSeek API call from a frozen target-side CNY profile.
-
-    The transport deliberately does not carry a mutable global price table for
-    every vendor.  A campaign that uses another paid API must bind its dated
-    price evidence before sending and pass the conservative CNY rates with the
-    model binding.  Input read from the provider's cache is charged at the
-    cache-hit rate when the profile gives one and at the input rate otherwise;
-    input written to the cache is charged at the input rate.
+    """Cost estimate of a non-DeepSeek API call from CNY rates the campaign bound before sending, with dated
+    price evidence (no global price table here). Cached input is charged at the cache-hit rate when
+    given, else the input rate; cache writes at the input rate.
     """
 
     pricing = model_config.get("pricing_estimate_cny_per_million")

@@ -1,7 +1,6 @@
-"""Deterministic data processing. No semantic inference, model or network calls.
-
-All rule bindings must name source records and supply their mathematical
-preconditions. Number-pattern descriptions never become scientific findings.
+"""The data review's checks, with no semantic inference, model or network. Every rule binding names its
+source records and states its mathematical preconditions; a number pattern alone is never a
+finding.
 """
 from __future__ import annotations
 
@@ -34,7 +33,7 @@ AMBIGUOUS = re.compile(r'(?<!\w)(?:\d+(?:\.\d+){2,}|\d+,\d+|[0-9]*[OlI][0-9]*\.[
 UNITS = re.compile(r'^\s*([%‰‱％]|(?:µ|μ|u|m|k)?(?:g|L|l|mol|M|m|s|Hz|Pa)(?:/(?:mL|ml|L|l|kg|g|s))?)(?!\w)')
 
 def _normalization(record, basis):
-    """Declared rule basis only. Never mutate source values or infer SI conversion."""
+    """Only the rule's declared basis: source values are never changed, and no SI conversion is inferred."""
     unit=record.get('unit_literal','')
     scale=Decimal(1)
     if basis=='PROBABILITY':
@@ -57,7 +56,7 @@ def _normalization(record, basis):
                 scale=str(scale),unit_basis=basis,normalized_value=str(decimal(record['value'])*scale))
 
 def _rule_units(kind,resolved,parameters):
-    """Bounded unit policy for existing formulas; mismatches are input limits."""
+    """Mismatched units are input limits."""
     bases={key:'LITERAL' for key in resolved}
     same=[]
     if kind=='test_p':
@@ -96,8 +95,9 @@ def _rule_units(kind,resolved,parameters):
     return normalized
 
 def body_text(text: str) -> str:
-    """text with the RawMD front matter at its top (the --- block of file facts: converter, hashes,
-    conversion time) blanked line for line, so a review reads only the paper and keeps its line numbers."""
+    """Blanks the RawMD front matter line for line, so a review reads only the paper, with line numbers
+    kept.
+    """
     from memorive.documents.front_matter import split_front_matter
     parts=split_front_matter(text)
     if parts is None or parts[0].strip():
@@ -150,7 +150,6 @@ def _open_ends(record, rounding, exact=False):
 
 
 def _contains_exact(value, bounds, record, *, rounding, exact=False, squared=False):
-    """Check an exact rational or variance against the stated display precision."""
     lo, hi = map(Fraction, bounds)
     open_lo, open_hi = _open_ends(record, rounding, exact)
     if squared:
@@ -233,9 +232,8 @@ def extract(text: str, *, source_sha256: str, checkpoint: Callable[[],None]) -> 
     return dict(records=records,input_issues=issues,tables=tables,limited=False,processed_lines=len(text.splitlines()))
 
 def table_bindings(parsed: dict, lines: list[str]) -> list[dict]:
-    """Only exact supported count/denominator/percentage labels on one row.
-
-    No bare n is attached to SD/SE, no free text is interpreted as a method.
+    """Only exact count, denominator and percentage labels on one row. A bare n is never attached to SD or
+    SE, and free text is not read as a method.
     """
     from memorive.documents.data_review.formats import table_percent_is_weighted
     labels={'unweighted count':'count','未加权计数':'count','denominator':'denominator','分母':'denominator',
@@ -274,8 +272,7 @@ REQUIRED = {
 REPORTED_SUMMARY_FIELDS = ('reported_n', 'reported_mean', 'reported_sd')
 
 def _tail(distribution, statistic, parameters):
-    # mpmath is already a pinned runtime dependency. Numerical approximations
-    # are labeled as such, not advertised as a rigorous interval proof.
+    # mpmath's numerical results are labelled as approximations, not as an interval proof.
     from mpmath import mp
     ctx=mp.clone()
     ctx.dps=45
@@ -314,7 +311,6 @@ def _tail(distribution, statistic, parameters):
     return Decimal(str(value))
 
 def _inside_quote(row, quote):
-    """Whether the record's own characters lie inside one occurrence of the quote on its line."""
     line, column = row['source'].get('quote',''), row['source'].get('column')
     if not column:
         return False
@@ -328,15 +324,15 @@ def _inside_quote(row, quote):
 
 
 def _printed_as(row, text):
-    """Whether text is the record as the paper prints it: its raw number, alone or followed by the unit the
-    extractor recorded for it ("64%" or "64 %" for 64 with unit %, "5 mg" for 5 with unit mg)."""
+    """The raw number, alone or followed by the unit the extractor recorded for it."""
     unit = row.get('unit_literal', '')
     return text == row['raw'] or bool(unit) and text.startswith(row['raw']) and text[len(row['raw']):].lstrip() == unit
 
 
 def _resolve_rule_inputs(inputs, records, result):
-    """Each input of the rule as its record (or list of records): a record id, or the exact printed value
-    (with or without its unit) and source quote of one record. The ids used are added to result['input_ids']."""
+    """An input names a record id, or the exact printed value (unit optional) and source quote of one
+    record; the ids used go to result['input_ids'].
+    """
     resolved={}
     for key,ids in inputs.items():
         sequence=ids if isinstance(ids,list) else [ids]
@@ -408,7 +404,6 @@ def _check_literal_arithmetic(p, scalar, resolved):
 
 
 def _check_numeric_domain(resolved, units, p):
-    """A value (or bound) lies in the rule's named numeric domain."""
     record=resolved['value']
     v=decimal(record['value'])
     relation=record['relation']
@@ -430,7 +425,6 @@ def _check_numeric_domain(resolved, units, p):
 
 
 def _check_percentage(p, scalar, integer, r, resolved):
-    """A reported percentage is 100 x count / denominator within its rounding."""
     if p['unweighted_count'] is not True:
         raise ValueError('UNWEIGHTED_COUNT_REQUIRED')
     count=scalar('count')
@@ -453,7 +447,6 @@ def _check_percentage(p, scalar, integer, r, resolved):
 
 
 def _check_sum(p, resolved, r):
-    """Disjoint parts that cover the whole add up to the reported total within rounding."""
     if p['mutually_exclusive'] is not True or p['exhaustive'] is not True:
         raise ValueError('EXHAUSTIVE_DISJOINT_PARTS_REQUIRED')
     if len({row['record_id'] for row in resolved['parts']}) != len(resolved['parts']):
@@ -467,7 +460,7 @@ def _check_sum(p, resolved, r):
 
 
 def _check_sd_se(p, integer, r, scalar):
-    """A standard error and standard deviation agree with n: SD squared = n x SE squared, within rounding."""
+    """SD² = n × SE², within rounding."""
     if p['definition'] not in ('independent_equal_weight_mean','explicit_SE_equals_SD_over_sqrt_n'):
         raise ValueError('SE_DEFINITION_NOT_SUPPORTED')
     n=integer('n')
@@ -486,7 +479,6 @@ def _check_sd_se(p, integer, r, scalar):
 
 
 def _check_cross(p, r):
-    """Two reports of the same quantity overlap within rounding."""
     if p['same_quantity'] is not True:
         raise ValueError('SAME_QUANTITY_BINDING_REQUIRED')
     a,b=r('left'),r('right')
@@ -496,7 +488,7 @@ def _check_cross(p, r):
 
 
 def _check_grid_mean(p, integer, r):
-    """A mean of n values on a grid (origin + step x integer) can be the reported mean."""
+    """A mean of n values on the grid origin + step × integer."""
     if p['equal_weights'] is not True:
         raise ValueError('EQUAL_WEIGHTS_REQUIRED')
     n=integer('n')
@@ -523,8 +515,8 @@ def _check_test_p(r, p, scalar, resolved, units):
     a,b=r('statistic')
     reported_interval=(a,b)
     if p['distribution'] in ('chi_square','f'):
-        # Validate the observation before intersecting its rounding
-        # interval. An invalid negative statistic is never clamped.
+        # An invalid negative statistic is rejected before its rounding interval is intersected, never
+        # clamped.
         if scalar('statistic')<0:
             raise ValueError('DISTRIBUTION_DOMAIN_INVALID')
         a=max(Decimal(0),a)
@@ -567,7 +559,7 @@ def _reported_probability(record, normalization, r):
 
 
 def _check_ci_p(p, r, resolved, units):
-    """Compare decisions for a CI formed by inverting the very same two-sided test."""
+    """A CI formed by inverting the very same two-sided test."""
     alpha, null = decimal(p['alpha']), decimal(p['null_value'])
     if not 0 < alpha < 1:
         raise ValueError('ALPHA_OUTSIDE_OPEN_UNIT_INTERVAL')
@@ -600,8 +592,9 @@ def _check_ci_p(p, r, resolved, units):
 
 
 def _raw_summary_parameters(inputs):
-    """The parameters a raw-value summary needs. The plain summary needs all three; a comparison needs
-    only what its reported values depend on: counting needs no weights, a mean no SD definition."""
+    """A comparison needs only what its reported values depend on: counting needs no weights, a mean no SD
+    definition.
+    """
     compared=[key for key in REPORTED_SUMMARY_FIELDS if key in inputs]
     if not compared:
         return ['missing_policy','weights','sd_denominator']
@@ -614,8 +607,6 @@ def _raw_summary_parameters(inputs):
 
 
 def _raw_summary(p, resolved, r):
-    """The count, mean, variance and standard deviation of raw values; with reported values bound, each
-    one is compared to its recomputed value."""
     needed=_raw_summary_parameters(resolved)
     if p['missing_policy']!='no_missing' or ('weights' in needed and p['weights']!='equal') or (
             'sd_denominator' in needed and p['sd_denominator'] not in ('sample','population')):

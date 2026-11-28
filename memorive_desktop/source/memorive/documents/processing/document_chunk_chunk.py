@@ -1,25 +1,13 @@
-"""Chunking, the fourth step of the pipeline.
-
-Splits [CleanMD] along its structure (sections, paragraphs, tables, captions), never at a fixed
-length and never inside a table or a sentence. Writes [Chunks][paper_id] title.jsonl, one chunk per
-line: text, eight metadata fields, chunk_schema_version, hash and type.
-
-Tables across pages: after cleaning has removed headers and footers, only a page marker sits between
-the two halves. Two table blocks on neighbouring pages with the same columns, where the second
-repeats the header, are one table: they become one table chunk with a page span (page_start !=
-page_end), logged at detail level.
-
-Fields leave without HTML:
-  - section_path takes only numbered sections (1., 2.1.) and a list of unnumbered academic sections
-    (Abstract, References ...); other headings on the first pages (title, authors, affiliations,
-    journal) count as Front Matter, so an author's name never becomes a section path. section_path
-    has no HTML tag at all, <br> included.
-  - In chunk text, a pair <sup>...</sup> holding a number becomes an explicit ^..., so 10<sup>15</sup>
-    does not turn into 1015; other comments and tags are removed. <br> stays inside table cells and
-    becomes a space elsewhere. The page and page span markers stay out of the text and only set the
-    page numbers.
-  - CleanMD must start with its --- front matter, so the front matter never ends up in a chunk.
-It only splits and labels; no quality judgment, no importance, no summary, no model.
+"""Chunking, the fourth step of the pipeline: splits [CleanMD] along its structure (sections,
+paragraphs, tables, captions), never at a fixed length or inside a table or sentence, and writes
+[Chunks].jsonl. It only splits and labels; no judgment, summary or model.
+- Two table blocks on neighbouring pages with the same columns, the second repeating the header, are
+  one table chunk with a page span.
+- section_path takes only numbered sections and listed academic ones; other first-page headings are
+  Front Matter, so an author's name never becomes a section path. It has no HTML.
+- A numeric <sup> becomes ^..., so 10<sup>15</sup> does not become 1015. Other tags and comments go;
+  <br> stays inside table cells. Page markers only set page numbers.
+- CleanMD must start with its front matter, so that never ends up in a chunk.
 """
 from __future__ import annotations
 
@@ -37,9 +25,8 @@ from memorive.documents.processing.document_conversion.diagnostics import parse_
 from memorive.documents.processing.errors import DocumentProcessingError
 from memorive.platform.naming import display_title, file_name, folder_name
 
-# The version of the chunk structure. Chunking alone defines it; embedding only copies it into the
-# vector metadata. It goes up by one when the chunking rules or the fields change, so after a library
-# re-embed one can tell which chunk structure a vector came from.
+# The version of the chunk structure, defined here and copied into the vector metadata; it goes up
+# when the chunking rules or fields change, so a vector's chunk structure can be told.
 CHUNK_SCHEMA_VERSION = "7"
 
 # A page marker line: the lines after it are on physical page N (from 1). The research index
@@ -75,7 +62,6 @@ FRONTMATTER_FIELDS = ("clean_report", "removed_repeated_headers", "running_heade
 
 
 def _preserve_numeric_superscript(match: re.Match) -> str:
-    """Turn only paired numeric superscripts into explicit exponents; other superscripts are removed as tags."""
     body = _ANY_TAG.sub("", match.group(1))
     numeric = _NUMERIC_SUPERSCRIPT.fullmatch(body)
     if not numeric:
@@ -84,8 +70,7 @@ def _preserve_numeric_superscript(match: re.Match) -> str:
 
 
 def _strip(s: str, *, keep_br: bool) -> str:
-    """Keep numeric exponents first, then remove comments and the other tags. keep_br=True (tables)
-    keeps <br> (a line break inside a cell); keep_br=False turns it into a space."""
+    """keep_br=True (tables) keeps <br>, a line break inside a cell; otherwise it becomes a space."""
     s = _COMMENT_RE.sub("", s)
     s = _SUP_PAIR.sub(_preserve_numeric_superscript, s)
     if keep_br:
@@ -136,7 +121,6 @@ def _is_anc(a, b):
 
 
 def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
-    """Split [CleanMD] into [Chunks].jsonl; returns its path."""
     p = Path(cleanmd_path)
     if not p.exists():
         log_error("DocumentChunk", "CleanMD 不存在", context={
@@ -144,7 +128,6 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
         raise DocumentProcessingError(f"CleanMD 不存在: {p}")
 
     text = p.read_text(encoding="utf-8")
-    # CleanMD must start with its --- front matter ---, or it is not split
     parts = split_front_matter(text)
     if parts is None or parts[0]:
         log_error("DocumentChunk", "CleanMD frontmatter 非法", context={
@@ -158,7 +141,6 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     paper_id = fm["paper_id"]
     ownership = fm.get("data_ownership")
 
-    # ── blocks at blank lines; each page or page span marker is a block of its own ──
     raw, cur = [], []
     for line in body.splitlines():
         if PAGE_MARKER.match(line) or parse_source_marker(line) is not None:
@@ -176,8 +158,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     if cur:
         raw.append(cur)
 
-    # Two-column extraction may encounter a subsection before its parent title.
-    # Resolve known Chinese numbered ancestors from this document, not memory.
+    # Two-column text may give a subsection before its parent title, so Chinese numbered ancestors are
+    # looked up in this document.
     chinese_titles = {}
     for lines in raw:
         if _blocktype(lines) == 'heading':
@@ -213,7 +195,7 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             if is_running_heading(htext):
                 continue
             m = re.match(r"^(\d+(?:\.\d+)*)\.?\s+(.*)", htext)
-            if m and not ("." not in m.group(1) and len(m.group(1)) >= 4):   # (1) a numbered section (a bare number of 4 or more digits is a year or a cover line, not a section)
+            if m and not ("." not in m.group(1) and len(m.group(1)) >= 4):   # (1) a numbered section (a bare number of 4 or more digits is a year or cover line)
                 num = m.group(1)
                 while num_stack and not _is_anc(num_stack[-1][0], num):
                     num_stack.pop()
@@ -247,9 +229,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
         nb = blocks[i + 1] if i + 1 < len(blocks) else None
         if (b["type"] == "table" and nb and nb["type"] == "table" and nb["page"] > b["page"]):
             a_rows, b_rows = _table_rows(b["lines"]), _table_rows(nb["lines"])
-            # The same table continues: same columns and the header repeated on the next page. pymupdf
-            # repeats a table's header on its second page, which is the evidence; the same number of
-            # columns alone would join two different tables.
+            # pymupdf repeats a table's header on its second page, which is the evidence; equal column counts
+            # alone would join two different tables.
             if (a_rows and b_rows and _colcount(a_rows[0]) == _colcount(b_rows[0])
                     and _norm(b_rows[0]) == _norm(a_rows[0])):
                 add = b_rows[2:] if len(b_rows) > 2 else []         # drop the second half's repeated header and separator row
@@ -263,7 +244,7 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
         merged.append(b)
         i += 1
 
-    for sp in spans:                                                # every join is logged at detail level
+    for sp in spans:
         log("DocumentChunk", "检测到跨页结构、保护合并", is_error=True, context={
             "step": "crosspage_table_merge",
             "error": (f"跨页表 page {sp['page_start']}→{sp['page_end']}:相邻页两表块列结构相同、"
@@ -271,7 +252,6 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             "paper_id": paper_id, "section": sp["section"],
             "page_start": str(sp["page_start"]), "page_end": str(sp["page_end"])})
 
-    # ── the chunks: text (keep_br by block type), the eight fields, chunk_schema_version, hash, type ──
     from memorive.documents.processing.native_section_alignment import build_native_section_index, align_numbered_section, align_bibliography
     native_index, native_receipt = ({}, {'status': 'NOT_APPLICABLE'})
     if chinese_titles and fm.get('original_format') == 'pdf':
@@ -280,7 +260,7 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     chunks, seq, created, srcname = [], 0, now_iso(), p.name
     for b in merged:
         txt = _strip("\n".join(b["lines"]), keep_br=(b["type"] == "table")).strip()
-        if not txt:                                                # a block of comments only, or empty: no chunk
+        if not txt:
             continue
         seq += 1
         source_anchor_projection = b.get("source_anchor")
@@ -313,7 +293,7 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             "source_file": srcname,
             "data_ownership": ownership,
             "created_at": created,
-            "chunk_schema_version": CHUNK_SCHEMA_VERSION,   # defined by chunking; embedding only copies it
+            "chunk_schema_version": CHUNK_SCHEMA_VERSION,
             "block_type": alignment.get('block_type', b['type']) if alignment else b['type'],
             "source_anchor": source_anchor_projection,
             "chunk_hash": hashlib.sha1(txt.encode("utf-8")).hexdigest()[:12],

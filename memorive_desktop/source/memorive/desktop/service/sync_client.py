@@ -12,12 +12,9 @@ from memorive.desktop.service.protocol import MODEL_EXECUTION_METHODS
 
 
 class ThreadedApplicationServiceClient:
-    """Own one reusable control connection across synchronous desktop threads.
-
-    Only the control connection is serialized. Model execution and long event
-    waits use independent connections, so their duration cannot block task
-    status, pause, cancellation, or other desktop controls. Retry eligibility
-    remains entirely with ApplicationServiceClient; mutations are not replayed.
+    """One control connection reused across threads. Only it is serialized: model execution and long event
+    waits use their own connections, so they never block status, pause or cancel. Retries stay
+    ApplicationServiceClient's; mutations are not replayed.
     """
 
     def __init__(self, host: str, port: int, *, secret: bytes):

@@ -1,8 +1,5 @@
-"""Human read-confirmation, bound to every file of one paper's current run. The library page
-(product_controller.py) uses it.
-
-Receipts are separate from generated scientific content and never grant card admission or a place
-in the artifact registry. Prior versions and source language remain untouched.
+"""A person's read confirmation, bound to every file of a paper's current run. Receipts never admit a
+card or enter the artifact registry; earlier versions and the source language are left as they are.
 """
 from copy import deepcopy
 import hashlib
@@ -14,8 +11,9 @@ import uuid
 
 
 def _held_and_gone(entry):
-    """An original that stays in Zotero or Obsidian and is not there as processed now (storage/external.py): the card
-    and the analysis are still memo's to open and confirm; only going back to the original is not possible."""
+    """An original kept in Zotero or Obsidian that is not there as processed (storage/external.py): the card
+    and analysis can still be opened and confirmed; only going back to the original is not possible.
+    """
     return bool(entry.get('source_held_by')) and not entry.get('source_file_exists', True)
 
 
@@ -64,7 +62,6 @@ class PaperReview:
         return logical, digest, manifest, required, kinds == {'CORE_CARD','CORE_ANALYSIS'}
 
     def _written(self, logical):
-        """When the files of a paper were written, and their sizes."""
         entries = self.library.core_entries_by_artifact_id
         paths = {*([] if _held_and_gone(entries[logical]) else [entries[logical]['source_private_path']]), *(
             value['private_path'] for key,value in entries.items()
@@ -79,7 +76,7 @@ class PaperReview:
             storage = self.library.core_entries_by_artifact_id[logical].get('row', {}).get('storage')
             if row and (storage is None or storage['online']):
                 try:
-                    # Asked for every paper of the list: the files are read again when one of them was written.
+                    # Asked for every paper of the list, so files are read again only after one was written.
                     written = self._written(logical)
                     if self._compared.get(logical + ':' + digest) != written:
                         self.snapshot(artifact_id, verify=True)

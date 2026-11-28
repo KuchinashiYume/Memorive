@@ -1,9 +1,6 @@
-"""The application facade the desktop service calls: create a job (idempotently, after the
-capability preflight), cancel, pause and resume it, read jobs and events, run the diagnostics and
-build a support bundle.
-
-Built by service_main.py and served over IPC through adapters.py; the harness (memorive/desktop/harness)
-runs it end to end. Jobs live in platform/jobs/durable_store.py.
+"""The application facade of the desktop service: idempotent job creation (after capability preflight),
+cancel, pause, resume, reading jobs and events, diagnostics and the support bundle. service_main.py
+builds it, served through adapters.py; jobs live in platform/jobs/durable_store.py.
 """
 from __future__ import annotations
 
@@ -585,10 +582,10 @@ class ApplicationFacade:
         return result
 
     def transition(self, job_id: str, expected_version: int, target: str, event_type: str) -> dict[str, Any]:
-        """Move a job to the control state target if it is still at expected_version, recording event_type.
-
-        Used here and by the document worker (memorive/documents/workflow/worker.py), the composite adapter
-        and the test console. apply_transition refuses a change the current state does not allow."""
+        """Moves a job to target if still at expected_version, recording event_type; apply_transition refuses
+        changes the state does not allow. Also used by documents/workflow/worker.py, the composite adapter
+        and the test console.
+        """
         def mutate(job: dict[str, Any]) -> dict[str, Any]:
             job["control_state"] = apply_transition(job["control_state"], target)
             job["state_history"].append(target)
@@ -731,9 +728,8 @@ class ApplicationFacade:
             }
             return job
 
-        # Progress has no caller-owned expected version. A concurrent control
-        # action must remain authoritative; reapply only this monotonic projection
-        # to its fresh version, never rerun the completed model operation.
+        # Progress has no caller version: a concurrent control action wins, and only this monotonic update is
+        # reapplied to the fresh version, never rerunning the model operation.
         from memorive.platform.errors import VersionConflict
         while True:
             try:

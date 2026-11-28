@@ -25,8 +25,6 @@ ResultFactory = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 class SandboxJobStore:
-    """Sandbox-only state plus append-only events, guarded by the RUNTIME_LOG writer lease."""
-
     def __init__(self, root: Path | str, *, owner_id: str):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)

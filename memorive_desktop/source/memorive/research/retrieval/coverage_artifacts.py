@@ -1,12 +1,7 @@
-"""Immutable records of how well retrieval covered a question: chunk snapshots, facets and their
-coverage, verification artifacts. The research workspace's answer coverage and the analysis quality
-assessment use it.
-
-This module is deliberately layered above the Core runtime ``LogicalSpan``
-and ``ContextPack`` types.  It does not mutate chunks, does not call a model,
-and does not write the real artifact registry.  Each payload is canonical JSON and
-is paired with a validated artifact envelope sidecar; the envelope hash is
-the SHA-256 of the exact payload bytes, avoiding an impossible self-hash.
+"""Immutable records of how well retrieval covered a question (chunk snapshots, facets, coverage,
+verification artifacts), for answer coverage and the analysis quality assessment. Chunks are never
+changed, no model is called and the real registry is not written. Each canonical JSON payload has an
+envelope sidecar whose hash is of the exact payload bytes, so nothing hashes itself.
 """
 from __future__ import annotations
 
@@ -118,8 +113,6 @@ def _canonical_bytes(value: Mapping[str, Any]) -> bytes:
 
 @dataclass(frozen=True)
 class ArtifactPointer:
-    """Hash-bound pointer used in Verification payloads and parent links."""
-
     artifact_id: str
     content_hash: str
     artifact_type: str
@@ -179,8 +172,6 @@ def pointer_from_payload(value: Mapping[str, Any]) -> ArtifactPointer:
 
 @dataclass(frozen=True)
 class FrozenArtifactRecord:
-    """Immutable canonical payload plus an immutable ARTIFACT_REGISTRY Envelope sidecar."""
-
     payload_json: str
     envelope_json: str
 
@@ -243,8 +234,6 @@ class FrozenArtifactRecord:
         )
 
     def write(self, payload_path: Path | str, envelope_path: Path | str) -> None:
-        """Write exact canonical bytes to an already approved sandbox location."""
-
         Path(payload_path).write_bytes(self.payload_json.encode("utf-8"))
         Path(envelope_path).write_bytes(self.envelope_json.encode("utf-8"))
 
@@ -277,8 +266,6 @@ def build_verification_artifact_record(
     artifact_schema_ref: str,
     evidence_refs: Iterable[str],
 ) -> FrozenArtifactRecord:
-    """Canonicalize one Verification payload and wrap it in the existing ServiceContracts Envelope."""
-
     body = dict(payload)
     validate_verification_payload(body)
     payload_json = canonical_json(body)
@@ -402,8 +389,6 @@ def _validate_audit_fields(payload: Mapping[str, Any], expected_producer: str) -
 
 
 def validate_verification_payload(payload: Mapping[str, Any]) -> None:
-    """Strict schema-layer validation for every Verification persistent payload."""
-
     if not isinstance(payload, Mapping):
         raise EvidenceArtifactValidationError("payload must be an object")
     artifact_type = payload.get("artifact_type")
@@ -656,11 +641,7 @@ def admit_chunk_snapshots(
     expected_paper_id: str,
     frozen_inventory: Sequence[Mapping[str, str]],
 ) -> tuple[tuple[ChunkSnapshot, ...], tuple[SourceIdDisposition, ...]]:
-    """Admit only hash-bound candidates present in the frozen source inventory.
-
-    The inventory is mechanical provenance, not semantic Gold.  Raw candidate
-    declarations never widen the admitted source set.
-    """
+    """The inventory is mechanical provenance, not Gold; a candidate's own claims never widen the set."""
 
     _require_text(expected_paper_id, "expected_paper_id")
     inventory: dict[str, tuple[str, str]] = {}
@@ -790,8 +771,6 @@ def _minimal_evidence_units(paragraph: str) -> tuple[tuple[int, int, str], ...]:
 
 
 def _trim_evidence_prefix(start: int, end: int, text: str) -> tuple[int, int, str]:
-    """Remove non-evidentiary discourse/context prefixes from one local unit."""
-
     for pattern in _EVIDENCE_PREFIXES:
         match = pattern.match(text)
         if match:
@@ -809,12 +788,8 @@ def derive_facet_coverage_inputs(
     covered_min_distinct_matches: int = 2,
     uncovered_status: str = "missing",
 ) -> tuple[FacetCoverageInput, ...]:
-    """Derive conservative facet coverage from minimal discriminative ranges.
-
-    Shared/generic tokens cannot establish coverage by themselves.  Evidence is
-    mapped back to the smallest contiguous member range that contains the
-    matched facet-specific terms.  Ambiguous cases downgrade instead of
-    borrowing evidence from a sibling facet.
+    """Generic or shared words never establish coverage; evidence is the smallest contiguous member range
+    holding the facet's own terms, and an ambiguous case is downgraded, never borrowed from a sibling.
     """
 
     if not facets or not members:
@@ -1633,8 +1608,6 @@ def validate_artifact_graph(
     *,
     external_pointers: Iterable[ArtifactPointer] = (),
 ) -> None:
-    """Verify parent hashes and reject cycles without touching the real Registry."""
-
     record_list = tuple(records)
     record_map = {record.artifact_id: record for record in record_list}
     if len(record_map) != len(record_list):

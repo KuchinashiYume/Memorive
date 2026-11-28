@@ -1,12 +1,9 @@
-"""How large a model reply may be, and the description of that rule that run records carry.
-
-No reply is cut at a size the app guesses: a request asks for the limit the model, provider and
-runtime all support, or leaves the provider's default. WORKFLOW_EXAM_REPLY_TOKEN_CEILING is ten times
-the largest reply measured from a strong model. Model validation refuses an OCR request that asks for
-more than it (memorive/models/validation/ocr_and_rerank.py) and notes when a workflow-exam chat reply
-goes past it (validation/runner.py); the exam executors in memorive/exams record it with their results.
-workflow_exam_output_limit_contract() describes the whole rule and is stored with every workflow-exam
-request and result. The names say "workflow exam" because that exam measured the figure.
+"""How large a reply may be. No reply is cut at a size the app guesses: a request asks for what model,
+provider and runtime all support, or leaves the provider default. WORKFLOW_EXAM_REPLY_TOKEN_CEILING
+is ten times the largest reply measured: validation refuses larger OCR requests (ocr_and_rerank.py)
+and notes longer workflow-exam replies (runner.py).
+workflow_exam_output_limit_contract() describes the rule and is stored with each workflow-exam
+request and result.
 """
 from __future__ import annotations
 
@@ -34,8 +31,6 @@ WORKFLOW_EXAM_TRANSPORT_CAPTURE_BYTES = 32 * 1024 * 1024
 
 
 def workflow_exam_output_limit_contract() -> dict[str, Any]:
-    """Describe the adopted capacity policy without imposing calibration as a cap."""
-
     value = {
         "schema_version": WORKFLOW_EXAM_OUTPUT_LIMIT_POLICY_REVISION,
         "calibration_model": WORKFLOW_EXAM_OUTPUT_CALIBRATION_MODEL,

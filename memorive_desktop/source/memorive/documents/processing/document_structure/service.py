@@ -27,7 +27,7 @@ def _write_json(path: Path, value: dict):
 def write_structure(*, source: Path, source_sha256: str, rawmd: Path,
                     paper_id: str, conversion_receipt_id: str, mode: str,
                     marker_chunks_path: Path | None = None, allow_marker_page_fallback: bool = False) -> dict:
-    """Write inside the facade's unpublished transaction directory only."""
+    """Writes only inside the facade's unpublished transaction folder."""
     validate_options(mode, marker_chunks_path)
     if not isinstance(paper_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", paper_id):
         fail("PAPER_ID_INVALID", "Invalid paper_id for structure artifacts")

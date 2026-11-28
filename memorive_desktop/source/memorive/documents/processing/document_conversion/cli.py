@@ -1,9 +1,6 @@
-"""The command line of document conversion; nothing in the app imports it.
-
-python -m memorive.documents.processing.document_conversion.cli with probe <file>,
-convert <file> --paper-id ... --target-root ... or verify-structure <receipt> (run from
-memorive_desktop/source). Prints JSON; an error ends with code 2. It is the way to
-DocumentConversionFacade; the app converts with other code (see facade.py).
+"""python -m memorive.documents.processing.document_conversion.cli (from memorive_desktop/source):
+probe <file>, convert <file> --paper-id ... --target-root ..., or verify-structure <receipt>. Prints
+JSON; errors exit 2. The way into DocumentConversionFacade; nothing in the app imports it.
 """
 from __future__ import annotations
 

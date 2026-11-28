@@ -76,13 +76,9 @@ def start(rt, work, profile):
     return create_model_dict(inference_backend='llamacpp')
 
 def recover_image_only_text(document, models):
-    """One bounded second reading of image-only Text, never a value correction.
-
-    Keep the first HTML and every attempted result in the source-bound envelope.
-    A recovered candidate is still unverified and never replaces RawMD.
-    The normal page OCR can return <img/> for an entire partly obscured line.
-    Restrict this fallback to a declared Text block with no transcribed text;
-    real figures, empty headers and merely surprising values are not triggers.
+    """One bounded second reading, only of a declared Text block with no text at all (the page OCR can give
+    <img/> for a partly hidden line); real figures, empty headers and surprising values do not trigger
+    it. The first HTML and every attempt are kept; the result is unverified and never replaces RawMD.
     """
     from bs4 import BeautifulSoup
     from marker.builders.ocr import OcrBuilder

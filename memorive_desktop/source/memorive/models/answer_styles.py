@@ -1,8 +1,5 @@
-"""How a research answer is worded: versioned, controlled expression preferences (the user picks a
-style in settings). Never changes tools or model tiers.
-
-Used by the settings' user preferences, the research workspace's answer versions, the AI briefing's
-prompt and the gateway's research prompt cache.
+"""How a research answer is worded: versioned, controlled style preferences the user picks; they never
+change tools or model tiers.
 """
 import hashlib,json
 
@@ -20,8 +17,8 @@ MODES={
     'efficient':('高效务实','第一句话或第一段给出结论；不能确定时直接给出当前判断和决定性的缺口。随后只保留支撑判断或执行下一步必需的依据、条件和步骤。句子简洁具体，每个观点只表达一次，删除铺垫、同义转述和无必要的例子。结尾不再总结或复述。必须保留会改变结论的限定与反证；用户明确要求详细说明时提供所需深度。'),
     'expansive':('思维拓展','在回答核心问题的基础上，主动寻找相关的跨领域知识、类比、替代解释、不同尺度和方法，帮助用户看到新的可能性。挑选有启发价值的方向，解释联系为什么成立、适用边界在哪里、如何进一步核实；不要只罗列名词。明确标示背景知识和探索性假设，不把类比当证明，也不把外部联想冒充当前资料支持的结论。')}
 
-# Retain exact v1 text for existing queued jobs and historical generation snapshots.
-# New answers use v2; selecting an old answer never rewrites its stored contract.
+# The exact v1 text stays for queued jobs and old generation snapshots; new answers use v2, and picking
+# an old answer never rewrites its stored contract.
 _MODES_V1=MODES.copy()
 MODES=dict(MODES,efficient=('高效务实','这是精简输出模式，不只是先说结论。先用一两句给出判断，再写支持判断的关键理由和最优先的行动。普通问题通常一至三个短段；复杂比较或实验设计通常三至五个紧凑要点，按任务需要调整而不凑数。用户只说“解释推理”或“给出实验设计”不等于要求长文。保留会改变结论的条件、反证和必要执行细节，但不要把通用研究检查清单逐项展开成教程。优先给一个可执行方案；备选只有会改变决策时才补充。每个观点只表达一次，不在开头、依据、限制和结尾反复换说法。完成实质任务就结束，删除末尾再次总结、重复结论与固定追加提问。只有用户明确要求详尽展开、完整长报告或指定长度时才按要求增加篇幅；精炼不能删掉必要证据或掩盖不确定性。'))
 _MODES_V2=MODES.copy()
@@ -74,8 +71,7 @@ def from_snapshot(value):
         raise ValueError('ANSWER_STYLE_SNAPSHOT_INVALID')
     override=effective_override(value)
     expected=snapshot(value.get('style_id'),preference_revision=value.get('preference_revision',0),source=value.get('source','SAVED_DEFAULT'),overrides_question_style=override,mode_version=value.get('mode_version'))
-    # Existing queued snapshots retain their original instruction identity.
-    # Only new retries inherit corrected priority; history is never rewritten.
+    # Queued snapshots keep their instruction identity; only new retries get the corrected priority.
     if 'priority_version' not in value and 'overrides_question_style' not in value:
         expected.pop('priority_version')
         expected.pop('overrides_question_style')

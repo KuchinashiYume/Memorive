@@ -1,9 +1,5 @@
-"""Moving a card between review states.
-
-transition() reads the card's current state, checks the move against the table in states.py,
-writes the new state into the card and records the move in the admission log. A refused move
-leaves the card unchanged. Who decides (a person, a rule, a review result) is the caller's business;
-this module only applies the decision.
+"""Moves a card between review states: transition() checks the move (states.py), writes it and logs
+it. The caller decides what to do.
 """
 from __future__ import annotations
 
@@ -18,11 +14,9 @@ from memorive.documents.card_states.states import ACTIVE, PENDING, QUARANTINED, 
 
 
 class Trigger(str, Enum):
-    """Who or what started a move. The values are written into the log and must not change.
-
-    AUTO_RULE means the automatic flow started the move, not that the card was checked.
-    GRADED_ADMIT admits a card with a trust grade per field instead of quarantining it after a
-    failed review. Lifting a retrieval penalty is not a review move, so it has no trigger here."""
+    """Written into the log, so the values must not change. AUTO_RULE does not mean the card was checked;
+    GRADED_ADMIT admits it with a grade per field.
+    """
     MANUAL = "我手动"
     PLACEHOLDER = "占位"          # offline self-tests only
     AUTO_RULE = "自动规则"
@@ -37,17 +31,9 @@ class Verdict(Enum):
 
 
 def transition(card_path: Path, to_status: str, *, trigger: Trigger, reason: str) -> str:
-    """Move a card to to_status and log the move; returns the new state.
-
-    Refused, with the card unchanged:
-    - no reason (not a non-empty string) or no Trigger: MissingBasisError
-    - a move the table does not allow (active -> pending, to "archive", to the same state):
-      IllegalTransitionError
-    - active -> quarantined, which only the artifact registry starts: TransitionNotEnabledError
-    - a card without source_anchor.paper_id: CardStateError
-    - a log folder that cannot be written: KnowledgeAdmissionLogAppendError
-    The state is written before the log line. If writing the log line then fails, the error is
-    raised with the card already moved, so the gap shows instead of being hidden."""
+    """A refused move leaves the card unchanged. The state is written before the log line; if logging then
+    fails, the error is raised with the card already moved, so the gap shows.
+    """
     if not isinstance(reason, str) or not reason.strip():
         raise MissingBasisError(f"转移缺依据(reason 须为非空字符串): {card_path}")
     if not isinstance(trigger, Trigger):
@@ -67,8 +53,7 @@ def transition(card_path: Path, to_status: str, *, trigger: Trigger, reason: str
 
 
 def apply_verdict(card_path: Path, verdict: Verdict, *, trigger: Trigger, reason: str) -> str:
-    """Apply a review result to a pending card: PASS -> active, FAIL -> quarantined.
-    A card that is not pending is refused with IllegalTransitionError."""
+    """Only for a pending card."""
     # A string such as "pass" is refused: it is not Verdict.PASS and would otherwise count as FAIL.
     if not isinstance(verdict, Verdict):
         raise KnowledgeAdmissionError(f"判定结论须为 Verdict 成员(得到 {verdict!r}),受控挡下、状态不变、不碰卡: {card_path}")
@@ -80,12 +65,10 @@ def apply_verdict(card_path: Path, verdict: Verdict, *, trigger: Trigger, reason
 
 
 def manual_approve(card_path: Path, *, reason: str) -> str:
-    """A person approves a pending card: it becomes active."""
     return apply_verdict(card_path, Verdict.PASS, trigger=Trigger.MANUAL, reason=reason)
 
 
 def manual_reject(card_path: Path, *, reason: str) -> str:
-    """A person rejects a pending card: it is quarantined."""
     return apply_verdict(card_path, Verdict.FAIL, trigger=Trigger.MANUAL, reason=reason)
 
 

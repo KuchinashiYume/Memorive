@@ -1,8 +1,5 @@
-"""The model router: task_type to slot (from the configuration), slot.provider to adapter, then the call.
-
-Which provider handles a call comes from the configuration (slot.provider looked up in the adapter
-registry), never from code such as if provider == 'deepseek'; changing the configuration changes the
-provider.
+"""task_type to slot (configuration) to adapter by slot.provider, never by if provider == ... in code,
+so configuration alone changes the provider.
 """
 from __future__ import annotations
 
@@ -33,7 +30,6 @@ class Router:
         return adapter.invoke(slot, payload)             #    chat
 
     def preflight_model(self, task_type: str, *, timeout: int = 30) -> dict:
-        """Run one provider-specific metadata probe through a common contract."""
         slot = self.config.slot(task_type)
         if slot.provider == "human":
             raise HumanSlot(f"[{task_type}] 最终判断由人做,无模型能力可探测。")

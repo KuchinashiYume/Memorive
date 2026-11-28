@@ -94,11 +94,8 @@ def resolve_feature_envelope(
     vector_metadata: Mapping[str, Any] | None = None,
     sidecar_metadata: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Resolve structure fields without guessing through conflicts.
-
-    Vector metadata has precedence only when the sidecar is absent or agrees.
-    A conflict clears the affected value and marks the whole envelope
-    ``inconsistent`` so the calibration policy remains neutral.
+    """Where vector metadata and sidecar conflict, the value is cleared and the envelope marked
+    inconsistent, so calibration stays neutral.
     """
 
     base = _validate_base(candidate)
@@ -162,11 +159,7 @@ def build_reranker_provenance(
     *,
     retrieval_terminal_sha256: str,
 ) -> dict[str, Any]:
-    """Build the deterministic Retrieval/Installation provenance shown to the reranker.
-
-    Missing metadata remains explicit ``unknown``.  Nothing in this envelope
-    changes candidate order or score outside the model invocation.
-    """
+    """Missing metadata stays unknown; nothing here changes order or score."""
 
     if (
         not isinstance(retrieval_terminal_sha256, str)

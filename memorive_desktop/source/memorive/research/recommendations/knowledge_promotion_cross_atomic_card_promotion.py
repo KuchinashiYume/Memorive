@@ -1,8 +1,5 @@
-"""Promoting staged cards into the library in one atomic, repeatable step
-(AtomicCardPromotionCoordinator). Only tests call it.
-
-It works only on a public-safe synthetic mirror.
-It never resolves or writes a production target and it has no network/model path.
+"""Promotes staged cards into the library in one atomic, repeatable step, only in a synthetic mirror: no
+production target, network or model. Only tests call it.
 """
 from __future__ import annotations
 
@@ -308,7 +305,7 @@ class PromotionResult:
 
 
 class AtomicCardPromotionCoordinator:
-    """One sandbox writer coordinating formal files, KNOWLEDGE_ADMISSION, ARTIFACT_REGISTRY, index and receipt."""
+    """One sandbox writer for the files, card states, artifact registry, index and receipt."""
 
     def __init__(
         self,
@@ -1379,11 +1376,8 @@ class AtomicCardPromotionCoordinator:
     def _capture_effective_state(
         self, target_root: Path
     ) -> tuple[list[dict[str, Any]], dict[str, bytes]]:
-        """Capture the exact effective target bytes before a transaction starts.
-
-        Transaction journals, locks, ledgers, receipts, and quarantine are deliberately
-        outside ``TARGET_RESOURCE_DIRS``.  The returned records therefore use the same
-        hash domain and ordering as ``effective_target_hash``.
+        """Journals, locks, ledgers, receipts and quarantine are outside TARGET_RESOURCE_DIRS, so the records
+        hash like effective_target_hash.
         """
         records = inventory(target_root)
         blobs: dict[str, bytes] = {}
@@ -1405,7 +1399,6 @@ class AtomicCardPromotionCoordinator:
         expected_records: list[dict[str, Any]],
         expected_blobs: Mapping[str, bytes],
     ) -> None:
-        """Restore the exact pre-transaction bytes inside the sandbox target."""
         expected_paths = set(expected_blobs)
         for record in reversed(inventory(target_root)):
             relative_path = str(record["relative_path"])
@@ -1648,12 +1641,9 @@ class AtomicCardPromotionCoordinator:
         target_root: Path | str,
         target_namespace: str,
     ) -> PromotionResult | None:
-        """Resolve a previously bound promotion before live-target preflight.
-
-        A committed target necessarily differs from its approved prestate.  Rebuilding a
-        fresh preflight first would therefore change preflight_hash and falsely turn an
-        exact replay into PROMOTION_ID_CONFLICT.  The immutable original intent is the
-        authority for replay comparison; only a byte-valid original receipt may return.
+        """A committed target differs from its approved prestate, so building a new preflight first would change
+        preflight_hash and turn an exact replay into PROMOTION_ID_CONFLICT. The original intent is compared;
+        only its byte-valid receipt may be returned.
         """
         if not isinstance(approval, Mapping) or not isinstance(approval.get("promotion_id"), str):
             return None

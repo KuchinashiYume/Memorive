@@ -1,7 +1,6 @@
-"""The desk assistant's calls: AssistantCallsMixin of ProductApi.
-
-Each method passes its arguments on to AssistantDesktop (memorive/desktop/assistant), which holds
-the assistant's state, placement, shortcuts and deliveries.
+"""AssistantCallsMixin: forwards to AssistantDesktop (desktop/assistant/desktop.py). The assistant
+window (product/desktop/desk_assistant), the main page and the research runtime call these names on
+ProductApi.
 """
 from __future__ import annotations
 
@@ -9,11 +8,6 @@ from typing import Any
 
 
 class AssistantCallsMixin:
-    """The desk assistant's calls, forwarded to AssistantDesktop."""
-
-    # The desk assistant lives in memorive/desktop/assistant/desktop.py (AssistantDesktop). Its window
-    # (product/desktop/desk_assistant), the main window's page and the research runtime call these names on
-    # ProductApi.
     def assistant_bootstrap(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._desk_assistant.bootstrap(request)
 

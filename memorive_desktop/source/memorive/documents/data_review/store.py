@@ -1,14 +1,7 @@
-"""Durable review state and immutable report publication beside Core jobs.
-
-In the paper's folder of a job (DATA_FILES.md, "Paper folders"):
-  checks/data.md, checks/data.jsonl     the job's current data review: for people, and one line per finding
-  checks/logic.md, checks/logic.jsonl   the same for the logic review; written again when a newer one is published
-  checks/history/<report id>.md, .json  each report as it was published: the files the job binds, never changed
-  review.jsonl                          what the user wrote about the findings (dispositions), lines only added
-Reports published before these names stay where they are (<report id>.md beside the products) and are read there.
-The review database is the index: a disposition is written to review.jsonl before its row is committed, and
-bring_up_notes() at the service's start gives the database what the files hold and the files what only the
-database holds.
+"""Durable review state and unchangeable report publication beside the jobs; the files in a paper's
+folder are listed in DATA_FILES.md, "Paper folders". Reports published under earlier names stay
+where they are and are read there. The database is the index: a disposition goes to review.jsonl
+before its row is committed, and bring_up_notes reconciles the two at the service's start.
 """
 from __future__ import annotations
 from copy import deepcopy
@@ -98,10 +91,8 @@ class ReviewStore:
             rows=db.execute('SELECT payload FROM review_jobs ORDER BY rowid').fetchall()
         return [json.loads(r['payload']) for r in rows]
     def states(self):
-        """Every job, in the order of jobs(), for the scheduler that asks several times a second.
-
-        A payload is read and decoded only when its stored revision differs from the one seen last time
-        (every update raises it). The values are shared between calls: read them, never change them.
+        """For the scheduler, which asks several times a second: a payload is decoded only when its revision
+        changed. The values are shared between calls; never change them.
         """
         with self._states_lock,self.connect() as db:
             rows=db.execute('SELECT job_id,revision FROM review_jobs ORDER BY rowid').fetchall()
@@ -173,7 +164,6 @@ class ReviewStore:
                                                ('data_state' if kind=='DATA' else 'logic_state'):value['status']})
     @staticmethod
     def paper_folder(products,state,make=True):
-        """The paper's folder among a job's products, where its checks and the user's notes on them lie."""
         root=Path(products)
         if make:
             root.mkdir(parents=True,exist_ok=True)
@@ -215,15 +205,13 @@ class ReviewStore:
             rows=db.execute('SELECT payload FROM review_dispositions WHERE report_id=? ORDER BY created_at,operation_id',(report_id,)).fetchall()
         return [json.loads(row['payload']) for row in rows]
     def source_status(self,report,state=None):
-        """Whether a report still holds. state: its job's, if the caller has it (states())."""
         state=state or self.get(report['source_id']) or {}
         latest=state.get('data_report_id' if report['kind']=='DATA' else 'logic_report_id')
         data_changed=report['kind']=='LOGIC' and report.get('data_report_id')!=state.get('data_report_id')
         return {'stale':bool(state.get('stale') or (latest and latest!=report['report_id']) or data_changed),
                 'data_version_superseded':bool(data_changed),'latest_report_id':latest}
     def disposition(self,report_id,*,finding_id,action,reason,evidence,operation_id,products=None):
-        """What the user says about a finding. products: the products folder of the report's job; the note is
-        written to the paper's review.jsonl there before its row (without it, to the database only)."""
+        """The note goes to the paper's review.jsonl before its row; without products, to the database only."""
         report=self.report(report_id)
         if finding_id not in {f['finding_id'] for f in report['findings']}:
             raise ValueError('REVIEW_FINDING_NOT_FOUND')
@@ -251,17 +239,13 @@ class ReviewStore:
         return value
     @staticmethod
     def write_note(folder,value):
-        # A line record: the disposition as the database keeps it, with the fields every line has.
         append(folder/NOTES,dict(value,id=value['operation_id'],kind='disposition',schema=NOTE_SCHEMA,at=value['created_at'],
                                  by={'as':'user','who':'user'}))
     def bring_up_reports(self,jobs,products_of):
-        """The jobs of a data review the database does not have (it was deleted, or moved aside as damaged), made
-        again from their papers' folders. jobs: (job_id, register) of each document job with a data review step;
-        register() makes the job's row as when it started (ReviewService.register). Its reports are those of
-        checks/history/*.json (and <report id>.json beside them, from an earlier version), each taken only with its
-        report_sha256 and its job; the current ones are those checks/data.jsonl and logic.jsonl name. A job whose
-        products cannot be reached now (a location offline) is passed over: the next start looks again. A job with no
-        report there is left: its review had not published anything."""
+        """Makes again, from the papers' checks/, the data review jobs the database lacks (deleted or set aside
+        as damaged). A report counts only with its own report_sha256 and job. A job whose products cannot be
+        reached now waits for the next start.
+        """
         restored,problems=0,[]
         known={job['job_id'] for job in self.jobs()}
         for job_id,register in jobs:
@@ -311,9 +295,9 @@ class ReviewStore:
             restored+=len(found)
         return {'restored':restored,'problems':problems}
     def bring_up_notes(self,products_of):
-        """The database as the review.jsonl files say, and those files written for notes only the database holds.
-        products_of(job_id): the products folder of a job; one that cannot be reached now (a storage location
-        offline) is passed over. Returns what was done."""
+        """The database as the review.jsonl files say, and those files written for notes only the database
+        holds. A job whose products cannot be reached now is skipped.
+        """
         restored,exported,problems=0,0,[]
         with self.connect() as db:
             reports=db.execute("SELECT report_id,job_id FROM review_reports WHERE state='PUBLISHED' ORDER BY report_id").fetchall()

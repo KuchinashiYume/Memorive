@@ -1038,8 +1038,6 @@ def _projection_map(projection: Mapping[str, Any]) -> dict[str, Mapping[str, Any
 def make_anchor_resolution_receipt(
     projection: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Create the Step-2 receipt as a distinct hash-bound audit object."""
-
     _projection_map(projection)
     records = deepcopy(projection["concepts"])
     anchored = sum(

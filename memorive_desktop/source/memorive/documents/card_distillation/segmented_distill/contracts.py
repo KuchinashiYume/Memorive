@@ -1,10 +1,6 @@
-"""The checks the segmented distillation of long documents shares: artifact kinds, field candidates
-and dispatching to the right validator. Every module of this package uses it.
-
-The module deliberately does not import the legacy whole-card validator.  A caller
-must bind that validator explicitly when the expected artifact is a final Card.
-This keeps a valid segment shard from being mistaken for a partial Card while
-preserving the legacy Card gate at the final assembly boundary.
+"""Checks shared by segmented distillation: artifact kinds, field candidates and dispatch to the right
+validator. It does not import the whole-card validator; a caller binds it for a final Card, so a
+segment shard is never read as a partial Card.
 """
 
 from __future__ import annotations
@@ -16,8 +12,6 @@ from typing import Any, Callable, Mapping
 
 
 class SegmentedDistillContractError(ValueError):
-    """Fail-closed contract violation with a stable reason code."""
-
     def __init__(self, code: str, message: str) -> None:
         super().__init__(f"{code}: {message}")
         self.code = code
@@ -148,7 +142,7 @@ def dispatch_artifact_validation(
     field_validator: Validator | None = None,
     full_card_validator: Validator | None = None,
 ) -> Any:
-    """Dispatch only from the frozen call contract, never from payload shape."""
+    """By the expected kind, never by the payload's shape."""
 
     kind = assert_artifact_kind(expected_artifact_kind, payload)
     validators: dict[ArtifactKind, Validator | None] = {

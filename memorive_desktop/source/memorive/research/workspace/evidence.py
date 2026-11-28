@@ -1,22 +1,13 @@
-"""The evidence index: documents become numbered excerpts that answers cite.
-
-Material comes in two ways:
-  add_library_file   a file chosen from the library. The workspace keeps its own copy, named by the
-                     content's hash, under library_snapshots/, and cites that copy.
-  refresh            the files of a project's own folder (its vault), read where they are.
-excerpts_of() cuts a document into excerpts of whole lines; an answer cites an excerpt by its id.
-A PDF's excerpts carry the PDF's page and lines counted on that page. A Markdown or text file has
-lines counted through the file; the page markers document processing writes into it
-(<!-- memorive:page:N -->) give the page of the lines after them.
-
-read() returns an excerpt only while the files it rests on still have their recorded hashes: the
-document or its snapshot, the original it was made from, the text extracted from it, and the
-document of a connected app it came through. Inside checking_each_file_once() each of those files
-is hashed once, however many of its excerpts are read; outside it every read checks again.
-Answering gathers evidence inside one such block and checks the evidence again in a new block
-before saving, so a file changed while the model was answering is still noticed.
-
-Where those files are now, and which files may be read at all, is in material_files.py.
+"""The evidence index: documents cut into excerpts that answers cite by id.
+- add_library_file: a library file; the workspace keeps and cites a copy named by its hash
+  (library_snapshots/)
+- refresh: the files of a project's own folder (its vault), read in place
+- a PDF's excerpts carry its page and lines on the page; Markdown and text count lines through the
+  file, and document processing's <!-- memorive:page:N --> markers give the page
+- read() returns an excerpt only while every file it rests on has its recorded hash. Inside
+  checking_each_file_once() each file is hashed once; answering gathers in one such block and checks
+  again in a new one before saving, so a file changed while the model answered is noticed
+material_files.py says where files are and which may be read.
 """
 import collections, contextlib, contextvars, math, os, re
 from pathlib import Path
@@ -31,7 +22,7 @@ EXTENSIONS={'.md','.txt','.json','.pdf'}
 LAYERS={'original','cleaned','card','analysis','unknown'}
 PART_MARKER='<!-- memorive:part -->'  # a line of its own in a text of several parts (connections.py)
 EXCERPT_CHARS=1800  # an excerpt ends with the first line that brings it to this many characters
-# The files already hashed in the current checking_each_file_once() block: (path, hash) -> unchanged.
+# Files hashed in the current checking_each_file_once() block: (path, hash) -> unchanged.
 _checked=contextvars.ContextVar('evidence_files_checked',default=None)
 
 def material_layer(artifact):
@@ -70,7 +61,7 @@ def source_bytes(path):
 
 
 def source_pages(path, raw):
-    """The text of a document page by page: (page, text), a file read as text being one page without a number."""
+    """(page, text) pairs; a text file is one page without a number."""
     if path.suffix.lower() != '.pdf':
         return [(None, raw.decode('utf-8-sig'))]
     try:
@@ -95,12 +86,11 @@ def _pdf_pages(raw):
 
 
 def excerpts_of(identity, project, raw, pages):
-    """Cut a document into excerpts of whole lines, page by page. Each is a row of the chunks table:
-    (excerpt id, artifact id, project, text, first line, last line, page, hash of the text).
-
-    A file read as text is one page without a number (source_pages); in it a page marker line ends
-    the excerpt before it, sets the page of the lines after it and stays out of the excerpt text, and
-    so does a part marker line (connections.py), after which there is no page."""
+    """Excerpts of whole lines, page by page, as rows of the chunks table: (excerpt id, artifact id,
+    project, text, first line, last line, page, text hash). In a text file a page marker line ends the
+    excerpt, sets the page of the following lines and stays out of the text; so does a part marker line
+    (connections.py), after which there is no page.
+    """
     document_hash = digest(raw)
     rows = []
 
@@ -129,7 +119,6 @@ def excerpts_of(identity, project, raw, pages):
 
 
 def library_artifact(project, external_id):
-    """The id of the material that add_library_file() makes of a file known by this id."""
     return 'art_' + digest([project, 'library', external_id])[:32]
 
 
@@ -143,7 +132,6 @@ def annotation_of(artifact, row):
 
 
 def place_in_app(binding, page, annotation):
-    """The link that opens an excerpt in the app it came from."""
     if binding.get('provider') == 'zotero':
         library = 'groups/' + str(binding['group_id']) if binding.get('group_id') else 'library'
         if binding.get('note_key'):
@@ -165,7 +153,6 @@ def replace_excerpts(db, identity, rows):
 
 @contextlib.contextmanager
 def checking_each_file_once():
-    """Within this block a file that excerpts rest on is hashed once, not once per excerpt read."""
     token = _checked.set({})
     try:
         yield
@@ -174,7 +161,6 @@ def checking_each_file_once():
 
 
 def file_unchanged(path, expected_hash):
-    """Whether the file still has the hash recorded for it (hashed once per checking block)."""
     checked = _checked.get()
     key = (str(path), expected_hash)
     if checked is not None and key in checked:
@@ -259,8 +245,9 @@ class EvidenceIndex:
                 **({'job_id': job_id} if job_id else {})}
 
     def _snapshot(self, raw, raw_hash, suffix):
-        """The workspace's copy of a library file, named by its content's hash. A copy already on disk
-        (the same content was added before) must still hold that content."""
+        """The workspace's copy of a library file, named by its hash; one already on disk must still hold that
+        content.
+        """
         snapshot = self.files.snapshot(raw_hash, suffix)
         windows_io_path(snapshot.parent).mkdir(exist_ok=True)
         snapshot_io = windows_io_path(snapshot)
@@ -273,10 +260,10 @@ class EvidenceIndex:
         return snapshot
 
     def refresh(self, project):
-        """Index the project folder's notes again: new and changed files are read, files no longer
-        there become unavailable. Settings files and private folders are never read. A file or folder
-        that cannot be read just now (in use, out of reach) keeps what was read from it before, and is
-        listed under failures."""
+        """Reads the project folder's new and changed notes; files gone become unavailable. Settings files and
+        private folders are never read; what cannot be read now keeps what was read before and is listed
+        under failures.
+        """
         scope = self.store.get('project', project)
         if not scope:
             raise ValueError('PROJECT_NOT_FOUND')

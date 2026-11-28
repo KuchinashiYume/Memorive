@@ -1,13 +1,7 @@
-"""The short narrative a model writes at the top of a daily, weekly or monthly report. models.py
-uses it.
-
-The ChangeDigest remains the sole fact and window authority.  This module adds
-one period-specific, source-bound front narrative only when that exact window
-contains a qualifying library-state change.  No qualifying change means no
-report and zero model calls; incomplete source authority blocks before send.
-
-Provider transport, credentials, retry policy and strict per-call receipts are
-injected through ``model_call`` and remain the model gateway's and the runtime log's job.
+"""The short narrative a model writes atop a periodic report, for models.py. The ChangeDigest stays the
+only authority on facts and window: a narrative is added only when the window has a library change
+(otherwise no call), and incomplete source authority blocks before sending. The caller injects the
+model call, with transport, retries and receipts.
 """
 from __future__ import annotations
 
@@ -44,7 +38,7 @@ _LIBRARY_CHANGE_AXES = frozenset(
 
 
 class BriefingApiError(RuntimeError):
-    """A brief cannot be generated safely from the supplied digest/call."""
+    """No brief can be made safely from this digest or call."""
 
 
 @dataclass(frozen=True)
@@ -154,11 +148,8 @@ def _event_map(digest: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def qualifying_library_change_ids(digest: Mapping[str, Any]) -> tuple[str, ...]:
-    """Return exact event IDs that prove a library/registry state change.
-
-    RUNTIME_LOG attempt/run/publication telemetry is report context but does not by
-    itself prove that the literature library changed.  KNOWLEDGE_ADMISSION live review-state
-    changes and ARTIFACT_REGISTRY artifact registry/location/lineage/review changes do.
+    """Runtime log telemetry is context but does not show that the library changed; card review state
+    changes and artifact registry changes do.
     """
 
     value = _safe_digest(digest)
@@ -242,9 +233,8 @@ def _payload(
         if profile.effort not in {"low", "medium", "high", "xhigh", "max"}:
             raise BriefingApiError("ANTHROPIC_BRIEF_EFFORT_INVALID")
         payload["effort"] = profile.effort
-        # Keep the nested narrative schema in the prompt and validate locally;
-        # native grammar compilation may reject this complex shape before the
-        # model is invoked.
+        # The nested schema goes in the prompt and is checked locally, since native grammar compilation may
+        # refuse this shape before the model runs.
         payload["output_config"] = {"effort": profile.effort}
         payload["memorive_contract"]["structured_output_mode"] = (
             "PROMPT_JSON_PLUS_LOCAL_SCHEMA"
@@ -352,19 +342,12 @@ def _validate_narrative(
 
 
 def _one_row_per_section(rows, sections):
-    """The section summaries in the digest's order, one per section (section order and titles belong
-    to the frozen digest, not to the narrative model), each built only from rows whose own events
-    belong to that section.
-
-    A row that cites events goes to the section holding all of them, wherever it stands: a model may
-    give the sections in another order, or split one, a row per paper (a real daily report did, and
-    the whole narrative used to be thrown away). Each such row is checked before rows are joined: it
-    may cite events of one section only, and it must say something ("NONE" is no summary). A row that
-    cites no event makes no source-bound claim. It may only stand for a section without events (by its
-    title, possibly decorated, "S01-title", or else by its place when there are as many rows as
-    sections), and its text is dropped, since an empty section has no source material and is always
-    "NONE". Its prose never joins a section that has events, so it cannot borrow their
-    citations. A section no row stands for, or one with events but no summary of them, fails."""
+    """Section summaries in the digest's order, one per section. A row citing events goes to the one section
+    holding them all, wherever it stands (a model may reorder or split sections); it must cite one
+    section only and say something. A row citing nothing only stands for an empty section, and its text
+    is dropped, so it can never borrow another section's citations. A section with no row, or events with
+    no summary, fails.
+    """
     allowed = [{item["event_id"] for item in section["items"]} for section in sections]
     grouped = [[] for _ in sections]
     covered = [False] * len(sections)
@@ -400,7 +383,7 @@ def _one_row_per_section(rows, sections):
 
 
 def _event_aliases(digest):
-    """Closed, deterministic aliases; never reinterpret a real event ID."""
+    """Never reinterpret a real event ID."""
     ids = sorted(_event_map(digest))
     prefix = "E"
     while True:
@@ -411,7 +394,7 @@ def _event_aliases(digest):
 
 
 def prepare_mapped_briefing(digest,language=None):
-    """Provider-neutral input for desktop's explicitly selected execution profile."""
+    """For the desktop's chosen execution profile, whatever its provider."""
     value = _safe_digest(digest)
     if value.get('report_status') != 'complete' or value.get('conflicts'):
         raise BriefingApiError('REPORT_INPUT_INCOMPLETE')
@@ -456,10 +439,8 @@ def run_api_briefing(
     model_call: BriefModelCall | None = None,
     profile_override: BriefProfile | None = None,
 ) -> ApiBriefingResult:
-    """Generate one due period brief, or return a zero-call skip/block receipt.
-
-    ``profile_override`` is an explicit governed-run seam.  Normal production
-    calls omit it and retain the period-specific defaults in ``PROFILES``.
+    """Without a due change, returns a skip or block receipt with no call. profile_override is for governed
+    runs only.
     """
 
     value = _safe_digest(digest)

@@ -1,17 +1,8 @@
-"""Checks semantic field profiles and their embedding overlays: embeddings computed beforehand by a
-local Ollama run, for the shadow retrieval. Part of the shadow ranking modules: neither the app nor
-the python -m memorive.research.ranking command line reaches it; only a direct import uses it, as the
-tests do.
-
-field_vectors.py accepts only the fixture-hash profile; this module takes embeddings
-computed beforehand by an explicitly authorized local Ollama run.  It
-performs no embedding, model, network or index operation; it only verifies
-immutable JSON-domain profile and overlay artifacts.
-
-``semantic_shadow_eligible`` remains false on the preterminal profile.  The
-qualification becomes effective only when
-``semantic_shadow_contracts.validate_semantic_retrieval_policy_snapshot``
-binds the profile and overlay to a successful terminal qualification receipt.
+"""Checks semantic field profiles and their embedding overlays, computed beforehand by an authorized
+local Ollama run (field_vectors.py accepts only the fixture-hash profile). No embedding, model,
+network or index operation. semantic_shadow_eligible stays false until
+semantic_shadow_contracts.validate_semantic_retrieval_policy_snapshot binds a successful
+qualification receipt. A shadow module: only direct imports (tests) reach it.
 """
 
 from __future__ import annotations
@@ -217,12 +208,8 @@ def _validated_execution_boundary(value: Any) -> dict[str, Any]:
 
 
 def validate_semantic_field_profile(profile: Mapping[str, Any]) -> dict[str, Any]:
-    """Verify one non-production authorized-loopback semantic profile.
-
-    The function validates a preterminal candidate and intentionally accepts
-    no receipt argument or positive eligibility claim;
-    only the r0.2 retrieval-policy validator can join it with the post-run
-    terminal receipt.
+    """Takes no receipt or eligibility claim; only the r0.2 retrieval policy validator can join the profile
+    with its terminal receipt.
     """
 
     result = verify_hashed_payload(profile, "semantic_field_profile")
@@ -374,8 +361,6 @@ def semantic_overlay_vector_id(
     source_record_hash: Mapping[str, Any],
     embedding: Sequence[float],
 ) -> str:
-    """Derive the exact stable identity for one semantic overlay vector."""
-
     identity = {
         "embedding": list(embedding),
         "field_id": field_id,
@@ -392,8 +377,6 @@ def validate_semantic_field_embedding_overlay(
     profile: Mapping[str, Any],
     source_records: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Verify an exact semantic overlay against its profile and source fields."""
-
     checked_profile = validate_semantic_field_profile(profile)
     result = verify_hashed_payload(overlay, "semantic_field_embedding_overlay")
     _exact_keys(result, _OVERLAY_KEYS, "semantic_field_embedding_overlay")

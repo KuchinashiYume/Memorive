@@ -1,10 +1,5 @@
-"""Source-language preservation for user-facing literature artifacts.
-
-The Core data mainline carries the source language.  This module provides a
-small deterministic policy seam for Desktop: detect the dominant CJK language and
-reject model- or template-added Han text in a non-Han source before an artifact
-is written.  Exact source passages remain legal, so an English paper may still
-quote a Chinese title that is genuinely present in the supplied source.
+"""Keeps Han text that a model or a template added out of artifacts whose source is not in Han script;
+passages that really are in the source stay allowed.
 """
 from __future__ import annotations
 
@@ -37,8 +32,6 @@ class SourceLanguageDriftError(RuntimeError):
 
 
 def normalize_source_language(value: str | None) -> str:
-    """Return the supported language code; unknown languages use neutral English UI."""
-
     folded = str(value or "").strip().casefold().replace("_", "-")
     return _LANGUAGE_ALIASES.get(folded, "mul" if folded == "mul" else "und")
 
@@ -54,7 +47,7 @@ def _join_text(value: str | Iterable[object]) -> str:
 
 
 def detect_source_language(value: str | Iterable[object]) -> str:
-    """Detect zh/ja/en from source content, never from a model response or filename."""
+    """From source content only, never from a model reply or a file name."""
 
     from memorive.platform.language.source import describe
     return describe(_join_text(value))['language']
@@ -67,12 +60,7 @@ def validate_generated_language(
     source_language: str,
     artifact_name: str,
 ) -> None:
-    """Fail closed on newly introduced Han text for an English/non-Han source.
-
-    This guard is provenance based rather than a blanket character ban.  A Han
-    run is accepted only when that exact run exists in the supplied source.
-    Chinese and Japanese sources are not subjected to this non-Han guard.
-    """
+    """For an English source, a run of Han characters is accepted only if that exact run is in the source."""
 
     language = normalize_source_language(source_language)
     if language != "en":

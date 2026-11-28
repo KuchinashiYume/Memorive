@@ -1,8 +1,5 @@
-"""The embedding_text exam, run against the reference pack kept in the repository.
-
-The formal run is intentionally bound to one repository-resident reference
-pack.  Gold is loaded only by the local scorer.  Provider requests contain
-only the frozen synthetic document/query strings and the requested model ID.
+"""The embedding_text exam on its one reference pack: Gold is loaded only by the local scorer, and
+requests carry only the frozen synthetic texts and the model id.
 """
 
 from __future__ import annotations

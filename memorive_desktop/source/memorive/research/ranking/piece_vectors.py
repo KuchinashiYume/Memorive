@@ -1,23 +1,16 @@
-"""The vectors of the excerpts' pieces, for the search of research Q&A.
-
-Word search works without them (word_search.py); vectors only help it along. research_ranking.py asks scores() for the
-question's closeness to the pieces that have a vector, and never makes missing ones: PieceVectors does that in the
-background, so a question does not wait. service.py and desktop.py wire it.
-
-Where they come from is the research weights setting embedding_profile_ref:
-  PROCESSING, the default   from the vectors step 02 made of the papers' chunks (processed_vectors.py). No model is asked
-                            and no text sent; material that was not processed has none.
-  a vector model            made of the pieces themselves. With a local model by itself (after a question, after material
-                            was added, when the model is chosen), unless the user stopped it. With a cloud model only when
-                            the user presses start, because the text of the project is sent to that service.
-  None                      none are used.
-The question itself is always sent to the vector model, of step 02 or the one chosen; to a service step 02 uses only when
-the search says it may, and to none when the search is one on this computer. Material of a temporary conversation gets none.
-
-They are kept in a file of their own next to the workspace's database (research_vectors.sqlite3), as half-precision
-numbers of length 1. The file holds nothing that cannot be made again. A vector belongs to a space: the model's name
-without its provider, and the way excerpts are cut. A renamed profile, another address of the same model or a new check
-of the connection keep the space; another model, or another size of it (the tag after the colon), has another one.
+"""The vectors of excerpt pieces for research Q&A's search. Word search works without them;
+research_ranking.py asks scores() and never makes missing ones, which PieceVectors does in the
+background so no question waits. The weights setting embedding_profile_ref picks their source:
+- PROCESSING (default): from step 02's chunk vectors (processed_vectors.py); no model is asked and no
+  text sent.
+- a vector model: made from the pieces. A local one runs by itself unless stopped; a cloud one only
+  when the user starts it, since it gets the project's text.
+- None: no vectors.
+The question itself goes to that model: to step 02's service only when may_send allows, and to none
+for a local search. Material of temporary conversations gets none. research_vectors.sqlite3, beside
+the workspace database, holds half-precision unit vectors that can all be made again. A space is the
+model name without its provider plus the way excerpts are cut, so a renamed profile or another
+address keeps it.
 """
 from __future__ import annotations
 
@@ -88,9 +81,10 @@ class PieceVectors:
     # --- what a question uses ---------------------------------------------------------------------
 
     def scores(self, project, profile_ref, query, texts, may_send=False, local=False):
-        """(closeness of each text to the query, how many texts have a vector, the receipt of the one call made).
-        Only a text without a vector scores 0. texts: the pieces, as pieces_of gives them. may_send: the query may be sent
-        to a service that nobody chose for this search, only for step 02. local: it is sent to no service."""
+        """(closeness of each text to the query, how many texts have a vector, the receipt of the one call).
+        Only a text without a vector scores 0. may_send: the query may go to a service nobody chose for
+        this search (only step 02's). local: it goes to no service.
+        """
         import numpy as np
         model = self.model_of(profile_ref) if profile_ref == PROCESSING else self._model(profile_ref)
         if not model or model['profile_kind'] != 'LOCAL' and (local or profile_ref == PROCESSING and not may_send):

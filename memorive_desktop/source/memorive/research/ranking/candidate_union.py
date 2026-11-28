@@ -1,11 +1,6 @@
-"""Builds one candidate pool for the shadow retrieval from the plain candidates and the field
-candidates (build_unified_candidate_pool). Part of the shadow ranking modules: neither the app nor
-the python -m memorive.research.ranking command line reaches it; only a direct import uses it, as the
-tests do.
-
-The union only builds the pool.  Reciprocal Rank
-Fusion (RRF) is computed from ranks only, retained as pool provenance, and is
-never exposed as a seventh score provider or as a final ranking weight.
+"""One shadow candidate pool from the plain and field candidates (build_unified_candidate_pool); only
+direct imports (tests) reach it. Reciprocal Rank Fusion uses ranks only and is kept as provenance,
+never as a score or ranking weight.
 """
 
 from __future__ import annotations
@@ -56,8 +51,6 @@ def _finite_number(value: Any, field: str) -> float:
 
 
 def validate_candidate_identity(value: Any) -> dict[str, Any]:
-    """Validate a non-textual stable candidate identity exact-set."""
-
     if not isinstance(value, Mapping):
         raise ContractViolation("candidate identity must be an object")
     identity = deepcopy(dict(value))
@@ -79,7 +72,7 @@ def validate_candidate_identity(value: Any) -> dict[str, Any]:
 
 
 def make_candidate_id(identity: Mapping[str, Any]) -> str:
-    """Bind identity to structured IDs, never text, snippets, or embeddings."""
+    """From structured IDs, never from text or embeddings."""
 
     checked = validate_candidate_identity(identity)
     return "uc1_" + sha256_bytes(canonical_json_bytes(checked)).lower()
@@ -167,12 +160,7 @@ def build_unified_candidate_pool(
     allowed_paper_ids: Sequence[str],
     policy_snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Build one hard-filtered, rank-only RRF candidate pool.
-
-    Each hit must carry an explicit structured ``identity`` plus ``active`` and
-    ``rights_allowed`` booleans.  Unknown eligibility is an input contract
-    failure; explicit false values are auditable hard-filter rejections.
-    """
+    """Unknown eligibility fails the input; an explicit false is a recorded rejection."""
 
     if not isinstance(ranked_channels, Mapping) or not ranked_channels:
         raise ContractViolation("ranked_channels must be a non-empty mapping")

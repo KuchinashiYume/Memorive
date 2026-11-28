@@ -94,10 +94,8 @@ class RelayRoutePlanner:
 
 
 class ProfiledRouter:
-    """Profile-aware Router variant retaining the existing dispatch signature.
-
-    The class is opt-in and therefore cannot activate a profile by being imported.
-    A caller injects an exact role->profile map and a transport client.
+    """Opt-in Router variant with the same dispatch signature; the caller injects a role-to-profile map and
+    a transport client.
     """
 
     def __init__(self, config, catalog: EndpointProfileCatalog, route_map: Mapping[str, str], *, client, clock):

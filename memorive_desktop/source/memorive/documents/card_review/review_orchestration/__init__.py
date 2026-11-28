@@ -1,10 +1,8 @@
-"""Review orchestration: deciding which completed analyses get reviewed and running those reviews as jobs.
-
-trigger.py decides from the policy; operator.py creates, pauses, resumes, cancels and dispatches
-review jobs; event_store.py keeps their events append-only and projection.py computes a job's state
-from them; recovery.py and qualification.py diagnose crashes and judge offline runs. Not reached
-from the app's own code: a component API, entered through operator.py (see DEVELOPING.md); tests
-call it.
+"""Review orchestration: which completed analyses get reviewed, and those reviews as jobs.
+trigger.py decides; operator.py creates, pauses, resumes, cancels and dispatches; event_store.py and
+projection.py keep append-only events and compute state; recovery.py and qualification.py diagnose
+crashes and judge offline runs. A component API entered through operator.py (DEVELOPING.md); the app
+does not call it, tests do.
 """
 from memorive.documents.card_review.review_orchestration.contracts import (
     ReviewOrchestrationContractError,

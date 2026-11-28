@@ -1,6 +1,6 @@
-"""A command-line maintenance tool for a sandbox registry: RegistryDoctor checks it,
-RegistryMaintenanceService plans and runs migrations through migration.py and queries through
-query_projection.py. It has no SQL or registry writes of its own. Only tests call it.
+"""A command-line tool for a sandbox registry: RegistryDoctor checks it, RegistryMaintenanceService
+runs migrations and queries through migration.py and query_projection.py, with no SQL or writes of
+its own. Only tests call it.
 """
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ class RegistryMaintenanceService:
 
 
 def human_summary(result: Mapping[str, Any]) -> str:
-    """Render only from the same typed result; never recompute a verdict."""
+    """Rendered from the same result; no verdict is recomputed."""
 
     digest = result.get("result_digest") or result.get("status_digest") or result.get(
         "build_receipt_sha256"

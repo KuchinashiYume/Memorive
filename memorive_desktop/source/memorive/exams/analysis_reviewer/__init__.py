@@ -1,10 +1,6 @@
-"""The analysis reviewer exam: its executor (executor.py) and its scorer code.
-
-The executor imports core_v2.py when an exam is run from the settings page; core_v1_frozen.py, the
-earlier scorer, is the base of core_v2.py and has no caller outside the
-package. The SOURCE_CORE_*_SHA256 values below are
-written into results as a record: the hashes of the original files the two cores were taken from, which
-do not match the files here. The exam's question pack is kept locally, not in this package.
+"""The analysis reviewer exam: executor.py and its scorers. Runs use core_v2.py, which builds on
+core_v1_frozen.py (no caller outside this package). SOURCE_CORE_*_SHA256 below are only recorded in
+results: hashes of the original files, which do not match these. The question pack is kept locally.
 """
 
 from memorive.exams.analysis_reviewer import core_v1_frozen, core_v2

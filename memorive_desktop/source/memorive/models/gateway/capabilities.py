@@ -1,11 +1,7 @@
-"""Token limits and other capabilities of known models, from a versioned registry file
-(registry_capabilities). Read by memorive/models/request_options.py,
-memorive/documents/workflow/segmented_distill.py, providers/deepseek.py and resource_limits.py
-(DEFAULT_REGISTRY_PATH).
-
-Some providers expose token ceilings in their live model metadata API; others
-only expose model visibility.  Adapters may combine a successful live probe
-with this versioned registry, but callers never branch on provider names.
+"""Token limits and other capabilities of known models from a versioned registry, for
+request_options.py, segmented_distill.py, providers/deepseek.py and resource_limits.py. Some
+providers report ceilings in live metadata, others only model visibility; adapters combine a live
+probe with the registry, and callers never branch on provider names.
 """
 from __future__ import annotations
 

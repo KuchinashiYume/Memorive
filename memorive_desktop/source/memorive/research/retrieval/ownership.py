@@ -1,15 +1,10 @@
-"""Who owns a piece of material (the user, a source, a model) and how that ownership carries over to
-everything derived from it: assertions, snapshots, amendments and propagation receipts. Retrieval,
-research analysis, card review and old job files (platform/pickle_compat.py) use it.
+"""Who owns a piece of material and how that carries to everything derived from it (assertions,
+snapshots, amendments, propagation receipts), for retrieval, analysis, card review and old job
+files. Missing, malformed, conflicting, stale or legacy-only input stays explicit and never becomes
+self; a caller's value is only compared with the record.
 
-COMPATIBILITY (兼容): cards, context packs and analyses made before ownership was recorded have the status
-legacy_missing (types.py); LegacyAdapterResult and compare_legacy take them in. A caller's own value
-is only compared with the record, never taken as the owner.
-
-This module owns no route, database, registry, or production migration.  It
-turns one authoritative ownership assertion into immutable, hash-bound
-derived snapshots.  Missing, malformed, conflicting, stale, and legacy-only
-inputs remain explicit and can never silently become ``self``.
+COMPATIBILITY (兼容): cards, context packs and analyses from before ownership was recorded are
+legacy_missing (types.py); LegacyAdapterResult and compare_legacy take them in.
 """
 from __future__ import annotations
 
@@ -56,8 +51,6 @@ _KNOWN_ERRORS = {
 
 
 class OwnershipContractError(ValueError):
-    """Machine-readable fail-closed ownership error."""
-
     def __init__(self, code: str, message: str, *, details: Mapping[str, Any] | None = None):
         if code not in _KNOWN_ERRORS:
             raise ValueError(f"unknown ownership error code: {code}")
@@ -893,8 +886,6 @@ def trace_ownership(value: Any) -> tuple[dict[str, Any], ...]:
 
 
 class OwnershipGuard:
-    """Stable facade; all methods are pure or return immutable values."""
-
     validate = staticmethod(validate_snapshot)
     aggregate = staticmethod(aggregate_ownership)
     aggregate_blocks = staticmethod(aggregate_blocks)

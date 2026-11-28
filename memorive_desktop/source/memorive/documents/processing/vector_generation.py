@@ -168,7 +168,7 @@ def _validate_members(
 
 
 class IsolatedChromaGeneration:
-    """Single-generation writer; it never opens a protected or parent store."""
+    """One generation only; never opens a protected or parent store."""
 
     def __init__(
         self,

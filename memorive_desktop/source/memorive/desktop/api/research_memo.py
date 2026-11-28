@@ -11,9 +11,6 @@ from memorive.platform.program_entry import program_file,workspace_arguments
 
 
 class ResearchMemoMixin:
-    """The research workspace's desktop actions: picking the vault and materials, opening
-    evidence and handoffs, and handing work to desktop agent apps."""
-
     def memo_pick_vault(self):
         if self._window is None:
             return {'path':None}
@@ -47,8 +44,9 @@ class ResearchMemoMixin:
 
     # The companions in Obsidian and Zotero (settings, Connections and sync).
     def memo_companions_ready(self):
-        """Called once after the window opened: with a connection to Obsidian or Zotero the research workspace is opened too,
-        so that a companion is answered though nobody opened the chat. Says what the apps sent to be looked through."""
+        """Called once after the window opens: with an Obsidian or Zotero connection the research workspace
+        opens too, so a companion is answered without the chat open. Says what the apps sent for review.
+        """
         from memorive.research.workspace.companion_setup import connected
         if not hasattr(self,'_memo') and not connected(self._profile_path('WORKSPACE')/'research_workspace'):
             return {'waiting':[]}

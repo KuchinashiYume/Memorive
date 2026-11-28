@@ -1,16 +1,11 @@
-"""The conversation brief a session refinement makes: topic-organized minutes from one model request.
-
-The model channel (model_channel.py) asks the model for an overview and a list of items, each with a
-section (kind), a sentence and the messages it rests on (m1, m2, ... in conversation order). make_brief
-checks that answer and applies the local rules:
-
-- sections the user switched off (next steps, risks) are left out, whatever the model sent;
-- a decision or next step that cites no user message is the AI's proposal, so it moves to ai_suggestion;
-- a number in an item that none of its cited messages contains is flagged for the reviewer;
-- keys, tokens, e-mail addresses and cookie values are redacted from everything kept.
-
-The session page, the library's Markdown (documents/library/refinement_markdown.py) and the library
-registration read the brief this returns.
+"""The conversation brief of a refinement: minutes by topic from one model request. model_channel.py
+asks for an overview and items, each with a section, a sentence and its messages (m1, m2, ...);
+make_brief checks the answer and applies local rules:
+- switched-off sections (next steps, risks) are left out
+- a decision or next step citing no user message becomes ai_suggestion
+- a number none of the cited messages contains is flagged
+- keys, tokens, e-mail addresses and cookie values are redacted
+The session page, documents/library/refinement_markdown.py and library registration read the brief.
 """
 from __future__ import annotations
 
@@ -51,7 +46,6 @@ def allowed_kinds(include_tasks: bool, include_risks: bool) -> list[str]:
 
 
 def response_schema(refs: Sequence[str], *, include_tasks: bool, include_risks: bool) -> dict[str, Any]:
-    """The JSON schema the model's answer must follow."""
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

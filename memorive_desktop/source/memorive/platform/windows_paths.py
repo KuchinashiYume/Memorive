@@ -13,12 +13,9 @@ from pathlib import Path
 
 
 def windows_io_path(path: Path | str) -> Path:
-    """Use Windows' extended namespace without changing the physical location.
-
-    Literature titles occur in both folder and artifact names. Their paths can
-    exceed MAX_PATH even under a normal user profile. Do not require a machine
-    registry change or shorten a user's document identity to make I/O work.
-    Resolve first so dot components and relative paths retain normal semantics.
+    """Document titles end up in folder and file names, so paths can pass MAX_PATH even in a normal user
+    profile; this needs no registry change and no shortened names. Resolve first, so that dot components
+    and relative paths keep their normal meaning.
     """
     resolved = Path(path).resolve(strict=False)
     if os.name != "nt":
@@ -33,7 +30,6 @@ def windows_io_path(path: Path | str) -> Path:
 
 
 def plain_path(path: Path | str) -> Path:
-    """The path without Windows' extended prefix."""
     rendered = str(path)
     prefix = os.sep * 2 + "?" + os.sep
     if os.name != "nt" or not rendered.startswith(prefix):

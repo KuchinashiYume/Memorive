@@ -1,9 +1,8 @@
-"""Analysis of one paper: a model answers a fixed set of analysis questions from the paper's context pack.
-
-The workflow's analysis node calls analysis.py; revision.py applies review findings to an analysis
-(the workflow and the card review call it); types.py holds the analysis records. The card review
-imports review_orchestration_events.py, but from code the app does not reach. The cross-topic
-runner and the quality artifacts module are not reached from the app's own code; tests call them.
+"""Analysis of one paper: a model answers fixed analysis questions from its context pack. analysis.py
+is the workflow's analysis node; revision.py applies review findings (workflow and card review);
+types.py holds the records. The app does not reach review_orchestration_events.py (the card review
+imports it from unreached code), the cross-topic runner or the quality artifacts (tests call the
+last two).
 """
 from memorive.research.analysis.analysis import (
     AnalysisError,

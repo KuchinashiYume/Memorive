@@ -1,14 +1,8 @@
-"""Where the exam packs are, and which package holds the code that scores them.
-
-The packs are not in the public repository. A private build puts them in
-memorive_model_evaluation/assets: inside the packaged app (sys._MEIPASS) or next to the source
-folder. The scoring code is memorive.exams.evaluation. When no local packs are there but another
-build of the scoring code is installed as the package model_evaluation_quality_sentinel, that
-package and its own assets are used instead.
-
-The desktop service builds the exam executors from exam_package() and passes each one the paths of
-its pack (memorive/desktop/service/service_main.py); the scoring modules' own defaults for manual
-runs use local_assets_root().
+"""Where the exam packs and their scoring code are. The packs are not public: a private build puts them
+in memorive_model_evaluation/assets (in sys._MEIPASS or beside the source). The scorer is
+memorive.exams.evaluation, or, without local packs, an installed model_evaluation_quality_sentinel
+with its own assets. service_main.py builds executors from exam_package(); manual runs use
+local_assets_root().
 """
 from __future__ import annotations
 

@@ -1,8 +1,6 @@
-"""Answer-scoped coverage; progress is never scientific sufficiency.
-
-Reuses retrieval facet matching on exact, source-bound chunks. Its lexical
-signals remain partial until a semantic/human judgement exists. No network,
-model, source expansion or Card reconstruction occurs here.
+"""Coverage of one answer by its sources; progress is never scientific sufficiency. Reuses retrieval's
+facet matching on source-bound chunks, whose lexical signals stay partial. No network, model, source
+expansion or card rebuilding.
 """
 import hashlib,re,math,collections
 from memorive.research.workspace.store import digest
@@ -47,9 +45,8 @@ def pack_order(refs,question=None,words=()):
     Every omitted member is still recorded in the coverage snapshot.
     """
     if question:
-        # Query relevance precedes generic negative words and PDF page headers.
-        # Preserve one relevant hit and one constraint per document, then fill
-        # round-robin. Loaded-but-trimmed ranges remain in the coverage record.
+        # Relevance comes before generic negative words and page headers: one relevant hit and one constraint
+        # per document, then round-robin. Trimmed ranges stay in the coverage record.
         terms=set(tokens(' '.join([question,*words])))
         vocab={r['id']:set(tokens(r['text'])) for r in refs}
         frequency=collections.Counter(t for found in vocab.values() for t in found & terms)
@@ -68,10 +65,8 @@ def pack_order(refs,question=None,words=()):
             constraint=next((r for r in rows if CONSTRAINT_HINT.search(r['text'])),None)
             if constraint is not None:
                 head.append(constraint)
-        # Several lexical hits can come from the same introductory page.
-        # After protecting relevant/constraint heads, admit other observed
-        # pages before those repeats. This is a coverage heuristic, not a
-        # semantic sufficiency claim or a reason to expand the source scope.
+        # Hits from one introductory page can repeat, so other pages come first. A coverage heuristic only: it
+        # claims no sufficiency and widens no scope.
         def location(r):
             return ('page',r['page']) if r.get('page') is not None else ('chunk',r['id'])
         used_ids={r['id'] for r in head}

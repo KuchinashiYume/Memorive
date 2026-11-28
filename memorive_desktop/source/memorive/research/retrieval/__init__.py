@@ -1,11 +1,7 @@
-"""Retrieval for analysis and review: understanding the query, finding candidate chunks, and building
-the context pack a model is shown.
-
-query_understanding.py, candidate_retrieval.py and context_pack.py are the three steps;
-structured_context.py and document_context.py build context from a paper's structure. The workflow
-uses them, research analysis uses context_pack.py, and research Q&A uses coverage_artifacts.py for
-its coverage report. retrieval_calibration/ (with its own cli.py) and shadow_seam.py are not reached
-from the app's own code; tests call them.
+"""Retrieval for analysis and review: query_understanding.py, candidate_retrieval.py and
+context_pack.py are its steps; structured_context.py and document_context.py use a paper's
+structure. Used by the workflow, research analysis and research Q&A's coverage report. Only tests
+reach retrieval_calibration/ and shadow_seam.py.
 """
 from memorive.research.retrieval.candidate_retrieval import retrieve_candidates
 from memorive.research.retrieval.context_pack import build_context_pack, validate_context_pack_binding

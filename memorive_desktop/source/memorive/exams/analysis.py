@@ -1,15 +1,10 @@
-"""The exam of the analysis node (analysis primary): QualityAnalysisExamExecutor.
-
-The service builds the executor at start and the settings page's node test runs it. One run answers
-one panel: forms A and B of the reference pack are sent in shards, scored, and their wrong cases
-asked again in up to two repair rounds; the panel's record stays in the run folder. A score is given
-once a cohort of panels is complete (three panels count); until then the run waits, and a later run
-reuses the panels already answered. The steps and what each keeps are on _AnalysisExamRun.
-
-The pack loader, protocol and scorer are modules of evaluation/, loaded by name (_quality); the pack
-itself is not in the repository. EXECUTOR_REF is the name saved scores are matched by; the
-executor_sha256 in a result only records which source wrote it. outcomes.py holds the rules for
-repairs, cohorts and failures; analysis_reviewer/ is the exam of the node that checks an analysis.
+"""The analysis node's exam (QualityAnalysisExamExecutor), run by the settings page's node test. One run
+answers a panel: forms A and B of the reference pack in shards, scored, wrong cases asked again in up
+to two repair rounds, the panel recorded in the run folder. A score needs a cohort of three complete
+panels; until then the run waits, and later runs reuse answered panels. Steps: _AnalysisExamRun.
+Loader, protocol and scorer are evaluation/ modules loaded by name (_quality); the pack is not in the
+repository. EXECUTOR_REF is what saved scores are matched by; executor_sha256 only records which
+source wrote a result. outcomes.py has the repair, cohort and failure rules.
 """
 from __future__ import annotations
 
@@ -97,15 +92,16 @@ ANALYSIS_PRIMARY_SEMANTIC_REPAIR_SHARDING_REVISION = (
 
 @dataclass
 class _AnalysisExamRun:
-    """One run of the analysis exam (QualityAnalysisExamExecutor.execute).
-
-    The plan, the run folder and the call counters are set when the run starts. If the cohort is
-    already complete, _reuse_completed_cohort returns its result. Otherwise _load_analysis_inputs reads
-    the pack and the forms; _run_analysis_forms sends forms A and B and scores them;
-    _run_analysis_repairs runs the directed repair rounds; _analysis_panel_record scores what is left,
-    publishes the form scores and writes this panel's record; _analysis_cohort_result combines the
-    panels once the cohort is complete; _publish_analysis_exam writes the evidence and builds the
-    result. A failure is reported from the plan and counters as they are."""
+    """One run of the analysis exam. With a complete cohort, _reuse_completed_cohort returns its result;
+    else:
+    - _load_analysis_inputs: pack and forms
+    - _run_analysis_forms: forms A and B sent and scored
+    - _run_analysis_repairs: directed repair rounds
+    - _analysis_panel_record: remaining scores and this panel's record
+    - _analysis_cohort_result: the panels combined once complete
+    - _publish_analysis_exam: evidence and result
+    A failure reports the plan and counters as they are.
+    """
 
     # The run as planned.
     target: Mapping[str, Any]
@@ -318,10 +314,9 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
     ) -> dict[str, Any]:
         if target.get("kind") != "LOCAL":
             return deepcopy(dict(request))
-        # Reuse the Execution/7 marker-safe local projection.  Its reviewer
-        # contract expects an inline schema, so supply a validator-only dummy
-        # and remove it after the marker check; the real response schema stays
-        # on the structured transport rather than being duplicated in prompt.
+        # Reuses the Execution/7 marker-safe local projection; its reviewer contract wants an inline schema, so
+        # a validator-only dummy is added and removed after the marker check, keeping the real schema on the
+        # structured transport.
         augmented = deepcopy(dict(request))
         augmented["output_schema"] = {
             "type": "object",
@@ -587,15 +582,9 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
             forms[form_id] = form
             golds[form_id] = gold
             selection[form_id] = selected_meta
-        # Length is not a quality or structural-failure dimension.  Keep the
-        # Core mean x2 value as a workload diagnostic, but remove field
-        # maxLength from the subject/scoring schema so an otherwise complete
-        # answer is retained and scored without a paid compression repair.
-        # The accepted Quality protocol is immutable and still requires a
-        # positive compatibility value.  Reuse it to build the schema, then
-        # remove only its legacy text-length keywords in this successor
-        # adapter.  Newer protocol copies accept ``None`` directly, but this
-        # path deliberately remains compatible with the frozen Quality asset.
+        # Length is neither a quality nor a structural failure: maxLength is removed so a complete answer is
+        # scored without a paid compression repair. The frozen Quality protocol requires a positive value, so
+        # it is built with one and the legacy length keywords removed here (newer protocol copies take None).
         schema = protocol.successor_output_schema(
             deepcopy(dict(source_schema)),
             text_max_length=512,
@@ -1132,14 +1121,8 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         response: Mapping[str, Any],
         artifact: str,
     ) -> dict[str, Any]:
-        """Recover only an unambiguous case-local ``Uxx`` anchor alias.
-
-        The Quality Analysis schema binds every anchor to its case, for
-        example ``S13AIE08-U01``.  Some otherwise exact structured models
-        return the local suffix ``U01``.  This projection is Gold-free: it
-        expands the suffix only when the current source case contains exactly
-        that canonical anchor.  All ambiguous or unknown values remain
-        untouched for the frozen Quality audit.
+        """Expands a case-local anchor alias (U01 for S13AIE08-U01) only when the source case has exactly that
+        anchor; uses no Gold, and ambiguous or unknown values stay for the frozen audit.
         """
 
         projected = deepcopy(dict(response))
@@ -1715,9 +1698,9 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         chunk_index: int,
         chunk_count: int,
     ) -> tuple[dict[str, list[Any]], dict[str, Any]]:
-        """One repair request: ask, expand case-local anchors, audit, retry the rows still wrong once
-        (_analysis_structural_retry), and require the exact cases in order. Returns the rows by
-        artifact and the request's record."""
+        """One repair request: ask, expand case-local anchors, audit, retry still-wrong rows once, and require
+        the exact cases in order. Returns rows by artifact and the request record.
+        """
         form_id = form.form_id
         round_number = form.round_number
         state = form.state
@@ -2323,7 +2306,6 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         }
 
     def _load_analysis_inputs(self, run: _AnalysisExamRun) -> None:
-        """The reference pack, the source schema, and the forms and golds of this panel."""
         modules = self._quality()
         run.protocol = modules["protocol"]
         run.exam = modules["exam"]
@@ -2359,7 +2341,6 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         run.raw_scores = {}
 
     def _run_analysis_forms(self, run: _AnalysisExamRun) -> None:
-        """Send forms A and B to the model under test and score each reply."""
         for form_id in ("A", "B"):
             merged: dict[str, list[Any]] = {
                 "claim_map": [],
@@ -2873,12 +2854,10 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
             run.repair_lifecycle.append(lifecycle)
 
     def _analysis_panel_record(self, run: _AnalysisExamRun) -> None:
-        """Score what is left after the repairs, publish the form scores, decide the panel verdict and
-        write this panel's record.
-
-        Residuals and repair burden, then the forms' scores and final files, the published panel score,
-        the single-panel model-fail projection (never a failure: that takes the cohort), the cost cap, the
-        panel record, and last the run marked as waiting for the other panels of its cohort."""
+        """Residuals and repair burden, final form scores and files, the published panel score, the single-panel
+        model-fail projection (never a failure: that needs the cohort), the cost cap, the panel record, then
+        the run waits for its cohort.
+        """
         residual_materiality = analysis_material_repair_targets(run.current_scores)
         residual_sets = deepcopy(residual_materiality["targets_by_form"])
         calibration_sets = deepcopy(residual_materiality["calibration_only_by_form"])
@@ -2895,7 +2874,6 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         self._await_panel_cohort(run)
 
     def _panel_repair_burden(self, run: _AnalysisExamRun, residual_sets: Mapping[str, Any]) -> None:
-        """The burden of the residual cases, and the cumulative penalty of the repair rounds used."""
         run.residual_burden = self._analysis_category_burden(
             exam=run.exam, forms=run.forms, scores=run.current_scores, exact_sets=residual_sets)
         penalty_round_rows: list[dict[str, Any]] = []
@@ -3085,11 +3063,10 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         run.cohort_sample_slots = sorted(int(record["sample_slot"]) for record in run.completed_panel_records)
 
     def _analysis_cohort_result(self, run: _AnalysisExamRun) -> None:
-        """Once every panel of the cohort is complete: the cohort's score, verdict and cache eligibility.
-
-        Combine the panels (as repaired, and as first answered), score both forms both ways, find the
-        material residuals with the panel and family each belongs to, decide the verdict and whether a model
-        failure is established, then record the cohort and write panel_scores/cohort_result.json."""
+        """With every panel complete: combines them (repaired and first-answered), scores both ways, assigns
+        material residuals to panels and families, decides the verdict and whether a model failure is
+        established, records the cohort and writes panel_scores/cohort_result.json.
+        """
         if len(run.completed_panel_records) != self.PANELS_REQUIRED_FOR_CACHE:
             return
         final_cohort, initial_cohort = self._combine_cohort_panels(run.completed_panel_records)
@@ -3246,7 +3223,6 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
                              aggregate_raw_scores: Mapping[str, Any], aggregate_initial_raw_scores: Mapping[str, Any],
                              material_rows: list[dict[str, Any]], calibration_sets: Mapping[str, Any],
                              cohort_fail_decision: Mapping[str, Any]) -> None:
-        """Mark the score stable and comparable, record the cohort on the run, and write cohort_result.json."""
         run.panel_evidence_only = False
         run.stable_score_cache_eligible = True
         run.horizontal_comparison_eligible = True
@@ -3303,7 +3279,6 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
         run.cohort_result_receipt = _write_json_create_only(run.run_root / "panel_scores" / "cohort_result.json", cohort_result)
 
     def _publish_analysis_exam(self, run: _AnalysisExamRun) -> Any:
-        """Write the public result and its evidence, and return the result."""
         public_result = {
             "schema_version": "WorkflowModelExamRunResult-v1",
             "status": run.verdict,

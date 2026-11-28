@@ -1,9 +1,7 @@
-"""The replies of a segmented distillation: checking one segment's reply, and the record of finished ones.
-
-SegmentShardValidator checks a reply against the call it answers (paper, segment, chunk quotes and
-their positions). SegmentCompletionLedger keeps the accepted replies and every failed attempt in the
-task's folder, each written once; after an interruption resume_plan says which segments are left.
-memorive/documents/workflow/segmented_distill.py uses both; topology.py decides the segments.
+"""The replies of a segmented distillation. SegmentShardValidator checks a reply against its call;
+SegmentCompletionLedger keeps accepted replies and failed attempts in the task folder, each written
+once, and resume_plan says which segments are left. workflow/segmented_distill.py uses both;
+topology.py decides the segments.
 """
 
 from __future__ import annotations
@@ -119,8 +117,6 @@ def _fact_identity(paper_id: str, fact: Mapping[str, Any]) -> str:
 
 
 class SegmentShardValidator:
-    """Validate one response against its frozen call contract."""
-
     def __init__(self, source_manifest: Mapping[str, Any], topology: Mapping[str, Any]) -> None:
         self.source_manifest = source_manifest
         self.topology = topology
@@ -291,8 +287,6 @@ class SegmentShardValidator:
 
 
 class SegmentCompletionLedger:
-    """Immutable terminal-shard set plus append-only failed-attempt receipts."""
-
     def __init__(
         self,
         topology: Mapping[str, Any],

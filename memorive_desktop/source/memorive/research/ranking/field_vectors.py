@@ -36,8 +36,6 @@ def deterministic_fixture_embedding(
     dimension: int,
     normalization: str,
 ) -> list[float]:
-    """Map text to a fixed finite vector without model, provider or network calls."""
-
     if not isinstance(text, str) or not text:
         raise EmbeddingProfileError("fixture embedding text must be non-empty")
     if isinstance(dimension, bool) or not isinstance(dimension, int) or not 1 <= dimension <= 65536:
@@ -89,8 +87,6 @@ def _parse_utc(value: str) -> datetime:
 
 
 def field_vector_identity_payload(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the exact JCS payload used to derive a normative vector ID."""
-
     keys = (
         "identity_version",
         "paper_id",
@@ -137,8 +133,6 @@ def _expected_storage_key(record: Mapping[str, Any]) -> str:
 
 
 def verify_field_vector_record(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Recompute record hash, value hash, vector ID, storage key and invariants."""
-
     checked = verify_hashed_payload(record, "field_vector_record")
     normative_required = {
         "schema_version",
@@ -314,8 +308,6 @@ _FIELD_SOURCE_KEYS = {
 def verify_field_source_item(
     source: Mapping[str, Any], snapshot: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Verify one exact FieldSourceItem and its binding to a SourceSnapshot."""
-
     checked = verify_hashed_payload(source, "field_source")
     if set(checked) != _FIELD_SOURCE_KEYS:
         raise ContractViolation(
@@ -389,8 +381,6 @@ def verify_field_vector_record_against_source(
     source: Mapping[str, Any],
     snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Verify a vector record against the exact typed snapshot member it represents."""
-
     checked = verify_field_vector_record(record)
     checked_source = verify_field_source_item(source, snapshot)
     snapshot_checked = verify_hashed_payload(snapshot, "source_snapshot")
@@ -445,8 +435,6 @@ def build_field_vector_records(
     collection_id: str,
     embedder: OfflineEmbedder | None = None,
 ) -> dict[str, Any]:
-    """Build verified in-memory records and successor tombstones without index writes."""
-
     snapshot = verify_hashed_payload(source_snapshot, "source_snapshot")
     checked_profile = validate_embedding_profile(profile)
     checked_index_id = require_storage_token(index_id, "index_id")

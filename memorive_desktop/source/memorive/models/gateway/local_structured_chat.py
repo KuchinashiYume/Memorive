@@ -1,9 +1,7 @@
-"""Structured chat with a local Ollama model on this computer (loopback only).
-
-Used by research chat, session refinement, the settings model runner and the exams. The adapter
-binds an exact installed model digest before every model request, disables redirects and
-fallback, and returns a per-attempt receipt. The prompt is sent as written: keeping an exam's
-answers out of its questions is the exam's own job, not this transport's.
+"""Structured chat with a local Ollama model (loopback only), used by research chat, session refinement,
+the settings model runner and exams. Binds the exact installed model digest before every request, no
+redirects or fallback, a receipt per attempt. Prompts are sent as written: keeping exam answers out
+of questions is the exam's job.
 """
 from __future__ import annotations
 
@@ -136,11 +134,8 @@ def validate_binding(value: Mapping[str, Any]) -> dict[str, Any]:
     seed = binding.get("seed")
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise LocalStructuredChatViolation("SEED_INVALID")
-    # Memorive does not invent one universal context/output ceiling for every local
-    # model.  When these values are supplied they come from the selected saved
-    # profile (and therefore from that model/service's declared capacity).  An
-    # omitted value deliberately lets the local runtime choose its native
-    # default.
+    # No universal context or output ceiling: values come from the saved profile; unset leaves the local
+    # runtime's default.
     for field in ("num_ctx", "num_predict"):
         number = binding.get(field)
         if number is None:

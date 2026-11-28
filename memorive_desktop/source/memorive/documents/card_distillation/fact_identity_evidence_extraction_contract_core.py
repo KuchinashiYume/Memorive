@@ -1,10 +1,6 @@
 """What card distillation and card review share for fact identity: canonical JSON and hashes, artifact
-references, the absence policy and its evidence, review states. The fact identity and required-slot
-modules use it.
-
-This module deliberately has no dependency on card review.  The card distillation producers enforce
-these deterministic primitives directly, while card review imports and re-exports the same
-non-bypassable absence contract without creating a reverse dependency.
+references, the absence policy and its evidence, review states. It does not depend on card review,
+which imports and re-exports these rules.
 """
 
 from __future__ import annotations
@@ -23,8 +19,6 @@ _ARTIFACT_ID = re.compile(r"^art_[0-9a-f]{32}$")
 
 
 class ContractError(ValueError):
-    """Base error for deterministic FACT-IDENTITY contract failures."""
-
     def __init__(self, code: str, message: str) -> None:
         self.code = code
         super().__init__(f"{code}: {message}")
@@ -135,8 +129,6 @@ def validate_artifact_ref(
 
 
 def validate_absence_policy(policy: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Validate the deterministic policy subset used by EVIDENCE_EXTRACTION and EVIDENCE_REVIEW."""
-
     required = {
         "artifact_type",
         "policy_version",
@@ -175,8 +167,6 @@ def validate_absence_check_evidence(
     source_content_hash: str,
     slot_id: str,
 ) -> Mapping[str, Any]:
-    """Apply the non-bypassable shared absence-evidence contract."""
-
     if not isinstance(payload, Mapping):
         raise AbsenceEvidenceError(
             "ABSENCE_EVIDENCE_OBJECT", "absence evidence must be an object"
