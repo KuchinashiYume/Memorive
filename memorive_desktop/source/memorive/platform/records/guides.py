@@ -1,9 +1,10 @@
 """README.md and AGENTS.md in the data root (DATA_FILES.md, "The data folder"): what each folder is and what may be
 edited by hand, for people; what to read first, how to look things up and how to write, for agents.
 
-memo writes both at each start of the research workspace (service.py), in the interface language, and writes a
-file again only when its text is not the one it would write: a new version, another interface language, or a hand
-edit (the files say edits are overwritten). The names come from the folder policy (profile_files). A file that
+memo writes both at each start of the research workspace (service.py), in the interface language. Each begins with
+MARK; a file of that name without MARK as its first line is the user's own and is never touched (GUIDE_KEPT). A file
+that has MARK is written again only when its text is not the one memo would write: a new version, another interface
+language, or a hand edit (the files say so). The names come from the folder policy (profile_files). A file that
 cannot be written is left as it is and reported; the next start tries again.
 """
 from __future__ import annotations
@@ -14,13 +15,14 @@ from memorive.platform.folders.policy import load_folder_management_policy
 from memorive.platform.records.lines import write_atomic
 
 DATA_FILES_URL = 'https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DATA_FILES.md'
+MARK = '<!-- memorive-guide: written by memo at each start -->'
 
 README = {
     'zh-CN': f"""# Memorive 的资料文件夹
 
 Memorive 的论文、对话、知识和设置都在这个文件夹里。项目、导入的对话和工作记忆是普通文件（一行一条 JSON 的 `.jsonl`，或者 Markdown），用文本编辑器就能看；`workspace/` 里的数据库是这些文件的索引，坏了可以从文件重建。
 
-这份说明和旁边的 `AGENTS.md` 由 memo 每次启动时按界面语言重写，在这里改了会被盖掉。
+这份说明和旁边的 `AGENTS.md` 由 memo 每次启动时按界面语言重写，在这里改了会被盖掉。想自己写一份，删掉第一行的记号，memo 就不再动它。
 
 ## 各文件夹
 
@@ -80,15 +82,21 @@ AGENTS = {
 
 def write_guides(root: Path | str, locale: str) -> list[str]:
     """Write README.md and AGENTS.md into the data root in this interface language (zh-CN while a language has no
-    text yet). Returns the problems: a file that could not be written, as GUIDE_NOT_WRITTEN:<name>:<error>."""
+    text yet). Returns what was not written: GUIDE_KEPT:<name> for a file of the user's own (no MARK as its first
+    line), GUIDE_NOT_WRITTEN:<name>:<error> for one that could not be written."""
     names = load_folder_management_policy().payload['profile_files']
     problems = []
     for logical, texts in (('DATA_README', README), ('DATA_AGENTS', AGENTS)):
         path = Path(root) / names[logical]
-        data = texts.get(locale, texts['zh-CN']).encode('utf-8')
+        data = (MARK + '\n' + texts.get(locale, texts['zh-CN'])).encode('utf-8')
         try:
-            if path.exists() and path.read_bytes() == data:
-                continue
+            if path.exists():
+                old = path.read_bytes()
+                if old == data:
+                    continue
+                if old.decode('utf-8-sig', errors='replace').split('\n', 1)[0].rstrip('\r') != MARK:
+                    problems.append(f'GUIDE_KEPT:{names[logical]}')
+                    continue
             write_atomic(path, data, journal=False)
         except OSError as error:
             problems.append(f'GUIDE_NOT_WRITTEN:{names[logical]}:{type(error).__name__}')

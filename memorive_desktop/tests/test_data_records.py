@@ -218,10 +218,17 @@ def test_a_reserved_name_may_not_be_given_to_a_folder():
 # README.md and AGENTS.md of the data root
 
 def test_the_guides_are_written_in_the_interface_language_and_again_when_changed(tmp_path):
-    from memorive.platform.records.guides import AGENTS, README, write_guides
+    from memorive.platform.records.guides import AGENTS, MARK, README, write_guides
     assert write_guides(tmp_path, "zh-CN") == []
-    assert (tmp_path / "README.md").read_text("utf-8") == README["zh-CN"]
-    assert (tmp_path / "AGENTS.md").read_text("utf-8") == AGENTS["zh-CN"]
-    (tmp_path / "README.md").write_text("edited", "utf-8")
+    assert (tmp_path / "README.md").read_text("utf-8") == MARK + "\n" + README["zh-CN"]
+    assert (tmp_path / "AGENTS.md").read_text("utf-8") == MARK + "\n" + AGENTS["zh-CN"]
+    (tmp_path / "README.md").write_text(MARK + "\nedited", "utf-8")
     write_guides(tmp_path, "ja-JP")  # a language without its text yet gets the Chinese one
-    assert (tmp_path / "README.md").read_text("utf-8") == README.get("ja-JP", README["zh-CN"])
+    assert (tmp_path / "README.md").read_text("utf-8") == MARK + "\n" + README.get("ja-JP", README["zh-CN"])
+
+
+def test_a_guide_of_the_users_own_is_left_as_it_is(tmp_path):
+    from memorive.platform.records.guides import write_guides
+    (tmp_path / "AGENTS.md").write_text("# My rules\n", "utf-8")
+    assert write_guides(tmp_path, "zh-CN") == ["GUIDE_KEPT:AGENTS.md"]
+    assert (tmp_path / "AGENTS.md").read_text("utf-8") == "# My rules\n"
