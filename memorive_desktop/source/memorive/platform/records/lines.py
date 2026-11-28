@@ -29,6 +29,8 @@ _LOCKS: dict[str, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
 _MONTH = re.compile(r"\d{4}-\d{2}")
 _JOURNAL: ContextVar[list | None] = ContextVar("records_journal", default=None)
+SCHEMA = 1  # the highest record format this version writes; a line with a higher one was written by a later version
+_NEWER: dict[str, set[str]] = {}  # line file -> ids a later version wrote lines for, as read_lines last found them
 
 
 class _Undo:
@@ -84,10 +86,19 @@ class Lines:
     problems: list[str] = field(default_factory=list)  # LINE_CUT_OFF:<line> and LINE_INVALID:<line>
 
 
+def _key(path: Path | str) -> str:
+    return os.path.normcase(str(Path(path).resolve(strict=False)))
+
+
 def _lock(path: Path) -> threading.Lock:
-    key = os.path.normcase(str(Path(path).resolve(strict=False)))
     with _LOCKS_GUARD:
-        return _LOCKS.setdefault(key, threading.Lock())
+        return _LOCKS.setdefault(_key(path), threading.Lock())
+
+
+def newer(record: Mapping[str, Any]) -> bool:
+    """Whether a later version wrote this record (its schema is above this version's)."""
+    schema = record.get("schema")
+    return isinstance(schema, int) and not isinstance(schema, bool) and schema > SCHEMA
 
 
 def encode_line(record: Mapping[str, Any]) -> bytes:
@@ -110,6 +121,7 @@ def read_lines(path: Path | str) -> Lines:
     if data.startswith(b"\xef\xbb\xbf"):
         data = data[3:]
     result = Lines()
+    later: set[str] = set()
     pieces = data.split(b"\n")
     for number, piece in enumerate(pieces, start=1):
         if number == len(pieces):
@@ -125,13 +137,24 @@ def read_lines(path: Path | str) -> Lines:
         if not isinstance(value, dict) or not isinstance(value.get("id"), str):
             result.problems.append(f"LINE_INVALID:{number}")
             continue
+        if newer(value):
+            # Read as it is; its id gets no line from this version (append refuses), which would be read as the
+            # older format and lose what the later version keeps.
+            result.problems.append(f"SCHEMA_NEWER:{number}:{value['id']}")
+            later.add(value["id"])
         result.records.append(value)
+    if later:
+        _NEWER[_key(path)] = later
+    else:
+        _NEWER.pop(_key(path), None)
     return result
 
 
 def append(path: Path | str, record: Mapping[str, Any]) -> None:
     """Append one record as one line, flushed to disk; the folder is made when missing."""
     line = encode_line(record)
+    if record["id"] in _NEWER.get(_key(path), ()):
+        raise ValueError("RECORD_SCHEMA_NEWER")
     target = windows_io_path(Path(path))
     with _lock(Path(path)):
         target.parent.mkdir(parents=True, exist_ok=True)

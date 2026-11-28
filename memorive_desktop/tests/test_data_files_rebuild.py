@@ -830,3 +830,29 @@ def test_a_file_another_program_holds_shut_is_reported_and_the_workspace_opens(d
         release()
     assert any(p.startswith("FILE_NOT_READ:work:") for p in problems)
     assert names == ["Peak at 3.2 min missing"]  # the database still has it
+
+
+def test_a_working_memory_line_a_later_version_wrote_is_read_reported_and_not_written_over(data_root):
+    from memorive.research.workspace.work_memory import WorkMemory
+    root = data_root / "workspace" / "research_workspace"
+    by = {"client_id": "dev_claude", "name": "Claude"}
+    ws = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    made = WorkMemory(ws).update("default", by, name="Peak at 3.2 min missing")
+    ws.close()
+    (works,) = (data_root / "projects").glob("*/work/works.jsonl")
+    last = json.loads(works.read_text(encoding="utf-8").splitlines()[-1])
+    later = dict(last, schema=99, revision=last["revision"] + 1, future_field="kept by the later version")
+    with works.open("a", encoding="utf-8", newline="") as stream:
+        stream.write(json.dumps(later, ensure_ascii=False) + chr(10))
+    text = works.read_bytes()
+    opened = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    try:
+        assert any("SCHEMA_NEWER" in p for p in opened.files_report["problems"])
+        names = [w["name"] for p in WorkMemory(opened).works(["default"])["projects"] for w in p["works"]]
+        assert names == ["Peak at 3.2 min missing"]  # read as it is
+        with pytest.raises(ValueError, match="RECORD_SCHEMA_NEWER"):
+            WorkMemory(opened).update("default", by, work_id=made["work"]["work_id"], version=made["work"]["version"],
+                                      next_step="Run the blank again")
+    finally:
+        opened.close()
+    assert works.read_bytes() == text
