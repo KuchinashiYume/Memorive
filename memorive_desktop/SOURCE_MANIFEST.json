@@ -1587,33 +1587,33 @@
     },
     {
       "path": "product/desktop/help/site/content/codes.en-US.js",
-      "sha256": "1a9de0552df193a149d4be1228e6023bf277d1a13d02bb466768cc4ff59c705a",
-      "bytes": 210868
+      "sha256": "9a737e70012845cb56c38281d67d833ceb5ccc750dc35353e5eb5ffed782c504",
+      "bytes": 211071
     },
     {
       "path": "product/desktop/help/site/content/codes.ja-JP.js",
-      "sha256": "c66df34b3c508e1b07258c10282cba79f190c45ef9ee4402d8abda0381c5ae3a",
-      "bytes": 218360
+      "sha256": "5d83af8e0140f7db68d06e0fea8e80e1f7dc6f88245bf90cbf3b159061376714",
+      "bytes": 218643
     },
     {
       "path": "product/desktop/help/site/content/codes.zh-CN.js",
-      "sha256": "d9f610300310d0df04edaaeb6b6b0e0654a7c51fc1a473959f346a84ab565ec2",
-      "bytes": 208811
+      "sha256": "2681469865bfb9892ab065a713cd3074d1f11ced8f659d0565ea2eee12811f5c",
+      "bytes": 209022
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "02bbbbfe0f029fa2c5021a5ee054dfd63baa5d303c2fdbecc5a70337d660e160",
-      "bytes": 545180
+      "sha256": "e0830eed70cb2aaaaca4a10600d63c8584ab08e1743c8007bb856d0e86b89776",
+      "bytes": 545409
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",
-      "sha256": "48067a0579ec233bf29d8a52d790e0c11cf4b9183d25e781041bbf27762ff774",
-      "bytes": 581795
+      "sha256": "91e6f02978e44a0dcf2326c750141cf48c1d50bc69711f9ed26af7a16f84f19f",
+      "bytes": 582104
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "3ad5b5b87b8a75962a49dc356e0a78a143197069f4355519c52b65657cc38452",
-      "bytes": 504901
+      "sha256": "8601d3ad0d82318839fe20a03da6dee0eb9cb2ae17598c507ca3a886672f132c",
+      "bytes": 514434
     },
     {
       "path": "product/desktop/help/site/index.html",
@@ -3072,13 +3072,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "b33b0ad19bf6e64b8d3c05960603124f689af37acb764f5cc947950bdb3c7433",
-      "bytes": 92334
+      "sha256": "aff336a865f5e03c749c9873859822dfc66feba49d82bb43a165662c270890eb",
+      "bytes": 99854
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
-      "sha256": "1f6cc153a615328c991f09b53d67b7c415cbf842089dd83e8770d63fb025b13f",
-      "bytes": 8817059
+      "sha256": "a9377490c23face8b35dd449b9a69a700530c9ce3d48d56b68fe3e8774318fcb",
+      "bytes": 8907464
     },
     {
       "path": "product/desktop/inbox_drop.py",
