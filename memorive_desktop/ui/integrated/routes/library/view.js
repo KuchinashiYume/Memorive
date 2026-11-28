@@ -1,5 +1,6 @@
-/* Draws the library page from what bridge.js loaded: the paper cards, the filters and the selected paper's files.
-   Publishes Memorive.libraryView for bridge.js. */
+/* Draws the library page from what bridge.js loaded: the paper cards (a paper by its short name), the filters, the
+   search and the selected paper's files and bibliography, where its short name can be changed. Its keyed text is in
+   messages.js. Publishes Memorive.libraryView for bridge.js. */
   (() => {
     const root = document.getElementById('desktop-library-preview');
     const preview = Memorive.frames.library;
@@ -9,8 +10,9 @@
     let mode = 'literature';
     let activeFilter = 'all';
     let pageInfo = null;
+    const searchTerm = () => q('#library-search').value.trim();
     const getQuery = () => ({view:mode, status_filter:mode === 'literature' ? activeFilter : 'all', kind_filter:mode === 'memorive' ? activeFilter : 'all',
-      ...(mode === 'literature' ? Memorive.libraryStorage?.query() : {})});
+      search:searchTerm(), ...(mode === 'literature' ? Memorive.libraryStorage?.query() : {})});
     const queryChanged = () => root.dispatchEvent(new CustomEvent('desktop:library-query'));
     const cards = () => qa('.desktop-library-card');
     const options = {
@@ -112,6 +114,7 @@
         card.setAttribute('aria-expanded', 'false');
       });
       preview.setInspector(false);
+      endRename();
       if (restoreFocus && selected && !selected.hidden) requestAnimationFrame(() => selected.focus({ preventScroll:true }));
     };
 
@@ -140,7 +143,12 @@
       });
       q('#library-count').textContent = pageInfo ? `${visible} / ${pageInfo.totalCount}` : String(visible);
       q('#library-empty').hidden = visible > 0;
-      q('#library-empty-copy').textContent = mode === 'literature' ? '最近 30 天没有文献活动' : '最近 30 天没有 Memorive 正式文档';
+      const emptyCopy = q('#library-empty-copy');
+      if (searchTerm()) Memorive.i18n.set(emptyCopy, 'library.search.none', {term:searchTerm()});
+      else {
+        Memorive.i18n.set(emptyCopy, null);
+        emptyCopy.textContent = mode === 'literature' ? '最近 30 天没有文献活动' : '最近 30 天没有 Memorive 正式文档';
+      }
       const selected = q('.desktop-library-card[aria-selected="true"]');
       if (selected?.hidden) closeDetail(false);
     };
@@ -183,7 +191,13 @@
           ? (row.report_period || (row.kind === '对话分析' ? 'conversation' : 'other'))
           : ({pending:'pending', complete:'complete', error:'error'}[row.status] || 'all');
         card.dataset.type = String(row.kind || '资料');
-        card.dataset.title = String(row.display_name || '未命名资料');
+        // A paper is shown by its short name, "Zhang2024 Sleep and memory" (library/bibliography.jsonl), with the
+        // name its file had as the second line; any other row by its own name.
+        card.dataset.shortName = String(row.short_name || '');
+        card.dataset.shortNameEdited = String(row.short_name_edited === true);
+        card.dataset.fileName = String(row.display_name || '');
+        card.dataset.bibliography = JSON.stringify(row.bibliography || null);
+        card.dataset.title = card.dataset.shortName || String(row.display_name || '未命名资料');
         card.dataset.time = String(row.updated_at || '—');
         card.dataset.status = String(row.status || '—');
         card.dataset.source = Array.isArray(row.lineage) ? row.lineage.join(' · ') : '—';
@@ -228,7 +242,8 @@
         const title = document.createElement('strong');
         title.textContent = card.dataset.title;
         const meta = document.createElement('small');
-        meta.textContent = card.dataset.type;
+        const fileLine = card.dataset.shortName && card.dataset.fileName && card.dataset.fileName !== card.dataset.shortName;
+        meta.textContent = fileLine ? card.dataset.fileName : card.dataset.type;
         copy.append(title, meta);
         const time = document.createElement('time');
         time.dateTime = card.dataset.time;
@@ -287,6 +302,85 @@
       return button;
     };
 
+    // In the basic information of a paper: where its short name came from, its file's name and its bibliography.
+    const showPaperRows = (card) => {
+      qa('[data-library-paper-row]').forEach((element) => element.remove());
+      if (!card.dataset.shortName) return;
+      let about = null;
+      try {
+        about = JSON.parse(card.dataset.bibliography || 'null');
+      } catch (_error) {
+        about = null;
+      }
+      const authors = Array.isArray(about?.authors) ? about.authors.join('; ') : '';
+      const fromBibliography = Boolean(about && (about.title || authors || about.year || about.doi));
+      const made = card.dataset.shortNameEdited === 'true' ? 'library.short-name.edited'
+        : fromBibliography ? 'library.short-name.made' : 'library.short-name.file';
+      const rows = [
+        ['library.short-name', {key:made}],
+        ['library.file-name', card.dataset.fileName],
+        ['library.paper.title', about?.title],
+        ['library.paper.authors', authors],
+        ['library.paper.year', about?.year],
+        ['library.paper.doi', about?.doi],
+      ];
+      let after = q('#library-detail-status');
+      rows.forEach(([term, value]) => {
+        if (!value) return;
+        const name = document.createElement('dt');
+        Memorive.i18n.set(name, term);
+        const shown = document.createElement('dd');
+        if (value.key) Memorive.i18n.set(shown, value.key);
+        else {
+          shown.textContent = String(value);
+          shown.dataset.desktopNoTranslate = 'true';
+        }
+        name.dataset.libraryPaperRow = 'true';
+        shown.dataset.libraryPaperRow = 'true';
+        after.after(name, shown);
+        after = shown;
+      });
+    };
+
+    // The short name of the open paper, written in place of its title (library.rename_paper); "" goes back to
+    // the one made from its bibliography or file name.
+    let renamingId = null;
+    const selectedCard = () => q('.desktop-library-card[aria-selected="true"]');
+    const endRename = () => {
+      renamingId = null;
+      q('#library-rename-line').hidden = true;
+      q('#library-detail-title').hidden = false;
+      q('#library-rename').hidden = !selectedCard()?.dataset.shortName;
+    };
+    const startRename = () => {
+      const card = selectedCard();
+      if (!card?.dataset.shortName) return;
+      renamingId = card.dataset.id;
+      const field = q('#library-rename-field');
+      field.value = card.dataset.shortName;
+      q('#library-detail-title').hidden = true;
+      q('#library-rename').hidden = true;
+      q('#library-rename-line').hidden = false;
+      requestAnimationFrame(() => {
+        field.focus();
+        field.select();
+      });
+    };
+    const renameProblem = (error) => {
+      const message = String(error?.message || '');
+      const reason = message.includes('LIBRARY_SHORT_NAME_INVALID') ? 'library.rename.too-long'
+        : message.includes('LIBRARY_ARTIFACT_NOT_FOUND') ? 'library.rename.gone' : 'library.rename.again';
+      showToast(Memorive.i18n.text('library.said.rename-failed', {reason:{key:reason}}));
+    };
+    const saveRename = async () => {
+      const id = renamingId;
+      if (!id) return;
+      const name = q('#library-rename-field').value.trim();
+      await Memorive.libraryBridge.renamePaper(id, name);
+      endRename();
+      showToast(Memorive.i18n.text(name ? 'library.said.renamed' : 'library.said.automatic'));
+    };
+
     const openDetail = (card) => {
       if (card.getAttribute('aria-selected') === 'true' && preview.app.dataset.right === 'true') {
         // SAME_LIBRARY_ITEM_ALREADY_OPEN: keep the existing inspector.
@@ -304,6 +398,9 @@
       q('#library-detail-status').textContent = card.dataset.status;
       q('#library-detail-id').textContent = card.dataset.id;
       q('#library-detail-source').textContent = card.dataset.source;
+      showPaperRows(card);
+      // A list drawn again while its name is being written keeps the editor open.
+      if (renamingId !== card.dataset.id) endRename();
       root.dispatchEvent(new CustomEvent('desktop:library-detail', { detail:{ card } }));
       const isRefinement = card.dataset.productKind === 'SESSION_REFINEMENT';
       const isPaper = card.dataset.productKind === 'Core_ARTIFACT';
@@ -500,6 +597,44 @@
     q('#library-go-session').addEventListener('click', () => showToast('正在前往来源会话。'));
     q('#library-refinement-locate').addEventListener('click', () => showToast('正在文件管理器中定位精炼结果。'));
     q('#library-refinement-open').addEventListener('click', () => showToast('正在打开精炼结果。'));
+    q('#library-rename').addEventListener('click', startRename);
+    q('#library-rename-save').addEventListener('click', (event) => {
+      void Memorive.controls.busy(event.currentTarget, saveRename).catch(renameProblem);
+    });
+    q('#library-rename-cancel').addEventListener('click', endRename);
+    q('#library-rename-field').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        q('#library-rename-save').click();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        endRename();
+        q('#library-detail-title').focus({ preventScroll:true });
+      }
+    });
+
+    // The search asks the service again after a short pause in typing; closing it clears the word.
+    let searchTimer = 0;
+    q('#library-search-toggle').addEventListener('click', () => {
+      q('#library-searchbox').hidden = false;
+      q('#library-search-toggle').setAttribute('aria-expanded', 'true');
+      q('#library-search').focus();
+    });
+    q('#library-search-clear').addEventListener('click', () => {
+      const had = Boolean(searchTerm());
+      window.clearTimeout(searchTimer);
+      q('#library-search').value = '';
+      q('#library-searchbox').hidden = true;
+      q('#library-search-toggle').setAttribute('aria-expanded', 'false');
+      if (had) queryChanged();
+      q('#library-search-toggle').focus();
+    });
+    q('#library-search').addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(queryChanged, 200);
+    });
+
     q('#library-close').addEventListener('click', () => closeDetail(true));
     q('#library-refresh').addEventListener('click', () => showToast('已刷新'));
     q('#library-toast button').addEventListener('click', () => hideToast({ animate:true }));
@@ -510,6 +645,9 @@
       if (event.key === 'Escape' && !filterMenu.hidden) {
         event.preventDefault();
         closeFilterMenu(true);
+      } else if (event.key === 'Escape' && !q('#library-searchbox').hidden && q('#library-searchbox').contains(event.target)) {
+        event.preventDefault();
+        q('#library-search-clear').click();
       }
     });
 
