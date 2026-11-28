@@ -1,6 +1,6 @@
 # License and Privacy
 
-Updated 2026-09-29 · v1.02
+Updated 2026-11-29 · v2.00
 
 Code licensing, character artwork, and data use in Memorive.
 
@@ -32,7 +32,7 @@ A local model’s network activity depends on the service and its configuration.
 
 Literature discovery sends search terms and necessary query conditions to selected sources and stores metadata, source links and available abstracts. You add the full text yourself. AI Updates reads public material and sends relevant content to the selected model when generating a report. Feature settings determine automatic receipt, model choice and permitted material.
 
-Version checking in v1.02 contacts the project's GitHub release and download services, which can receive your IP address, request time and necessary request information. Automatic checks can be disabled; download and application are separate choices. Normal update checking does not require uploading papers, conversations, credentials or a complete library. Local migration backups do not introduce a cloud-backup service. Availability still depends on your network and the external service.
+Version checking contacts the project's GitHub release and download services, which can receive your IP address, request time and necessary request information. Automatic checks can be disabled; download and application are separate choices. Normal update checking does not require uploading papers, conversations, credentials or a complete library. Local migration backups do not introduce a cloud-backup service. Availability still depends on your network and the external service.
 
 ## Offline reading and contact
 

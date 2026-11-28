@@ -14,7 +14,7 @@ Memorive（略称 memo）は、学生や研究者のための Windows デスク�
 
 **初めての方は、上のインストーラーをダウンロードしてください。** プラグインとテストコンソールは必要に応じて追加できます。
 
-[どのファイルを選べばよいですか？](#ダウンロードガイド) · [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases) · [利用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual-text.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+[どのファイルを選べばよいですか？](#ダウンロードガイド) · [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases) · [利用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## v2.00 にアップグレードする前に
 
@@ -105,7 +105,7 @@ Memorive（略称 memo）は、学生や研究者のための Windows デスク�
 
 タスクが失敗したときは、失敗したステップのエラーを確認してください。ベクトルモデルを変えると、索引の再構築が必要になることがあります。データの保存先を移す前には、バックアップを取ってください。
 
-図解ガイドは「設定 → バージョン情報 → 利用文書」から開けます。[インストールと初期設定](memorive_desktop/INSTALL.md)と[テキスト版ガイド](memorive_desktop/product/desktop/help/ja-JP/manual-text.md)もご覧ください。
+図解ガイドは「設定 → バージョン情報 → 利用文書」から開けます。[インストールと初期設定](memorive_desktop/INSTALL.md)と[Markdown 版ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md)もご覧ください。
 
 ## 仕組み
 

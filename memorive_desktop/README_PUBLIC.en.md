@@ -10,7 +10,7 @@ Memorive, or memo, is a Windows desktop workspace for personal learning and rese
 
 [中文](../README.md) · [English](../README.en.md) · [日本語](../README.ja.md)
 
-[Downloads](https://github.com/KuchinashiYume/Memorive/releases) · [User guide](product/desktop/help/en-US/manual-text.md) · [Design](product/desktop/help/en-US/design.md) · [Issues](https://github.com/KuchinashiYume/Memorive/issues)
+[Downloads](https://github.com/KuchinashiYume/Memorive/releases) · [User guide](product/desktop/help/en-US/manual.md) · [Design](product/desktop/help/en-US/design.md) · [Issues](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## What can you do?
 
@@ -76,7 +76,7 @@ Start with the connection you need. Chat, image reading, embeddings, and review 
 
 For ongoing work, sync new conversation records, refine notes, adjust project retrieval presets, and review reports and usage. Inspect the failed step before retrying a task. Changing embedding models may require rebuilding indexes; back up files before changing storage locations.
 
-Illustrated guides in Chinese, English, and Japanese are available in Settings → About and version → User documentation. See also [installation and first setup](INSTALL.md) and the [text guide](product/desktop/help/en-US/manual-text.md).
+Illustrated guides in Chinese, English, and Japanese are available in Settings → About and version → User documentation. See also [installation and first setup](INSTALL.md) and the [guide in Markdown](product/desktop/help/en-US/manual.md).
 
 ## How it fits together
 
