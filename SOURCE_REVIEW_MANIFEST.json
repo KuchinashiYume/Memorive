@@ -3876,12 +3876,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "14b370cb7450d64ff40111ef1dd2db8e1848155df96b7414c623f042a0ab90e6",
-      "bytes": 192392
+      "sha256": "7257d2b34000cb43b322e6593bb67e0d8e899b6609c36f1b0fef3e5d3e06df2e",
+      "bytes": 146744
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9609edb0d3b1efc9926d712903e6d119cd85a0b8d1df1765f094da584b13c1bc",
+      "sha256": "86305aca02da9296bdd655f124bd546a62e654dc07d510f542bb79425e106182",
       "bytes": 326960
     },
     {
@@ -8801,7 +8801,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/material_files.py",
-      "sha256": "015cc6cf761ca2f80ca49963d3615b276523f0723ee2cfe79ddf8051dae4b743",
+      "sha256": "94b03b359ffa86a953495b10921da35a1237ef0e5408c06ff01458c6f96c9f25",
       "bytes": 9332
     },
     {

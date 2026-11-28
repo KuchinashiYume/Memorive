@@ -131,3 +131,11 @@ def test_the_help_goes_into_the_package_once():
                for row in resources]
     with pytest.raises(ValueError, match="HELP_NOT_IN_BUILD_RESOURCES:product/desktop/help/en-US/manual.md"):
         build_memorive.staged_rows(manifest, missing)
+
+
+def test_the_contract_documents_of_the_repository_stay_out_of_the_package():
+    """contracts/Discovery_文献发现 is kept in the repository as published (historical_names.json); the packaged
+    program reads none of it, and some of its texts name the drive folders of the time they were written."""
+    resources = json.loads((DESKTOP / "BUILD_RESOURCES.json").read_text(encoding="utf-8"))["files"]
+    assert not [row for row in resources if row["source"].startswith("contracts/") or row["destination"].startswith("source/contracts/")]
+    assert any((DESKTOP.parent / "contracts").rglob("*.json"))
