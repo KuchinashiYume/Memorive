@@ -173,11 +173,19 @@ class StorageLocations:
             except BaseException as error:
                 if db.in_transaction:  # a COMMIT that failed may have rolled back already
                     db.execute("ROLLBACK")
-                if self._listing_ahead(db):
+                if self._listing_ahead(db) and not self._listing_newer():
                     # The file could not be put back either (a full disk, a file held open): it says what the
                     # database does not, and the next start takes it. Whoever wrote must keep what it says.
+                    # A file a later version wrote differs from the database too, but was never written here.
                     raise StorageError("STORAGE_LISTING_AHEAD") from error
                 raise
+
+    def _listing_newer(self) -> bool:
+        """Whether library/locations.json was written by a later version (write_listing leaves it alone)."""
+        try:
+            return self._listing is not None and _newer_listing(windows_io_path(self._listing()).read_bytes())
+        except OSError:
+            return False
 
     def _listing_ahead(self, db) -> bool:
         """Whether library/locations.json says other than the database after a failed write (unreadable counts)."""

@@ -156,4 +156,6 @@ def test_a_file_a_later_version_wrote_is_left_as_it_is_and_not_rewritten(paths, 
     assert again.bring_up_to_file() == "newer"
     with pytest.raises(ValueError, match="STORAGE_LOCATIONS_FILE_NEWER"):
         again.rename(first.id, "Renamed here")
+    with pytest.raises(ValueError, match="STORAGE_LOCATIONS_FILE_NEWER"):  # not taken for a file left ahead
+        again.add(_drive(tmp_path, "E"))
     assert paths[1].read_text(encoding="utf-8") == text and _tables(paths[0]) == tables
