@@ -443,7 +443,8 @@ class Store:
             for key,(entry,_path) in scan.entries.items():
                 if key in undone:
                     continue
-                if revisions.get(key,0)<entry.revision:
+                ahead=getattr(self.files.kinds.get(key[0]),'ahead',None)
+                if revisions.get(key,0)<entry.revision or (ahead is not None and ahead(self.files,entry,db)):
                     self.restore(entry,db)
                     restored+=1
             for key,revision in sorted(revisions.items()):

@@ -225,12 +225,24 @@ class ChatFiles:
             except sqlite3.OperationalError:
                 continue
 
+    def ahead(self, files, entry, db):
+        """Whether the file holds a later archive state than the database: archiving alone leaves the conversation's
+        revision as it is (Store.bring_up_to_files)."""
+        state = self._state(files, entry.id)
+        if state is None:
+            return False
+        have = db.execute('SELECT state_revision FROM conversation_access WHERE id=?', (entry.id,)).fetchone()
+        return (state['body'].get('state_revision') or 0) > ((have['state_revision'] or 0) if have else 0)
+
+    def _state(self, files, identity):
+        folder = self.chats.known(files).get(identity)
+        return current(read_lines(folder / 'messages.jsonl').records).get(identity + '.state') if folder else None
+
     def restored(self, files, entry, db):
         """The conversation's archive state as its file holds it, in the list of conversations too: that list was made
         from the conversation's row before its state was back."""
         from memorive.research.workspace.conversation_storage import overlay
-        folder = self.chats.known(files).get(entry.id)
-        state = current(read_lines(folder / 'messages.jsonl').records).get(entry.id + '.state') if folder else None
+        state = self._state(files, entry.id)
         if state is not None:
             row = state['body']
             db.execute(f"INSERT OR REPLACE INTO conversation_access({','.join(ACCESS_COLUMNS)}) VALUES({','.join('?' * len(ACCESS_COLUMNS))})",
