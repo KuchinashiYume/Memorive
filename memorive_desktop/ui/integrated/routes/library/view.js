@@ -440,9 +440,8 @@
       q('#library-files-section').hidden = isRefinement || isResearch;
 
       const refinementSection = q('#library-refinement-section');
-      const reviewRow=q('#library-refinement-confirm').closest('.desktop-library-review-row');
-      if(reviewRow.parentElement===refinementSection)refinementSection.after(reviewRow);
-      reviewRow.hidden=!(isRefinement||isPaper)||card.dataset.partial==='true';
+      // The ✓ of the review sits in the head, left of the close button (yume 11-28).
+      q('#library-refinement-confirm').hidden=!(isRefinement||isPaper)||card.dataset.partial==='true';
       refinementSection.hidden = !isRefinement;
       if (isRefinement) {
         q('#library-go-session').textContent = card.dataset.sourceSessionId || '—';

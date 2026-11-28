@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "bb8f0edd2432e5060fd8765b4426c44f9e39a6ed518984761dc48bda142220f9",
-      "bytes": 2945025
+      "sha256": "d15f0ffa7267ce2398065761d6e72ac9640f419aead5c58bfbecfe3fec25bf07",
+      "bytes": 2945055
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3876,12 +3876,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "6b6e1e32e145e71f938fe6c0a8f4cd916d4e8b1892052f5caad8667549f6b2f3",
+      "sha256": "1a37d8b07f715957e06be9219de95aa5ebab8eaeea3c2cfcb54f3a021bf7792e",
       "bytes": 192392
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "279d26d2ab419e25d319137764dd4da398b3269c95ee3297fe2fb98d6c8fd42f",
+      "sha256": "4593bfabc895c23e71ab5731021ed257ca6acfba3c719137c62419d7e86a0328",
       "bytes": 326211
     },
     {
@@ -4446,8 +4446,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/markup.html",
-      "sha256": "75505b013cc339d88881e409e14e70e26a9ac60853a45d4f8e807914d8158e36",
-      "bytes": 17539
+      "sha256": "9ff77df714985ea5dce38d75ec0d6a8a48751e3938f98a9b4f00011197ded395",
+      "bytes": 17493
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.css",
@@ -4511,13 +4511,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/markup.html",
-      "sha256": "511ec6ff88f68a7d0d61d9f89e53cbb08d7e1c056045666a8f66307581272aaa",
-      "bytes": 10762
+      "sha256": "a486000832d03675dde4621d7bddad6b4b4ec3177a81a0087179e1385c29b730",
+      "bytes": 10716
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/view.js",
-      "sha256": "80610ba0fe5d960db1f283ff21ab175e8615dd0f0fefdc6dc449613ef5b81a6d",
-      "bytes": 30862
+      "sha256": "860e8c171e4f7e06b41f2c1baeeea3b035186991ce3c822b656f810e23b8c3f6",
+      "bytes": 30788
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/storage.js",
@@ -4851,8 +4851,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/route-base.css",
-      "sha256": "80521602ba20f79c3a9374b7da956a21a4062e9958c69d29e2a1e19946674d9a",
-      "bytes": 311356
+      "sha256": "772dfc2aead5948b0e6c4e4dc6b8b845ef076e9c5baf052aebf3a24f4b0a25b7",
+      "bytes": 311552
     },
     {
       "path": "memorive_desktop/examples/research_qa.py",
