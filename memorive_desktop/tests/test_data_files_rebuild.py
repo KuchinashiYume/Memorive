@@ -526,3 +526,57 @@ def test_text_freed_before_the_upgrade_is_gone_after_forgetting(data_root):
         store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
     for path in [*root.glob("research_workspace_v1.sqlite3*"), root / Store.BACKUP_NAME]:
         assert b"old secret" not in path.read_bytes(), path.name
+
+
+def _two_projects(store):
+    with store.tx() as db:
+        store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 5}, db=db)
+        store.put("project", "project_b", "project_b", {"name": "B", "vault": None, "index_epoch": 5}, db=db)
+
+
+def test_a_write_of_several_records_stopped_in_its_middle_is_undone_whole(data_root, monkeypatch):
+    import contextlib
+    import memorive.platform.records.lines as lines
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    kind = store.files.kinds["project"]
+    original, calls = kind.write, []
+
+    def power_lost_at_the_second(files, entry):
+        calls.append(entry.id)
+        if len(calls) == 2:
+            raise KeyboardInterrupt  # the process ends here: nothing is put back
+        return original(files, entry)
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(kind, "write", power_lost_at_the_second)
+    with pytest.raises(KeyboardInterrupt):
+        _two_projects(store)
+    monkeypatch.undo()
+    report = _store(data_root).bring_up_to_files()
+    assert report["undone"] == ["project:project_a", "project:project_b"] and report["restored"] == 0
+    assert store.get("project", "project_a")["index_epoch"] == 0 and store.get("project", "project_b") is None
+    epochs = {json.loads(p.read_text(encoding="utf-8"))["id"]: json.loads(p.read_text(encoding="utf-8"))["index_epoch"]
+              for p in _project_files(data_root)}
+    assert epochs.get("project_a") == 0 and "project_b" not in epochs
+    assert not list((data_root / "workspace" / "research_workspace" / Store.UNFINISHED).glob("*.json"))
+
+
+def test_a_write_of_several_records_whose_files_were_all_written_is_taken_whole(data_root, monkeypatch):
+    import contextlib
+    import memorive.platform.records.lines as lines
+    store = _store(data_root)
+    write = store.files.write_files
+
+    def written_then_stopped(entries, db=None, **options):
+        write(entries, db, **options)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(store.files, "write_files", written_then_stopped)
+    with pytest.raises(KeyboardInterrupt):
+        _two_projects(store)
+    monkeypatch.undo()
+    report = _store(data_root).bring_up_to_files()
+    assert report["undone"] == [] and report["restored"] == 2
+    assert store.get("project", "project_b")["index_epoch"] == 5
