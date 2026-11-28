@@ -856,18 +856,18 @@
     },
     {
       "path": "memorive_desktop/integrations/README.en.md",
-      "sha256": "d7b09a8c9c098709093ba71ea7c5b0f818f3390e89c625aa511825f6c74047c6",
-      "bytes": 5014
+      "sha256": "3aea74ab794e2a85f1a2a78244d3138e5acecff0c3cbd336f7a2a2e7dba73e9a",
+      "bytes": 5006
     },
     {
       "path": "memorive_desktop/integrations/README.ja.md",
-      "sha256": "ebdf464a0aee46baa4907038eae9fc0330cb33ab920bfe4fe3163d5519c7960d",
-      "bytes": 6759
+      "sha256": "6f5b60df3b2dd19da24263d6a686acbae33af268a1db1a2bea7315169776c754",
+      "bytes": 6735
     },
     {
       "path": "memorive_desktop/integrations/README.md",
-      "sha256": "4c3dfdf6f5beb205ad177f6ffb8656b22f8ccd81619fb38a35196bfd2c959c6b",
-      "bytes": 4785
+      "sha256": "e4b2913a6063ac75499004710f245094fd50d35b0bb502f92b88753009530de5",
+      "bytes": 4767
     },
     {
       "path": "memorive_desktop/integrations/skills/memo-feedback/SKILL.md",
@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "cd5e880854ba2adee76e8da6ecddc9eda36c410d2ffcebf0c5d24ff0ad354c4d",
+      "sha256": "93bb9b2460f5777a95794f998f56cc82628292f5fd8c07a30a3d33ab9eff2ed8",
       "bytes": 325843
     },
     {
