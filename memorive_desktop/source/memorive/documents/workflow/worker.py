@@ -530,14 +530,14 @@ class CoreVerticalWorker:
     @staticmethod
     def _copy_from_elsewhere(held: Mapping[str, Any], path: Path) -> None:
         from memorive.documents.storage import external
-        found = external.state(held)
+        found, original = external.where(held)
         if found != external.PRESENT:
             # Missing: only the text memo kept is left. Changed: a new version, processed again only if the user says so.
             raise ValueError("Core_EXTERNAL_SOURCE_MISSING" if found == external.MISSING else "Core_EXTERNAL_SOURCE_CHANGED")
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
         try:
-            shutil.copyfile(windows_io_path(Path(held["path"])), windows_io_path(temporary))
+            shutil.copyfile(windows_io_path(original), windows_io_path(temporary))
             os.replace(windows_io_path(temporary), windows_io_path(path))
         finally:
             if temporary.exists():
@@ -549,7 +549,7 @@ class CoreVerticalWorker:
         from memorive.documents.storage import external
         from memorive.documents.storage.files import remove_file
         held = item.get("held_elsewhere")
-        if not held or external.state(held) != external.PRESENT:
+        if not held or external.where(held)[0] != external.PRESENT:
             return
         sha256 = str(item.get("content_sha256") or "").upper()
         if any(not row.get("held_elsewhere") for row in self.inbox.store.active_content_items(sha256, exclude_item_id=item["item_id"])):

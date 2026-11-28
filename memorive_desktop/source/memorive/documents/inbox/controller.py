@@ -130,7 +130,7 @@ class InboxController:
             # paper while that file is the one processed (documents/storage/external.py).
             from memorive.documents.storage import external
             held = row.get('held_elsewhere')
-            return row if held and external.state(held) == external.PRESENT else None
+            return row if held and external.where(held)[0] == external.PRESENT else None
         except InboxError:
             return None
 

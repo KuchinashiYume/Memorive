@@ -274,7 +274,7 @@ class CoreProducts:
         held, held_state = (job.held_elsewhere if not originals else None), None
         if held:
             from memorive.documents.storage import external
-            held_state = external.state(held)
+            held_state, _original = external.where(held)
             if held_state != external.PRESENT:
                 missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), Path(held["path"])
         elif not originals or not (current or review_only):

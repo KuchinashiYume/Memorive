@@ -70,8 +70,41 @@ def _sha256(path: Path, size: int, mtime: int) -> str:
     return value
 
 
+_LOCATORS: dict = {}  # held_by -> where that app keeps a file now, by its own keys (research/workspace/desktop_connections.py)
+_LOCATORS_LOCK = threading.Lock()
+
+
+def locate_with(held_by: str, locator) -> None:
+    """A function record -> path or None: where the app that holds the original keeps it now (a Zotero attachment
+    renamed or moved keeps its keys). Set by the window process when it binds its workspace (the last one counts);
+    a process without one finds an original only at its path."""
+    with _LOCATORS_LOCK:
+        _LOCATORS[held_by] = locator
+
+
+def where(record: Mapping[str, Any]) -> tuple[str, Path]:
+    """The state of the original and the file to read: its path, or, when nothing is there any more, where the app
+    keeps it now if that file has the sha256 processed (or other bytes: changed). Missing otherwise."""
+    found = state(record)
+    if found != MISSING:
+        return found, Path(record['path'])
+    with _LOCATORS_LOCK:
+        locate = _LOCATORS.get(record.get('held_by'))
+    if locate is not None:
+        try:
+            path = locate(record)
+        except Exception:  # an app's record that cannot be read now: the original is not found that way
+            path = None
+        if path and str(path) != str(record['path']):
+            moved = state(dict(record, path=str(path)))
+            if moved != MISSING:
+                return moved, Path(path)
+    return MISSING, Path(record['path'])
+
+
 def state(record: Mapping[str, Any]) -> str:
-    """present, missing or changed: whether the original is still the file that was processed."""
+    """present, missing or changed: whether the original is still the file that was processed, at its path (where()
+    also looks where the app keeps it now)."""
     path = Path(record['path'])
     try:
         found = os.stat(windows_io_path(path))

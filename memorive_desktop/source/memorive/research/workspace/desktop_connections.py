@@ -61,10 +61,29 @@ def held_elsewhere(workspace, document):
     return record
 
 
+def zotero_path(workspace, record):
+    """Where Zotero keeps an attachment now (documents/storage/external.py where): renamed or moved in Zotero, it
+    keeps its library and attachment keys, and the last sync gave its new path. The caller checks the sha256."""
+    if record.get('held_by') != 'zotero' or not record.get('attachment'):
+        return None
+    library_id = str(record.get('library') or '1')
+    with workspace.store.read() as db:
+        rows = db.execute("SELECT body FROM objects WHERE kind='connector_document' "
+                          "AND json_extract(body,'$.attachment_key')=? ORDER BY updated DESC", (record['attachment'],)).fetchall()
+    for row in rows:
+        document = json.loads(row['body'])
+        if str(document.get('library_id') or '1') == library_id and document.get('path'):
+            return document['path']
+    return None
+
+
 def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     """Give the workspace's connections the desktop's inbox: a connected app's document is staged
     (stage_inbox_paths), imported and dispatched through the inbox methods (desktop_call), and its
     results are read from the library and the job's state from the service."""
+    from memorive.documents.storage import external
+    external.locate_with('zotero', lambda record: zotero_path(workspace, record))
+
     def submit(document, request_id):
         existing = document.get('processing') or {}
         if existing.get('item_id'):

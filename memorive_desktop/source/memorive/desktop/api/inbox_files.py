@@ -187,10 +187,10 @@ class InboxFilesMixin:
         if held and not windows_io_path(path).exists():
             # Processed and kept in Zotero or Obsidian only: that file, if it is still the one processed.
             from memorive.documents.storage import external
-            found = external.state(held)
+            found, original = external.where(held)
             if found != external.PRESENT:
                 raise ValueError("INBOX_ITEM_SOURCE_HELD_ELSEWHERE_" + found.upper())
-            return detail, Path(held["path"])
+            return detail, original
         if not windows_io_path(path).exists():
             # The paper is in another storage location: its original is there, with its products.
             try:
