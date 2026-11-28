@@ -720,6 +720,7 @@ Memorive.words = (() => {
     '未能确定的文献处理步骤': ['A document processing step that could not be told', '特定できない文書処理のステップ'],
     '未生成': ['Not made', '未作成'],
     '源文件不可用': ['Source file not available', '元のファイルを利用できません'],
+    '等待复核': ['Awaiting review', '確認待ち'],
     '导入中不可批量操作': ['Not for selection while importing', '取り込み中は一括操作できません'],
     '打开研究机会': ['Open research opportunities', '研究の機会を開く'],
     '外部文献': ['External literature', '外部文献'],

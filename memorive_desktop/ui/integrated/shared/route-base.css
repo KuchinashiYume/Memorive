@@ -3545,7 +3545,7 @@
   & .desktop-library-card time { min-width:0; overflow:hidden; color:var(--text-secondary); font-family:var(--memo-font-code); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-align:right; text-overflow:ellipsis; white-space:nowrap; }
 }
 
-#desktop-library-preview .desktop-library-card .badge { display:flex; width:max-content; max-width:100%; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+#desktop-library-preview .desktop-library-card .badge { display:flex; width:max-content; min-width:calc(4em + 30px); max-width:100%; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 
 #desktop-chat-preview .desktop-library-card .badge { display:flex; width:88px; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 

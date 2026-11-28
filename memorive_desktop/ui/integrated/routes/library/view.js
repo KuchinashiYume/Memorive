@@ -53,6 +53,10 @@
       }).format(parsed).replaceAll('/', '-');
     };
 
+    // The library's statuses are four characters long, so that the capsules line up: the service's "待人工复核" is
+    // shown as "等待复核" (shared/words.js translates it).
+    const statusLabel = (status) => ({'待人工复核':'等待复核'})[status] || status;
+
     const libraryStatusTone = (status) => {
       const value = String(status || '');
       if (value === '待复核' || value.includes('待') || value === 'pending') return 'yellow';
@@ -243,10 +247,10 @@
         statusDot.setAttribute('aria-hidden', 'true');
         if (card.dataset.held) {
           const shown = document.createElement('span');
-          Memorive.i18n.set(shown, card.dataset.held === 'changed' ? 'storage.held.changed' : 'storage.held.missing.status');
-          statusDot.className = `status-dot desktop-library-status-dot ${card.dataset.held === 'changed' ? 'yellow' : 'neutral'}`;
+          Memorive.i18n.set(shown, `storage.held.${card.dataset.held}.status`);
+          statusDot.className = `status-dot desktop-library-status-dot ${card.dataset.held === 'changed' ? 'yellow' : 'red'}`;
           badge.append(statusDot, shown);
-        } else badge.append(statusDot, document.createTextNode(card.dataset.status));
+        } else badge.append(statusDot, document.createTextNode(statusLabel(card.dataset.status)));
         badge.dataset.wordsLabel = 'library';
         badge.setAttribute('aria-label', `状态：${card.dataset.status}`);
         const arrow = document.createElement('span');
@@ -309,10 +313,10 @@
       q('#library-detail-title').textContent = card.dataset.title;
       q('#library-detail-time').textContent = Memorive.i18n.dateTime(card.dataset.time);
       const detailStatus = q('#library-detail-status');
-      if (card.dataset.held) Memorive.i18n.set(detailStatus, card.dataset.held === 'changed' ? 'storage.held.changed' : 'storage.held.missing.status');
+      if (card.dataset.held) Memorive.i18n.set(detailStatus, `storage.held.${card.dataset.held}.status`);
       else {
         Memorive.i18n.set(detailStatus, null);
-        detailStatus.textContent = card.dataset.status;
+        detailStatus.textContent = statusLabel(card.dataset.status);
       }
       q('#library-detail-id').textContent = card.dataset.id;
       q('#library-detail-source').textContent = card.dataset.source;
