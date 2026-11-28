@@ -127,6 +127,10 @@ class DataFiles:
     def problem(self, text: str) -> None:
         self._problems.append(text)
 
+    def problems_since(self, scan: "Scan") -> list[str]:
+        """What kinds reported after this scan, while its records were taken into the database (restored)."""
+        return self._problems[len(scan.problems):]
+
     # --- writing -------------------------------------------------------------------------------------
 
     def write(self, entries: Iterable[Entry]) -> None:
@@ -189,17 +193,28 @@ class DataFiles:
         result = Scan()
         self._problems = []
         for kind in self.kinds.values():
-            for entry, path in kind.read(self):
-                key = (entry.kind, entry.id)
-                if entry.body is None:
-                    result.deleted[key] = entry.revision
-                    continue
-                held = result.entries.get(key)
-                if held is not None:
-                    result.duplicates.append(f"{entry.kind}:{entry.id}:{self.relative(held[1])}|{self.relative(path)}")
-                    if held[0].revision >= entry.revision:
+            try:
+                for entry, path in kind.read(self):
+                    key = (entry.kind, entry.id)
+                    if entry.body is None:
+                        result.deleted[key] = entry.revision
                         continue
-                result.entries[key] = (entry, path)
+                    held = result.entries.get(key)
+                    if held is not None:
+                        result.duplicates.append(f"{entry.kind}:{entry.id}:{self.relative(held[1])}|{self.relative(path)}")
+                        if held[0].revision >= entry.revision:
+                            continue
+                    result.entries[key] = (entry, path)
+            except OSError as error:
+                # A file another program holds shut: what was read of the kind stays, the rest waits for the next
+                # start, and while a problem stands no row is deleted on the files' word (Store.bring_up_to_files).
+                name = str(getattr(error, "filename", None) or "")
+                name = name[4:] if name.startswith("\\\\?\\") else name  # the long-path form windows_io_path opens
+                try:
+                    where = self.relative(Path(name)) if name else ""
+                except ValueError:
+                    where = Path(name).name
+                self.problem(f"FILE_NOT_READ:{getattr(kind, 'kind', '?')}:{where}:{type(error).__name__}")
         result.problems = list(self._problems)
         return result
 

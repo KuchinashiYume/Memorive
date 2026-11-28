@@ -11,7 +11,7 @@ import pytest
 from memorive.platform.records.datafiles import Entry
 from memorive.research.workspace.file_kinds import data_files
 from memorive.research.workspace.service import ResearchWorkspace
-from memorive.research.workspace.store import Store
+from memorive.research.workspace.store import Store, digest
 
 
 @pytest.fixture
@@ -319,7 +319,7 @@ def _material(store, identity, project="default", *, chunks=(), temporary=None):
                                                   "state": "active", "content_hash": "h", "temporary_thread": temporary}, db=db)
         db.execute("DELETE FROM chunks WHERE artifact_id=?", (identity,))
         db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?,?,?)",
-                       [(c, identity, project, f"text of {c}", 1, 2, None, "x") for c in chunks])
+                       [(c, identity, project, f"text of {c}", 1, 2, None, digest(f"text of {c}")) for c in chunks])
 
 
 def _materials(data_root):
@@ -338,7 +338,7 @@ def test_material_and_its_excerpts_are_kept_in_the_project_folder(data_root):
     # Excerpts added without a change of the material's row (as card fields are) reach the file too.
     again = _store(data_root)
     with again.tx() as db:
-        db.execute("INSERT INTO chunks VALUES('evf_1','art_1','default','a field',1,1,NULL,'y')")
+        db.execute("INSERT INTO chunks VALUES('evf_1','art_1','default','a field',1,1,NULL,?)", (digest("a field"),))
     assert "evf_1" in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8")
     assert len((folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()) == 1
 
@@ -375,7 +375,7 @@ def test_old_material_is_exported_with_its_excerpts(data_root):
     old = Store(root)
     with old.tx() as db:
         old.put("artifact", "art_old", "default", {"project": "default", "title": "old", "kind": "library", "state": "active"}, db=db)
-        db.execute("INSERT INTO chunks VALUES('ev_o','art_old','default','old text',1,1,NULL,'z')")
+        db.execute("INSERT INTO chunks VALUES('ev_o','art_old','default','old text',1,1,NULL,?)", (digest("old text"),))
     report = _store(data_root).bring_up_to_files()
     assert set(report["exported"]) == {"artifact:art_old", "project:default"}
     assert "old text" in (_materials(data_root) / "materials" / "art_old.jsonl").read_text(encoding="utf-8")
@@ -795,3 +795,38 @@ def test_the_page_of_where_a_project_stands_comes_back_after_a_rebuild_and_a_sta
     page.unlink()
     ResearchWorkspace(root, catalog=lambda: [], recover=True).close()
     assert "Peak at 3.2 min missing" in page.read_text(encoding="utf-8")
+
+
+def test_an_excerpt_whose_text_was_changed_by_hand_is_not_taken_and_is_reported(data_root):
+    from memorive.research.workspace.rebuild import run
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1", "ev_2"])
+    excerpts = _materials(data_root) / "materials" / "art_1.jsonl"
+    lines = excerpts.read_text(encoding="utf-8").splitlines()
+    edited = json.loads(lines[0])
+    edited["text"] = "text the paper never said"
+    excerpts.write_text("".join(line + chr(10) for line in [json.dumps(edited)] + lines[1:]), encoding="utf-8")
+    report = run(data_root)
+    assert any(p.startswith("EXCERPT_NOT_TAKEN:") and p.endswith(":ev_1") for p in report["problems"])
+    with store.read() as db:
+        assert [r["id"] for r in db.execute("SELECT id FROM chunks WHERE artifact_id='art_1' ORDER BY id")] == ["ev_2"]
+
+
+@pytest.mark.skipif(not hasattr(__import__("ctypes"), "windll"), reason="holds a file shut the Windows way")
+def test_a_file_another_program_holds_shut_is_reported_and_the_workspace_opens(data_root):
+    from memorive.research.workspace.work_memory import WorkMemory
+    root = data_root / "workspace" / "research_workspace"
+    ws = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    WorkMemory(ws).update("default", {"client_id": "dev_claude", "name": "Claude"}, name="Peak at 3.2 min missing")
+    ws.close()
+    (works,) = (data_root / "projects").glob("*/work/works.jsonl")
+    release = _hold_shut(works)
+    try:
+        opened = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+        problems = opened.files_report["problems"]
+        names = [w["name"] for p in WorkMemory(opened).works(["default"])["projects"] for w in p["works"]]
+        opened.close()
+    finally:
+        release()
+    assert any(p.startswith("FILE_NOT_READ:work:") for p in problems)
+    assert names == ["Peak at 3.2 min missing"]  # the database still has it

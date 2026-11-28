@@ -84,6 +84,7 @@ class Store:
                 for key,(entry,_path) in scan.entries.items():
                     if key not in undone:
                         self.restore(entry,db)
+                self._start_problems=self._start_problems+self.files.problems_since(scan)  # found while restoring
             settings=self.get('settings','default',db=db)
             if settings is None:
                 self.put('settings','default','',{'profile_ref':None,'memory_enabled':True,'use_recent_interests':False,
@@ -528,13 +529,14 @@ class Store:
                 kind,identity=item.split(':',1)
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        late=self.files.problems_since(scan)  # what the kinds found while their records were restored
         for note in notes:
             note.unlink(missing_ok=True)  # a start may have settled it already
         self.files.rebuild_catalog(self.files.scan())
         self._refresh_pages(every=bool(restored or behind or removed or undone or self._start_undone))
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
         return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone|self._start_undone),
-                'duplicates':scan.duplicates,'problems':self._start_problems+scan.problems+settling+self._unreadable_copies()}
+                'duplicates':scan.duplicates,'problems':self._start_problems+scan.problems+late+settling+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while
@@ -553,7 +555,7 @@ class Store:
         counts={}
         for kind,_identity in scan.entries:
             counts[kind]=counts.get(kind,0)+1
-        problems=list(scan.problems)
+        problems=list(scan.problems)+self.files.problems_since(scan)
         try:
             self.files.rebuild_catalog(scan)
         except (OSError,sqlite3.Error) as error:

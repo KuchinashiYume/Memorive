@@ -140,3 +140,20 @@ def test_a_file_that_names_products_not_there_is_not_taken(paths, tmp_path):
 
     assert _register(paths).bring_up_to_file() == "products_not_there"
     assert _register(paths).register().products == {}
+
+
+def test_a_file_a_later_version_wrote_is_left_as_it_is_and_not_rewritten(paths, tmp_path):
+    register = _register(paths)
+    first = register.add(_drive(tmp_path, "D"))
+    tables = _tables(paths[0])
+    listed = json.loads(paths[1].read_text(encoding="utf-8"))
+    listed.update(schema=2, quota={"D": 100})  # what a later version may keep that this one does not know
+    listed["locations"][0]["drive_serial"] = "1234-ABCD"
+    paths[1].write_text(json.dumps(listed), encoding="utf-8")
+    text = paths[1].read_text(encoding="utf-8")
+
+    again = _register(paths)
+    assert again.bring_up_to_file() == "newer"
+    with pytest.raises(ValueError, match="STORAGE_LOCATIONS_FILE_NEWER"):
+        again.rename(first.id, "Renamed here")
+    assert paths[1].read_text(encoding="utf-8") == text and _tables(paths[0]) == tables
