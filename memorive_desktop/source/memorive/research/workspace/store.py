@@ -106,6 +106,9 @@ class Store:
                     written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
                     db.commit()
                 self.files.update_catalog(written)
+            if db.forgetting:
+                # Pages the change freed are zeroed (secure_delete); the log of earlier page versions is emptied.
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             if db.forgotten:
                 self._scrub_backups(db.forgotten)
         except BaseException:
@@ -234,8 +237,10 @@ class Store:
         """Mark this transaction as one that makes the user's text go (a memory or a conversation forgotten). Its
         records keep no earlier line in their files, and the copies of the database kept aside (BACKUP_NAME and
         the damaged ones that a rebuild moved aside) get the records as this transaction leaves them; nothing
-        else in those copies changes."""
+        else in those copies changes. SQLite zeroes the pages the change frees (secure_delete), here and in those copies, and the
+        database's write-ahead log is emptied after the commit, so the old text is not left in free space."""
         db.forgetting=True
+        db.execute('PRAGMA secure_delete=ON')
 
     def _scrub_backups(self,forgotten):
         """Give the copies kept aside the rows a forgetting transaction changed, as it left them (rows of every kind,
@@ -246,6 +251,7 @@ class Store:
             try:
                 copy=sqlite3.connect(path,timeout=15)
                 try:
+                    copy.execute('PRAGMA secure_delete=ON')
                     for (kind,identity),body in sorted(forgotten.items()):
                         if body is None:
                             copy.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
@@ -255,6 +261,8 @@ class Store:
                         if scrub is not None:
                             scrub(copy,kind,identity,body)
                     copy.commit()
+                    if copy.execute('PRAGMA journal_mode').fetchone()[0]=='wal':
+                        copy.execute('PRAGMA wal_checkpoint(TRUNCATE)')
                 finally:
                     copy.close()
             except (sqlite3.DatabaseError,OSError):

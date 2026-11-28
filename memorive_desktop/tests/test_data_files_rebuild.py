@@ -463,7 +463,8 @@ def test_forgetting_leaves_no_earlier_line_and_cleans_the_copies_kept_aside(data
     import sqlite3
     root = data_root / "workspace" / "research_workspace"
     old = Store(root)
-    old.put("memory", "mem_1", "default", {"text": "my secret plan", "active": True, "scope": "project", "project": "default"})
+    old.put("memory", "mem_1", "default", {"text": "my secret plan " * 300, "active": True, "scope": "project", "project": "default"})
+    old.put("memory", "mem_2", "default", {"text": "another secret " * 300, "active": True, "scope": "project", "project": "default"})
     old.put("research_topic", "default", "default", {"entries": [{"text": "the secret question"}]})
     store = _store(data_root)
     store.bring_up_to_files()
@@ -477,6 +478,7 @@ def test_forgetting_leaves_no_earlier_line_and_cleans_the_copies_kept_aside(data
     with store.tx() as db:
         store.forgetting(db)
         store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+        store.put("memory", "mem_2", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
         store.put("research_topic", "default", "default", {"entries": [{"text": "more"}]}, db=db)
     topic = (_materials(data_root) / "records" / "research_topic.jsonl").read_text(encoding="utf-8")
     assert "secret" not in topic and len(topic.splitlines()) == 1
@@ -487,4 +489,19 @@ def test_forgetting_leaves_no_earlier_line_and_cleans_the_copies_kept_aside(data
         finally:
             db.close()
         assert "secret" not in bodies and "more" in bodies
+        assert b"secret" not in copy.read_bytes()  # not left in the pages the change freed either
+    assert not any(b"secret" in path.read_bytes() for path in root.glob("research_workspace_v1.sqlite3*"))
     assert "COPY_UNREADABLE:research_workspace_v1.damaged-2.sqlite3" in _store(data_root).bring_up_to_files()["problems"]
+
+
+def test_what_the_start_found_goes_to_the_runtime_log(data_root, monkeypatch):
+    import memorive.platform.logs as logs
+    written = []
+    monkeypatch.setattr(logs, "log", lambda module, event, **options: written.append((module, options["context"])))
+    root = data_root / "workspace" / "research_workspace"
+    Store(root).put("project", "old_one", "old_one", {"name": "before files", "vault": None, "index_epoch": 0})
+    ResearchWorkspace(root, recover=True).close()
+    ((module, context),) = written
+    assert module == "DataFiles" and "project:old_one" in context["exported"]
+    ResearchWorkspace(root, recover=True).close()
+    assert len(written) == 1  # a start that finds nothing writes nothing

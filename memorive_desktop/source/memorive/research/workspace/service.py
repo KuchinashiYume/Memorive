@@ -120,7 +120,18 @@ class ResearchWorkspace:
         self.files_report = None
         if recover:
             self.files_report = self.store.bring_up_to_files()
+            self._log_files_report()
             self._recover_after_restart()
+
+    def _log_files_report(self):
+        """Write what the start found in the data files to the runtime log, when it found anything; ids and
+        file names only, never the text of a record."""
+        report = self.files_report or {}
+        if any(report.get(key) for key in ('restored', 'exported', 'removed', 'unread', 'duplicates', 'problems')):
+            from memorive.platform.logs import log
+            log('DataFiles', 'checked the data files at start', level='detail', context={
+                key: report[key] if isinstance(report.get(key), int) else list(report.get(key) or ())[:50]
+                for key in ('restored', 'exported', 'removed', 'unread', 'duplicates', 'problems')})
 
     def _recover_after_restart(self):
         """Jobs and attachment preparations a previous process left running did not finish: mark them
