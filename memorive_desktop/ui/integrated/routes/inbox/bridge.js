@@ -118,9 +118,13 @@
     }, 5000);
   };
 
+  // A processed paper whose original is kept in Zotero or Obsidian and is gone from there, or is another version now.
+  const heldElsewhere = (error) => (/HELD_ELSEWHERE_(MISSING|CHANGED)/.exec(String(error?.message || error || '')) || [])[1]?.toLowerCase();
   const publicInboxFailure = (error) => {
     const diagnostic = String(error?.message || error || '');
     console.warn('Memorive inbox action diagnostic', diagnostic);
+    const held = heldElsewhere(error);
+    if (held) return Memorive.i18n.text(`storage.held.${held}`);
     const marker = diagnostic.toUpperCase();
     if (marker.includes('IPC_') || marker.includes('CONNECTION') || marker.includes('SERVICE')) {
       return '尚未确认移除结果，请刷新核对。';
@@ -783,7 +787,28 @@
     if (loadedPreviewItemId === itemId) return;
     const sequenceId = ++previewSequence;
     q('#inbox-preview').textContent = '加载中';
-    const receipt = await window.pywebview.api.get_inbox_preview(itemId);
+    let receipt;
+    try {
+      receipt = await window.pywebview.api.get_inbox_preview(itemId);
+    } catch (error) {
+      const held = heldElsewhere(error);
+      if (!held) throw error;
+      if (sequenceId !== previewSequence) return;
+      // The preview says it in place of the file: memo's text of the paper is in the library.
+      const note = document.createElement('p');
+      note.className = 'muted';
+      Memorive.i18n.set(note, `storage.held.${held}`);
+      const lines = [note];
+      if (held === 'changed') {
+        const ask = document.createElement('p');
+        ask.className = 'muted';
+        Memorive.i18n.set(ask, 'storage.held.changed.ask');
+        lines.push(ask);
+      }
+      q('#inbox-preview').replaceChildren(...lines);
+      loadedPreviewItemId = itemId;
+      return;
+    }
     if (sequenceId !== previewSequence) return;
     await renderPreview(receipt);
     loadedPreviewItemId = itemId;
