@@ -156,7 +156,9 @@ class WorkMemory:
     # Reading -----------------------------------------------------------------------------------
 
     def _works(self, project, db):
-        return sorted(self.store.list('work', project, db=db), key=lambda w: (STATUSES.index(w['status']), w['first_at'], w['id']))
+        # A status edited by hand into a word memo does not know comes last; listing it must not fail.
+        rank = {status: n for n, status in enumerate(STATUSES)}
+        return sorted(self.store.list('work', project, db=db), key=lambda w: (rank.get(w['status'], len(STATUSES)), w['first_at'], w['id']))
 
     def _work(self, project, work_id, db):
         work = self.store.get('work', work_id, db=db)

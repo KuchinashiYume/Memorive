@@ -305,3 +305,16 @@ def test_a_kind_edited_by_hand_in_the_files_does_not_reach_the_report(desk, clau
     report = claude.do("memo_work_report")
 
     assert report["records"] == {"other": 1} and "Wang" not in json.dumps(report, ensure_ascii=False)
+
+
+def test_a_status_edited_by_hand_in_the_files_is_listed_last_and_counted_as_other(desk, claude):
+    begin(claude)
+    with desk.ws.store.tx() as db:  # as a hand edit of work/works.jsonl brings it to the database at the next start
+        row = db.execute("SELECT id, body FROM objects WHERE kind='work'").fetchone()
+        db.execute("UPDATE objects SET body=? WHERE kind='work' AND id=?",
+                   (json.dumps(dict(json.loads(row["body"]), status="archived by Dr. Wang"), ensure_ascii=False), row["id"]))
+
+    [listed] = claude.do("memo_work_list")["projects"]
+    assert [w["status"] for w in listed["works"]] == ["archived by Dr. Wang"]
+    report = claude.do("memo_work_report")
+    assert report["works"]["other"] == 1 and "Wang" not in json.dumps(report, ensure_ascii=False)
