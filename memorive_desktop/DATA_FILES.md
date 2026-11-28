@@ -257,4 +257,12 @@ every reference and what each agent may reach are the same as before, and no rec
 Vectors are made again only with the model that made them; vectors of a cloud vector model may not be
 remade offline.
 
+When the research workspace's database itself is lost and made again from the files, what is not in files
+is gone with it: the agent clients' registrations and what each project lets them reach (register and grant
+them again), settings, jobs and the state of running work. A paper brought in through a connection (Zotero,
+Obsidian) gets back the part of its document's row that reading its excerpts needs, from its material's
+`source_binding`; the next preview of the connection brings the whole row in again. Its excerpts read as
+before, and a changed file in the app still makes them stale. For a paper brought in before the binding kept
+the file's hash, only the excerpts' own files are checked until that preview.
+
 `index/BUILD.json` holds the layout version and the time of the last full rebuild.
