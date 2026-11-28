@@ -738,6 +738,8 @@ def test_a_deleted_database_takes_the_version_from_before_a_stopped_write_where_
     monkeypatch.setattr(type(data_files(data_root / "workspace" / "research_workspace").kinds["project"]),
                         "before", staticmethod(before), raising=False)
     store = _store(data_root)
+    assert store.bring_up_to_files()["undone"] == ["project:project_a", "project:project_new"]
     assert store.get("project", "project_a")["index_epoch"] == 0 and store.get("project", "project_new") is None
     assert _epochs_in_files(data_root) == {"default": 0, "project_a": 0}
     assert _unfinished_notes(data_root) == []
+    assert _store(data_root).bring_up_to_files()["undone"] == []  # said once, by the start that undid it

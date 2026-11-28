@@ -40,6 +40,7 @@ class Store:
         self.lifecycle_clock=lifecycle_clock or time.time
         self._watched=()  # set once the tables exist: (kind, table, column) of the tables kinds watch (FileKind.watches)
         self._start_problems=[]  # what settling found while a new database was filled from the files
+        self._start_undone=set()  # the records it undid
         settled=[]
         with self.tx() as db:
             db.executescript('''
@@ -63,6 +64,7 @@ class Store:
                 # new database does not take half of it.
                 scan=self.files.scan()
                 undone,settled,self._start_problems,held=self._settle_unfinished(db,scan,fresh=True)
+                self._start_undone=undone
                 if held:
                     # Which records that write touched is unknown: a database filled now would take half of it,
                     # and one left empty would get defaults written over the real files. Next start.
@@ -516,7 +518,7 @@ class Store:
             note.unlink(missing_ok=True)  # a start may have settled it already
         self.files.rebuild_catalog(self.files.scan())
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
-        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone),
+        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone|self._start_undone),
                 'duplicates':scan.duplicates,'problems':self._start_problems+scan.problems+settling+self._unreadable_copies()}
 
     def rebuild_from_files(self):
