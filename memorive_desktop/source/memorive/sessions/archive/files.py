@@ -24,6 +24,7 @@ import re
 import sqlite3
 
 from memorive.platform.naming import display_title
+from memorive.platform.records.authors import program
 from memorive.platform.records.ids import pick_label
 from memorive.platform.records.lines import append, encode_line, month_file, read_lines, write_atomic
 from memorive.platform.windows_paths import windows_io_path
@@ -35,7 +36,7 @@ SESSION, MESSAGES, REVISIONS, RUNS = 'session.json', 'messages.jsonl', 'revision
 UNFINISHED = 'import-unfinished.json'
 # Every line has the fields of a line record (DATA_FILES.md): schema, at (when it was written), by. An import is
 # the program's writing.
-PROGRAM = {'as': 'program', 'who': 'memo'}
+PROGRAM = program()
 _LABEL = re.compile(r'^\[(S-[0-9A-Z]{4,8})\] ')
 CONVERSATION_COLUMNS = ('provider', 'provider_conversation_id', 'title', 'created_at', 'updated_at', 'first_seen_at',
                         'last_seen_at', 'message_count', 'body_sha256', 'content_sha256', 'completeness', 'source_kind',

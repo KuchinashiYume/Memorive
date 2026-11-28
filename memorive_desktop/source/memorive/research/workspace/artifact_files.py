@@ -11,6 +11,7 @@ excerpts a transaction changed, also where the material's row did not change (wa
 import hashlib
 import json
 
+from memorive.platform.records.authors import program
 from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.lines import append, current, encode_line, read_lines, remove_file, write_atomic
 from memorive.platform.windows_paths import windows_io_path
@@ -47,7 +48,8 @@ class ArtifactFiles:
         folder = self._folder(files, entry.project)
         path = folder / 'materials.jsonl'
         if self._written.get(entry.id) != _fingerprint(entry):
-            append(path, {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'project': entry.project,
+            append(path, {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                          'project': entry.project,
                           'revision': entry.revision, 'updated': entry.updated, 'body': dict(entry.body)})
             self._written[entry.id] = _fingerprint(entry)
         self._write_excerpts(files, folder, entry.id)
@@ -60,14 +62,15 @@ class ArtifactFiles:
         if not rows:
             remove_file(path)
             return
-        data = b''.join(encode_line(dict(zip(CHUNK_COLUMNS, row), kind='excerpt')) for row in rows)
+        data = b''.join(encode_line(dict(zip(CHUNK_COLUMNS, row), kind='excerpt', schema=SCHEMA)) for row in rows)
         target = windows_io_path(path)
         if not target.exists() or target.read_bytes() != data:
             write_atomic(path, data)
 
     def remove(self, files, entry):
         folder = self._folder(files, entry.project)
-        append(folder / 'materials.jsonl', {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'project': entry.project,
+        append(folder / 'materials.jsonl', {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'at': entry.updated,
+                                            'by': program(), 'project': entry.project,
                                             'revision': entry.revision, 'updated': entry.updated, 'deleted': True})
         self._written.pop(entry.id, None)
         remove_file(folder / 'materials' / f'{entry.id}.jsonl')

@@ -132,8 +132,10 @@ the ledger, a chat's messages.
 {"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"chat_3f2a…#msg_9b1c…"}],"by":{"as":"agent","who":"codex"},"id":"<id>","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
 ```
 
-The example is the shape every kind of line takes; `schema`, `at` and `by` are being added where a kind still
-lacks them. A work record of v2.00 has these fields instead: `id`, `kind`, `schema`, `schema_version`, `revision`,
+The example is the shape every kind of line takes: every line and every file record has `schema`, `at` and
+`by`. A line memo writes for its own part (a material, its excerpts, a conversation's lines, an import) has
+`{"as": "program", "who": "memo", "version": "2.00"}`; a user's message in a conversation has
+`{"as": "user", "who": "user"}`, and its `at` is when the message was written. A work record of v2.00 has these fields instead: `id`, `kind`, `schema`, `schema_version`, `revision`,
 `updated`, `project`, `work_id`, `number`, `version`, `text`, `source`, `applies` and `action` (filled for a
 convention), `evidence`, `first_at`, `first_by`, `at`, and `by` as `{"client_id": …, "name": …}`; it has no
 `basis` or `replaces`.

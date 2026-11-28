@@ -9,6 +9,7 @@ and their history, and the connections to Zotero and Obsidian.
 import hashlib
 import json
 
+from memorive.platform.records.authors import program
 from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.lines import append, current, encode_line, read_lines, write_atomic
 
@@ -37,8 +38,8 @@ class RowFiles:
         return path
 
     def _line(self, entry, **extra):
-        return dict({'id': entry.id, 'kind': self.kind, 'schema': SCHEMA, 'project': entry.project,
-                     'revision': entry.revision, 'updated': entry.updated}, **extra)
+        return dict({'id': entry.id, 'kind': self.kind, 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                     'project': entry.project, 'revision': entry.revision, 'updated': entry.updated}, **extra)
 
     def write(self, files, entry):
         path = self._path(files, entry.project)

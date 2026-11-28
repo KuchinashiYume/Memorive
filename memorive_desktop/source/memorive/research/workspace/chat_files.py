@@ -23,6 +23,7 @@ from pathlib import Path
 import sqlite3
 
 from memorive.platform.naming import display_title
+from memorive.platform.records.authors import USER, program
 from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.ids import pick_label
 from memorive.platform.records.lines import append, current, read_lines, remove_file
@@ -169,15 +170,19 @@ class ChatFiles:
         messages = body.pop('messages', [])
         lines = []
         for message in messages:
-            lines.append({'id': message['id'], 'kind': 'message', 'schema': SCHEMA, 'chat': entry.id, 'body': message})
+            lines.append({'id': message['id'], 'kind': 'message', 'schema': SCHEMA, 'chat': entry.id, 'body': message,
+                          'at': message.get('created_at') or entry.updated,
+                          'by': dict(USER) if message.get('role') == 'user' else program()})
         state = files.transaction.execute(
             f"SELECT {','.join(ACCESS_COLUMNS)} FROM conversation_access WHERE id=?", (entry.id,)).fetchone() \
             if files.transaction is not None else None
         if state is not None:
             lines.append({'id': entry.id + '.state', 'kind': 'chat_state', 'schema': SCHEMA, 'chat': entry.id,
+                          'at': entry.updated, 'by': program(),
                           'body': dict(zip(ACCESS_COLUMNS, state))})
         # The conversation's own line last: a reader that finds it finds the messages it names.
-        lines.append({'id': entry.id, 'kind': 'chat', 'schema': SCHEMA, 'project': entry.project,
+        lines.append({'id': entry.id, 'kind': 'chat', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                      'project': entry.project,
                       'revision': entry.revision, 'updated': entry.updated, 'message_ids': [m['id'] for m in messages],
                       'body': body})
         for line in lines:
@@ -314,7 +319,8 @@ class AnswerVersionFiles:
         path = self._path(files, entry)
         body = dict(entry.body)
         text = body.pop('text')
-        header = {'id': entry.id, 'kind': 'answer_version', 'schema': SCHEMA, 'project': entry.project,
+        header = {'id': entry.id, 'kind': 'answer_version', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                  'project': entry.project,
                   'revision': entry.revision, 'updated': entry.updated, 'record': body}
         existing = None
         if windows_io_path(path).is_file():
@@ -382,8 +388,9 @@ class RecordFiles:
         folder = self.chats.folder(files, entry.project, entry.body['thread_id'])
         self.chats.owner[(self.kind, entry.id)] = folder
         path = folder / f'{self.kind}.jsonl'
-        append(path, {'id': entry.id, 'kind': self.kind, 'schema': SCHEMA, 'project': entry.project,
-                      'revision': entry.revision, 'updated': entry.updated, 'body': dict(entry.body)})
+        append(path, {'id': entry.id, 'kind': self.kind, 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                      'project': entry.project, 'revision': entry.revision, 'updated': entry.updated,
+                      'body': dict(entry.body)})
         return path
 
     def remove(self, files, entry):
