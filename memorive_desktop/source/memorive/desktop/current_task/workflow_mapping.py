@@ -13,22 +13,22 @@ from memorive.documents.workflow.capacity import describe_capacity
 
 
 Core_NODES = (
-    ("ingest", "01_DOCUMENT_INGEST", "文档处理", "转换、清洗、切块、内容理解与复杂版面/OCR"),
-    ("data_review", "E2_DATA_REVIEW", "数据分析", "原样数值提取、描述及明确参数下的本地核查"),
-    ("chunk_embedding", "02_CHUNK_EMBEDDING", "向量化", "为 chunk 生成可检索的向量嵌入"),
-    ("card_distill", "03_CARD_DISTILL", "生成卡片", "忠实抽取并生成待处理 Card"),
-    ("transport_review", "04_CARD_CROSS_CHECK", "核对卡片", "回到原文核对字段、来源与搬运准确性"),
-    ("card_admission", "05_CARD_ADMISSION", "卡片准入", "根据准入规则形成可用或隔离状态"),
-    ("context_pack", "06_CONTEXT_PACK", "整理分析材料", "用 02 的同一嵌入空间检索并组装分析材料"),
-    ("analysis", "07_ANALYSIS", "分析", "基于已选材料生成分析建议"),
-    ("judgment_review", "08_JUDGMENT_CROSS_CHECK", "核对分析", "核对分析结论与引用证据"),
-    ("human_judgment", "09_HUMAN_FINAL", "人工判断", "完成最终判断与写作"),
-    ("logic_review", "E2_LOGIC_REVIEW", "逻辑分析", "按文献选择的独立核查"),
+    ("ingest", "01_DOCUMENT_INGEST", "文档处理", "转换、切块、识别"),
+    ("data_review", "E2_DATA_REVIEW", "数据分析", "提取并核查数值"),
+    ("chunk_embedding", "02_CHUNK_EMBEDDING", "向量化", "生成检索向量"),
+    ("card_distill", "03_CARD_DISTILL", "生成卡片", "抽取成卡片"),
+    ("transport_review", "04_CARD_CROSS_CHECK", "核对卡片", "对照原文核对"),
+    ("card_admission", "05_CARD_ADMISSION", "卡片准入", "按规则准入"),
+    ("context_pack", "06_CONTEXT_PACK", "整理分析材料", "重排并选材料"),
+    ("analysis", "07_ANALYSIS", "分析", "生成分析建议"),
+    ("judgment_review", "08_JUDGMENT_CROSS_CHECK", "核对分析", "核对结论和证据"),
+    ("human_judgment", "09_HUMAN_FINAL", "人工判断", "最终判断与写作"),
+    ("logic_review", "E2_LOGIC_REVIEW", "逻辑分析", "按文献单独核查"),
 )
 
 BUILTIN_MODELS = {
     "PARSER_PROFILE": ("[默认] 本地解析", "Memorive 内置"),
-    "AUTO_HETEROGENEOUS": ("按上游生产模型自动选择异源校核者", "Memorive 选择器"),
+    "AUTO_HETEROGENEOUS": ("自动选另一家的模型核对", "Memorive 选择器"),
 }
 
 _NODE_REQUESTED_OUTPUT_TOKENS = {

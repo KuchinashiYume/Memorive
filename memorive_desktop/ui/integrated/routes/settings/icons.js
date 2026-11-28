@@ -32,7 +32,7 @@
     'settings-local-model-refresh':['refresh','发现本地模型'],
     'settings-local-model-add':['plus','添加本机服务'],
     'settings-add-api':['plus','添加 API 模型'],
-    'settings-validate-draft':['save','安全保存新模型'],
+    'settings-validate-draft':['save','保存'],
     'settings-api-readiness-check':['search','检查调用准备'],
     'settings-browser-companion-setup':['external','连接浏览器'],
     'memo-bridge-copy-folder':['copy','复制插件路径'],

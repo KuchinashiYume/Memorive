@@ -283,7 +283,7 @@
       if(!select.value)return;
       const options={};
       if(select.value==='GLOBALLY_USELESS'){
-        if(!confirm('确认在所有研究方向中排除此文献？可以在反馈记录中撤销。'))return;
+        if(!Memorive.controls.confirmAction(send,'research-exclude-global','再次点击排除'))return;
         options.global_confirmation=true;
       }
       if(select.value==='SNOOZE'){

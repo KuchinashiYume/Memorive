@@ -30,7 +30,7 @@
     CANCELLED:['本次下载已取消。','This download was cancelled.','ダウンロードをキャンセルしました。'],
     COMPLETE:['更新已完成。','Update complete.','更新が完了しました。'],
     RECOVERY_REQUIRED:['上次更新未完成，请打开恢复助手。','The last update is incomplete. Open the recovery assistant.','前回の更新は未完了です。復元アシスタントを開いてください。'],
-    failure:['操作未完成，原版本仍保留。请在高级配置中查看诊断详情。','The operation did not complete. The previous version is retained. See diagnostic details in Advanced configuration.','処理が完了しませんでした。以前のバージョンは保持されています。詳細設定で診断の詳細を確認してください。'],
+    failure:['操作未完成，请在高级配置中查看。','The operation did not complete; see Advanced configuration.','操作が完了しませんでした。詳細設定で確認してください。'],
     pendingKey:['正式发布签名尚未配置，当前候选无法验证线上更新。','Production signing is not configured. This candidate cannot verify online updates.','正式リリースの署名が未設定のため、この候補ではオンライン更新を検証できません。'],
     baseMismatch:['当前文件与增量基线不同。','Current files do not match the delta baseline.','現在のファイルが差分の基準と一致しません。'],
     noDelta:['没有适合当前版本且更小的增量包。','No smaller delta matches this version.','このバージョンに対応する小さい差分がありません。']

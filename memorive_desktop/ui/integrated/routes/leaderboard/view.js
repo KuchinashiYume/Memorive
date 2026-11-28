@@ -193,9 +193,7 @@
     if(!quote&&m.price_status==='NO_CURRENT_PUBLIC_ROUTE')return uiText('已检查 OpenRouter、models.dev 与 LiteLLM 当前公开目录，未找到与该模型身份精确绑定的当前 API 渠道价；保留能力记录，但不参与价格与性价比计算。');
     if(!quote)return uiText('当前来源暂无有效报价');
     return (quote.source_name || quote.source_id || uiText('外部来源'))+' · '+(quote.retrieved_at || uiText('更新时间未提供'))+
-      (m.price?uiText('\n常规价已核实，已排除渠道优惠。'):uiText('\n常规价待核实，当前渠道价不参与价格比较。'))+
-      uiText('\n保持同一模型与渠道口径；长上下文、缓存及附加费用另计。')+
-      uiText('\n用于本榜单的价格比较。');
+      (m.price?uiText('\n常规计价'):uiText('\n常规价待核实，当前渠道价不参与价格比较。'));
   }
   function valueFor(m, key) {
     if (moneyKeys.has(key)) return amount(m,key);
@@ -231,14 +229,11 @@
     const a = data.algorithm;
     const total = a.ability_weight + a.cost_weight;
     const alpha = a.ability_weight / total, beta = a.cost_weight / total;
-    return uiText('A = 各来源内部的百分位加权值（0–100）；每个来源至少 10 个样本。\n') +
-      uiText('缺少某来源时，仅对已有分数重新分配权重；详情显示来源覆盖率。\n') +
+    return uiText('A = 各来源百分位加权（0–100）。\n') +
       'C = ' + a.input_ratio + uiText(' × 输入单价 + ') + Number((1-a.input_ratio).toFixed(4)) + uiText(' × 输出单价（USD / M）。\n') +
-      uiText('C₀ = 完整价格样本的中位数：') + (a.reference_cost_usd === null ? uiText('暂无') : a.reference_cost_usd.toPrecision(5)) + ' USD / M。\n' +
+      uiText('C₀ = 价格中位数：') + (a.reference_cost_usd === null ? uiText('暂无') : a.reference_cost_usd.toPrecision(5)) + ' USD / M。\n' +
       'K = 100 / (1 + C / C₀)。\n' +
-      (alpha === 0 ? 'V = K。' : beta === 0 ? 'V = A。' : 'V = 100 × (A/100)^' + alpha.toFixed(3) + ' × (K/100)^' + beta.toFixed(3) + '。') +
-      uiText('\n缺失数据不按 0 分；零价格不参与成本评分。星标、筛选和币种不改变计算样本。') +
-      uiText('\n只比较 Token 单价，不预测实际用量。Epoch 和 LMArena 是模型级分数（LMArena 取各档位的最高分），单列为“模型级参考”，不用于其他档位；只有 Epoch 收录的模型只作参考，不进入榜单。');
+      (alpha === 0 ? 'V = K。' : beta === 0 ? 'V = A。' : 'V = 100 × (A/100)^' + alpha.toFixed(3) + ' × (K/100)^' + beta.toFixed(3) + '。');
   }
   // The date of a stored UTC time on this computer's calendar (2026-11-21T23:30Z is 11-22 in Tokyo).
   const localDay = (value) => {

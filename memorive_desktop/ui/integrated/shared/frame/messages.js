@@ -4,7 +4,7 @@
 Memorive.i18n.define({
   'frame.nav.label': ['一级导航', 'Primary Navigation', 'メインナビゲーション'],
   'frame.logo.play': ['播放标识动效', 'Play Logo Animation', 'ロゴアニメーションを再生'],
-  'frame.logo.description': ['左键显示或唤回桌面助手，右键暂时隐藏桌面助手', 'Click to show or bring back the desktop assistant; right-click to hide it for now', 'クリックでデスクトップアシスタントを表示または呼び戻し、右クリックで一時的に非表示'],
+  'frame.logo.description': ['左键显示，右键隐藏', 'Left-click to show, right-click to hide', '左クリックで表示、右クリックで非表示'],
   // Navigation buttons; some names are shorter than the route names below.
   'frame.nav.chat': ['研究问答', 'Research Chat', '研究チャット'],
   'frame.nav.inbox': ['收件箱', 'Inbox', '受信箱'],

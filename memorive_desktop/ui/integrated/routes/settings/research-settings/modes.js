@@ -69,7 +69,7 @@
       level.dataset.level = LEVELS[preset.id];
       level.setAttribute('aria-hidden', 'true');
       level.append(make('i'), make('i'), make('i'));
-      const about = make('small', '', `rs.answers.${preset.id}.about`);
+      const about = null;
       const card = tile({
         icon: level, name: make('strong', '', 'rs.answers.' + preset.id), about, pressed: preset === chosen,
         choose: () => {

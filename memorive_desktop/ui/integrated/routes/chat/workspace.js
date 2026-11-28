@@ -2249,7 +2249,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     if(!list)return;
     list.replaceChildren();
     const note=create('div',null,'memo-material-scope-note');
-    note.append(create('small','此处资料仅用于研究问答。需要进入主资料库时，请在收件箱完成文献处理。'),button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button'));
+    note.append(button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button'));
     const groups=materialGroups(currentMaterials());
     list.classList.toggle('memo-centered-empty',!groups.length);
     if(!groups.length){

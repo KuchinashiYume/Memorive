@@ -379,7 +379,7 @@
           || universalSnapshotChanged(before, after);
         if (universalImported) {
           await query(page()?.currentFilter?.() || {});
-          page()?.showToast(`当前界面已作为 UN 通用网页会话录入，共合并 ${Math.max(1, importedCount)} 条。`);
+          page()?.showToast(`已录入 ${Math.max(1, importedCount)} 条`);
           return { status:'PASS', provider_id:'universal', imported_count:Math.max(1, importedCount) };
         }
       }

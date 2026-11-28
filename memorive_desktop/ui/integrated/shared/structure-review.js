@@ -12,15 +12,15 @@
     off:['不补充结构','No additional structure','構造を追加しない'],
     native:['原生解析','Native parser','標準パーサー'],
     marker:['Marker 本地解析','Local Marker parser','ローカル Marker パーサー'],
-    parsingHelp:['在正文处理后补充表格、版面与来源定位，可在文献库中核对。','Add tables, layout and source locations after text processing; review them in the library.','本文処理後に表、レイアウト、出典位置を追加します。文献庫で確認できます。'],
+    parsingHelp:['补表格、版面和定位', 'Adds tables, layout and locations', '表・レイアウト・位置を補います'],
     nativeHelp:['PDF 提取已有文字和位置；Word、Excel、PPT 保留原生结构。','PDF uses existing text and positions; Word, Excel and PPT retain their native structure.','PDF の既存テキストと位置を抽出し、Word、Excel、PPT の構造を保持します。'],
     markerHelp:['Marker 处理 PDF 的结构；Word、Excel、PPT 使用原生解析。','Marker handles PDF structure; Word, Excel and PPT use native parsing.','PDF は Marker、Word、Excel、PPT は標準パーサーを使用します。'],
-    offHelp:['沿用上方模型的正文处理结果。','Use the text produced by the model above.','上のモデルによる本文処理結果を使用します。'],
+    offHelp:['沿用上方的正文结果','Uses the text from above','上の本文結果を使います'],
     profile:['PDF 识别方式','PDF recognition','PDF の認識方式'],
     relation:['仅影响结构解析；正文仍使用上方主模型、备用模型和逐页重试设置。','Applies to structure parsing. Text processing uses the primary model, fallback and page retries above.','構造解析に適用します。本文処理には上の主モデル、代替モデル、ページ別再試行を使用します。'],
     runtimeTitle:['Marker 运行环境','Marker runtime','Marker 実行環境'],
     runtime:['运行环境目录','Runtime folder','実行環境フォルダー'],
-    runtimeHelp:['填写已准备好的本地 Marker 环境目录。','Enter the folder of a prepared local Marker environment.','準備済みのローカル Marker 環境のフォルダーを入力します。'],
+    runtimeHelp:['本地 Marker 目录','Local Marker folder','ローカル Marker フォルダー'],
     timeout:['单份文献等待上限（秒）','Time limit per document (seconds)','文献ごとの制限時間（秒）'],
     timeoutHelp:['超时后保留正文，并在该文献中记录结构解析失败；不计入上方的逐页重试。','On timeout, retain text and record a structure failure for the document. It does not consume the page retries above.','時間切れ時は本文を保持して構造解析の失敗を記録します。上のページ別再試行には数えません。'],
     probe:['检查环境','Check runtime','環境を確認'],checking:['正在检查…','Checking…','確認中…'],
@@ -32,7 +32,7 @@
     environmentFailure:['运行环境不完整或文件已变化，请检查目录。','The runtime is incomplete or its files changed. Check the folder.','実行環境が不完全か、ファイルが変更されています。フォルダーを確認してください。'],
     conflict:['设置已在其他位置更新。请撤销本地修改后重新编辑。','Settings changed elsewhere. Revert local edits, then edit again.','別の場所で設定が更新されています。変更を元に戻して再編集してください。'],
     failure:['操作未完成，请检查后重试。','The operation did not complete. Check and retry.','操作が完了しませんでした。確認して再試行してください。'],
-    newTasks:['保存后用于新任务。已开始的任务沿用创建时的设置。','Saved settings apply to new tasks. Existing tasks keep their original settings.','保存後の新規タスクに適用します。開始済みタスクは元の設定を使用します。'],
+    newTasks:['保存后用于新任务','Applies to new tasks after saving','保存後の新しいタスクに使います'],
     retry:['重试','Retry','再試行'],review:['展开来源核对','Review source','出典を確認'],
     parsed:['解析内容','Parsed content','解析内容'],location:['来源位置','Source location','出典位置'],
     selectBlock:['选择区块','Select a block','ブロックを選択'],
@@ -251,8 +251,8 @@
       }
     });
     probeButton.id='settings-structure-probe';
-    advanced.append(field('runtime',runtime),help('runtimeHelp'),field('timeout',timeout),help('timeoutHelp'),probeButton,probeStatus);
-    markerFields.append(field('profile',profile),help('relation'),advanced);
+    advanced.append(field('runtime',runtime),help('runtimeHelp'),field('timeout',timeout),probeButton,probeStatus);
+    markerFields.append(field('profile',profile),advanced);
     settingsRoot.append(markerFields,help('newTasks'));
     settingStatus=help('');
     settingStatus.id='settings-structure-status';

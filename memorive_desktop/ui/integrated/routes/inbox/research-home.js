@@ -435,7 +435,7 @@
     check.type='checkbox';
     check.setAttribute('role','switch');
     check.checked=draft.sources.includes(source.id);
-    copy.append(el('strong',source.label),el('span',source.category==='tool'?'官方工具发布记录':'官方公告与研究进展'));
+    copy.append(el('strong',source.label));
     check.onchange=()=>{
       draft.sources=check.checked?[...draft.sources,source.id]:draft.sources.filter(id=>id!==source.id);
       sync();
