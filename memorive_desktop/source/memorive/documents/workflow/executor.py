@@ -313,7 +313,6 @@ def render_human_review(
     return "\n".join(lines)
 
 
-@dataclass
 def _source_record(held: Mapping[str, Any] | None) -> dict[str, Any]:
     """The source field of the folder manifest: memo holds the original, or the app that does and where."""
     if not held:
@@ -324,6 +323,7 @@ def _source_record(held: Mapping[str, Any] | None) -> dict[str, Any]:
     return record
 
 
+@dataclass
 class _PaperRun:
     """One paper going through the document workflow (CorePipelineExecutor._run_paper).
 
