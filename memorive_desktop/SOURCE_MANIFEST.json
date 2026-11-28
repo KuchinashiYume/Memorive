@@ -7132,8 +7132,8 @@
     },
     {
       "path": "source/memorive/platform/records/guides.py",
-      "sha256": "a62b8110b59ef2141e30778f0b2eea2483a774a73446fad57051fab0f281c042",
-      "bytes": 7687
+      "sha256": "ea38a5c6aec28289bafa04d49c395d72fccd0aacf93ff972e05a7e68997617eb",
+      "bytes": 8791
     },
     {
       "path": "source/memorive/platform/records/ids.py",

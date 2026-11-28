@@ -8,6 +8,11 @@
       "sha256": "16071afd077c213d49a13ef104d2b8d3d2986045a686cd8b60e844d8d3751a71"
     },
     {
+      "source": "memorive_desktop/DATA_FILES.md",
+      "destination": "DATA_FILES.md",
+      "sha256": "2dcb2adb6c0a0f6da66163c26efacc58a81f113c6ab788e283f14f77a5c89396"
+    },
+    {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
       "sha256": "838d176096e04c1627ab6183bbead9bb1c59246ecf8fda993ed7ec0fd4d4f85e"
@@ -1270,7 +1275,7 @@
     {
       "source": "memorive_desktop/contracts/extensions/DesktopFolderManagementPolicy.json",
       "destination": "contracts/extensions/DesktopFolderManagementPolicy.json",
-      "sha256": "461fa2e45bf9c429c08a5961422afa9aebf1d88badaa94c23314dd38aa655f6a"
+      "sha256": "3ad36714f74f45c74b9ae687cf1c6f264414ca10e9c64099396203f038c357bb"
     },
     {
       "source": "memorive_desktop/contracts/extensions/DesktopResourceLimitsPolicy.json",
