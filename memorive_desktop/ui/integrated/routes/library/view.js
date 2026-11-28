@@ -95,6 +95,40 @@
       }, 280);
     };
 
+    // Under a changed original: "process again" when Zotero has synced the new version (row.reprocess); for one Zotero
+    // has not synced yet, that it should be synced first (an original kept in Obsidian has no such button: nothing more). The new version is queued as a paper of its own (memo.connection_queue, kind process, as the button of a
+    // connected paper in Settings › Research Chat & Connections); this paper and its cards stay. The request id is this
+    // paper's and the source's, so pressing again gives back the same queued action.
+    const reprocessLine = (card) => {
+      let target = null;
+      try { target = card.dataset.reprocess ? JSON.parse(card.dataset.reprocess) : null; } catch (_error) { target = null; }
+      if (!target) {
+        const hint = document.createElement('p');
+        hint.className = 'desktop-library-empty-copy';
+        hint.id = 'library-reprocess-row';
+        if (card.dataset.heldBy === 'zotero') Memorive.i18n.set(hint, 'storage.held.changed.sync');
+        else hint.hidden = true;
+        return hint;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'soft-button desktop-library-reprocess';
+      Memorive.i18n.set(button, 'storage.held.reprocess');
+      const row = document.createElement('div');
+      row.className = 'desktop-library-review-row';
+      row.id = 'library-reprocess-row';
+      row.append(button);
+      button.addEventListener('click', () => Memorive.controls.busy(button, async () => {
+        await Memorive.service.call('memo.connection_queue', {
+          connection_id:target.connection_id, source_id:target.source_id, kind:'process',
+          request_id:`reprocess:${card.dataset.id}:${target.source_id}`,
+        });
+        showToast(Memorive.i18n.text('storage.held.reprocess.queued'));
+      }).catch(error => showToast(Memorive.i18n.text(String(error?.message || error).includes('ATTACHMENT_REQUIRED')
+        ? 'storage.held.changed.sync' : 'storage.held.reprocess.failed'))));
+      return row;
+    };
+
     const showToast = (message) => {
       const toast = q('#library-toast');
       clearToastTimers();
@@ -205,6 +239,9 @@
         card.dataset.fileState = String(row.file_state || '—');
         // An original kept in Zotero or Obsidian that is gone from there, or is another version now.
         card.dataset.held = (/HELD_ELSEWHERE_(MISSING|CHANGED)/.exec(String(row.source_error_code || '')) || [])[1]?.toLowerCase() || '';
+        card.dataset.heldBy = String(row.source_held_by || '');
+        // A changed one that a sync of Zotero brought in: {connection_id, source_id} for memo.connection_queue.
+        card.dataset.reprocess = row.reprocess ? JSON.stringify(row.reprocess) : '';
         card.dataset.products = Array.isArray(row.products) ? row.products.join('|') : '';
         card.dataset.productFiles = JSON.stringify(
           Array.isArray(row.product_files) ? row.product_files : []
@@ -341,6 +378,7 @@
 
       const sourceContainer = q('#library-source-file');
       sourceContainer.replaceChildren();
+      q('#library-reprocess-row')?.remove();
       let sourceDescriptor = {};
       try {
         const parsed = JSON.parse(card.dataset.sourceFileDescriptor || '{}');
@@ -370,6 +408,8 @@
           ask.className = 'desktop-library-empty-copy';
           Memorive.i18n.set(ask, 'storage.held.changed.ask');
           sourceContainer.append(ask);
+          // After the file list, so the button is drawn as the other buttons of the panel (confirm review), not as a file.
+          sourceContainer.after(reprocessLine(card));
         }
       }
 
