@@ -4,7 +4,8 @@
     [S-4F2A] <title>/
       session.json      the conversation's row as the archive has it, the ids that are aliases of it, and the
                         number of its last version
-      messages.jsonl    its messages as they are now, one per line (written whole after each change)
+      messages.jsonl    its messages as they are now, one per line, written whole after each change (an import
+                        replaces them; what they were before is in revisions.jsonl)
       revisions.jsonl   each version an import brought, one per line; lines are only added
     runs/2026-11.jsonl  each import with what became of each conversation in it, by the month it ran
 
@@ -26,6 +27,9 @@ from memorive.platform.records.lines import append, encode_line, month_file, rea
 
 SCHEMA = 1
 SESSION, MESSAGES, REVISIONS, RUNS = 'session.json', 'messages.jsonl', 'revisions.jsonl', 'runs'
+# Every line has the fields of a line record (DATA_FILES.md): schema, at (when it was written), by. An import is
+# the program's writing.
+PROGRAM = {'as': 'program', 'who': 'memo'}
 _LABEL = re.compile(r'^\[(S-[0-9A-Z]{4,8})\] ')
 CONVERSATION_COLUMNS = ('provider', 'provider_conversation_id', 'title', 'created_at', 'updated_at', 'first_seen_at',
                         'last_seen_at', 'message_count', 'body_sha256', 'content_sha256', 'completeness', 'source_kind',
@@ -116,7 +120,8 @@ class SessionFiles:
                           (provider, identity)).fetchone()[0]
         payload = dict({c: row[c] for c in CONVERSATION_COLUMNS}, schema=SCHEMA, kind='session', aliases=aliases,
                        last_revision=last)
-        lines = b''.join(encode_line(dict({c: m[c] for c in MESSAGE_COLUMNS}, id=str(m['message_index']), kind='message'))
+        lines = b''.join(encode_line(dict({c: m[c] for c in MESSAGE_COLUMNS}, id=str(m['message_index']), kind='message',
+                                          schema=SCHEMA, at=row['last_seen_at'], by=dict(PROGRAM)))
                          for m in db.execute('SELECT * FROM messages WHERE provider=? AND provider_conversation_id=? '
                                              'ORDER BY message_index', (provider, identity)))
         write_atomic(folder / MESSAGES, lines)
@@ -125,15 +130,16 @@ class SessionFiles:
     @staticmethod
     def _revision_line(row):
         return dict({c: row[c] for c in REVISION_COLUMNS}, id=str(row['revision_id']), kind='session_revision',
-                    normalized=json.loads(row['normalized_json']))
+                    schema=SCHEMA, at=row['recorded_at'], by=dict(PROGRAM), normalized=json.loads(row['normalized_json']))
 
     def write_run(self, db, run_id):
         run = db.execute('SELECT * FROM sync_runs WHERE run_id=?', (run_id,)).fetchone()
         items = [dict(provider_conversation_id=i[0], item_status=i[1], detail_code=i[2]) for i in db.execute(
             'SELECT provider_conversation_id, item_status, detail_code FROM sync_run_items WHERE run_id=? '
             'ORDER BY provider_conversation_id, item_status', (run_id,))]
-        append(month_file(self.root / RUNS, run['imported_at']),
-               dict({c: run[c] for c in RUN_COLUMNS}, id=run_id, kind='session_run', items=items))
+        append(month_file(self.root / RUNS, run['imported_at']),  # the month of at
+               dict({c: run[c] for c in RUN_COLUMNS}, id=run_id, kind='session_run', schema=SCHEMA,
+                    at=run['imported_at'], by=dict(PROGRAM), items=items))
 
     # --- reading -------------------------------------------------------------------------------------------
 
