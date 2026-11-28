@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "559a17e5707d88333f241660617233aee94539255d543640e15e81ce72989309",
-      "bytes": 2979453
+      "sha256": "2853510225e65f03dc2421cc5fb5d952293802ecabcabf58d8f7c9ea10e05d08",
+      "bytes": 2982732
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -3876,12 +3876,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "69992034b65966f2ef4f2109083640e535ed57af297faeb7db031b3cb7a91f5a",
+      "sha256": "bbd7814cdf109f2ca637e51eda0c998f58f416f79107c5e5298eabc35437a09e",
       "bytes": 192392
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "e5e603c5aa3241ac241f268564ca79aa268f8aef370622e961e0f564791b8ac8",
+      "sha256": "cf04d956dc1fa6218a114a21faf51bf7700f6ccf0417e57d18f8fc5e50b32bc8",
       "bytes": 326960
     },
     {
@@ -4431,8 +4431,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/page.html",
-      "sha256": "bb4e768eacdd0eeb8d9306e53a77b0155a6224a2b5f8efdf318457fb66edb8ea",
-      "bytes": 9051
+      "sha256": "2822fbbc3f1f112a626886a24a3a64ec6ea7c60b1de687ffd1ad132b8307c78d",
+      "bytes": 9106
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/answer-styles.css",
@@ -4596,8 +4596,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/markup.html",
-      "sha256": "44881007d7efb849473878ceb6994ea14681465270389c0b1e7059c9dd592498",
-      "bytes": 117897
+      "sha256": "e70940284990f3e433d994c9d7d00d574a1851db8bb6102fbc6cd60a9ed667d7",
+      "bytes": 117879
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
@@ -10618,6 +10618,11 @@
       "path": "memorive_desktop/ui/integrated/shared/control-sizes.css",
       "sha256": "57b99c41fa184f1a4c7aee2bcec71ddbae89d9520931c1e47e0c076578f260f3",
       "bytes": 1287
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/shared/one-frame.css",
+      "sha256": "a89699501e505e0b5cbeff874985de9afe1cc9b8ce964f0fda12e1ad1d86205b",
+      "bytes": 3280
     },
     {
       "path": "memorive_desktop/requirements-build.lock",

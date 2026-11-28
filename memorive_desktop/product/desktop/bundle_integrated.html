@@ -6824,6 +6824,59 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #memo-chat-page .memo-icon-action { width:30px; min-width:30px; height:30px; border-radius:var(--radius-control); }
 #desktop-messages-preview .desktop-messages-star { width:28px; min-width:28px; }
 </style>
+<style>/* One frame per block (yume 11-28, S1–S7; 審核乙 R5, C3). A block of settings has one frame: a 1px line and the panel
+   radius, no shadow, no fill of its own. Inside it rows are divided by a line, not framed one by one, and nothing
+   inside gets a second frame. Kept as cards, because each is a thing of its own you open or act on (yume: S4 and S5
+   stay): storage locations, memory folders, developer clients (.memo-dev-client) and saved memories (.memo-saved-memory).
+   Loaded after the routes' styles. */
+#desktop-settings-preview :is(.desktop-settings-refinement-section, .desktop-settings-form-group, .desktop-report-schedule,
+  .desktop-settings-api-card, .desktop-user-avatar-row) {
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-panel) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#desktop-settings-preview :is(.desktop-settings-control-row, .switch-row):not(.memo-dev-client) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#desktop-settings-preview :is(.desktop-settings-control-row, .switch-row):not(.memo-dev-client):last-child { border-bottom: 0 !important; }
+
+/* S2, S3, S7: what sat in a second frame inside a block is a part of it, set off by a line above. */
+#desktop-settings-preview :is(.desktop-settings-cli-command-card, .desktop-settings-status-card, .desktop-settings-cli-add-disclosure,
+  .desktop-settings-cli-add-inner, .desktop-settings-browser-disclosure, .desktop-settings-shortcut-entry) {
+  border: 0 !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* S6: the month's day picker looks like the time fields beside it. */
+#settings-report-month-picker { box-shadow: none !important; background: var(--surface-raised) !important; border-color: var(--border-control) !important; }
+
+/* C3: a flow step says its state with its dot and word, as every other list does; its frame and fill stay neutral. */
+:is(#desktop-settings-preview .desktop-settings-node, #desktop-tasks-preview .desktop-tasks-node) {
+  border-color: var(--border-subtle) !important;
+  background: var(--surface) !important;
+}
+:is(#desktop-settings-preview .desktop-settings-node-index, #desktop-tasks-preview .desktop-tasks-node-index) { border-color: var(--border-default) !important; }
+
+/* S5: cards you open or act on react alike: a hover tint and a stronger line; pressed, the selected tint. The saved
+   memories keep their cards, with room between them. */
+:is(.desktop-settings-category, .desktop-library-card, .desktop-inbox-card, .desktop-sessions-card, .memo-saved-memory):hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+:is(.desktop-settings-category, .desktop-library-card, .desktop-inbox-card, .desktop-sessions-card, .memo-saved-memory > summary):active {
+  background: var(--surface-selected);
+}
+#memo-memory-list { display: grid; gap: 8px; }
+#memo-memory-list > .memo-saved-memory { margin: 0; border-radius: var(--radius-control); }
+</style>
 <style>/* memo-scrollbars-134 */
 /* Fixed track geometry: only the painted thumb changes near an edge. */
 [data-memo-scroll] { scrollbar-gutter:stable!important; }
@@ -7919,9 +7972,9 @@ window.Memorive = { frames: {} };
                     <div class="desktop-settings-form-stack desktop-settings-refinement-stack">
                       <section class="desktop-settings-refinement-section" id="settings-refinement-model-section" aria-labelledby="settings-refinement-model-title"><header><div><strong id="settings-refinement-model-title">精炼模型</strong><small>请先添加可用模型</small></div><span class="desktop-settings-statusline"><span class="status-dot green" id="settings-refinement-dot"></span><span id="settings-refinement-status">—</span></span></header><label class="field-label"><select class="select" id="settings-refinement-model" aria-label="精炼模型"><option value="">未配置模型</option></select></label></section>
                       <section class="desktop-settings-refinement-section desktop-settings-browser-setup" aria-labelledby="settings-browser-companion-title">
-                        <header class="desktop-settings-refinement-section-head"><span class="desktop-settings-help-wrap desktop-settings-browser-help-wrap"><strong id="settings-browser-companion-title">网页录入</strong><span class="desktop-settings-help-trigger" id="settings-browser-companion-help" role="button" tabindex="0" aria-label="查看网页录入说明" aria-expanded="false" aria-describedby="settings-browser-companion-tip">?</span><span class="desktop-settings-help-tooltip" id="settings-browser-companion-tip" role="tooltip">首次在扩展页打开开发者模式并加载插件文件夹，完成后会自动确认连接。之后在 AI 网页上点插件按钮录入会话。插件更新后，在扩展页重新加载一次。</span></span><span class="badge" id="settings-browser-companion-badge">未配置</span></header>
+                        <header class="desktop-settings-refinement-section-head"><span class="desktop-settings-help-wrap desktop-settings-browser-help-wrap"><strong id="settings-browser-companion-title">网页录入</strong><span class="desktop-settings-help-trigger" id="settings-browser-companion-help" role="button" tabindex="0" aria-label="查看网页录入说明" aria-expanded="false" aria-describedby="settings-browser-companion-tip">?</span><span class="desktop-settings-help-tooltip" id="settings-browser-companion-tip" role="tooltip">首次在扩展页打开开发者模式并加载插件文件夹，完成后会自动确认连接。之后在 AI 网页上点插件按钮录入会话。插件更新后，在扩展页重新加载一次。</span></span><span class="desktop-settings-inline"><button class="soft-button" id="settings-browser-companion-setup" type="button">连接浏览器</button><span class="badge" id="settings-browser-companion-badge">未配置</span></span></header>
                         <label class="field-label desktop-settings-browser-choice"><span>使用浏览器</span><select class="select" id="settings-browser-companion-browser" aria-label="使用浏览器"><option value="">正在检查浏览器</option></select></label>
-                        <div class="desktop-settings-browser-primary-actions"><button class="primary-button" id="settings-browser-companion-setup" type="button">连接浏览器</button></div>
+                        
 
                         <div id="memo-bridge-setup-guide" class="desktop-settings-browser-primary-actions" hidden role="group" aria-label="插件连接操作">
                           <input id="memo-bridge-folder" type="hidden">
