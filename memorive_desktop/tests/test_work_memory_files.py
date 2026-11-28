@@ -76,6 +76,8 @@ def test_a_rebuild_from_the_files_gives_the_same_rows(ws, data_root):
     report = ws.store.rebuild_from_files()
 
     assert report["problems"] == [] and report["duplicates"] == []
+    # One work and its two records; a version is kept each time one of them is saved: the work twice (made, then
+    # paused), the first record twice (written, then changed), the second record once.
     assert report["records"] == {"project": 1, "work": 1, "work_record": 2, "work_version": 5}
     assert ws.store.snapshot(KINDS) == before
 
@@ -99,7 +101,7 @@ def test_the_start_brings_the_database_up_to_files_written_before_a_crash(ws, da
 
     report = Store(ws.store.root, files=data_files(ws.store.root)).bring_up_to_files()
 
-    assert report["restored"] == 6
+    assert report["restored"] == 6  # the work, its two records, and the version saved of each of the three
     assert ws.store.snapshot(KINDS) == before
 
 
@@ -118,6 +120,7 @@ def test_records_from_before_files_are_exported_once(data_root):
     lines = sorted(p.read_bytes() for p in (data_root / "projects").rglob("*.jsonl"))
     again = Store(root, files=data_files(root)).bring_up_to_files()
 
+    # The rows of the one update: the work, two records, a version of each.
     assert len([key for key in first["exported"] if not key.startswith("project:")]) == 6
     assert again["exported"] == []
     assert sorted(p.read_bytes() for p in (data_root / "projects").rglob("*.jsonl")) == lines
@@ -185,9 +188,10 @@ def test_a_damaged_line_is_named_and_the_others_are_read(ws, data_root):
 
 
 def test_the_schema_lets_an_agent_say_the_inbox_is_filed():
+    # What an agent is shown: the parameter exists, takes a sha256, and resume tells it to pass one.
     properties = work_memory.SCHEMAS["memo.work_update"]["properties"]
     assert properties["inbox_filed"]["maxLength"] == 64
-    assert json.dumps(work_memory.DESCRIPTIONS["memo.work_resume"]).count("inbox") == 2
+    assert "inbox_filed" in work_memory.DESCRIPTIONS["memo.work_resume"]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="a file held open without delete sharing is a Windows case")
