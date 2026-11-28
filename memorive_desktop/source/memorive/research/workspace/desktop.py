@@ -71,6 +71,9 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     bind(workspace,library)
     from memorive.research.workspace.desktop_connections import bind as bind_connections
     bind_connections(workspace,library=library,service=service,desktop_call=desktop_call,stage_inbox_paths=stage_inbox_paths)
+    # Folders bound to a project whose link still names the memory folder of before the data folder moved.
+    from memorive.research.workspace.project_folders import start_following
+    start_following(workspace)
     # Answers whose model call finished before the app was closed are saved now, from the kept result.
     workspace.finish_answers_received_before_restart(
         lambda snap:service.call('settings.research_chat_result',{'snapshot_id':snap['snapshot_id']}))

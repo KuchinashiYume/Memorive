@@ -195,6 +195,18 @@ class ResearchMemoMixin:
         self.call('memo.capabilities',{})
         return self._skill_targets().forget(request['folder'])
 
+    # A project bound to a folder of the user's (research/workspace/project_folders.py): the page shows what preview
+    # gives, and apply writes it with the token; the folder is picked with memo_pick_vault.
+    def memo_project_folder_preview(self,request):
+        self.call('memo.capabilities',{})
+        from memorive.research.workspace.project_folders import ProjectFolders
+        return ProjectFolders(self._memo).preview(request['project'],request['folder'],request.get('action','bind'))
+
+    def memo_project_folder_apply(self,request):
+        self.call('memo.capabilities',{})
+        from memorive.research.workspace.project_folders import ProjectFolders
+        return ProjectFolders(self._memo).apply(request['project'],request['folder'],request.get('action','bind'),request['token'])
+
     def memo_agent_config(self):
         self.call('memo.capabilities',{})
         base=self._integrations_root().parent

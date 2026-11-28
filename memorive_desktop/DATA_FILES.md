@@ -40,6 +40,7 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
       STATE.md               where the project stands (generated)
       conventions.md         the user's conventions (the user's to edit)
       inbox.md               what an agent noted while memo was not running
+      inbox_moved.json       the notes carried from an old inbox.md after a move of the data (below)
       materials.jsonl        the material the project uses: one line per change of each one's record
       materials/<id>.jsonl   the excerpts of one material, as answers and knowledge cite them
       work/works.jsonl       the works of the project's working memory
@@ -280,7 +281,7 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl` |
 | knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
 | the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
-| the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`, `work/inbox/` (the notes of `inbox.md` and the records they became, kept before `inbox.md` is emptied; filing the same notes again gives those records); the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` and `inbox.md` are written once and then left to the user and agents |
+| the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`, `work/inbox/` (the notes of `inbox.md` and the records they became, kept before `inbox.md` is emptied; filing the same notes again gives those records); the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` is written once and then left to the user; `inbox.md` too, except that memo empties its notes once an agent has filed them and adds notes carried from an old `inbox.md` after a move |
 | imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now (written whole at each import, like `[Chunks]`), `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import. A conversation's new versions are written first and `session.json` last (it says how many versions there are, `revisions`); at start a conversation a crash left half written gets its files again from the database. `library/sessions/import-unfinished.json` names the conversations and runs of an import while its files are written: one not all written when the program stopped is undone whole at the next start, one all written is taken whole |
 | the storage locations on other drives, which job's products are in which, and moves and clean-ups not finished (the register `core_jobs/storage.sqlite3` is its index) | `library/locations.json`, written whole with each change |
 | the user's notes on the findings of the checks (the review database is their index) | `review.jsonl` in the paper's folder |
@@ -292,6 +293,31 @@ coverage probes); markers of earlier upgrades; interests drawn from the event lo
 conversation leaves, which ends with it.
 
 The library keeps each paper's bibliography and short name in `library/bibliography.jsonl` (paper folders, above).
+
+## Outside the data folder
+
+A project can be bound to folders of the user's own (a code repository, the working folder of a paper;
+`research/workspace/project_folders.py`). Memo writes there only:
+
+```text
+  .memorive/project.json   the project's id and name, and the paths of its memory folder, STATE.md,
+                           conventions.md and inbox.md
+  .memorive/.gitignore     `*`: Git leaves .memorive/ out of any repository, also one made after the binding
+  AGENTS.md                a short part between the lines <!-- memo:begin … --> and <!-- memo:end -->
+```
+
+The same part goes into the folder's `CLAUDE.md` (or `.claude/CLAUDE.md`, `CLAUDE.local.md`) when it has
+one, with an import of `.memorive/project.json`. Claude Code reads `AGENTS.md` only where there is no `CLAUDE.md`
+in the folder or above it, so memo makes one only where a `CLAUDE.md` above the folder (a repository's) is in the
+way already. The part names no path of the computer, and `.memorive/.gitignore` keeps
+the link out of Git, so a repository carries neither local paths nor anything of the memory. What is outside the
+two lines is never changed. After the data folder moved (another drive, a portable copy, a new drive letter, also
+of a bound folder on the data folder's drive), the next start writes the link again with the new memory folder;
+`folders` in the row keeps the data folder each binding follows (`data_root`). Notes an agent left in the old
+`inbox.md` are added to the new one under a line naming where they came from, each once: `inbox_moved.json` keeps
+which paragraphs were carried, also after memo has emptied the inbox. The old files stay, and the old `inbox.md` is
+looked at again at each start while it is there. Each change a binding or an unbinding makes is shown before it is written; the
+project's `project.json` lists its folders (`folders`).
 
 ## Rebuilding
 
