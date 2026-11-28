@@ -308,7 +308,11 @@ class RefinementQueueMixin:
         return isinstance(setting, Mapping) and setting.get("enabled") is True
 
     def sync_refinement_queue(self) -> dict[str, Any]:
-        """Schedule durable Inbox refinement intents only while auto-run is on."""
+        """Schedule durable Inbox refinement intents only while auto-run is on.
+
+        scheduled_count counts the queued cards not scheduled before this call, including one that
+        _schedule_refinement_queue_item then skipped (auto-run switched off in between). Both callers in
+        desktop/api/product_api.py drop the result."""
 
         if not self._refinement_auto_run_enabled():
             discarded = self._discard_pending_refinement_queue()
