@@ -246,3 +246,32 @@ def test_an_agent_is_told_when_to_use_it_and_only_the_update_writes(desk, claude
     assert "continue" in tools["memo_work_list"]["description"] and "before you merge" in tools["memo_work_search"]["description"]
     assert {t for t in tools if t.startswith("memo_work_") and not tools[t]["annotations"]["readOnlyHint"]} == {"memo_work_update"}
     assert all("(beta)" in tools[t]["description"] for t in tools if t.startswith("memo_work_"))
+
+
+def _resting_on_the_meeting(claude):
+    row = next(r for r in claude.do("memo_search", query="doubted pressure rise")["results"] if r["title"] == "Meeting")
+    made = begin(claude, next_step="Measure again", records=[{"kind": "assessment", "text": "The rise was doubted",
+                                                              "evidence_ids": [row["id"]]}])
+    return made["work"]["work_id"]
+
+
+def test_a_record_whose_excerpt_changed_says_so(desk, claude):
+    work_id = _resting_on_the_meeting(claude)
+    assert "state" not in claude.do("memo_work_resume", work_id=work_id)["records"][0]["evidence"][0]
+
+    (desk.vault / "meeting.md").write_text("# Meeting\n\nThe pressure rise of 1.8 kPa is confirmed.\n", encoding="utf-8")
+
+    record = claude.do("memo_work_resume", work_id=work_id)["records"][0]
+    assert record["evidence"][0]["state"] == "changed" and record["evidence_changed"] == 1
+    found = claude.do("memo_work_search", query="rise was doubted")["results"][0]
+    assert found["evidence"][0]["state"] == "changed"
+
+
+def test_a_record_whose_excerpt_is_gone_says_so(desk, claude):
+    work_id = _resting_on_the_meeting(claude)
+
+    (desk.vault / "meeting.md").unlink()
+    desk.bring(desk.notes, paths=["papers/coated.pdf"])
+
+    record = claude.do("memo_work_resume", work_id=work_id)["records"][0]
+    assert record["evidence"][0]["state"] == "gone" and record["evidence_gone"] == 1

@@ -184,23 +184,32 @@ class WorkInboxFiles(_ByMonth):
 
 # STATE.md -----------------------------------------------------------------------------------------------
 
-def state_after_commit(files, project):
+def state_after_commit(files, project, evidence_state=None):
     """Make STATE.md of a project again, once an update has committed (work_memory.py). Not while the lines are
     written: a crash between them would leave a page that says more than the records hold, and one update of
     several lines would make it several times. A page that cannot be written is noted; the next update makes it."""
     try:
-        write_state(_project_folder(files, project), files.kinds['work'], files.kinds['work_record'])
+        write_state(_project_folder(files, project), files.kinds['work'], files.kinds['work_record'], evidence_state, project)
     except OSError as error:
         files.problem(f'WORK_STATE_NOT_WRITTEN:{type(error).__name__}')
 
 
-def write_state(folder, works, records):
-    """Make STATE.md of a project folder again from its work files."""
+def write_state(folder, works, records, evidence_state=None, project=None):
+    """Make STATE.md of a project folder again from its work files. evidence_state(project, excerpt): '' while an
+    excerpt a record rests on is the one it was written from, else changed or gone (work_memory.py); with it, a
+    work not done says how many of its records rest on excerpts that are not."""
     from memorive.research.workspace.work_memory import STATUSES
     shown = [w for w in works.now(folder).values() if w.get('status') in STATUSES]
     shown.sort(key=lambda w: (STATUSES.index(w['status']), w.get('first_at', ''), w['id']))
-    conventions = sorted((r for r in records.now(folder).values() if r.get('kind') == 'convention'),
-                         key=lambda r: (r.get('first_at', ''), r['id']))
+    every = records.now(folder).values()
+    conventions = sorted((r for r in every if r.get('kind') == 'convention'), key=lambda r: (r.get('first_at', ''), r['id']))
+    not_now = {}  # work id -> {changed: records, gone: records}
+    if evidence_state is not None:
+        for record in every:
+            states = {evidence_state(project, e) for e in record.get('evidence') or []} - {''}
+            for state in states:
+                counts = not_now.setdefault(record.get('work_id'), {})
+                counts[state] = counts.get(state, 0) + 1
     lines = ['# Where this project stands', '',
              'Made by memo from work/ after each change; do not edit it, it is made again. The conventions you write '
              'yourself go in conventions.md.', '']
@@ -214,6 +223,11 @@ def write_state(folder, works, records):
                          f"{(work.get('last_by') or work.get('by') or {}).get('name', '')} {work.get('last_at') or work.get('at', '')})")
             if status != 'done' and work.get('next_step'):
                 lines.append(f"  Next: {work['next_step']}")
+            counts = not_now.get(work['id']) if status != 'done' else None
+            if counts:
+                said = [f"{counts[s]} rest on excerpts that {word}" for s, word in (('changed', 'changed'), ('gone', 'are gone'))
+                        if counts.get(s)]
+                lines.append(f"  Records: {'; '.join(said)} (memo_work_resume shows which)")
         lines.append('')
     if conventions:
         lines += ['## Conventions recorded by agents', '']
