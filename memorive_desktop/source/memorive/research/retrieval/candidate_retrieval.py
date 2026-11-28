@@ -5,8 +5,9 @@ fields. It only recalls; weights, counterexample room and tokens are context ass
 - Whether a card is active is read from its front matter, never from the vector metadata.
 - Then require_verified, reranking, the per-card limit and the target; enough is judged on the end.
 - Reranking is off by default: legacy_score (COMPATIBILITY (兼容): the older score reranker) or
-  multimodal_listwise (a local model's order of ids; it may see entrusted data). A failure falls back
-  to distance order, never to a cloud model.
+  multimodal_listwise (a local model's order of ids; it may see entrusted data); auto runs that only
+  for pages and questions that need it. A failure falls back to distance order, never to a cloud
+  model.
 """
 from __future__ import annotations
 
@@ -533,8 +534,9 @@ def retrieve_candidates(question: str, strategy=None, *, target: str = "sandbox"
                         paper_id: str | None = None) -> CandidateSet:
     """paper_id limits the search to that paper in Chroma; a title or id in the question does not. embed_fn,
     rerank_fn, multimodal_rank_fn, collection and lib_root are for tests. Reranking is off by default;
-    MEMORIVE_RETRIEVAL_RANK_MODE=multimodal_listwise or auto uses a local model's order without scores,
-    and rerank_fn serves only legacy_score. The number recalled does not grow with the library.
+    MEMORIVE_RETRIEVAL_RANK_MODE=multimodal_listwise uses a local model's order without scores; auto
+    does so only for pages and questions that need it and else keeps distance order. rerank_fn serves
+    only legacy_score. The number recalled does not grow with the library.
     """
     paper_id, scope_where, scope_mode = _scope(question, paper_id)
     cfg = _cfg()
