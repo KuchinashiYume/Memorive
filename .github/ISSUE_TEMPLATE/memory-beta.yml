@@ -1,0 +1,77 @@
+name: "Resume earlier work (beta) · 接着做上次的事（测试版） · 前回の作業を引き継ぐ（ベータ版）"
+description: "One agent recorded work in Memorive, another tried to pick it up. 一个 Agent 记下，另一个接着做。あるAgentが記録し、別のAgentが続きを行う。"
+title: "[Memory beta] "
+labels: ["memory-beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying it. Please do not paste API keys, passwords or private content; describe what the record said in your own words if it holds anything personal.
+        谢谢你帮忙试。请别贴 API Key、密码和私人内容；记录里有私人的东西，用自己的话说它写了什么就行。
+        試していただきありがとうございます。APIキー、パスワード、個人的な内容は貼らないでください。記録に個人的な内容があれば、何が書かれていたかを自分の言葉で書いてください。
+
+  - type: input
+    id: version
+    attributes:
+      label: "Memorive version · 版本 · バージョン"
+      placeholder: "v2.00"
+    validations:
+      required: true
+
+  - type: input
+    id: agent-recorded
+    attributes:
+      label: "Agent that recorded the work · 记下的 Agent · 記録したAgent"
+      placeholder: "Claude Code 2.x / Codex 0.x / ..."
+    validations:
+      required: true
+
+  - type: input
+    id: agent-resumed
+    attributes:
+      label: "Agent that picked it up · 接着做的 Agent · 引き継いだAgent"
+      placeholder: "Codex 0.x / Claude Code 2.x / ..."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: kind
+    attributes:
+      label: "What went wrong · 哪里不对 · 何がうまくいかなかったか"
+      options:
+        - label: "The second agent did not pick up the work · 换了 Agent 没接上 · 別のAgentが引き継げなかった"
+        - label: "An agreement was not followed · 约定没有照做 · 約束が守られなかった"
+        - label: "An old topic came up during unrelated work · 做无关的事时旧话题冒出来 · 関係ない作業中に古い話題が出てきた"
+        - label: "Something else · 别的 · その他"
+
+  - type: textarea
+    id: did
+    attributes:
+      label: "What you did · 你做了什么 · 何をしたか"
+      description: "Step by step, including what you said to each agent. 一步步写，包括对每个 Agent 说了什么。手順ごとに、各Agentに何と言ったかも書いてください。"
+      placeholder: |
+        1. Monday, Claude Code: "Record this in Memorive" ...
+        2. Wednesday, Codex: "Continue Monday's work" ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What you wanted · 你想要的 · 期待したこと"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: "What happened · 实际怎样 · 実際に起きたこと"
+      description: "Paste only the parts of the agent's reply that matter. 只贴 Agent 回复里相关的部分。Agentの返答は関係する部分だけ貼ってください。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else · 其他 · その他"
+      description: "Optional: how many work items the project has, how long ago the record was made, the language you used. 可选：项目里有几件工作、记录是多久以前写的、用的哪种语言。任意：プロジェクト内の作業の数、記録した時期、使った言語。"

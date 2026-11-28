@@ -12013,6 +12013,11 @@
       "path": "memorive_desktop/source/memorive/platform/records/guides.py",
       "sha256": "a62b8110b59ef2141e30778f0b2eea2483a774a73446fad57051fab0f281c042",
       "bytes": 7687
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/memory-beta.yml",
+      "sha256": "ce94fa8181b2804b45f2f2b9a6c6e7a1d0dd6a3599eb362a817f9c5d53977613",
+      "bytes": 3705
     }
   ]
 }
