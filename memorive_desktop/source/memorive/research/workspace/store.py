@@ -108,9 +108,16 @@ class Store:
                 # several records is noted first, so that a start after a crash in its middle takes all of it or
                 # none (_settle_unfinished).
                 note=self._note_unfinished(db.pending.values()) if len(db.pending)>1 else None
-                with undo_on_error():
-                    written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
-                    db.commit()
+                state=None
+                try:
+                    with undo_on_error() as state:
+                        written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
+                        db.commit()
+                except BaseException:
+                    # The files are back as they were: the note would undo a later write that has the same records.
+                    if note is not None and getattr(state,'undone',False):
+                        note.unlink()
+                    raise
                 if note is not None:
                     note.unlink()
                 self.files.update_catalog(written)
@@ -355,32 +362,40 @@ class Store:
         """Writes of several records that a crash stopped before their commit: one whose files are all written is
         taken whole, by the start's usual bringing up; one whose files are not all written is undone whole: each of
         its records gets its files back as the database has it (a record the database does not have yet loses its
-        file). Returns the records undone, which the start then leaves alone, and the notes to remove."""
+        file). Returns the records undone, which the start then leaves alone, the notes to remove, and problems: a
+        write that could not be undone keeps its note and its records are left alone until it can be."""
         from memorive.platform.records.datafiles import Entry
-        undone,notes=set(),[]
+        undone,notes,problems=set(),[],[]
         for note in self._unfinished():
             try:
                 items=json.loads(note.read_text(encoding='utf-8'))
             except (OSError,ValueError):
                 continue  # a note cut off before it was complete: nothing of its write was written yet
-            notes.append(note)
             def written(item):
                 key=(item['kind'],item['id'])
                 if item['deleted']:
                     return scan.deleted.get(key,0)>=item['revision'] or key not in scan.entries
                 return key in scan.entries and scan.entries[key][0].revision>=item['revision']
             if all(written(item) for item in items):
+                notes.append(note)
                 continue
+            back=[]
             for item in items:
                 key=(item['kind'],item['id'])
                 undone.add(key)
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
                 if row is not None:
-                    db.pending[key]=Entry(key[0],key[1],row['project'],json.loads(row['body']),row['revision'],row['updated'])
+                    back.append(Entry(key[0],key[1],row['project'],json.loads(row['body']),row['revision'],row['updated']))
                 elif key in scan.entries:
                     entry=scan.entries[key][0]
-                    db.pending[key]=Entry(key[0],key[1],entry.project,None,entry.revision,now())
-        return undone,notes
+                    back.append(Entry(key[0],key[1],entry.project,None,entry.revision,now()))
+            # Written here, not with the commit: a kind that cannot undo its part must not keep the workspace shut.
+            try:
+                self.files.write_files(back,db)
+                notes.append(note)
+            except Exception as exc:
+                problems.append(f'UNFINISHED_WRITE_NOT_UNDONE:{note.name}:{type(exc).__name__}')
+        return undone,notes,problems
 
     def bring_up_to_files(self):
         """At start: give the database every record whose file is newer than its row (a write that stopped
@@ -417,7 +432,7 @@ class Store:
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
             scan=self.files.scan()
-            undone,notes=self._settle_unfinished(db,scan)
+            undone,notes,settling=self._settle_unfinished(db,scan)
             revisions,behind=self._behind(db,scan)
             behind=[item for item in behind if tuple(item.split(':',1)) not in undone]
             for key,(entry,_path) in scan.entries.items():
@@ -454,7 +469,7 @@ class Store:
         self.files.rebuild_catalog(self.files.scan())
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
         return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone),
-                'duplicates':scan.duplicates,'problems':scan.problems+self._unreadable_copies()}
+                'duplicates':scan.duplicates,'problems':scan.problems+settling+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while

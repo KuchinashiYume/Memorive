@@ -11,7 +11,7 @@ import re
 from memorive.platform.naming import display_title
 from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.ids import pick_label
-from memorive.platform.records.lines import write_atomic
+from memorive.platform.records.lines import remove_file, write_atomic
 
 SCHEMA = 1
 _OWN = ('id', 'kind', 'schema', 'revision', 'updated')
@@ -51,8 +51,11 @@ class ProjectFiles:
         return path
 
     def remove(self, files, entry):
-        # Projects are not deleted in v2.00; a deleted one would keep its folder for the user to clear.
-        raise ValueError('PROJECT_DELETE_NOT_KEPT_IN_FILES')
+        """Projects are not deleted in v2.00; this undoes a new project whose write a crash stopped before its
+        commit (Store._settle_unfinished). The folder stays, empty, for the user to clear."""
+        folder = self.known(files).pop(entry.id, None)
+        if folder is not None:
+            remove_file(folder / 'project.json')
 
     def read(self, files):
         root = files.path_for('PROJECTS')
