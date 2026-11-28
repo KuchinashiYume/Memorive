@@ -97,6 +97,36 @@
       }, 280);
     };
 
+    // Beside "source changed" of an original Zotero keeps: an icon to process the new version (memo.connection_queue, kind
+    // process, as the button of a connected paper in Settings › Research Chat & Connections). row.reprocess is given only
+    // when a sync of Zotero brought other bytes; before that the icon stays, greyed, and its tip says to sync first. The
+    // new version becomes a paper of its own; this one and its cards stay. The request id is this paper's and the
+    // source's, so pressing again gives back the queued action. An original Obsidian keeps gets no icon.
+    const reprocessButton = (card) => {
+      let target = null;
+      try { target = card.dataset.reprocess ? JSON.parse(card.dataset.reprocess) : null; } catch (_error) { target = null; }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-redo desktop-library-reprocess';
+      const tip = target ? 'storage.held.reprocess' : 'storage.held.changed.sync';
+      Memorive.i18n.set(button, tip, null, 'aria-label');
+      Memorive.i18n.set(button, tip, null, 'tip');
+      if (!target) {
+        button.setAttribute('aria-disabled', 'true');
+        button.addEventListener('click', () => showToast(Memorive.i18n.text('storage.held.changed.sync')));
+        return button;
+      }
+      button.addEventListener('click', () => Memorive.controls.busy(button, async () => {
+        await Memorive.service.call('memo.connection_queue', {
+          connection_id:target.connection_id, source_id:target.source_id, kind:'process',
+          request_id:`reprocess:${card.dataset.id}:${target.source_id}`,
+        });
+        showToast(Memorive.i18n.text('storage.held.reprocess.queued'));
+      }).catch(error => showToast(Memorive.i18n.text(String(error?.message || error).includes('ATTACHMENT_REQUIRED')
+        ? 'storage.held.changed.sync' : 'storage.held.reprocess.failed'))));
+      return button;
+    };
+
     const showToast = (message) => {
       const toast = q('#library-toast');
       clearToastTimers();
@@ -219,6 +249,9 @@
         card.dataset.fileState = String(row.file_state || '—');
         // An original kept in Zotero or Obsidian that is gone from there, or is another version now.
         card.dataset.held = (/HELD_ELSEWHERE_(MISSING|CHANGED)/.exec(String(row.source_error_code || '')) || [])[1]?.toLowerCase() || '';
+        card.dataset.heldBy = String(row.source_held_by || '');
+        // A changed one that a sync of Zotero brought in: {connection_id, source_id} for memo.connection_queue.
+        card.dataset.reprocess = row.reprocess ? JSON.stringify(row.reprocess) : '';
         card.dataset.products = Array.isArray(row.products) ? row.products.join('|') : '';
         card.dataset.productFiles = JSON.stringify(
           Array.isArray(row.product_files) ? row.product_files : []
@@ -460,7 +493,12 @@
         const state = document.createElement('strong');
         if (card.dataset.held) Memorive.i18n.set(state, `storage.held.${card.dataset.held}`);
         else state.textContent = card.dataset.fileState || '文件不存在';
-        missing.append(filename, state);
+        if (card.dataset.held === 'changed' && card.dataset.heldBy === 'zotero') {
+          const line = document.createElement('div');
+          line.className = 'desktop-library-file-state';
+          line.append(state, reprocessButton(card));
+          missing.append(filename, line);
+        } else missing.append(filename, state);
         sourceContainer.append(missing);
         if (card.dataset.held === 'changed') {
           const ask = document.createElement('p');
@@ -499,9 +537,8 @@
       q('#library-files-section').hidden = isRefinement || isResearch;
 
       const refinementSection = q('#library-refinement-section');
-      const reviewRow=q('#library-refinement-confirm').closest('.desktop-library-review-row');
-      if(reviewRow.parentElement===refinementSection)refinementSection.after(reviewRow);
-      reviewRow.hidden=!(isRefinement||isPaper)||card.dataset.partial==='true';
+      // The ✓ of the review sits in the head, left of the close button (yume 11-28).
+      q('#library-refinement-confirm').hidden=!(isRefinement||isPaper)||card.dataset.partial==='true';
       refinementSection.hidden = !isRefinement;
       if (isRefinement) {
         q('#library-go-session').textContent = card.dataset.sourceSessionId || '—';
@@ -517,14 +554,20 @@
       if (isRefinement || isPaper) {
         const confirmed = card.dataset.reviewConfirmed === 'true';
         const opened = card.dataset.reviewOpened === 'true';
+        // A ✓ icon; what it needs or does is its tip (yume 11-28): what to open first, then "confirm review", and once
+        // confirmed when. aria-disabled rather than disabled, so that the tip shows on hover (bridge.js ignores the click).
         const confirm = q('#library-refinement-confirm');
-        confirm.disabled = !opened || confirmed;
-        confirm.textContent = confirmed ? '复核通过' : '确认复核';
-        q('#library-refinement-review-help').textContent = confirmed
-          ? `已确认 · ${formatLibraryCardTime(card.dataset.reviewConfirmedAt)}`
+        const ready = opened && !confirmed;
+        const tip = confirmed
+          ? `复核通过 · ${formatLibraryCardTime(card.dataset.reviewConfirmedAt)}`
           : opened
-            ? '成品已打开，可以确认复核'
+            ? '确认复核'
             : isPaper ? (card.dataset.reviewFilesValid==='false'?'文件已变化或不可用，请重新核对当前版本':'请先打开 Card.md 和 Analysis.md') : '请先打开结果';
+        confirm.setAttribute('aria-disabled', String(!ready));
+        confirm.setAttribute('aria-pressed', String(confirmed));
+        confirm.setAttribute('aria-label', tip);
+        confirm.dataset.desktopTip = tip;
+        q('#library-refinement-review-help').textContent = tip;
       }
 
       const external = q('#library-external');

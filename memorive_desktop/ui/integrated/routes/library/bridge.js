@@ -310,6 +310,7 @@
     if (target.closest('#library-refinement-confirm')) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (target.closest('#library-refinement-confirm').getAttribute('aria-disabled') === 'true') return;  // its tip says why
       void confirmRefinementReview()
         .then(() => showToast('已确认复核'))
         .catch((error) => showToast(`确认复核失败：${error.message}`));

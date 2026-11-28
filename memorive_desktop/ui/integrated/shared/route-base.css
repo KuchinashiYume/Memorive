@@ -3648,6 +3648,11 @@
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
   & .desktop-library-file-missing strong { color:var(--red-text); font-size:var(--memo-size-small); font-weight:400; }
+  /* "Source changed" and the icon that processes the new version, on one line. */
+  & .desktop-library-file-state { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  & :is(.desktop-library-file-state, .desktop-library-head-actions) .icon-button[aria-disabled="true"] { opacity:.52; cursor:not-allowed; }
+  /* The ✓ of the review in the head: the size of the close button beside it, so the two line up. */
+  & .desktop-library-head-actions .desktop-toolbar-icon { --desktop-toolbar-size:30px; }
 }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
