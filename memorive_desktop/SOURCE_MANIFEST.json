@@ -3317,8 +3317,8 @@
     },
     {
       "path": "source/memorive/desktop/api/page_events.py",
-      "sha256": "73ed8c2c3a3002dce7ad74001b92cee8049bce2d2ef98b28df5f16ee4abf060d",
-      "bytes": 14003
+      "sha256": "da4b9651e0c76bdb0c738ea5dd111bd8de85bcce3fdfb7e2ef2b569f6baf1d7d",
+      "bytes": 15361
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
