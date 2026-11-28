@@ -107,6 +107,12 @@
         <div class="desktop-settings-form-stack">
           <div class="desktop-settings-form-group"><label class="field-label" for="memo-memory-text"><span>添加记忆</span><textarea class="field" id="memo-memory-text" rows="3" maxlength="4000" placeholder="例如：回答使用 SI 单位，并保留英文术语。"></textarea></label><label class="field-label" for="memo-memory-scope"><span>生效范围</span><select class="select" id="memo-memory-scope"></select></label></div>
           <div class="memo-settings-saved-head"><h4>已保存的记忆</h4><small>可编辑或遗忘</small></div><p class="memo-settings-note" id="memo-settings-memory-empty">尚未保存记忆。添加一条偏好，或补充项目背景。</p><div id="memo-memory-list" aria-label="已保存的记忆"></div>
+          <section class="desktop-settings-form-group memo-memory-folder" id="memo-memory-folder" aria-labelledby="memo-memory-folder-title">
+            <div class="memo-settings-saved-head"><h4 id="memo-memory-folder-title" data-i18n="rs.folder.title"></h4><small data-i18n="rs.folder.help"></small></div>
+            <div id="memo-memory-folder-list"></div>
+            <div class="desktop-settings-control-row memo-dev-client"><span><strong data-i18n="rs.folder.rebuild"></strong><small data-i18n="rs.folder.rebuild.help"></small></span><span class="desktop-settings-inline"><button class="soft-button" id="memo-memory-folder-check" type="button" data-i18n="rs.folder.check"></button><button class="soft-button" id="memo-memory-folder-rebuild" type="button"><span data-i18n="rs.folder.rebuild.button"></span><span class="desktop-settings-button-spinner" aria-hidden="true"></span></button></span></div>
+            <p class="desktop-storage-status" id="memo-memory-folder-status" role="status" hidden></p>
+          </section>
         </div>
       </section>
       <section id="memo-settings-agent" data-memo-settings-panel="agent" aria-labelledby="memo-settings-agent-title" hidden>
