@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from contextlib import closing
 import json
+import os
 import sqlite3
+import subprocess
 from pathlib import Path
 import sys
 
@@ -68,8 +70,14 @@ def test_an_import_writes_the_conversation_into_its_own_folder(tmp_path):
     revisions = read_lines(folder / "revisions.jsonl").records
     assert [r["revision_id"] for r in revisions] == [1, 2] and session["last_revision"] == 2
     assert len(revisions[1]["normalized"]["messages"]) == 4
+    # The fields every line record has (DATA_FILES.md): the program wrote them, at the time of the import.
+    assert (revisions[1]["schema"], revisions[1]["by"], revisions[1]["at"]) == (1, {"as": "program", "who": "memo"},
+                                                                                revisions[1]["recorded_at"])
+    assert all(m["at"] == session["last_seen_at"] for m in messages)
     (runs,) = (tmp_path / "data" / "library" / "sessions" / "runs").glob("*.jsonl")
-    assert [r["items"][0]["item_status"] for r in read_lines(runs).records] == ["APPLIED", "APPLIED"]
+    lines = read_lines(runs).records
+    assert [r["items"][0]["item_status"] for r in lines] == ["APPLIED", "APPLIED"]
+    assert all(r["at"] == r["imported_at"] and runs.name == r["at"][:7] + ".jsonl" for r in lines)
 
 
 def test_the_database_is_made_again_from_the_files_alone(tmp_path):
@@ -114,51 +122,50 @@ def test_a_write_whose_files_fail_leaves_the_database_and_the_files_as_they_were
         archive.close()
 
 
-def test_files_written_before_a_crash_bring_the_database_up_at_the_next_start(tmp_path, monkeypatch):
-    from contextlib import nullcontext
-    from memorive.sessions.archive import store
+CRASH_AFTER_THE_FILES = """
+import json, os, sys
+from pathlib import Path
+from memorive.sessions.archive import BrowserLibraryImporter, SessionArchive
+from memorive.sessions.archive import files
 
+state, library, payload_file = (Path(p) for p in sys.argv[1:4])
+real = files.SessionFiles.write_changed
+
+def then_the_process_dies(self, *args, **kwargs):
+    real(self, *args, **kwargs)
+    os._exit(9)  # the files are written; the commit never comes
+
+files.SessionFiles.write_changed = then_the_process_dies
+payload = json.loads(payload_file.read_text(encoding="utf-8"))
+archive = SessionArchive(state / "archive.sqlite3", state / "snapshots", library)
+archive.ingest(BrowserLibraryImporter.parse_payload(payload, raw_bytes=payload_file.read_bytes()))
+"""
+
+
+def test_files_written_before_a_crash_bring_the_database_up_at_the_next_start(tmp_path):
     archive = _archive(tmp_path)
-    archive.ingest(_batch(FIRST))
-    # The files are written, then the program stops before the commit: nothing is put back, nothing committed.
-    monkeypatch.setattr(store, "undo_on_error", nullcontext)
-    monkeypatch.setattr(archive, "_connection", _NoCommit(archive._connection))
-    with pytest.raises(KeyboardInterrupt):
-        archive.ingest(_batch(LONGER, updated_at="2026-08-28T09:00:00Z"))
-    archive._connection._inner.close()
-    monkeypatch.undo()
-    assert len(read_lines(_folder(tmp_path) / "revisions.jsonl").records) == 2
+    try:
+        archive.ingest(_batch(FIRST))
+    finally:
+        archive.close()
+    payload = _library(_conversation(capture_method="BROWSER_COMPANION_BACKGROUND_TAB_V4", messages=LONGER,
+                                     updated_at="2026-08-28T09:00:00Z"))
+    (tmp_path / "payload.json").write_text(json.dumps(payload), encoding="utf-8")
+    child = subprocess.run([sys.executable, "-c", CRASH_AFTER_THE_FILES, str(tmp_path / "state"),
+                            str(tmp_path / "data" / "library" / "sessions"), str(tmp_path / "payload.json")],
+                           cwd=ROOT, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(ROOT / "source"), str(ROOT / "product" / "desktop")])),
+                           capture_output=True, text=True, timeout=120)
+    assert child.returncode == 9, child.stderr
+    assert len(read_lines(_folder(tmp_path) / "revisions.jsonl").records) == 2  # the new version is in the file
 
     again = _archive(tmp_path)
     try:
-        assert again.brought_up["restored"] == 2  # the conversation and the import
+        assert again.brought_up["restored"] == 2  # the conversation and the second import
         assert again.get_session("kimi", "kimi-successor-repair-001")["message_count"] == 4
         assert len(again.get_messages("kimi", "kimi-successor-repair-001")) == 4
     finally:
         again.close()
     assert len(read_lines(_folder(tmp_path) / "revisions.jsonl").records) == 2  # nothing written twice
-
-
-class _NoCommit:
-    """The archive's connection, stopped where a crash after the files and before the commit would stop it."""
-
-    def __init__(self, inner):
-        self._inner = inner
-
-    def commit(self):
-        raise KeyboardInterrupt
-
-    def rollback(self):
-        pass  # the process is gone: nothing is rolled back either
-
-    def __getattr__(self, name):
-        return getattr(self._inner, name)
-
-    def __enter__(self):
-        return self._inner.__enter__()
-
-    def __exit__(self, *exc):
-        return self._inner.__exit__(*exc)
 
 
 def test_conversations_from_before_files_are_exported_once(tmp_path):
