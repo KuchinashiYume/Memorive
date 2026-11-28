@@ -96,6 +96,16 @@ class ArtifactFiles:
         lines = read_lines(path)
         for problem in lines.problems:
             files.problem(f'EXCERPT_LINE_DAMAGED:{files.relative(path)}:{problem}')
+        from memorive.research.workspace.store import digest
+        kept = []
+        for record in lines.records:
+            # Every excerpt is stored with the hash of its text (digest): a line whose text was changed by hand,
+            # or that belongs to another material, is not taken as the words of this one.
+            if (record.get('artifact_id') != entry.id or not isinstance(record.get('text'), str)
+                    or record.get('hash') != digest(record['text'])):
+                files.problem(f'EXCERPT_NOT_TAKEN:{files.relative(path)}:{record.get("id")}')
+                continue
+            kept.append(record)
         db.execute('DELETE FROM chunks WHERE artifact_id=?', (entry.id,))
         db.executemany(f"INSERT OR REPLACE INTO chunks({','.join(CHUNK_COLUMNS)}) VALUES({','.join('?' * len(CHUNK_COLUMNS))})",
-                       [tuple(record.get(column) for column in CHUNK_COLUMNS) for record in lines.records])
+                       [tuple(record.get(column) for column in CHUNK_COLUMNS) for record in kept])
