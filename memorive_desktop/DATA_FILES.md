@@ -231,11 +231,7 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
 | the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
 | the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`; the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` and `inbox.md` are written once and then left to the user and agents |
-| imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now, `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import |
-| imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now (written whole at each import, like `[Chunks]`), `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import |
 | imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now (written whole at each import, like `[Chunks]`), `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import. A conversation's new versions are written first and `session.json` last; at start a conversation a crash left half written gets its files again from the database |
-
-
 
 Conversations and answer versions, checks and review notes and the storage locations follow in their own
 batches, each in its own place of the layout above.
