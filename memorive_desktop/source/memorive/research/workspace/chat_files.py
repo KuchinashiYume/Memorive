@@ -133,12 +133,21 @@ def deleted_entries(files, kind, live):
                         record.get('updated') or record['at']), path
 
 
+def _signature(path):
+    try:
+        found = windows_io_path(path).stat()
+    except OSError:
+        return None
+    return found.st_size, found.st_mtime_ns
+
+
 class ChatFiles:
     kind = 'thread'
     watches = {'conversation_access': 'id'}  # the archive state is written with SQL of its own
 
     def __init__(self, chats):
         self.chats = chats
+        self._seen = {}  # thread id: (size and time of change of messages.jsonl, its archive state line) as read() found them
         self._written = {}  # (conversation id, line id) -> fingerprint of its last line
         self._loaded = set()  # conversations whose lines were read into _written
 
@@ -201,6 +210,7 @@ class ChatFiles:
             for problem in lines.problems:
                 files.problem(f'CHAT_LINE_DAMAGED:{files.relative(path)}:{problem}')
             latest = current(lines.records)
+            self._seen[thread_id] = (_signature(path), latest.get(thread_id + '.state'))
             chat = latest.get(thread_id)
             try:
                 messages = [latest[m]['body'] for m in chat['message_ids']]
@@ -235,8 +245,16 @@ class ChatFiles:
         return (state['body'].get('state_revision') or 0) > ((have['state_revision'] or 0) if have else 0)
 
     def _state(self, files, identity):
+        """The conversation's archive state line; as read() found it while the file is unchanged, so a start reads
+        each file once."""
         folder = self.chats.known(files).get(identity)
-        return current(read_lines(folder / 'messages.jsonl').records).get(identity + '.state') if folder else None
+        if folder is None:
+            return None
+        path = folder / 'messages.jsonl'
+        seen = self._seen.get(identity)
+        if seen is not None and seen[0] == _signature(path):
+            return seen[1]
+        return current(read_lines(path).records).get(identity + '.state')
 
     def restored(self, files, entry, db):
         """The conversation's archive state as its file holds it, in the list of conversations too: that list was made
