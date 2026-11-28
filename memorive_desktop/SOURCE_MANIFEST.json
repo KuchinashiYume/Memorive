@@ -8422,8 +8422,8 @@
     },
     {
       "path": "source/memorive/sessions/refinement/model_choices.py",
-      "sha256": "2b507b561a6a618e24b9aa581462d3592e12f7da258f2b6a62072c96e4c719e1",
-      "bytes": 8306
+      "sha256": "b58603905864bd034c8f98da2c33090edaefcaae72da80df324a7035ab75865e",
+      "bytes": 8146
     },
     {
       "path": "source/memorive/sessions/refinement/provider_adapter.py",

@@ -53,9 +53,7 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
                     )
     models_by_ref: dict[str, dict[str, Any]] = {}
     profile_order: list[str] = []
-    for row in raw_rows if isinstance(raw_rows, list) else []:
-        if not isinstance(row, Mapping):
-            continue
+    for row in raw_rows:
         profile_ref = _text(row.get("config_id") or row.get("profile_ref"), 160)
         display_name = _text(
             row.get("model_name") or row.get("display_name") or row.get("provider_name"),
@@ -158,8 +156,7 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
                 "endpoint_id": _text(local_model.get("endpoint_id"), 120),
                 "model_name": _text(local_model.get("model_name"), 160),
                 "identity_refresh_supported": bool(
-                    local_model_registry is not None
-                    and _text(local_model.get("endpoint_id"), 120)
+                    _text(local_model.get("endpoint_id"), 120)
                     and _text(local_model.get("model_name"), 160)
                 ),
                 "execution_eligible": execution_eligible,
