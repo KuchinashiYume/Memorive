@@ -184,3 +184,83 @@ def test_the_pages_the_link_names_are_those_work_memory_writes(ws, repo):
     link = json.loads((repo / ".memorive" / "project.json").read_text(encoding="utf-8"))
     state = open(link["state"], encoding="utf-8").read()
     assert "Last reply missing" in state and "Next: Compare the recordings" in state
+
+
+@pytest.mark.parametrize("mine", [b"# Rules\nUse pnpm.\r\n", b"Rules\n\n\n", b"\xef\xbb\xbfA\r\nB\r\n"])
+def test_bind_and_unbind_give_the_users_bytes_back(ws, repo, mine):
+    (repo / "AGENTS.md").write_bytes(mine)  # mixed line ends, trailing blank lines, BOM and CRLF
+    _bind(ws, repo)
+    written = (repo / "AGENTS.md").read_bytes()
+    assert written.startswith(mine)  # nothing of the user's text changed, its line ends neither
+    _bind(ws, repo, "unbind")
+    assert (repo / "AGENTS.md").read_bytes() == mine
+
+
+def test_an_agents_md_memo_made_goes_with_the_unbind(ws, repo):
+    _bind(ws, repo)
+    assert (repo / "AGENTS.md").is_file()
+    _bind(ws, repo, "unbind")
+    assert not (repo / "AGENTS.md").exists() and not (repo / ".memorive").exists()
+
+
+def test_a_claude_md_above_the_folder_makes_memo_write_one_in_it(ws, repo):
+    (repo / "CLAUDE.md").write_text("Repository rules.\n", encoding="utf-8")  # turns AGENTS.md off below it too
+    inner = repo / "paper"
+    inner.mkdir()
+
+    shown, _done = _bind(ws, inner)
+
+    assert sorted(c["role"] for c in shown["changes"]) == ["agents", "claude", "link"]
+    claude = (inner / "CLAUDE.md").read_text(encoding="utf-8")
+    assert claude.startswith(BEGIN) and "\n@.memorive/project.json\n" in claude
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "Repository rules.\n"
+    _bind(ws, inner, "unbind")
+    assert not (inner / "CLAUDE.md").exists()
+
+
+def test_a_claude_md_that_is_a_checked_out_link_to_agents_md_is_left_alone(ws, repo):
+    (repo / "CLAUDE.md").write_bytes(b"AGENTS.md")  # Git for Windows writes a symlink as this one-line file
+    _bind(ws, repo)
+    assert (repo / "CLAUDE.md").read_bytes() == b"AGENTS.md"
+
+
+def test_unbinding_takes_the_part_out_of_every_instruction_file(ws, repo):
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "CLAUDE.md").write_text("Mine.\n", encoding="utf-8")
+    _bind(ws, repo)
+    assert BEGIN in (repo / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
+    (repo / "CLAUDE.md").write_text("Made later by /init.\n", encoding="utf-8")  # now the one Claude Code reads
+
+    _bind(ws, repo, "unbind")
+
+    assert (repo / ".claude" / "CLAUDE.md").read_text(encoding="utf-8") == "Mine.\n"
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "Made later by /init.\n"
+
+
+def test_unbinding_a_folder_another_project_holds_now_only_lets_this_project_go(ws, repo):
+    _bind(ws, repo)
+    link = repo / ".memorive" / "project.json"
+    other = json.loads(link.read_text(encoding="utf-8"))
+    other["project"] = "project_other"
+    link.write_text(json.dumps(other), encoding="utf-8")
+    agents = (repo / "AGENTS.md").read_bytes()
+
+    shown, done = _bind(ws, repo, "unbind")
+
+    assert shown["changes"] == [] and done["status"] == "UNBOUND"
+    assert (repo / "AGENTS.md").read_bytes() == agents and json.loads(link.read_text(encoding="utf-8"))["project"] == "project_other"
+    assert "folders" not in ws.store.get("project", "default")
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_a_subfolder_named_with_brackets_is_kept_out_of_git_and_the_exclude_comes_first(ws, repo):
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    inner = repo / "Thesis [2026]"
+    inner.mkdir()
+
+    shown, _done = _bind(ws, inner)
+
+    assert [c["role"] for c in shown["changes"]] == ["git_exclude", "link", "agents"]
+    ignored = subprocess.run(["git", "-C", str(repo), "check-ignore", "Thesis [2026]/.memorive/project.json"],
+                             capture_output=True, text=True)
+    assert ignored.returncode == 0, ignored.stdout + ignored.stderr
