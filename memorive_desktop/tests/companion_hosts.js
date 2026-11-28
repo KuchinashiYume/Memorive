@@ -95,6 +95,13 @@ async function obsidian() {
       process: async (f, act) => fs.writeFileSync(abs(f.path), act(fs.readFileSync(abs(f.path), "utf8"))),
       create: async (p, text) => { if (fs.existsSync(abs(p))) throw Error("exists"); fs.writeFileSync(abs(p), text); return find(p); },
       createFolder: async p => fs.mkdirSync(abs(p)) },
+    fileManager: { processFrontMatter: async (f, act) => {
+      const text = fs.readFileSync(abs(f.path), "utf8"), m = text.match(/^---\n([\s\S]*?)\n---\n/), header = {};
+      for (const line of m ? m[1].split("\n") : []) { const at = line.indexOf(": "); if (at > 0) { const v = line.slice(at + 2); try { header[line.slice(0, at)] = JSON.parse(v); } catch (e) { header[line.slice(0, at)] = v; } } }
+      act(header);
+      const lines = Object.entries(header).map(([k, v]) => k + ": " + JSON.stringify(v));
+      fs.writeFileSync(abs(f.path), "---\n" + lines.join("\n") + "\n---\n" + (m ? text.slice(m[0].length) : text));
+    } },
     workspace: { on: on("workspace"), onLayoutReady: act => act(), getActiveFile: () => app.active && find(app.active), revealLeaf() {},
       getLeavesOfType: type => (type === "markdown" ? app.writing.map(view => ({ view })) : leaves.filter(l => l.type === type)),
       getRightLeaf: () => { const leaf = { async setViewState(s) { leaf.type = s.type; leaf.view = app.views[s.type](leaf); await leaf.view.onOpen(); } }; leaves.push(leaf); return leaf; },

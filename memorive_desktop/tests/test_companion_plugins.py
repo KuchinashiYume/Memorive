@@ -337,6 +337,30 @@ def test_the_results_note_keeps_what_the_reader_wrote(desk):
         return out;""")["out"]
     assert out["parts"] == ["书目"] and "Written" in out["said"] and out["again"].count("Mine.") == 1 and "Lin (2024)" in out["again"]
     assert "not overwritten" in out["conflict"] and out["kept"] is True and out["files"] == 2
+    # Memorive's own properties head the note it wrote, and the next write-back keeps them and the reader's text.
+    header = out["again"].split("---\n")[1]
+    assert 'memo_kind: "paper"' in header and 'memo_status: "active"' in header and 'memo_basis: ["[[lin.md]]"]' in header
+
+
+def test_the_reader_s_own_properties_stay_when_memorive_writes_its_own(desk):
+    (desk.vault / "lin.md").write_text("# Lin\n\nFibres.\n", encoding="utf-8")
+    desk.bring(desk.notes, items=[{"title": "Lin on fibres", "path": "lin.md", "authors": ["Lin"], "year": "2024"}])
+    out = desk.plugin("obsidian", """
+        const p = await h.open('lin.md'), out = {};
+        await h.until(() => p.state.documents.length === 3);
+        p.ui.outputs.box.open = true;
+        await p.ui.outputs.box.fire('toggle');
+        await h.until(() => p.ui.outputs.body.querySelector('summary'), 'the results');
+        await p.root.button('Write into the results note').click();
+        const file = h.abs('Memorive/Lin on fibres (Memo).md'), text = h.fs.readFileSync(file, 'utf8');
+        h.fs.writeFileSync(file, text.replace('---\\n', '---\\nrating: 5\\n'));
+        await p.root.button('Write into the results note').click();
+        out.said = p.ui.status.textContent;
+        out.text = h.fs.readFileSync(file, 'utf8');
+        return out;""")["out"]
+    assert "Written" in out["said"]
+    header = out["text"].split("---\n")[1]
+    assert header.startswith("rating: 5\n") and header.count("memo_id:") == 1
 
 
 def test_a_panel_says_what_is_wrong_and_goes_on_when_it_is_right(desk):
