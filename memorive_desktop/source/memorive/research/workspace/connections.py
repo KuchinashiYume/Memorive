@@ -314,7 +314,19 @@ class Connections:
             raise Blocked('CONNECTOR_FILE_FORMAT_UNSUPPORTED')
         if size > MAX_FILE_BYTES:
             raise Blocked('SOURCE_TOO_LARGE')
+        # Memorive's own records (a project's memory folder, opened as a vault or reached through a junction) are no
+        # material: an answer would rest on Memorive's earlier answers and knowledge.
+        real = Path(os.path.realpath(path))
+        if any(real.is_relative_to(folder) for folder in self._own_folders()):
+            raise Blocked('SOURCE_IS_MEMORIVE_DATA')
         return path
+
+    def _own_folders(self):
+        """The folders of the data folder that hold what Memorive wrote itself (DATA_FILES.md), as their real paths."""
+        files = self.store.files
+        if files is None:
+            return []
+        return [Path(os.path.realpath(files.path_for(name))) for name in ('PROJECTS', 'GLOBAL', 'LEDGER')]
 
     def preview(self, connection_id, paths=None, items=None, bibliography=None, attachment_map=None, confirm_in_app=False):
         """What bringing these papers in would do; nothing is indexed yet. One that cannot be brought in is listed with

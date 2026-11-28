@@ -170,6 +170,7 @@ const MEMO_STRINGS = {
   'error.SOURCE_LINK_REJECTED': ['不读取指向别处的链接', 'Links to other places are not read', '別の場所へのリンクは読み取りません'],
   'error.SOURCE_PDF_UNREADABLE': ['PDF 损坏，读不出来', 'The PDF is damaged', 'PDF が壊れています'],
   'error.PDF_PASSWORD_REQUIRED': ['PDF 有密码', 'The PDF has a password', 'PDF にパスワードがあります'],
+  'error.SOURCE_IS_MEMORIVE_DATA': ['这是 Memorive 自己写的记录（项目的记忆文件夹），不能作为资料加入', "This is a record Memorive wrote itself (a project's memory folder) and cannot be added as material", 'これは Memorive 自身が書いた記録（プロジェクトの記憶フォルダー）なので、資料として追加できません'],
   'error.ATTACHMENT_MISSING': ['文件不在本机，请先下载', 'The file is not on this computer: download it first', 'ファイルがこの PC にありません。先にダウンロードしてください'],
   'error.ATTACHMENT_REQUIRED': ['没有可以处理的 PDF', 'There is no PDF to process', '処理できる PDF がありません'],
   'error.DOCUMENT_SOURCE_CHANGED': ['来源已变化，请先「更新资料」', 'The source changed: update first', '出典が変更されています。先に「更新」してください'],
