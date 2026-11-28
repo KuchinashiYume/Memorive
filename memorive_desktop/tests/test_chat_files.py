@@ -135,6 +135,8 @@ def test_a_lost_database_comes_back_from_the_files(data_root, ws):
         assert rows(again)[0] == before[0]
         restored = again.thread_get(thread_id)
         assert restored["archived"] is True and restored["title"] == title
+        listed = {archived: [t["id"] for t in again.conversations.page(archived=archived)["threads"]] for archived in (False, True)}
+        assert thread_id in listed[True] and thread_id not in listed[False]  # the lists say what the conversation says
         assert [v["number"] for v in again.saves.history(thread_id, answer["id"])["versions"]] == [1, 2]
     finally:
         again.close()

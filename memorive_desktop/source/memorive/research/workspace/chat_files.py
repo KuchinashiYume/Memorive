@@ -226,13 +226,18 @@ class ChatFiles:
                 continue
 
     def restored(self, files, entry, db):
-        """The conversation's archive state as its file holds it."""
+        """The conversation's archive state as its file holds it, in the list of conversations too: that list was made
+        from the conversation's row before its state was back."""
+        from memorive.research.workspace.conversation_storage import overlay
         folder = self.chats.known(files).get(entry.id)
         state = current(read_lines(folder / 'messages.jsonl').records).get(entry.id + '.state') if folder else None
         if state is not None:
             row = state['body']
             db.execute(f"INSERT OR REPLACE INTO conversation_access({','.join(ACCESS_COLUMNS)}) VALUES({','.join('?' * len(ACCESS_COLUMNS))})",
                        tuple(row.get(c) for c in ACCESS_COLUMNS))
+            shown = overlay(db, entry.id, {'archived': bool((entry.body or {}).get('archived')), 'revision': entry.revision})
+            db.execute('UPDATE conversation_catalog SET archived=?,source_revision=max(source_revision,?) WHERE id=?',
+                       (bool(shown['archived']), shown['revision'], entry.id))
 
 
 class AnswerVersionFiles:
