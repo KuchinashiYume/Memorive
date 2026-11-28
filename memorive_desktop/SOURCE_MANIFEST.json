@@ -6822,8 +6822,8 @@
     },
     {
       "path": "source/memorive/platform/folders/storage.py",
-      "sha256": "8741d1b510764a0bd6de4beaf152e6fd55feae0c661e5684e5604b3bdf5de48a",
-      "bytes": 18082
+      "sha256": "4c5664bc326a48d280bf2c28b7fdd2ff6cd13d6e2181c403c5ec7eca9ef7632e",
+      "bytes": 19102
     },
     {
       "path": "source/memorive/platform/hashed_payloads.py",

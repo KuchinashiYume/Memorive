@@ -95,6 +95,17 @@ def identity(folder: Path) -> str | None:
         return None
 
 
+def _newer_listing(listed) -> bool:
+    """Whether library/locations.json (its bytes, or as read) was written by a later version of its format."""
+    if isinstance(listed, (bytes, bytearray)):
+        try:
+            listed = json.loads(listed.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return False
+    schema = listed.get("schema") if isinstance(listed, dict) else None
+    return isinstance(schema, int) and schema > 1
+
+
 class StorageLocations:
     """database gives the place of the register; the file need not exist. listing: the place of the file that
     keeps it (library/locations.json); without it the register is in the database only."""
@@ -189,16 +200,22 @@ class StorageLocations:
         data = json.dumps(self._listed(db), ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8") + b"\n"
         target = self._listing()
         try:
-            if windows_io_path(target).read_bytes() == data:
-                return
+            current = windows_io_path(target).read_bytes()
         except OSError:
-            pass
+            current = None
+        if current == data:
+            return
+        if _newer_listing(current):
+            # Written by a later version: rewriting it as this version knows it would drop what that version keeps.
+            # The register cannot be changed here (the transaction rolls back); the later version can.
+            raise ValueError("STORAGE_LOCATIONS_FILE_NEWER")
         write_atomic(windows_io_path(target), data)
 
     def bring_up_to_file(self) -> str:
         """At the desktop service's start: the database as library/locations.json says, or the file written from
-        a database an earlier version kept alone. 'restored', 'exported', 'same', or 'unreadable' (the file is
-        left as it is and the database is used)."""
+        a database an earlier version kept alone. 'restored', 'exported', 'same', 'unreadable' (the file is
+        left as it is and the database is used), or 'newer' (a later version wrote it: left as it is, the database
+        is used, and this version cannot change the register)."""
         if self._listing is None:
             return "same"
         try:
@@ -209,6 +226,8 @@ class StorageLocations:
             listed = None
         except (OSError, ValueError, AttributeError):
             return "unreadable"
+        if listed is not None and _newer_listing(listed):
+            return "newer"
         if listed is None and not os.path.exists(self._database()):
             return "same"  # no location was ever added
         try:
