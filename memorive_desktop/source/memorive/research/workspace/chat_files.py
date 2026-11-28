@@ -23,7 +23,7 @@ from pathlib import Path
 
 from memorive.platform.naming import display_title
 from memorive.platform.records.datafiles import Entry
-from memorive.platform.records.ids import label, pick_label
+from memorive.platform.records.ids import pick_label
 from memorive.platform.records.lines import append, current, read_lines, remove_file
 from memorive.platform.records.notes import read_note, write_note
 from memorive.platform.windows_paths import windows_io_path
@@ -222,6 +222,7 @@ class AnswerVersionFiles:
 
     def __init__(self, chats):
         self.chats = chats
+        self._tags = {}  # answers folder -> {answer id: its label}
 
     _files = None  # the DataFiles this kind belongs to (bind): keeps asks its transaction
 
@@ -234,7 +235,27 @@ class AnswerVersionFiles:
     def _path(self, files, entry):
         folder = self.chats.folder(files, entry.project, entry.body['thread_id'])
         self.chats.owner[(self.kind, entry.id)] = folder
-        return folder / 'answers' / f"[{label('A', entry.body['answer_id'])}] v{entry.body['number']}.md"
+        return folder / 'answers' / f"[{self._tag(folder / 'answers', entry.body['answer_id'])}] v{entry.body['number']}.md"
+
+    def _tag(self, folder, answer_id):
+        """The label of an answer in its conversation: the one its saved versions already have, else the shortest
+        one no other answer there uses. All versions of one answer share it."""
+        tags = self._tags.get(folder)
+        if tags is None or not folder.is_dir():  # a folder made again after its conversation was forgotten starts empty
+            tags = self._tags[folder] = {}
+            for path in sorted(folder.glob('*.md')) if folder.is_dir() else ():
+                try:
+                    owner = read_note(path).header['record']['answer_id']
+                except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+                    continue
+                if path.name.startswith('[') and ']' in path.name:
+                    tags.setdefault(owner, path.name[1:path.name.index(']')])
+        if answer_id not in tags:
+            taken = set(tags.values())
+            if folder.is_dir():  # files the reading above could not name still hold their labels
+                taken |= {p.name[1:p.name.index(']')] for p in folder.iterdir() if p.name.startswith('[') and ']' in p.name}
+            tags[answer_id] = pick_label('A', answer_id, frozenset(taken))
+        return tags[answer_id]
 
     def write(self, files, entry):
         path = self._path(files, entry)

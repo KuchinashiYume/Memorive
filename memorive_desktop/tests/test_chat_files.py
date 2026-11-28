@@ -259,3 +259,31 @@ def test_the_other_records_of_a_conversation_rebuild_too(ws, data_root):
     ws.store.rebuild_from_files()
     for kind in ("answer_review", "answer_history", "answer_feedback", "thread"):
         assert ws.store.list(kind) == []
+
+
+def test_two_answers_whose_labels_collide_keep_their_own_version_files(ws, data_root):
+    from memorive.platform.records import label
+    thread_id = conversation(ws)
+    ask(ws, thread_id)
+    first, second, seen = None, None, {}
+    for n in range(100000):  # two answer ids with the same four-character label
+        identity = f"msg_collide{n}"
+        tag = label("A", identity)
+        if tag in seen:
+            first, second = seen[tag], identity
+            break
+        seen[tag] = identity
+    with ws.store.tx() as db:
+        for answer_id in (first, second):
+            for number in (1, 2):
+                ws.store.put("answer_save", f"{thread_id}-{answer_id}-s{number}", "default", {
+                    "thread_id": thread_id, "answer_id": answer_id, "number": number, "text": f"{answer_id} v{number}",
+                    "citations": [], "version_id": f"{thread_id}-{answer_id}-s{number}"}, expected=0, db=db)
+    [folder] = chat_folders(data_root)
+    texts = sorted(read_note(p).body for p in (folder / "answers").glob("*.md"))
+    assert texts == sorted(f"{a} v{n}\n" for a in (first, second) for n in (1, 2))
+    tags = {read_note(p).header["record"]["answer_id"]: p.name.split("]")[0] for p in (folder / "answers").glob("*.md")}
+    assert len({tags[first], tags[second]}) == 2
+    before = rows(ws)
+    ws.store.rebuild_from_files()
+    assert rows(ws) == before
