@@ -36,7 +36,7 @@ class Store:
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'research_workspace_v1.sqlite3'
         self.lifecycle_clock=lifecycle_clock or time.time
-        self._watch_excerpts=False  # set once the tables exist: excerpts changed in a transaction are written with their material
+        self._watched=()  # set once the tables exist: (kind, table, column) of the tables kinds watch (FileKind.watches)
         with self.tx() as db:
             db.executescript('''
               CREATE TABLE IF NOT EXISTS objects(kind TEXT NOT NULL,id TEXT NOT NULL,project TEXT NOT NULL,
@@ -69,7 +69,9 @@ class Store:
             if self.get('project','default',db=db) is None:
                 name=choose(language(),'默认研究项目','Default research project','既定の研究プロジェクト')  # the user's to rename
                 self.put('project','default','default',{'name':name,'vault':None,'index_epoch':0},db=db)
-        self._watch_excerpts=self.files is not None and self.files.keeps('artifact')
+        if self.files is not None:
+            self._watched=tuple((kind.kind,table,column) for kind in self.files.kinds.values()
+                                for table,column in sorted((getattr(kind,'watches',None) or {}).items()))
 
     @contextmanager
     def tx(self):
@@ -77,22 +79,21 @@ class Store:
         db.row_factory=sqlite3.Row
         db.execute('PRAGMA busy_timeout=15000')
         db.execute('PRAGMA journal_mode=WAL')
-        if self._watch_excerpts:
-            # Six places write excerpts with SQL of their own; the triggers note whose excerpts changed.
-            db.executescript('''
-              CREATE TEMP TABLE IF NOT EXISTS changed_excerpts(artifact_id TEXT PRIMARY KEY);
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_added AFTER INSERT ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(new.artifact_id); END;
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_removed AFTER DELETE ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id); END;
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_changed AFTER UPDATE ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id), (new.artifact_id); END;
-            ''')
+        if self._watched:
+            # Tables that code writes with SQL of its own (excerpts in six places, the archive state of conversations):
+            # triggers note whose rows changed, and those records are written to their files with the transaction.
+            script=['CREATE TEMP TABLE IF NOT EXISTS changed_rows(kind TEXT NOT NULL,id TEXT NOT NULL,PRIMARY KEY(kind,id));']
+            for kind,table,column in self._watched:
+                for event,rows in (('INSERT',('new',)),('DELETE',('old',)),('UPDATE',('old','new'))):
+                    values=','.join(f"('{kind}',{row}.{column})" for row in rows)
+                    script.append(f"CREATE TEMP TRIGGER IF NOT EXISTS watch_{kind}_{table}_{event.lower()} AFTER {event} ON main.{table} "
+                                  f"BEGIN INSERT OR IGNORE INTO changed_rows VALUES{values}; END;")
+            db.executescript('\n'.join(script))
         db.execute('BEGIN IMMEDIATE')
         try:
             yield db
-            if self._watch_excerpts:
-                self._pend_changed_excerpts(db)
+            if self._watched:
+                self._pend_changed_rows(db)
             if not db.pending:
                 db.commit()
                 return
@@ -223,18 +224,18 @@ class Store:
 
     # --- kinds kept in files -----------------------------------------------------------------------------
 
-    def _pend_changed_excerpts(self,db):
-        """A material whose excerpts changed in this transaction is written again with them, also where its row
-        did not change; excerpts that Store.restore put back are as their files have them already."""
+    def _pend_changed_rows(self,db):
+        """A record whose watched rows changed in this transaction is written again with them, also where its own
+        row did not change; rows that Store.restore put back are as their files have them already."""
         from memorive.platform.records.datafiles import Entry
-        for (identity,) in db.execute('SELECT artifact_id FROM temp.changed_excerpts').fetchall():
-            key=('artifact',identity)
+        for kind,identity in db.execute('SELECT kind,id FROM temp.changed_rows').fetchall():
+            key=(kind,identity)
             if key in db.pending or key in db.restored:
                 continue
-            row=db.execute("SELECT project,body,revision,updated FROM objects WHERE kind='artifact' AND id=?",(identity,)).fetchone()
-            if row is not None and self.files.keeps('artifact',json.loads(row['body'])):
-                db.pending[key]=Entry('artifact',identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
-        db.execute('DELETE FROM temp.changed_excerpts')
+            row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
+            if row is not None and self.files.keeps(kind,json.loads(row['body'])):
+                db.pending[key]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        db.execute('DELETE FROM temp.changed_rows')
 
     def restore(self,entry,db):
         """Write one record read back from its files as its row: same revision, same time of change; no file is

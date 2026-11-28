@@ -47,6 +47,9 @@ class FileKind(Protocol):
 
     # Optional: keeps(body) says whether a record with this body is kept in files at all (material of a
     # temporary conversation is not); without it every record of the kind is.
+    # Optional: watches, {table: column}: a table of the workspace database that code writes with SQL of its own,
+    # and the column that holds this kind's record id. When rows of it change in a transaction, Store.tx writes
+    # those records again with the transaction (the excerpts of a material, the archive state of a conversation).
     # Optional: restored(files, entry, db) runs after Store.restore wrote the record's row, for rows of other
     # tables that the record brings with it (the artifact and chunk of a confirmed knowledge entry). It must
     # write them so that running it twice gives the same rows (INSERT ... ON CONFLICT / OR REPLACE).
