@@ -2776,23 +2776,23 @@
     },
     {
       "path": "memorive_desktop/release_materials/complete-source-collection.json",
-      "sha256": "2b22356ee1d114d7c858d5feb94772a27405aea9d7a799120452799f60aa3569",
-      "bytes": 48638
+      "sha256": "c4de344614c2f6afac2eb24cfaca18d48f847758a45dc16b7431f5a911dc1719",
+      "bytes": 45741
     },
     {
       "path": "memorive_desktop/release_materials/corresponding-source-supplement.json",
-      "sha256": "af4f8710f599af48089b901e8be7c0ccc5b83971df000cbd83c5d14e022e0a70",
-      "bytes": 1576
+      "sha256": "c4c5ea31e9d0fbc568b59c41fe0dd09d778fb16901b473056f00d5efe839c4c0",
+      "bytes": 1192
     },
     {
       "path": "memorive_desktop/release_materials/dependency-inventory.json",
-      "sha256": "8e499c1c7272ef9568b8e1090237cae2b36b47aa61792e76353538f1c5d15c4c",
-      "bytes": 298026
+      "sha256": "9ae4eb756b7704bd1a431aa18f210dfa0125b3f0edad5adc8cfa0e64e482bd78",
+      "bytes": 297260
     },
     {
       "path": "memorive_desktop/release_materials/full-dependency-source-index.json",
-      "sha256": "d13e75ed6d13c232ce6b6fd9092bce65c5171d54ad7c7b5b59cef24e4f256607",
-      "bytes": 228295
+      "sha256": "2def53b684016a95390ec4b1adeec9cd3fd5b6cf569e3935111393b6ab54a9e2",
+      "bytes": 219883
     },
     {
       "path": "memorive_desktop/release_materials/GITHUB_FAN_PROJECTS.md",
@@ -3631,8 +3631,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/native-origin-review.json",
-      "sha256": "147c040a0bf3394aa7d8f07ed8bea04e537a8e64deb0b48e2366d3216ca2085c",
-      "bytes": 43887
+      "sha256": "6f2dfad8b38fae9411bf4638b5f4c7486e1a043df0246c503c3312477bacba40",
+      "bytes": 43791
     },
     {
       "path": "memorive_desktop/release_materials/PUBLISHING.md",
@@ -3681,23 +3681,23 @@
     },
     {
       "path": "memorive_desktop/release_materials/source-evidence.json",
-      "sha256": "dea66775aa7a39d5d47a07939334fae92e1a9fb287834df5f0bfa84e18e3b134",
-      "bytes": 131328
+      "sha256": "14820a40d40e587e79e2df7b6a141bd54c4bb1a427c801baf919e090ab301260",
+      "bytes": 124653
     },
     {
       "path": "memorive_desktop/release_materials/supplemental-license-index.json",
-      "sha256": "dd5766b43bf307ab65fdbd229e0483b546e96c2e0f87fac444b01750b42d0e35",
-      "bytes": 5044
+      "sha256": "8f53236febad67ea0ffa5e89993a3fe34bec8091d39626f25aba902f1283e0cd",
+      "bytes": 3275
     },
     {
       "path": "memorive_desktop/release_materials/THIRD_PARTY_NOTICES.md",
-      "sha256": "9c3643d52cbab146a6b1871be9534a2ceb8aca9f908f7ca3a5e2a8c88e25d3b8",
-      "bytes": 5260
+      "sha256": "133726c25a70ac9736988e6bafedd9dbc6cbbaab68d17998053460a793559829",
+      "bytes": 5482
     },
     {
       "path": "memorive_desktop/release_materials/upstream-source-supplement.json",
-      "sha256": "bc9ac568107785e3ec90524034e1128871fdf45d03aae2df532c50d816e60455",
-      "bytes": 3564
+      "sha256": "d5816080d15acb84e517f0aa02b9027ca0035cd2eeec97636a30797036a05baa",
+      "bytes": 2595
     },
     {
       "path": "memorive_desktop/release_materials/webview2-toolchain-source.json",
@@ -3761,13 +3761,13 @@
     },
     {
       "path": "memorive_desktop/THIRD_PARTY_NOTICES.md",
-      "sha256": "9c3643d52cbab146a6b1871be9534a2ceb8aca9f908f7ca3a5e2a8c88e25d3b8",
-      "bytes": 5260
+      "sha256": "f8942c6406356595a24bf43de9555d9471889ed9cc54ec41a31358249c8b3bfc",
+      "bytes": 5596
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
-      "sha256": "b272ef9422074b486f0e0755addac6351a26eb9b111af9f87b007ed8f466d6a4",
-      "bytes": 21692
+      "sha256": "6e435b99489e7edfb06f07d03f595dad1434454382c8a027b4ba1b489a9eef83",
+      "bytes": 21808
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
@@ -3781,8 +3781,8 @@
     },
     {
       "path": "memorive_desktop/tools/collect_build_inventory.py",
-      "sha256": "d6d44252b50379b96272643526f8da3669f0e164262758695b814b9a9304e7c6",
-      "bytes": 5517
+      "sha256": "03834e7c03d4689b5de81968635f5d939e0bce9d6dc398d37ece957065d77a0a",
+      "bytes": 5655
     },
     {
       "path": "memorive_desktop/tools/collect_release_sources.py",
@@ -3811,8 +3811,8 @@
     },
     {
       "path": "memorive_desktop/tools/package_notices.py",
-      "sha256": "acf6a7ef73b4b3e293312b25c0125459b5c3bbb77b432f17687849143eeee082",
-      "bytes": 1187
+      "sha256": "2749c1e887cd198b940ae59e6b43ab5fbbb83acd60bde7d00799875895557a9c",
+      "bytes": 1935
     },
     {
       "path": "memorive_desktop/tools/release_signer.cs",

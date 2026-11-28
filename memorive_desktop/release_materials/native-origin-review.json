@@ -1002,23 +1002,25 @@
     },
     {
       "path": "_internal/update/Memorive.Launcher.exe",
-      "bytes": 1769472,
-      "sha256": "4fe21280ddd390e74bce19f5a19ad6c744bf7a9557e3ea821128e89ea4d295b1",
+      "bytes": null,
+      "sha256": null,
       "matched_distribution_sources": [],
       "review": "REQUIRES_NATIVE_PROVENANCE",
       "source_family": "current-source-build",
       "analysis_source_hash_verified": false,
-      "source_relative_name": null
+      "source_relative_name": null,
+      "recorded_in": "built-files.json"
     },
     {
       "path": "_internal/update/Memorive.Update.exe",
-      "bytes": 1769472,
-      "sha256": "4fe21280ddd390e74bce19f5a19ad6c744bf7a9557e3ea821128e89ea4d295b1",
+      "bytes": null,
+      "sha256": null,
       "matched_distribution_sources": [],
       "review": "REQUIRES_NATIVE_PROVENANCE",
       "source_family": "current-source-build",
       "analysis_source_hash_verified": false,
-      "source_relative_name": null
+      "source_relative_name": null,
+      "recorded_in": "built-files.json"
     },
     {
       "path": "_internal/VCRUNTIME140.dll",
@@ -1177,23 +1179,25 @@
     },
     {
       "path": "integrations/skills/memo-research/bin/memo_bridge.exe",
-      "bytes": 241664,
-      "sha256": "c3651a677532c74634e4052f11239ad90b23d6d86d9d8a61969e848a5c38cd1e",
+      "bytes": null,
+      "sha256": null,
       "matched_distribution_sources": [],
       "review": "REQUIRES_NATIVE_PROVENANCE",
       "source_family": "current-source-build",
       "analysis_source_hash_verified": false,
-      "source_relative_name": null
+      "source_relative_name": null,
+      "recorded_in": "built-files.json"
     },
     {
       "path": "Memorive.exe",
-      "bytes": 24960070,
-      "sha256": "9b3449d9f825fbe59d3b157d2ffb724c2eca91a77a1ace79b285c710c5645118",
+      "bytes": null,
+      "sha256": null,
       "matched_distribution_sources": [],
       "review": "REQUIRES_NATIVE_PROVENANCE",
       "source_family": "current-source-build",
       "analysis_source_hash_verified": false,
-      "source_relative_name": null
+      "source_relative_name": null,
+      "recorded_in": "built-files.json"
     }
   ],
   "unrelated_toolchain_sources": 0,

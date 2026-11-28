@@ -291,6 +291,8 @@ coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
         update=out/'dist/Memorive/_internal/update';update.mkdir()
         for name in ('Memorive.Update.exe','Memorive.Launcher.exe','helper-identity.json'):
             shutil.copyfile(out/'native-helper'/name,update/name)
+        from package_notices import record_built
+        receipt['built_files']=record_built(out/'dist/Memorive')
     if exe.exists():receipt['exe_sha256']=digest(exe)
     write_json(out/'build-receipt.json',receipt)
     print(json.dumps({'status':receipt['status'],'output':str(out),'previous_exe_used':False}))

@@ -1,6 +1,6 @@
 {
   "schema": "MemoriveReleaseSourceEvidence-v1",
-  "inventory_sha256": "3dc4ab94cbc14ed29979f5b28d76ad2b2861e471ad3aafe54cfe759ae6037c56",
+  "inventory_sha256": "9ae4eb756b7704bd1a431aa18f210dfa0125b3f0edad5adc8cfa0e64e482bd78",
   "components": [
     {
       "name": "aiohappyeyeballs",
@@ -1993,46 +1993,6 @@
       "source_status": "EXACT_SDIST_HASH_VERIFIED"
     },
     {
-      "name": "networkx",
-      "version": "3.6.1",
-      "metadata_url": "https://pypi.org/pypi/networkx/3.6.1/json",
-      "source_archives": [
-        {
-          "file": "archives/networkx-3.6.1.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/6a/51/63fe664f3908c97be9d2e4f1158eb633317598cfa6e1fc14af5383f17512/networkx-3.6.1.tar.gz",
-          "sha256": "26b7c357accc0c8cde558ad486283728b65b6a95d85ee1cd66bafab4c8168509",
-          "bytes": 2517025
-        }
-      ],
-      "notices": [
-        {
-          "file": "notices/networkx/000-LICENSE.txt",
-          "archive_member": "networkx-3.6.1/LICENSE.txt",
-          "sha256": "3cf7c3a179d817b23b8b8568211769fefdf93797d207d984b8b2fa24d0220b33"
-        }
-      ],
-      "compatibility_review": "NOT_ASSESSED",
-      "project_urls": {
-        "Bug Tracker": "https://github.com/networkx/networkx/issues",
-        "Documentation": "https://networkx.org/documentation/stable/",
-        "Homepage": "https://networkx.org/",
-        "Source Code": "https://github.com/networkx/networkx"
-      },
-      "source_candidates": [
-        {
-          "filename": "networkx-3.6.1.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/6a/51/63fe664f3908c97be9d2e4f1158eb633317598cfa6e1fc14af5383f17512/networkx-3.6.1.tar.gz",
-          "size": 2517025,
-          "digests": {
-            "blake2b_256": "6a5163fe664f3908c97be9d2e4f1158eb633317598cfa6e1fc14af5383f17512",
-            "md5": "eb7fada9285b28cc9d6327c19240a793",
-            "sha256": "26b7c357accc0c8cde558ad486283728b65b6a95d85ee1cd66bafab4c8168509"
-          }
-        }
-      ],
-      "source_status": "EXACT_SDIST_HASH_VERIFIED"
-    },
-    {
       "name": "numpy",
       "version": "2.5.0",
       "metadata_url": "https://pypi.org/pypi/numpy/2.5.0/json",
@@ -3197,43 +3157,6 @@
       "source_status": "EXACT_SDIST_HASH_VERIFIED"
     },
     {
-      "name": "psutil",
-      "version": "7.2.2",
-      "metadata_url": "https://pypi.org/pypi/psutil/7.2.2/json",
-      "source_archives": [
-        {
-          "file": "archives/psutil-7.2.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/aa/c6/d1ddf4abb55e93cebc4f2ed8b5d6dbad109ecb8d63748dd2b20ab5e57ebe/psutil-7.2.2.tar.gz",
-          "sha256": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372",
-          "bytes": 493740
-        }
-      ],
-      "notices": [
-        {
-          "file": "notices/psutil/000-LICENSE",
-          "archive_member": "psutil-7.2.2/LICENSE",
-          "sha256": "b89c063b3786e28e0c0a38f1931db61fed35e69dd2a2966fbecffee0f46c8d10"
-        }
-      ],
-      "compatibility_review": "NOT_ASSESSED",
-      "project_urls": {
-        "Homepage": "https://github.com/giampaolo/psutil"
-      },
-      "source_candidates": [
-        {
-          "filename": "psutil-7.2.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/aa/c6/d1ddf4abb55e93cebc4f2ed8b5d6dbad109ecb8d63748dd2b20ab5e57ebe/psutil-7.2.2.tar.gz",
-          "size": 493740,
-          "digests": {
-            "blake2b_256": "aac6d1ddf4abb55e93cebc4f2ed8b5d6dbad109ecb8d63748dd2b20ab5e57ebe",
-            "md5": "a1c5c30f68a927053be09592d1a4be53",
-            "sha256": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372"
-          }
-        }
-      ],
-      "source_status": "EXACT_SDIST_HASH_VERIFIED"
-    },
-    {
       "name": "pybase64",
       "version": "1.4.3",
       "metadata_url": "https://pypi.org/pypi/pybase64/1.4.3/json",
@@ -3571,108 +3494,21 @@
       "source_status": "EXACT_SDIST_HASH_VERIFIED"
     },
     {
-      "name": "pymupdf",
-      "version": "1.28.2",
-      "metadata_url": "https://pypi.org/pypi/pymupdf/1.28.2/json",
-      "source_archives": [
-        {
-          "file": "archives/pymupdf-1.28.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/a3/fb/b6761fa2d5266f2cdb24c3b91f4023070ab7848381417678e7a289a1d52a/pymupdf-1.28.2.tar.gz",
-          "sha256": "5e0be7908a715aa20333caddd73f1d6f01e4cd0c26e869fa2dd0b7f344da2249",
-          "bytes": 87903557
-        }
-      ],
-      "notices": [
-        {
-          "file": "notices/pymupdf/000-COPYING",
-          "archive_member": "pymupdf-1.28.2/COPYING",
-          "sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6"
-        }
-      ],
-      "compatibility_review": "NOT_ASSESSED",
-      "project_urls": {
-        "Changelog": "https://pymupdf.readthedocs.io/en/latest/changes.html",
-        "Documentation": "https://pymupdf.readthedocs.io/",
-        "Source": "https://github.com/pymupdf/pymupdf",
-        "Tracker": "https://github.com/pymupdf/PyMuPDF/issues"
-      },
-      "source_candidates": [
-        {
-          "filename": "pymupdf-1.28.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/a3/fb/b6761fa2d5266f2cdb24c3b91f4023070ab7848381417678e7a289a1d52a/pymupdf-1.28.2.tar.gz",
-          "size": 87903557,
-          "digests": {
-            "blake2b_256": "a3fbb6761fa2d5266f2cdb24c3b91f4023070ab7848381417678e7a289a1d52a",
-            "md5": "ffd24ff2579b94e30151cf0e6ed95bcc",
-            "sha256": "5e0be7908a715aa20333caddd73f1d6f01e4cd0c26e869fa2dd0b7f344da2249"
-          }
-        }
-      ],
-      "source_status": "EXACT_SDIST_HASH_VERIFIED"
-    },
-    {
-      "name": "pymupdf-layout",
-      "version": "1.28.2",
-      "metadata_url": "https://pypi.org/pypi/pymupdf-layout/1.28.2/json",
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "metadata_url": "https://pypi.org/pypi/pypdfium2/5.15.2/json",
       "source_archives": [],
       "notices": [],
       "compatibility_review": "NOT_ASSESSED",
       "project_urls": {
-        "Documentation": "https://pymupdf.readthedocs.io/en/latest/pymupdf-layout/",
-        "Source": "https://github.com/ArtifexSoftware/pymupdf_layout"
+        "Source": "https://github.com/pypdfium2-team/pypdfium2",
+        "Tracker": "https://github.com/pypdfium2-team/pypdfium2/issues",
+        "Documentation": "https://pypdfium2.readthedocs.io",
+        "Changelog": "https://pypdfium2.readthedocs.io/en/stable/changelog.html"
       },
       "source_candidates": [],
-      "source_status": "NO_PYPI_SDIST"
-    },
-    {
-      "name": "pymupdf4llm",
-      "version": "1.28.2",
-      "metadata_url": "https://pypi.org/pypi/pymupdf4llm/1.28.2/json",
-      "source_archives": [
-        {
-          "file": "archives/pymupdf4llm-1.28.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/31/be/6f78a076947529c13bd0660cbe9e61f0155c903aa0c17fd9751733dccc36/pymupdf4llm-1.28.2.tar.gz",
-          "sha256": "02681698ef67bda9a2acd5d9e1115d4e88be0eb9c5d68926e5e3cd98cd351874",
-          "bytes": 2091728
-        }
-      ],
-      "notices": [
-        {
-          "file": "notices/pymupdf4llm/000-LICENSE",
-          "archive_member": "pymupdf4llm-1.28.2/LICENSE",
-          "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
-        },
-        {
-          "file": "notices/pymupdf4llm/001-LICENSE",
-          "archive_member": "pymupdf4llm-1.28.2/pdf4llm/LICENSE",
-          "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
-        },
-        {
-          "file": "notices/pymupdf4llm/002-COPYING",
-          "archive_member": "pymupdf4llm-1.28.2/COPYING",
-          "sha256": "40e60697600535eabfb5ae05f72829d88cfe8d02dd4792f5a754f6f51dabe55b"
-        }
-      ],
-      "compatibility_review": "NOT_ASSESSED",
-      "project_urls": {
-        "Changelog": "https://pymupdf.readthedocs.io/en/latest/changes.html",
-        "Documentation": "https://pymupdf.readthedocs.io/",
-        "Source": "https://github.com/pymupdf/pymupdf4llm",
-        "Tracker": "https://github.com/pymupdf/PyMuPDF/issues"
-      },
-      "source_candidates": [
-        {
-          "filename": "pymupdf4llm-1.28.2.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/31/be/6f78a076947529c13bd0660cbe9e61f0155c903aa0c17fd9751733dccc36/pymupdf4llm-1.28.2.tar.gz",
-          "size": 2091728,
-          "digests": {
-            "blake2b_256": "31be6f78a076947529c13bd0660cbe9e61f0155c903aa0c17fd9751733dccc36",
-            "md5": "ad9f3f36b48d9e1415d3cafc20f3e0d0",
-            "sha256": "02681698ef67bda9a2acd5d9e1115d4e88be0eb9c5d68926e5e3cd98cd351874"
-          }
-        }
-      ],
-      "source_status": "EXACT_SDIST_HASH_VERIFIED"
+      "source_status": "NOT_YET_COLLECTED",
+      "note": "Licence texts of pypdfium2 and PDFium are in the wheel (dependency-inventory.json); the PyPI source record is collected with the next online collection."
     },
     {
       "name": "pypika",
@@ -4634,43 +4470,6 @@
             "blake2b_256": "83d3803453b36afefb7c2bb238361cd4ae6125a569b4db67cd9e79846ba2d68c",
             "md5": "9872deb5bd7816dfbc89bec086b9e522",
             "sha256": "d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517"
-          }
-        }
-      ],
-      "source_status": "EXACT_SDIST_HASH_VERIFIED"
-    },
-    {
-      "name": "tabulate",
-      "version": "0.10.0",
-      "metadata_url": "https://pypi.org/pypi/tabulate/0.10.0/json",
-      "source_archives": [
-        {
-          "file": "archives/tabulate-0.10.0.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/46/58/8c37dea7bbf769b20d58e7ace7e5edfe65b849442b00ffcdd56be88697c6/tabulate-0.10.0.tar.gz",
-          "sha256": "e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d",
-          "bytes": 91754
-        }
-      ],
-      "notices": [
-        {
-          "file": "notices/tabulate/000-LICENSE",
-          "archive_member": "tabulate-0.10.0/LICENSE",
-          "sha256": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2"
-        }
-      ],
-      "compatibility_review": "NOT_ASSESSED",
-      "project_urls": {
-        "Homepage": "https://github.com/astanin/python-tabulate"
-      },
-      "source_candidates": [
-        {
-          "filename": "tabulate-0.10.0.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/46/58/8c37dea7bbf769b20d58e7ace7e5edfe65b849442b00ffcdd56be88697c6/tabulate-0.10.0.tar.gz",
-          "size": 91754,
-          "digests": {
-            "blake2b_256": "46588c37dea7bbf769b20d58e7ace7e5edfe65b849442b00ffcdd56be88697c6",
-            "md5": "6ac315ec07ad9ead2452dff4806b7400",
-            "sha256": "e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d"
           }
         }
       ],
