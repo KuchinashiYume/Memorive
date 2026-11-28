@@ -25,6 +25,7 @@ from memorive.documents.workflow.contracts import (
     CoreExecutionResult,
 )
 from memorive.documents.workflow.model_bridge import CoreModelBridge
+from memorive.documents.storage.files import keep_one
 from memorive.models.calls.ledger import execution_checkpoint
 from memorive.documents.workflow.capacity import context_pack_budget, describe_capacity
 
@@ -660,9 +661,13 @@ class CorePipelineExecutor:
         )
 
     @staticmethod
-    def _copy(source: Path, destination: Path) -> Path:
+    def _copy(source: Path, destination: Path, *, original: bool = False) -> Path:
+        """original: the paper's original, which the product shares with the working copy (files.keep_one)."""
         execution_checkpoint()
         destination.parent.mkdir(parents=True, exist_ok=True)
+        if original:
+            keep_one(source, destination)
+            return destination
         if destination.is_file() and _sha256_file(destination) == _sha256_file(source):
             return destination
         temporary = destination.parent / f".{destination.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
@@ -796,6 +801,7 @@ class CorePipelineExecutor:
                     paper_id=run.paper_id,
                     title=run.title,
                     target="sandbox",
+                    source_is_kept=True,  # the inbox's copy (worker.source_path)
                 )
                 _atomic_json(run.stage_root / "01_document_processing.json", result)
                 if result.status != "completed":
@@ -1426,7 +1432,7 @@ class CorePipelineExecutor:
             (
                 artifact_id,
                 artifact_kind,
-                self._copy(source_path, target_path),
+                self._copy(source_path, target_path, original=artifact_kind == "CORE_SOURCE_DOCUMENT"),
                 display_name,
             )
             for artifact_id, artifact_kind, source_path, target_path, display_name

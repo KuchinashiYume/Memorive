@@ -195,8 +195,10 @@ def _run_document_tail(rawmd_path, target, paper_id, doc_type) -> PipelineResult
 def run_document_processing(source, *, data_ownership: str, doc_type: str = "literature",
                             paper_id: str, title: str, target: str = "sandbox",
                             skip_note_review: bool = False,
-                            ocr_pages: list[int] | None = None) -> PipelineResult:
-    """Run adopted Core DocumentIngest–DocumentChunk and stop at the durable Chunks artifact."""
+                            ocr_pages: list[int] | None = None,
+                            source_is_kept: bool = False) -> PipelineResult:
+    """Run adopted Core DocumentIngest–DocumentChunk and stop at the durable Chunks artifact.
+    source_is_kept: source is the inbox's own copy (see convert)."""
     log(_MODULE, "document_processing_start", data={
         "paper_id": paper_id,
         "doc_type": doc_type,
@@ -213,6 +215,7 @@ def run_document_processing(source, *, data_ownership: str, doc_type: str = "lit
             title=title,
             target=target,
             ocr_pages=ocr_pages,
+            source_is_kept=source_is_kept,
         )
     except (DocumentProcessingError, GatewayError) as exc:
         return _failed("DocumentIngest/DocumentConvert", paper_id, doc_type, target, exc)

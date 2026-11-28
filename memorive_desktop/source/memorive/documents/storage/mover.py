@@ -41,6 +41,7 @@ class PaperMover:
         self._stopped: set[str] = set()
         self._connected: set[str] = set()  # locations that were looked at since they are online
         self._wake = threading.Condition()
+        self.merging: dict[str, Any] | None = None  # what the window shows of merging the copies of originals
 
     # ── what the service asks ──
 
@@ -89,6 +90,15 @@ class PaperMover:
             self._names[sha256] = self.copies.name_of(sha256) or self.papers.name_of(sha256)
         return self._names[sha256]
 
+    def merge_originals(self) -> dict[str, Any]:
+        """Merge the copies of every paper's original into one file per drive, in this thread (run). A paper with a job
+        at work is left and counted."""
+        with self._wake:
+            if self.merging is None or self.merging["state"] != COPYING:
+                self.merging = {"state": WAITING, "papers": 0, "linked": 0, "bytes": 0, "left": 0, "busy": 0}
+            self._wake.notify_all()
+            return dict(self.merging)
+
     def stop(self, sha256: str) -> None:
         """Leave a paper where it is; a copy that has begun ends and is removed."""
         with self.storage.writing() as db:
@@ -107,6 +117,8 @@ class PaperMover:
                     self.look(*register.papers, *(paper for paper, _location, _bytes in register.products.values()),
                               *(self.papers.paper_of(job) for job, _location in register.cleanups))
                 started = True
+                if self.merging is not None and self.merging["state"] == WAITING:
+                    self._merge_all(stopping)
                 with self._wake:
                     now = time.monotonic()
                     due = [paper for paper, when in self._due.items() if when <= now]
@@ -163,6 +175,26 @@ class PaperMover:
             self._settled(sha256, target)
             return self._clear(sha256, jobs)
 
+    def _merge_all(self, stopping: threading.Event) -> None:
+        merging = self.merging
+        merging["state"] = COPYING
+        try:
+            for sha256, jobs in self.papers.all().items():
+                if stopping.is_set():
+                    break
+                with self.worker.paper_at_rest(sha256) as at_rest:
+                    if not at_rest or not all(state in ENDED for state in jobs.values()):
+                        merging["busy"] += 1
+                        continue
+                    try:
+                        for key, value in self.copies.merge_originals(sha256).items():
+                            merging[key] += value
+                    except Exception:  # its jobs or products could not be read; the others go on
+                        merging["left"] += 1
+                merging["papers"] += 1
+        finally:
+            merging["state"] = "DONE" if not stopping.is_set() else WAITING
+
     def _folder_to_move(self, job: str, target: str) -> Path | None:
         row = self.storage.register().products.get(job)
         if (row[1] if row else BUILT_IN) == target:
@@ -202,7 +234,12 @@ class PaperMover:
                 self.copies.clear(sha256, jobs)
             raise
         self._settled(sha256, target)
-        return self._clear(sha256, jobs)
+        again = self._clear(sha256, jobs)
+        try:
+            self.copies.merge_originals(sha256)  # the copies brought to one drive become one file again
+        except Exception:  # the move is done; the copies stay as they are
+            pass
+        return again
 
     def _switch(self, sha256: str, target: str, sizes: Mapping[str, int]) -> None:
         """Write to the register that the products of these jobs are at the target."""

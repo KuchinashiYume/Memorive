@@ -7,6 +7,7 @@ from the products, so that nothing is converted, or paid for, a second time.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Mapping
 import uuid
@@ -14,9 +15,10 @@ import uuid
 import yaml
 
 from memorive.documents.storage.files import (
-    TEMPORARY, clear, copy_file, files_in, remove_file, remove_folder, sha256_of)
+    LINK_PREFIX, TEMPORARY, clear, copy_file, files_in, keep_one, remove_file, remove_folder, replace_with_link,
+    sha256_of)
 from memorive.documents.storage.papers import PaperJobs
-from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageOffline
+from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError, StorageOffline
 from memorive.platform.windows_paths import windows_io_path
 
 # What the working copy of a paper consists of: the product, and how its file's name begins.
@@ -75,10 +77,14 @@ class PaperCopies:
         folder = self.working / self._folder_name(sha256, delivered["core-raw-document"][0].parent.name)
         temporary = self.working / f"{_COMING}{uuid.uuid4().hex[:8]}"
         temporary.mkdir(parents=True)
+        kept = next((path for path in self._originals(sha256) if path.is_file()), None)
         try:
             for artifact_id in _WORKING_COPY:
                 source, recorded = delivered[artifact_id]
-                copy_file(source, temporary / source.name, recorded)
+                if artifact_id == "core-source-document" and kept is not None:
+                    keep_one(kept, temporary / source.name)  # the inbox's original, fetched just before
+                else:
+                    copy_file(source, temporary / source.name, recorded)
             temporary.rename(folder)
         except BaseException:
             remove_folder(temporary)
@@ -137,13 +143,49 @@ class PaperCopies:
             remove_folder(leaving)
 
     def remove_remains(self) -> None:
-        """What an interrupted fetch or clearing left."""
+        """What an interrupted fetch, clearing or merging of originals left."""
         for file in self.inbox.path_of("bound").rglob("*" + TEMPORARY):
             remove_file(file)
         if self.working.is_dir():
             for folder in self.working.iterdir():
                 if folder.name.startswith((_COMING, _LEAVING)):
                     remove_folder(folder)
+                elif folder.is_dir():
+                    _remove_links_not_in_place(folder)
+
+    # ── one original ──
+
+    def merge_originals(self, sha256: str) -> dict[str, int]:
+        """Make the copies of a paper's original that are on one drive names of one file (files.replace_with_link):
+        the inbox's, the working copy's and those in the products of its jobs, in the data and in reachable storage
+        locations. Only a file whose sha256 is the paper's. Returns the names linked, the bytes freed, and the names
+        that stay copies (open in another program, or on a file system without links)."""
+        merged = {"linked": 0, "bytes": 0, "left": 0}
+        names: list[Path] = [path for path in self._originals(sha256) if path.is_file()]
+        for folder in self._working_folders(sha256):
+            _remove_links_not_in_place(folder)
+            names += [file for file in folder.iterdir() if file.is_file() and file.name.startswith(_WORKING_COPY["core-source-document"])]
+        for job in self.papers.all().get(sha256, {}):
+            if self.places.offline(job) is None:
+                file, _recorded = self.papers.products(job).get("core-source-document", (None, ""))
+                if file is not None and file.is_file():
+                    _remove_links_not_in_place(file.parent)
+                    names.append(file)
+        kept_on: dict[int, Path] = {}  # by drive: the name the others become names of; the inbox's first
+        for name in dict.fromkeys(names):
+            try:
+                drive = os.stat(name).st_dev
+                kept = kept_on.get(drive)
+                if kept is None:
+                    if sha256_of(name) == sha256.upper():
+                        kept_on[drive] = name
+                    continue
+                if not os.path.samefile(kept, name):
+                    merged["bytes"] += replace_with_link(kept, name)
+                    merged["linked"] += 1
+            except (OSError, StorageError):  # open elsewhere, no links there, or not the paper's original
+                merged["left"] += 1
+        return merged
 
     # ── where they are ──
 
@@ -173,3 +215,9 @@ class PaperCopies:
                     return products
                 delivered = delivered or products
         return delivered
+
+
+def _remove_links_not_in_place(folder: Path) -> None:
+    """Links that keep_one or replace_with_link made and could not put in place."""
+    for file in folder.glob(LINK_PREFIX + "*" + TEMPORARY):
+        remove_file(file)
