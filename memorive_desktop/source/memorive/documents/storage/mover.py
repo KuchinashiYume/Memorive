@@ -213,11 +213,12 @@ class PaperMover:
             self._show(sha256, target, OFFLINE, waits_for=away)
             return 15
         sizes = {job: sum(file.stat().st_size for file in files_in(folder).values()) for job, folder in moving.items()}
+        total = sum(sizes.values())
         root = locations[target].path if target != BUILT_IN else self.places.jobs
-        if shutil.disk_usage(root).free < sum(sizes.values()) + SPARE_BYTES:
-            self._show(sha256, target, NO_SPACE, total=sum(sizes.values()))
+        if shutil.disk_usage(root).free < total + SPARE_BYTES:
+            self._show(sha256, target, NO_SPACE, total=total)
             return 60
-        self._show(sha256, target, COPYING, total=sum(sizes.values()))
+        self._show(sha256, target, COPYING, total=total)
         targets = {job: self.places.products_in_data(job) if target == BUILT_IN else locations[target].products(job)
                    for job in moving}
         try:
