@@ -133,12 +133,21 @@ def deleted_entries(files, kind, live):
                         record.get('updated') or record['at']), path
 
 
+def _signature(path):
+    try:
+        found = windows_io_path(path).stat()
+    except OSError:
+        return None
+    return found.st_size, found.st_mtime_ns
+
+
 class ChatFiles:
     kind = 'thread'
     watches = {'conversation_access': 'id'}  # the archive state is written with SQL of its own
 
     def __init__(self, chats):
         self.chats = chats
+        self._seen = {}  # thread id: (size and time of change of messages.jsonl, its archive state line) as read() found them
         self._written = {}  # (conversation id, line id) -> fingerprint of its last line
         self._loaded = set()  # conversations whose lines were read into _written
 
@@ -201,6 +210,7 @@ class ChatFiles:
             for problem in lines.problems:
                 files.problem(f'CHAT_LINE_DAMAGED:{files.relative(path)}:{problem}')
             latest = current(lines.records)
+            self._seen[thread_id] = (_signature(path), latest.get(thread_id + '.state'))
             chat = latest.get(thread_id)
             try:
                 messages = [latest[m]['body'] for m in chat['message_ids']]
@@ -225,14 +235,39 @@ class ChatFiles:
             except sqlite3.OperationalError:
                 continue
 
+    def ahead(self, files, entry, db):
+        """Whether the file holds a later archive state than the database: archiving alone leaves the conversation's
+        revision as it is (Store.bring_up_to_files)."""
+        state = self._state(files, entry.id)
+        if state is None:
+            return False
+        have = db.execute('SELECT state_revision FROM conversation_access WHERE id=?', (entry.id,)).fetchone()
+        return (state['body'].get('state_revision') or 0) > ((have['state_revision'] or 0) if have else 0)
+
+    def _state(self, files, identity):
+        """The conversation's archive state line; as read() found it while the file is unchanged, so a start reads
+        each file once."""
+        folder = self.chats.known(files).get(identity)
+        if folder is None:
+            return None
+        path = folder / 'messages.jsonl'
+        seen = self._seen.get(identity)
+        if seen is not None and seen[0] == _signature(path):
+            return seen[1]
+        return current(read_lines(path).records).get(identity + '.state')
+
     def restored(self, files, entry, db):
-        """The conversation's archive state as its file holds it."""
-        folder = self.chats.known(files).get(entry.id)
-        state = current(read_lines(folder / 'messages.jsonl').records).get(entry.id + '.state') if folder else None
+        """The conversation's archive state as its file holds it, in the list of conversations too: that list was made
+        from the conversation's row before its state was back."""
+        from memorive.research.workspace.conversation_storage import overlay
+        state = self._state(files, entry.id)
         if state is not None:
             row = state['body']
             db.execute(f"INSERT OR REPLACE INTO conversation_access({','.join(ACCESS_COLUMNS)}) VALUES({','.join('?' * len(ACCESS_COLUMNS))})",
                        tuple(row.get(c) for c in ACCESS_COLUMNS))
+            shown = overlay(db, entry.id, {'archived': bool((entry.body or {}).get('archived')), 'revision': entry.revision})
+            db.execute('UPDATE conversation_catalog SET archived=?,source_revision=max(source_revision,?) WHERE id=?',
+                       (bool(shown['archived']), shown['revision'], entry.id))
 
 
 class AnswerVersionFiles:

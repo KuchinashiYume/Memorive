@@ -501,7 +501,8 @@ class Store:
                     # held: any file newer than its row may be half of the write whose note could not be read.
                     # Rows ahead of their files are still exported below: the half write is never among them.
                     continue
-                if revisions.get(key,0)<entry.revision:
+                ahead=getattr(self.files.kinds.get(key[0]),'ahead',None)
+                if revisions.get(key,0)<entry.revision or (ahead is not None and ahead(self.files,entry,db)):
                     self.restore(entry,db)
                     restored+=1
             for key,revision in sorted(revisions.items()):

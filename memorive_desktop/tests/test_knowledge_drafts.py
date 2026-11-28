@@ -159,6 +159,32 @@ def test_repeating_an_accepted_review_changes_nothing(workspace, cited):
     assert len(events(workspace, "KNOWLEDGE_ADMISSION_FEEDBACK_ACTIVE")) == 1
 
 
+def test_files_a_stopped_acceptance_left_cut_off_do_not_block_accepting_again(workspace, cited, monkeypatch):
+    draft = propose(workspace, cited)
+    register = ArtifactRegistry.register
+
+    def stopped(registry, envelope):  # the machine stops after the note's files, before the note is registered
+        if envelope["artifact_type"] == "derived_knowledge_artifact":
+            raise OSError("stopped")
+        return register(registry, envelope)
+
+    monkeypatch.setattr(ArtifactRegistry, "register", stopped)
+    with pytest.raises(OSError):
+        review(workspace, draft)
+    monkeypatch.undo()
+    assert workspace.store.get("feedback", draft["id"])["state"] == "review_pending"
+    left = sorted((workspace.store.root / "feedback_artifacts").glob("art_*"))
+    assert len(left) == 2  # the copy of the cited source and the note
+    for path in left:
+        path.write_bytes(path.read_bytes()[:40])  # as a write cut off halfway leaves it
+    note = review(workspace, draft)
+    assert note["state"] == "active"
+    read = workspace.index.read(note["evidence_id"], "default")
+    assert read["text"].startswith("# K12 doubles at 37 C\n\nGrowth doubled after 20 minutes.")
+    [snapshot] = [p for p in left if p.suffix == ".source"]
+    assert snapshot.read_bytes() == PAPER.encode("utf-8")
+
+
 def test_rejecting_a_draft_makes_no_note(workspace, cited):
     draft = propose(workspace, cited)
     rejected = review(workspace, draft, decision="reject")

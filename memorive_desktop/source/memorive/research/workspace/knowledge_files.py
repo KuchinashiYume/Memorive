@@ -163,16 +163,17 @@ class MemoryFiles:
         if taken:
             raise ValueError('MEMORY_FILE_FIELD_TAKEN:' + ','.join(sorted(taken)))
         path = self._file(files, body.get('scope'), entry.project)
-        if not body.get('active') and not body.get('text'):
-            # Forgotten: the text leaves every earlier line before the forgetting is written.
-            if _erase(files, entry.id):
-                append(files.path_for('LEDGER') / 'redactions.jsonl', {
-                    'id': entry.id, 'kind': 'redaction', 'schema': SCHEMA, 'at': now(), 'by': dict(USER),
-                    'record_kind': 'memory', 'reason': 'forgotten'})
         line = {k: v for k, v in body.items() if k != 'kind'}
         line.update(id=entry.id, kind='memory', schema=SCHEMA, revision=entry.revision, updated=entry.updated,
                     at=entry.updated, by=dict(USER), basis=[], replaces=None, memory_kind=body.get('kind'))
-        append(path, line)
+        if body.get('active') or body.get('text'):
+            append(path, line)
+        # Forgotten: the text leaves every earlier line, and in this memory's own file in the same rewrite that adds
+        # the forgetting, so a stop in between never leaves an active memory without its text.
+        elif _erase(files, entry.id, then=line, then_in=path):
+            append(files.path_for('LEDGER') / 'redactions.jsonl', {
+                'id': entry.id, 'kind': 'redaction', 'schema': SCHEMA, 'at': now(), 'by': dict(USER),
+                'record_kind': 'memory', 'reason': 'forgotten'})
         return path
 
     def remove(self, files, entry):
@@ -221,10 +222,17 @@ def _memory_paths(files):
     return [p for p in paths if p.is_file()]
 
 
-def _erase(files, identity):
-    """Empty the text of a memory in every line of every memory file; how many lines changed."""
+def _erase(files, identity, *, then=None, then_in=None):
+    """Empty the text of a memory in every line of every memory file; how many lines changed. then: a line added
+    to the file then_in, which comes last, in the same rewrite that empties its earlier lines (appended when it
+    has none with text)."""
+    def same(path):
+        return then_in is not None and path.resolve(strict=False) == then_in.resolve(strict=False)
     changed = 0
-    for path in _memory_paths(files):
+    for path in [p for p in _memory_paths(files) if not same(p)] + ([then_in] if then_in is not None else []):
+        last = same(path)
         if any(r['id'] == identity and r.get('text') for r in read_lines(path).records):
-            changed += erase(path, identity, ['text'])
+            changed += erase(path, identity, ['text'], then=then if last else None)
+        elif last:
+            append(path, then)
     return changed

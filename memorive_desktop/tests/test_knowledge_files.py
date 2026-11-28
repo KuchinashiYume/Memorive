@@ -318,6 +318,40 @@ def test_forgetting_works_when_the_file_ends_in_a_cut_off_line(data_root, worksp
     assert not workspace.store.get("memory", memory["id"])["active"]
 
 
+@pytest.mark.parametrize("stop_after", [1, 2])
+def test_a_stop_in_the_middle_of_forgetting_leaves_the_memory_or_its_forgetting(data_root, workspace, monkeypatch, stop_after):
+    import contextlib
+    import memorive.platform.records.lines as lines
+    import memorive.research.workspace.knowledge_files as knowledge_files
+    memory = workspace.memory_save("Report temperatures in Celsius.")
+    writes = []
+
+    def counted(write):
+        def written_then_maybe_stopped(*args, **options):
+            write(*args, **options)
+            writes.append(args[0])
+            if len(writes) == stop_after:
+                raise KeyboardInterrupt  # the process ends here: nothing after it runs, no putting back either
+        return written_then_maybe_stopped
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(lines, "write_atomic", counted(lines.write_atomic))
+    monkeypatch.setattr(knowledge_files, "append", counted(knowledge_files.append))
+    with pytest.raises(KeyboardInterrupt):
+        workspace.memory_forget(memory["id"], memory["revision"])
+    monkeypatch.undo()
+    workspace.close()
+    for rebuild in (False, True):
+        again = open_workspace(data_root, recover=True)
+        try:
+            if rebuild:
+                again.store.rebuild_from_files()
+            row = again.store.get("memory", memory["id"])
+            assert (row["active"], row["text"]) in {(True, "Report temperatures in Celsius."), (False, "")}
+        finally:
+            again.close()
+
+
 def test_a_deleted_memory_stays_deleted_after_a_start_and_a_rebuild(data_root, workspace):
     kept = workspace.memory_save("Report temperatures in Celsius.")
     gone = workspace.memory_save("Use SI units.")

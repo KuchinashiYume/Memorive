@@ -99,3 +99,31 @@ class ArtifactFiles:
         db.execute('DELETE FROM chunks WHERE artifact_id=?', (entry.id,))
         db.executemany(f"INSERT OR REPLACE INTO chunks({','.join(CHUNK_COLUMNS)}) VALUES({','.join('?' * len(CHUNK_COLUMNS))})",
                        [tuple(record.get(column) for column in CHUNK_COLUMNS) for record in lines.records])
+        binding = (entry.body or {}).get('source_binding') or {}
+        if binding.get('source_id') and binding.get('connection_id'):
+            _document_from_binding(db, entry, binding)
+
+
+def _document_from_binding(db, entry, binding):
+    """The row of the document a material came in with through a connection (Zotero, Obsidian), when the database
+    has none: a lost database is made again from the files, and that row is not kept in files. It holds what reading
+    the material's excerpts needs; the next look at the connection writes the whole row. A material brought in before
+    its binding kept the file's hash gives a row without the file: its excerpts are then checked on their own."""
+    from memorive.research.workspace.store import packed
+    row = db.execute("SELECT body,revision FROM objects WHERE kind='connector_document' AND id=?", (binding['source_id'],)).fetchone()
+    if row is not None:
+        body = json.loads(row['body'])
+        if not body.get('restored_from_files') or entry.id in body['artifact_ids']:
+            return
+        body['artifact_ids'].append(entry.id)
+    else:
+        body = {'connection_id': binding['connection_id'], 'project': entry.project, 'document_id': binding.get('document_id'),
+                'source_id': binding['source_id'], 'source_key': binding.get('source_key') or binding['source_id'],
+                'title': binding.get('title') or entry.body.get('title', ''), 'artifact_ids': [entry.id], 'state': 'unavailable',
+                'fingerprint': None, 'restored_from_files': True, 'updated_at': entry.updated}  # no fingerprint: the next preview brings it in again
+        if binding.get('file_hash') and binding.get('original_path'):
+            body.update(path=binding['original_path'], file_hash=binding['file_hash'])
+    if entry.body.get('state') == 'active':
+        body['state'] = 'active'
+    db.execute('INSERT OR REPLACE INTO objects VALUES(?,?,?,?,?,?)',
+               ('connector_document', binding['source_id'], entry.project, packed(body), row['revision'] if row else 1, entry.updated))

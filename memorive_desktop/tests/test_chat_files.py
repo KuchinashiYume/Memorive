@@ -135,6 +135,8 @@ def test_a_lost_database_comes_back_from_the_files(data_root, ws):
         assert rows(again)[0] == before[0]
         restored = again.thread_get(thread_id)
         assert restored["archived"] is True and restored["title"] == title
+        listed = {archived: [t["id"] for t in again.conversations.page(archived=archived)["threads"]] for archived in (False, True)}
+        assert thread_id in listed[True] and thread_id not in listed[False]  # the lists say what the conversation says
         assert [v["number"] for v in again.saves.history(thread_id, answer["id"])["versions"]] == [1, 2]
     finally:
         again.close()
@@ -214,6 +216,32 @@ def test_a_stop_after_the_files_is_made_good_at_the_next_start(data_root, ws, mo
         assert [v["number"] for v in versions] == [1, 2, 3]
         message = next(m for m in again.thread_get(thread_id)["messages"] if m["id"] == answer["id"])
         assert message["text"] == "A third version."
+    finally:
+        again.close()
+
+
+def test_archiving_stopped_before_the_commit_is_made_good_at_the_next_start(data_root, ws, monkeypatch):
+    import contextlib
+    import memorive.platform.records.lines as lines
+    thread_id, _answer = a_conversation_with_versions(ws)
+    thread = ws.store.get("thread", thread_id)
+    write = ws.store.files.write_files
+
+    def written_then_stopped(entries, db=None, **options):
+        write(entries, db, **options)
+        raise KeyboardInterrupt  # the process ends after the files, before the database commits
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(ws.store.files, "write_files", written_then_stopped)
+    with pytest.raises(KeyboardInterrupt):
+        ws.conversations.update(thread_id, thread["revision"], {"archived": True})
+    monkeypatch.undo()
+    assert not ws.thread_get(thread_id).get("archived")
+    ws.close()
+    again = open_workspace(data_root, recover=True)
+    try:
+        assert again.thread_get(thread_id)["archived"] is True
+        assert thread_id in [t["id"] for t in again.conversations.page(archived=True)["threads"]]
     finally:
         again.close()
 

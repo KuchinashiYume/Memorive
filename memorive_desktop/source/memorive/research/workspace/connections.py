@@ -488,7 +488,11 @@ class Connections:
         inside = row['path'] and Path(row['path']).is_relative_to(connection['root'])
         binding.update(provider=connection['provider'], connection_id=connection['id'], document_id=document_id,
                        source_id=row['source_id'], vault_name=Path(connection.get('root_as_chosen') or connection['root']).name,
-                       relative_path=str(Path(row['path']).relative_to(connection['root'])) if inside else None)
+                       relative_path=str(Path(row['path']).relative_to(connection['root'])) if inside else None,
+                       # What reading an excerpt needs of the document, kept with the material: a lost database gets the
+                       # document's row back from it (ArtifactFiles.restored).
+                       source_key=row['source_key'], title=row['title'], original_path=row['path'] or None,
+                       file_hash=row.get('file_hash'))
         gone = {library_artifact(connection['project'], row['source_id'] + ':' + part)
                 for part in ('metadata', 'annotations', 'note') if part not in parts}
         with self.store.tx() as db:

@@ -181,9 +181,10 @@ def write_atomic(path: Path, data: bytes, *, journal: bool = True) -> None:
             temporary.unlink()
 
 
-def erase(path: Path | str, identity: str, fields: Iterable[str]) -> int:
+def erase(path: Path | str, identity: str, fields: Iterable[str], *, then: Mapping[str, Any] | None = None) -> int:
     """Empty the given text fields of every line of one record, rewriting the file whole; returns how many
-    lines changed. The caller then appends the line that marks the record erased and notes it in
+    lines changed. then: the line that marks the record erased, added in the same rewrite, so that a stop
+    leaves the file with the text or with the erasure, never with neither. The caller notes it in
     ledger/redactions.jsonl (id, time, reason, never the text)."""
     names = tuple(fields)
     with _lock(Path(path)):
@@ -199,7 +200,9 @@ def erase(path: Path | str, identity: str, fields: Iterable[str]) -> int:
                     if name in record:
                         record[name] = ""
                 changed += 1
-        if changed or len(lines.problems) > len(damaged):
+        if then is not None:
+            lines.records.append(dict(then))
+        if changed or then is not None or len(lines.problems) > len(damaged):
             write_atomic(Path(path), b"".join(encode_line(record) for record in lines.records))
         return changed
 

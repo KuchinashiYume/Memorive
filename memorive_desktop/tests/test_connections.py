@@ -191,3 +191,29 @@ def test_the_companion_reaches_only_its_own_connection(workspace, vault, tmp_pat
                                                              "preview_hash": preview["preview_hash"]})
     with pytest.raises(ValueError, match="CONNECTOR_METHOD_NOT_ALLOWED"):
         workspace.connections.companion("memo.state", {})
+
+
+def test_a_lost_database_gets_back_what_reading_a_paper_from_an_app_needs(tmp_path, vault):
+    def opened():
+        return ResearchWorkspace(tmp_path / "data" / "workspace" / "research_workspace", catalog=lambda: [], recover=True)
+
+    workspace = opened()
+    connection = workspace.connections.save("default", "Notes", "folder", str(vault))
+    bring_in(workspace, connection, "k12.md")
+    [document] = workspace.store.list("connector_document", "default")
+    with workspace.store.read() as db:
+        excerpt = db.execute("SELECT id FROM chunks WHERE artifact_id=? ORDER BY line_start",
+                             (document["artifact_ids"][0],)).fetchone()[0]
+    before = workspace.index.read(excerpt, "default")["text"]
+    workspace.close()
+    for path in (tmp_path / "data" / "workspace" / "research_workspace").glob("*.sqlite3*"):
+        path.unlink()
+    workspace = opened()
+    try:
+        assert workspace.index.read(excerpt, "default")["text"] == before
+        assert workspace.connections.preview(connection["id"], paths=["k12.md"])["counts"]["new"] == 0
+        (vault / "k12.md").write_bytes(b"changed in the app")
+        with pytest.raises(ValueError, match="EVIDENCE_STALE"):
+            workspace.index.read(excerpt, "default")
+    finally:
+        workspace.close()
