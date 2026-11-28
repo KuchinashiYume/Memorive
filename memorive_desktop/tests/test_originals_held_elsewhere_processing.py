@@ -30,14 +30,16 @@ class Desk:
         self.worker = CoreVerticalWorker(facade=self.facade, inbox=self.inbox, profile_root=root / "profile",
                                          workflow_snapshot_provider=self.settings, executor=self)
         self.before_success = None
+        self.added = []
 
     def held(self):
         return {"held_by": "zotero", "path": str(self.zotero), "sha256": hashlib.sha256(PDF).hexdigest(),
                 "bytes": len(PDF), "item": "ITEM0001", "attachment": "ABCD1234", "library": "1"}
 
     def add(self, path, held=None):
-        batch = self.inbox.import_paths([path], request_id="import-" + path.name,
+        batch = self.inbox.import_paths([path], request_id=f"import{len(self.added)}",
                                         **({"held_elsewhere": [held]} if held else {}))
+        self.added.append(path)
         return batch["items"][0]["item"]["item_id"]
 
     def settings(self):
