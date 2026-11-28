@@ -1,7 +1,7 @@
 """Removes logs older than the days chosen in Settings ("日志保留"): old event and reason entries of
-log.txt (accounting entries stay, as do lines whose time cannot be read), the files each start of the
-background service leaves, and the window's start-up logs (webview_startup_<pid>.log). The running
-service's files are never touched.
+log.txt (accounting entries stay, being the cost record, as do lines whose time cannot be read), the
+files each start of the background service leaves, and the window's start-up logs
+(webview_startup_<pid>.log). The running service's files are never touched.
 """
 from __future__ import annotations
 

@@ -48,8 +48,9 @@ def write_json_atomic(path: Path, payload: Mapping[str, Any], before_replace: Ca
 
 
 def write_json_indented(path: Path, payload: dict[str, Any]) -> None:
-    """write_json_atomic with indented JSON, for the profile, UI state, desk assistant and browser
-    companion files.
+    """Indented JSON replaced whole, for the profile, UI state, desk assistant and browser companion
+    files. Unlike write_json_atomic it takes at most 4 MiB, handles long paths, needs the parent folder
+    to exist, and lets NaN and infinity through, which the strict encoder refuses.
     """
     encoded = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8") + b"\n"
     if len(encoded) > 4 * 1024 * 1024:

@@ -6882,8 +6882,8 @@
     },
     {
       "path": "source/memorive/platform/json_files.py",
-      "sha256": "8881603683d429d4788e7ba152b50aeee4d7e79113390724e89f6a33803bd98d",
-      "bytes": 3047
+      "sha256": "4c51e8a30849d52bb7448f0a4d935249c96aa15a18f570afaa96af1e984f32ba",
+      "bytes": 3216
     },
     {
       "path": "source/memorive/platform/language/__init__.py",
@@ -7027,8 +7027,8 @@
     },
     {
       "path": "source/memorive/platform/logs/retention.py",
-      "sha256": "9d63c4c323eb57a4808fd6ab5aba5e6c7ca18ae2f8ad127db5688183a4538a6c",
-      "bytes": 6118
+      "sha256": "0017a8bddebbccec21d44be1be80884584246d2a2b37095a00a30a4464dd2a86",
+      "bytes": 6141
     },
     {
       "path": "source/memorive/platform/naming.py",
@@ -7167,8 +7167,8 @@
     },
     {
       "path": "source/memorive/platform/windows_paths.py",
-      "sha256": "2a05f31ab38bdc8b74e07b927782de77c546f8c9048867a368e8f6234f3e6cfb",
-      "bytes": 2051
+      "sha256": "6198cab49ba8a30f659de2f8f35b5c46f2be32108076d3023cd50f7358570524",
+      "bytes": 2140
     },
     {
       "path": "source/memorive/research/__init__.py",

@@ -14,7 +14,8 @@ from pathlib import Path
 
 def windows_io_path(path: Path | str) -> Path:
     """Document titles end up in folder and file names, so paths can pass MAX_PATH even in a normal user
-    profile; this needs no registry change and no shortened names.
+    profile; this needs no registry change and no shortened names. Resolve first, so that dot components
+    and relative paths keep their normal meaning.
     """
     resolved = Path(path).resolve(strict=False)
     if os.name != "nt":
