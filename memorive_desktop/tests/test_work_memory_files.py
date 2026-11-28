@@ -147,7 +147,9 @@ def test_a_record_changed_in_a_later_month_counts_with_its_new_text(ws, data_roo
     WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
         {"record_id": made["records"][0]["record_id"], "version": 1, "text": "Reproduced in December too."}])
     before = ws.store.snapshot(KINDS)
-    assert sorted(p.name for p in (_folder(data_root) / "work" / "records").iterdir()) == ["2026-11.jsonl", "2026-12.jsonl"]
+    # Every line of a record is in the month it was first written; its versions in the months they were saved.
+    assert sorted(p.name for p in (_folder(data_root) / "work" / "records").iterdir()) == ["2026-11.jsonl"]
+    assert sorted(p.name for p in (_folder(data_root) / "work" / "versions").iterdir()) == ["2026-11.jsonl", "2026-12.jsonl"]
 
     ws.store.rebuild_from_files()
 
@@ -230,3 +232,57 @@ def test_state_md_is_made_once_per_update_after_it_committed(ws, data_root, monk
     assert len(calls) == 1
     assert {"Use the second way.", "The cache was not it."} <= set(calls[0])
     assert "Next: Write the test" in (_folder(data_root) / "STATE.md").read_text(encoding="utf-8")
+
+
+def _power_lost_at_the_second_line(monkeypatch):
+    """The process ends while the second line of a write is written: nothing is put back, nothing committed."""
+    import contextlib
+    import memorive.platform.records.lines as lines
+    real, calls = work_files.append, []
+
+    def append(path, record):
+        calls.append(record["id"])
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return real(path, record)
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(work_files, "append", append)
+
+
+def test_a_new_work_a_crash_stopped_after_its_first_line_is_undone(ws, data_root, monkeypatch):
+    before = ws.store.snapshot(KINDS)
+    _power_lost_at_the_second_line(monkeypatch)
+    with pytest.raises(KeyboardInterrupt):
+        _begin(ws)
+    monkeypatch.undo()
+
+    first = Store(ws.store.root, files=data_files(ws.store.root)).bring_up_to_files()
+    again = Store(ws.store.root, files=data_files(ws.store.root)).bring_up_to_files()
+
+    assert first["problems"] == [] and any(key.startswith("work:") for key in first["undone"])
+    assert again["undone"] == [] and again["restored"] == 0
+    assert ws.store.snapshot(KINDS) == before  # the work that was begun is not there, now or after a second start
+    assert WorkMemory(ws).update("default", CLAUDE, name="Begun again")["work"]["name"] == "Begun again"
+
+
+def test_an_update_a_crash_stopped_in_its_middle_stays_undone_at_the_next_start(ws, data_root, monkeypatch):
+    made = _begin(ws)
+    before = ws.store.snapshot(KINDS)
+    _power_lost_at_the_second_line(monkeypatch)
+    with pytest.raises(KeyboardInterrupt):
+        WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], version=made["work"]["version"],
+                              status="paused", records=[{"kind": "decision", "text": "Use the second way."}])
+    monkeypatch.undo()
+    works = _folder(data_root) / "work" / "works.jsonl"
+    assert read_lines(works).records[-1]["status"] == "paused"  # the half: the work's new line is in its file
+
+    first = Store(ws.store.root, files=data_files(ws.store.root)).bring_up_to_files()
+    again = Store(ws.store.root, files=data_files(ws.store.root)).bring_up_to_files()
+
+    assert first["problems"] == [] and again["undone"] == [] and again["restored"] == 0
+    assert ws.store.snapshot(KINDS) == before
+    # The work's last line is the version the database kept, though its revision is lower than the half's.
+    assert read_lines(works).records[-1]["status"] == "active"
+    ws.store.rebuild_from_files()
+    assert ws.store.snapshot(KINDS) == before
