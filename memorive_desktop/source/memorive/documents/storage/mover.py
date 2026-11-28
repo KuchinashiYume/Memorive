@@ -240,8 +240,13 @@ class PaperMover:
         again = self._clear(sha256, jobs)
         try:
             self.copies.merge_originals(sha256)  # the copies brought to one drive become one file again
-        except Exception:  # the move is done; the copies stay as they are
-            pass
+        except Exception as error:  # the move is done; the copies stay as they are
+            try:
+                from memorive.platform.logs import log_error
+                log_error("PaperMover", "移动后合并副本失败(移动已完成,副本保持原样)",
+                          context={"step": "merge_originals", "error": type(error).__name__})
+            except Exception:  # a log that cannot be written changes nothing of the move
+                pass
         return again
 
     def _undo_copies(self, sha256: str, target: str, jobs: Mapping[str, str], moving: Mapping[str, Path],
