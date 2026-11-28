@@ -683,8 +683,7 @@ def _verified_only(active, ver_cache, drop, _ex):
         else:
             drop["verified_fail"] += 1
             _ex(h["chunk_id"], "verified_fail")
-    active = kept
-    return active
+    return kept
 
 
 def _rank(question, strategy, active, lib_root, chunk_metadata_cache, fm_cache, drop,
