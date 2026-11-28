@@ -1,14 +1,11 @@
-"""README.md, AGENTS.md and DATA_FILES.md in the data root (DATA_FILES.md, "The data folder"): what each folder is and
-what may be edited by hand, for people; what to read first, how to look things up and how to write, for agents; and
-the file formats, as this version of memo writes them, which the other two link (also with no network).
-
-memo writes them at each start of the research workspace (service.py): README.md in the interface language,
-AGENTS.md in English, since only agents read it, DATA_FILES.md as the program carries it (the package has it at its
-root, BUILD_RESOURCES.json; a source checkout in memorive_desktop/). Each begins with
-MARK; a file of that name without MARK as its first line is the user's own and is never touched (GUIDE_KEPT). A file
-that has MARK is written again only when its text is not the one memo would write: a new version, another interface
-language, or a hand edit (the files say so). The names come from the folder policy (profile_files). A file that
-cannot be written is left as it is and reported; the next start tries again.
+"""README.md, AGENTS.md and DATA_FILES.md of the data root (DATA_FILES.md, "The data folder"), written
+at each start of the research workspace: README.md in the interface language, AGENTS.md in English
+(only agents read it), DATA_FILES.md as the program ships it (BUILD_RESOURCES.json; from source,
+memorive_desktop/): the file formats the other two link, there also without a network. Each begins
+with MARK; a same-named file without it is the user's and never
+touched. One with MARK is rewritten only when its text differs (new version, other language, or a
+hand edit, as the files warn). One that cannot be written is reported and tried at the next start.
+Names come from the folder policy (profile_files).
 """
 from __future__ import annotations
 
@@ -61,7 +58,7 @@ Memorive 的论文、对话、知识和设置都在这个文件夹里。项目�
 """,
 }
 
-# For agents only, so in English whatever the interface language (yume 2026-11-28), like STATE.md.
+# for agents only, so in English whatever the interface language, like STATE.md
 AGENTS = f"""# For agents: this data folder
 
 This is the data folder of Memorive: the user's papers, conversations, knowledge and the state of their projects. `README.md` says what each folder is and what may be edited by hand. memo writes this file again at each start.
@@ -86,10 +83,10 @@ This is the data folder of Memorive: the user's papers, conversations, knowledge
 
 
 def write_guides(root: Path | str, locale: str, formats: Path = DATA_FILES_SHIPPED) -> list[str]:
-    """Write README.md, AGENTS.md and DATA_FILES.md into the data root, README.md in this interface language (zh-CN
-    while a language has no text yet). formats: the DATA_FILES.md the program carries. Returns what was not written:
-    GUIDE_KEPT:<name> for a file of the user's own (no MARK as its first line), GUIDE_NOT_WRITTEN:<name>:<error> for one
-    that could not be written (also DATA_FILES.md when the program does not carry it)."""
+    """Writes the three files into the data root (README.md in zh-CN while a language has no text). formats:
+    the shipped DATA_FILES.md. Returns what was not written: GUIDE_KEPT:<name> (the user's own file) or
+    GUIDE_NOT_WRITTEN:<name>:<error> (also DATA_FILES.md when not shipped).
+    """
     names = load_folder_management_policy().payload['profile_files']
     problems = []
     try:

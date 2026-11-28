@@ -97,7 +97,6 @@ def _api_services_and_models(accepted):
 
 
 def _add_cli_services(accepted, services, cli_service_enabled, configured_models):
-    """The command-line services and their models, and which of them are enabled."""
     for cli_service in accepted["cli_services"]:
         for model in cli_service["models"]:
             services[model["profile_ref"]] = {
@@ -127,7 +126,6 @@ def _add_cli_services(accepted, services, cli_service_enabled, configured_models
 
 
 def _add_local_profiles(local_model_profiles, services, configured_models):
-    """The local model profiles as services and models."""
     for local_profile in local_model_profiles or ():
         profile_ref = str(local_profile.get("profile_ref") or "")
         model_name = str(local_profile.get("model_name") or "")
@@ -291,7 +289,6 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
 
 
 def _profile_catalog(configured_models, services):
-    """The models in settings-id order as the profile catalog of the snapshot."""
     profile_catalog = []
     for option in configured_models:
         service = services.get(option["profile_ref"])
@@ -326,10 +323,8 @@ def build_core_execution_snapshot(
     local_model_profiles: Sequence[Mapping[str, Any]] | None = None,
     document_structure_config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Translate saved Settings v5 into the immutable Core nine-node job shape.
-
-    This function binds configuration only.  It never reads credential values,
-    enables a provider route, or sends a model request.
+    """Saved Settings v5 as the immutable Core nine-node job shape. Binds configuration only: it reads no
+    credentials, enables no route and sends nothing.
     """
 
     if isinstance(settings_revision, bool) or not isinstance(settings_revision, int) or settings_revision < 0:
@@ -344,10 +339,9 @@ def build_core_execution_snapshot(
     (definitions, execution_nodes, required_model_nodes_ready) = _core_node_definitions(
         accepted, services, cli_service_enabled
     )
-    # Node 06 has two distinct dependencies: vector retrieval stays in node
-    # 02's exact embedding space, while the amount of material it may assemble
-    # is planned against node 07's selected analysis capacity.  Keep both
-    # sources explicit so the UI and frozen job never conflate them.
+    # Node 06 depends on two nodes: vector retrieval stays in node 02's embedding space, while how much
+    # material it may assemble is planned against node 07's analysis capacity. Both stay explicit so the UI
+    # and the frozen job never mix them up.
     if (
         isinstance(execution_nodes.get("06_CONTEXT_PACK"), dict)
         and isinstance(execution_nodes.get("07_ANALYSIS"), dict)
@@ -382,9 +376,8 @@ def build_core_execution_snapshot(
             "nodes": execution_nodes,
         },
         "configured_models": configured_models,
-        # Used only by the native current-task controller to resolve a user's
-        # task-scoped selection.  Product projections remove this field before
-        # crossing into the web view; credential values are never present.
+        # Only for the native current-task controller to resolve a task-scoped choice; product views drop it
+        # before the web view. It holds no credential values.
         "profile_catalog": profile_catalog,
         "configuration_ready": configuration_ready,
         "external_route_activated": False,

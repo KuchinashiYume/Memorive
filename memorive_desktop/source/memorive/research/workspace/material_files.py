@@ -1,13 +1,8 @@
-"""Where the files of research material are now, and which files may be read at all.
-
-A saved artifact (one document of a research project) records the absolute paths of its files: the document
-or the workspace's copy of it, the original it was made from, the text taken out of it, its page layout in
-the library. MaterialFiles says where they are now, also after the data folder moved, and checks that they
-lie where files of that kind may lie. Whoever reads a file afterwards compares its hash. Where new copies
-go (library_snapshots, attachments) is decided here too.
-
-safe_path() decides which files may be read at all: only below the given root, not through links,
-not inside private folders (.git, .obsidian, node_modules ...).
+"""Where the files of research material are now, and which may be read. An artifact records absolute
+paths (its document or the workspace's copy, the original, the extracted text, the page layout in the
+library); MaterialFiles finds them, also after the data folder moved, checks they lie where their
+kind may, and decides where new copies go. Readers then compare hashes. safe_path() allows only files
+below the given root, not through links or in private folders (.git, .obsidian, node_modules ...).
 """
 import stat
 from pathlib import Path
@@ -64,8 +59,6 @@ def connected_path(connection, path):
 
 
 class MaterialFiles:
-    """The files of the artifacts in one research workspace (its Store)."""
-
     def __init__(self, store):
         self.workspace = store.root
         self._places = None
@@ -100,12 +93,10 @@ class MaterialFiles:
         return path
 
     def original(self, artifact) -> Path | None:
-        """The document the artifact was made from, if it has one."""
         recorded = artifact.get('source_original_path')
         return safe_path(self._now(artifact, artifact['root']), self._now(artifact, recorded)) if recorded else None
 
     def extraction(self, artifact) -> Path | None:
-        """The text taken out of the document, if it was kept."""
         if not artifact.get('extraction_path'):
             return None
         path = self._now(artifact, artifact['extraction_path']).resolve(strict=False)
@@ -131,7 +122,6 @@ class MaterialFiles:
     # ── where new copies go ──
 
     def snapshot(self, content_hash, suffix) -> Path:
-        """The workspace's copy of a library file, named by its content."""
         return self.workspace / 'library_snapshots' / (content_hash + suffix)
 
     @property
@@ -144,11 +134,11 @@ class MaterialFiles:
         return Path(recorded) if artifact['kind'] == 'source' else self._here(recorded)
 
     def _here(self, recorded):
-        """A path recorded inside this workspace, below the workspace's folder as it is now.
-        COMPATIBILITY (兼容): records keep absolute
-        paths; when the data folder was moved as a whole (a restored backup, another drive) each file is at the same
-        place below this folder. A path that is below this folder already, or has no folder of this folder's name,
-        is returned as recorded. Callers still compare the file's hash."""
+        """A recorded path inside this workspace, placed below its folder now. COMPATIBILITY (兼容): records keep
+        absolute paths, and when the data folder moved as a whole (restored backup, another drive) each file
+        is at the same place below this folder. A path already below it, or without a folder of its name, is
+        returned as recorded; callers still compare hashes.
+        """
         path = Path(recorded)
         if path.is_relative_to(self.workspace):
             return path
@@ -156,19 +146,20 @@ class MaterialFiles:
         return path if old is None else self.workspace.joinpath(*path.parts[len(old.parts):])
 
     def _old_workspace(self, recorded):
-        """Where this workspace's folder was when the path was recorded: the folder of this name in the path below
-        which the same place exists now (the first such folder when none does), or None."""
+        """Where this workspace was when the path was recorded: the folder of its name in the path below which
+        the same place exists now (else the first such folder), or None.
+        """
         parts = Path(recorded).parts
         roots = [Path(*parts[:i + 1]) for i, part in enumerate(parts) if part == self.workspace.name]
         return next((root for root in roots if self.workspace.joinpath(*parts[len(root.parts):]).exists()),
                     roots[0] if roots else None)
 
     def _moved_with(self, recorded, inside):
-        """A path recorded outside this workspace but in the data folder that moved with it (a page layout in the
-        library); COMPATIBILITY (兼容), see _here().
-        inside: a path the same record keeps inside the workspace, which shows where the workspace was.
-        The part the path shares with the old workspace folder is replaced by the matching part of the workspace's
-        folder now. A path that still exists, or with nothing to go by, is returned as recorded."""
+        """A recorded path outside this workspace but in the data folder that moved with it (a page layout in
+        the library); COMPATIBILITY (兼容), see _here(). inside: a path of the same record inside the
+        workspace, showing where it was; the shared part is replaced by the workspace's now. A path that
+        still exists, or with nothing to go by, is returned as recorded.
+        """
         path = plain_path(recorded)  # the library gives its folders in the long Windows form
         old = self._old_workspace(inside)
         if windows_io_path(path).exists() or old is None or old == self.workspace:

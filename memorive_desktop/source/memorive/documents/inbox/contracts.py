@@ -32,18 +32,20 @@ class InboxError(RuntimeError):
 
 
 class WorkflowNotReady(ApplicationError):
-    """A file is dispatched while a step of the workflow has no model (settings, "current flow"). No intent is
-    written, so the file stays queued and a later dispatch starts it once the models are set; an intent frozen with
-    this workflow would fail in the worker and be replayed by every later dispatch of the same key. An application
-    error, so its code reaches the window and the companions (Zotero, Obsidian) through the service."""
+    """A file dispatched while a workflow step has no model. No intent is written, so it stays queued and
+    starts once models are set; an intent frozen with this workflow would fail in the worker and be
+    replayed by every later dispatch of its key. An ApplicationError, so the code reaches the window and
+    the companions (Zotero, Obsidian).
+    """
     code = "INBOX_WORKFLOW_NOT_READY"
     category = "validation"
     retryable = True
 
 
 def start_key(item_id: str) -> str:
-    """The dispatch key that starts an imported file's job: the inbox's automatic run uses it, and so
-    does anything else that starts a file right after importing it, so the job starts once."""
+    """The dispatch key of an imported file's job, shared by the automatic run and anything else that starts
+    a file just imported, so the job starts once.
+    """
     return f"auto:{item_id}"
 
 

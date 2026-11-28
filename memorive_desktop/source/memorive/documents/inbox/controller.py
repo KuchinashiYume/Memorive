@@ -39,8 +39,9 @@ class SimulatedCrash(RuntimeError):
 
 
 def _newest_first(timestamp: str) -> tuple[int, ...]:
-    """Sort key that puts later timestamps first. The inbox writes every created_at with utc_now(), one fixed
-    format, so comparing the negated characters reverses the time order."""
+    """Newest first: every created_at has utc_now()'s one fixed format, so negated characters reverse the
+    time order.
+    """
     return tuple(-ord(character) for character in timestamp)
 
 
@@ -53,8 +54,6 @@ def _freeze_selection(method):
 
 
 class InboxController:
-    """Inbox import custody and durable dispatch-intent orchestration."""
-
     def __init__(
         self,
         *,
@@ -128,7 +127,7 @@ class InboxController:
             if windows_io_path(self.path_of(row['bound_locator'])).is_file() or self._elsewhere(row.get('content_sha256')):
                 return row
             # A paper whose original stays in Zotero or Obsidian has no inbox copy once processed: it is the same
-            # paper while that file is the one processed (documents/storage/external.py).
+            # paper while that file is the processed one (documents/storage/external.py).
             from memorive.documents.storage import external
             held = row.get('held_elsewhere')
             return row if held and external.where(held)[0] == external.PRESENT else None
@@ -254,8 +253,8 @@ class InboxController:
                     "content_sha256": content_sha,
                     "bound_locator": locator,
                     "bytes": int(binding["bytes"]),
-                    # The original held elsewhere is the file with the bytes memo bound and processes, not what the
-                    # app said when it was read before (another reader may have saved into it in between).
+                    # An original held elsewhere is the file with the bytes memo bound and processes, not what the app said
+                    # earlier: another reader may have saved into it since.
                     **({"held_elsewhere": dict(row["held_elsewhere"], sha256=str(content_sha).upper(), bytes=int(binding["bytes"]))}
                        if row.get("held_elsewhere") else {}),
                     "extension": str(preflight["extension"]),
@@ -752,9 +751,10 @@ class InboxController:
 
     @_freeze_selection
     def release_failed(self, job_id: str, processed_job_id: str = "") -> dict[str, Any]:
-        """The failed task of a file was deleted: the file waits again, to be started anew, with the settings of that time,
-        the next time automatic execution is turned on. It does not start at once: that would cost model calls nobody
-        asked for. A file that was processed before, by processed_job_id, is done."""
+        """A deleted failed task: the file waits to be started anew, with the settings of then, when automatic
+        execution is next turned on. Not at once, which would cost model calls nobody asked for. One already
+        processed by processed_job_id is done.
+        """
 
         require_identifier(job_id, "job_id")
         released = []
@@ -810,9 +810,8 @@ class InboxController:
             if intent["state"] != "PENDING":
                 continue
             item = self.store.read_item(intent["item_id"])
-            # A durable outbox intent is only a queued request.  The item must
-            # not appear as active until the worker has created and bound the
-            # real Core job.
+            # A durable outbox intent is only a queued request: the item is not active until the worker has made
+            # and bound the real Core job.
             if item["state"] == "PROCESSING" and not item.get("job_id"):
                 self.store.update_item(
                     item["item_id"],
@@ -829,7 +828,7 @@ class InboxController:
         }
 
     def reconcile_core_cancellation(self, intent: Mapping[str, Any]) -> bool:
-        """Close the inbox projection of a cancelled task; retain its source and task history."""
+        """Closes the inbox side of a cancelled task, keeping its source and task history."""
         receipt = intent.get("receipt") or {}
         if (intent.get("state") != "CANCELLED"
                 or receipt.get("schema_version") != "DesktopCoreExecutionControl-v1"
@@ -934,8 +933,6 @@ class InboxController:
         return self.store.update_item(item_id,'DATA_REVIEW_BINDINGS',change)
 
     def bind_core_job(self, item_id: str, *, job_id: str) -> dict[str, Any]:
-        """Bind the durable Core job created for one pending dispatch intent."""
-
         require_identifier(item_id, "item_id")
         require_identifier(job_id, "job_id")
         item = self.store.read_item(item_id)
@@ -1363,10 +1360,9 @@ class InboxController:
                 4 if state == "QUEUED" else
                 5
             )
-            # Files just imported (group 3) show the newest first, so what the user added last is on top of the
-            # waiting files; the other groups keep the oldest first, the order the queue runs in. Up to v2.00
-            # group 3 was sorted by the time text read backwards, which ordered it by the last microsecond
-            # digits and shuffled every import (fixed by the rule in DEVELOPING.md, "Inherited behaviour").
+            # Just-imported files (group 3) show newest first, so what was added last is on top; the other groups
+            # keep queue order, oldest first. Group 3 was once sorted by the time text read backwards, which
+            # shuffled every import (DEVELOPING.md, "Inherited behaviour").
             created_at = str(item["created_at"])
             return (group, _newest_first(created_at) if group == 3 else created_at, item["item_id"])
 
