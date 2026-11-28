@@ -505,3 +505,24 @@ def test_what_the_start_found_goes_to_the_runtime_log(data_root, monkeypatch):
     assert module == "DataFiles" and "project:old_one" in context["exported"]
     ResearchWorkspace(root, recover=True).close()
     assert len(written) == 1  # a start that finds nothing writes nothing
+
+
+def test_text_freed_before_the_upgrade_is_gone_after_forgetting(data_root):
+    import sqlite3
+    root = data_root / "workspace" / "research_workspace"
+    Store(root).put("memory", "mem_1", "default", {"text": "draft", "active": True, "scope": "project", "project": "default"})
+    # An earlier version rewrote the row many times without zeroing what it freed.
+    old = sqlite3.connect(root / "research_workspace_v1.sqlite3")
+    for round_ in range(6):
+        body = json.dumps({"text": f"old secret version {round_} " * 400, "active": True, "scope": "project", "project": "default"})
+        old.execute("UPDATE objects SET body=? WHERE kind='memory' AND id='mem_1'", (body,))
+        old.commit()
+    old.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    old.close()
+    store = _store(data_root)
+    store.bring_up_to_files()
+    with store.tx() as db:
+        store.forgetting(db)
+        store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+    for path in [*root.glob("research_workspace_v1.sqlite3*"), root / Store.BACKUP_NAME]:
+        assert b"old secret" not in path.read_bytes(), path.name

@@ -146,7 +146,10 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
   In the research workspace the transaction that forgets calls `Store.forgetting`: every record it changes keeps
   no earlier line in its file, and the copies of the database kept aside (the backup made before the first
   export, and damaged databases a rebuild moved aside) get those rows as the transaction left them, nothing
-  else. A copy that cannot be opened keeps what it held and is reported at every start, so the user can delete it.
+  else, and are then vacuumed. Every write zeroes the pages it frees (secure_delete), and the first start
+  that exports old records makes the backup without free pages and vacuums the database once, so text freed by
+  earlier versions does not stay in free space either. A copy that cannot be opened keeps what it held and is
+  reported at every start, so the user can delete it.
 
 ## File records
 
