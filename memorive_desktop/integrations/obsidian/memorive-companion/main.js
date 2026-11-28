@@ -1014,8 +1014,10 @@ module.exports = class MemoriveCompanion extends Plugin {
   }
   async saveAnswer(note) {
     const editor = this.editor();
+    // Put into the reader's own note, the answer is text of theirs: Memorive gives it no properties there.
     if (editor) { editor.replaceSelection('\n' + note.text.replace(/^# /, '## ') + '\n'); return this.t('answer.inserted'); }
     const file = await this.newNote(note.title, note.text);
+    await this.properties(file, note.properties);
     await this.app.workspace.getLeaf(true).openFile(file);
     return this.t('answer.saved');
   }
@@ -1030,6 +1032,13 @@ module.exports = class MemoriveCompanion extends Plugin {
     let target = folder + '/' + name + '.md';
     for (let n = 2; this.app.vault.getAbstractFileByPath(target); n++) target = folder + '/' + name + ' ' + n + '.md';
     return this.app.vault.create(target, text);
+  }
+  /* Memorive's own keys (memo_…) in the header of a note it wrote; keys the reader added stay as they are. */
+  async properties(file, values) {
+    if (!values) return;
+    await this.app.fileManager.processFrontMatter(file, header => {
+      for (const [key, value] of Object.entries(values)) if (key.startsWith('memo_')) header[key] = value;
+    });
   }
   async makeFolder(folder) {
     let at = '';
@@ -1050,6 +1059,8 @@ module.exports = class MemoriveCompanion extends Plugin {
     const written = await vault.read(vault.getAbstractFileByPath(target));
     if (textHash(written) !== plan.text_hash) throw Error('NOTE_CHANGED');
     await this.call('writeback_ack', { plan_id: plan.id, text_hash: plan.text_hash });
+    // After the receipt: the next write-back reads the header with the note, outside Memorive's block.
+    await this.properties(vault.getAbstractFileByPath(target), plan.properties);
     return this.t('outputs.kept');
   }
 

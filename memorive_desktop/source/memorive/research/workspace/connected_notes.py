@@ -103,6 +103,39 @@ def answer_note(question, answer, sources, language):
     return '\n'.join(lines)
 
 
+# ── properties of the notes Memorive writes into an Obsidian vault ──
+# Memorive writes only keys of its own (memo_…) in the header of a note it wrote; a key the reader added stays. Obsidian
+# shows them as properties and Bases can list them ("needs review", "basis changed").
+
+def answer_properties(thread_id, answer, sources, version):
+    """The properties of an answer note: which answer of which conversation, whether its claims were checked, which
+    saved version, what it rests on and whether that changed. sources: [{title, link, changed}]."""
+    reviews = [r for r in answer.get('claim_reviews') or [] if r.get('status') not in (None, 'NOT_REVIEWED')]
+    status = 'unchecked' if not reviews else 'checked' if all(r['status'] == 'SUPPORTED' for r in reviews) else 'needs_review'
+    found = {'memo_id': thread_id + '#' + answer['id'], 'memo_kind': 'answer', 'memo_status': status,
+             'memo_version': version, 'memo_basis': [_basis(s) for s in sources],
+             'memo_basis_changed': any(s.get('changed') for s in sources), 'memo_written': (answer.get('created_at') or '')[:10]}
+    if answer.get('reviewed_at'):
+        found['memo_reviewed'] = answer['reviewed_at'][:10]
+    return found
+
+
+def paper_properties(document, link, written):
+    """The properties of the note that holds a paper's outputs: the paper, the version of its files the note was
+    made from, and where its source is."""
+    return {'memo_id': document['id'], 'memo_kind': 'paper', 'memo_status': document['state'],
+            'memo_version': document['fingerprint'][:12],
+            'memo_basis': [_basis({'title': document['title'], 'link': link})], 'memo_basis_changed': False,
+            'memo_written': written[:10]}
+
+
+def _basis(source):
+    link = source.get('link')
+    if link and link.startswith('[['):
+        return link.split('#', 1)[0] + ']]'  # a property links to the note or file; the page stays in the text
+    return link or source.get('title') or ''
+
+
 # ── HTML for Zotero ──
 
 def inline(text):

@@ -795,6 +795,9 @@ class Connections:
                 value, text=merged, managed_hash='', managed_text=connected_notes.text_hash(mine), text_hash=digest(merged)))
         if old and not match:
             return conflict('MANAGED_BLOCK_REMOVED')
+        if connection['provider'] == 'obsidian':  # the plugin writes them into the note's header after the note
+            value['properties'] = connected_notes.paper_properties(document, self._source_link(connection, document),
+                                                                   value['created_at'])
         block = begin + '\n' + body + '\n' + end
         if match:
             merged = existing_text[:match.start()] + block + existing_text[match.end():]
@@ -837,16 +840,34 @@ class Connections:
         language, sources = freeze(self.ws.language_settings_get()), []
         for cited in answer.get('citations') or []:
             place = ('p. ' + str(cited['page']) if cited.get('page') else '')
-            link = None
+            link, changed = None, False
             try:
                 now_ = self.ws.index.read(cited['id'], connection['project'], expected_hash=cited['content_hash'])
                 link = self._link(connection, now_)
             except (ValueError, OSError):
+                changed = True
                 place += (', ' if place else '') + choose(language, '来源已变化', 'the source has changed', '出典が変更されています')
-            sources.append({'title': cited['title'], 'place': place, 'link': link})
+            sources.append({'title': cited['title'], 'place': place, 'link': link, 'changed': changed})
         text = connected_notes.answer_note(question, answer['text'], sources, language)
-        return {'title': ' '.join(question.split())[:120], 'text': '<div data-schema-version="9">' + connected_notes.to_html(text) + '</div>'
-                if format == 'html' else text}
+        title = ' '.join(question.split())[:120]
+        if format == 'html':
+            return {'title': title, 'text': '<div data-schema-version="9">' + connected_notes.to_html(text) + '</div>'}
+        note = {'title': title, 'text': text}
+        if connection['provider'] == 'obsidian':  # the plugin writes them as the new note's properties
+            versions = self.ws.saves.history(thread_id, message_id)['versions']
+            note['properties'] = connected_notes.answer_properties(thread_id, answer, sources, versions[-1]['number'])
+        return note
+
+    @staticmethod
+    def _source_link(connection, document):
+        """The link to a paper's file as a note of this connection writes it, when the file lies in the same vault."""
+        if connection['provider'] != 'obsidian' or document.get('connection_id') != connection['id'] or not document.get('path'):
+            return None
+        try:
+            inside = Path(document['path']).relative_to(connection['root'])
+        except ValueError:
+            return None
+        return '[[' + str(inside).replace('\\', '/')
 
     @staticmethod
     def _link(connection, evidence):

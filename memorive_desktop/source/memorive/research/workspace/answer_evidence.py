@@ -583,7 +583,7 @@ class AnswerEvidence:
                         self.ws.index.read(r['id'],thread['project'],expected_hash=r['content_hash'],db=db)
                     existing={r['id']:r for r in message.get('claim_reviews',[])} if message.get('review_binding')==check['binding'] else {}
                     existing.update({r['id']:r for r in rows})
-                    message.update(claim_reviews=list(existing.values()),review_binding=check['binding'],review_contract=CONTRACT)
+                    message.update(claim_reviews=list(existing.values()),review_binding=check['binding'],review_contract=CONTRACT,reviewed_at=now())
                     reply=None
                     if job.get('conversation_question'):
                         from memorive.research.workspace.answer_conversation import review_reply,append_reply
