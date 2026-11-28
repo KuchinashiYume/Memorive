@@ -743,3 +743,26 @@ def test_a_deleted_database_takes_the_version_from_before_a_stopped_write_where_
     assert _epochs_in_files(data_root) == {"default": 0, "project_a": 0}
     assert _unfinished_notes(data_root) == []
     assert _store(data_root).bring_up_to_files()["undone"] == []  # said once, by the start that undid it
+
+
+_OLD_MEMORY = {"text": "Old note: report in Celsius.", "scope": "project", "project": "default", "active": True,
+               "confirmed_by": "user", "kind": "preference_or_project_context", "created_at": "2026-10-01T00:00:00Z"}
+
+
+def _memories(workspace):
+    return sorted(m["text"] for m in workspace.store.list("memory", "default"))
+
+
+def test_an_agent_that_opens_research_data_from_before_files_first_keeps_it_and_its_own_write(data_root):
+    root = data_root / "workspace" / "research_workspace"
+    Store(root).put("memory", "mem_old", "default", dict(_OLD_MEMORY))  # the database alone, as before files
+    agent = ResearchWorkspace(root, catalog=lambda: [])  # how the agent entry opens it: recover off
+    agent.memory_save("New note from an agent after the update.")
+    agent.close()
+    for path in root.glob("research_workspace_v1.sqlite3*"):
+        path.unlink()  # the guide calls the database an index
+    desktop = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    try:
+        assert _memories(desktop) == ["New note from an agent after the update.", "Old note: report in Celsius."]
+    finally:
+        desktop.close()

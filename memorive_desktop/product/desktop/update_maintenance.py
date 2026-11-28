@@ -201,9 +201,23 @@ def migrate_contents(profile: Path) -> dict:
                              after_schema=updated.get('schema_version')))
     workspace = folders.path_for('WORKSPACE')/'research_workspace'
     if (workspace/'research_workspace_v1.sqlite3').exists():
+        from memorive.research.workspace.file_kinds import data_files
         from memorive.research.workspace.store import Store
-        Store(workspace)  # schema bootstrap only; no workspace model, archive loop or indexing.
+        files = data_files(workspace)
+        if files is not None and not Path(files.root).resolve().is_relative_to(profile.resolve()):
+            files = None  # a data folder outside this copy is not written here; its first start exports it
+        store = Store(workspace, files=files)  # schema bootstrap; no workspace model, archive loop or indexing.
         migrated.append(dict(kind='existing_research_store_bootstrap', lifecycle_schema=2))
+        if files is not None:
+            # Records from before they were kept in files are written to files here, in the copy: an update that
+            # says it passed leaves no record only in the database, which the guide calls an index.
+            report = store.bring_up_to_files()
+            with store.read() as db:
+                _rows, behind = store._behind(db, files.scan())
+            if behind or report['unread']:
+                raise ValueError('UPDATE_RESEARCH_FILES_NOT_EXPORTED')
+            migrated.append(dict(kind='research_records_to_files', exported=len(report['exported']),
+                                 problems=list(report['problems'])))
     checks = []
     for name in inventory(profile):
         path = profile/name

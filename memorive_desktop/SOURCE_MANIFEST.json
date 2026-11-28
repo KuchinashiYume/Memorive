@@ -3207,8 +3207,8 @@
     },
     {
       "path": "product/desktop/update_maintenance.py",
-      "sha256": "63fcde764dcb85b5426a601498386b7ea4b9062373fea3d35836afb13ed736d6",
-      "bytes": 17410
+      "sha256": "044c68ae8a504c9e870b22f875d1e079250e84e0d07f520d7d898807638a5035",
+      "bytes": 18416
     },
     {
       "path": "product/desktop/update_release.json",
@@ -8137,8 +8137,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "74ec0a9a0f71d13e198fe2ac6302bc96416ade058fc0b891df13971093e803d4",
-      "bytes": 46548
+      "sha256": "d22385f0145f0db2452c0fbaa9be33d6149661ae88816986e1615eaaa16eb027",
+      "bytes": 47052
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",
