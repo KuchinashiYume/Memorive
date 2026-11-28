@@ -55,7 +55,9 @@ class SessionsProductController(
         refinement_lifecycle_observer: Any | None = None,
         refinement_queue_observer: Any | None = None,
         refinement_result_observer: Any | None = None,
+        library_root: Path | None = None,
     ):
+        # library_root: the data's LIBRARY folder; the imported conversations are kept in its sessions/ (files.py).
         self.service = service
         self.control_store = control_store
         self.contract_root = contract_root.resolve()
@@ -118,6 +120,7 @@ class SessionsProductController(
         self._session_archive = SessionArchive(
             self.state_root / "session_archive_v1.sqlite3",
             self.state_root / "session_source_snapshots_private",
+            library_root / "sessions" if library_root is not None else None,
         )
         self._refinement_root = self.state_root / "refinement_private"
         self._refinement_root.mkdir(parents=True, exist_ok=True)
