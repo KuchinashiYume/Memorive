@@ -178,7 +178,9 @@ Subjects who slept less than six hours scored 12% lower on the working memory ta
 
 - Each header line is `<key>: <value>`, the key in `a-z 0-9 _`, the value one line of JSON. JSON on one
   line is also YAML, so Obsidian shows the header as properties, and memo reads it without a YAML library.
-- The body is Markdown, UTF-8, LF.
+- The body is Markdown, UTF-8, LF. In a knowledge file it is written from the header (title, claim, scope,
+  limitations) for reading, and nothing reads it back: an edit there changes nothing, and the next write of
+  the entry replaces it. Knowledge is worded again in Memorive, as a revision that a person confirms.
 - Every state of a record is a file, drafts and rejected ones too; `status` says which.
 - A file is written whole: a temporary file in the same folder, flushed, then moved over the old one.
 - When a newer version replaces a record that has its own id, the old record's file moves to `history/`
