@@ -100,3 +100,15 @@ def test_the_same_pdf_given_to_memo_itself_keeps_its_copy(desk, tmp_path):
     desk.worker.run_pending_once()
 
     assert copy.read_bytes() == PDF
+
+
+def test_the_original_is_the_file_with_the_bytes_memo_processed(desk):
+    # Zotero's record was read with one version; another reader saved into the file before memo bound it.
+    desk.zotero.write_bytes(PDF + b"% annotated\n")
+    item = desk.add(desk.zotero, desk.held())
+    copy = desk.copy_of(item)
+    desk.before_success = lambda: desk.zotero.write_bytes(PDF)  # and back to the version of the record
+
+    desk.run()
+
+    assert copy.read_bytes() == PDF + b"% annotated\n"  # the bytes processed stay: Zotero's file is not those now

@@ -253,6 +253,10 @@ class InboxController:
                     "content_sha256": content_sha,
                     "bound_locator": locator,
                     "bytes": int(binding["bytes"]),
+                    # The original held elsewhere is the file with the bytes memo bound and processes, not what the
+                    # app said when it was read before (another reader may have saved into it in between).
+                    **({"held_elsewhere": dict(row["held_elsewhere"], sha256=str(content_sha).upper(), bytes=int(binding["bytes"]))}
+                       if row.get("held_elsewhere") else {}),
                     "extension": str(preflight["extension"]),
                     "source_identity": immutable(binding["source_identity"]),
                     "source_handle_stable_during_copy": True,
