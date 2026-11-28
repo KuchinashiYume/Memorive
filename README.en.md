@@ -18,7 +18,7 @@ Connect a cloud model API, a command-line tool you are already signed in to (suc
 
 ## Before upgrading to v2.00
 
-**v1.03 and other earlier versions do not support reading a data folder after it has been upgraded to v2.00.** Before upgrading, back up the entire data folder to a separate location. To continue using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after the upgrade in a format the earlier version supports.
+**v1.03 and other earlier versions do not support reading a data folder after it has been upgraded to v2.00.** Do not open an upgraded data folder with an earlier version: if you change it there and then open v2.00 again, whatever you forgot, hid or moved to another storage location in the earlier version is undone, and forgotten content comes back. Before upgrading, back up the entire data folder to a separate location. To continue using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after the upgrade in a format the earlier version supports.
 
 ## New in v1.03
 
