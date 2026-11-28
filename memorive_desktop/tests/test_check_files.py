@@ -199,3 +199,43 @@ def test_a_newer_check_that_cannot_replace_data_md_leaves_both_current_files_as_
 
     assert {name: (checks / name).read_bytes() for name in before} == before
     assert reviews.get("job_1")["data_report_id"] == first["report_id"]
+
+
+def test_a_deleted_review_database_gets_the_job_its_reports_and_the_notes_back_from_the_files(made, tmp_path):
+    reviews, products = made
+    first = _report("job_1", "The percentages of row 3 do not add up.")
+    _publish(reviews, products, first)
+    newer = _report("job_1", "Table 2 counts 41 patients, the text says 40.")
+    _publish(reviews, products, newer)
+    reviews.disposition(newer["report_id"], finding_id=newer["findings"][0]["finding_id"], action="DEFERRED",
+                        reason="Ask the authors", evidence="", operation_id="op_1", products=products)
+    for path in reviews.path.parent.glob("literature_review.sqlite3*"):
+        path.unlink()
+
+    again = ReviewStore(tmp_path / "core_jobs")
+    started = lambda: again.create("job_1", item_id="item_1", source_sha256=SOURCE, config={}, logic_selected=False,
+                                   source_name="Smith 2024 Sleep.pdf")
+    brought = again.bring_up_reports([("job_1", started)], lambda job: products)
+    notes = again.bring_up_notes(lambda job: products)
+
+    assert brought == {"restored": 2, "problems": []} and notes["restored"] == 1
+    assert again.get("job_1")["data_report_id"] == newer["report_id"]  # the one checks/data.jsonl names
+    assert again.report(first["report_id"]) == first and again.report(newer["report_id"]) == newer
+    assert [d["operation_id"] for d in again.dispositions(newer["report_id"])] == ["op_1"]
+    assert again.bring_up_reports([("job_1", started)], lambda job: products)["restored"] == 0  # once
+
+
+def test_a_report_file_changed_by_hand_is_not_taken_back(made, tmp_path):
+    reviews, products = made
+    report = _report("job_1", "The percentages of row 3 do not add up.")
+    _publish(reviews, products, report)
+    history = _paper(products) / "checks" / "history" / (report["report_id"] + ".json")
+    history.write_text(history.read_text(encoding="utf-8").replace("row 3", "row 4"), encoding="utf-8")
+    for path in reviews.path.parent.glob("literature_review.sqlite3*"):
+        path.unlink()
+
+    again = ReviewStore(tmp_path / "core_jobs")
+    brought = again.bring_up_reports([("job_1", lambda: None)], lambda job: products)
+
+    assert brought["restored"] == 0 and brought["problems"][0].startswith("REVIEW_REPORT_FILE_NOT_TAKEN:")
+    assert again.get("job_1") is None

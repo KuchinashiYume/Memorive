@@ -66,7 +66,7 @@ Paper folders stay as they are inside. The two reports the library shows as `数
 published; reports published before were saved beside the products as `<report id>.md` and are still read there.
 `data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A note of the user on a
 finding is a line of `review.jsonl` (written before its row in the review database); the review service's start
-gives the database the notes the files hold and writes the files for notes only the database holds.
+gives the database the notes the files hold and writes the files for notes only the database holds. When the review database is lost, the start first makes the review job of each document job again (from the job's own snapshot) where `checks/history/` holds its reports, takes each report whose `report_sha256` holds, and the current one `data.jsonl` / `logic.jsonl` names; a location offline is looked at again at the next start.
 
 ## Names of folders and files
 
