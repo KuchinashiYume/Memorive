@@ -155,11 +155,11 @@ class WorkFiles(_WorkLines):
         """STATE.md of each project with working memory, made again once its records came from the files (a
         start that brought rows up or exported them, a rebuild; Store._refresh_pages); every=False makes only
         the pages that are missing."""
-        for folder in files.kinds['project'].known(files).values():
+        for project, folder in files.kinds['project'].known(files).items():
             if not (folder / 'work').is_dir() or (not every and (folder / STATE).is_file()):
                 continue
             try:
-                write_state(folder, self, files.kinds['work_record'])
+                write_state(folder, self, files.kinds['work_record'], files.evidence_state, project)
             except OSError as error:
                 files.problem(f'WORK_STATE_NOT_WRITTEN:{type(error).__name__}')
 

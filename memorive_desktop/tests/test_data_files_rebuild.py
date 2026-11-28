@@ -894,3 +894,21 @@ def test_a_material_whose_new_excerpts_were_not_written_stays_with_its_old_ones(
     again.rebuild_from_files()
     with again.read() as db:
         assert [r[0] for r in db.execute("SELECT id FROM chunks WHERE artifact_id='art_1'")] == ["ev_new"]
+
+
+def test_pages_made_again_at_a_start_say_which_records_rest_on_excerpts_that_changed(data_root, monkeypatch):
+    import memorive.research.workspace.work_files as work_files
+    from memorive.research.workspace.work_memory import WorkMemory
+    root = data_root / "workspace" / "research_workspace"
+    ws = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    try:
+        # The workspace gives the data files its check of excerpts once its search is made.
+        assert ws.store.files.evidence_state.__self__.__class__ is WorkMemory
+        WorkMemory(ws).update("default", {"client_id": "dev_claude", "name": "Claude"}, name="Peak at 3.2 min missing")
+        made = []
+        monkeypatch.setattr(work_files, "write_state", lambda folder, works, records, evidence_state=None, project=None:
+                            made.append((project, evidence_state)))
+        ws.store.files.kinds["work"].refresh(ws.store.files, True)
+        assert made == [("default", ws.store.files.evidence_state)]
+    finally:
+        ws.close()

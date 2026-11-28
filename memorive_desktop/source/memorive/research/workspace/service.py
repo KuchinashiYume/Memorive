@@ -76,6 +76,11 @@ class ResearchWorkspace:
         self.store = Store(root, lifecycle_clock=lifecycle_clock, language=lambda: freeze_language(self.language_settings_get()),
                            files=data_files(root))
         self.index = EvidenceIndex(self.store)
+        if self.store.files is not None:
+            # STATE.md made again at a start or a rebuild says, as after an update, which records rest on excerpts
+            # that changed or are gone (work_memory.py).
+            from memorive.research.workspace.work_memory import WorkMemory
+            self.store.files.evidence_state = WorkMemory(self).evidence_state
         self.model = model
         self.catalog = catalog or (lambda: [])
         self.embedding_catalog = lambda: []
