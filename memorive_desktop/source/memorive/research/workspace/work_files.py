@@ -62,9 +62,7 @@ class _WorkLines:
         folder = _project_folder(files, entry.project)
         path = self._file(folder / 'work', entry)
         append(path, line)
-        for name, start in ((CONVENTIONS, CONVENTIONS_START), (INBOX, INBOX_START)):
-            if not (folder / name).exists():
-                write_atomic(folder / name, start.encode('utf-8'))
+        _write_once(folder)
         return path
 
     def remove(self, files, entry):
@@ -197,6 +195,21 @@ class WorkVersionFiles(_ByMonth):
 class WorkInboxFiles(_ByMonth):
     kind = 'work_inbox'
     folder_name = 'inbox'
+
+
+def _write_once(folder):
+    for name, start in ((CONVENTIONS, CONVENTIONS_START), (INBOX, INBOX_START)):
+        if not (folder / name).exists():
+            write_atomic(folder / name, start.encode('utf-8'))
+
+
+def start_files(files, project):
+    """STATE.md, conventions.md and inbox.md of a project that has no work yet, for a folder bound to it
+    (project_folders.py) to point to; files already there stay as they are."""
+    folder = _project_folder(files, project)
+    _write_once(folder)
+    if not (folder / STATE).exists():
+        write_state(folder, files.kinds['work'], files.kinds['work_record'])
 
 
 # STATE.md -----------------------------------------------------------------------------------------------

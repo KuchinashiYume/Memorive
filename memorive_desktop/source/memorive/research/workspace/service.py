@@ -313,6 +313,8 @@ class ResearchWorkspace:
                 raise ValueError('VAULT_INVALID')
             vault = str(folder)
         value = {'name': name.strip(), 'vault': vault, 'index_epoch': (old or {}).get('index_epoch', 0)}
+        if (old or {}).get('folders'):  # the folders bound to it (project_folders.py) stay bound
+            value['folders'] = old['folders']
         with self.store.tx() as db:
             result = self.store.put('project', identity, identity, value, expected=expected_revision, db=db)
             if old and old.get('vault') != vault:  # notes of the previous folder are no longer material

@@ -68,4 +68,5 @@ If `find` or `read` says Memorive could not be reached, answer from the extracte
 
 - **Without Memorive** (local PDF, MD or TXT files): prepare and cite with `scripts/sources.py`; read [source-tools.md](references/source-tools.md).
 - **Hosts with Memo MCP tools, older Memorive versions, mapping a saved standalone answer, saving knowledge drafts:** read [memo-bridge.md](references/memo-bridge.md).
+- **A folder bound to a Memorive project** (it has `.memorive/project.json`): that file names the project and its `STATE.md`, `conventions.md` and `inbox.md`. Read the first two before you begin; go on with `memo_work_resume` and write down where the work stands with `memo_work_update`; while memo is not running, write below the line of `inbox.md`.
 - Work files go to `work/` beside `handoff.json`. Returning an answer does not add it to the knowledge base.

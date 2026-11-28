@@ -50,7 +50,8 @@ def _spec(properties, *required):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 
 
-_ID, _PROJECT = _text(200), _text(200, 'The id of the project, from memo_work_list or memo_projects.')
+_ID, _PROJECT = _text(200), _text(200, 'The id of the project: in .memorive/project.json of the folder you work in, or '
+                                          'from memo_work_list or memo_projects.')
 _VERSION = {'type': 'integer', 'minimum': 1}
 _RECORD = _spec({
     'record_id': _text(200, 'To change a record that is there; leave it out for a new one.'),

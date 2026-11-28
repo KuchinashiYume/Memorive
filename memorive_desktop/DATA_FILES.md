@@ -274,6 +274,24 @@ what is fetched or computed again (metadata observed for a DOI, card fields inde
 coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
 conversation leaves, which ends with it.
 
+## Outside the data folder
+
+A project can be bound to folders of the user's own (a code repository, the working folder of a paper;
+`research/workspace/project_folders.py`). Memo writes there only:
+
+```text
+  .memorive/project.json   the project's id and name, and the paths of its memory folder, STATE.md,
+                           conventions.md and inbox.md
+  AGENTS.md                a short part between the lines <!-- memo:begin … --> and <!-- memo:end -->
+```
+
+The same part goes into the folder's `CLAUDE.md` (or `.claude/CLAUDE.md`, `CLAUDE.local.md`) when it has
+one, with an import of `.memorive/project.json`; memo makes no `CLAUDE.md`, because Claude Code reads
+`AGENTS.md` only where there is none. The part names no path of the computer, and in a Git repository
+`.memorive/` is added to `.git/info/exclude`, so the repository carries neither local paths nor anything of the
+memory. What is outside the two lines is never changed. Each change is shown before it is written; the
+project's `project.json` lists its folders (`folders`).
+
 ## Rebuilding
 
 Rebuilding from files recreates `index/` and, in the databases, the rows of every kind that is kept in

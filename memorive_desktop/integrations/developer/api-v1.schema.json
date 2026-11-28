@@ -618,7 +618,7 @@
           "minLength": 1,
           "maxLength": 200,
           "pattern": "\\S",
-          "description": "The id of the project, from memo_work_list or memo_projects."
+          "description": "The id of the project: in .memorive/project.json of the folder you work in, or from memo_work_list or memo_projects."
         },
         "status": {
           "type": "string",
@@ -641,7 +641,7 @@
           "minLength": 1,
           "maxLength": 200,
           "pattern": "\\S",
-          "description": "The id of the project, from memo_work_list or memo_projects."
+          "description": "The id of the project: in .memorive/project.json of the folder you work in, or from memo_work_list or memo_projects."
         },
         "work_id": {
           "type": "string",
@@ -678,7 +678,7 @@
           "minLength": 1,
           "maxLength": 200,
           "pattern": "\\S",
-          "description": "The id of the project, from memo_work_list or memo_projects."
+          "description": "The id of the project: in .memorive/project.json of the folder you work in, or from memo_work_list or memo_projects."
         },
         "work_id": {
           "type": "string",
@@ -810,7 +810,7 @@
           "minLength": 1,
           "maxLength": 200,
           "pattern": "\\S",
-          "description": "The id of the project, from memo_work_list or memo_projects."
+          "description": "The id of the project: in .memorive/project.json of the folder you work in, or from memo_work_list or memo_projects."
         },
         "query": {
           "type": "string",
