@@ -23,6 +23,7 @@ a search goes by the words alone.
 from datetime import datetime
 
 from memorive.research.workspace.store import now, uid
+from memorive.research.workspace.work_files import empty_inbox, inbox_notes, state_after_commit, user_conventions
 
 KINDS = ('progress', 'assessment', 'decision', 'discussion', 'convention', 'lesson')
 STATUSES = ('active', 'paused', 'done')
@@ -73,7 +74,9 @@ SCHEMAS = {
         'name': _text(160, 'What the work is, as the user would call it.'),
         'status': _choice(STATUSES, 'active: being done. paused: put aside. done: finished.'),
         'next_step': {'type': 'string', 'maxLength': 1000, 'description': 'So that someone else can begin with it.'},
-        'records': {'type': 'array', 'items': _RECORD, 'maxItems': 20}}, 'project'),
+        'records': {'type': 'array', 'items': _RECORD, 'maxItems': 20},
+        'inbox_filed': _text(64, 'The inbox sha256 from memo_work_resume, once its notes are written down in this call: the inbox is emptied.')},
+        'project'),
     'memo.work_search': _spec({
         'project': _PROJECT, 'query': _text(1000, 'The question, or with before_action what you are about to do.'),
         'limit': {'type': 'integer', 'minimum': 1, 'maximum': 24},
@@ -93,7 +96,9 @@ DESCRIPTIONS = {
         'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
         'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
         'what the client named in by wrote, and the word of the user only where its source quotes them. When you find that one is wrong, change it '
-        'with memo_work_update. versions_of shows what it said before.',
+        'with memo_work_update. versions_of shows what it said before. conventions_file is what the user wrote in conventions.md of the project: '
+        'follow it like the conventions. inbox holds notes an agent wrote while memo was not running: write them down with memo_work_update and '
+        'pass its sha256 as inbox_filed.',
     'memo.work_update':
         'Working memory (beta): write down where a work stands, for whoever goes on with it. A new work (name), its status or next step, new '
         'records, or a change of a record that is there (record_id, and the version you read). Write when something was ruled out, found or '
@@ -128,6 +133,14 @@ class WorkMemory:
     def __init__(self, workspace):
         self.store = workspace.store
         self.index = workspace.index
+
+    def _folder(self, project):
+        """The project's folder in the data folder (work_files.py), or None for a workspace kept outside one."""
+        files = self.store.files
+        if files is None or not files.keeps('project'):
+            return None
+        folder = files.kinds['project'].folder(files, project, None)
+        return folder if folder.is_dir() else None
 
     # Reading -----------------------------------------------------------------------------------
 
@@ -177,6 +190,14 @@ class WorkMemory:
             out['conventions'] = [dict(_shown_record(r), work_id=r['work_id']) for r in conventions if r['applies'] != 'action']
             if len(out['conventions']) < len(conventions):
                 out['before_you_act'] = BEFORE_YOU_ACT
+            folder = self._folder(project)
+            if folder is not None:
+                written = user_conventions(folder)
+                notes, sha256 = inbox_notes(folder)
+                if written:
+                    out['conventions_file'] = written
+                if notes:
+                    out['inbox'] = {'notes': notes, 'sha256': sha256}
         return out
 
     def _versions(self, work, identity, db):
@@ -212,8 +233,9 @@ class WorkMemory:
 
     # Writing -----------------------------------------------------------------------------------
 
-    def update(self, project, by, work_id=None, version=None, name=None, status=None, next_step=None, records=()):
-        """by: who writes, {'client_id', 'name'}. All of one call is written, or nothing."""
+    def update(self, project, by, work_id=None, version=None, name=None, status=None, next_step=None, records=(), inbox_filed=None):
+        """by: who writes, {'client_id', 'name'}. All of one call is written, or nothing. inbox_filed: the sha256 of inbox.md
+        whose notes this call wrote down; it is emptied afterwards, if nobody changed it meanwhile."""
         at = now()
         with self.store.tx() as db:
             change = {k: v for k, v in (('name', name), ('status', status), ('next_step', next_step)) if v is not None}
@@ -236,7 +258,13 @@ class WorkMemory:
                 changed = changed or new
             if changed:
                 work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
-        return {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
+        if self.store.files is not None and self.store.files.keeps('work'):
+            state_after_commit(self.store.files, project)
+        out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
+        if inbox_filed is not None:
+            folder = self._folder(project)
+            out['inbox_emptied'] = folder is not None and empty_inbox(folder, inbox_filed)
+        return out
 
     def _write_record(self, project, work_id, given, mine, by, at, db):
         if 'record_id' in given:

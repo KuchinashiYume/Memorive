@@ -39,7 +39,8 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
       materials.jsonl        the material the project uses: one line per change of each one's record
       materials/<id>.jsonl   the excerpts of one material, as answers and knowledge cite them
       work/works.jsonl       the works of the project's working memory
-      work/records/2026-11.jsonl   their records, one file per month
+      work/records/2026-11.jsonl   their records, by the month each was first written (all its lines there)
+      work/versions/2026-11.jsonl  each version of a work or a record as it was saved
       knowledge/             confirmed knowledge, one file per entry; history/ for replaced versions
       memory.jsonl           background used in this project only
       chats/[C-…] title/     messages.jsonl; answers/[A-…] v1.md, v2.md …
@@ -229,9 +230,10 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl` |
 | knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
 | the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
+| the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`; the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` and `inbox.md` are written once and then left to the user and agents |
 
-Conversations and answer versions, the project working memory, imported sessions, checks and review notes and
-the storage locations follow in their own batches, each in its own place of the layout above.
+Conversations and answer versions, imported sessions, checks and review notes and the storage locations follow
+in their own batches, each in its own place of the layout above.
 
 Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
 the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
