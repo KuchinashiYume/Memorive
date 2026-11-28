@@ -396,7 +396,8 @@ def test_an_import_of_two_conversations_cut_off_halfway_is_taken_as_none(tmp_pat
     again = _archive(tmp_path)
     try:
         assert again.brought_up["restored"] == 0 and again.brought_up["problems"] == []
-        assert again.get_session("kimi", "kimi-successor-repair-001") is None
+        with pytest.raises(KeyError):
+            again.get_session("kimi", "kimi-successor-repair-001")
         again.ingest(BrowserLibraryImporter.parse_payload(payload, raw_bytes=json.dumps(payload).encode("utf-8")))
         assert {again.get_session("kimi", f"kimi-successor-repair-00{n}")["message_count"] for n in (1, 2)} == {2, 4}
     finally:

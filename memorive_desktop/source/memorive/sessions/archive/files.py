@@ -284,6 +284,7 @@ class SessionFiles:
             'SELECT provider, provider_conversation_id, MAX(revision_id) FROM revisions GROUP BY 1, 2')}
         restored, repaired, exported, seen = 0, 0, 0, set()
         undone = self._undo_unfinished(db) or set()
+        repaired += len(undone & set(rows))  # given their files again as the database has them
         for payload, folder in self.sessions():
             key = (payload['provider'], payload['provider_conversation_id'])
             seen.add(key)
