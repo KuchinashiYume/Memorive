@@ -12,6 +12,13 @@ import threading
 import uuid
 
 
+
+def _held_and_gone(entry):
+    """An original that stays in Zotero or Obsidian and is not there as processed now (storage/external.py): the card
+    and the analysis are still memo's to open and confirm; only going back to the original is not possible."""
+    return bool(entry.get('source_held_by')) and not entry.get('source_file_exists', True)
+
+
 class PaperReview:
     def __init__(self, library):
         self.library = library
@@ -48,7 +55,7 @@ class PaperReview:
         files = {key:value['content_sha256'] for key,value in children.items()}
         manifest = {'source_sha256':entry['source_content_sha256'], 'job_id':entry['job_id'], 'files':files}
         digest = hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()
-        if verify:
+        if verify and not _held_and_gone(entry):
             lib.read_core_entry_file(entry,root_field='source_root',path_field='source_private_path',
                 sha256_field='source_content_sha256',error_scope='SOURCE')
             for child in children.values():
@@ -59,7 +66,7 @@ class PaperReview:
     def _written(self, logical):
         """When the files of a paper were written, and their sizes."""
         entries = self.library.core_entries_by_artifact_id
-        paths = {entries[logical]['source_private_path'], *(
+        paths = {*([] if _held_and_gone(entries[logical]) else [entries[logical]['source_private_path']]), *(
             value['private_path'] for key,value in entries.items()
             if value['job_id'] == entries[logical]['job_id'] and key != logical)}
         return {path:(found.st_mtime_ns, found.st_size) for path in paths for found in [os.stat(path)]}

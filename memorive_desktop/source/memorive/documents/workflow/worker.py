@@ -508,6 +508,7 @@ class CoreVerticalWorker:
                 "display_name": str(item.get("source_name") or item_id),
                 "content_sha256": input_sha256,
                 "bound_locator": str(item.get("bound_locator") or ""),
+                **({"held_elsewhere": deepcopy(dict(item["held_elsewhere"]))} if item.get("held_elsewhere") else {}),
             },
             "workflow_definition": deepcopy(snapshot["workflow_definition"]),
             "workflow_config": deepcopy(snapshot["workflow_config"]),
