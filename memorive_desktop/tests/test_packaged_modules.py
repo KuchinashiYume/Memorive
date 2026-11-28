@@ -117,3 +117,17 @@ def test_the_exam_packs_go_where_the_program_looks_for_them(tmp_path, monkeypatc
     (packs / "assets/a/v1/more.json").write_bytes(b"{}")
     with pytest.raises(ValueError, match="EXAM_PACKS_DIFFER_FROM_THEIR_LIST"):
         build_memorive.add_exam_packs(packs, tmp_path / "more")
+
+
+def test_the_help_goes_into_the_package_once():
+    """At help/, where the packaged program reads it; the copy under product/desktop/help/ stays out (build_memorive)."""
+    manifest = json.loads((DESKTOP / "SOURCE_MANIFEST.json").read_text(encoding="utf-8"))["files"]
+    resources = json.loads((DESKTOP / "BUILD_RESOURCES.json").read_text(encoding="utf-8"))["files"]
+    staged = build_memorive.staged_rows(manifest, resources)
+    help_files = [row for row in manifest if row["path"].startswith("product/desktop/help/")]
+    assert help_files and not any(row["path"].startswith("product/desktop/help/") for row in staged)
+    assert len(staged) == len(manifest) - len(help_files) - sum(row["path"] in build_memorive.EXCLUDE for row in manifest)
+    missing = [dict(row, destination="help/x/" + row["destination"]) if row["destination"] == "help/en-US/manual.md" else row
+               for row in resources]
+    with pytest.raises(ValueError, match="HELP_NOT_IN_BUILD_RESOURCES:product/desktop/help/en-US/manual.md"):
+        build_memorive.staged_rows(manifest, missing)

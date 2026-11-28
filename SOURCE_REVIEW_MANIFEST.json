@@ -3766,8 +3766,8 @@
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
-      "sha256": "b272ef9422074b486f0e0755addac6351a26eb9b111af9f87b007ed8f466d6a4",
-      "bytes": 21692
+      "sha256": "05065bbc6a12544b8a296aa1f86d901dd8930b5e5632f5c4d93f8c0bb11f1b73",
+      "bytes": 22529
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
