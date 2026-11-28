@@ -24,9 +24,10 @@ def kinds():
     from memorive.research.workspace.knowledge_files import KnowledgeFiles, MemoryFiles
     from memorive.research.workspace.project_files import ProjectFiles
     from memorive.research.workspace.row_files import RowFiles
+    from memorive.research.workspace import chat_files
     projects = ProjectFiles()
     return ([projects, ArtifactFiles(projects), KnowledgeFiles(), MemoryFiles()]
-            + [RowFiles(kind, projects) for kind in ROW_KINDS])
+            + [RowFiles(kind, projects) for kind in ROW_KINDS] + chat_files.kinds(projects))
 
 
 def data_files(workspace_root):
@@ -36,4 +37,8 @@ def data_files(workspace_root):
     data_root = root.parent.parent
     if ProfileFolderManager(data_root).path_for('WORKSPACE') / 'research_workspace' != root:
         return None
-    return DataFiles(data_root, kinds())
+    files = DataFiles(data_root, kinds())
+    for kind in files.kinds.values():
+        if hasattr(kind, 'bind'):  # a kind whose keeps asks the transaction (files.transaction)
+            kind.bind(files)
+    return files

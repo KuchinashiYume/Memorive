@@ -340,17 +340,19 @@ class ResearchWorkspace:
                     self.store.put('handoff_removal', record['id'], row['project'], {'path': str(folder)}, db=db)
             for job in self.store.list('job', row['project'], db=db):
                 if job.get('thread_id') == thread_id:
-                    db.execute("DELETE FROM objects WHERE kind='job' AND id=?", (job['id'],))
+                    self.store.delete('job', job['id'], db)
             for artifact in self.store.list('artifact', row['project'], db=db):
                 if artifact.get('temporary_thread') == thread_id:
                     db.execute('DELETE FROM chunks WHERE artifact_id=?', (artifact['id'],))
                     self.store.put('artifact', artifact['id'], row['project'], dict(artifact, state='unavailable'), db=db)
-            db.execute("DELETE FROM objects WHERE kind='thread' AND id=?", (thread_id,))
-            self.topic.forget_thread(thread_id, row['project'], db)
+            # Through Store.delete: the conversation and its records kept in files leave their files too. The
+            # records go first, while their conversation still says whether it was a temporary one (kept in no file).
             for kind in THREAD_RECORDS:
                 for record in self.store.list(kind, row['project'], db=db):
                     if record.get('thread_id') == thread_id:
-                        db.execute('DELETE FROM objects WHERE kind=? AND id=?', (kind, record['id']))
+                        self.store.delete(kind, record['id'], db)
+            self.store.delete('thread', thread_id, db)
+            self.topic.forget_thread(thread_id, row['project'], db)
             self.store.event('THREAD_FORGOTTEN', thread_id, {}, db)
         self.remove_handoff_folders()
         return {'status': 'FORGOTTEN', 'removed_from_future_context': True}
