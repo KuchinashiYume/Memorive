@@ -92,3 +92,19 @@ def test_processing_again_finds_the_renamed_attachment_without_the_window(ws, tm
         assert external.where(held) == (external.PRESENT, renamed)
     finally:
         external._LOCATORS.pop("zotero", None)
+
+
+def test_a_version_zotero_synced_with_other_bytes_can_be_processed_as_a_paper_of_its_own(ws, tmp_path):
+    first = tmp_path / "a.pdf"
+    first.write_bytes(PDF)
+    held = _held(first)
+    ws.store.put("connector_document", "doc_ABCD12341", "default", {
+        "connection_id": "conn_zotero", "source_id": "doc_ABCD12341", "state": "active", "attachment_key": "ABCD1234",
+        "library_id": "1", "path": str(first), "file_hash": hashlib.sha256(PDF).hexdigest()})
+    assert desktop_connections.zotero_version_to_process(ws, held) is None  # Zotero has the version memo processed
+
+    first.write_bytes(PDF + b"% annotated\n")
+    ws.store.put("connector_document", "doc_ABCD12341", "default", dict(
+        ws.store.get("connector_document", "doc_ABCD12341"), file_hash=hashlib.sha256(PDF + b"% annotated\n").hexdigest()))
+
+    assert desktop_connections.zotero_version_to_process(ws, held) == {"connection_id": "conn_zotero", "source_id": "doc_ABCD12341"}

@@ -71,6 +71,7 @@ class _Files(NamedTuple):
     source_looked_for: Path | None
     held_by: str | None = None  # the app that keeps the original, for one memo keeps no copy of
     held_state: str | None = None  # present, missing or changed (storage/external.py)
+    held: Mapping[str, Any] | None = None  # the record of where it is (held_elsewhere)
 
 
 class CoreProducts:
@@ -311,7 +312,7 @@ class CoreProducts:
                 file = Path(shown_by_id[artifact_id]).resolve(strict=True)
             shown_files.append((artifact_id, file, sha256, file.stat().st_size))
         return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for,
-                      held.get("held_by") if held else None, held_state)
+                      held.get("held_by") if held else None, held_state, held)
 
     def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
         """The file a binding names, its recorded sha256, and its path below the products."""
@@ -509,7 +510,8 @@ class CoreProducts:
     def _source_fields(self, job: _Job, files: _Files) -> dict[str, Any]:
         """What the rows of a job say of its source document."""
 
-        held = {"source_held_by": files.held_by, "source_state": files.held_state} if files.held_by else {}
+        held = ({"source_held_by": files.held_by, "source_state": files.held_state, "source_held": dict(files.held or {})}
+                if files.held_by else {})
         if files.source is not None:
             return {
                 "source_file_name": files.source.name,
