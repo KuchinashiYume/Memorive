@@ -2,6 +2,13 @@
    message, zh-CN, en-US, ja-JP (see shared/i18n.js). {name} is the name of a location. */
 Memorive.i18n.define({
   'storage.title': ['存储位置', 'Storage locations', '保存場所'],
+  // A paper whose original is kept in Zotero or Obsidian, not in memo (documents/storage/external.py): gone from
+  // there, or another version now. The library and the inbox preview say so.
+  'storage.held.missing': ['原件现在不在，只能看 memo 存下的这一版文字', 'The original is not there now; only the text memo kept of it can be read', '原本は今ありません。memo が保存したこの版のテキストだけ読めます'],
+  'storage.held.missing.status': ['原件丢失', 'Original missing', '原本なし'],
+  'storage.held.changed.status': ['来源变化', 'Source changed', '出典変更'],
+  'storage.held.changed': ['来源变化，需复核', 'Source changed; review needed', '出典が変わりました。確認が必要です'],
+  'storage.held.changed.ask': ['原件和处理时那一份不一样了。要用新的这一版，就重新处理一次；memo 不会自己处理。', 'The original differs from the one that was processed. Process it again to use the new version; memo does not do it by itself.', '原本は処理したときのものと違います。新しい版を使うには、もう一度処理してください。memo は自動では処理しません。'],
   'storage.location': ['存储位置', 'Storage location', '保存場所'],
   'storage.built-in': ['Memorive 自带（{drive}）', 'Memorive built-in ({drive})', 'Memorive 内蔵（{drive}）'],
   'storage.built-in.plain': ['Memorive 自带', 'Memorive built-in', 'Memorive 内蔵'],

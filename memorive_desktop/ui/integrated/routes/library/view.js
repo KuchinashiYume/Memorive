@@ -55,11 +55,19 @@
       }).format(parsed).replaceAll('/', '-');
     };
 
+    // The library's statuses are four characters long, so that the capsules line up: the services' shorter or
+    // longer ones are shown so here (shared/words.js translates them). 执行异常, 复核通过 and 部分完成 are already so.
+    const STATUS_LABELS = Object.freeze({
+      '待人工复核':'等待复核', '待复核':'等待复核', '处理中':'正在处理', '已暂停':'任务暂停', '已取消':'任务取消',
+      '源文件不可用':'原件丢失', '已完成':'全部完成',
+    });
+    const statusLabel = (status) => STATUS_LABELS[status] || status;
+
     const libraryStatusTone = (status) => {
       const value = String(status || '');
       if (value === '待复核' || value.includes('待') || value === 'pending') return 'yellow';
       if (value === '复核通过' || value.includes('完成') || value === 'complete') return 'green';
-      if (value.includes('异常') || value === 'error') return 'red';
+      if (value.includes('异常') || value === 'error' || value === '源文件不可用') return 'red';
       return 'neutral';
     };
 
@@ -209,6 +217,8 @@
         );
         card.dataset.sourceFileDescriptor = JSON.stringify(row.source_file || {});
         card.dataset.fileState = String(row.file_state || '—');
+        // An original kept in Zotero or Obsidian that is gone from there, or is another version now.
+        card.dataset.held = (/HELD_ELSEWHERE_(MISSING|CHANGED)/.exec(String(row.source_error_code || '')) || [])[1]?.toLowerCase() || '';
         card.dataset.products = Array.isArray(row.products) ? row.products.join('|') : '';
         card.dataset.productFiles = JSON.stringify(
           Array.isArray(row.product_files) ? row.product_files : []
@@ -254,7 +264,12 @@
         const statusDot = document.createElement('span');
         statusDot.className = `status-dot desktop-library-status-dot ${libraryStatusTone(card.dataset.status)}`;
         statusDot.setAttribute('aria-hidden', 'true');
-        badge.append(statusDot, document.createTextNode(card.dataset.status));
+        if (card.dataset.held) {
+          const shown = document.createElement('span');
+          Memorive.i18n.set(shown, `storage.held.${card.dataset.held}.status`);
+          statusDot.className = `status-dot desktop-library-status-dot ${card.dataset.held === 'changed' ? 'yellow' : 'red'}`;
+          badge.append(statusDot, shown);
+        } else badge.append(statusDot, document.createTextNode(statusLabel(card.dataset.status)));
         badge.dataset.wordsLabel = 'library';
         badge.setAttribute('aria-label', `状态：${card.dataset.status}`);
         const arrow = document.createElement('span');
@@ -395,7 +410,12 @@
       q('#library-detail-type').textContent = card.dataset.type;
       q('#library-detail-title').textContent = card.dataset.title;
       q('#library-detail-time').textContent = Memorive.i18n.dateTime(card.dataset.time);
-      q('#library-detail-status').textContent = card.dataset.status;
+      const detailStatus = q('#library-detail-status');
+      if (card.dataset.held) Memorive.i18n.set(detailStatus, `storage.held.${card.dataset.held}.status`);
+      else {
+        Memorive.i18n.set(detailStatus, null);
+        detailStatus.textContent = statusLabel(card.dataset.status);
+      }
       q('#library-detail-id').textContent = card.dataset.id;
       q('#library-detail-source').textContent = card.dataset.source;
       showPaperRows(card);
@@ -438,9 +458,16 @@
         const filename = document.createElement('span');
         filename.textContent = card.dataset.sourceFile;
         const state = document.createElement('strong');
-        state.textContent = card.dataset.fileState || '文件不存在';
+        if (card.dataset.held) Memorive.i18n.set(state, `storage.held.${card.dataset.held}`);
+        else state.textContent = card.dataset.fileState || '文件不存在';
         missing.append(filename, state);
         sourceContainer.append(missing);
+        if (card.dataset.held === 'changed') {
+          const ask = document.createElement('p');
+          ask.className = 'desktop-library-empty-copy';
+          Memorive.i18n.set(ask, 'storage.held.changed.ask');
+          sourceContainer.append(ask);
+        }
       }
 
       const productContainer = q('#library-products');
