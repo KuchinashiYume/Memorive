@@ -69,7 +69,6 @@ class PageEventsMixin:
                     continue
                 if str(raw.get("job_type") or "").casefold() not in {
                     "core",
-                    "core",
                     "memorive-core",
                     "memorive_core",
                 }:
