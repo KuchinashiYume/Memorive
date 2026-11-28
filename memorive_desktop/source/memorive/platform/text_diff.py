@@ -1,8 +1,6 @@
-"""Comparing two saved texts, line by line and word by word: what a version history shows as removed and added.
-
-Research Chat compares versions of an answer (research/workspace/answer_saves.py), the library versions of a
-session refinement's edits (documents/library/product_controller.py); the pages draw the result with
-ui/integrated/shared/version-history.js.
+"""Compares two saved texts line by line and word by word, for version histories: answer versions
+(research/workspace/answer_saves.py) and refinement edits (documents/library/product_controller.py);
+ui/integrated/shared/version-history.js draws the result.
 """
 import difflib
 import re
@@ -12,8 +10,7 @@ TOKEN = re.compile(r'\s+|[぀-ヿ㐀-鿿豈-﫿]|[^\W_぀-ヿ㐀-鿿豈-﫿]+|.'
 
 
 def line_diff(old, new):
-    """Blocks of equal, inserted, deleted and changed lines; lines keep their line ends. A changed
-    block also lists its word-level edits."""
+    """Lines keep their line ends."""
     a, b = old.splitlines(keepends=True), new.splitlines(keepends=True)
     blocks = []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
@@ -26,8 +23,9 @@ def line_diff(old, new):
 
 
 def word_diff(old, new):
-    """Word edits from old to new. The words both ends share are set aside first, so a long block
-    with a small change compares only the part that changed."""
+    """The words both ends share are set aside first, so a long block with a small change compares only the
+    changed part.
+    """
     a, b = TOKEN.findall(old), TOKEN.findall(new)
     head = 0
     while head < min(len(a), len(b)) and a[head] == b[head]:

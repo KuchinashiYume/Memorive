@@ -76,7 +76,7 @@ FORBIDDEN_WHY_BOUNDARY_FIELDS: tuple[str, ...] = (
 
 
 class DecisionValidationError(ValueError):
-    """Raised when a DDL record violates the frozen Initialization contract."""
+    """A decision record breaks the schema."""
 
 
 def _nonempty_text(value: Any, field: str) -> str:
@@ -106,8 +106,6 @@ def _validate_iso_datetime(value: Any, field: str) -> str:
 
 
 def validate_decision(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate and return a defensive copy of one versioned DDL record."""
-
     if not isinstance(record, Mapping):
         raise DecisionValidationError("decision record must be an object")
 

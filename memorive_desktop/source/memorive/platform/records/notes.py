@@ -1,6 +1,6 @@
-"""File records (DATA_FILES.md, "File records"): a header between two lines of ---, each line <key>: <one-line
-JSON value>, then a Markdown body. One-line JSON is also YAML, so Obsidian shows the header as properties.
-A file is written whole (temporary file, flushed, moved over); a replaced version moves to history/ unchanged.
+"""File records (DATA_FILES.md, "File records"): a header between --- lines, each line
+<key>: <one-line JSON value>, then a Markdown body. One-line JSON is also YAML, so Obsidian shows the
+header as properties. A file is written whole; a replaced version moves to history/ unchanged.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def read_note(path: Path | str) -> Note:
 
 
 def write_note(path: Path | str, header: Mapping[str, Any], body: str) -> None:
-    """Write a note whole; one a later version wrote (read_note saw its schema) is not written over."""
+    """A note a later version wrote (read_note saw its schema) is not written over."""
     from memorive.platform.records.lines import _key
     if _key(path) in _NEWER_NOTES:
         raise ValueError("RECORD_SCHEMA_NEWER")
@@ -75,7 +75,6 @@ def write_note(path: Path | str, header: Mapping[str, Any], body: str) -> None:
 
 
 def move_to_history(path: Path | str) -> Path:
-    """Move a replaced version, unchanged, into history/ next to it; returns where it now is."""
     source = Path(path)
     target = source.parent / "history" / source.name
     target_io = windows_io_path(target)

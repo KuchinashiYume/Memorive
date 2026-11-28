@@ -34,7 +34,6 @@ def new_id(prefix: str, *, now_ms: int | None = None, random_bytes: bytes | None
 
 
 def label(prefix: str, identity: str, length: int = 4) -> str:
-    """prefix, a hyphen and the first length characters (base32) of the SHA-256 of the id: P-4F2A."""
     if _PREFIX.fullmatch(prefix) is None:
         raise ValueError("RECORD_ID_PREFIX_INVALID")
     if length not in LABEL_LENGTHS:
@@ -44,7 +43,6 @@ def label(prefix: str, identity: str, length: int = 4) -> str:
 
 
 def pick_label(prefix: str, identity: str, taken: set[str] | frozenset[str]) -> str:
-    """The shortest label of the id that is not among the labels already used in the same folder."""
     for length in LABEL_LENGTHS:
         candidate = label(prefix, identity, length)
         if candidate not in taken:
@@ -68,7 +66,7 @@ class Ref:
 
 
 def parse_ref(text: str) -> Ref:
-    """<id>[#<part>][@<version>]: Smith2024#c0042, A-01JDK…@2, fb_91c0…"""
+    """<id>[#<part>][@<version>]"""
     if not isinstance(text, str):
         raise ValueError("RECORD_REF_INVALID")
     rest, version = text, None

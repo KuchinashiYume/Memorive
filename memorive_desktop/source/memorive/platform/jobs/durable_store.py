@@ -1,8 +1,5 @@
-"""The desktop service's job store in SQLite: jobs, their events, idempotency keys and external
-effects, with updates against an expected version and an integrity report. Payloads holding a field
-named like a secret are refused.
-
-Opened by the desktop service (memorive/desktop/service/service_main.py) and the desktop harness.
+"""The desktop service's job store in SQLite (jobs, events, idempotency keys, external effects),
+also used by the desktop harness. It refuses payloads with fields named like a secret.
 """
 from __future__ import annotations
 
@@ -40,13 +37,6 @@ def _require_secret_free(value: Any, path: str = "payload") -> None:
 
 
 class DurableJobStore:
-    """SQLite-backed product job, event, idempotency, and outbox store.
-
-    Every mutation uses ``BEGIN IMMEDIATE`` and ``synchronous=FULL``.  Values
-    crossing the storage boundary are canonical JSON; credentials are never a
-    supported column or payload class.
-    """
-
     schema_version = "DurableJobStore-v1"
 
     def __init__(self, database_path: Path | str, *, owner_id: str):
@@ -213,8 +203,7 @@ class DurableJobStore:
         return [immutable_copy(self._decode(row["payload_json"])) for row in rows]
 
     def read_attempt(self, attempt_id: str) -> dict[str, Any] | None:
-        # attempt_id already has a UNIQUE index; never decode every other job
-        # just to resolve one node's attempt or predecessor.
+        # attempt_id has a UNIQUE index: don't decode every job to find one attempt.
         with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT payload_json FROM jobs WHERE attempt_id=?", (attempt_id,)

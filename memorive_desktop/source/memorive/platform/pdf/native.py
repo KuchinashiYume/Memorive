@@ -1,8 +1,6 @@
-"""PDFium itself (pypdfium2): how a document is opened, and the lock it is used under.
-
-The library is loaded when the first PDF is opened. PDFium is not made for threads: LOCK is held for one
-operation (open a document, read a page, make a picture, close) and never while a caller works with the result,
-so that a page picture waiting for a model does not hold up other files.
+"""PDFium itself (pypdfium2), loaded when the first PDF is opened. It is not made for threads: LOCK is
+held for one operation (open, read a page, render, close) and never while a caller works with the
+result, so a page picture waiting for a model does not hold up other files.
 """
 from __future__ import annotations
 

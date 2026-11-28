@@ -1,13 +1,7 @@
-"""Keep logs only for the number of days chosen in Settings ("日志保留").
-
-Three kinds of log are covered:
-
-- entries of the runtime log (log.txt): events and reasons older than the limit are dropped. Accounting
-  entries stay, because they are the cost record, and so does any line whose time cannot be read;
-- the files each start of the background service leaves behind (its output and small state files);
-- the start-up log of the window (webview_startup_<pid>.log).
-
-Nothing newer than the limit is removed, and the files of the running service are never touched.
+"""Removes logs older than the days chosen in Settings ("日志保留"): old event and reason entries of
+log.txt (accounting entries stay, as do lines whose time cannot be read), the files each start of the
+background service leaves, and the window's start-up logs (webview_startup_<pid>.log). The running
+service's files are never touched.
 """
 from __future__ import annotations
 
@@ -41,12 +35,9 @@ def _entry_time(line: bytes) -> tuple[datetime | None, object]:
 
 
 def prune_log(log_path: Path | str, keep_days: int, *, now: datetime | None = None) -> dict[str, int]:
-    """Drop the event and reason entries of a runtime log that are older than keep_days.
-
-    The slow part (reading, filtering, writing and syncing the new file) runs without the log's lock. Under
-    the lock the pass checks that the log is still the file it read, copies what was appended since and
-    replaces the log; appenders hold the same lock, so no entry can fall in between. When the log cannot be
-    replaced it is left as it is and nothing counts as removed.
+    """The slow part runs without the log's lock. Under the lock the pass checks that the log is still the
+    file it read, copies what was appended since and replaces it. A log that cannot be replaced is left,
+    and nothing counts as removed.
     """
     path = Path(log_path)
     result = {"kept": 0, "removed": 0}
@@ -105,7 +96,6 @@ def _identity(state: os.stat_result) -> tuple[int, int]:
 
 
 def _remove_stale_temporaries(path: Path, *, keep: Path) -> None:
-    """Remove temporary files that an interrupted earlier pass left next to the log."""
     limit = time.time() - STALE_TEMPORARY_SECONDS
     for leftover in path.parent.glob(path.name + ".*" + TEMPORARY_SUFFIX):
         try:
@@ -117,7 +107,6 @@ def _remove_stale_temporaries(path: Path, *, keep: Path) -> None:
 
 def prune_files(folder: Path | str, patterns: Iterable[str], keep_days: int, *,
                 skip_prefix: str | None = None, now: datetime | None = None) -> int:
-    """Delete the files in folder that match patterns and were last changed more than keep_days ago."""
     folder = Path(folder)
     if not folder.is_dir():
         return 0
@@ -139,7 +128,7 @@ def prune_files(folder: Path | str, patterns: Iterable[str], keep_days: int, *,
 def apply(keep_days: object, *, log_path: Path | str | None = None, launch_folder: Path | str | None = None,
           running_launch: str | None = None, startup_log_folder: Path | str | None = None,
           now: datetime | None = None) -> dict[str, int]:
-    """Apply the retention chosen in Settings; an unusable value changes nothing."""
+    """An unusable value changes nothing."""
     result = {"log_entries_removed": 0, "service_files_removed": 0, "startup_logs_removed": 0}
     if isinstance(keep_days, bool) or not isinstance(keep_days, int) or not 1 <= keep_days <= 365:
         return result

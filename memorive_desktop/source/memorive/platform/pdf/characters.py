@@ -106,7 +106,6 @@ class Page:
 
 
 def read_pages(path) -> tuple[list[Page], Glyphs]:
-    """Every page with its lines, and the fonts the text is written in."""
     glyphs = Glyphs()
     pages = []
     with LOCK:
@@ -130,7 +129,7 @@ def read_pages(path) -> tuple[list[Page], Glyphs]:
 
 
 def read_page(raw_page, number, glyphs) -> Page:
-    """One open page; needs the lock. The text of some characters is set by glyphs.decide()."""
+    """Needs the lock. Some characters get their text only from glyphs.decide()."""
     glyphs.page_number = number
     page = Page(number, bounds=raw_page.get_bbox())
     textpage = raw_page.get_textpage()
@@ -378,7 +377,6 @@ def _box_on_page(group, page):
 # ---- what is drawn ---------------------------------------------------------
 
 def _read_drawings(raw_page, page, turn):
-    """Fill page.rules, page.pictures and page.image_share."""
     area = max(page.width * page.height, 1)
     count = c.FPDFPage_CountObjects(raw_page.raw)
     for index in range(count):

@@ -1,16 +1,12 @@
-"""Which character each glyph of a PDF stands for.
-
-PDFium gives a character's Unicode when the PDF says it. Three kinds of fonts need more, and each is decided
-as a whole once every page has been read:
-
-- Fonts in our audited tables (old_font_tables.py), known by the SHA-256 of the embedded program. The table says what a code
-  shows, also where the PDF's own map is wrong (a range dash mapped to "e").
-- Fonts without a map. PDFium then hands out the font's own code and reports a map error. Read as Latin-1
-  that is a wrong character with nothing to show for it (a plus-minus sign read as 6). A text font follows
-  Adobe StandardEncoding if its codes give letters as often there as European languages have them. A font's
-  name says nothing: PDFs deal out the codes of TeX's symbol fonts anew and keep the name.
-- Everything else of that kind, and private-use characters of unknown fonts, becomes U+FFFD, so that the
-  page OCR and the damage checks see it. A wrong letter would be worse than a gap.
+"""Which character each glyph of a PDF stands for, where PDFium cannot say. Each font is decided as a
+whole, once every page has been read.
+- Fonts in the audited tables (old_font_tables.py), keyed by the embedded program's SHA-256, also
+  where the PDF's own map is wrong.
+- Fonts without a map: PDFium hands out the font's own code and a map error, and read as Latin-1
+  that is silently wrong. A text font follows Adobe StandardEncoding if its letter frequencies look
+  like European languages. Font names say nothing: PDFs reassign TeX symbol codes and keep the name.
+- Anything else of that kind, and private-use characters of unknown fonts, becomes U+FFFD, so the
+  page OCR and the damage checks see it. A wrong letter is worse than a gap.
 """
 from __future__ import annotations
 
@@ -52,7 +48,6 @@ _LIKE_ALONE, _LIKE_BESIDE = .87, .80
 
 
 def font_program(font) -> bytes:
-    """The embedded font file, as it lies in the PDF after decompression."""
     size = ctypes.c_size_t()
     if not c.FPDFFont_GetFontData(font, None, 0, size) or not size.value:
         return b''

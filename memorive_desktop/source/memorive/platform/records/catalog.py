@@ -1,6 +1,5 @@
-"""The catalog, index/catalog.sqlite3 (DATA_FILES.md, "Rebuilding"): for each record kept in files its kind, project,
-file, revision and status, and its references in both directions. It is made from the files alone and may be
-deleted at any time; DataFiles keeps it up to date as it writes and builds it again on a rebuild.
+"""The catalog, index/catalog.sqlite3 (DATA_FILES.md, "Rebuilding"). It is made from the files alone
+and may be deleted at any time; DataFiles updates it as it writes and builds it again on a rebuild.
 """
 from __future__ import annotations
 
@@ -55,8 +54,6 @@ class Catalog:
         db.executemany("INSERT INTO refs VALUES(?,?,?,?,?)", [(kind, identity, *ref) for ref in refs])
 
     def revisions(self) -> dict[tuple[str, str], tuple[int, str]]:
-        """Each record the catalog lists, with its revision and file; empty when there is no catalog or it cannot
-        be read."""
         if not self.path.exists():
             return {}
         try:
@@ -74,7 +71,6 @@ class Catalog:
             return [dict(row) for row in db.execute("SELECT * FROM items WHERE id=? ORDER BY kind", (identity,))]
 
     def resting_on(self, identity: str) -> list[dict]:
-        """The records whose basis names this id."""
         with self.tx() as db:
             return [dict(row) for row in db.execute(
                 "SELECT kind, id, ref FROM refs WHERE ref_id=? AND relation='basis' ORDER BY kind, id", (identity,))]

@@ -1,6 +1,6 @@
 """The folder policy of a profile (contracts/extensions/DesktopFolderManagementPolicy.json):
 ProfileFolderManager maps a logical folder to its path; document_folder and document_artifact_path
-name a paper's folder and files. The layout and the data files in it are described in DATA_FILES.md.
+name a paper's folder and files. DATA_FILES.md describes the layout.
 """
 from __future__ import annotations
 
@@ -130,8 +130,6 @@ def document_artifact_path(
 
 
 class ProfileFolderManager:
-    """Resolve declared product folders without creating undeclared peers."""
-
     def __init__(self, profile_root: Path | str, *, policy: FolderManagementPolicy | None = None):
         self.profile_root = Path(profile_root).resolve(strict=False)
         self.policy = policy or load_folder_management_policy()

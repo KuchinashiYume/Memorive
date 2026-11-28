@@ -1,10 +1,8 @@
-"""The kinds of data kept in files in one data folder, and the catalog over them (DATA_FILES.md).
-
-A kind (FileKind) knows how one record becomes files and how its files are read back; DataFiles knows nothing
-of what records mean. The database that owns a kind (the research workspace's Store) hands DataFiles the
-records a transaction changed just before it commits; DataFiles writes their files and the catalog. A record
-read back is an Entry: the same kind, id, project, body, revision and time of change that the database row has,
-so a rebuild gives the row back as it was.
+"""DataFiles: the kinds of data kept in files in one data folder, and the catalog over them
+(DATA_FILES.md). A FileKind knows how one record becomes files and is read back. The database that
+owns a kind (the research workspace's Store) hands DataFiles the records a transaction changed just
+before it commits. A record read back is an Entry with what the database row has, so a rebuild gives
+the row back as it was.
 """
 from __future__ import annotations
 
@@ -133,21 +131,20 @@ class DataFiles:
         self._problems.append(text)
 
     def problems_since(self, scan: "Scan") -> list[str]:
-        """What kinds reported after this scan, while its records were taken into the database (restored)."""
         return self._problems[len(scan.problems):]
 
     # --- writing -------------------------------------------------------------------------------------
 
     def write(self, entries: Iterable[Entry]) -> None:
-        """Write the files of these records (write_files), then note them in the catalog (update_catalog).
-        Called by Store.tx before the database commits; an error in write_files stops the commit, so the
-        database never holds what the files do not."""
+        """Called by Store.tx before the database commits; an error in write_files stops the commit, so the
+        database never holds what the files do not.
+        """
         self.update_catalog(self.write_files(entries))
 
     def write_files(self, entries: Iterable[Entry], db=None, forget=False) -> list[tuple[Entry, Path | None]]:
-        """Each record's files through its kind; a deleted record's files are taken away (path None). db: the
-        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction).
-        forget: the transaction makes the user's text go; kinds take earlier lines out (forget_older)."""
+        """db: the transaction's connection, for kinds whose files hold rows of other tables. forget: the
+        transaction makes the user's text go, so kinds take earlier lines out (forget_older).
+        """
         written = []
         self.transaction = db
         try:
@@ -224,8 +221,6 @@ class DataFiles:
         return result
 
     def rebuild_catalog(self, scan: Scan) -> None:
-        """Build the catalog from a scan next to the one in use, then put it in its place, and note the rebuild
-        in index/BUILD.json."""
         target = self.catalog.path
         fresh = target.with_name(target.name + ".new")
         if fresh.exists():

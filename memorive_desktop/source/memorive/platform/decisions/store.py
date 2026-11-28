@@ -14,7 +14,7 @@ class AppendOnlyViolation(RuntimeError):
 
 
 def render_markdown(record: Mapping[str, Any]) -> str:
-    """Render JSON-compatible YAML frontmatter plus a human-readable body."""
+    """The front matter is JSON, which is valid YAML."""
 
     validated = validate_decision(record)
     metadata = json.dumps(validated, ensure_ascii=False, indent=2)
@@ -37,8 +37,6 @@ def render_markdown(record: Mapping[str, Any]) -> str:
 
 
 def parse_markdown(text: str) -> dict[str, Any]:
-    """Parse and validate one DDL Markdown file."""
-
     if not text.startswith("---\n"):
         raise DecisionValidationError("missing frontmatter start")
     try:
@@ -53,8 +51,6 @@ def parse_markdown(text: str) -> dict[str, Any]:
 
 
 class DecisionStore:
-    """A filesystem-backed, append-only decision version store."""
-
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
         self.decisions_root = self.root / "decisions"
@@ -72,8 +68,6 @@ class DecisionStore:
         return decision_dir / f"v{version:04d}.md"
 
     def create(self, record: Mapping[str, Any]) -> Path:
-        """Create version 1; refuse any existing decision directory."""
-
         candidate = dict(record)
         candidate["version"] = 1
         candidate["previous_version"] = None
@@ -97,8 +91,6 @@ class DecisionStore:
         *,
         expected_previous_version: int,
     ) -> Path:
-        """Append the next version and reject stale writers or chain forks."""
-
         decision_id = str(record.get("decision_id", ""))
         latest = self.load_latest(decision_id)
         if latest["version"] != expected_previous_version:
@@ -120,8 +112,6 @@ class DecisionStore:
         return path
 
     def load_version(self, decision_id: str, version: int) -> dict[str, Any]:
-        """Load a specific immutable version."""
-
         if not isinstance(version, int) or isinstance(version, bool) or version < 1:
             raise DecisionValidationError("version must be a positive integer")
         path = self._version_path(self._decision_dir(decision_id), version)
@@ -130,8 +120,6 @@ class DecisionStore:
         return parse_markdown(path.read_text(encoding="utf-8"))
 
     def list_versions(self, decision_id: str) -> list[int]:
-        """List the existing contiguous version numbers."""
-
         decision_dir = self._decision_dir(decision_id)
         if not decision_dir.is_dir():
             return []
@@ -141,8 +129,6 @@ class DecisionStore:
         return versions
 
     def load_latest(self, decision_id: str) -> dict[str, Any]:
-        """Load the current version of a decision."""
-
         versions = self.list_versions(decision_id)
         if not versions:
             raise KeyError(f"unknown decision: {decision_id}")
@@ -156,8 +142,6 @@ class DecisionStore:
         status: str | None = None,
         current_only: bool = True,
     ) -> list[dict[str, Any]]:
-        """Search by exact ID, affected module, and status, returning citations."""
-
         if decision_id is not None:
             self._validate_id(decision_id)
         if status is not None and status not in DECISION_STATUSES:

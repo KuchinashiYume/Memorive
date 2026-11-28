@@ -1,10 +1,5 @@
-"""Writing the runtime log: one entry point and two levels.
-
-There is one way in: the module-level log(); log_error() is log(..., is_error=True), not a second
-writer. The entry point adds the timestamp, serializes the entry as one JSON line and appends it;
-_append() is the only place that writes the file. Entries are progress level (for people) or detail
-level (for an AI reading the log); an error is always written at detail level. records.py writes
-the accounting and reason records, reader.py reads one module's lines, retention.py removes old days.
+"""The only writer of the runtime log: log() and log_error(), one JSON line per entry. Progress entries
+are for people, detail entries for an AI reading the log; errors are always detail.
 """
 from __future__ import annotations
 
@@ -31,8 +26,7 @@ class AppendOnlyViolation(RuntimeError):
 
 
 class Logger:
-    """The writer behind log() and log_error(), holding the log file's path. Modules call the
-    module-level functions; tests make a Logger with a temporary path. Not exported by the package."""
+    """Modules use log() and log_error(); tests make a Logger with a temporary path."""
 
     def __init__(self, log_path: Path | None = None):
         self.log_path = log_path or get_log_path()
@@ -41,29 +35,24 @@ class Logger:
             context: dict | None = None, reason: str | None = None,
             record_type: str = "event", data: dict | None = None,
             is_error: bool = False) -> dict:
-        """Write one entry: add the timestamp, serialize, append. Returns the entry written.
-
-        is_error=True writes the entry at detail level; nothing is guessed from the event text.
-        An error entry must carry a non-empty context with step and error, or it is refused.
-        """
+        """Only is_error makes an entry an error; nothing is guessed from the event text."""
         if is_error:
-            level = "detail"                       # errors are always detail level
+            level = "detail"
         _validate(module, event, level, record_type)
         if is_error:
-            _validate_error_context(context)   # a non-empty dict with non-empty step and error
+            _validate_error_context(context)
         entry = self._build_entry(module, event, level, record_type, context, reason, data)
         self._append(_to_jsonl(entry))
         return entry
 
     def log_error(self, module: str, event: str, *, context: dict | None = None,
                   reason: str | None = None) -> dict:
-        """Write an error entry: the same as log(..., is_error=True). context is required."""
         return self.log(module, event, context=context, reason=reason, is_error=True)
 
     # ── internal ────────────────────────────────────────────
     def _build_entry(self, module, event, level, record_type, context, reason, data) -> dict:
         entry = {
-            "ts": _now_iso(),          # added here; callers never pass it
+            "ts": _now_iso(),
             "module": module,          # reader.py extracts a module's lines by this key
             "level": level,
             "record_type": record_type,
@@ -71,22 +60,21 @@ class Logger:
         }
         if context is not None:
             entry["context"] = context
-        if reason is not None:         # used mainly by reason records (record_type='reason')
+        if reason is not None:
             entry["reason"] = reason
-        if data is not None:           # the fields of accounting and reason records
+        if data is not None:
             entry["data"] = data
         return entry
 
     def _append(self, line: str) -> None:
-        """The only place that writes the log file: always in append mode, never truncating."""
+        """The only code that writes the log file, always in append mode."""
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         # The same cross-process lock as retention.py, so no entry is lost while it replaces the file.
         with log_lock(self.log_path):
             before = self.log_path.stat().st_size if self.log_path.exists() else 0
             with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(line)
-            # The file only grows; if it is smaller after the write, something truncated or
-            # overwrote it (see AppendOnlyViolation for what this does not catch).
+            # A file smaller after the write was truncated or overwritten (see AppendOnlyViolation).
             after = self.log_path.stat().st_size
         if after < before:
             raise AppendOnlyViolation(
@@ -108,20 +96,18 @@ def _get_default() -> Logger:
 def log(module: str, event: str, *, level: str = "progress", context: dict | None = None,
         reason: str | None = None, record_type: str = "event", data: dict | None = None,
         is_error: bool = False) -> dict:
-    """Write a log entry. Usage: from memorive.platform.logs import log; log("DocumentConvert", "processing paper 3")"""
     return _get_default().log(module, event, level=level, context=context, reason=reason,
                               record_type=record_type, data=data, is_error=is_error)
 
 
 def log_error(module: str, event: str, *, context: dict | None = None,
               reason: str | None = None) -> dict:
-    """Write an error entry (detail level; context is required). Usage: from memorive.platform.logs import log_error"""
     return _get_default().log_error(module, event, context=context, reason=reason)
 
 
 # ── helpers ─────────────────────────────────────────────────
 def _now_iso() -> str:
-    return datetime.now().astimezone().isoformat(timespec="seconds")   # 2026-07-01T14:32:05+08:00
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def _to_jsonl(entry: dict) -> str:
@@ -140,9 +126,6 @@ def _validate(module: str, event: str, level: str, record_type: str) -> None:
 
 
 def _validate_error_context(context) -> None:
-    """An error entry's context must be a non-empty dict with non-empty step and error. For an error
-    involving a model, an API, a file or a database, call / dependency / file / paper_id / chunk_id /
-    input_summary help too (not required)."""
     if not (isinstance(context, dict) and context):
         raise ValueError(
             "错误日志 (is_error / log_error) 必须提供非空 context (dict);见设计文档 §1.5。")

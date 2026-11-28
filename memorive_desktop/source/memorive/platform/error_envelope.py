@@ -1,8 +1,5 @@
-"""The ErrorEnvelope-v1 payload: how an application error is reported to its caller.
-
-Used by the model configuration errors (memorive/models/gateway/model_configuration/errors.py). It is
-a module of its own, not part of errors.py, because it checks its fields with jobs/contracts.py,
-which itself raises the errors of errors.py.
+"""The ErrorEnvelope-v1 payload: how an application error is reported; used by the model configuration
+errors. Not part of errors.py: it checks fields with jobs/contracts.py, which raises errors.py's errors.
 """
 from __future__ import annotations
 

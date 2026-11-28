@@ -1,8 +1,5 @@
-"""RFC 8785 (JCS) JSON and the payload hashes built on it, used for contract and research records.
-
-The serializer intentionally preserves the accepted implementation's UTF-16
-object-key ordering and I-JSON numeric boundary.  It must not be replaced by
-``json.dumps(sort_keys=True)``.
+"""RFC 8785 (JCS) JSON and payload hashes, for contract and research records. It keeps UTF-16 key order
+and the I-JSON number limit; json.dumps(sort_keys=True) is not a substitute.
 """
 
 from __future__ import annotations
@@ -16,16 +13,12 @@ from typing import Any
 
 
 def jcs_string(value: str) -> str:
-    """Serialize one string in the accepted RFC 8785/I-JSON domain."""
-
     if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
         raise ValueError("RFC8785 JCS rejects lone UTF-16 surrogate code points")
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def jcs_number(value: int | float) -> str:
-    """Serialize one finite I-JSON number with accepted Initialization parity."""
-
     if isinstance(value, bool):
         raise TypeError("boolean is not a JCS number")
     if isinstance(value, int):
@@ -53,8 +46,6 @@ def jcs_number(value: int | float) -> str:
 
 
 def jcs_serialize(value: Any) -> str:
-    """Serialize a JSON-domain value according to the accepted JCS rules."""
-
     if value is None:
         return "null"
     if value is True:
@@ -78,20 +69,14 @@ def jcs_serialize(value: Any) -> str:
 
 
 def canonical_json_bytes(value: Any) -> bytes:
-    """Return accepted-parity RFC 8785 UTF-8 bytes for a JSON value."""
-
     return jcs_serialize(value).encode("utf-8")
 
 
 def sha256_bytes(data: bytes) -> str:
-    """Return an uppercase SHA-256 hexadecimal digest for exact bytes."""
-
     return hashlib.sha256(data).hexdigest().upper()
 
 
 def typed_payload_hash(value: dict[str, Any]) -> dict[str, str]:
-    """Hash a payload after removing its top-level ``content_hash`` member."""
-
     payload = deepcopy(value)
     payload.pop("content_hash", None)
     return {

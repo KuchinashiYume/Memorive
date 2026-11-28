@@ -9,7 +9,6 @@ from memorive.platform.ledger.schema import validate_record
 
 
 def frozen_paper_ids(sample_manifest: dict) -> tuple[str, ...]:
-    """Extract the unique frozen paper set without guessing from filenames."""
     tasks = sample_manifest.get("tasks")
     if not isinstance(tasks, list):
         raise SchemaValidationError("sample_manifest.tasks must be a list")
@@ -27,7 +26,6 @@ def frozen_paper_ids(sample_manifest: dict) -> tuple[str, ...]:
 def validate_paper_outcome_closure(
     sample_manifest: dict, outcomes: list[dict]
 ) -> tuple[str, ...]:
-    """Require exactly one terminal outcome for every frozen paper."""
     expected = set(frozen_paper_ids(sample_manifest))
     observed: dict[str, dict] = {}
     for outcome in outcomes:
@@ -59,7 +57,6 @@ def enforce_follow_up_policy(
     relation: str,
     authorized_new_run: bool = False,
 ) -> None:
-    """Prevent semantic failure from being washed by an ordinary retry."""
     if relation not in {"technical_retry", "business_repair", "amendment"}:
         raise PolicyViolation(f"unknown follow-up relation: {relation}")
     if prior_business_outcome in {"failure", "partial"}:

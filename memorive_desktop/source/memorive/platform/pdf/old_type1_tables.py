@@ -1,7 +1,6 @@
-"""document-parsing visual glyph audit. Exact font programs and input codes only.
-
-No paper titles, scientific values or page coordinates participate in matching.
-Unknown programs or glyphs stay unchanged and use the existing OCR risk path.
+"""Audited glyphs of old Type 1 symbol fonts, data for old_font_tables.py. A glyph is matched by exact
+font program and input code only (no titles, values or page positions); unknown ones stay unchanged
+and take the OCR risk path.
 """
 AUDITED_TYPE1_NAMES = {'AdvPS9488', 'AdvPS586D', 'AdvPS44A44B', 'AdvPS81CF', 'AdvP3F4C13', 'AdvP4721B4', 'AdvP4C4E74', 'AdvPS44447F', 'AdvPS7CFD', 'AdvPS81C9', 'AdvPSA19B', 'AdvPS7DB7', 'AdvPS3F926E', 'AdvCORRESAST', 'AdvPSSym', 'AdvPS7DA6', 'AdvPS586B', 'AdvPS94BA', 'AdvPSA18F', 'AdvPSA192', 'AdvPS6658', 'AdvP4C4E59', 'AdvPS94B2', 'AdvPS81DE', 'AdvPSMP13', 'AdvPS462D00', 'AdvPS81DB', 'AdvPS3E1B5C', 'AdvPSA177', 'AdvP4C4E51', 'AdvPS697C', 'AdvPS4422D0'}
 AUDITED_TYPE1_RULES = {'00ec0f4feed45a9b357f9a628892804b200af09e64d428714c88851806428225': {'encoding': None,

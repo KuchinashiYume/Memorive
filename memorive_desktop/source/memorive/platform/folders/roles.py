@@ -1,9 +1,6 @@
-"""The roles of product folders (program, config, user data, cache, log ...) and their rules.
-
-The current four development roots are custody locations, not installer
-defaults.  This module therefore has no built-in Windows product path.  A
-caller must provide candidate anchors explicitly and receives an immutable,
-validated role map that a later Desktop installer can consume.
+"""The roles of product folders (program, config, user data, cache, log ...) and their rules, for the
+document registry's data lifecycle and the capability adapters. No Windows product path is built in
+(a test checks that): the caller gives the anchors and gets a validated role map.
 """
 from __future__ import annotations
 
@@ -34,7 +31,7 @@ class DeploymentMode(str, Enum):
 
 
 class PathContractViolation(ValueError):
-    """Fail-closed role or path contract violation."""
+    """A role or path rule is broken."""
 
 
 @dataclass(frozen=True)
@@ -198,11 +195,7 @@ def build_candidate_layout(
     portable_anchor: str | Path | None = None,
     ascii_runtime_anchor: str | Path,
 ) -> ProductPathLayout:
-    """Build a role candidate from caller-owned anchors.
-
-    The names below are role suffixes, not a selected Windows install path.
-    Desktop remains responsible for choosing actual anchors and ACLs.
-    """
+    """The folder names are role suffixes, not an install path."""
 
     accepted_mode = mode if isinstance(mode, DeploymentMode) else DeploymentMode(mode)
     anchors = {
@@ -268,8 +261,6 @@ def uninstall_retention_policy() -> dict[str, str]:
 
 
 def directory_role_contract() -> dict[str, object]:
-    """Return the product-neutral contract consumed by later Integration/Desktop work."""
-
     return {
         "schema_version": "DirectoryRolesDirectoryRoleContract-v1",
         "status": "PASS",

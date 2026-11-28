@@ -11,6 +11,5 @@ ENV_LOG_DIR = "MEMORIVE_RUNTIME_LOG_LOG_DIR"
 
 
 def get_log_path() -> Path:
-    """The log.txt in use: in MEMORIVE_RUNTIME_LOG_LOG_DIR, or in the ops area's runtime_log folder."""
     configured = os.environ.get(ENV_LOG_DIR)
     return (Path(configured) if configured else ops_root() / "runtime_log") / LOG_FILENAME
