@@ -192,9 +192,18 @@ class ReviewStore:
         lines=encode_line(head)+b''.join(encode_line(dict({k:v for k,v in f.items() if k!='kind'},id=f['finding_id'],kind='finding',
                                                           **({'finding_kind':f['kind']} if 'kind' in f else {})))
                                          for f in report['findings'])
-        with undo_on_error():  # both or neither: one that cannot be replaced (held open) puts the other back
-            write_atomic(root/CHECKS/(name+'.jsonl'),lines)
-            write_atomic(root/CHECKS/(name+'.md'),render(report).encode('utf-8'))
+        # Both or neither: data.md that cannot be replaced (a viewer holds it open) puts data.jsonl back.
+        current=root/CHECKS/(name+'.jsonl')
+        before=current.read_bytes() if current.exists() else None
+        write_atomic(current,lines,journal=False)
+        try:
+            write_atomic(root/CHECKS/(name+'.md'),render(report).encode('utf-8'),journal=False)
+        except BaseException:
+            if before is None:
+                current.unlink(missing_ok=True)
+            else:
+                write_atomic(current,before,journal=False)
+            raise
     def report(self,report_id):
         with self.connect() as db:
             row=db.execute("SELECT payload FROM review_reports WHERE report_id=? AND state='PUBLISHED'",(report_id,)).fetchone()
