@@ -1365,7 +1365,7 @@
       const inner = create('div', 'desktop-settings-api-detail-inner');
       const enableRow = create('div', 'switch-row');
       const enableCopy = create('span', 'switch-copy');
-      enableCopy.append(create('strong', '', '启用此 CLI'), create('span', '', service.display_name));
+      enableCopy.append(create('strong', '', '启用'), create('span', '', service.display_name));
       const enabled = create('button', 'switch');
       enabled.type = 'button';
       enabled.setAttribute('role', 'switch');

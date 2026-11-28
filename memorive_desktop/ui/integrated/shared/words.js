@@ -23,7 +23,7 @@ Memorive.words = (() => {
     '关闭窗口': ['Close window', 'ウィンドウを閉じる'],
     '请先选择流程节点': ['Select a workflow step first', '先にノードを選択してください'],
     '最多 20 个字符': ['Up to 20 characters', '20 文字まで'],
-    '启用此 CLI': ['Enable this CLI', 'この CLI を有効にする'],
+    '启用': ['Enable', '有効にする'],
     '命令位置': ['Command location', 'コマンドの場所'],
     '添加模型': ['Add a model', 'モデルを追加'],
     '＋ 添加模型': ['+ Add a model', '＋ モデルを追加'],

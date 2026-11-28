@@ -233,7 +233,7 @@
   function renderLiterature(group) {
     const literature=state.literature;
     if(!literature)return;
-    group.append(el('h4','文献来源'));
+    group.append(el('h4','文献'));
     const endpoints={
       'https://export.arxiv.org/api/query':'arxiv',
       'https://api.crossref.org/works':'crossref',

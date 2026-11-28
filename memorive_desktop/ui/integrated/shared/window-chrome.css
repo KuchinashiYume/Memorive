@@ -66,6 +66,8 @@
 .desktop-nav-avatar [hidden] {display:none;}
 .desktop-nav-username {font-family:var(--memo-font-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .desktop-refinement-label {display:flex!important;align-items:center;gap:8px;min-width:0;width:100%;}
+/* The label of a switch with a help mark beside it: a label, not the grey line under one (app.js typeRole too). */
+#desktop-settings-preview .switch-copy > span.desktop-refinement-label {margin-top:0;color:var(--text-primary);line-height:1.35;}
 .desktop-refinement-label > strong {display:block;min-width:0;}
 .desktop-refinement-label > .desktop-refinement-help {flex:0 0 auto;margin:0 0 0 auto;}
 .desktop-report-schedule {border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);padding:16px;min-width:0;}

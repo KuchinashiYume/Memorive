@@ -14,11 +14,10 @@ Memorive.i18n.define({
   'rs.custom': ['正在使用自定义配置', 'Using custom settings', 'カスタム設定を使用中'],
 
   // Normal mode: sources.
-  'rs.sources': ['资料从哪来', 'Where papers come from', '資料の取り込み元'],
+  'rs.sources': ['资料来源', 'Where papers come from', '資料の取り込み元'],
   'rs.sources.none': ['还没有连接', 'Nothing connected yet', 'まだ接続していません'],
   'rs.sources.count': ['已连接 {count} 个', '{count} connected', '{count} 件を接続中'],
   'rs.source.folder': ['文件夹', 'Folder', 'フォルダー'],
-  'rs.source.none': ['点一下连接', 'Click to connect', 'クリックして接続'],
   'rs.source.count': ['已连接 {count} 个', '{count} connected', '{count} 件を接続中'],
   'rs.source.paused': ['已暂停', 'Paused', '一時停止中'],
   'rs.source.add': ['再连接一个', 'Connect another', 'もう一つ接続'],
@@ -28,7 +27,6 @@ Memorive.i18n.define({
   'rs.agents': ['让 Agent 用上', 'For your agents', 'エージェントで使う'],
   'rs.agents.none': ['还没接入', 'No agent connected yet', 'まだ接続していません'],
   'rs.agents.some': ['已接入 {names}', 'Connected: {names}', '接続済み：{names}'],
-  'rs.agent.none': ['点一下接入', 'Click to connect', 'クリックして接続'],
   'rs.agent.on': ['已接入', 'Connected', '接続済み'],
   'rs.agent.off': ['已停用', 'Switched off', '停止中'],
   'rs.agent.other': ['先点一下 {name} 收起来', 'Click {name} to close it first', '先に {name} をクリックして閉じてください'],
