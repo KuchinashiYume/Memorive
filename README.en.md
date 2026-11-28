@@ -14,7 +14,7 @@ Connect a cloud model API, a command-line tool you are already signed in to (suc
 
 **First time here? Download the installer above.** Plugins and the Test Console are optional extras.
 
-[Which file should I download?](#download-guide) · [Downloads](https://github.com/KuchinashiYume/Memorive/releases) · [User guide](memorive_desktop/product/desktop/help/en-US/manual-text.md) · [Design](memorive_desktop/product/desktop/help/en-US/design.md) · [Issues](https://github.com/KuchinashiYume/Memorive/issues)
+[Which file should I download?](#download-guide) · [Downloads](https://github.com/KuchinashiYume/Memorive/releases) · [User guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design](memorive_desktop/product/desktop/help/en-US/design.md) · [Issues](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## Before upgrading to v2.00
 
@@ -105,7 +105,7 @@ Different steps need different abilities; reading images, for example, needs a m
 
 If a task fails, look at the error on the step that failed. Changing the embedding model may require rebuilding indexes; back up before moving your data folder.
 
-Illustrated guides are in Settings → About and version → User documentation. You can also read [installation and first setup](memorive_desktop/INSTALL.md) and the [text guide](memorive_desktop/product/desktop/help/en-US/manual-text.md).
+Illustrated guides are in Settings → About and version → User documentation. You can also read [installation and first setup](memorive_desktop/INSTALL.md) and the [guide in Markdown](memorive_desktop/product/desktop/help/en-US/manual.md).
 
 ## How it works
 

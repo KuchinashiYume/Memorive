@@ -14,7 +14,7 @@ Memorive（简称 memo）是一款面向学生和研究者的 Windows 桌面应�
 
 **第一次使用，下载上方的安装包就行。** 配套插件和测试控制台可以按需另装。
 
-[我应该下载哪个文件？](#下载选择指南) · [下载与版本](https://github.com/KuchinashiYume/Memorive/releases) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual-text.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+[我应该下载哪个文件？](#下载选择指南) · [下载与版本](https://github.com/KuchinashiYume/Memorive/releases) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## 升级到 v2.00 前
 
@@ -105,7 +105,7 @@ Memorive（简称 memo）是一款面向学生和研究者的 Windows 桌面应�
 
 任务失败时，先看出错那一步的原因。更换向量模型后可能需要重建索引；移动资料目录前请先备份。
 
-完整的图文教程在“设置 → 关于与版本 → 使用文档”，也可以阅读[安装与首次配置](memorive_desktop/INSTALL.md)和[纯文字使用指南](memorive_desktop/product/desktop/help/zh-CN/manual-text.md)。
+完整的图文教程在“设置 → 关于与版本 → 使用文档”，也可以阅读[安装与首次配置](memorive_desktop/INSTALL.md)和[Markdown 版使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md)。
 
 ## 工作原理
 

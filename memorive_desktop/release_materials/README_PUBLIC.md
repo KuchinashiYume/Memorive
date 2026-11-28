@@ -10,7 +10,7 @@ Memorive（简称 memo）是一款面向个人学习与研究的 Windows 桌面�
 
 [中文](../README.md) · [English](../README.en.md) · [日本語](../README.ja.md)
 
-[下载与版本](https://github.com/KuchinashiYume/Memorive/releases) · [使用指南](product/desktop/help/zh-CN/manual-text.md) · [设计文档](product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+[下载与版本](https://github.com/KuchinashiYume/Memorive/releases) · [使用指南](product/desktop/help/zh-CN/manual.md) · [设计文档](product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## 可以做什么
 
@@ -76,7 +76,7 @@ Memorive（简称 memo）是一款面向个人学习与研究的 Windows 桌面�
 
 日常继续使用时，可以同步新增会话、精炼研究记录、调整项目检索预设、查看报告和用量。任务失败先查看具体步骤的错误；更换向量模型前留意旧索引，变更资料路径前备份并确认文件位置。
 
-完整图文教程在“设置 → 关于与版本 → 使用文档”，提供中文、英文和日文。也可阅读[安装与首次配置](INSTALL.md)和[纯文字使用指南](product/desktop/help/zh-CN/manual-text.md)。
+完整图文教程在“设置 → 关于与版本 → 使用文档”，提供中文、英文和日文。也可阅读[安装与首次配置](INSTALL.md)和[Markdown 版使用指南](product/desktop/help/zh-CN/manual.md)。
 
 ## 它怎样组织你的研究
 

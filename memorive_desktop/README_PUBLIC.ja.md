@@ -10,7 +10,7 @@ Memorive（略称 memo）は、個人の学習・研究向けの Windows デス�
 
 [中文](../README.md) · [English](../README.en.md) · [日本語](../README.ja.md)
 
-[ダウンロード](https://github.com/KuchinashiYume/Memorive/releases) · [利用ガイド](product/desktop/help/ja-JP/manual-text.md) · [設計文書](product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+[ダウンロード](https://github.com/KuchinashiYume/Memorive/releases) · [利用ガイド](product/desktop/help/ja-JP/manual.md) · [設計文書](product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 ## できること
 
@@ -76,7 +76,7 @@ Memorive（略称 memo）は、個人の学習・研究向けの Windows デス�
 
 日常の作業では、新しい会話の同期、記録の整理、検索プリセットの調整、レポートや使用量の確認を行えます。失敗時は該当処理のエラーを確認してください。ベクトルモデルの変更には索引の再構築が必要な場合があります。保存先を変える前にバックアップとファイルの位置を確認します。
 
-中国語・英語・日本語の図解ガイドは「設定 → バージョン情報 → 利用文書」から開けます。[インストールと初期設定](INSTALL.md)、[テキスト版ガイド](product/desktop/help/ja-JP/manual-text.md)も参照できます。
+中国語・英語・日本語の図解ガイドは「設定 → バージョン情報 → 利用文書」から開けます。[インストールと初期設定](INSTALL.md)、[Markdown 版ガイド](product/desktop/help/ja-JP/manual.md)も参照できます。
 
 ## 研究を支える構成
 
