@@ -188,7 +188,9 @@ class ResearchFeedback:
         text = note_text(draft, refs)
         raw = text.encode('utf-8')
         path = folder / (artifact_id + '.md')
-        _write_once(path, raw, 'FEEDBACK_ARTIFACT_CONFLICT')
+        # Bytes of another note there were left by an earlier try that did not commit: nothing holds this note yet.
+        _write_once(path, raw, 'FEEDBACK_ARTIFACT_CONFLICT',
+                    leftover=lambda _old: self.store.get('artifact', artifact_id, db=db) is None)
         registry.register(build_envelope(
             artifact_id=artifact_id, artifact_type='derived_knowledge_artifact', content_hash=digest(raw),
             locator_path=path, registered_at=draft['created_at'], schema_ref='DesktopResearchFeedback-v1',
@@ -218,7 +220,8 @@ class ResearchFeedback:
                 raise ValueError('EVIDENCE_STALE')
             parent_id = 'art_' + digest([ref['artifact_id'], ref['content_hash']])[:32]
             snapshot = folder / (parent_id + '.source')
-            _write_once(snapshot, raw, 'SOURCE_SNAPSHOT_CONFLICT')
+            # The name holds the version cited: bytes of another version there are what a write cut off left.
+            _write_once(snapshot, raw, 'SOURCE_SNAPSHOT_CONFLICT', leftover=lambda old: digest(old) != ref['content_hash'])
             try:
                 registered = registry.get(parent_id)
             except UnknownArtifactError:
@@ -249,11 +252,15 @@ def note_text(draft, refs):
             + heading('证据', 'Evidence', '証拠') + evidence)
 
 
-def _write_once(path, raw, conflict):
-    """Write a file that never changes afterwards; a copy already there must hold the same bytes."""
+def _write_once(path, raw, conflict, *, leftover):
+    """Write a file that never changes afterwards; a copy already there must hold the same bytes, unless
+    leftover(its bytes) says an earlier try left them before its commit: then they are written over. The file is
+    written through a temporary one and is on disk before the commit, so a crash never leaves it cut off."""
+    from memorive.platform.records.lines import write_atomic
     if path.exists():
-        if path.read_bytes() != raw:
+        old = path.read_bytes()
+        if old == raw:
+            return
+        if not leftover(old):
             raise ValueError(conflict)
-    else:
-        with path.open('xb') as f:
-            f.write(raw)
+    write_atomic(path, raw)

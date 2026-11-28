@@ -7387,8 +7387,8 @@
     },
     {
       "path": "source/memorive/research/knowledge_feedback/research_ingest.py",
-      "sha256": "39f4480a8d44ddc696992f5b44c16a14cc52eaaa9c454bb5f3c038df69d8f5cb",
-      "bytes": 15457
+      "sha256": "4ac1c33c19ad5038992e840c5b3f20c1d4a5c37ca21ac0a7353972699b6fef1e",
+      "bytes": 16170
     },
     {
       "path": "source/memorive/research/opportunities/__init__.py",
