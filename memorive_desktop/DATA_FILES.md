@@ -124,8 +124,14 @@ Append-only data is kept as one JSON object per line: work records, memory, the 
 the ledger, a chat's messages.
 
 ```
-{"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"chat_3f2a…#msg_9b1c…"}],"by":{"as":"agent","who":"codex"},"id":"work_3f2a9c1d0b7e-r4","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
+{"at":"2026-11-27T10:12:03+08:00","basis":[{"quote":"use the second way","ref":"chat_3f2a…#msg_9b1c…"}],"by":{"as":"agent","who":"codex"},"id":"<id>","kind":"decision","replaces":null,"revision":1,"schema":1,"text":"use the second way"}
 ```
+
+The example is the shape every kind of line takes; `schema`, `at` and `by` are being added where a kind still
+lacks them. A work record of v2.00 has these fields instead: `id`, `kind`, `schema`, `schema_version`, `revision`,
+`updated`, `project`, `work_id`, `number`, `version`, `text`, `source`, `applies` and `action` (filled for a
+convention), `evidence`, `first_at`, `first_by`, `at`, and `by` as `{"client_id": …, "name": …}`; it has no
+`basis` or `replaces`.
 
 | Field | Meaning |
 | --- | --- |
@@ -149,10 +155,10 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
 - One append writes one whole line and flushes it to disk before the write counts as done. A last line
   without its line end was cut off by a crash: readers skip it and report it, and the next append first
   cuts it away. A line in the middle that is not valid JSON is reported, never silently dropped.
-- **Split by month** (`2026-11.jsonl`, `records.lines.month_file`): a work's records and the versions in
-  `work/records/` and `work/versions/`, by the month the record was first written, so every line of a record
-  is in one file and its last line is the record now; the imports in `library/sessions/runs/`, by the month of
-  the import. The other line files are one file each, written on: `memory.jsonl` (in a project and in
+- **Split by month** (`2026-11.jsonl`, `records.lines.month_file`): a work's records in `work/records/`, by
+  the month the record was first written (`first_at`), so every line of a record is in one file and its last
+  line is the record now; the versions in `work/versions/`, by the month each version was saved (`at`); the
+  imports in `library/sessions/runs/`, by the month of the import. The other line files are one file each, written on: `memory.jsonl` (in a project and in
   `global/`), `materials.jsonl`, `records/<kind>.jsonl`, `ledger/redactions.jsonl`, a chat's `messages.jsonl`.
   A reader takes a folder of month files and a single file alike.
 - **Erasing.** When the user has something forgotten or erased, its text must not stay in any line. This is
