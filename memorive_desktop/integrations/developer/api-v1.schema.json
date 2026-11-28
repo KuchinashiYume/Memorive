@@ -788,6 +788,13 @@
             "additionalProperties": false
           },
           "maxItems": 20
+        },
+        "inbox_filed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S",
+          "description": "The inbox sha256 from memo_work_resume, once its notes are written down in this call: the inbox is emptied."
         }
       },
       "required": [

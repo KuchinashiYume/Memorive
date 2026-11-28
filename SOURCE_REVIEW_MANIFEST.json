@@ -796,8 +796,8 @@
     },
     {
       "path": "memorive_desktop/integrations/developer/api-v1.schema.json",
-      "sha256": "f4dc82c31d267b1b8dbeae407ec6e6a9f196c418b75db7e28fbb7a590cb5fa10",
-      "bytes": 23349
+      "sha256": "0965b7178df322db739f062e0950c5211546f60e309bbca8c048e5808c24d406",
+      "bytes": 23636
     },
     {
       "path": "memorive_desktop/integrations/developer/examples/import_and_search.py",
@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "380d7c9546abe88cc8f4c5ccfff9817bbd8a7ffb6574ed82477fdc7120e737de",
+      "sha256": "10476caa410b21a405cbe60d991123b87862e2f066239d8e66f4cee9c13b6878",
       "bytes": 325652
     },
     {
