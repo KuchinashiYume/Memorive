@@ -4110,9 +4110,7 @@
 
 /* console-ui: shared settings action sizing; native operations remain text. */
 
-#desktop-settings-preview .desktop-settings-text-action { width:auto;min-width:0;flex:0 0 auto;font-size:var(--memo-size-small);padding:9px 14px;white-space:nowrap; }
 
-#desktop-settings-preview .desktop-settings-text-action::before { display:none; }
 
 #desktop-settings-preview .desktop-settings-source-card > summary > :first-child { flex:1;min-width:0; }
 

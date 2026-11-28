@@ -1631,7 +1631,9 @@
       networkError=Boolean(invalid);
       refreshPageError();
     });
-    q('#settings-clear-cache').addEventListener('click', () => q('#settings-cache-confirm').hidden=false);
+    q('#settings-clear-cache').addEventListener('click', (event) => {
+      if (Memorive.controls.confirmAction(event.currentTarget, 'settings-clear-cache', '再次点击清理')) q('#settings-clear-confirm').click();
+    });
     q('#settings-clear-confirm').addEventListener('click', () => {
       q('#settings-cache-confirm').hidden=true;
       showToast('临时缓存清理请求已完成；正式资产未受影响。');

@@ -126,6 +126,12 @@
       updateBatch();
       return changed;
     };
+    // The action of a row: go to its task node, or confirm it; an icon whose words are its tip.
+    const glyph = (action, shape, words) => {
+      action.classList.remove('desktop-action-external', 'desktop-action-confirm');
+      action.classList.add('desktop-toolbar-icon', 'desktop-toolbar-soft', 'desktop-action-' + shape);
+      action.dataset.desktopTip = words;
+    };
     const setStar = (card, on) => {
       const star = card.querySelector('.desktop-messages-star');
       star.setAttribute('aria-pressed', String(on));
@@ -163,6 +169,7 @@
           action.dataset.command = 'goto';
           action.textContent = '前往';
           action.setAttribute('aria-label', '前往对应任务节点');
+          glyph(action, 'external', '前往对应任务节点');
         } else {
           if (action) action.hidden = true;
           ensureHistoryLabel(card);
@@ -177,10 +184,12 @@
         action.dataset.command = 'goto';
         action.textContent = '前往';
         action.setAttribute('aria-label', '前往对应任务节点');
+        glyph(action, 'external', '前往对应任务节点');
       } else {
         action.dataset.command = 'confirm';
         action.textContent = '确认';
         action.setAttribute('aria-label', '确认消息');
+        glyph(action, 'confirm', '确认消息');
       }
     };
     const updateReadButton = () => {

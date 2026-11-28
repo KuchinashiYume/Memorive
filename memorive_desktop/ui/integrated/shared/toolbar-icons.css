@@ -215,3 +215,7 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* An icon button waiting for its second click (Memorive.controls.confirmAction) shows the words instead of the icon. */
+.desktop-toolbar-icon[data-restart-armed="true"] { width:auto !important; min-width:152px !important; padding:0 12px !important; font-size:var(--memo-size-small) !important; white-space:nowrap; }
+.desktop-toolbar-icon[data-restart-armed="true"]::before { display:none; }

@@ -544,6 +544,10 @@
         addDirection();
         sync();
       });
+      add.className='icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-plus';
+      add.setAttribute('aria-label','添加研究方向');  // shared/app.js translates the Chinese of labels and tips
+      add.dataset.desktopTip='添加研究方向';
+      add.textContent='';
       directionHead.append(add);
       const policy=make('details',null,'desktop-research-advanced');
       policy.append(make('summary','视野与推荐偏好'));

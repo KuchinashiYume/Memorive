@@ -53,13 +53,14 @@
     'settings-assistant-hide':['close','隐藏桌面助手'],
     'settings-reset-layout':['restore','恢复默认布局'],
     'settings-exam-plan-cancel':['cancel','取消考试计划'],
-    'settings-toast-close':['close','关闭提示']
-  };
-  const TEXT_ACTIONS={
-    'settings-network-test':'检查网络',
-    'settings-notification-test':'保存并发送测试通知',
-    'settings-assistant-show':'显示桌面助手','settings-assistant-hide':'隐藏桌面助手',
-    'settings-reset-layout':'恢复默认布局','settings-shortcuts':'查看快捷键'
+    'settings-toast-close':['close','关闭提示'],
+    'settings-avatar-upload':['edit','编辑头像'],
+    'settings-avatar-remove':['trash','移除头像'],
+    'settings-workspace-browse':['folder-open','选择文件夹'],
+    'settings-artifact-browse':['folder-open','选择文件夹'],
+    'settings-clear-cache':['trash','清理临时缓存'],
+    'memo-memory-folder-check':['verify','只检查索引'],
+    'memo-memory-folder-rebuild':['refresh','按文件重建索引']
   };
   function applyActions(){
     const root=document.getElementById('desktop-settings-preview');
@@ -68,17 +69,6 @@
     const sharedTrashClass='desktop-action-trash';
     for(const node of root.querySelectorAll('button')){
       if(node.getAttribute('role')==='switch')continue;
-      if(TEXT_ACTIONS[node.id]){
-        for(const cls of [...node.classList])if(cls.startsWith('desktop-action-')||['desktop-toolbar-icon','desktop-toolbar-soft','desktop-settings-action'].includes(cls))node.classList.remove(cls);
-        node.classList.add('soft-button','desktop-settings-text-action');
-        const label=Memorive.app?.translate?.(TEXT_ACTIONS[node.id])||TEXT_ACTIONS[node.id];
-        node.dataset.desktopNoTranslate='';
-        if(node.textContent!==label)node.textContent=label;
-        if(node.getAttribute('aria-label')!==label)node.setAttribute('aria-label',label);
-        node.removeAttribute('data-desktop-tip');
-        node.removeAttribute('title');
-        continue;
-      }
       if(/^settings-(api|cli|workflow)-code-save$/.test(node.id)){
         node.hidden=true;
         node.setAttribute('aria-hidden','true');
@@ -88,6 +78,8 @@
       let match=actions[node.id];
       if(node.matches('[data-validate-cli],[data-validate-api],[data-local-model-verify]'))match=['verify','验证模型'];
       if(node.matches('[data-list-api-models]'))match=['refresh','读取模型'];
+      if(node.matches('[data-update-action="check"]'))match=['refresh','检查更新'];
+      if(node.matches('[data-local-help="web"]'))match=['external','打开网页'];
       if(node.matches('[data-preview-api-request],#settings-api-code-preview'))match=['preview',node.textContent.trim()];
       const text=node.textContent.trim();
       if(text==='删除'||node.matches('[data-delete-model-service],[data-remove-cli-model],[data-delete-local-model],[data-research-delete-direction]'))match=['trash',node.getAttribute('aria-label')||'删除'];
