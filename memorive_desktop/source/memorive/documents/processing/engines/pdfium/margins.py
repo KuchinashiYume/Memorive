@@ -10,7 +10,7 @@ _PAGE_NUMBER = re.compile(r'[-–\s]*\d{1,4}[-–\s]*')
 
 
 def take_out(pages) -> bool:
-    """Take the margins out of every page; whether line numbers were among them."""
+    """Returns whether line numbers were among them."""
     numbers = [_line_numbers(page.lines) for page in pages]
     beside = [_beside_text(found, page.lines) for found, page in zip(numbers, pages)]
     numbered = sum(beside) * 2 > len(pages)   # a manuscript
@@ -56,7 +56,6 @@ def _beside_text(numbers, lines):
 
 
 def _place(numbers):
-    """Where a column of numbers stands: its usual left and right end."""
     return [sorted(ends)[len(numbers) // 2] for ends in ([w.x0 for w in numbers], [w.x1 for w in numbers])]
 
 

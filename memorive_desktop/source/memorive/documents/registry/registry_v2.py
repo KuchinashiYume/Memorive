@@ -1,6 +1,6 @@
-"""The append-only registry of product files (ArtifactRegistry, version 2). COMPATIBILITY (兼容): it still reads
-version-1 registries. Knowledge feedback, research recommendations and the migration tools write and read
-through it.
+"""The append-only registry of product files, version 2, used by knowledge feedback, research
+recommendations and the migration tools.
+COMPATIBILITY (兼容): it still reads version-1 registries.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _system_now() -> str:
 
 
 class ArtifactRegistry:
-    """One append-only Registry whose new writes are v2-only."""
+    """New writes are v2 only."""
 
     def __init__(
         self,
@@ -63,7 +63,7 @@ class ArtifactRegistry:
         self.clock = clock or _system_now
 
     def register(self, envelope: Mapping[str, Any]) -> str:
-        """Register a v2 Envelope; historical v1 objects are never appended."""
+        """Version-1 objects are never appended."""
 
         candidate = copy.deepcopy(dict(envelope))
         validate_envelope(candidate)
@@ -104,7 +104,7 @@ class ArtifactRegistry:
         return "appended"
 
     def read_events(self) -> list[dict[str, Any]]:
-        """Read v1/v2 history fail-closed; never normalize or rewrite old bytes."""
+        """Old v1 and v2 bytes are never normalized or rewritten."""
 
         events: list[dict[str, Any]] = []
         seen_event_ids: set[str] = set()
@@ -183,7 +183,7 @@ class ArtifactRegistry:
         resolved_requirements: list[str],
         evidence_refs: list[str],
     ) -> str:
-        """Append a new Envelope head; the base and prior heads remain immutable."""
+        """The base and earlier heads stay as they were."""
 
         if not parent_artifacts:
             raise EnvelopeValidationError("lineage resolution requires parent_artifacts")
@@ -257,7 +257,7 @@ class ArtifactRegistry:
         new_path: Path | str,
         evidence_refs: list[str],
     ) -> str:
-        """Append a location observation without changing any Envelope head."""
+        """No envelope head changes."""
 
         path = Path(new_path)
         if not path.is_file():
@@ -312,7 +312,7 @@ class ArtifactRegistry:
         from_status: str,
         to_status: str,
     ) -> str:
-        """Reference an KNOWLEDGE_ADMISSION-owned event without changing Card bytes or Envelope."""
+        """Card bytes and envelopes are not touched."""
 
         self.root.mkdir(parents=True, exist_ok=True)
         with self._single_writer_lock():
@@ -344,8 +344,6 @@ class ArtifactRegistry:
         ]
 
     def events_through(self, last_record_id: str) -> list[dict[str, Any]]:
-        """Return the exact logical prefix ending at one event ID."""
-
         events = self.read_events()
         for index, event in enumerate(events):
             if event["event_id"] == last_record_id:
@@ -536,7 +534,6 @@ class ArtifactRegistry:
         return event
 
     def _append_event_locked(self, event: Mapping[str, Any]) -> None:
-        """Append an event made (and checked) by _make_event."""
         year = datetime.fromisoformat(event["recorded_at"].replace("Z", "+00:00")).year
         year_path = self.root / f"{year:04d}.jsonl"
         before = year_path.read_bytes() if year_path.exists() else b""

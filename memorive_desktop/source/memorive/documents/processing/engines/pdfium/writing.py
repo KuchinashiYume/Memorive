@@ -1,8 +1,7 @@
-"""Writes the lines of a page as Markdown: headings, paragraphs, tables, and the labels of figures in one block.
-
-What cleaning and chunking do with it sets the rules here. A heading line is a section and no text of its own,
-so only clear headings become one. Every blank line starts a new chunk, so a paragraph or the labels of a
-figure must not fall apart. A raised number is written <sup>3</sup>, from which chunking makes 10^3.
+"""Writes a page's lines as Markdown (headings, paragraphs, tables, figure labels in one block), for
+what cleaning and chunking make of it: a heading line is a section and no text of its own, so only
+clear ones are headings; every blank line starts a chunk, so paragraphs and figure labels must not
+fall apart; a raised number is <sup>3</sup>, which chunking turns into 10^3.
 """
 from __future__ import annotations
 
@@ -42,7 +41,6 @@ class Writer:
         self.chapters = self._numbered_headings(pages)
 
     def _usual_spacing(self, pages):
-        """The usual step from line to line, in font sizes."""
         steps = collections.Counter()
         for page in pages:
             for a, b in zip(page.lines, page.lines[1:]):
@@ -122,7 +120,7 @@ class Writer:
     # ---- a page
 
     def page(self, page, scripts) -> str:
-        """The page's Markdown. scripts: whether sizes tell a superscript (not in a hidden OCR layer)."""
+        """scripts: whether sizes tell a superscript (not in a hidden OCR layer)."""
         tables = find_tables(page)
         taken = {id(w): k for k, (words, _) in enumerate(tables) for w in words}
         line_of = {id(w): line for line in page.lines for w in line.words}
@@ -180,7 +178,6 @@ class Writer:
     # ---- paragraphs
 
     def _new_paragraph(self, paragraph, line, column, following):
-        """Whether line starts a paragraph after the ones gathered."""
         last, last_column = paragraph[-1]
         before, text = last.text, line.text
         ended = bool(_ENDED.search(before))

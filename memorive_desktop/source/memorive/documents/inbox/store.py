@@ -273,7 +273,6 @@ class InboxStore:
         return deepcopy(record), False
 
     def list_intents(self, state: str | None = None) -> list[dict[str, Any]]:
-        """Dispatch intents in intent order; with state, only those in that state."""
         query = "SELECT record_json FROM outbox" + (" WHERE state=?" if state else "") + " ORDER BY intent_id"
         with closing(self._connect()) as connection:
             rows = connection.execute(query, (state,) if state else ()).fetchall()
@@ -376,10 +375,9 @@ class InboxStore:
         return [{"sequence": int(row["sequence"]), **self._decode(row["event_json"])} for row in rows]
 
     def changed_items(self, after_sequence: int, limit: int) -> tuple[list[int], list[dict[str, Any]], int]:
-        """For an index that follows the inbox (research's work index, memorive/research/discovery/work_index.py).
-
-        Returns the sequence numbers of up to limit events after after_sequence, the items those
-        events name (each once, in event order) and the newest sequence number in the store.
+        """For an index that follows the inbox (research/discovery/work_index.py): the sequence numbers of up
+        to limit events after after_sequence, the items they name (once each, in event order) and the newest
+        sequence number.
         """
         with closing(self._connect()) as connection:
             events = connection.execute(

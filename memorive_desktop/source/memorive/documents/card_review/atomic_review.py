@@ -55,7 +55,7 @@ _TRUNCATION = re.compile(r"(?i)(?:\[truncated\]|<truncated>|\.\.\.$|…$)")
 
 
 def _quote_match_text(value: str) -> str:
-    """Normalize presentation-only Markdown while preserving textual content."""
+    """Only Markdown marks are dropped, never words."""
     return " ".join(value.replace("_", "").replace("*", "").split())
 
 

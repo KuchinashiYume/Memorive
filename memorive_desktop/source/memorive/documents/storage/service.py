@@ -95,14 +95,12 @@ class StorageService:
         return self._changed(location_id)
 
     def move(self, papers: list[str], location_id: str) -> dict[str, Any]:
-        """Papers, by the sha256 of their source, are to go to a location."""
         if not all(isinstance(paper, str) and re.fullmatch(r"[A-F0-9]{64}", paper) for paper in papers):
             raise StorageError("STORAGE_PARAMS_INVALID")
         self.mover.send(papers, location_id)
         return self.moves()
 
     def moves(self) -> dict[str, Any]:
-        """The papers on their way: where to, what is copied, what they wait for."""
         return {"moves": [{"paper": paper, "display_name": self.mover.name_of(paper), **state}
                           for paper, state in self._on_their_way().items()]}
 
@@ -113,9 +111,9 @@ class StorageService:
         return states
 
     def merge_originals(self) -> dict[str, Any]:
-        """Keep each paper's original once per drive (PaperMover.merge_originals). storage.list shows how far it is
-        ("merging"): state WAITING, COPYING (at work) or DONE, papers looked at, names linked, bytes freed, names left
-        as copies, papers left because a job of them was at work."""
+        """storage.list's "merging" shows progress: state (WAITING, COPYING, DONE), papers looked at, names
+        linked, bytes freed, names left as copies, and papers skipped for a job at work.
+        """
         return self.mover.merge_originals()
 
     def stop(self, papers: list[str]) -> dict[str, Any]:

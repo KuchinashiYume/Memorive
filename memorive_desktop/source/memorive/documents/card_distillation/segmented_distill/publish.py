@@ -1,9 +1,6 @@
-"""Publishing a card file in one step, never over an existing one.
-
-The bytes are written to a staging file next to the target and then linked to the target's name
-(a hard link), so a reader sees the whole card or none. card_distillation/card.py publishes a new card
-through publish_bytes_no_clobber (an explicit overwrite replaces the file there instead). The target
-folder needs a file system with hard links, such as NTFS; on exFAT publishing a new card fails with
+"""Publishes a card in one step, never over an existing one: the bytes go to a staging file, which is
+hard-linked to the target name, so readers see all or nothing. card.py publishes new cards through
+publish_bytes_no_clobber. The folder needs hard links (NTFS); on exFAT publishing fails with
 ATOMIC_NO_CLOBBER_PRIMITIVE_UNAVAILABLE.
 """
 
@@ -30,11 +27,7 @@ def write_staged_bytes(path: Path, payload: bytes) -> Path:
 
 
 def publish_staged_card_no_clobber(staged_card: Path, target_card: Path) -> Path:
-    """Atomically expose a complete staged file through an NTFS hard link.
-
-    No copy/replace fallback is allowed: if the filesystem cannot provide the
-    create-only hard-link primitive, publication fails closed.
-    """
+    """No copy-and-replace fallback."""
 
     staged = staged_card.resolve(strict=True)
     target_card.parent.mkdir(parents=True, exist_ok=True)

@@ -41,8 +41,7 @@ def _intersects(left: Path, right: Path) -> bool:
 
 @dataclass(frozen=True)
 class SandboxBoundary:
-    """Where a run may write: inside sandbox_root and outside every protected root. The caller
-    chooses both; the two must not overlap."""
+    """Writes stay inside sandbox_root and outside every protected root; the two must not overlap."""
 
     sandbox_root: Path
     protected_roots: tuple[Path, ...]
@@ -82,8 +81,6 @@ class SandboxBoundary:
 
 
 class ArtifactFactory:
-    """Create and register immutable v2 artifacts inside one scenario root."""
-
     def __init__(
         self,
         *,

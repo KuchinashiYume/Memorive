@@ -18,7 +18,7 @@ def compare_page(
     outputs: Sequence[Mapping[str, Any]],
     scorecards: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Compare independent outputs by hashes and metrics without merging text."""
+    """Compared by hashes and metrics; texts are never merged."""
 
     accepted_outputs = [validate_normalized_page_transcription(value) for value in outputs]
     if not accepted_outputs:

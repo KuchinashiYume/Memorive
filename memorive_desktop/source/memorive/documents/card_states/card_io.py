@@ -1,13 +1,7 @@
-"""A card's review state is the review_status field of its front matter; there is no separate store.
-
-Reading parses the front matter. Writing changes only the value on the review_status line: every
-other byte of the file stays as it was, line endings included. The new text goes to a temporary
-file first, is read back, and only then replaces the card.
-
-The front matter runs from a "---" line at the very start of the file to the next line that is
-only "---" (memorive/documents/front_matter.py, shared with the RawMD and CleanMD readers), so a value such
-as "title: A---B" does not end it. Cards are written by yaml.dump, so review_status is a plain
-unquoted value; any other form is refused rather than rewritten.
+"""A card's review state is its front matter's review_status; there is no other store. Writing changes
+only that value (every other byte stays, line endings too), through a temporary file that is read
+back before it replaces the card. Cards come from yaml.dump, so any other form of the line is
+refused.
 """
 from __future__ import annotations
 
@@ -28,7 +22,7 @@ _STATUS_LINE = re.compile(r"^(review_status:[ \t]*)([A-Za-z_]+)([ \t]*\r?)$", re
 
 
 def _read_text(card_path: Path) -> str:
-    """The card's text with its line endings as they are on disk."""
+    """Keeps line endings as they are on disk."""
     return card_path.read_bytes().decode("utf-8")
 
 
@@ -50,7 +44,6 @@ def _front_matter(card_path: Path) -> dict:
 
 
 def read_status(card_path: Path) -> str:
-    """The card's review_status. CardStateError when it is missing or not a review state."""
     status = _front_matter(card_path).get("review_status")
     if status not in STATES:
         raise CardStateError(f"review_status 缺失/不在三态枚举({status!r}): {card_path}")
@@ -58,11 +51,9 @@ def read_status(card_path: Path) -> str:
 
 
 def write_status(card_path: Path, new_status: str) -> None:
-    """Set review_status to new_status, changing nothing else in the file.
-
-    The card needs exactly one plain review_status line. The new text is read back from the
-    temporary file before it replaces the card; that refuses a new_status that is not a review
-    state, and a card whose front matter has another, quoted review_status that would win."""
+    """Needs exactly one plain review_status line. Reading the new text back refuses a bad status and a
+    quoted review_status elsewhere in the front matter that would win.
+    """
     pre, front, body = _split_frontmatter(card_path, _read_text(card_path))
     matches = list(_STATUS_LINE.finditer(front))
     if len(matches) != 1:
@@ -86,8 +77,7 @@ def write_status(card_path: Path, new_status: str) -> None:
 
 
 def read_data_id(card_path: Path) -> str:
-    """The card's source_anchor.paper_id. There is no fallback to the file name: a card without
-    one raises CardStateError."""
+    """No fallback to the file name: a card without one raises CardStateError."""
     anchor = _front_matter(card_path).get("source_anchor")
     pid = anchor.get("paper_id") if isinstance(anchor, dict) else None
     if not (isinstance(pid, str) and pid.strip()):

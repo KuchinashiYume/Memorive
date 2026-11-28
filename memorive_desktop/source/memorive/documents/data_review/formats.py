@@ -35,10 +35,9 @@ def _table_names(text):
 
 
 def table_percent_is_weighted(table, lines):
-    """Whether this table's own caption (the nearest text above, when it starts "Table n") or note (the
-    nearest text below) says its percentages are weighted. Text that is about another table does not
-    count: "In Table 2, percentages are weighted" under a table captioned Table 1, or the caption of the
-    next table ("Table 2. ...") right below this one."""
+    """Only this table's own caption or note counts; text about another table, such as the next table's
+    caption below this one, does not.
+    """
     if not table['rows']:
         return False
     caption = next((lines[i] for i in range(table['header_line']-2, -1, -1) if lines[i].strip()), '')

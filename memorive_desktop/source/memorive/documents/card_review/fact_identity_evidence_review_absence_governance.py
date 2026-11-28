@@ -63,8 +63,6 @@ def build_absence_check_payload(
 
 
 def aggregate_coverage(states: Iterable[str]) -> str:
-    """Derive EVIDENCE_REVIEW's deterministic coverage verdict for an EVIDENCE_EXTRACTION assessment."""
-
     values = list(states)
     if not values or all(value == "not_assessed" for value in values):
         return "not_assessed"

@@ -1,8 +1,6 @@
-"""A synthetic test engine for migration, backup, verification and rollback of the product folders.
-
-The engine refuses to operate unless every path is below one caller-supplied
-sandbox root carrying the exact synthetic marker.  It cannot perform a real
-product switch, restore, uninstall, cleanup, or deletion. Only tests call it.
+"""A synthetic test engine for migrating, backing up, verifying and rolling back the product folders.
+It refuses paths outside one sandbox root with the synthetic marker, so it can never switch,
+restore, uninstall or delete real data. Only tests call it.
 """
 from __future__ import annotations
 
@@ -22,7 +20,7 @@ SYNTHETIC_MARKER = ".memorive_directory_roles_synthetic_root.json"
 
 
 class DataLifecycleViolation(ValueError):
-    """Fail-closed lifecycle boundary violation."""
+    """A lifecycle boundary is crossed."""
 
 
 class Persistence(str, Enum):
@@ -354,7 +352,7 @@ class SyntheticMigrationEngine:
         }
 
     def resume(self) -> dict[str, object]:
-        """Resume only an interrupted synthetic plan owned by its exact lock."""
+        """Only an interrupted plan that holds its lock."""
 
         self.plan.validate()
         try:

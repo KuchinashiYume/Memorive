@@ -1,10 +1,9 @@
-"""A PDF's pages as Markdown, with PDFium (pypdfium2) and our own layout code. pdfium_engine.py calls it.
-
-From top to bottom: read_pages (memorive/platform/pdf/characters.py) gathers the characters of every page into
-words and lines; glyphs.py there decides what the characters of fonts without a usable text map are; take_out
-(margins.py) drops running heads, page numbers and line numbers; the Writer (writing.py) finds the tables
-(tables.py) and writes headings, paragraphs and tables. Nothing is guessed from what a text says: a glyph nobody
-can name becomes U+FFFD, and each page says what may be wrong with it (Page), so that the page OCR can take over.
+"""A PDF's pages as Markdown, with PDFium and our own layout code, for pdfium_engine.py. In order:
+read_pages (platform/pdf/characters.py) gathers characters into words and lines; glyphs.py there
+decides fonts without a usable text map; take_out (margins.py) drops running heads, page and line
+numbers; the Writer (writing.py) finds tables (tables.py) and writes headings, paragraphs and
+tables. Nothing is guessed from what the text says: an unnamed glyph is U+FFFD, and each page says
+what may be wrong with it so the page OCR can take over.
 """
 from __future__ import annotations
 

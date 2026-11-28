@@ -1,12 +1,6 @@
-"""The two states a piece of knowledge feedback goes through (approved candidate, then derived
-artifact), as projections only. Only tests call it.
-
-Its helpers create only unmaterialized projections.  No helper in this
-module calls the knowledge admission machine, a writer, the artifact registry, an index, or a
-production store.
-An approved candidate remains distinct from a future derived artifact, and a
-pending artifact would still require a separately authorized exact activation
-receipt before any real ``pending -> active`` transition.
+"""The two states of knowledge feedback (approved candidate, then derived artifact), as unmaterialized
+projections only: nothing here calls the admission machine, a writer, the registry or an index. A
+pending artifact would still need an exact activation receipt to become active. Only tests call it.
 """
 
 from __future__ import annotations

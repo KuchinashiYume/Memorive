@@ -1,8 +1,6 @@
-"""OCR of pictures and scans through the model gateway, never a model SDK directly.
-
-While config.OCR_VIA_MODEL_GATEWAY_READY is False, document_convert_convert.py stops such files
-before they reach this engine, and nothing falls back to pytesseract, marker's own OCR or a model
-SDK. The flag is set when the OCR slot is ready.
+"""OCR of pictures and scans through the model gateway, never a model SDK. Until
+OCR_VIA_MODEL_GATEWAY_READY, such files stop before they reach it; nothing falls back to another
+OCR.
 """
 from __future__ import annotations
 

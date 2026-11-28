@@ -1,5 +1,5 @@
-"""The first version of the append-only registry (ArtifactRegistry), with atomic appends. Nothing
-imports it now: registry_v2.py replaced it and reads version-1 envelopes through schema.py.
+"""Version 1 of the append-only registry. Nothing imports it: registry_v2.py replaced it and reads
+version-1 envelopes through schema.py.
 """
 
 from __future__ import annotations
@@ -41,12 +41,7 @@ def _system_now() -> str:
 
 
 class ArtifactRegistry:
-    """One annual append-only event stream with effective read-only views.
-
-    The immutable registration and later relation/locator events are the
-    authority.  Effective envelopes are projections and are never written
-    back over historical events.
-    """
+    """The registration and later events are the authority; effective views are never written back."""
 
     def __init__(
         self,
@@ -64,7 +59,7 @@ class ArtifactRegistry:
         self.clock = clock or _system_now
 
     def register(self, envelope: Mapping[str, Any]) -> str:
-        """Register one immutable envelope, returning ``appended`` or ``noop``."""
+        """Returns 'appended' or 'noop'."""
 
         candidate = copy.deepcopy(dict(envelope))
         validate_envelope(candidate)
@@ -99,7 +94,7 @@ class ArtifactRegistry:
         return "appended"
 
     def read_events(self) -> list[dict[str, Any]]:
-        """Read complete events; malformed bytes fail the whole registry closed."""
+        """Any malformed byte fails the whole read."""
 
         events: list[dict[str, Any]] = []
         seen_event_ids: set[str] = set()
@@ -127,8 +122,6 @@ class ArtifactRegistry:
         return copy.deepcopy(events)
 
     def artifacts(self, *, effective: bool = True) -> list[dict[str, Any]]:
-        """Return immutable registrations or their append-only effective views."""
-
         base = [
             event["payload"]
             for event in self.read_events()
@@ -139,8 +132,6 @@ class ArtifactRegistry:
         return [self.get(item["artifact_id"], effective=True) for item in base]
 
     def get(self, artifact_id: str, *, effective: bool = True) -> dict[str, Any]:
-        """Get one registration; later events are projected only when requested."""
-
         events = self.read_events()
         registration = next(
             (
@@ -194,7 +185,7 @@ class ArtifactRegistry:
         resolved_requirements: list[str],
         evidence_refs: list[str],
     ) -> str:
-        """Append newly proven lineage without rewriting the base Envelope."""
+        """Never rewrites the base envelope."""
 
         current = self.get(artifact_id, effective=True)
         payload = {
@@ -247,7 +238,7 @@ class ArtifactRegistry:
         new_path: Path | str,
         evidence_refs: list[str],
     ) -> str:
-        """Move a locator without changing artifact identity or registered bytes."""
+        """Identity and registered bytes stay."""
 
         current = self.get(artifact_id, effective=True)
         path = Path(new_path)
@@ -280,7 +271,7 @@ class ArtifactRegistry:
         from_status: str,
         to_status: str,
     ) -> str:
-        """Record an KNOWLEDGE_ADMISSION-owned event reference without mutating Card bytes."""
+        """Card bytes are not touched."""
 
         self.get(artifact_id, effective=False)
         event = self._make_event(
@@ -306,8 +297,6 @@ class ArtifactRegistry:
         ]
 
     def audit_integrity(self) -> list[dict[str, Any]]:
-        """Detect missing/tampered files, bad parents, self-links, and cycles."""
-
         artifacts = {item["artifact_id"]: item for item in self.artifacts(effective=True)}
         issues: list[dict[str, Any]] = []
         for artifact_id, envelope in artifacts.items():

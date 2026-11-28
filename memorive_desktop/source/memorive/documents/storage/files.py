@@ -17,7 +17,6 @@ TEMPORARY = ".moving"  # the ending of a file or folder that is still being copi
 
 
 def final_name(temporary: Path) -> Path:
-    """The file or folder that a temporary one is to become."""
     return temporary.with_name(temporary.name.removesuffix(TEMPORARY).rsplit(".", 1)[0])
 
 
@@ -27,16 +26,14 @@ def sha256_of(file: Path) -> str:
 
 
 def _folders_in(folder: Path, onerror: Callable[[OSError], None] | None = None) -> Iterator[tuple[str, list[str]]]:
-    """The folder and those below it, each with the names of its files. What a folder junction in it leads to belongs
-    elsewhere (os.walk goes into one)."""
+    """What a folder junction leads to belongs elsewhere (os.walk would go into it)."""
     for parent, folders, names in os.walk(folder, onerror=onerror):
         folders[:] = [name for name in folders if not os.path.isjunction(os.path.join(parent, name))]
         yield parent, names
 
 
 def files_in(folder: Path) -> dict[str, Path]:
-    """The files below a folder by their path in it. A folder that is missing or cannot be listed is an error: two
-    folders that cannot be listed must not seem equal."""
+    """A missing or unlistable folder raises: two unlistable folders must not look equal."""
     def stop(error: OSError):
         raise error
 
@@ -47,8 +44,9 @@ def files_in(folder: Path) -> dict[str, Path]:
 
 
 def copy_file(source: Path, target: Path, sha256: str | None = None, copied: Callable[[int], None] = lambda size: None) -> str:
-    """Copy a file to a place where there is none, read the copy again, and let it appear whole. sha256: what the file
-    must be. Returns the sha256."""
+    """To a place where there is none: the copy is read back and appears whole. sha256: what it must be.
+    Returns the sha256.
+    """
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex[:8]}{TEMPORARY}")
     digest = hashlib.sha256()
@@ -72,8 +70,7 @@ def copy_file(source: Path, target: Path, sha256: str | None = None, copied: Cal
 
 
 def copy_folder(source: Path, target: Path, copied: Callable[[int], None]) -> dict[str, str]:
-    """Copy a folder to a place where there is nothing, so that the whole of it appears at once. Returns the sha256
-    of each file by its path."""
+    """The whole folder appears at once. Returns each file's sha256 by its path."""
     temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex[:8]}{TEMPORARY}")
     temporary.mkdir(parents=True)
     try:
@@ -95,8 +92,7 @@ def copy_folder(source: Path, target: Path, copied: Callable[[int], None]) -> di
 
 
 def remove_folder(folder: Path) -> None:
-    """Remove a folder of the program's own that is not needed; what cannot be removed stays. Read-only files, the
-    originals among them, go too."""
+    """For the program's own folders; read-only files, originals among them, go too."""
     def again(function, name, _error):
         if function in (os.unlink, os.remove):
             remove_file(Path(name))
@@ -110,9 +106,10 @@ def remove_folder(folder: Path) -> None:
 
 
 def clear(folder: Path, equal_in: Iterable[Path], *, whole: bool = False) -> bool:
-    """Remove the files of a folder that have an equal file, by the path in it, in one of the other folders, and the
-    folders that are empty then. whole: nothing is removed unless every file has one. Returns whether the folder is
-    gone; a file that is open, or has no equal one, stays, and so does a folder junction."""
+    """Removes only files that have an equal file in one of the other folders, then empty folders. whole:
+    nothing unless every file has one. Open files, unmatched ones and junctions stay. Returns whether
+    the folder is gone.
+    """
     if not folder.is_dir():
         return True
     others = list(equal_in)
@@ -131,8 +128,9 @@ def clear(folder: Path, equal_in: Iterable[Path], *, whole: bool = False) -> boo
 
 
 def remove_file(file: Path) -> bool:
-    """Remove one name of a file. A read-only file loses the name without losing read-only, so that the other names
-    of an original kept once (keep_one) stay read-only. False if it is open in another program."""
+    """A read-only file loses the name without losing read-only, so the other names of an original kept once
+    stay read-only. False if another program has it open.
+    """
     try:
         if _delete_ignoring_read_only(file):
             return True
@@ -144,8 +142,9 @@ def remove_file(file: Path) -> bool:
 
 
 def _delete_ignoring_read_only(file: Path) -> bool:
-    """Delete a name on Windows 10 1809 and later without clearing read-only first. False where that is not possible
-    (another system, an older Windows, a file system that does not know it); then the caller clears it."""
+    """Windows 10 1809 and later: without clearing read-only first. False where that is not possible, and
+    the caller then clears it.
+    """
     if os.name != "nt":
         return False
     import ctypes
@@ -173,9 +172,9 @@ def _delete_ignoring_read_only(file: Path) -> bool:
 
 
 # ── one original under several names ──
-# A paper's original is kept by the inbox, in its working copy and in the products of each job. On one NTFS drive these
-# are names of one file (hard links), so that it takes its space once; a name on another drive is a copy. The file is
-# read-only: a program that opened one name and saved into it would change the original under every name.
+# The inbox, the working copy and each job's products keep a paper's original. On one NTFS drive these
+# are hard links to one file; another drive gets a copy. The file is read-only, since saving through
+# any name would change the original under all of them.
 
 LINK_PREFIX = ".link-"  # the beginning of the name of a link that is not in place yet
 
@@ -185,9 +184,9 @@ def read_only(file: Path) -> None:
 
 
 def keep_one(source: Path, target: Path) -> str:
-    """Put an original of the program's own at target as another name of the same file, or as a copy where that
-    cannot be (another drive, a file system without links, too many names). A file already at target is replaced,
-    unless it is that file. Returns "linked" or "copied"."""
+    """A hard link where possible, else a copy (another drive, no links, too many names). An existing target
+    is replaced unless it is that file. Returns "linked" or "copied".
+    """
     if target.is_file() and os.path.samefile(source, target):
         read_only(target)
         return "linked"
@@ -211,8 +210,9 @@ def keep_one(source: Path, target: Path) -> str:
 
 
 def replace_with_link(kept: Path, other: Path) -> int:
-    """Make other, a file equal to kept on the same drive, another name of kept. Returns the bytes this frees: none
-    while the file other was still has a name elsewhere. Raises OSError if it cannot be done; other is then as it was."""
+    """other equals kept on the same drive. Returns the bytes freed, none while other's file has another
+    name. On OSError, other stays as it was.
+    """
     if os.path.samefile(kept, other):
         return 0
     facts = os.stat(other)

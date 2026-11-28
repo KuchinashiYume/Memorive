@@ -32,7 +32,7 @@ def build_registry_snapshot_envelope(
     route_snapshot_ref: str | None = None,
     evidence_refs: Iterable[str] = (),
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Create a lightweight Artifact proving one normalized Registry prefix."""
+    """An artifact that proves one normalized registry prefix."""
 
     _require_datetime(captured_at, "captured_at")
     events = registry.read_events()
@@ -79,8 +79,6 @@ def build_registry_snapshot_envelope(
 def verify_registry_snapshot(
     registry: ArtifactRegistry, envelope: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Verify Artifact bytes plus hash/count/last-ID of the referenced prefix."""
-
     validate_envelope(envelope)
     if envelope["artifact_type"] != "registry_snapshot":
         raise EnvelopeValidationError("expected artifact_type registry_snapshot")
@@ -137,8 +135,6 @@ def build_compatibility_policy_snapshot_envelope(
     route_snapshot_ref: str | None = None,
     evidence_refs: Iterable[str],
 ) -> dict[str, Any]:
-    """Wrap exact immutable policy bytes in a registered Artifact identity."""
-
     source = Path(policy_path)
     if not source.is_file():
         raise ArtifactConflictError(f"compatibility policy file is missing: {source}")
@@ -173,8 +169,6 @@ def build_compatibility_policy_snapshot_envelope(
 
 
 def verify_compatibility_policy_snapshot(envelope: Mapping[str, Any]) -> dict[str, Any]:
-    """Verify exact policy bytes and the immutable snapshot metadata contract."""
-
     validate_envelope(envelope)
     if envelope["artifact_type"] != "compatibility_policy_snapshot":
         raise EnvelopeValidationError(

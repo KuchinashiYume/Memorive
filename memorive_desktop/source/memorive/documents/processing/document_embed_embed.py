@@ -1,39 +1,17 @@
-"""Embedding, the fifth step of the pipeline.
-
-Reads [Chunks].jsonl from chunking, routes by data_ownership, gets the vectors through the model
-gateway, writes them with their metadata to Chroma and logs the run.
-
-The steps:
-  (1) Fields and uniqueness: key fields not empty, each chunk_id once in the paper; checked before
-      the gateway or Chroma is touched.
-  (2) Route by ownership: self to the cloud slot embed_cloud, entrusted to the local slot
-      embed_local; a missing or unknown ownership stops the paper (nothing is guessed, nothing goes
-      to the cloud by default).
-  (3) For entrusted data, the gateway's healthcheck asks whether the local model is ready (without
-      sending text). If not, EmbedLocalNotReadyError stops the paper with nothing written; this
-      module never catches it to call embed_cloud instead. That the local endpoint is a loopback
-      address is enforced by the gateway's Ollama adapter.
-  (4) The collection must not hold another embedding_model or vector_type (a different model
-      means re-embedding the library); an incomplete read-back stops the paper as well.
-  (5) No chunk_id may already be in the collection (vectors are only added). One case replaces: the
-      paper was converted again and its stored vectors belong to the text before that. They are removed
-      right before the write, when all new vectors are made and saved.
-  (6) All vectors are made in memory first, chunk by chunk, and checked; any failure before the
-      write leaves nothing written. A chunk's checkpoint on disk is written only after the model that
-      answered is known to be bge-m3. The write goes in batches of at most 5000 (Chroma's limit) and is
-      checked after; a failure while writing deletes this run's vectors by embedding_run_id, so nothing
-      is left, and raises. Then they are kept once more for the research search (chunk_vectors.py).
-
-Chroma 1.5.9 ignores an id that is already stored, keeping the old value, and raises
-DuplicateIDError for a repeated id within one add; that is why step (1) checks uniqueness itself.
-One writer is assumed: the duplicate check and the add are not atomic and Chroma has no
-cross-process lock; the run_id check after the write is the last guard.
-
-This module only reads the ownership, picks the slot, calls the gateway's embed and healthcheck,
-writes to Chroma and logs. Endpoint, model, name normalization, the loopback rule, the health check
-and the ownership message are the gateway's; the canonical model name comes from the gateway.
-
-Each vector's metadata has 12 fields and is never changed afterwards.
+"""Embedding, the fifth step: [Chunks].jsonl is routed by data_ownership, embedded through the gateway
+and written to Chroma. Endpoint, model, name normalization, the loopback rule and the health check
+are the gateway's.
+1. Key fields present and each chunk_id once, before the gateway or Chroma is touched.
+2. self goes to embed_cloud, entrusted to embed_local; missing or unknown ownership stops.
+3. Entrusted data needs the local model ready; it is never sent to embed_cloud instead.
+4. A collection with another embedding_model or vector_type, or an incomplete read-back, stops.
+5. No chunk_id may be stored already, except that vectors of an earlier conversion's text are removed
+   right before the new ones are written.
+6. All vectors are made and checked first; a checkpoint is written only once the answering model is
+   known to be bge-m3. Writes go in batches (Chroma's limit); a failure deletes this run's vectors by
+   embedding_run_id. Then chunk_vectors.py keeps them for research search.
+Chroma 1.5.9 silently ignores a stored id and raises on a repeated one within an add, hence step 1.
+One writer is assumed: the duplicate check and the add are not atomic.
 """
 from __future__ import annotations
 
@@ -126,8 +104,8 @@ def _load_spooled_vector(path: Path, record: dict) -> tuple[list[float], str] | 
         raise VectorWriteVerifyError(
             f"[{record['chunk_id']}] 嵌入恢复检查点与当前 chunk 不一致；已挡下。"
         )
-    # COMPATIBILITY (兼容): earlier versions wrote the checkpoint before the model's name was checked, so one
-    # may hold another model's vector under the name bge-m3. It is embedded again and overwritten.
+    # COMPATIBILITY (兼容): earlier versions wrote the checkpoint before checking the model's name, so one
+    # may hold another model's vector as bge-m3; it is embedded again and overwritten.
     if canonical_embed_model(value["provider_model_id"]) != CANON_EMBED_MODEL:
         return None
     return [float(item) for item in vector], value["provider_model_id"]
@@ -143,13 +121,12 @@ def _remove_spool(root: Path, target: str) -> None:
 
 
 def _now_minute() -> str:
-    """One timestamp for the run, with the offset, to the minute (not one per chunk)."""
+    """One timestamp for the whole run."""
     return datetime.now().astimezone().isoformat(timespec="minutes")
 
 
 def _open_collection(target: str):
-    """Open or create the Chroma collection, in the ops area outside the library; chromadb is loaded here."""
-    import chromadb                                   # loaded here, so the package imports without chromadb
+    import chromadb                                   # loaded here so the package imports without chromadb
     cdir = chroma_dir(target)
     cdir.mkdir(parents=True, exist_ok=True)
     client = chromadb.PersistentClient(path=str(cdir))
@@ -158,7 +135,7 @@ def _open_collection(target: str):
 
 
 def _validate_records(recs: list, chunk_ids: list, paper_id, src: str):
-    """(1) Key fields present and each chunk_id once (before the gateway or Chroma; only chunk ids are logged)."""
+    """Only chunk ids are logged."""
     for r in recs:                                     # key fields present (None in metadata would make Chroma raise)
         cid, pid = r.get("chunk_id"), r.get("paper_id")
         if not (isinstance(cid, str) and cid.strip()):
@@ -171,13 +148,13 @@ def _validate_records(recs: list, chunk_ids: list, paper_id, src: str):
                 "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
                 "error": f"chunk {cid} 的 paper_id 缺失/非字符串:{pid!r};挡下。"})
             raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 paper_id 缺失/非法。")
-        txt = r.get("text")                            # text a non-empty string
+        txt = r.get("text")
         if not (isinstance(txt, str) and txt.strip()):
             log_error("M1e", "chunk text 缺失/空,挡下", context={
                 "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
                 "error": f"chunk {cid} 的 text 缺失/空/非字符串;无可嵌,挡下。"})
             raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 text 缺失/空;挡下。")
-    seen, dups = set(), set()                          # each chunk_id once in the paper
+    seen, dups = set(), set()
     for c in chunk_ids:
         (dups if c in seen else seen).add(c)
     if dups:
@@ -188,9 +165,8 @@ def _validate_records(recs: list, chunk_ids: list, paper_id, src: str):
 
 
 def _route(recs: list, paper_id, src: str) -> str:
-    """(2) The paper's one ownership; missing, not a string, unknown or mixed stops it."""
     raw = [r.get("data_ownership") for r in recs]
-    # Type first, then strip: a value that is not a string, or empty, is unreadable and stops the paper.
+    # type first, then strip: a value that is not a string, or is empty, stops the paper
     bad = [v for v in raw if not isinstance(v, str) or not v.strip()]
     if bad:
         kinds = sorted({repr(v) if isinstance(v, str) else type(v).__name__ for v in bad})
@@ -214,7 +190,6 @@ def _route(recs: list, paper_id, src: str) -> str:
 
 
 def _safety_valve(paper_id):
-    """(3) For entrusted data: is the local model ready? If not, stop with nothing written."""
     hc = model_gateway_healthcheck("embed_local")               # GET /api/tags only, no chunk text; the loopback rule applies
     if not hc.get("ready"):
         msg = hc.get("message") or "[MODEL_GATEWAY/embed_local] 本地嵌入未就绪;他人托付数据已挡下、未上云。"
@@ -225,11 +200,12 @@ def _safety_valve(paper_id):
 
 
 def _check_rebuild_conflict(col, col_name, paper_id):
-    """(4) Stop when stored vectors have another embedding_model or vector_type. An incomplete
-    read-back (paging in a future chromadb, say) stops too, so another model is never missed."""
+    """An incomplete read-back (paging in a later chromadb, say) stops too, so another model is never
+    missed.
+    """
     total = col.count()
     if total == 0:
-        return                                        # an empty collection: no conflict
+        return
     metas = col.get(include=["metadatas"]).get("metadatas") or []
     if len(metas) < total:
         log_error("M1e", "整库一致性检查取回不全,保守挡下", context={
@@ -258,7 +234,7 @@ def _check_rebuild_conflict(col, col_name, paper_id):
 
 
 def _check_duplicates(col, chunk_ids, paper_id):
-    """(5) Stop when a chunk_id is already stored (Chroma's add would ignore it silently)."""
+    """Chroma's add would ignore a stored id silently."""
     existing = col.get(ids=chunk_ids).get("ids") or []
     if existing:
         log_error("M1e", "chunk_id 已存在,挡下(只增不改)", context={
@@ -270,16 +246,15 @@ def _check_duplicates(col, chunk_ids, paper_id):
 
 
 def _outdated_ids(col, recs, paper_id) -> list:
-    """The ids stored for this paper when their texts are not the paper's chunks as they are now."""
     stored = col.get(where={"paper_id": paper_id}, include=["documents"])
     texts = dict(zip(stored.get("ids") or [], stored.get("documents") or []))
     return [] if texts == {r["chunk_id"]: r["text"] for r in recs} else list(texts)
 
 
 def _remove_outdated(col, outdated, paper_id):
-    """Remove a paper's vectors of an earlier conversion. Adding over a leftover id would be ignored silently
-    and keep the old text, so nothing may be left. After an interruption here the next run writes the saved
-    vectors without asking the model again."""
+    """Adding over a leftover id would silently keep the old text, so nothing may be left. After an
+    interruption here, the next run writes the saved vectors without asking the model again.
+    """
     col.delete(where={"paper_id": paper_id})
     left = col.get(where={"paper_id": paper_id}).get("ids") or []
     log("M1e", "旧文字的向量已移除", data={"paper_id": paper_id, "removed": len(outdated) - len(left)})
@@ -288,7 +263,6 @@ def _remove_outdated(col, outdated, paper_id):
 
 
 def _verify_written(col, chunk_ids, run_id, paper_id):
-    """After the write: the count read back and this run's run_id, model and vector_type must all match."""
     got = col.get(ids=chunk_ids, include=["metadatas"])
     got_ids = got.get("ids") or []
     if len(got_ids) != len(chunk_ids):
@@ -301,8 +275,6 @@ def _verify_written(col, chunk_ids, run_id, paper_id):
 
 
 def _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_id):
-    """(6) Write in batches of at most 5000 and check; on any failure delete this run's vectors by
-    run_id, leaving nothing, and raise."""
     try:
         for i in range(0, len(chunk_ids), _MAX_ADD_BATCH):
             s = slice(i, i + _MAX_ADD_BATCH)
@@ -315,18 +287,17 @@ def _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_i
             log_error("M1e", "回滚失败(需人工按 run_id 清理)", context={
                 "step": "embed/回滚", "paper_id": str(paper_id),
                 "error": f"写失败后按 run_id={run_id} 回滚亦失败:{type(del_exc).__name__}: {del_exc}"})
-        if not isinstance(exc, DocumentProcessingError):                       # a Chroma exception: log it and raise this package's error
+        if not isinstance(exc, DocumentProcessingError):                       # a Chroma exception: logged, then raised as this package's error
             log_error("M1e", "写入失败(已回滚),转受控", context={
                 "step": "embed/写入", "paper_id": str(paper_id),
                 "error": f"{type(exc).__name__}: {exc};已按 run_id={run_id} 回滚零残留。"})
             raise VectorWriteVerifyError(
                 f"[{paper_id}] 写入失败(已回滚零残留):{type(exc).__name__}: {exc}") from exc
-        raise                                                 # a known error (the check after the write): raised as it is
+        raise
 
 
 def _vector_metadata(r: dict, *, ownership: str, provider_model_id: str,
                      backend: str, embedded_at: str, run_id: str) -> dict:
-    """Build Chroma metadata and additively preserve valid DocumentChunk structure fields."""
     metadata = {
         "paper_id": r["paper_id"],
         "chunk_id": r["chunk_id"],
@@ -353,8 +324,9 @@ def _vector_metadata(r: dict, *, ownership: str, provider_model_id: str,
 
 
 def _keep_for_research(target, paper_id, recs, vectors) -> None:
-    """Keep the vectors for the research search (chunk_vectors.py). When that fails the paper is searched there by its
-    words, and the service copies the vectors from Chroma at its next start."""
+    """If this fails, research searches the paper by its words, and the service copies the vectors from
+    Chroma at its next start.
+    """
     source = (recs[0].get("source_anchor") or {}).get("source_sha256")
     try:
         chunk_vectors.keep(chunk_vectors.file_for(target), paper_id, [r["text"] for r in recs], vectors,
@@ -365,7 +337,6 @@ def _keep_for_research(target, paper_id, recs, vectors) -> None:
 
 
 def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
-    """Embed one paper's [Chunks].jsonl and write the vectors; returns a summary of the run."""
     p = Path(chunks_jsonl)
     if not p.exists():
         log_error("M1e", "Chunks 不存在", context={
@@ -379,19 +350,16 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     paper_id = recs[0].get("paper_id")
     chunk_ids = [r.get("chunk_id") for r in recs]
 
-    # (1) fields and uniqueness
     _validate_records(recs, chunk_ids, paper_id, str(p))
 
-    # (2) route by ownership
     ownership = _route(recs, paper_id, str(p))
     slot = _SLOT[ownership]
     backend = _BACKEND[slot]
 
-    # (3) the local model must be ready for entrusted data
     if slot == "embed_local":
         _safety_valve(paper_id)
 
-    # (4) and (5): set aside an HNSW store that cannot be reopened before the Chroma client is made.
+    # (4) and (5): an HNSW store that cannot be reopened is set aside before the Chroma client is made.
     try:
         ensure_chroma_writable(target)
     except RuntimeError as exc:
@@ -402,10 +370,9 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     if not outdated:
         _check_duplicates(col, chunk_ids, paper_id)
 
-    # (6) Each chunk's model result is saved as it comes; Chroma still gets the whole paper at once.
-    # After a crash of the process or the local service, the run continues from the last saved chunk
-    # without paying for earlier calls again.
-    run_id = uuid.uuid4().hex          # the full 128 bits: run_id is what a rollback deletes by, so a shortened id could delete another run's vectors
+    # Each chunk's result is saved as it comes, so after a crash earlier calls are not paid for again.
+    # Chroma still gets the whole paper at once.
+    run_id = uuid.uuid4().hex          # all 128 bits: rollback deletes by run_id, so a short one could delete another run's vectors
     embedded_at = _now_minute()
     vectors, provider_ids = [], set()
     source_sha256 = hashlib.sha256(p.read_bytes()).hexdigest().upper()
@@ -438,19 +405,19 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
                 continue
             res = model_gateway_embed(slot, [r["text"]])            # the gateway checked one vector came back and normalized the model name
             embs = res.get("embeddings") or []
-            if len(embs) != 1:                            # checked again here
+            if len(embs) != 1:
                 log_error("M1e", "单块嵌入返回数量异常", context={
                     "step": "embed/累积", "paper_id": str(paper_id), "chunk_id": r["chunk_id"],
                     "error": f"chunk {r['chunk_id']} 返回 {len(embs)} 条(期望 1);零写入。"})
                 raise VectorWriteVerifyError(f"[{r['chunk_id']}] 单块返回数量异常;零写入。")
-            v = embs[0]                                   # a malformed vector (empty, None, not numbers)
+            v = embs[0]
             if not (isinstance(v, (list, tuple)) and v
                     and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)):
                 log_error("M1e", "嵌入向量畸形,挡下", context={
                     "step": "embed/累积", "paper_id": str(paper_id), "chunk_id": r["chunk_id"],
                     "error": f"chunk {r['chunk_id']} 返回向量非空数值列表(len={len(v) if hasattr(v,'__len__') else '?'});零写入。"})
                 raise VectorWriteVerifyError(f"[{r['chunk_id']}] 嵌入向量畸形;零写入。")
-            if res.get("embedding_model") != CANON_EMBED_MODEL:     # the normalized name of the model that answered
+            if res.get("embedding_model") != CANON_EMBED_MODEL:
                 log_error("M1e", "嵌入模型归一化后非预期", context={
                     "step": "embed/一致性", "paper_id": str(paper_id), "chunk_id": r["chunk_id"],
                     "error": f"chunk {r['chunk_id']} 的 embedding_model={res.get('embedding_model')}(期望 {CANON_EMBED_MODEL});零写入。"})
@@ -477,11 +444,11 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
             new_embedding_count += 1
             node_units.complete(r["chunk_id"])
 
-    if len(vectors) != len(recs):                     # the total count
+    if len(vectors) != len(recs):
         raise VectorWriteVerifyError(f"[{paper_id}] 累积向量数 {len(vectors)} ≠ chunk 数 {len(recs)};零写入。")
     provider_model_id = "|".join(sorted(x for x in provider_ids if x)) or CANON_EMBED_MODEL
 
-    documents = [r["text"] for r in recs]             # documents: the cleaned chunk texts (stored outside the library)
+    documents = [r["text"] for r in recs]
     metadatas = [
         _vector_metadata(
             r,

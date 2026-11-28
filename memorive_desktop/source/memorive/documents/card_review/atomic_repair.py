@@ -1,11 +1,6 @@
-"""Closed-loop repair helpers for provider-neutral atomic Card reviews.
-
-The full reviewer runs once.  Its complete finding set is sent to the original
-distillation model in one whitelisted repair bundle.  The same reviewer then
-receives a Delta package containing the original findings, before/after
-values, an authoritative diff, current atoms, and source evidence.  This
-module deliberately has no whole-Card regeneration or second Full-review
-route.
+"""The repair loop of an atomic card review, for any provider: one full review; its findings go to the
+distilling model in one whitelisted repair bundle; the same reviewer gets a Delta package (findings,
+before and after, diff, atoms, evidence). There is no whole-card regeneration or second full review.
 """
 from __future__ import annotations
 
@@ -28,10 +23,7 @@ DELTA_PASS = "DELTA_PASS"
 PASS_WITH_TOMBSTONES = "PASS_WITH_TOMBSTONES"
 HUMAN_REQUIRED = "HUMAN_REQUIRED"
 
-# DeepSeek reasoning tokens and the visible JSON share the same output budget.
-# The 8k budget used by the first acceptance runner was exhausted by a real
-# 23-target repair (finish_reason=length), so atomic repair uses the existing
-# EVIDENCE_EXTRACTION long-output tier and a matching network allowance.
+# Reasoning and the visible JSON share the output budget; a real 23-target repair used up 8k.
 ATOMIC_REPAIR_MAX_TOKENS = 32768
 ATOMIC_REPAIR_TIMEOUT_SECONDS = 600
 
@@ -55,7 +47,6 @@ def canonical_hash(value: Any) -> str:
 
 
 def route_full_review_to_closure(full_receipt: dict[str, Any]) -> str:
-    """Choose the only legal next step after one atomic Full review."""
     if not isinstance(full_receipt, dict):
         return HUMAN_REQUIRED
     if full_receipt.get("ok") is not True:
@@ -186,7 +177,6 @@ def build_atomic_repair_bundle(
     full_receipt: dict[str, Any],
     chunks: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Convert one validated Full receipt into one strict repair bundle."""
     if route_full_review_to_closure(full_receipt) != TARGETED_REPAIR:
         raise AtomicRepairContractError("Full receipt is not eligible for targeted repair")
     paper_id = _paper_id(card)
@@ -421,7 +411,6 @@ def build_atomic_repair_prompt(bundle: dict[str, Any], template: str) -> str:
 
 
 def build_atomic_repair_request(prompt: str) -> dict[str, Any]:
-    """Build the single frozen DeepSeek request for an atomic repair bundle."""
     if not isinstance(prompt, str) or not prompt.strip():
         raise AtomicRepairContractError("atomic repair prompt must be non-empty")
     return {
@@ -436,10 +425,8 @@ def atomic_repair_response_is_truncated(
     *,
     max_tokens: int = ATOMIC_REPAIR_MAX_TOKENS,
 ) -> bool:
-    """Only provider termination metadata proves output truncation.
-
-    max_tokens is a legacy suggestion, not the actual dispatched limit.
-    A complete response can legitimately exceed that suggestion.
+    """Only the provider's finish metadata proves truncation. max_tokens was only a suggestion: a complete
+    reply may exceed it.
     """
     if not isinstance(response, dict):
         return False
@@ -514,7 +501,6 @@ def validate_atomic_repairs(
     *,
     degrade_invalid_targets: bool = False,
 ) -> list[dict[str, Any]]:
-    """Validate exact target/finding coverage and literal same-paper anchors."""
     if not isinstance(response, dict) or set(response) != {"repairs"} or not isinstance(response.get("repairs"), list):
         raise AtomicRepairContractError("DeepSeek response must contain only a repairs list")
     paper_id = str(bundle.get("paper_id") or "")
@@ -620,7 +606,6 @@ def validate_atomic_repair_gateway_response(
     *,
     max_tokens: int = ATOMIC_REPAIR_MAX_TOKENS,
 ) -> list[dict[str, Any]]:
-    """Fail closed on truncation, then parse and validate the exact repair set."""
     if not isinstance(response, dict):
         raise AtomicRepairContractError("DeepSeek atomic repair gateway response must be an object")
     if atomic_repair_response_is_truncated(response, max_tokens=max_tokens):
@@ -672,7 +657,6 @@ def apply_atomic_repairs(
     bundle: dict[str, Any],
     repairs: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Apply only validated whitelist targets and produce an authoritative diff."""
     if canonical_hash(card) != bundle.get("authoritative_card_sha256"):
         raise AtomicRepairContractError("Card changed after the Full-review freeze")
     targets = {target["target_id"]: target for target in bundle.get("targets", [])}
@@ -767,7 +751,7 @@ def build_atomic_delta_view(
     bundle: dict[str, Any],
     chunks: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Build a closure-aware Delta package; never a second whole-Card review."""
+    """Never a second whole-card review."""
     after_card = application.get("card")
     if not isinstance(after_card, dict):
         raise AtomicRepairContractError("repair application has no Card")
@@ -882,7 +866,6 @@ def classify_delta_resolution(
     bundle: dict[str, Any],
     application: dict[str, Any],
 ) -> dict[str, Any]:
-    """Map Delta results back to original repair targets deterministically."""
     reviews = {
         item.get("claim_id"): item
         for item in delta_payload.get("claim_reviews", [])
@@ -967,7 +950,7 @@ def prune_unresolved_targets(
     delta_view: dict[str, Any],
     chunks: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Logically remove separable residuals while retaining complete tombstones."""
+    """Removed items keep complete tombstones."""
     working = copy.deepcopy(card)
     claim_by_id = {
         item.get("claim_id"): item

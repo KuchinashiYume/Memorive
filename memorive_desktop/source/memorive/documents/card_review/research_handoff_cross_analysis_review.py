@@ -1,15 +1,7 @@
-"""Reviewing a cross-paper analysis and closing its open points in one targeted round, with any model
-provider. Only tests call it.
-
-It follows the shape of the Core atomic card closure:
-
-    one Full review -> one consolidated producer repair -> one Delta review
-    -> omit optional unresolved claims with tombstones or block required claims.
-
-The original analysis is immutable.  Provider HTTP, credentials, retries,
-fallback and receipt persistence stay with the model gateway and the runtime log
-and are injected as strict callables.  There is no whole-analysis regeneration and no second Full
-review route.
+"""A cross-paper analysis review closed in one targeted round, for any provider: full review, one
+producer repair, Delta review, then optional unresolved claims omitted with tombstones or required
+ones blocking. The analysis is not modified; model calls and receipts are injected callables. Only
+tests call it.
 """
 from __future__ import annotations
 
@@ -73,8 +65,6 @@ class CrossAnalysisReviewError(RuntimeError):
 
 @dataclass(frozen=True)
 class FrozenEvidenceSnippet:
-    """One exact, provider-visible source snippet for a cited source ID."""
-
     source_id: str
     paper_id: str
     artifact_type: str
@@ -84,8 +74,6 @@ class FrozenEvidenceSnippet:
 
 @dataclass(frozen=True)
 class ReviewProfile:
-    """Exact reviewer identity and shallow-reasoning request envelope."""
-
     slot: str
     provider: str
     model: str
@@ -271,8 +259,6 @@ def build_cross_analysis_review_view(
     *,
     expected_primary_question: str | None = None,
 ) -> dict[str, Any]:
-    """Build the exact atomic Full-review view from a validated topic output."""
-
     value = _validate_analysis_identity(
         analysis,
         expected_primary_question=expected_primary_question,
@@ -649,10 +635,8 @@ def _validate_full_review(raw: Any, view: dict[str, Any]) -> dict[str, Any]:
             claims[claim_id]["allowed_evidence_source_ids"]
         ):
             raise CrossAnalysisReviewError("FULL_REVIEW_EVIDENCE_REF_INVALID")
-        # A positive row's prose is non-semantic.  Some JSON-object providers
-        # add a benign audit explanation despite the prompt requiring an empty
-        # string; canonicalize it instead of spending another model call.  A
-        # non-null severity remains invalid and cannot be normalized away.
+        # Some JSON-object providers add an explanation to a supported row despite the prompt; it carries no
+        # meaning, so it is emptied instead of spending another call. A non-null severity stays invalid.
         if row["status"] == "SUPPORTED" and row["severity"] is None:
             row["reason"] = ""
         failed = row["status"] != "SUPPORTED"
@@ -1047,7 +1031,7 @@ def run_cross_analysis_review_closure(
     review_profile: ReviewProfile = DEFAULT_REVIEW_PROFILE,
     repair_max_tokens: int = REPAIR_MAX_TOKENS,
 ) -> CrossAnalysisClosureResult:
-    """Execute one bounded Full/repair/Delta closure with no retry or fallback."""
+    """No retry or fallback."""
 
     view = build_cross_analysis_review_view(
         analysis,

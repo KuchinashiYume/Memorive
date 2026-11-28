@@ -42,12 +42,7 @@ def legacy_artifact_id(
     content_hash: str,
     identity_scope: str,
 ) -> str:
-    """Create a stable legacy-import ID without using the mutable locator.
-
-    The import authority/run, semantic artifact slot, source scope and exact
-    bytes participate.  A different run or changed bytes therefore yields a
-    different artifact ID, while moving the same registered file does not.
-    """
+    """The locator is not part of it: moving a file keeps its ID, another run or other bytes give a new one."""
 
     for field, value in (
         ("run_ref", run_ref),
@@ -70,8 +65,6 @@ def parent_link(
     evidence_ref: str,
     details: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build one resolved parent link with an explicit evidence basis."""
-
     link = {
         "parent_artifact_id": parent_artifact_id,
         "parent_content_hash": parent_content_hash,
@@ -95,8 +88,6 @@ def unresolved_requirement(
     candidate_artifact_ids: Iterable[str] = (),
     search_hints: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Describe a missing relationship without guessing a resolved parent."""
-
     value = {
         "requirement": requirement,
         "reason_code": reason_code,
@@ -128,8 +119,6 @@ def build_envelope(
     evidence_refs: Iterable[str],
     metadata: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build and validate an immutable Artifact Envelope."""
-
     links = [copy.deepcopy(dict(item)) for item in resolved_parent_links]
     envelope = {
         "schema_version": ENVELOPE_SCHEMA_VERSION,
@@ -165,7 +154,7 @@ def build_envelope(
 
 
 def validate_envelope(envelope: Mapping[str, Any]) -> None:
-    """Validate one envelope without coercing values or closing open types."""
+    """No value is coerced and open types stay open."""
 
     if not isinstance(envelope, Mapping):
         raise EnvelopeValidationError("envelope must be an object")
@@ -266,7 +255,7 @@ def validate_envelope(envelope: Mapping[str, Any]) -> None:
 
 
 def lineage_status(envelope: Mapping[str, Any]) -> str:
-    """Derive a display value; lineage detail remains authoritative."""
+    """For display; the lineage detail is the authority."""
 
     validate_envelope(envelope)
     lineage = envelope["lineage"]
@@ -282,8 +271,6 @@ def lineage_status(envelope: Mapping[str, Any]) -> str:
 
 
 def validate_event(event: Mapping[str, Any]) -> None:
-    """Validate an append-only registry event and its immutable payload."""
-
     if not isinstance(event, Mapping):
         raise EnvelopeValidationError("registry event must be an object")
     required = {"event_schema_version", "event_id", "event_type", "recorded_at", "payload"}

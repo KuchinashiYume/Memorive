@@ -1,10 +1,7 @@
-"""Moving papers to the storage location they belong in.
-
-A paper belongs in a location when the register says so (papers), or when products of it are there already and a new
-job of it left its products in the data. It is moved when none of its jobs is at work and one succeeded: the products
-of all its jobs are copied and compared, one transaction of the register switches all of them, and the former folders
-are cleared of what equals the new ones. Whatever interrupts this, the register names the place that holds.
-
+"""Moving papers to the location they belong in: named so by the register, or where earlier products
+already are. A paper moves when no job of it is at work and one succeeded: all its jobs' products
+are copied and compared, one register transaction switches them, then the old folders are cleared
+of what equals the new. Wherever it stops, the register names the place that holds.
 The desktop service runs one PaperMover; run() is its thread.
 """
 from __future__ import annotations
@@ -46,7 +43,6 @@ class PaperMover:
     # ── what the service asks ──
 
     def look(self, *papers: str) -> None:
-        """Look at these papers: one is to go elsewhere, or a job of it ended."""
         with self._wake:
             self._due.update(dict.fromkeys(papers, 0.0))
             self._wake.notify_all()
@@ -56,8 +52,7 @@ class PaperMover:
             self.look(sha256)
 
     def send(self, papers: list[str], location_id: str) -> None:
-        """Papers are to go to a location. They go one after the other, each when none of its jobs is at work; a paper
-        that was not processed goes after it was."""
+        """One after another, each when no job of it is at work; an unprocessed paper goes after processing."""
         register = self.storage.register()
         if location_id != BUILT_IN and (
                 location_id not in register.locations or register.locations[location_id].removed):
@@ -67,7 +62,7 @@ class PaperMover:
         self.look(*papers)
 
     def imported(self, sha256: str, chosen: str | None) -> None:
-        """A new paper is in the inbox. chosen: the location the user chose; None: the default one."""
+        """chosen: the user's location, or None for the default."""
         register = self.storage.register()
         target = register.default if chosen is None else chosen
         if target != register.of_paper(sha256) and target in {BUILT_IN, *register.locations} and (
@@ -75,24 +70,22 @@ class PaperMover:
             self.send([sha256], target)
 
     def dropped(self, sha256: str) -> None:
-        """The inbox no longer has a paper. One that was not processed is on its way nowhere."""
+        """An unprocessed paper dropped from the inbox is going nowhere."""
         if sha256 in self.storage.register().papers and "SUCCEEDED" not in self.papers.all().get(sha256, {}).values():
             self.stop(sha256)
 
     def belongs(self, sha256: str) -> str:
-        """The location a paper is in, or on its way to."""
         register = self.storage.register()
         return register.papers.get(sha256, register.of_paper(sha256))
 
     def name_of(self, sha256: str) -> str:
-        """What the inbox and the library call a paper, also while it has no row in the library."""
+        """Also for a paper that has no library row yet."""
         if not self._names.get(sha256):  # the window asks each second
             self._names[sha256] = self.copies.name_of(sha256) or self.papers.name_of(sha256)
         return self._names[sha256]
 
     def merge_originals(self) -> dict[str, Any]:
-        """Merge the copies of every paper's original into one file per drive, in this thread (run). A paper with a job
-        at work is left and counted."""
+        """Runs in run()'s thread; papers with a job at work are left and counted."""
         with self._wake:
             if self.merging is None or self.merging["state"] != COPYING:
                 self.merging = {"state": WAITING, "papers": 0, "linked": 0, "bytes": 0, "left": 0, "busy": 0}
@@ -100,14 +93,13 @@ class PaperMover:
             return dict(self.merging)
 
     def stop(self, sha256: str) -> None:
-        """Leave a paper where it is; a copy that has begun ends and is removed."""
+        """A copy that has begun ends and is removed."""
         with self.storage.writing() as db:
             db.execute("DELETE FROM papers WHERE sha256=?", (sha256,))
         self._stopped.add(sha256)
         self.states.pop(sha256, None)
 
     def run(self, stopping: threading.Event) -> None:
-        """Move papers until the service stops."""
         started, look_at_drives = False, 0.0
         while not stopping.is_set():
             try:
@@ -159,8 +151,9 @@ class PaperMover:
     # ── one paper ──
 
     def step(self, sha256: str, jobs: Mapping[str, str]) -> float | None:
-        """Move a paper if it is to be moved, and clear what is left of it elsewhere. Returns after how many seconds
-        to look again; None: when something happens to it."""
+        """Moves a paper if needed and clears what it left elsewhere. Returns the seconds until the next look,
+        or None to wait for an event.
+        """
         target = self.belongs(sha256)
         if target == BUILT_IN and self.storage.register().of_paper(sha256) == BUILT_IN and not self._to_clear(jobs):
             self._settled(sha256, target)
@@ -252,7 +245,6 @@ class PaperMover:
             self.copies.clear(sha256, jobs)
 
     def _switch(self, sha256: str, target: str, sizes: Mapping[str, int]) -> None:
-        """Write to the register that the products of these jobs are at the target."""
         with self.storage.writing() as db:
             if target != BUILT_IN and not db.execute("SELECT 1 FROM locations WHERE id=? AND removed=0", (target,)).fetchone():
                 raise _Stopped  # it was removed while the paper was copied
@@ -291,7 +283,6 @@ class PaperMover:
     # ── clearing ──
 
     def _clear(self, sha256: str, jobs: Mapping[str, str]) -> float | None:
-        """The folders a paper was in before, and its copies in the data."""
         left = False
         for job, location in self._to_clear(jobs):
             if self._location(job) == location:  # it went back there
@@ -312,7 +303,7 @@ class PaperMover:
         return [(job, location) for job, location in self.storage.register().cleanups if job in jobs]
 
     def remove_remains(self) -> None:
-        """Copies that were interrupted: their folders have names of their own."""
+        """Interrupted copies have folder names of their own."""
         self.copies.remove_remains()
         for folder in self.places.jobs.glob("*/*" + TEMPORARY):
             self._remove_remain(folder, folder.parent.name, BUILT_IN)
@@ -320,7 +311,6 @@ class PaperMover:
         self._look_at_drives()
 
     def _look_at_drives(self) -> None:
-        """Remove the remains in the locations that came online."""
         for location in self.storage.register().locations.values():
             if not self.storage.online(location, now=True):
                 self._connected.discard(location.id)
@@ -335,11 +325,11 @@ class PaperMover:
     def _remove_remain(self, folder: Path, job: str, location: str) -> None:
         final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
-            # The register was written after the copy was whole; its name, and that of the file copied last, did not
-            # reach the disk before the power went or the drive was pulled. While the products are still where they
-            # came from, the copy becomes them only with every file of that folder, the same bytes; else it is made
-            # again from it. Where they came from was cleared only once each of its files was here with the same
-            # bytes (files.clear): then this is all there is of the paper, and it is taken.
+            # The register was written after the copy was whole, but the copy's name (and the last file's) may not
+            # have reached the disk before a power cut or a pulled drive. While the old products are still there,
+            # the copy replaces them only if every file matches byte for byte, else it is copied again. The old
+            # place was cleared only after every file matched here (files.clear), so if it is gone, this copy is
+            # all there is.
             source = self._former_folder(job, location)
             if source is not None and not _same_files(folder, source):
                 remove_folder(folder)
@@ -383,7 +373,7 @@ class PaperMover:
 
     def _show(self, sha256: str, target: str, state: str, *, total: int = 0, waits_for: str | None = None,
               error: str | None = None) -> None:
-        # A paper that only waits for its own jobs is not on its way, unless the user sent it.
+        # A paper that only waits for its own jobs is not on its way unless the user sent it.
         if state != WAITING or self.storage.register().papers.get(sha256) == target:
             self.states[sha256] = {"location_id": target, "state": state, "copied": 0, "total": total,
                                    "waits_for": waits_for, "error": error}
@@ -396,7 +386,7 @@ class PaperMover:
 
 
 def _same_files(copy: Path, source: Path) -> bool:
-    """Whether an interrupted copy holds every file of its source by name, size and sha256, and nothing else."""
+    """Every source file by name, size and sha256, and nothing else."""
     try:
         made = {(Path(name).parent / final_name(file).name).as_posix() if file.name.endswith(TEMPORARY) else name: file
                 for name, file in files_in(copy).items()}

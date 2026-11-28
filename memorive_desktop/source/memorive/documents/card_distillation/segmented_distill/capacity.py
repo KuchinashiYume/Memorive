@@ -122,8 +122,6 @@ def route_document(
     force_segment: bool = False,
     comparison_mode: bool = False,
 ) -> CapacityDecision:
-    """Return a deterministic three-way route without reading credentials."""
-
     profile.validate()
     safe_context = floor(profile.context_window_tokens * profile.safety_margin)
     reserved = (

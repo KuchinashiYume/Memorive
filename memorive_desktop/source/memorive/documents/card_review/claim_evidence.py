@@ -1,16 +1,9 @@
-"""Tying each claim of a card to the sentences of the paper that support it.
-
-build_claim_evidence_view makes a separate record per card (the card itself is not changed): facts,
-claims, links, evidence, chunks. A quote counts as support only when its numbers, sample or control
-group, and phase agree with the claim (_scope_compatibility). validate_claim_evidence_review checks
-such a record, repair_evidence_occurrence replaces one quote, apply_fact_verdicts and
-render_reviewed_field apply a review.
-
-Research Q&A's claim check (memorive/research/workspace/answer_evidence.py) makes a record of the same
-shape itself and uses validate_claim_evidence_review (with a comparison of its own, for an answer and a
-paper in two languages) and two helpers from here; the tests in tests/modules/evidence_review/ call the
-other functions. The check of a card's fields against the
-paper that runs in the workflow is transcription.py (through grade_and_admit in grading.py).
+"""Ties each claim of a card to the sentences that support it, in a separate record (the card is not
+changed). A quote supports a claim only when numbers, sample or control group and phase agree
+(_scope_compatibility). Research Q&A's claim check (research/workspace/answer_evidence.py) makes
+records of the same shape and uses validate_claim_evidence_review (with its own comparison across
+languages) and two helpers; only tests call the rest. The workflow's field check is transcription.py,
+through grading.grade_and_admit.
 """
 from __future__ import annotations
 
@@ -397,7 +390,6 @@ def _claim_atoms(claim_id: str, text: str) -> list[dict[str, Any]]:
 
 
 def _scope_compatibility(claim: dict[str, Any], quote: Any) -> dict[str, Any]:
-    """Reject a real quote unless numeric, sample/control, and phase scope agree."""
     quote_text = str(quote or "")
     quote_numbers = set(_number_tokens(quote_text))
     claim_text = str(claim.get("original_text") or "")
@@ -464,7 +456,6 @@ def _scope_compatibility(claim: dict[str, Any], quote: Any) -> dict[str, Any]:
 
 
 def _fact_scopes_compatible(left: dict[str, Any], right: dict[str, Any]) -> bool:
-    """Require five-axis agreement before two claim occurrences share a fact ID."""
     left_scope = left.get("semantic_scope")
     right_scope = right.get("semantic_scope")
     left_scope = left_scope if isinstance(left_scope, dict) else None
@@ -529,7 +520,6 @@ def _registered_supporting_evidence(
 def _best_scope_anchor(
     claim: dict[str, Any], chunks: list[dict[str, Any]], paper_id: str
 ) -> dict[str, Any] | None:
-    """Find a same-paper sentence matching numeric values and non-conflicting scope."""
     if not _number_tokens(claim.get("original_text")):
         return None
     ranked = []
@@ -564,7 +554,7 @@ def _best_scope_anchor(
 
 def _best_exact_anchor(claim: dict[str, Any], chunks: list[dict[str, Any]],
                        paper_id: str) -> dict[str, Any] | None:
-    """Reselect only an exact same-paper occurrence; semantic guesses stay unresolved."""
+    """Exact occurrences only; a semantic guess stays unresolved."""
     needle = _normalise_text(claim["original_text"])
     if not needle:
         return None
@@ -604,7 +594,6 @@ def _best_exact_anchor(claim: dict[str, Any], chunks: list[dict[str, Any]],
 
 
 def _unify_fact_ids(claims: list[dict[str, Any]], links: list[dict[str, Any]]) -> None:
-    """Conservatively unify differently worded occurrences sharing evidence and numbers."""
     parent = {claim["claim_id"]: claim["claim_id"] for claim in claims}
     claim_map = {claim["claim_id"]: claim for claim in claims}
 
@@ -677,7 +666,6 @@ def build_claim_evidence_view(
     *,
     fields: Iterable[str] | None = None,
 ) -> dict[str, Any]:
-    """Build a per-card v3 sidecar without changing Card Schema v6."""
     if not isinstance(card, dict):
         raise TypeError("card must be a mapping")
     if not isinstance(chunks, list):
@@ -796,9 +784,8 @@ def build_claim_evidence_view(
                 else:
                     claim["candidate_link_ids"].append(link_id)
 
-    # An unsupported current anchor is not deleted immediately.  First search
-    # the same paper for an exact occurrence.  Anything less remains unresolved
-    # for human/model review and cannot become a pass.
+    # An unsupported anchor is not dropped at once: the paper is searched for an exact occurrence first.
+    # Anything less stays unresolved for review and cannot pass.
     for claim in claims:
         resolved = any(
             link["claim_id"] == claim["claim_id"]
@@ -942,7 +929,7 @@ def validate_claim_evidence_review(
     *,
     compare=_scope_compatibility,
 ) -> dict[str, Any]:
-    """Validate atom -> claim -> link -> evidence -> chunk binding; compare says whether a quote agrees with a claim."""
+    """compare says whether a quote agrees with a claim."""
     if not isinstance(payload, dict) or set(payload) != {"claim_reviews"}:
         return {"ok": False, "errors": ["REVIEW_PAYLOAD_INVALID"], "model_verdict": "MODEL_REVIEW_INVALID"}
     errors, statuses = [], []
@@ -1085,7 +1072,6 @@ def repair_evidence_occurrence(
     replacement_quote: str,
     reason: str,
 ) -> dict[str, Any]:
-    """Copy-on-write occurrence mutation, semantic demotion, and local reselect."""
     if not isinstance(reason, str) or not reason.strip():
         raise ValueError("reason must be a non-empty string")
     if not isinstance(replacement_quote, str) or not replacement_quote.strip():
@@ -1273,7 +1259,6 @@ def repair_evidence_occurrence(
         claim["allowed_link_ids"] = [selected_link_id]
         claim["anchor_reselected"] = True
 
-    # Recheck every occurrence of the same fact against the supplied chunk snapshot.
     fact_claims = [
         item for item in result.get("claims", [])
         if isinstance(item, dict) and item.get("fact_id") == claim.get("fact_id")
@@ -1339,7 +1324,6 @@ def repair_evidence_occurrence(
 
 
 def apply_fact_verdicts(view: dict[str, Any], verdicts: dict[str, str]) -> dict[str, Any]:
-    """Apply one verdict to every indexed occurrence of a per-card fact."""
     unknown = {value for value in verdicts.values() if value not in FACT_VERDICTS}
     if unknown:
         raise ValueError(f"unknown fact verdicts: {sorted(unknown)}")

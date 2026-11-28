@@ -31,10 +31,8 @@ class BatchContractExhausted(DecisionError):
 
 
 class OwnershipFailClosed(EvidenceReviewError):
-    """Stopped for data ownership: the card or its data is not clearly the user's own (entrusted,
-    missing, unknown) and no local review model is ready. Such data is never sent to an overseas cloud
-    model, neither for transcription checks nor for judgments, and the manual path cannot bypass this.
-    Raised; not a DecisionError, so no retry and no admission.
-    Note: memorive.research.analysis.OwnershipFailClosed (an AnalysisError) has the same name but is a
-    different class in another hierarchy. Code that runs both the analysis and the card review must
-    catch both. Merging them into one shared ownership error and check is open work."""
+    """The data is not clearly the user's own and no local review model is ready: it is never sent to an
+    overseas cloud model, not even by the manual path. Not a DecisionError, so no retry and no admission.
+    research.analysis.OwnershipFailClosed is a different class with the same name; code that runs both
+    must catch both.
+    """

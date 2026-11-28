@@ -21,7 +21,7 @@ from memorive.documents.processing.ocr_qualification.contracts import (
 
 @dataclass(frozen=True)
 class QualificationThresholds:
-    """Gate-A-frozen thresholds; callers must provide every value explicitly."""
+    """Every threshold must be given explicitly."""
 
     literal_accuracy_min: float
     critical_exact_min: float
@@ -69,7 +69,7 @@ def evaluate_accounting(
     channel_kind: str,
     receipt: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Validate cash/subscription/local semantics without inventing zero cost."""
+    """A cost is never taken as zero when it is unknown."""
 
     if not isinstance(receipt, Mapping):
         return {"verdict": "NOT_ASSESSED", "limitation_codes": ["ACCOUNTING_RECEIPT_MISSING"]}
@@ -136,11 +136,8 @@ def _normalized_text(value: str, rules: Sequence[str]) -> str:
 
 
 def _critical_kind_matches(expected: str, observed: str, value: str) -> bool:
-    """Treat schema-valid numeric labels as equivalent for a numeric value.
-
-    The public schema permits both NUMBER and DECIMAL.  A blind subject must
-    not lose an otherwise exact critical token solely because it selected one
-    of those two valid labels for the same complete numeric literal.
+    """The schema allows both NUMBER and DECIMAL, so a blind subject does not lose an otherwise exact
+    critical token for choosing either label for the same number.
     """
 
     if expected == observed:
@@ -193,8 +190,6 @@ def score_page(
     thresholds: QualificationThresholds,
     runtime_receipt: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Score one immutable page/candidate cell against local Gold."""
-
     accepted = validate_normalized_page_transcription(output)
     if page_family not in PAGE_FAMILIES:
         raise OCRQualificationContractError("PAGE_FAMILY_INVALID", [page_family])

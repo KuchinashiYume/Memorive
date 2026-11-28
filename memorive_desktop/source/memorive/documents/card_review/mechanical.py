@@ -1,9 +1,4 @@
-"""The mechanical check of a card: every chunk_id the card cites must exist in the paper's chunk store.
-
-It reads the card's YAML front matter (between --- and ---): an unreadable card raises
-CardUnreadable; missing front matter, YAML that does not parse or is not a mapping raises
-CardParseError.
-"""
+"""The card's mechanical check: every chunk_id it cites exists in the paper's chunk store."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -37,8 +32,6 @@ def _read_frontmatter(card_path: Path) -> dict:
 
 
 def _load_chunk_ids(card_path: Path) -> tuple[set, str | None]:
-    """Find the one [Chunks]*.jsonl next to the card and load its chunk ids and paper_id; failing to
-    find, read or parse it raises ChunkStoreError."""
     folder = card_path.parent
     matches = sorted(p for p in folder.glob("*.jsonl") if p.name.startswith("[Chunks]"))
     if not matches:
@@ -117,15 +110,13 @@ class _Checker:
 
 
 def mechanical_check(card_path) -> MechanicalResult:
-    """Check that every chunk_id the card cites exists; returns a MechanicalResult. Errors that stop
-    the check raise (CardUnreadable, CardParseError, ChunkStoreError)."""
     card_path = Path(card_path)
-    fm = _read_frontmatter(card_path)                        # raises when the check cannot go on
-    chunk_ids, store_paper = _load_chunk_ids(card_path)      # raises when the check cannot go on
+    fm = _read_frontmatter(card_path)
+    chunk_ids, store_paper = _load_chunk_ids(card_path)
 
     sa = fm.get("source_anchor")
     card_paper = sa.get("paper_id") if isinstance(sa, dict) else None
-    if store_paper and card_paper and store_paper != card_paper:   # compare paper ids, so another paper's store does not give a flood of false problems
+    if store_paper and card_paper and store_paper != card_paper:   # another paper's store would give a flood of false problems
         raise ChunkStoreError(
             f"chunk 库 paper_id={store_paper!r} 与卡 source_anchor.paper_id={card_paper!r} 不符(疑加载错库)")
 

@@ -1,9 +1,6 @@
-"""One round of repairing a finished card before it becomes active (repair_and_admit). Re-exported by
-the package; tests call it.
-
-Initial Card -> one whole-Card review -> one consolidated distillation-model
-repair -> one review of changed items only -> omit unresolved
-items with tombstones -> atomically finalize Card v6 -> active in knowledge admission.
+"""One repair round before a finished card becomes active (repair_and_admit, re-exported; tests call
+it): whole-card review, one distill-model repair, a review of the changed items only, unresolved
+items omitted with tombstones, then Card v6 finalized and admitted.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import split_repair_sources, source_first, canonical
@@ -91,7 +88,7 @@ def _failure_projection(error):
 
 
 class RepairContractError(DecisionError):
-    """DeepSeek repair JSON cannot be safely mapped to the reviewed items."""
+    """Repair JSON cannot be safely mapped to the reviewed items."""
 
 
 def _repair_dir() -> Path:
@@ -334,11 +331,8 @@ def _partition_repair_bundle(
     *,
     max_targets: int = REPAIR_BATCH_MAX_TARGETS,
 ) -> list[dict]:
-    """Partition repairs by identical source scope, then by bounded target count.
-
-    Identical source scopes stay adjacent so each batch has the same canonical
-    SOURCE_CONTEXT prefix. This keeps provider prompt-cache reuse possible while
-    bounding the response size for every repair request.
+    """Targets with the same source scope stay adjacent, so provider prompt caches can be reused; each batch
+    is bounded.
     """
     if not isinstance(max_targets, int) or isinstance(max_targets, bool) or max_targets <= 0:
         raise ValueError("EVIDENCE_REVIEW_REPAIR_BATCH_MAX_TARGETS_INVALID")
@@ -359,9 +353,8 @@ def _partition_repair_bundle(
     }
     grouped: dict[tuple, list[dict]] = {}
     for target, signature in zip(targets, signatures):
-        # Exact matching source scopes stay together even across fields. A
-        # one-off scope joins siblings in the same Card field, using their
-        # same-paper source union as one stable cache prefix.
+        # Matching source scopes stay together even across fields; a one-off scope joins its siblings in the
+        # same card field.
         group_key = (
             ("SOURCE_SCOPE", signature)
             if signature_counts[signature] > 1
@@ -675,7 +668,7 @@ def _partition_filtered_review_input(
     subjects_by_location: dict,
     chunk_texts: dict[str, str],
 ) -> list[dict]:
-    """Bound repaired-item review without changing original item indexes."""
+    """Item indexes stay as they were."""
     rows_by_location = {row["location"]: row for row in filtered["subjects"]}
     proxies = []
     for location, row in rows_by_location.items():
@@ -1045,8 +1038,7 @@ def _final_payload(
 
 
 def _verify_calls(call_verify, bypass_cache: bool):
-    """The review model's call and its retry call: the given stand-in for both, or the gateway's
-    verify slot (the retry always bypasses the cache)."""
+    """The retry always bypasses the cache."""
     if call_verify is not None:
         return call_verify, call_verify
 
@@ -1059,10 +1051,7 @@ def _verify_calls(call_verify, bypass_cache: bool):
 
 
 def _repair_in_batches(card_path, fm, repair_rows, chunk_texts, distill_call, counts):
-    """The distill model repairs the flagged items, one bounded batch at a time; each batch gets the
-    initial attempt and two retries (_call_and_validate_repairs). A batch that still fails is logged
-    and its items are not kept. Returns the repairs, the items of failed batches, the number of
-    batches and the failed batches."""
+    """One bounded batch at a time, each with two retries; a failed batch's items are not kept."""
     bundle = _build_repair_bundle(fm, repair_rows, chunk_texts)
     batches = _partition_repair_bundle(bundle)
     repairs = []
@@ -1107,10 +1096,7 @@ def _repair_in_batches(card_path, fm, repair_rows, chunk_texts, distill_call, co
 
 def _review_repaired_items(card_path, working, repair_targets, repair_rows, chunk_texts, verify_call,
                            verify_retry_call, counts):
-    """The review model checks only the repaired items, batch by batch, and the targeted-final report
-    is written when a batch was reviewed. An item it flags, and every item of a batch it could not
-    review, is not kept. Returns the problems found, the report (or None), the number of batches,
-    the failed batches and the items not kept."""
+    """An item it flags, and every item of a batch it could not review, is not kept."""
     batch_input, final_subjects, expected_items = _filtered_batch_input(
         working,
         repair_targets,
@@ -1218,13 +1204,9 @@ def _review_repaired_items(card_path, working, repair_targets, repair_rows, chun
 
 
 def _keep_unaffected_clauses(fm, repair_rows, omissions):
-    """For an omitted by_field item whose disputed clauses are known, keep its other clauses: the
-    omission records the removed and the kept text (it is updated in place). Returns the kept text
-    per (location, item index)."""
-    # A compound field is not an atomic disposable item. If the exact disputed
-    # clause is known, preserve its unaffected original clauses even when the
-    # producer/reviewer is unavailable. Keep the result flagged and the actual
-    # removed text in the omission record; never turn partial work into complete.
+    """Each omission is updated in place with the removed and the kept text."""
+    # Keep the unaffected clauses even when the producer or reviewer is unavailable, flagged and with the
+    # removed text in the omission; partial work is never called complete.
     retained_clauses = {}
     for omission in omissions:
         key = (omission['location'], omission['report_item_index'])
@@ -1244,9 +1226,7 @@ def _keep_unaffected_clauses(fm, repair_rows, omissions):
 
 def _admit_card(card_path, *, initial_report_id, final_report_id, fields, by_field, key_data,
                 field_credibility, omissions):
-    """Keep a copy of the card as it was in the repair folder, rewrite the card with the admitted
-    content and move it to ACTIVE. Returns the completion status, the admission reason and the
-    copy's path."""
+    """Returns the completion status, the admission reason and the path of a copy of the card as it was."""
     completion_status = "passed_with_omissions" if omissions else "complete"
 
     repair_dir = _repair_dir()
@@ -1282,14 +1262,7 @@ def repair_and_admit(
     region_check=None,
     bypass_cache: bool = False,
 ) -> RepairAdmitResult:
-    """Run the user-approved single-round repair flow and output the final Card.
-
-    The review model checks the whole card (initial review); the distill model repairs the flagged
-    items in bounded batches (_repair_in_batches); the review model checks only the repaired items
-    (_review_repaired_items). What cannot be repaired or confirmed is dropped and recorded as an
-    omission; the card is rewritten with what is left and admitted as ACTIVE (_admit_card), and the
-    run is written to the repair trace. A failed initial review, or a card with nothing admissible
-    left, ends escalated."""
+    """A failed initial review, or a card with nothing admissible left, ends escalated."""
     card_path = Path(card_path)
     counts = {"verify": 0, "distill": 0, "initial_verify": 0, "targeted_verify": 0}
     fm = _read_frontmatter(card_path)

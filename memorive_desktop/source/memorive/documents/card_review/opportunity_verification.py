@@ -1,10 +1,7 @@
-"""Checking a research opportunity by recomputing it separately from the code that produced it
-(verify_opportunity_candidate). Re-exported by the package; tests call it.
-
-This module deliberately imports only the shared canonical byte primitive and the
-shared list of comparison concepts (CONCEPT_ORDER, CONDITIONAL_CONCEPTS).  It
-does not import the research opportunities' source, projection, gap, comparison, tension, or candidate
-producer functions.  This separation does not constitute an external review.
+"""Verifies a research opportunity by recomputing it independently (verify_opportunity_candidate,
+re-exported; tests call it). It imports only the canonical byte primitive and CONCEPT_ORDER and
+CONDITIONAL_CONCEPTS, never the producer's functions (a test checks that). This is not an external
+review.
 """
 
 from __future__ import annotations
@@ -914,8 +911,6 @@ def verify_opportunity_candidate(
     ignore_authority_registry_hash: Mapping[str, Any],
     ignore_decisions_by_ref: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Recompute every candidate dependency and return a hash-bound report."""
-
     ignore_decisions_by_ref = ignore_decisions_by_ref or {}
     checks: list[dict[str, Any]] = []
     issues: list[dict[str, str]] = []

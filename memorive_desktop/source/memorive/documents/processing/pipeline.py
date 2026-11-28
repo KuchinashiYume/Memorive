@@ -1,13 +1,7 @@
-"""The document pipeline: the five steps in order, each unchanged.
-
-Two entry points, both used by the workflow executor:
-  - run_document_processing(...): ingest, convert, clean, chunk; stops at the written Chunks file.
-  - embed_from_chunks(...): embedding of a written Chunks file.
-
-A rerun of the same text never overwrites: embedding refuses its chunks (VectorDuplicateError). A paper
-converted again, to other text, gets new vectors in place of the earlier ones.
-DocumentProcessingError and GatewayError become a result with status="failed"; other exceptions
-are raised.
+"""The document pipeline: the five steps in order. The workflow executor calls run_document_processing
+(ingest to chunks) and embed_from_chunks. A rerun on the same text never overwrites (embedding
+refuses it); a paper converted to other text gets new vectors in place of the old.
+DocumentProcessingError and GatewayError give status="failed"; other exceptions are raised.
 """
 from __future__ import annotations
 
@@ -51,7 +45,6 @@ class PipelineResult:
     error_message: str | None = None
 
 
-# ── helpers (the collection is opened through the same config as embedding) ──
 def _open_collection(target: str):
     import chromadb
     cdir = chroma_dir(target)
@@ -60,17 +53,16 @@ def _open_collection(target: str):
 
 
 def _backup_dir(target: str) -> Path:
-    """The folder for re_embed snapshots, next to the vector store ({OPS_ROOT}/chroma-backup for the
-    sandbox): in the ops area, outside the library and outside git. A snapshot holds the chunk texts,
-    so entrusted text stays on this computer. It moves with chroma_dir's environment variable."""
+    """Next to the vector store, outside the library and git. Snapshots hold chunk texts, so entrusted text
+    stays on this computer.
+    """
     return chroma_dir(target).parent / "chroma-backup"
 
 
 def _read_frontmatter(rawmd_path) -> dict:
-    """Read and check the RawMD front matter (for resume and re_embed; from the file, not from memory).
-    A missing or invalid file, or a key field that is missing or not a string, raises
-    DocumentProcessingError. This keeps paper_id=None away from col.delete(where={"paper_id": None}),
-    which Chroma might apply to everything."""
+    """Read from the file, not memory. Checking it keeps paper_id=None away from
+    col.delete(where={"paper_id": None}), which Chroma might apply to everything.
+    """
     p = Path(rawmd_path)
     if not p.exists():
         log_error(_MODULE, "RawMD 不存在", context={
@@ -111,7 +103,6 @@ def _read_frontmatter(rawmd_path) -> dict:
 
 
 def _failed(stage, paper_id, doc_type, target, exc, *, extra_hint="", **paths) -> PipelineResult:
-    """A known error as a failed result, with a pipeline_failed log entry (the step logged its own details)."""
     msg = str(exc) + extra_hint
     log_error(_MODULE, f"pipeline_failed@{stage}", context={
         "step": f"pipeline/{stage}", "error": f"{type(exc).__name__}: {exc}",
@@ -121,8 +112,7 @@ def _failed(stage, paper_id, doc_type, target, exc, *, extra_hint="", **paths) -
 
 
 def _run_tail(rawmd_path, target, paper_id, doc_type, *, finished_event="pipeline_finished") -> PipelineResult:
-    """Clean, chunk and embed, tracking stopped_at; a known error gives a failed result (a duplicate
-    points to the re-embed entry)."""
+    """A duplicate points to the re-embed entry."""
     cleanp = chunksp = None
     stage = "M1c"
     try:
@@ -133,7 +123,7 @@ def _run_tail(rawmd_path, target, paper_id, doc_type, *, finished_event="pipelin
         summary = embed(chunksp, target=target)
     except (DocumentProcessingError, GatewayError) as exc:
         hint = ""
-        if isinstance(exc, VectorDuplicateError):    # a duplicate: point to re_embed; the normal path never deletes
+        if isinstance(exc, VectorDuplicateError):    # a duplicate points to re_embed; the normal path never deletes
             hint = " 文字没有变,向量已在库里;要强制重嵌,请走 re_embed_from_rawmd(rawmd_path, target=...)。"
         return _failed(stage, paper_id, doc_type, target, exc, extra_hint=hint,
                        rawmd_path=str(rawmd_path),
@@ -148,12 +138,8 @@ def _run_tail(rawmd_path, target, paper_id, doc_type, *, finished_event="pipelin
 
 
 def _run_document_tail(rawmd_path, target, paper_id, doc_type) -> PipelineResult:
-    """Run the adopted DocumentClean/DocumentChunk seam without crossing into vector embedding.
-
-    Desktop exposes document processing and embedding as two independently
-    configurable product nodes.  This adapter only rearranges the existing
-    Core stages; ``clean`` and ``chunk`` remain the authoritative
-    implementations and no alternate parser/chunker is introduced.
+    """Cleaning and chunking only: the desktop configures document processing and embedding as separate
+    nodes. The same clean and chunk, no other parser.
     """
     cleanp = chunksp = None
     stage = "M1c"
@@ -197,8 +183,7 @@ def run_document_processing(source, *, data_ownership: str, doc_type: str = "lit
                             skip_note_review: bool = False,
                             ocr_pages: list[int] | None = None,
                             source_is_kept: bool = False) -> PipelineResult:
-    """Run adopted Core DocumentIngest–DocumentChunk and stop at the durable Chunks artifact.
-    source_is_kept: source is the inbox's own copy (see convert)."""
+    """Stops once the chunks are written. source_is_kept: as in convert."""
     log(_MODULE, "document_processing_start", data={
         "paper_id": paper_id,
         "doc_type": doc_type,
@@ -268,7 +253,6 @@ def run_document_processing(source, *, data_ownership: str, doc_type: str = "lit
 
 
 def embed_from_chunks(chunks_path, *, target: str = "sandbox") -> PipelineResult:
-    """Run the adopted Core DocumentEmbed against an already durable Chunks file."""
     path = Path(chunks_path)
     paper_id = None
     doc_type = None
@@ -313,7 +297,9 @@ def run_pipeline(source, *, data_ownership: str, doc_type: str = "literature",
                  paper_id: str, title: str, target: str = "sandbox",
                  skip_note_review: bool = False,
                  ocr_pages: list[int] | None = None) -> PipelineResult:
-    """All five steps. A note (doc_type=note) pauses after conversion for a person to check, unless skip_note_review."""
+    """All five steps. A note (doc_type=note) pauses after conversion for a person to check, unless
+    skip_note_review.
+    """
     log(_MODULE, "pipeline_start", data={
         "paper_id": paper_id, "doc_type": doc_type, "target": target,
         "source": str(source), "skip_note_review": skip_note_review,
@@ -354,13 +340,13 @@ def run_pipeline(source, *, data_ownership: str, doc_type: str = "literature",
             resume_hint=hint,
         )
 
-    if doc_type == "note" and not skip_note_review:                 # a note: pause (a normal return)
+    if doc_type == "note" and not skip_note_review:
         hint = f"人核 RawMD 转录/格式后,调 resume_after_note_review(r'{rawmd}', target='{target}')"
         log(_MODULE, "note_review_pending", data={
             "paper_id": paper_id, "rawmd_path": rawmd, "stopped_at": "after_document_convert"})
         return PipelineResult(status="note_review_pending", paper_id=paper_id, doc_type=doc_type,
                               target=target, rawmd_path=rawmd, stopped_at="after_document_convert", resume_hint=hint)
-    if doc_type == "note" and skip_note_review:                     # skipping is recorded too
+    if doc_type == "note" and skip_note_review:
         log(_MODULE, "note_review_skipped", data={
             "paper_id": paper_id, "rawmd_path": rawmd,
             "note": "doc_type=note 但闸门被显式跳过(skip_note_review=True)"})
@@ -381,18 +367,16 @@ def resume_after_note_review(rawmd_path, *, target: str = "sandbox") -> Pipeline
 
 
 def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResult:
-    """Re-embed one paper, also over the same text: write a snapshot, delete, embed again; if the
-    embedding fails or the delete leaves vectors behind, the snapshot restores the state before.
-    The collection is opened only after paper_id has been checked (_read_frontmatter), so paper_id=None
-    never reaches col.delete or get. Embedding assumes one writer: do not re-embed or run the pipeline
-    for the same paper_id at the same time; several processes would need a lock here."""
+    """Re-embeds one paper, also over the same text: snapshot, delete, embed again; if that fails, or the
+    delete leaves vectors, the snapshot restores them. One writer per paper_id is assumed.
+    """
     try:
         fm = _read_frontmatter(rawmd_path)
     except DocumentProcessingError as exc:
         return _failed("读 RawMD frontmatter", None, None, target, exc, rawmd_path=str(rawmd_path))
     paper_id, doc_type = fm["paper_id"], fm["doc_type"]
 
-    # 1) Clean and chunk first: if that fails, it fails before the old vectors are touched.
+    # 1) clean and chunk first, so a failure there leaves the old vectors untouched
     stage = "DocumentClean(重嵌前置)"
     try:
         cleanp = clean(rawmd_path, target=target)
@@ -404,12 +388,11 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
     col = _open_collection(target)
     run_id = uuid.uuid4().hex
 
-    # 2) Take the snapshot of the old vectors (embeddings, metadatas, documents).
+    # 2) snapshot the old vectors
     snap = col.get(where={"paper_id": paper_id}, include=["embeddings", "metadatas", "documents"])
     old_ids = list(snap.get("ids") or [])
     old_count = len(old_ids)
-    # chromadb returns numpy arrays: no `or []` (ambiguous truth value), and convert to Python floats
-    # (json.dump cannot write numpy.float32).
+    # chromadb returns numpy arrays: no `or []`, and floats must be plain for json.dump
     raw_emb = snap.get("embeddings")
     emb_list = [] if raw_emb is None else [[float(x) for x in e] for e in raw_emb]
     snap_obj = {"paper_id": paper_id, "run_id": run_id, "collection": COLLECTION[target], "ids": old_ids,
@@ -417,7 +400,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
                 "metadatas": list(snap.get("metadatas") or []),
                 "documents": list(snap.get("documents") or [])}
 
-    # 3) Write the snapshot to disk, so a crash can still be recovered by hand; log re_embed_purge_planned.
+    # 3) the snapshot goes to disk, so a crash can still be recovered by hand
     bdir = _backup_dir(target)
     bdir.mkdir(parents=True, exist_ok=True)
     snap_path = bdir / f"{paper_id}_{run_id}.json"
@@ -426,8 +409,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
         "paper_id": paper_id, "old_count": old_count, "snapshot_path": str(snap_path),
         "collection": COLLECTION[target], "trigger": "re_embed_from_rawmd", "basis": "显式重嵌(人触发)"})
 
-    # 4) Delete the old vectors and confirm none are left (embedding over a leftover id would be
-    #    ignored silently and mix old and new); deleted_count records the real number.
+    # 4) delete the old vectors and check none are left: a leftover id would silently keep old text
     if old_count:
         drop_embedding_checkpoint(chunksp, target=target, paper_id=paper_id)
         col.delete(where={"paper_id": paper_id})
@@ -437,7 +419,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
         "paper_id": paper_id, "old_count": old_count, "remaining_after_delete": remaining_after,
         "deleted_count": deleted, "collection": COLLECTION[target],
         "trigger": "re_embed_from_rawmd", "basis": "显式重嵌(人触发)"})
-    if remaining_after:                       # vectors left behind: restore from the snapshot instead of embedding
+    if remaining_after:
         log_error(_MODULE, "re_embed_purge_not_clean", context={
             "step": "re_embed_from_rawmd/purge", "paper_id": str(paper_id),
             "error": (f"delete 后仍剩 {remaining_after} 条(应 0);无法自证旧向量完好,"
@@ -446,7 +428,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
             col, paper_id, doc_type, target, snap_obj, snap_path, rawmd_path, cleanp, chunksp,
             reason="purge 未清净", cause_detail=f"delete 后仍剩 {remaining_after} 条(应 0)", error_type="DocumentProcessingError")
 
-    # 5) Write the new vectors.
+    # 5) write the new vectors
     try:
         summary = embed(chunksp, target=target)
     except (DocumentProcessingError, GatewayError) as exc:
@@ -454,7 +436,7 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
             col, paper_id, doc_type, target, snap_obj, snap_path, rawmd_path, cleanp, chunksp,
             reason="新嵌入失败", cause_detail=f"{type(exc).__name__}: {exc}", error_type=type(exc).__name__)
 
-    # 6) Success: delete the snapshot (chroma-backup is normally empty).
+    # 6) success: the snapshot goes (chroma-backup is normally empty)
     snap_path.unlink(missing_ok=True)
     log(_MODULE, "pipeline_finished", data={
         "paper_id": paper_id, "target": target, "backend": summary.get("backend"),
@@ -466,26 +448,24 @@ def re_embed_from_rawmd(rawmd_path, *, target: str = "sandbox") -> PipelineResul
 
 def _restore_from_snapshot(col, paper_id, doc_type, target, snap_obj, snap_path, rawmd_path, cleanp, chunksp,
                            *, reason, cause_detail, error_type) -> PipelineResult:
-    """After a failed re-embed, restore the old vectors from the snapshot: delete what is there, confirm
-    it is empty, add everything back, check the count. The gateway is never called. Success logs
-    re_embed_restore; failure logs re_embed_restore_failed and keeps the snapshot for a person. The
-    messages say only what the code can confirm. Restoring everything is repeatable and does not rely
-    on whatever was left behind."""
+    """Deletes what is there, checks it is empty, adds the snapshot back and checks the count, with no
+    model call. A failed restore keeps the snapshot for a person; the messages say only what the code
+    can confirm.
+    """
     old_ids = snap_obj["ids"]
     try:
-        # Delete and confirm empty first: after an abort, new chunk ids or undeleted old ones may be
-        # there, and adding over them would be ignored silently and mix old and new.
+        # Delete and check empty first: new chunk ids, or old ones not deleted, would be silently kept by add.
         col.delete(where={"paper_id": paper_id})
         pre = len(col.get(where={"paper_id": paper_id}).get("ids") or [])
-        if pre:                                      # not empty: do not add; report the restore as failed
+        if pre:
             raise RuntimeError(f"清净失败:delete 后仍剩 {pre} 条")
-        if old_ids:                                  # nothing to add back when the paper had no vectors
+        if old_ids:
             col.add(ids=old_ids, embeddings=snap_obj["embeddings"],
-                    metadatas=snap_obj["metadatas"], documents=snap_obj["documents"])   # the old vectors as they were; no model call
+                    metadatas=snap_obj["metadatas"], documents=snap_obj["documents"])
         restored = len(col.get(where={"paper_id": paper_id}).get("ids") or [])
         if restored != len(old_ids):
             raise RuntimeError(f"恢复条数不符:期望 {len(old_ids)}、实得 {restored}")
-    except Exception as rexc:                         # restore failed: keep the snapshot and say how to restore by hand
+    except Exception as rexc:
         log_error(_MODULE, "re_embed_restore_failed", context={
             "step": "re_embed_from_rawmd/restore", "paper_id": str(paper_id),
             "error": (f"重嵌中止({reason})后旧向量恢复失败,快照(含原文 chunk 文本、属运维区本地文件)保留在 {snap_path},"
@@ -495,7 +475,6 @@ def _restore_from_snapshot(col, paper_id, doc_type, target, snap_obj, snap_path,
                               stopped_at=f"重嵌中止({reason});restore 失败", error_type=error_type,
                               error_message=(f"重嵌中止({reason}:{cause_detail})且旧向量恢复失败;"
                                              f"快照(含原文)在 {snap_path},请人工恢复。"))
-    # Restored: delete the snapshot.
     snap_path.unlink(missing_ok=True)
     log(_MODULE, "re_embed_restore", data={
         "paper_id": paper_id, "restored_count": len(old_ids), "collection": COLLECTION[target], "reason": reason,

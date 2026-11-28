@@ -1,11 +1,8 @@
-"""The document workflow: the worker that runs a paper through its nodes (convert, clean, chunk,
-extract cards, review, analyse ...).
-
-The desktop service starts the worker (worker.py) and uses executor.py and task_controls.py;
-executor.py runs each node; scheduling.py and task_controls.py run nodes in lanes and handle pause
-and cancel; model_bridge.py sends a node's model calls; segmented_distill.py runs long papers in
-segments. The current task panel controls jobs through task_controls.py; the data review (memorive/documents/data_review)
-runs its review through scheduling.py and model_bridge.py.
+"""The document workflow: the worker that runs a paper through its nodes. The desktop service starts
+worker.py; executor.py runs each node; scheduling.py and task_controls.py run lanes, pause and
+cancel (the current task panel uses task_controls.py); model_bridge.py sends model calls;
+segmented_distill.py handles long papers. The data review also uses scheduling.py and
+model_bridge.py.
 """
 
 from memorive.documents.workflow.contracts import (

@@ -1,9 +1,6 @@
-"""Conservative source-bound checks for invented molar-unit prefixes/denominators.
-
-This does not correct scientific units or infer author intent. A finding needs
-the same explicit scalar and unit stem in the claim and its own source anchors,
-with no source occurrence supporting the claimed denominator. Broken ``m-l``
-glyphs remain broken in the evidence; they are never rewritten into ``mol``.
+"""Finds invented molar-unit prefixes or denominators: the same number and unit stem in the claim and
+its source anchors, with no source supporting the claimed denominator. It never corrects units, and
+broken "m-l" glyphs stay as they are.
 """
 from __future__ import annotations
 
@@ -50,7 +47,7 @@ def _negated_or_criticized(text, start, end):
 
 
 def symbol_conflicts(claim, sources):
-    """Exact, source-bound symbol errors; never infer a missing source value."""
+    """Never infers a missing source value."""
     for cid, text in sources.items():
         for power in _POWER_QUANTITY.finditer(text):
             if _negated_or_criticized(text, power.start(), power.end()):
@@ -104,12 +101,9 @@ def _quantities(text):
 
 
 def denominator_conflicts(claim, sources):
-    """Yield exact quote pairs, never an inferred replacement value.
-
-Only positive assertions with /L are considered. Source-quoted ambiguity with
-no normalized assertion is allowed. Equivalent unit conversions, other unit
-families, and absent/ambiguous numeric matches are left to semantic review.
-"""
+    """Only positive /L claims. Equivalent conversions, other unit families and ambiguous matches are left
+    to semantic review. Yields source quotes, never a replacement value.
+    """
     source_quantities = [(cid, item) for cid, text in sources.items()
                          for item in _quantities(text)]
     for item in _quantities(claim):
@@ -121,9 +115,6 @@ families, and absent/ambiguous numeric matches are left to semantic review.
                        if item['value'] == other['value']]
         peers = [(cid, other) for cid, other in same_scalar
                  if item['prefix'] == other['prefix']]
-        # Prefix changes also alter the reported quantity. Only flag the same
-        # explicit scalar; valid conversions and ambiguous suffixes stay with
-        # semantic review. Original m-l glyphs are never repaired here.
         if same_scalar and not peers and not any(other['uncertain_suffix'] for _, other in same_scalar):
             equivalent = any(
                 other['denominator'] == item['denominator']
@@ -140,7 +131,6 @@ families, and absent/ambiguous numeric matches are left to semantic review.
         if not peers or any(other['denominator'] or other['uncertain_suffix'] for _, other in peers):
             continue
         cid, other = peers[0]
-        # Keep the claim's minimal assertion and the original source spelling.
         yield {'card_quote': item['quote'], 'source_quote': other['quote'],
                'chunk_id': cid, 'reason': 'SOURCE_HAS_NO_CLAIMED_MOLAR_DENOMINATOR'}
 

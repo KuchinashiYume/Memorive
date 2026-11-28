@@ -1,9 +1,8 @@
-"""Converts old Office files (.doc, .ppt, .xls) to .docx, .pptx and .xlsx with the installed Office,
-through a PowerShell process it starts and waits for (convert_legacy_to_ooxml).
+"""convert_legacy_to_ooxml: converts .doc, .ppt and .xls to the modern formats with the installed
+Office, through a PowerShell process it waits for.
 
-COMPATIBILITY (兼容): for the Office formats of 1997 to 2003. document_conversion/adapters.py uses it,
-so it is reached from that package's command line; the inbox takes no such file. No test runs it: it
-needs Office on the computer.
+COMPATIBILITY (兼容): for the Office formats of 1997 to 2003. Reached from the conversion command
+line through adapters.py; the inbox takes no such file. No test runs it, since it needs Office.
 """
 from __future__ import annotations
 

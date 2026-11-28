@@ -1,9 +1,6 @@
-"""The copies of a paper in the data, while its products are in another storage location.
-
-Importing and processing a paper leave copies in the data: its original in the inbox, the working copy (original,
-raw and clean text, chunks, card) and, with page layouts on, the layout before it was published. They equal the
-products. When the paper is in another location they are cleared; when a job of it starts again they are fetched
-from the products, so that nothing is converted, or paid for, a second time.
+"""The copies a paper has in the data while its products are in another location: the inbox original,
+the working copy and the page layout. They equal the products, so they are cleared, and fetched back
+when a job of the paper starts, so nothing is converted or paid for again.
 """
 from __future__ import annotations
 
@@ -37,16 +34,14 @@ class PaperCopies:
         self.registry = Path(working_root) / "paper_id_registry.yaml"
 
     def elsewhere(self, sha256: str) -> bool:
-        """Whether a paper's products are in another location than the data."""
         return self.places.storage.register().of_paper(sha256) != BUILT_IN
 
     def name_of(self, sha256: str) -> str:
-        """The name a paper has in the inbox; "" if it is not there."""
         items = self.inbox.store.active_content_items(sha256, exclude_item_id="")
         return next((str(item["source_name"]) for item in items if item.get("source_name")), "")
 
     def check_reachable(self, sha256: str) -> None:
-        """Raise StorageOffline if the products of a paper cannot be read now."""
+        """Raises StorageOffline when the paper's products cannot be read now."""
         location = self.places.storage.register().locations.get(self.places.storage.register().of_paper(sha256))
         if location is not None and not self.places.storage.online(location, now=True):
             raise StorageOffline(location)
@@ -54,7 +49,6 @@ class PaperCopies:
     # ── fetching ──
 
     def fetch(self, sha256: str) -> None:
-        """Bring back what a job of the paper needs, if it was cleared."""
         if not self.elsewhere(sha256):
             return
         self.fetch_original(sha256)
@@ -108,8 +102,7 @@ class PaperCopies:
     # ── clearing ──
 
     def clear(self, sha256: str, jobs: Mapping[str, str]) -> None:
-        """Remove the copies of a paper at rest whose products are in another location. Only what equals a product.
-        jobs: those of the paper, as PaperJobs gives them."""
+        """Only what equals a product is removed. jobs: the paper's, as PaperJobs gives them."""
         if not self.elsewhere(sha256) or any(self.places.offline(job) for job in jobs):
             return
         delivered = self._delivered(sha256, jobs)
@@ -205,7 +198,7 @@ class PaperCopies:
                 if folder.is_dir() and folder.name.startswith(f"[{self._paper_id(sha256)}]")]  # as the executor finds it
 
     def _originals(self, sha256: str) -> list[Path]:
-        """Where the inbox keeps the original; there is one file however many items have it."""
+        """One file per original, however many items have it."""
         return sorted({windows_io_path(self.inbox.path_of(item["bound_locator"]))
                        for item in self.inbox.store.active_content_items(sha256, exclude_item_id="")
                        if item.get("bound_locator")})

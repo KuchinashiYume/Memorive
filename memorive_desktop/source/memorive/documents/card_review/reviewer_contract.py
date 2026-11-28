@@ -50,7 +50,6 @@ def _required_atoms(view: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]
 
 
 def required_atom_manifest(view: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return the exact, stable Full-review coverage checklist."""
     return [
         {
             "claim_id": claim_id,
@@ -63,7 +62,6 @@ def required_atom_manifest(view: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def missing_required_atom_ids(payload: Any, view: dict[str, Any]) -> list[str]:
-    """Find required atoms absent from both compact support groups and issue rows."""
     required = set(_required_atoms(view))
     reviewed: set[str] = set()
     if isinstance(payload, dict):
@@ -80,7 +78,7 @@ def build_full_review_completion_view(
     view: dict[str, Any],
     atom_ids: list[str],
 ) -> dict[str, Any]:
-    """Create a Delta-like view containing only omitted Full-review atoms."""
+    """Only the omitted atoms, in the Delta view's form."""
     wanted = set(atom_ids)
     required = _required_atoms(view)
     if not wanted or not wanted.issubset(required):

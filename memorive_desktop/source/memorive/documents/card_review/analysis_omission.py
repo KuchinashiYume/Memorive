@@ -43,8 +43,7 @@ def finalize_delta(previous, revised, pack, initial, receipt, delta):
     kept = [i for i in range(len(revised.literature_support)) if i not in unresolved]
     if not kept:
         raise RuntimeError('ANALYSIS_OMISSION_WOULD_REMOVE_ALL_SUPPORT')
-    # Do not remove the last support for any declared facet. Unknown coverage is
-    # kept unknown, and omission never turns it into a completeness claim.
+    # Never removes the last support of a declared facet; unknown coverage stays unknown.
     lost_facets = {f for i in unresolved for f in revised.literature_support[i].facet_ids}
     kept_facets = {f for i in kept for f in revised.literature_support[i].facet_ids}
     if lost_facets - kept_facets:

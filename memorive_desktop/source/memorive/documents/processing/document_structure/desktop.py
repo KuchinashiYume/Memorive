@@ -240,9 +240,8 @@ class StructureDesktop:
         if method=='structure.settings':
             return self.settings()
         if method in {'structure.configure','structure.probe'}:
-            # ValueError is deliberately redacted by the general IPC boundary.
-            # Return only a bounded domain code so this settings form can explain
-            # a missing runtime or stale revision without leaking private paths.
+            # The IPC boundary redacts ValueError. Only a bounded domain code goes back, so the settings form can
+            # explain a missing runtime or stale revision without leaking private paths.
             try:
                 return (self.configure if method=='structure.configure' else self.probe)(**params)
             except ValueError as error:

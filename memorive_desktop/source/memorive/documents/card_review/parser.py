@@ -1,25 +1,18 @@
-"""Parsing the model's reply in the transcription check (the card checked against the source).
-
-Real models and test doubles go through the same parser:
-- the legacy shape is {"violations": [{"rule": "R1".."R9", "quote": <optional short quote>, "detail": <not empty>}]};
-- the production evidence shape requires card_quote, source_quote and evidence_relation in each
-  violation; the model writes no free-text detail, the parser builds it from the four fields. Callers
-  ask for it with require_evidence=True; tests still use the legacy shape by default.
-- A well-formed reply with an empty violations list means no violations (the caller decides PASS).
-- A bad reply never counts as "no violations": not a string, broken JSON, no violations key, a bad
-  item, a rule outside R1 to R9, an empty detail all raise DecisionError (a retry; auto_review
-  retries, hands over after two failures in a row, and the card stays pending).
-The parser checks the shape only; transcription.py checks quotes against the real card and chunks.
+"""Parses the transcription check's reply; real models and test doubles share it. Two shapes: the plain
+{violations: [{rule, quote, detail}]} (the default, used by tests) and, with require_evidence=True
+(production), card_quote, source_quote and evidence_relation, from which the parser builds detail.
+Any bad reply raises DecisionError and never counts as no violations. Only the shape is checked
+here; transcription.py checks the quotes.
 """
 from __future__ import annotations
 
 import json
 import re
 
-from memorive.documents.card_states import DecisionError   # a bad reply is a step failure that can be retried
-from memorive.documents.card_distillation.distill import _first_json_object  # one copy, kept there
+from memorive.documents.card_states import DecisionError
+from memorive.documents.card_distillation.distill import _first_json_object
 
-_VALID_RULES = frozenset(f"R{i}" for i in range(1, 10))          # R1..R9
+_VALID_RULES = frozenset(f"R{i}" for i in range(1, 10))
 _EVIDENCE_RELATIONS = frozenset({
     "direct_conflict",
     "explicit_omission",
@@ -29,8 +22,7 @@ _FENCE_RE = re.compile(r"\A\s*```(?:json)?\s*|\s*```\s*\Z", re.I)  # a ```json f
 
 
 def _reject_dup_keys(pairs):
-    """object_pairs_hook for json.loads: a repeated key in any object raises ValueError (and so
-    DecisionError). Plain json keeps the last one, so {"violations": [real], "violations": []} would pass."""
+    """Plain json keeps the last of repeated keys, so {"violations": [real], "violations": []} would pass."""
     seen = {}
     for k, v in pairs:
         if k in seen:
@@ -40,30 +32,24 @@ def _reject_dup_keys(pairs):
 
 
 def parse_violations(response_text, *, require_evidence: bool = False) -> list:
-    """Parse a transcription check reply. The legacy [{rule, quote, detail}] by default; production
-    can require the evidence fields. An empty list means no violations; any bad reply raises DecisionError."""
     if not isinstance(response_text, str) or not response_text.strip():
         raise DecisionError("回原文复核响应为空 / 非字符串(不当无违规)")
     body = _FENCE_RE.sub("", response_text.strip()).strip()
-    # Some models add prose after {"violations": []}, which json.loads of the whole text rejects as
-    # "Extra data"; the first balanced JSON object is taken and trailing prose ignored (the reply must
-    # still start with a valid object).
+    # Some models add prose after the object, so only the first balanced object is parsed (the reply must
+    # still start with it).
     obj_text = _first_json_object(body)
-    if obj_text is None:                                    # no JSON object: json.loads raises, so DecisionError
+    if obj_text is None:
         obj_text = body
-    # Any '{' after the first JSON object makes the reply bad (DecisionError). A second violations
-    #   object hidden after an empty first one must contain '{', and a plain character test cannot be
-    #   fooled by escapes, decoys or unclosed strings. Prose with a decorative '{' is refused too (real
-    #   replies without violations were seen to have none); the card then stays pending.
+    # A later '{' makes the reply bad: a second violations object could hide there, and a plain character
+    # test cannot be fooled by escapes or unclosed strings. Prose with a stray '{' is refused too.
     elif "{" in body[body.find(obj_text) + len(obj_text):]:
         raise DecisionError("回原文复核响应在首个 JSON 对象后仍含 '{'(疑多对象 / 真违规被遮蔽),不当无违规")
     try:
-        data = json.loads(obj_text, object_pairs_hook=_reject_dup_keys)   # repeated keys are refused (a second empty violations would win)
+        data = json.loads(obj_text, object_pairs_hook=_reject_dup_keys)
     except (json.JSONDecodeError, ValueError, RecursionError) as e:  # ValueError covers _reject_dup_keys; RecursionError deep nesting
         raise DecisionError(f"回原文复核响应非合法 JSON / 含重复键:{e}(不当无违规)") from e
-    # The top level must be exactly {"violations": ...} with no other key, as the prompt asks. Another
-    #   or look-alike key ("Violations", " violations", "extra") could carry the real violations while
-    #   only data["violations"] is read.
+    # The top level must be exactly {"violations": ...}: another or look-alike key could carry the real
+    # violations.
     if not isinstance(data, dict) or set(data.keys()) != {"violations"}:
         raise DecisionError("回原文复核响应顶层须恰为 {'violations':[...]}、无其它 / 重复键(不当无违规)")
     vlist = data["violations"]

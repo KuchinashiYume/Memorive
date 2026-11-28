@@ -1,6 +1,5 @@
-"""A preview of registering a refined conversation in the registry, without registering it: it reads
-the destination projection and the ingest preview of memorive/sessions/refinement and checks that
-nothing was written. Only tests call it (tests/modules/artifact_registry).
+"""A preview of registering a refined conversation, checking that nothing was written. Only tests call
+it.
 """
 
 from __future__ import annotations

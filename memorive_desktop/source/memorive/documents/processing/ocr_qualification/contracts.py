@@ -1,8 +1,5 @@
-"""The objects of OCR page qualification and their checks: page inputs, normalized page transcriptions
-and the qualification of a page family.
-
-The module validates local objects only.  It never opens a provider channel,
-reads a credential, selects a production route, or authorizes activation.
+"""The records of OCR page qualification and their checks. Local objects only: no provider channel,
+credential, route choice or activation.
 """
 
 from __future__ import annotations
@@ -51,8 +48,6 @@ _SCHEMA_FILES = {
 
 
 class OCRQualificationContractError(ValueError):
-    """Structured Retrieval contract violation."""
-
     def __init__(self, code: str, details: Sequence[str] | None = None):
         self.code = code
         self.details = tuple(details or ())

@@ -196,8 +196,8 @@ def align_bibliography(block, text, index):
 
 
 def align_numbered_section(block, text, index, titles):
-    """Correct numeric membership without reclassifying front matter/captions
-    as bibliography from the PDF's late-emitted auxiliary text objects.
+    """Corrects only the section number: front matter and captions are not turned into bibliography by the
+    PDF's late-written text objects.
     """
     old = _NUM.match(block['section'].split(' > ')[-1])
     if not old or block['page'] <= 1:

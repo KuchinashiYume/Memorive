@@ -11,11 +11,8 @@ def context_pack_budget(
     candidate_estimated_tokens: int | None = None,
     prompt_measurement_source: str = 'NOT_MEASURED_PROVIDER_CHECK_REQUIRED',
 ) -> dict[str, Any]:
-    """No fixed 4096/16384 reserve or 80% multiplier.
-
-    The inherited retrieval estimator is planning evidence, not an exact
-    tokenizer. Unknown capacity is not an invented product ceiling. Reasoning
-    tokens are already part of the provider output allowance.
+    """No fixed reserve or percentage: the estimator is planning evidence, not an exact tokenizer, and an
+    unknown capacity is not turned into a limit. Reasoning tokens are part of the output allowance.
     """
     effective = descriptor.get('effective_capacity') or {}
     capacity = effective.get('input_tokens')
@@ -30,8 +27,8 @@ def context_pack_budget(
     available = min(limits) if limits else None
     assessment = 'ESTIMATED_PROVIDER_CHECK_REQUIRED'
     if available is None or available <= 0:
-        # Without a separable input/output allowance, do not create a one-token
-        # gate. Native model limits remain authoritative and are receipt-bound.
+        # With no separate input and output allowance, do not invent a one-token limit; the model's own limits
+        # apply.
         available = candidate_estimated_tokens
         assessment = 'NOT_ASSESSED'
     if available == 0 and candidate_estimated_tokens == 0:

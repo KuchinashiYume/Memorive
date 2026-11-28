@@ -1,31 +1,15 @@
-"""Card distillation: extracting the 7 core fields of one paper.
-
-One Clean MD (its [Chunks].jsonl of the same paper is required, for real chunk_ids) goes through the
-gateway to deepseek-v4-pro (the prompt is the newest distill version in the gateway's registry;
-accounting and caching are the gateway's; no direct SDK call), then:
--> strict JSON parsing (a fence is allowed)
--> the chunk_id check (a made-up id gets one targeted repair, then the made-up anchor is removed if it
-   is still wrong; only a field left with no anchor refuses the card)
--> section_page looked up from the chunk metadata (never taken from the model)
--> a card in the schema's shape, written as [Card].md. Each step logs to the runtime log.
-
-Limits:
-  - Ownership: entrusted, missing or unknown stops before the gateway is called (distillation uses
-    DeepSeek in the cloud; data entrusted by others or of unknown ownership is never sent).
-  - A missing CleanMD or chunks file, a chunk without chunk_id, a different paper_id, or input over the
-    limit is an expected error; nothing is silently dropped or cut.
-  - The 7 core fields, plus the key_data extractor (a second gateway call; keeps R3 and R4; every entry
-    needs_review with a real chunk_id; structure checked, not meaning, and a failure refuses the card),
-    plus the extra blocks (comparison_context, author_limitations_outlook, terms, citations, in one third
-    call; stored but not used yet; structure checked, bad entries dropped; if the whole call fails, a
-    warning, and the card is written without them).
-    The result has review_status=pending and is not active.
-  - R1 to R9 are in the prompt and kept while writing. _self_check adds a structural and heuristic
-    pre-screen: a list of suspect points for the review, not a quality check, written to the runtime log
-    and DistillResult, not the card. No flags does not mean passed; the blind spots (R2, R6, R7 purely
-    about meaning; R1, R4, R5, R8 in part) come with the result.
-    Limitations and outlook quotes are not checked as substrings. build_card writes distill_model and
-    distilled_at.
+"""Distills the 7 core fields of one paper from its CleanMD and [Chunks].jsonl, through the gateway only
+(accounting, caching and prompt versions are the gateway's).
+1. Strict JSON parsing (a fence is allowed).
+2. chunk_id check: a made-up id gets one repair, then is removed; only a field left with no anchor
+   refuses the card.
+3. section_page looked up from the chunk metadata, never taken from the model.
+4. [Card].md written with review_status=pending.
+Further calls extract key_data (a failure refuses the card) and the extra blocks (a failure warns).
+- Entrusted, missing or unknown ownership stops before the cloud call.
+- Bad input (missing files or chunk_id, another paper_id, over the limit) is an error; nothing is
+  dropped or cut.
+- _self_check is a pre-screen for the review, not a quality check: no flags is not a pass.
 """
 from __future__ import annotations
 from memorive.platform.language.source_preservation import language_display_name, detect_source_language
@@ -84,14 +68,13 @@ class DistillResult:
     chunk_count: int | None = None
     error_type: str | None = None
     error_message: str | None = None
-    self_check: dict | None = None   # R1 to R9 pre-screen for the review: {flags, not_machine_checkable, partial}; no flags is not a pass; not in the card
+    self_check: dict | None = None   # R1 to R9 pre-screen for the review; no flags is not a pass; not written to the card
     anchor_repair_path: str | None = None
     anchor_repair_status: str | None = None
 
 
 # -- helpers -----------------------------------------------------------------
 def _fail(errcls, msg: str, step: str, *, paper_id=None, **ctx):
-    """Write a runtime log detail entry (with step and error), then raise the expected error."""
     context = {"step": step, "error": msg, **ctx}
     if paper_id is not None:
         context["paper_id"] = str(paper_id)
@@ -100,13 +83,11 @@ def _fail(errcls, msg: str, step: str, *, paper_id=None, **ctx):
 
 
 def _find(folder: Path, prefix: str, ext: str) -> list:
-    """All matches (_locate decides between none, one and several; with several, one is never picked by
-    os.listdir order, a person has to choose)."""
+    """Sorted. With several matches a person has to choose, never listing order."""
     return [folder / n for n in sorted(os.listdir(folder)) if n.startswith(prefix) and n.endswith(ext)]
 
 
 def _locate(source):
-    """Takes a CleanMD path or one paper's folder and finds that paper's [CleanMD] and [Chunks].jsonl, or fails."""
     source = Path(source)
     folder = source if source.is_dir() else source.parent
     if not folder.is_dir():
@@ -115,11 +96,11 @@ def _locate(source):
     chunks = _find(folder, "[Chunks]", ".jsonl")
     if not cleanmds:
         _fail(SourceNotFoundError, f"定位不到 [CleanMD]*.md(Configuration 须蒸馏一篇 Clean MD): {folder}", "distill/定位")
-    if not chunks:                                  # never falls back to distilling CleanMD: everything is traced to a chunk_id
+    if not chunks:                                  # never falls back to CleanMD alone: every field is traced to a chunk_id
         _fail(SourceNotFoundError,
               f"定位不到 [Chunks]*.jsonl: {folder};不退回用 CleanMD 蒸馏(每字段 chunk_id 溯源根基)。",
               "distill/定位")
-    if len(cleanmds) > 1 or len(chunks) > 1:        # never picks one of several (never by order, like the registry)
+    if len(cleanmds) > 1 or len(chunks) > 1:        # never picks one of several
         _fail(SourceInvalidError,
               f"同文件夹多份产物,须人工消歧、绝不按顺序自动选:"
               f"CleanMD={[p.name for p in cleanmds]}、Chunks={[p.name for p in chunks]}。", "distill/定位")
@@ -141,19 +122,16 @@ def _read_frontmatter(cleanmd: Path) -> dict:
 
 
 def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
-    """Read and check the chunks; returns (recs, ownership).
-    Fails on a malformed JSON line, a missing chunk_id or paper_id, a paper_id or ownership that differs
-    between chunks, or ownership that differs between CleanMD and the chunks.
-    Ownership is handled like DocumentEmbed's _route (missing, invalid, unknown or mixed are expected
-    errors, never a crash or a default); comparing with the CleanMD's ownership means a wrong value cannot
-    let data through."""
+    """Ownership is handled as in DocumentEmbed's _route and must also match CleanMD's, so a wrong value
+    cannot let data through.
+    """
     recs = []
     for i, l in enumerate(chunks_path.read_text(encoding="utf-8").splitlines(), 1):
         if not l.strip():
             continue
         try:
             recs.append(json.loads(l))
-        except Exception as exc:                            # a malformed line is an expected error, not a bare JSONDecodeError
+        except Exception as exc:
             _fail(SourceInvalidError, f"Chunks 第 {i} 行非合法 JSON:{type(exc).__name__}: {exc}",
                   "distill/读Chunks", paper_id=paper_id_cm, source=str(chunks_path))
     if not recs:
@@ -161,24 +139,24 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
     pids, owns = set(), set()
     for r in recs:
         cid, pid, own, txt = r.get("chunk_id"), r.get("paper_id"), r.get("data_ownership"), r.get("text")
-        if not (isinstance(cid, str) and cid.strip()):     # required: everything is traced to it
+        if not (isinstance(cid, str) and cid.strip()):
             _fail(SourceInvalidError, "有 chunk 缺 chunk_id;每字段锚点无从挂,挡下。", "distill/校验Chunks",
                   paper_id=paper_id_cm, source=str(chunks_path))
         if not (isinstance(pid, str) and pid.strip()):
             _fail(SourceInvalidError, "有 chunk 缺 paper_id;挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
-        if not (isinstance(txt, str) and txt.strip()):     # text not empty (an empty text invites the model to make content up)
+        if not (isinstance(txt, str) and txt.strip()):     # an empty text invites the model to make content up
             _fail(SourceInvalidError, "有 chunk 的 text 缺失/空;无内容可蒸馏,挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
         pids.add(pid)
-        owns.add(own if isinstance(own, str) and own.strip() else None)   # missing or not a string: None (all handled together below)
+        owns.add(own if isinstance(own, str) and own.strip() else None)
     if len(pids) > 1 or (paper_id_cm not in pids):
         _fail(SourceInvalidError,
               f"paper_id 不一致:chunks={sorted(pids)} vs CleanMD={paper_id_cm!r};挡下。",
               "distill/校验Chunks", paper_id=paper_id_cm)
-    if len(owns) > 1:                                        # mixed ownership (some missing included) is refused
+    if len(owns) > 1:
         _fail(SourceInvalidError, f"同篇 chunks 归属不一致:{sorted(map(str, owns))};挡下。",
               "distill/校验Chunks", paper_id=paper_id_cm)
-    ownership = owns.pop()                                   # one value: self / entrusted / an unknown string / None (missing everywhere)
-    if ownership != ownership_cm:                            # cross-check: CleanMD and chunks must agree on ownership, so a wrong value cannot let data through
+    ownership = owns.pop()
+    if ownership != ownership_cm:
         _fail(SourceInvalidError,
               f"归属源不一致:chunks={ownership!r} vs CleanMD={ownership_cm!r};挡下(红线纵深防御,不放行上云)。",
               "distill/校验Chunks", paper_id=paper_id_cm)
@@ -186,8 +164,7 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
 
 
 def _ownership_gate(ownership, paper_id):
-    """Ownership: anything other than self stops before the gateway is called (entrusted needs a local
-    model, not available yet; missing or unknown ownership never goes to the cloud)."""
+    """Only self-owned data goes to the cloud; entrusted data needs a local model, not available yet."""
     if ownership == "self":
         return
     reason = ("他人托付(entrusted)须走本地 LLM 蒸馏,Core 未落地本地路(承 v6.3 之三)"
@@ -199,8 +176,7 @@ def _ownership_gate(ownership, paper_id):
 
 
 def _render_chunks(recs: list) -> str:
-    """Join the chunks as "[chunk_id | section | page] text", one block each (the model uses these to give
-    each field real chunk_ids)."""
+    """The chunk ids let the model anchor each field."""
     out = []
     for r in recs:
         ps, pe = r.get("page_start"), r.get("page_end")
@@ -211,13 +187,7 @@ def _render_chunks(recs: list) -> str:
 
 
 def _validate_core_source_language(fields: dict, recs: list[dict], paper_id) -> None:
-    """Reject every model-added Han run in a non-Han source.
-
-    This is source-provenance based, not a character/name whitelist. A foreign
-    script passage remains legal when that exact passage exists in the supplied
-    source (for example a cited Chinese title in an English paper). Chinese and
-    Japanese source documents are not subjected to the non-Han-source gate.
-    """
+    """Rejects Han text the model added to a non-Han source; passages that are in the source stay legal."""
     source_text = "\n".join(str(record.get("text") or "") for record in recs)
     source_units = [char for char in source_text if not char.isspace()]
     if not source_units or _KANA_RE.search(source_text):
@@ -256,8 +226,6 @@ def _validate_core_source_language(fields: dict, recs: list[dict], paper_id) -> 
 
 
 def _call_distill(prompt: str, max_tokens: int, *, response_contract=None) -> dict:
-    """One distillation call through the gateway (no direct SDK call; accounting, caching and versions are
-    the gateway's). Used for the first try and the larger retry."""
     payload = {"messages": [{"role": "user", "content": prompt}],
                "max_tokens": max_tokens, "timeout": HTTP_TIMEOUT}
     if response_contract is not None:
@@ -266,35 +234,29 @@ def _call_distill(prompt: str, max_tokens: int, *, response_contract=None) -> di
 
 
 def _truncated(resp: dict) -> bool:
-    """finish_reason=='length' from the gateway means max_tokens cut the output (the JSON is incomplete)."""
     return ((resp.get("raw") or {}).get("choices") or [{}])[0].get("finish_reason") == "length"
 
 
 def _load_json_response(raw: str):
-    """Strip a fence/extract the first balanced object, then strict-load it."""
     s = (raw or "").strip()
-    m = re.search(r"```(?:json)?\s*(.*?)```", s, re.DOTALL)   # strip a markdown fence
+    m = re.search(r"```(?:json)?\s*(.*?)```", s, re.DOTALL)
     if m:
         s = m.group(1).strip()
-    obj_text = _first_json_object(s) or s                     # take the first complete JSON object
+    obj_text = _first_json_object(s) or s
     return json.loads(obj_text)
 
 
 def _parse_json(raw: str, paper_id):
-    """Strict JSON parsing that allows a ```json fence: strip the fence, take the first balanced {...},
-    json.loads. On failure a detail entry is written and the error raised; never an empty card."""
     try:
         return _load_json_response(raw)
     except Exception as exc:
         log(_MODULE, "distill_raw_response", level="detail", record_type="event",
-            data={"paper_id": paper_id, "raw_head": (raw or "")[:2000]})   # the raw reply goes to the detail log for debugging
+            data={"paper_id": paper_id, "raw_head": (raw or "")[:2000]})
         _fail(CardParseError, f"[{paper_id}] 模型响应剥围栏后仍非合法 JSON:{type(exc).__name__}: {exc}",
               "distill/JSON解析", paper_id=paper_id)
 
 
 def _first_json_object(s: str):
-    """From the first '{', match braces (skipping braces inside strings) and return the text of the first
-    complete JSON object."""
     start = s.find("{")
     if start < 0:
         return None
@@ -324,12 +286,8 @@ def _parse_core_json_with_recovery(
     paper_id,
     ownership: str,
 ):
-    """Strict-parse core JSON, with one syntax-only model recovery.
-
-    This is separate from truncation upsize and key_data content recovery.
-    Empty/no-object responses are not repairable and fail directly. The sole
-    recovery response is parsed by the original strict parser; there is no
-    local quote guessing and no third attempt.
+    """One syntax-only model call to recover malformed JSON (not an empty reply). Its answer meets the same
+    strict parser: no local quote guessing, no third try.
     """
     try:
         return _load_json_response(raw)
@@ -383,9 +341,7 @@ def _parse_core_json_with_recovery(
 
 
 def _section_page(cids: list, meta: dict, lang: str = "en") -> str:
-    """Look up each field's section_page from the chunk metadata (set here, never by the model; a missing
-    page is not guessed, a missing section is left empty).
-    The default text follows the card's language (the "not given" label of that language)."""
+    """Never guessed: a missing page or section stays empty."""
     missing = key_data_labels(lang)["not_given"]
     segs = []
     for cid in cids:
@@ -399,27 +355,18 @@ def _section_page(cids: list, meta: dict, lang: str = "en") -> str:
     return "; ".join(segs)
 
 
-# by_field fields whose quotes are strictly checked as substrings: none. The model was seen to paraphrase
-# or combine every core content field (boundary_conditions included), so no by_field field has reliable
-# verbatim quotes per anchor; boundary_conditions is often a combined list of conditions (one paper's
-# "optimal C/N 20-30" is not a substring of its source), not a verbatim qualifier. So no by_field field is
-# gated: a quote that matches is kept as evidence, one that does not becomes null, and the card is never
-# refused for it; faithfulness is for the second-vendor review. The strict check of numbers and their
-# qualifiers is carried by the key_data quote sentences (the original "except" vs "after" case, "Except
-# this disturbance ... 94% and 97%", is one key_data quote). The empty set stays so a field can be gated
-# again if it proves reliably verbatim.
+# No by_field field is gated: the model paraphrases or combines every core field, so a quote that fails
+# becomes null and never refuses the card. Numbers are held to their source by the key_data quotes.
+# The empty set stays so that a field can be gated again.
 GATED_FIELDS: frozenset = frozenset()
 
 
 def _field_content_snippet(value, limit: int = 160) -> str:
-    """A short summary of a field's content, for the by_field re-copy prompt (which content of which field
-    to anchor); list values are joined and cut short."""
     s = " / ".join(str(x) for x in value) if isinstance(value, list) else str(value or "")
     return s[:limit]
 
 
 def _validate_core_structure(obj, paper_id) -> None:
-    """Validate the core response shape before any targeted anchor repair call."""
     if not isinstance(obj, dict):
         _fail(CardFieldMissingError, f"[{paper_id}] 输出非 JSON 对象。", "distill/结构校验", paper_id=paper_id)
     for f in CONTENT_FIELDS:
@@ -444,17 +391,10 @@ def _validate_core_structure(obj, paper_id) -> None:
 
 
 def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
-    """Check the model output's structure and types, then the chunk_ids, then build fields and by_field.
-    by_field.<field> is a list of anchor objects [{chunk_id, quote, section_page}, ...]; the model gives
-    each field {value, anchors: [{chunk_id, quote}, ...]}. Every by_field field is best effort and soft
-    (GATED_FIELDS is empty, boundary_conditions included): a quote that matches goes through the shared
-    _resolve_quote and is kept as evidence; one that does not becomes null and never removes the card
-    (whether a paraphrase or summary is faithful is for the second-vendor review and a person). The only
-    whole-card refusal over quotes is a key_data quote from a clean source that is not a substring, never
-    by_field.
-    Only non-null quotes are checked (requiring a quote on every field would push the model to make
-    quotes up).
-    section_page is looked up from the chunk metadata for each anchor (never taken from the model)."""
+    """Checks the reply and builds fields and by_field. by_field is soft: a quote not found becomes null
+    (whether a paraphrase is faithful is for the second-vendor review). Only non-null quotes are checked,
+    so the model is not pushed into inventing them.
+    """
     _validate_core_structure(obj, paper_id)
     meta = {r["chunk_id"]: r for r in recs}
     fields, by_field, cited = {}, {}, []
@@ -473,7 +413,7 @@ def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
         if not (isinstance(anchors, list) and anchors):
             _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 的 anchors 应为非空对象列表 [{{chunk_id, quote}}]。",
                   "distill/结构校验", paper_id=paper_id)
-        seen, built = set(), []                               # drop a repeated chunk_id within one field (the first anchor is kept; anchors stay real)
+        seen, built = set(), []
         for a in anchors:
             cid = a.get("chunk_id") if isinstance(a, dict) else None
             if not (isinstance(cid, str) and cid.strip()):
@@ -487,26 +427,24 @@ def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
             cited.append(cid)
         fields[f] = value
         by_field[f] = built
-    bogus = sorted({c for c in cited if c not in chunk_texts})   # last safety net: the normal path has already run the one repair and the safe removal
+    bogus = sorted({c for c in cited if c not in chunk_texts})   # a safety net: the one repair and the safe removal have already run
     if bogus:
         _fail(CardAnchorInvalidError,
               f"[{paper_id}] chunk_id 杜撰 {bogus[:5]}(共 {len(bogus)});定向返修与安全删除后仍未消除，整卡拒。",
               "distill/锚点校验", paper_id=paper_id)
-    card_lang = detect_card_lang(fields.values())             # the card's main language (only for system labels, never content)
+    card_lang = detect_card_lang(fields.values())
     for f in CONTENT_FIELDS:
         snip = _field_content_snippet(fields[f])
         for i, anchor in enumerate(by_field[f]):
             cid = anchor["chunk_id"]
-            anchor["section_page"] = _section_page([cid], meta, card_lang)   # each anchor's section_page looked up from the metadata
-            if anchor["quote"] is not None:                   # only non-null quotes are checked (combined or paraphrased fields with null are skipped)
-                # by_field is always soft (gate=(f in GATED_FIELDS), empty now, boundary_conditions included): a
-                # quote that fails becomes null and never removes the card. gate stays for a field that proves reliably verbatim.
+            anchor["section_page"] = _section_page([cid], meta, card_lang)
+            if anchor["quote"] is not None:
                 anchor["quote"] = _resolve_quote(
                     anchor["quote"], cid, chunk_texts, paper_id, path=f"by_field.{f}[{i}].quote",
                     datum_desc=f"字段「{f}」的内容:{snip}",
                     locator={"block": "by_field", "field": f, "anchor_index": i},
                     gate=(f in GATED_FIELDS), soft=True)
-        if f in GATED_FIELDS and not any(a["quote"] for a in by_field[f]):   # coverage note (GATED_FIELDS is empty now, so this never runs; kept for later)
+        if f in GATED_FIELDS and not any(a["quote"] for a in by_field[f]):   # GATED_FIELDS is empty, so this does not run now
             log(_MODULE, "by_field_quote_coverage", level="detail", data={
                 "paper_id": paper_id, "field": f, "anchors": len(by_field[f]),
                 "note": "gated 字段无任何逐字 quote 锚(prompt 未产 / 全降级);warning-only、不 gate、给人核 / EVIDENCE_REVIEW"})
@@ -522,7 +460,6 @@ def _repair_core_anchors_if_needed(
     chunk_texts: dict[str, str],
     candidate_chunk_ids: set[str],
 ) -> tuple[dict, str | None, str | None]:
-    """Run the sole field-local fake-anchor repair before the final EVIDENCE_EXTRACTION gates."""
     _validate_core_structure(obj, paper_id)
     issues = collect_core_anchor_issues(
         obj,
@@ -587,9 +524,6 @@ def _repair_core_anchors_if_needed(
 
 # -- key_data extractor --------------------------------------------------------
 def _key_data_label_block(card_lang: str) -> str:
-    """Render the key_data template block in the card's language, for the prompt's {label_block} (the
-    labels are the system's and an English card never gets Chinese ones; the model fills in content and
-    uses the labels verbatim)."""
     L = key_data_labels(card_lang)
     ng = L["not_given"]
     sample = " | ".join(f"{L[s]}: …" for s in KEY_DATA_SAMPLE_SLOTS)
@@ -599,22 +533,18 @@ def _key_data_label_block(card_lang: str) -> str:
             f"- `stat`:`{stat}`(纯确定值→`{L['stat_type']}: {single}`;应有却未给→「{ng}」)")
 
 
-_SEP_NORMALIZE = str.maketrans({"：": ":", "｜": "|"})   # full-width separators to half-width (for label matching only; the model's text is stored, values unchanged)
+_SEP_NORMALIZE = str.maketrans({"：": ":", "｜": "|"})   # for label matching only: the model's text is stored unchanged
 
 
 def _normalize_seps(s: str) -> str:
-    """Turn the full-width separators in sample and stat into half-width ones (the full-width colon to `:`,
-    the full-width bar to `|`).
-    For label matching only: DeepSeek often writes full-width separators on Chinese cards, and strict
-    half-width matching would refuse good cards. The stored content is never changed."""
+    """For label matching only: DeepSeek often writes full-width separators on Chinese cards, and strict
+    matching would refuse good cards.
+    """
     return s.translate(_SEP_NORMALIZE)
 
 
 def _slot_value(s: str, label: str) -> str:
-    """The value after a label in a 'label: value | ...' line (up to the next | or the end); an empty
-    string when the label is missing.
-    The input should already have gone through _normalize_seps (half-width separators), so it splits on
-    `:` and `|`."""
+    """s should already have gone through _normalize_seps."""
     marker = f"{label}:"
     idx = s.find(marker)
     if idx < 0:
@@ -626,8 +556,7 @@ _SELF_CHECK_MISSING_VALUES = frozenset({"", "未给", "not given", "記載なし
 
 
 def _localized_slot_value(s: str, slot_name: str, card_lang: str) -> str:
-    """self_check accepts both the Chinese and the English system labels: the card's language first, then
-    the other set when a label is missing."""
+    """self_check accepts either language's labels."""
     preferred = "zh" if card_lang == "zh" else "en"
     for lang in dict.fromkeys((preferred, "en", "zh", "ja")):
         value = _slot_value(s, key_data_labels(lang)[slot_name])
@@ -709,8 +638,7 @@ def _deterministic_key_data_reanchor(
     records_by_id: dict,
     paper_id: str,
 ) -> tuple[str, str] | None:
-    """Find the one real sentence in the paper's own valid sections by hard conditions on numbers, units,
-    object and scope; refuse when it is ambiguous."""
+    """None when more than one sentence fits."""
     current = records_by_id.get(current_chunk_id)
     if not isinstance(current, dict) or current.get("paper_id") != paper_id:
         return None
@@ -756,23 +684,13 @@ def _deterministic_key_data_reanchor(
     return candidates[0] if len(candidates) == 1 else None
 
 
-# -- quote check against the source, shared by key_data and by_field ----------------------------------
-# "substring check + one targeted re-copy + refuse the card if it still fails" is one helper for both, so
-# the location fields on the error apply to both. normalize, quote_in_text and CardQuoteNotFoundError are
-# reused, not duplicated.
+# -- quote check against the source, shared by key_data and by_field --
 def _quote_reason(quote: str, chunk_text: str) -> str | None:
-    """The only reason a quote fails: normalized, it is not a substring of its chunk; None for a substring
-    (pass).
-    Length is not a failure (long is not false; a faithful long sentence is only long); _warn_if_long
-    notes a long quote in the detail log without affecting pass or fail."""
+    """Length is not a failure: a faithful long sentence is only long."""
     return None if quote_in_text(quote, chunk_text) else "非chunk原文子串"
 
 
 def _reanchor_prompt(datum_desc: str, chunk_single_text: str) -> str:
-    """The targeted re-copy prompt: copy verbatim, from one chunk, the shortest source span that supports
-    the stated content (cheap; one sentence).
-    datum_desc: what to anchor (key_data: the entry's fields; by_field: the field name and a content
-    summary)."""
     return (
         "你是 Memorive 的**原文引用校准器**。下面 `<<<CHUNK>>>…<<<END>>>` 之间是一段论文原文(单个 chunk)。\n"
         "任务:从这段原文里**逐字照抄**出**支撑下面所述内容的最小原文跨度**(一句或一子句,含支撑该内容的原文原样)。\n"
@@ -786,10 +704,7 @@ def _reanchor_prompt(datum_desc: str, chunk_single_text: str) -> str:
 
 
 def _reanchor_quote(datum_desc: str, chunk_single_text: str, paper_id, path: str) -> str | None:
-    """Targeted re-copy through the gateway's distill slot, asking only for the source sentence in this
-    chunk that supports this content, copied verbatim.
-    Returns the stripped quote, or None (call failed, cut, unparseable, empty); the caller then decides
-    as usual. It never raises on its own failure: the re-copy is already the fallback."""
+    """Never raises on its own failure: it is already the fallback."""
     prompt = _reanchor_prompt(datum_desc, chunk_single_text)
     try:
         resp = _call_distill(prompt, KEY_DATA_REANCHOR_MAX_TOKENS)
@@ -808,17 +723,13 @@ def _reanchor_quote(datum_desc: str, chunk_single_text: str, paper_id, path: str
 
 
 def _source_corrupted(chunk_text: str) -> bool:
-    """Whether the chunk shows extraction garbling (the replacement character U+FFFD, or a leftover
-    `<br>`); faithful quotes often fail against such text.
-    A hit counts as a garbled source: a quote that does not match is then most likely a document
-    processing data problem, not something the model made up, so the field drops and the card stays
-    (garbling is a document processing debt)."""
+    """Extraction garbling. A quote that fails against such text is more likely a processing problem than
+    something the model made up.
+    """
     return "�" in chunk_text or "<br>" in chunk_text
 
 
 def _warn_if_long(quote: str, paper_id, path: str) -> None:
-    """The quote is a real substring but long (over the limit): noted in the detail log only, never
-    affecting pass or fail (long is not false)."""
     if len(quote) > KEY_DATA_QUOTE_MAX_CHARS:
         log(_MODULE, "quote_long", level="detail", data={
             "paper_id": paper_id, "path": path, "len": len(quote), "cap": KEY_DATA_QUOTE_MAX_CHARS,
@@ -827,25 +738,14 @@ def _warn_if_long(quote: str, paper_id, path: str) -> None:
 
 def _resolve_quote(quote: str, chunk_id: str, chunk_texts: dict, paper_id, *,
                    path: str, datum_desc: str, locator: dict, gate: bool, soft: bool) -> str | None:
-    """Shared: check one non-empty quote as a substring, re-copy it once with a targeted prompt, and if it
-    still fails decide by the rules below.
-    Returns the quote that passed or is kept (str, stripped), or None (a soft field drops it, and this
-    anchor gets no quote). chunk_id is already known to be in chunk_texts.
-
-    The whole card is refused in one case only: soft=False (key_data numbers), a clean source (no U+FFFD
-    or <br>), the quote not a substring, and still not after one re-copy; that is the one sign of a
-    made-up sentence. Everything else drops or keeps the quote and never removes the card:
-      - a long real substring is accepted (_quote_reason does not judge length; _warn_if_long notes it);
-      - a garbled source (_source_corrupted: U+FFFD or <br>) that makes it fail: a soft field drops to
-        null; key_data keeps the model's quote (the quote must not be empty), with an "unverified,
-        garbled source" warning and a document processing debt;
-      - a soft field from a clean source that is not a substring (combined or paraphrased fields with no
-        verbatim source, such as combined boundary_conditions or a key_results summary): null, left to
-        the review.
-    No by_field field is strictly checked now (GATED_FIELDS is empty); the strict check of numbers and
-    their qualifiers is carried by the key_data quote sentences."""
+    """Checks one quote as a substring, with one targeted re-copy. Returns the quote that passed or is kept,
+    or None for a soft field that drops it.
+    The card is refused only when soft=False, the source is clean and the quote still is not a substring:
+    the one clear sign of invention. A long real substring passes. On a garbled source a soft field
+    drops the quote and key_data keeps it with an "unverified" warning.
+    """
     chunk = chunk_texts.get(chunk_id) or ""
-    if _quote_reason(quote, chunk) is None:                          # a substring (length never fails it): passes; a long one is only noted
+    if _quote_reason(quote, chunk) is None:
         _warn_if_long(quote, paper_id, path)
         return quote.strip()
     recovered = recover_unique_cjk_pdf_quote(quote, chunk)
@@ -870,7 +770,7 @@ def _resolve_quote(quote: str, chunk_id: str, chunk_texts: dict, paper_id, *,
         })
         _warn_if_long(unit_recovered, paper_id, path)
         return unit_recovered
-    new_q = _reanchor_quote(datum_desc, chunk, paper_id, path)       # not a substring: one targeted re-copy (the prompt asks for the shortest span)
+    new_q = _reanchor_quote(datum_desc, chunk, paper_id, path)
     log(_MODULE, "quote_reanchor", data={
         "paper_id": paper_id, "path": path, "chunk_id": chunk_id, "reason": "非chunk原文子串",
         "reanchor_got": bool(new_q),
@@ -878,31 +778,23 @@ def _resolve_quote(quote: str, chunk_id: str, chunk_texts: dict, paper_id, *,
     if new_q is not None and _quote_reason(new_q, chunk) is None:
         _warn_if_long(new_q, paper_id, path)
         return new_q.strip()
-    # still not a substring after the re-copy: decide by the rules
-    if _source_corrupted(chunk):                                     # garbled source: no field removes the card
-        if soft:                                                    # soft field (by_field): null
+    if _source_corrupted(chunk):
+        if soft:
             _warn_quote_dropped(paper_id, path=path, chunk_id=chunk_id, corrupted=True, gated=gate)
             return None
-        _warn_quote_unverified(paper_id, path=path, chunk_id=chunk_id)   # key_data: keep the original quote (not null), record the debt
+        _warn_quote_unverified(paper_id, path=path, chunk_id=chunk_id)
         return quote.strip()
-    if soft and not gate:                                           # clean source, soft and not gated (by_field): null, left to the review
+    if soft and not gate:
         _warn_quote_dropped(paper_id, path=path, chunk_id=chunk_id, corrupted=False, gated=gate)
         return None
-    # clean source, not a substring even after the re-copy, key_data (soft=False) or a gated by_field: the one whole-card refusal (probably a made-up sentence)
     _fail_quote(paper_id, chunk_id=chunk_id, reason="非chunk原文子串", path=path, locator=locator)
 
 
 def _warn_quote_dropped(paper_id, *, path, chunk_id, corrupted, gated) -> None:
-    """The runtime log warning when a soft field's quote is dropped (this anchor gets null, the card stays).
-    Two kinds, kept apart so both stand out:
-      (1) a garbled source (_source_corrupted: U+FFFD or <br>): event quote_dropped_corrupt, a document
-          processing debt, not a model problem;
-      (2) a clean source and still not a substring (the model gave a quote that is not in the source,
-          probably paraphrased or combined): event quote_non_original, "quote not from the source, for
-          the review or a person". This one deserves more attention than an honest null: the model wrote
-          a supporting sentence that is not in the source.
-    Neither removes the card (the quote becomes null); for (2) the second-vendor review and a person
-    check that field."""
+    """Two events are kept apart: quote_dropped_corrupt (garbled source, processing debt) and
+    quote_non_original (the model quoted a sentence a clean source does not have, which deserves more
+    attention than an honest null).
+    """
     if corrupted:
         log(_MODULE, "quote_dropped_corrupt", level="detail", data={
             "paper_id": paper_id, "path": path, "chunk_id": chunk_id, "gated_field": gated,
@@ -917,10 +809,7 @@ def _warn_quote_dropped(paper_id, *, path, chunk_id, corrupted, gated) -> None:
 
 
 def _warn_quote_unverified(paper_id, *, path, chunk_id) -> None:
-    """A key_data quote that fails on a garbled source: the model's quote is kept (not null; the quote must
-    not be empty) and the card stays, with a warning and a document processing debt.
-    key_data is always needs_review=true, so the review checks it anyway; this is an extraction quality
-    problem, not a made-up sentence (that is judged only on clean sources, see _resolve_quote)."""
+    """key_data keeps a quote that fails on a garbled source; invention is judged on clean sources only."""
     log(_MODULE, "quote_unverified_corrupt", level="detail", data={
         "paper_id": paper_id, "path": path, "chunk_id": chunk_id,
         "note": "key_data quote 未验真:疑 DOCUMENT_PROCESSING 抽取烂码(U+FFFD / <br>)致忠实 quote 对不上 → 保留原 quote、不杀卡、"
@@ -928,8 +817,6 @@ def _warn_quote_unverified(paper_id, *, path, chunk_id) -> None:
 
 
 def _fail_quote(paper_id, *, chunk_id, reason, path, locator) -> None:
-    """The end of the quote check, refusing the card: write the runtime log (with the locator) and raise
-    CardQuoteNotFoundError, which carries the location as fields."""
     msg = (f"[{paper_id}] {path} quote 重抄后仍不过({reason}):非 chunk {chunk_id!r} 原文子串;"
            f"整卡 fail-closed、不写卡、卡走 pending(承之八:引文不在原文当场挡下,归 EVIDENCE_REVIEW 之前的确定性预筛)。")
     log_error(_MODULE, msg, context={"step": "distill/原文验真", "error": msg, "paper_id": str(paper_id),
@@ -937,13 +824,10 @@ def _fail_quote(paper_id, *, chunk_id, reason, path, locator) -> None:
     raise CardQuoteNotFoundError(msg, path=path, chunk_id=chunk_id, reason=reason, locator=locator)
 
 
-# value present check: a warning only, never a gate
 def _warn_value_absent(value, quote: str, paper_id, path: str) -> None:
-    """key_data: after the substring check, whether normalize(value) is inside normalize(quote); if not, a
-    runtime log warning (detail), a "real anchor with a wrong value" candidate for the review or a person.
-    Only a warning, never a gate: value is often rewritten in a normal form (a qualifier `>99`, scientific
-    notation `2×10^10` against the verbatim quote `P99%` or `2 1010`), which a gate would refuse; a false
-    alarm only adds a detail log line. Empty or non-string values are skipped."""
+    """Warns when a key_data value is not inside its quote. Never a gate: values are rewritten in a normal
+    form (qualifiers, scientific notation).
+    """
     if not (isinstance(value, str) and value.strip()):
         return
     if normalize(value) not in normalize(quote):
@@ -964,11 +848,8 @@ _KEY_RESULT_RANGE_UNIT_RE = re.compile(
 
 
 def _key_result_quantitative_signals(value) -> tuple[str, ...]:
-    """Find strong numeric claims in the already-generated key_results field.
-
-    This is only an empty-result consistency gate.  It does not extract data,
-    decide whether a number is correct, or inspect general body text, so years
-    and numbered prose alone do not force key_data on qualitative papers.
+    """Only for the check on an empty key_data; extracts and judges nothing and reads no body text, so years
+    and numbered prose do not force key_data on a qualitative paper.
     """
     if isinstance(value, list):
         text = "\n".join(str(item) for item in value)
@@ -1001,7 +882,6 @@ def _recover_key_data_once(
     chunk_texts: dict,
     records_by_id: dict | None = None,
 ):
-    """Run one key_data recovery block with two retries and strict validation."""
     recovery = PromptRegistry(_PROMPTS_ROOT).get(
         KEY_DATA_RECOVERY_PROMPT_MODULE
     )
@@ -1092,15 +972,13 @@ def _extract_key_data(
     records_by_id: dict | None = None,
     core_fields: dict | None = None,
 ) -> list:
-    """The second gateway call through the distill slot, extracting key_data; each part of the call is
-    retried at most twice for technical failures."""
-    tmpl = PromptRegistry(_PROMPTS_ROOT).get(KEY_DATA_PROMPT_MODULE)   # the newest version of its own prompt module
+    tmpl = PromptRegistry(_PROMPTS_ROOT).get(KEY_DATA_PROMPT_MODULE)
     prompt = source_first(tmpl.body.replace("{label_block}", _key_data_label_block(card_lang))
                           .replace("{output_language}", language_display_name(card_lang)), "{input}", chunk_text)
     log(_MODULE, "key_data_call", data={
         "paper_id": paper_id, "prompt_version": f"v{tmpl.version}", "input_chars": len(chunk_text),
-        "max_tokens": KEY_DATA_MAX_TOKENS, "data_ownership": ownership})   # the normal path records the ownership
-    resp = _call_distill(prompt, KEY_DATA_MAX_TOKENS)                  # through the gateway (DISTILL_TASK slot), no direct SDK call
+        "max_tokens": KEY_DATA_MAX_TOKENS, "data_ownership": ownership})
+    resp = _call_distill(prompt, KEY_DATA_MAX_TOKENS)
     for retry_index in range(1, 3):
         if not _truncated(resp) or KEY_DATA_MAX_TOKENS_RETRY <= KEY_DATA_MAX_TOKENS:
             break
@@ -1115,12 +993,12 @@ def _extract_key_data(
             f"Retry {retry_index} of 2 after output truncation. Return one complete JSON object."
         )
         resp = _call_distill(retry_prompt, KEY_DATA_MAX_TOKENS_RETRY)
-    if _truncated(resp):                                              # still cut after the larger retry: refused, no half card
+    if _truncated(resp):
         _fail(CardParseError,
               f"[{paper_id}] key_data 输出仍被截断(finish_reason=length):首档 {KEY_DATA_MAX_TOKENS}、"
               f"升档至 {KEY_DATA_MAX_TOKENS_RETRY} 仍不足;调大 MEMORIVE_EVIDENCE_EXTRACTION_KEY_DATA_MAX_TOKENS_RETRY。已受控挡下、不产半截卡。",
               "distill/key_data截断", paper_id=paper_id)
-    obj = _parse_json(resp.get("text") or "", paper_id)               # the same strict JSON parsing (fence stripped, first object taken)
+    obj = _parse_json(resp.get("text") or "", paper_id)
     signals = _key_result_quantitative_signals(
         (core_fields or {}).get("key_results")
     )
@@ -1168,8 +1046,9 @@ def _extract_key_data(
 
 
 def _canonicalize_key_data_chunk_id(cid: str, chunk_texts: dict, paper_id: str) -> str:
-    """Restores only the current paper's prefix that the model left out; any other unknown id, another
-    paper's id or a non-bare id is returned as it is, for the existing check to refuse."""
+    """Restores only this paper's prefix when the model left it out; any other unknown id is left for the
+    check to refuse.
+    """
     if cid in chunk_texts or re.fullmatch(r"c[0-9]+", cid) is None:
         return cid
     candidate = f"{paper_id}#{cid}"
@@ -1192,22 +1071,13 @@ def _validate_key_data(
     *,
     records_by_id: dict | None = None,
 ) -> list:
-    """key_data structure and quote checks; a failure refuses the whole card:
-      structure (KeyDataInvalidError, refused at once, no re-copy): value, unit, metric, sample, stat,
-        quote and chunk_id not empty; the stat_type slot of stat has a value (a bare number breaks R3);
-        the four sample slots are all there (labels by card_lang; where R4 goes); chunk_id among the real
-        ids (a made-up one refuses the card).
-      quote (the shared _resolve_quote: substring, one re-copy, then CardQuoteNotFoundError): each quote
-        within the limit and, normalized, a substring of its anchored chunk; otherwise its supporting
-        sentence is re-copied, and if that still fails the card is refused.
-      value present (_warn_value_absent): after the substring check, a value whose digits are not in the
-        quote gives a runtime log warning (no gate).
-      needs_review is always set to true (the model's value is not trusted). An empty list passes (fine
-      for a purely qualitative paper) with a log warning.
-    The substring check proves only that the quote is in the source, not that the value follows it; a
-    real anchor with a wrong value is still for the second-vendor review.
-    The substring is checked against the one chunk this entry is anchored to (chunk_texts[cid]), not the
-    whole joined input."""
+    """Checks key_data; a failure refuses the whole card. needs_review is always set to true.
+    - Structure (no re-copy): the seven fields not empty, a stat_type value (R3), all four sample slots
+      (R4), a real chunk_id.
+    - Quote: _resolve_quote, against the one chunk the entry is anchored to.
+    - A value that is not in its quote only warns: a substring check cannot tell a wrong value.
+    An empty list passes with a warning (a purely qualitative paper).
+    """
     if not (isinstance(obj, dict) and "key_data" in obj):
         _fail(KeyDataInvalidError, f"[{paper_id}] key_data 输出非对象或缺 'key_data' 键。",
               "distill/key_data校验", paper_id=paper_id)
@@ -1215,7 +1085,7 @@ def _validate_key_data(
     if not isinstance(items, list):
         _fail(KeyDataInvalidError, f"[{paper_id}] 'key_data' 应为列表(得 {type(items).__name__})。",
               "distill/key_data校验", paper_id=paper_id)
-    if not items:                                                     # empty is fine for a purely qualitative paper; passes with a warning for a person to confirm
+    if not items:
         log(_MODULE, "key_data_empty", level="detail",
             data={"paper_id": paper_id, "note": "key_data 为空:该篇论证链无定量数据?请人工确认"})
         return []
@@ -1233,25 +1103,24 @@ def _validate_key_data(
                                                   e.get("stat"), e.get("chunk_id"), e.get("quote"))
         for name, v in (("value", value), ("unit", unit), ("metric", metric), ("sample", sample),
                         ("stat", stat), ("quote", quote), ("chunk_id", cid)):
-            if not (isinstance(v, str) and v.strip()):               # structure: all seven fields not empty (unit and quote included)
+            if not (isinstance(v, str) and v.strip()):
                 hint = {"stat": "(裸数值违 R3)", "unit": "(unit 不许可空)",
                         "quote": "(每条须挂逐字原文 quote,承之八)"}.get(name, "")
                 _fail(KeyDataInvalidError,
                       f"[{paper_id}] 第 {no} 条 key_data 字段 {name} 缺失/空{hint}。",
                       "distill/key_data校验", paper_id=paper_id)
-        # full-width separators made half-width before label matching (DeepSeek often writes them on Chinese cards); matching only, out keeps the model's text.
         sample_m, stat_m = _normalize_seps(sample), _normalize_seps(stat)
-        missing = [L[s] for s in KEY_DATA_SAMPLE_SLOTS if f"{L[s]}:" not in sample_m]   # R4: all four sample slots present
+        missing = [L[s] for s in KEY_DATA_SAMPLE_SLOTS if f"{L[s]}:" not in sample_m]
         if missing:
             _fail(KeyDataInvalidError,
                   f"[{paper_id}] 第 {no} 条 sample 模板不全(缺槽 {missing};card_lang={card_lang});R4 作用域无从落。",
                   "distill/key_data校验", paper_id=paper_id)
-        if not _slot_value(stat_m, L["stat_type"]):                  # R3: the stat_type slot must have a value (empty = a bare number)
+        if not _slot_value(stat_m, L["stat_type"]):
             _fail(KeyDataInvalidError,
                   f"[{paper_id}] 第 {no} 条 stat 缺 {L['stat_type']} 值(R3:数值须带统计语义、非裸数值);card_lang={card_lang}。",
                   "distill/key_data校验", paper_id=paper_id)
         cid = _canonicalize_key_data_chunk_id(cid, chunk_texts, paper_id)
-        if cid not in chunk_texts:                                   # anchor check (as for the core fields: a made-up id refuses the card)
+        if cid not in chunk_texts:
             _fail(KeyDataInvalidError,
                   f"[{paper_id}] 第 {no} 条 key_data chunk_id 杜撰({cid!r} ∉ 真实 chunks);整卡拒。",
                   "distill/key_data锚点校验", paper_id=paper_id)
@@ -1274,15 +1143,13 @@ def _validate_key_data(
                     "metric": metric,
                     "note": "同论文、非 REFERENCES、数字/单位/对象/作用域硬条件唯一命中；回填真实连续句与真实 chunk_id",
                 })
-        # Quote check (shared: substring, one re-copy, refuse the card if it still fails; the error carries the location).
-        # key_data numbers are the strict case: gate=True, soft=False (the quote is required, never null), so a failure refuses the card.
         datum = " | ".join(f"{k}={e.get(k)}" for k in ("value", "unit", "metric", "sample")
                            if isinstance(e.get(k), str) and e.get(k).strip())
         vquote = _resolve_quote(quote, cid, chunk_texts, paper_id, path=f"key_data[{idx}].quote",
                                 datum_desc=f"关键数据:{datum}",
                                 locator={"block": "key_data", "entry_index": idx, "entry_no": no},
                                 gate=True, soft=False)
-        _warn_value_absent(value, vquote, paper_id, f"key_data[{idx}]")   # value present check (warning only)
+        _warn_value_absent(value, vquote, paper_id, f"key_data[{idx}]")
         from memorive.platform.language.source_preservation import (detect_source_language,
             validate_generated_language, SourceLanguageDriftError)
         source_text = "\n".join(chunk_texts.values())
@@ -1295,18 +1162,16 @@ def _validate_key_data(
         except SourceLanguageDriftError as error:
             _fail(KeyDataInvalidError, str(error), "distill/key_data语言校验", paper_id=paper_id)
         out.append({"value": value, "unit": unit, "metric": metric, "sample": sample, "stat": stat,
-                    "quote": vquote, "chunk_id": cid, "needs_review": True})   # needs_review is always true
+                    "quote": vquote, "chunk_id": cid, "needs_review": True})
     return out
 
 
 # -- extra blocks: comparison_context / author_limitations_outlook / terms / citations --
 _AUX_PLACEHOLDER = {"記載なし", "未给", "not given", "未给/not given", "not given/未给"}
 
-# Signal words (a light backstop, not a substring check): a limitations or outlook quote must contain a
-# matching word, or it is dropped (catching method comparisons or assembled sentences without one, such as
-# c0293). Words of several characters are used on purpose, not the bare one-character words for "only" and
-# "not", which would let c0293's "only 1/15" and "not cleaned" through. This does not make the judgment
-# mechanical: an assembled sentence with a signal word still gets through, for a substring check and the review.
+# Signal words are a light backstop: a limitations or outlook quote without one is dropped (method
+# comparisons, assembled sentences). Words of several characters on purpose: the one-character "only"
+# and "not" would let such sentences through. An assembled sentence with a signal word still passes.
 _LIMIT_SIGNALS = ("局限", "限制", "不足", "尚未", "未能", "尚不能", "尚不足", "有待", "有限",
                   "缺乏", "缺少", "尚缺", "尚需", "仍需", "鲜有", "未同步", "未覆盖", "未考虑", "不能反映")
 _OUTLOOK_SIGNALS = ("展望", "未来", "后续", "今后", "有待", "进一步", "可考虑", "可设置", "可探索",
@@ -1314,22 +1179,17 @@ _OUTLOOK_SIGNALS = ("展望", "未来", "后续", "今后", "有待", "进一步
 
 
 def _is_content(x) -> bool:
-    """A non-empty string that is not a placeholder. Placeholders are allowed only in comparison_context
-    slots; terms, citations, limitations and outlook without content are simply not extracted."""
+    """Placeholders are allowed only in comparison_context slots."""
     return isinstance(x, str) and bool(x.strip()) and re.sub(r"\s*/\s*", "/", x.strip().lower()) not in _AUX_PLACEHOLDER
 
 
 def _cc_slot(e: dict, k: str, ng: str) -> str:
-    """A comparison_context scalar slot: its content, or the placeholder ng (the only block where a
-    placeholder is allowed)."""
     v = e.get(k)
     return v.strip() if _is_content(v) else ng
 
 
 def _aux_parse(raw: str):
-    """A light JSON parser for the extra blocks (strip the fence, take the first object, loads). Returns
-    None on failure instead of calling _fail: a failure there only warns at detail level and the card is
-    written without them, unlike key_data."""
+    """None on failure instead of raising: a failed extra block only warns."""
     s = (raw or "").strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", s, re.DOTALL)
     if m:
@@ -1352,12 +1212,10 @@ def _aux_language_facts(value, key=""):
 
 
 def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, ownership: str):
-    """The extra blocks, extracted in one call through the gateway's distill slot (stored but not used yet;
-    low risk).
-    Returns a dict (success; the four blocks checked, bad entries dropped) or None (the step failed:
-    prompt, call, cut or parse; a detail warning, and the card is written without them; the core fields
-    and key_data are not affected). The runtime log tells three states apart: no aux_call = not run,
-    aux_call + aux_failed = failed, aux_call + aux_finished = succeeded."""
+    """The extra blocks in one call, stored but not used yet. None when the step fails; the card is then
+    written without them. The log tells not run, failed and succeeded apart (aux_call, aux_failed,
+    aux_finished).
+    """
     tmpl = PromptRegistry(_PROMPTS_ROOT).get_or_none(AUX_PROMPT_MODULE)
     if tmpl is None:
         log(_MODULE, "aux_failed", level="detail", data={
@@ -1371,25 +1229,25 @@ def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, owner
         "max_tokens": AUX_MAX_TOKENS, "data_ownership": ownership})
     try:
         resp = _call_distill(prompt, AUX_MAX_TOKENS, response_contract="distill_aux_v1")
-        if _truncated(resp) and AUX_MAX_TOKENS_RETRY > AUX_MAX_TOKENS:      # cut: one retry with a larger limit (once only)
+        if _truncated(resp) and AUX_MAX_TOKENS_RETRY > AUX_MAX_TOKENS:
             log(_MODULE, "aux_retry_upsize", data={
                 "paper_id": paper_id, "from_max_tokens": AUX_MAX_TOKENS,
                 "to_max_tokens": AUX_MAX_TOKENS_RETRY,
                 "reason": "首次 aux 输出 finish_reason=length 截断,升档重试一次(只一次)"})
             resp = _call_distill(prompt, AUX_MAX_TOKENS_RETRY, response_contract="distill_aux_v1")
-    except GatewayError as exc:                                            # call failed: warning, the card is written without the extra blocks
+    except GatewayError as exc:
         log(_MODULE, "aux_failed", level="detail", data={
             "paper_id": paper_id, "step": "distill/aux调用",
             "error": f"MODEL_GATEWAY 调用失败:{type(exc).__name__}: {exc};落不带 aux 卡"})
         return None
-    if _truncated(resp):                                                   # still cut after the larger retry: warning
+    if _truncated(resp):
         log(_MODULE, "aux_failed", level="detail", data={
             "paper_id": paper_id, "step": "distill/aux截断",
             "error": f"aux 输出仍截断(首档 {AUX_MAX_TOKENS}、升档 {AUX_MAX_TOKENS_RETRY} 仍不足);"
                      "疑某块过抽;落不带 aux 卡、不拖垮核心+key_data"})
         return None
     obj = _aux_parse(resp.get("text") or "")
-    if not isinstance(obj, dict):                                          # unparseable or not an object: warning, the card is written without the extra blocks
+    if not isinstance(obj, dict):
         log(_MODULE, "aux_failed", level="detail", data={
             "paper_id": paper_id, "step": "distill/aux解析",
             "error": "aux 响应剥围栏后仍非合法 JSON 对象;落不带 aux 卡"})
@@ -1402,8 +1260,8 @@ def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, owner
     try:
         validate_language(obj)
     except SourceLanguageDriftError:
-        # Repair this generating subcall before the card reaches review/admission.
-        # Reuse the source and schema; never translate locally or delete fields.
+        # Repair in this call, before review: same source and schema, no local translation, no deleted
+        # fields.
         log(_MODULE, "aux_language_recovery", data={"paper_id": paper_id,
             "source_language": card_lang, "prompt_version": f"v{tmpl.version}"})
         correction = prompt + "\nThe previous auxiliary response used the wrong language. Regenerate the complete object from the supplied source in " + (language_display_name(card_lang)) + ". Apply this to every prose value, especially citations.relation. Preserve source quotes, numerical qualifiers, units, identifiers and all supported entries. Do not remove entries to pass this check. Return only the JSON object."
@@ -1423,28 +1281,19 @@ def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, owner
 
 
 def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
-    """The extra blocks are checked for structure only, and bad entries are dropped (the card is never
-    refused for them). The number dropped per block goes to the detail log.
-      - comparison_context (no chunk_id): a dict is tidied to its 7 keys (missing scalar slots get the
-        placeholder in card_lang, missing groups get []); anything else, or an empty shell, is dropped.
-      - author_limitations_outlook: each entry's keys must be exactly {quote, chunk_id}, the quote not
-        empty and not a placeholder, the chunk_id real, and the quote must contain a signal word (a stated
-        shortcoming for limitations, a forward-looking word for outlook); otherwise the entry is dropped
-        with a warning. This catches the shape (only {quote, chunk_id}, no reason, assessment or type
-        field to judge), real anchors and non-empty quotes, and sentences without a signal word (a method
-        comparison or an assembled sentence, such as c0293). An assembled sentence that has a signal word
-        still gets through and is for a substring check and the review; the signal words do not make the
-        judgment mechanical.
-      - terms {term, definition} and citations {ref, relation}: both parts not empty and not
-        placeholders, or the entry is dropped (no placeholders allowed)."""
+    """Structure checks only; a bad entry is dropped and logged, never refusing the card.
+    - comparison_context: tidied to its 7 keys (missing slots get the placeholder); empty shells go.
+    - limitations and outlook: exactly {quote, chunk_id}, a real chunk_id and a signal word.
+    - terms {term, definition} and citations {ref, relation}: both parts real, no placeholders.
+    """
     ng = key_data_labels(card_lang)["not_given"]
-    _CC = ("object", "condition", "scale", "time", "scenario", "applicability")   # comparison_context scalar slots
+    _CC = ("object", "condition", "scale", "time", "scenario", "applicability")
     dropped: dict = {}
 
     def drop(block, reason):
         dropped.setdefault(block, []).append(reason)
 
-    # (1) comparison_context (keeping it sparse is the prompt's job; here only tidying and dropping empty shells; field order as in the schema)
+    # (1) comparison_context, fields in the schema's order
     cc = []
     for e in (obj.get("comparison_context") or []):
         if not isinstance(e, dict):
@@ -1469,26 +1318,26 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
                 if not isinstance(e, dict):
                     drop(f"alo/{kind}", "非对象")
                     continue
-                if set(e.keys()) != {"quote", "chunk_id"}:               # any extra or missing key (judgment fields included): dropped
+                if set(e.keys()) != {"quote", "chunk_id"}:
                     drop(f"alo/{kind}", f"字段集非{{quote,chunk_id}}:{sorted(e.keys())}")
                     continue
                 q, c = e.get("quote"), e.get("chunk_id")
-                if not _is_content(q):                                   # the quote may not be empty or a placeholder
+                if not _is_content(q):
                     drop(f"alo/{kind}", "quote 空/占位")
                     continue
                 if not (isinstance(c, str) and c.strip()):
                     drop(f"alo/{kind}", "chunk_id 空")
                     continue
-                if c not in real_ids:                                    # made-up anchor: this entry is dropped (the card is not refused)
+                if c not in real_ids:
                     drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
                     continue
-                sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS   # signal word check (backstop)
-                if not any(w in q.lower() for w in sig):                 # no signal word = probably a method comparison or an assembled sentence (such as c0293): dropped
+                sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
+                if not any(w in q.lower() for w in sig):
                     drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
                     continue
                 alo[kind].append({"quote": q.strip(), "chunk_id": c})
 
-    # (3) terms (none without a definition; no placeholders)
+    # (3) terms
     terms = []
     for e in (obj.get("terms") or []):
         if isinstance(e, dict) and _is_content(e.get("term")) and _is_content(e.get("definition")):
@@ -1496,7 +1345,7 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
         else:
             drop("terms", "term/definition 缺/空/占位")
 
-    # (4) citations (none without a stated use; no placeholders)
+    # (4) citations
     cites = []
     for e in (obj.get("citations") or []):
         if isinstance(e, dict) and _is_content(e.get("ref")) and _is_content(e.get("relation")):
@@ -1504,55 +1353,45 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
         else:
             drop("citations", "ref/relation 缺/空/占位")
 
-    for block, reasons in dropped.items():                              # dropped entries go to the detail log (for limitations and outlook, as warnings)
+    for block, reasons in dropped.items():
         log(_MODULE, "aux_dropped", level="detail", data={
             "paper_id": paper_id, "block": block, "dropped": len(reasons), "reasons": reasons[:8]})
     return {"comparison_context": cc, "author_limitations_outlook": alo, "terms": terms, "citations": cites}
 
 
-# -- R1 to R9 self-check: a pre-screen of suspect points for the review, not a quality check -------------
-# Pure code, run after the card is extracted, with no gateway call. The machine's suspicions are judgments, so
-# they never go into the faithful card (like judgments on limitations and outlook): only to the review side
-# (the runtime log self_check event and DistillResult.self_check); the card front matter gets nothing.
-# The blind spots come with every result (all nine rules sorted, a machine-readable record of what was not checked):
-#   not_machine_checkable=[R2,R5,R6,R7]: about meaning only, no code check at all (R5 "generalized beyond its
-#   limits" has none);
-#   partial=[R1,R3,R4,R8,R9]: basic checks with a remainder about meaning. R3 only catches an empty stat_type,
-#   R9 only placeholders and empty fields; both miss "in the source but written as not given", so they are
-#   partial, never full checks; the R1, R4 and R8 heuristics or structure checks cover only part.
-# No flags does not mean R1 to R9 passed, only that nothing structural was caught; meaning is still for the review.
-_R1_STRONG = ("证明", "证实", "确证", "必然", "完全", "决定性", "首次证明", "充分证明")   # a cautious list of strong words; never the hedged words for "shows", "suggests", "may", "indicates"
-_SELF_CHECK_BLIND = {"not_machine_checkable": ["R2", "R5", "R6", "R7"],   # about meaning only, no check
-                     "partial": ["R1", "R3", "R4", "R8", "R9"]}           # basic checks with a remainder about meaning (R3/R9 miss "in the source but written as not given")
+# -- R1 to R9 self-check: a pre-screen for the review, pure code, no gateway call --
+# Its suspicions are judgments, so they go to the runtime log and DistillResult.self_check, never
+# into the card. No flags does not mean R1 to R9 passed; meaning is for the review.
+_R1_STRONG = ("证明", "证实", "确证", "必然", "完全", "决定性", "首次证明", "充分证明")   # cautious: never the hedged words (shows, suggests, may, indicates)
+_SELF_CHECK_BLIND = {"not_machine_checkable": ["R2", "R5", "R6", "R7"],
+                     "partial": ["R1", "R3", "R4", "R8", "R9"]}           # R3 and R9 miss "in the source but written as not given"
 _R9_PLACEHOLDER = ("待补", "TODO", "todo", "待定")
 
 
 def _self_check(card_fm: dict, card_lang: str) -> dict:
-    """A structural and heuristic pre-screen of R1 to R9, giving the review a list of points to check. It
-    does not change the card, does not call the gateway and does not replace the review.
-    Returns {flags: [{rule, field, reason}], not_machine_checkable: [R2, R5, R6, R7], partial: [R1, R3,
-    R4, R8, R9]} (all nine rules sorted; R5 has no check, so it is not_machine_checkable; R3 and R9 have
-    only basic checks and miss "in the source but written as not given", so they are partial)."""
+    """Flags suspects without changing the card. not_machine_checkable and partial say what code cannot
+    check.
+    """
     flags = []
 
     def flag(rule, field, reason):
         flags.append({"rule": rule, "field": field, "reason": reason})
 
-    # R1 (heuristic, cautious word list): a strong word in author_conclusion or key_results gives a flag (never the hedged words)
+    # R1 (heuristic)
     for f in ("author_conclusion", "key_results"):
         v = card_fm.get(f) or ""
         hit = [w for w in _R1_STRONG if w in v]
         if hit:
             flag("R1", f, f"含强化词 {hit}(claim strength 疑超原文,待 Verification 对原文核)")
 
-    # R3 / R4 (structural signals around key_data)
+    # R3 and R4: structure of key_data
     for i, e in enumerate(card_fm.get("key_data") or [], 1):
         stat_type = _localized_slot_value(
             _normalize_seps(e.get("stat", "")), "stat_type", card_lang)
-        if _self_check_slot_missing(stat_type):                       # R3: stat_type not given
+        if _self_check_slot_missing(stat_type):
             flag("R3", f"key_data[{i}]·{e.get('metric','')}", "stat_type=未给(数值缺统计语义?待 Verification 核是否真无)")
         metric, value = str(e.get("metric", "")), str(e.get("value", ""))
-        if "%" in metric or "%" in value or "率" in metric or "比例" in metric or "占比" in metric:   # percentage or ratio entries
+        if "%" in metric or "%" in value or "率" in metric or "比例" in metric or "占比" in metric:
             sample_m = _normalize_seps(e.get("sample", ""))
             if all(
                 _self_check_slot_missing(
@@ -1562,10 +1401,10 @@ def _self_check(card_fm: dict, card_lang: str) -> dict:
             ):
                 flag("R4", f"key_data[{i}]·{metric}", "百分比/比例 作用域(样本/阶段/子过程/对照)全未给(疑局部当总体)")
 
-    # R8 (anchors across the whole text): a core field whose section_page is only the abstract gives a flag; key_results with no anchor in a results section gives a flag
+    # R8: a field anchored only in the abstract, or key_results with no anchor in a results section
     bf = (card_fm.get("source_anchor") or {}).get("by_field") or {}
     for f, node in bf.items():
-        # section_page in either shape: v2/v3 dict {section_page: "a; b"} or v4 list [{section_page}, ...]
+        # section_page in either shape: the v2/v3 dict or the v4 list
         raw_sp = ((node.get("section_page") or "") if isinstance(node, dict)
                   else "; ".join((a.get("section_page") or "") for a in node if isinstance(a, dict)))
         segs = [s.strip() for s in raw_sp.split(";") if s.strip()]
@@ -1575,7 +1414,7 @@ def _self_check(card_fm: dict, card_lang: str) -> dict:
                 re.search(r"\d+\.\d", s) or "结果" in s or "结论" in s or "讨论" in s for s in segs):
             flag("R8", "key_results", "关键结果无正文结果段锚(疑只见摘要/引言,待 Verification 核)")
 
-    # R9 (completeness): only catches placeholders (to do, TODO, to be decided) and empty core fields; "in the source but written as not given" is for the review
+    # R9: only placeholders and empty fields
     for f in CONTENT_FIELDS:
         v = card_fm.get(f)
         flat = " ".join(v) if isinstance(v, list) else str(v or "")
@@ -1592,10 +1431,9 @@ def distill(source, *, target: str = "sandbox", max_tokens: int | None = None,
             overwrite: bool = False,
             segment_handoff_on_length: bool = False,
             route_large_input: bool = False) -> DistillResult:
-    """Distill one Clean MD into [Card].md (the 7 core fields, by_field anchors, bookkeeping fields).
-    Expected errors give failed; unexpected ones are raised.
-    overwrite is False by default: an existing [Card] stops it (CardExistsError) and is not overwritten;
-    pass True to distill again over it."""
+    """Distills one CleanMD into [Card].md. Expected errors give failed; others are raised. An existing
+    card is replaced only with overwrite=True.
+    """
     log(_MODULE, "distill_start", data={"source": str(source), "target": target, "overwrite": overwrite})
     try:
         return _distill(
@@ -1605,7 +1443,7 @@ def distill(source, *, target: str = "sandbox", max_tokens: int | None = None,
             segment_handoff_on_length=segment_handoff_on_length,
             route_large_input=route_large_input,
         )
-    except (EvidenceExtractionError, GatewayError) as exc:                     # expected: failed (the detail entry is already written)
+    except (EvidenceExtractionError, GatewayError) as exc:
         log_error(_MODULE, f"distill_failed: {type(exc).__name__}",
                   context={"step": "distill", "error": f"{type(exc).__name__}: {exc}"})
         return DistillResult(status="failed", error_type=type(exc).__name__, error_message=str(exc))
@@ -1619,35 +1457,33 @@ def _distill(source, *, max_tokens, overwrite,
     paper_id, title, ownership = fm["paper_id"], fm["title"], fm["data_ownership"]
     card_path = folder / file_name("Card", paper_id, display_title(title), "md")
     existed = card_path.exists()
-    if existed and not overwrite:                             # stored data is never overwritten: stop early by default (no wasted gateway call)
+    if existed and not overwrite:                             # stored data is never overwritten by default: stop before any paid call
         _fail(CardExistsError,
               f"[{paper_id}] [Card] 已存在、默认不覆盖: {card_path};重蒸馏要覆盖须显式 overwrite=True(危险动作、显式+留痕,同 re_embed 唯一显式入口模式)。",
               "distill/落盘预检", paper_id=paper_id)
 
-    recs, ownership = _read_chunks(chunks_path, paper_id, ownership)   # ownership is the checked single value (already cross-checked with CleanMD; not recs[0])
-    _ownership_gate(ownership, paper_id)                       # entrusted, missing or unknown: stop, no gateway call
+    recs, ownership = _read_chunks(chunks_path, paper_id, ownership)   # ownership is the value cross-checked with CleanMD, not recs[0]'s
+    _ownership_gate(ownership, paper_id)
 
     real_ids = {r["chunk_id"] for r in recs}
     records_by_id = {r["chunk_id"]: r for r in recs}
-    # {chunk_id: source text}: the quotes of the core by_field and of key_data are checked against the one chunk each anchor names.
     chunk_texts = {r["chunk_id"]: (r.get("text") or "") for r in recs}
-    # Keep source bytes and chunk identities intact. A journal page may contain
-    # the end of a neighbouring article, so every extraction receives the target
-    # document's title as data alongside the original chunks.
+    # Source bytes and chunk ids stay intact. A journal page may end a neighbouring article, so every
+    # call gets the target document's title with the chunks.
     chunk_text = "TARGET_DOCUMENT_TITLE_JSON: " + json.dumps(title, ensure_ascii=False) + "\n\n" + _render_chunks(recs)
     if len(chunk_text) > INPUT_MAX_CHARS and not route_large_input:
         _fail(ChunksTooLargeError,
               f"[{paper_id}] 拼接输入 {len(chunk_text)} 字符 > 上限 {INPUT_MAX_CHARS};受控挡下、不静默截断(分段留将来)。",
               "distill/输入超限", paper_id=paper_id)
 
-    tmpl = PromptRegistry(_PROMPTS_ROOT).get(DISTILL_TASK)     # the newest distill prompt from the gateway's registry
+    tmpl = PromptRegistry(_PROMPTS_ROOT).get(DISTILL_TASK)
     prompt = source_first(tmpl.body, "{input}", chunk_text)
     eff_max = max_tokens or DISTILL_MAX_TOKENS
     log(_MODULE, "distill_call", data={
         "paper_id": paper_id, "chunks": len(recs), "prompt_version": f"v{tmpl.version}",
         "input_chars": len(chunk_text), "max_tokens": eff_max})
 
-    resp = _call_distill(prompt, eff_max)                     # through the gateway, no direct SDK call; accounting, caching and versions are the gateway's
+    resp = _call_distill(prompt, eff_max)
     if _truncated(resp) and segment_handoff_on_length:
         _fail(
             CardParseError,
@@ -1660,12 +1496,11 @@ def _distill(source, *, max_tokens, overwrite,
         log(_MODULE, "distill_retry_upsize", data={
             "paper_id": paper_id, "from_max_tokens": eff_max, "to_max_tokens": DISTILL_MAX_TOKENS_RETRY,
             "reason": "首次输出 finish_reason=length 截断,升档重试一次(只一次)"})
-        resp = _call_distill(prompt, DISTILL_MAX_TOKENS_RETRY)   # the retry also goes through the gateway
+        resp = _call_distill(prompt, DISTILL_MAX_TOKENS_RETRY)
     raw = resp.get("text") or ""
-    model = resp.get("model") or "unknown (model not echoed)"   # neutral English (a model fallback written into the card has no Chinese); never claims a specific model (the slot may switch to flash)
-    if _truncated(resp):                                      # still cut after the larger retry: refused, no half card, no further retry
-        # A paper too long even for the larger retry is refused here; long documents have their own path
-        #    in segmented_distill.
+    model = resp.get("model") or "unknown (model not echoed)"   # never names a particular model; in English, so no Chinese enters the card
+    if _truncated(resp):
+        # Longer papers go through segmented_distill.
         _fail(CardParseError,
               f"[{paper_id}] 模型输出仍被截断(finish_reason=length):首档 {eff_max}、升档重试至 {DISTILL_MAX_TOKENS_RETRY} 仍不足;"
               f"调大 MEMORIVE_EVIDENCE_EXTRACTION_MAX_TOKENS_RETRY,或(超长文献)将来走分段蒸馏〔未实现,见 TODO〕。已受控挡下、不产半截卡。",
@@ -1682,7 +1517,6 @@ def _distill(source, *, max_tokens, overwrite,
             record["chunk_id"] for record in recs if not _is_reference_record(record)
         },
     )
-    # the 7 core fields and by_field ([{chunk_id, quote, section_page}] per anchor; high-risk fields' quotes go through the shared substring check).
     fields, by_field = _validate_and_build(obj, recs, chunk_texts, paper_id)
     from memorive.documents.card_distillation.core_language_recovery import recover_core_language
     fields = recover_core_language(
@@ -1692,7 +1526,6 @@ def _distill(source, *, max_tokens, overwrite,
         han_pattern=_HAN_RUN_RE, max_tokens=eff_max, log=log,
     )
 
-    # key_data extractor: a separate second gateway call (the ownership check at the entry covers it).
     card_lang = detect_source_language(chunk_texts.values())  # Full source decides prose language; UI never participates.
     key_data = _extract_key_data(
         chunk_text,
@@ -1702,13 +1535,12 @@ def _distill(source, *, max_tokens, overwrite,
         ownership,
         records_by_id=records_by_id,
         core_fields=fields,
-    )   # failure: an expected error, the card fails
+    )
     log(_MODULE, "key_data_finished", data={
         "paper_id": paper_id, "entry_count": len(key_data), "needs_review_all": True, "empty": not key_data})
 
-    # extra blocks: a third gateway call; low risk: None means the step failed (warning logged), and the card is written without them.
     aux = _extract_aux(chunk_text, real_ids, paper_id, card_lang, ownership)
-    if aux is not None:                                       # success (blocks may be empty): log the count per block
+    if aux is not None:
         _alo = aux["author_limitations_outlook"]
         log(_MODULE, "aux_finished", data={
             "paper_id": paper_id, "aux_ok": True,
@@ -1721,7 +1553,6 @@ def _distill(source, *, max_tokens, overwrite,
                          fields=fields, by_field=by_field, distill_model=model,
                          distilled_at=distilled_at, schema_version=CARD_SCHEMA_VERSION,
                          key_data=key_data, aux=aux)
-    # R1 to R9 self-check: a pre-screen on card_fm; the suspicions go to the review side only, not into the card (card_fm unchanged).
     self_check = _self_check(card_fm, card_lang)
     log(_MODULE, "self_check", data={
         "paper_id": paper_id, "flag_count": len(self_check["flags"]), "flags": self_check["flags"][:20],
@@ -1729,7 +1560,7 @@ def _distill(source, *, max_tokens, overwrite,
         "note": "R1–R9 疑点预筛(给 Verification)、非质量验收;0 flag ≠ 通过——纯语义零检查(R2/R5/R6/R7)+ "
                 "地板检查带语义残余(R1/R3/R4/R8/R9,如 R3/R9 漏『该有却写未给』)均待 Verification 逐字核原文"})
 
-    if existed:                                               # overwrite=True and an old card exists: an explicit overwrite, recorded in the runtime log
+    if existed:
         log(_MODULE, "card_overwrite", data={
             "paper_id": paper_id, "card": str(card_path), "note": "显式覆盖旧卡(overwrite=True)"})
     write_card(card_path, card_fm, overwrite=overwrite)

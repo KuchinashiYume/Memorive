@@ -1,8 +1,4 @@
-"""The registry's error classes (ArtifactRegistryRegistryError and its subclasses: contract,
-sandbox boundary, envelope, adapter, front matter, conflict, append-only, writer, corruption and
-unknown-artifact errors). Every module of the package raises them; the publication preview of the
-card states does too.
-"""
+"""The registry's errors, also raised by the card states' publication preview."""
 
 from __future__ import annotations
 
@@ -14,11 +10,11 @@ class ArtifactRegistryRegistryError(RuntimeError):
 
 
 class ContractValidationError(ArtifactRegistryRegistryError):
-    """A ANALYSIS-ADMISSION compatibility artifact violates its closed contract."""
+    """An analysis admission artifact breaks its contract."""
 
 
 class SandboxBoundaryViolation(ArtifactRegistryRegistryError):
-    """A ANALYSIS-ADMISSION materialization write would escape its sandbox."""
+    """An analysis admission write would leave its sandbox."""
 
 
 class EnvelopeValidationError(ArtifactRegistryRegistryError):
@@ -46,7 +42,7 @@ class ConcurrentWriterError(ArtifactRegistryRegistryError):
 
 
 class CorruptRegistryError(ArtifactRegistryRegistryError):
-    """The registry failed closed and preserved corruption evidence."""
+    """Corruption evidence is kept."""
 
     def __init__(
         self,

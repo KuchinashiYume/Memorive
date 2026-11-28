@@ -1,13 +1,10 @@
-"""Building and writing a card.
-
-The model's JSON is only an intermediate; this module turns the checked fields into [Card] front
-matter that follows the card schema exactly (the {value, anchors} shape is never written as a card).
-It covers the 7 core fields with each field's by_field anchors (a list of anchor objects
-[{chunk_id, quote, section_page}]; high-risk fields carry a verbatim quote, combined fields may have a
-null quote) and the bookkeeping fields; the key_data block (each entry {value, unit, metric, sample,
-stat, quote, chunk_id, needs_review}, with chunk_id but no section_page written; each quote is
-verbatim from the source, checked as a substring during distillation, and a failure refuses the whole
-card); and the extra blocks (comparison context, limitations and outlook, terms and citations).
+"""Builds and writes a [Card]: the checked fields as front matter in the card schema's order (the
+model's {value, anchors} shape is never written).
+- 7 core fields with by_field anchors [{chunk_id, quote, section_page}]; high-risk fields carry a
+  verbatim quote, combined fields may have null.
+- key_data entries {value, unit, metric, sample, stat, quote, chunk_id, needs_review}; each quote is
+  verbatim, or distillation refuses the card.
+- Extra blocks: comparison context, limitations and outlook, terms, citations.
 """
 from __future__ import annotations
 
@@ -21,43 +18,36 @@ import yaml
 from memorive.documents.card_distillation.config import CARD_SCHEMA_VERSION
 from memorive.documents.card_distillation.errors import CardExistsError
 
-# -- credibility (graded admission) ---------------------------------------------------
-# One for each field and each key_data entry: no review finding = verified, a probable anchor
-# misplacement = anchor_uncertain, a real violation = flagged; not reviewed yet = unknown, which is how a
-# card starts. Older v1 to v4 cards without field_credibility read as unknown (read_field_credibility).
+# -- credibility (graded admission) --
+# One per field and key_data entry: no review finding is verified, a probable anchor misplacement
+# anchor_uncertain, a real violation flagged; unknown until reviewed.
 CRED_VERIFIED = "verified"
 CRED_ANCHOR_UNCERTAIN = "anchor_uncertain"
 CRED_FLAGGED = "flagged"
 CRED_UNKNOWN = "unknown"
 CREDIBILITIES = frozenset({CRED_VERIFIED, CRED_ANCHOR_UNCERTAIN, CRED_FLAGGED, CRED_UNKNOWN})
-# The "not checked" mark is on a card from the start, so no way of admitting it (verify_and_drive,
-# manual_approve or placeholder, besides grade_and_admit) puts an unknown entry into active without a
-# mark; only verified has danger=None. grading._mark uses these two constants for unknown, so the text
-# is the same either way.
+# The not-checked mark is on a card from the start, so no way of admitting it puts an unknown entry
+# into active unmarked; only verified has danger=None. grading._mark uses these two constants too.
 DANGER_UNKNOWN_KD = "⚠ 数值 EVIDENCE_REVIEW 未核(未收为异源核对象 / 锚点缺失 / 缺 chunk)·勿直接引·须核原文"
 DANGER_UNKNOWN_FIELD = "⚠ 该字段 EVIDENCE_REVIEW 未核(未收为异源核对象 / 锚点缺失 / 缺 chunk)·勿直接引·须核原文"
 _FENCE_RE = re.compile(r"(?m)^---[ \t]*\r?$")   # CRLF-safe front matter fence (the same as in memorive/documents/card_states/card_io)
 
-# The six core content fields (the 7th, source_anchor, anchors all of them and is built apart).
+# The six core content fields (the 7th, source_anchor, anchors them all and is built apart).
 CONTENT_FIELDS = ["research_question", "research_object", "method",
                   "key_results", "author_conclusion", "boundary_conditions"]
-# List fields and string fields: a list field is a list of strings, the rest are strings.
 LIST_FIELDS = {"research_object", "method", "boundary_conditions"}
 FINAL_COMPLETION_STATUSES = frozenset({"complete", "passed_with_omissions"})
 
-# -- rough main language of a card (only for system labels: the section_page default and the body comment) --
-# The prompt keeps the 7 fields in the source's language, but a few texts the system writes and the
-# prompt does not reach (defaults, the body HTML comment, model fallback) would put Chinese into an
-# English card, so they follow the card's language. Field content is never changed.
-_HAN_RE = re.compile(r"[一-鿿]")        # Han characters
-_KANA_RE = re.compile(r"[぀-ヿ]")       # Japanese kana (hiragana and katakana)
+# System labels (section_page default, body comment, model fallback) follow the card's rough main
+# language, so an English card gets no Chinese ones. Field content is never changed.
+_HAN_RE = re.compile(r"[一-鿿]")
+_KANA_RE = re.compile(r"[぀-ヿ]")
 
 
 def detect_card_lang(field_values) -> str:
-    """Rough main language of a card: 'ja', 'zh' or 'en'. It only picks the language of system labels
-    and never changes field content.
-    Kana present: 'ja'; otherwise Han characters at 20% or more: 'zh'; anything else (mostly English,
-    a few Han characters kept out by the threshold): 'en'. So an English card never gets Chinese labels."""
+    """Only picks the language of system labels. The 20% threshold keeps an English card with a few Han
+    characters English.
+    """
     parts = []
     for v in field_values:
         parts.extend(v if isinstance(v, list) else [v])
@@ -69,10 +59,8 @@ def detect_card_lang(field_values) -> str:
     return "zh" if len(_HAN_RE.findall(s)) / len(s) >= 0.20 else "en"
 
 
-# -- key_data template labels (system scaffolding chosen by card_lang; an English card never gets Chinese labels) --
-# The four sample slots hold R4's scope, the three stat slots R3's statistics. The labels are the
-# system's, the content is in the source's language. The model fills in content and uses the given
-# labels verbatim; the validator accepts the label set of card_lang (distill._validate_key_data).
+# key_data labels are the system's, the content is in the source's language. The model uses these
+# labels verbatim; distill._validate_key_data accepts the set of card_lang.
 KEY_DATA_SAMPLE_SLOTS = ("group", "phase_time", "subprocess", "comparator")
 KEY_DATA_STAT_SLOTS = ("stat_type", "n", "significance")
 _KEY_DATA_LABELS = {
@@ -87,8 +75,6 @@ _KEY_DATA_LABELS = {
 
 
 def key_data_labels(lang: str) -> dict:
-    """The key_data template labels for a card's language (system labels are set by the system and
-    never mixed; a language without its own set gets English)."""
     return _KEY_DATA_LABELS.get(lang, _KEY_DATA_LABELS["en"])
 
 
@@ -119,19 +105,9 @@ def build_card(*, paper_id: str, title: str, data_ownership: str,
                fields: dict, by_field: dict, distill_model: str, distilled_at: str,
                schema_version: int, key_data: list | None = None,
                aux: dict | None = None) -> dict:
-    """Put the checked fields into a front matter dict in the schema's order.
-    fields: {field: value}; by_field: {field: [{chunk_id, quote, section_page}, ...]} (one object per
-      anchor; quote may be null);
-    key_data: the checked key_data entries (each {value, unit, metric, sample, stat, quote, chunk_id,
-      needs_review}), a required block. Only chunk_id is written, not section_page (the page is looked
-      up from chunk_id for display, logs and the review view); quote is verbatim from the source
-      (checked as a substring during distillation).
-    aux: the extra blocks:
-      - a dict (success): the four blocks are written (empty lists too);
-      - None (failure): none of the four is written (a pending card without them; their failure does
-        not affect the core fields and key_data).
-      (The runtime log has aux_call / aux_finished / aux_failed to tell "not run", "failed" and
-      "succeeded but empty" apart.)"""
+    """Only an entry's chunk_id is written, not its section_page (looked up from chunk_id when shown).
+    aux: a dict writes the four extra blocks, empty ones too; None (that step failed) writes none.
+    """
     card_language = detect_card_lang(fields.get(f) for f in CONTENT_FIELDS)
     chinese = card_language == "zh"
     unknown_number = DANGER_UNKNOWN_KD if chinese else "Unverified value; check the source before citing."
@@ -140,27 +116,24 @@ def build_card(*, paper_id: str, title: str, data_ownership: str,
         unknown_number = '未検証の数値です。引用前に原文を確認してください。'
         unknown_field = '未検証の項目です。引用前に原文を確認してください。'
     fm: dict = {"title": title}
-    for f in CONTENT_FIELDS:                       # the six content fields
+    for f in CONTENT_FIELDS:
         fm[f] = fields[f]
-    fm["source_anchor"] = {                        # the 7th field, which anchors all the others (by_field: a list of anchor objects per field)
+    fm["source_anchor"] = {
         "paper_id": paper_id,
-        "section_page": None,                      # the old whole-card anchor: not the main anchor since v2, kept for v1 cards
+        "section_page": None,                      # the whole-card anchor of v1 cards, not the main one since v2
         "chunk_id": None,
-        # each field: a list of anchor objects [{chunk_id, quote, section_page}, ...] (quote may be null)
         "by_field": {f: [dict(a) for a in by_field[f]] for f in CONTENT_FIELDS},
     }
-    # A required block (an empty list is fine for a purely qualitative paper; checked in distill).
-    # Each entry starts unknown with the not-checked mark; grade_and_admit sets verified (no mark),
-    # anchor_uncertain or flagged (each with a mark).
+    # Required (empty for a purely qualitative paper). Entries start unknown with the mark, until
+    # grade_and_admit.
     fm["key_data"] = [{**dict(e), "credibility": CRED_UNKNOWN, "credibility_note": None, "danger": unknown_number}
                       for e in (key_data or [])]
-    if aux is not None:                            # extra blocks, stored only: all four when aux succeeded (empty lists too), none after a failure
+    if aux is not None:
         fm["comparison_context"] = list(aux.get("comparison_context") or [])
         fm["author_limitations_outlook"] = (aux.get("author_limitations_outlook")
                                             or {"limitations": [], "outlook": []})
         fm["terms"] = list(aux.get("terms") or [])
         fm["citations"] = list(aux.get("citations") or [])
-    # top-level credibility of the six core fields: unknown with the not-checked mark until grade_and_admit
     fm["field_credibility"] = {f: {"credibility": CRED_UNKNOWN, "note": None, "danger": unknown_field}
                                for f in CONTENT_FIELDS}
     fm["completion_status"] = "pending_review"
@@ -175,15 +148,11 @@ def build_card(*, paper_id: str, title: str, data_ownership: str,
 
 
 def write_card(card_path: Path, fm: dict, *, overwrite: bool = False) -> Path:
-    """Write [Card].md: the front matter (schema order, long text as | blocks) and an empty body with a
-    placeholder comment in the card's language.
-    No overwrite by default: when the target exists and overwrite is false, CardExistsError (stored
-    data is never overwritten; pass overwrite=True to replace it)."""
     if card_path.exists() and not overwrite:
         raise CardExistsError(f"[Card] 已存在、默认不覆盖: {card_path}(重蒸馏要覆盖须显式 overwrite=True)。")
     front = yaml.dump(fm, Dumper=_CardDumper, allow_unicode=True, sort_keys=False,
                       default_flow_style=False, width=10_000)
-    lang = detect_card_lang([fm.get(f) for f in CONTENT_FIELDS])   # the placeholder comment follows the card's language
+    lang = detect_card_lang([fm.get(f) for f in CONTENT_FIELDS])
     body = "---\n" + front + "---\n\n" + _BODY_COMMENT[lang]
     if overwrite:
         fd, temporary = tempfile.mkstemp(dir=card_path.parent, prefix=".card_publish_", suffix=".tmp")
@@ -206,8 +175,7 @@ def write_card(card_path: Path, fm: dict, *, overwrite: bool = False) -> Path:
 
 
 def read_field_credibility(fm: dict) -> dict:
-    """The top-level field_credibility; an older v1 to v4 card without it gives unknown for all six
-    core fields (neither taken as checked nor an error)."""
+    """Cards v1 to v4 have none: their six fields read as unknown, neither checked nor an error."""
     fc = fm.get("field_credibility")
     if isinstance(fc, dict):
         return fc
@@ -215,36 +183,32 @@ def read_field_credibility(fm: dict) -> dict:
 
 
 def apply_field_credibility(card_path: Path, field_cred: dict, key_data_cred: list) -> Path:
-    """Write the review's credibilities into an existing card (called by grade_and_admit): the top-level
-    field_credibility and each key_data entry's credibility, credibility_note and danger. The rest of
-    the front matter and the body stay as they are (the YAML is read, changed and dumped again with
-    the same _CardDumper; review_status is not touched, the card state step moves it). Written
-    atomically through a temporary file and os.replace; CRLF-safe.
-
-    field_cred: {field: {credibility, note}} (six core fields); key_data_cred: [{credibility, note,
-    danger}] in key_data order.
+    """Writes the review's credibilities into a card, for grade_and_admit; the rest of the card stays, and
+    review_status is the card state step's.
+    field_cred: {field: {credibility, note}}; key_data_cred: [{credibility, note, danger}] in key_data
+    order.
     """
     text = card_path.read_bytes().decode("utf-8")
     fences = list(_FENCE_RE.finditer(text))
     if len(fences) < 2 or fences[0].start() != 0:
         raise ValueError(f"卡片 frontmatter 非法(需独占一行 --- 开头 + 闭合): {card_path}")
     front = text[fences[0].end():fences[1].start()]
-    body_from_2nd_fence = text[fences[1].start():]        # "---\n\n<body...>" kept as it is
+    body_from_2nd_fence = text[fences[1].start():]
     fm = yaml.safe_load(front)
     if not isinstance(fm, dict):
         raise ValueError(f"卡片 frontmatter 解析非 dict: {card_path}")
-    fm["field_credibility"] = field_cred                 # replaces the unknown set when the card was made
+    fm["field_credibility"] = field_cred
     kd = fm.get("key_data")
     if isinstance(kd, list):
         for i, e in enumerate(kd):
             if not isinstance(e, dict):
                 continue
-            if i < len(key_data_cred):                 # normal case: the grade at this index (only verified has danger=None)
+            if i < len(key_data_cred):
                 c = key_data_cred[i]
                 e["credibility"] = c.get("credibility", CRED_UNKNOWN)
                 e["credibility_note"] = c.get("note")
                 e["danger"] = c.get("danger")
-            else:                                      # out of range (should not happen): unknown with the mark, never unknown without one
+            else:                                      # out of range (should not happen): unknown, never without the mark
                 e["credibility"] = CRED_UNKNOWN
                 e["credibility_note"] = None
                 e["danger"] = DANGER_UNKNOWN_KD
@@ -255,7 +219,7 @@ def apply_field_credibility(card_path: Path, field_cred: dict, key_data_cred: li
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(new_text.encode("utf-8"))
-        os.replace(tmp, card_path)                       # an atomic replace on the same disk: the old file or the whole new one
+        os.replace(tmp, card_path)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -275,11 +239,8 @@ def finalize_card_after_repair(
     omissions: list,
     completion_status: str,
 ) -> Path:
-    """Atomically write the authoritative post-EVIDENCE_REVIEW Card v6.
-
-    The initial Card and every EVIDENCE_REVIEW report remain recoverable through the omission
-    records.  This writer only accepts a complete, internally consistent final
-    payload; validation failure leaves the existing Card byte-for-byte intact.
+    """The only writer of the final card after the review's repair. A payload that is incomplete or
+    inconsistent leaves the card byte for byte as it was.
     """
     card_path = Path(card_path)
     if completion_status not in FINAL_COMPLETION_STATUSES:
@@ -345,8 +306,8 @@ def finalize_card_after_repair(
         if not isinstance(anchors, list) or any(not isinstance(anchor, dict) for anchor in anchors):
             raise ValueError(f"omissions[{index}].related_anchors must be an object list")
         attempts = omission["attempts"]
-        # New records describe roles. Accept exact historical shapes without
-        # rewriting their counters or claiming that a specific model was used.
+        # New records name roles. Older shapes are accepted without rewriting their counters or claiming
+        # that a particular model was used.
         accepted_attempt_keys = (
             {"initial_review_calls", "repair_calls", "targeted_review_calls"},
             {"initial_review_calls", "deepseek_repair_calls", "targeted_review_calls"},

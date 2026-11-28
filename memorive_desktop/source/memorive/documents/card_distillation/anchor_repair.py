@@ -1,12 +1,7 @@
-"""Fixing chunk references a model made up in a card's core fields (recover_core_anchors_once).
-distill.py uses it.
-
-The repair surface is deliberately narrow: one consolidated DeepSeek call may
-replace or remove only the invalid anchor entries identified by the local
-validator.  Field values and every unrelated anchor remain authoritative.  If
-the repair response is unavailable or violates the contract, invalid anchor
-entries are removed locally only when each affected field still retains at
-least one real same-paper anchor.
+"""Fixes chunk references a model made up in a card's core fields, for distill.py
+(recover_core_anchors_once). One consolidated call may replace or remove only the invalid anchors the
+local check found. If it fails or breaks the contract, invalid anchors are dropped, provided each
+affected field keeps a real anchor in the same paper.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import source_first, split_repair_sources, canonical
@@ -39,7 +34,7 @@ _ANCHOR_KEYS = {"chunk_id", "quote"}
 
 
 class AnchorRepairContractError(ValueError):
-    """The targeted repair response did not match its frozen patch contract."""
+    """The repair reply breaks the patch contract."""
 
 
 @dataclass(frozen=True)
@@ -285,7 +280,7 @@ def _first_json_object(raw: str) -> dict:
 
 
 def render_repair_prompt(prompt_body: str, marker: str, bundle: dict) -> str:
-    """Compact wire projection; original bundle still validates every exact target."""
+    """A compact wire form; the original bundle still validates every target."""
     sources, dynamic = split_repair_sources(bundle)
     fields = {}
     for target in dynamic['targets']:
@@ -467,7 +462,6 @@ def recover_core_anchors_once(
     recoverable_errors: tuple[type[BaseException], ...] = (),
     candidate_chunk_ids: set[str] | None = None,
 ) -> AnchorRepairOutcome:
-    """Repair all invented core anchors in one call, then apply local fallback."""
     before = canonical_sha256(obj)
     issues = collect_core_anchor_issues(
         obj,
@@ -541,7 +535,7 @@ def recover_core_anchors_once(
 
 
 def write_trace_exclusive(folder: Path, paper_id: str, outcome: AnchorRepairOutcome) -> Path:
-    """Write an additive audit sidecar without overwriting an earlier attempt."""
+    """Never overwrites an earlier attempt's file."""
     folder = Path(folder)
     stem = f"[EvidenceExtractionAnchorRepair][{paper_id}][{outcome.authoritative_sha256_before[:12]}]"
     payload = json.dumps(outcome.trace(paper_id), ensure_ascii=False, indent=2).encode("utf-8")

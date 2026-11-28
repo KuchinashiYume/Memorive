@@ -53,13 +53,12 @@ def _atomic_json(path: Path, value: dict[str, Any]) -> None:
 
 
 def inspect_chroma_restart_durability(target: str = "sandbox", *, root: Path | None = None) -> dict[str, Any]:
-    """Inspect SQLite and HNSW files without constructing a Chroma client.
-
-    Chroma (1.5.9) saves the HNSW index files and trims its write log only after about 1,000 records.
-    Until then the vector segment has no max_seq_id row and a new process rebuilds the index from the
-    log, so the files are not needed. Once the segment has a max_seq_id, a new process needs all five
-    files: without index_metadata.pickle queries fail ("Error finding id"), without the .bin files the
-    segment does not load."""
+    """Without building a Chroma client. Chroma 1.5.9 saves its HNSW files and trims the write log only
+    after about 1,000 records; until then the vector segment has no max_seq_id and a new process
+    rebuilds the index from the log. Once it has one, a new process needs all five files: without
+    index_metadata.pickle queries fail ("Error finding id"), without the .bin files the segment does not
+    load.
+    """
     store = (root or chroma_dir(target)).resolve(strict=False)
     if str(store).casefold() in _SESSION_WRITABLE_ROOTS:
         return {"status": "SESSION_WRITABLE", "store": str(store)}
@@ -113,7 +112,6 @@ def inspect_chroma_restart_durability(target: str = "sandbox", *, root: Path | N
 
 
 def _load_chunks(chunks_path: Path) -> tuple[str, dict[str, str], str]:
-    """The paper, its chunk texts by id, and the hash of the chunks file."""
     rows = [json.loads(line) for line in chunks_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not rows:
         raise ValueError("CHUNKS_EMPTY")
@@ -136,12 +134,10 @@ def _checkpoint_path(chunks_path: Path, target: str, paper_id: str) -> Path:
 
 
 def embedding_checkpoint_status(chunks_path: Path | str, *, target: str = "sandbox") -> dict[str, Any]:
-    """READY when this paper's chunks, as they are now, have been embedded.
-
-    Chunk ids are sequence numbers, so a paper converted again has the same ids over other text. The marker
-    therefore counts only while the vectors stored for the paper belong to these texts; STALE says they do
-    not. With no vectors stored (the store was set aside) a finished paper keeps its marker and is searched
-    by its own text."""
+    """Chunk ids are sequence numbers, so a paper converted again has the same ids over other text. The
+    marker counts only while the stored vectors belong to these texts (else STALE). With no vectors
+    stored (the store was set aside), a finished paper keeps its marker and is searched by its text.
+    """
     path = Path(chunks_path)
     paper_id, texts, source_sha = _load_chunks(path)
     checkpoint = _checkpoint_path(path, target, paper_id)

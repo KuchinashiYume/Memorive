@@ -1,16 +1,10 @@
-"""Cleaning, the third step of the pipeline.
-
-Removes headers, footers, broken lines and noise outside tables from [RawMD] and writes [CleanMD].
-It keeps the page markers <!-- memorive:page:N -->, the typed source markers, section headings,
-tables (as whole blocks), figure captions and quotes: what sources are anchored to and what gives
-the structure. It only removes noise and joins lines; no quality judgment, no summary, no model.
-
-Headers and footers are removed cautiously: only short lines at the top or bottom of a page that
-repeat across pages; table rows, headings, captions and references are never removed; each kind
-removed is counted in clean_report.removed_repeated_headers. Lines are joined only inside plain
-paragraphs, never across a page marker, heading, table, list, caption, quote or formula; better too
-few joins than a wrong one. Tables across pages are chunking's job, when only a page marker sits
-between the two halves.
+"""Cleaning, the third step of the pipeline: removes headers, footers, broken lines and noise from
+[RawMD] into [CleanMD], keeping page and source markers, headings, tables, captions and quotes. No
+judgment, summary or model.
+- Headers and footers: only short lines at page top or bottom that repeat across pages; table rows,
+  headings, captions and references are never removed. Each removal is counted in clean_report.
+- Lines are joined only inside plain paragraphs; better too few joins than a wrong one.
+- Tables across pages are left to chunking.
 """
 from __future__ import annotations
 
@@ -37,13 +31,11 @@ _JOURNAL_RUNNING_HEADER_RE = re.compile(
 )
 _CAPTION_RE = re.compile(r"^\s*(Fig\.?|Figure|Table)\s*\d", re.I)
 _REF_RE = re.compile(r"^\s*\[\d+\]")
-# Whole publisher masthead lines only (anchored and specific). References, table rows, headings and
-# captions are protected by _is_protected as well. There is no DOI or ISSN pattern on its own: DOIs in
-# the text and references, and standard numbers in methods, must stay; a masthead footer's DOI and
-# ISSN sit on the copyright line and go with it.
+# Whole publisher masthead lines only. No DOI or ISSN pattern on its own: DOIs in the text and
+# standard numbers in methods must stay; a masthead's own go with its copyright line.
 _WHOLE_LINE_BOILERPLATE = [
-    re.compile(r"^\s*Contents lists available at ", re.I),   # a journal database line
-    re.compile(r"^\s*journal homepage:", re.I),              # a journal's homepage line
+    re.compile(r"^\s*Contents lists available at ", re.I),
+    re.compile(r"^\s*journal homepage:", re.I),
 ]
 _COPYRIGHT_SUFFIX_RE = re.compile(
     r"\s*©\s*\d{4}[^\n]*Elsevier[^\n]*$",
@@ -54,14 +46,12 @@ _MASTHEAD_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _ZONE = 2                # lines at the top and bottom of a page that may be a header or footer
-# The longest line that may be a header or footer: running headers are short, text sentences long, so
-# a long text line repeated across pages is never removed. Set by environment.
+# The longest line that can be a header or footer, so a long text line repeated across pages stays.
 _HEADER_MAX_LEN = int(os.environ.get("MEMORIVE_DOCUMENT_PROCESSING_HEADER_MAX_LEN") or 80)
 _SENT_END = tuple(".!?:;)]}”’\"'")   # sentence-ending punctuation (does the next line continue it?)
 
 
 def _is_protected(line: str) -> bool:
-    """Lines that are never removed: table rows, headings, page markers, captions, references."""
     s = line.strip()
     if not s:
         return False
@@ -78,7 +68,6 @@ def _is_protected(line: str) -> bool:
 
 
 def _norm(line: str) -> str:
-    """A line normalized for comparing across pages: trimmed, without emphasis marks, single spaces, lower case."""
     s = re.sub(r"[_*]", "", line).strip().lower()
     return re.sub(r"\s+", " ", s)
 
@@ -90,7 +79,6 @@ def _classify_boundary_noise(
     in_footer_zone: bool,
     is_repeated: bool,
 ) -> str | None:
-    """Classify high-confidence boundary noise without inspecting language."""
     if not (in_header_zone or in_footer_zone):
         return None
     stripped = line.strip()
@@ -126,7 +114,6 @@ def _classify_boundary_noise(
 def _strip_publisher_boilerplate(
     line: str,
 ) -> tuple[str, str | None]:
-    """Remove an audited copyright suffix while retaining preceding prose."""
     match = _COPYRIGHT_SUFFIX_RE.search(line)
     if match is None:
         return line, None
@@ -149,7 +136,6 @@ def _split_frontmatter(text: str):
 
 
 def clean(rawmd_path, *, target: str = "sandbox") -> Path:
-    """Clean [RawMD] into [CleanMD]; returns the [CleanMD] path."""
     rawmd_path = Path(rawmd_path)
     if not rawmd_path.exists():
         log_error("M1c", "RawMD 不存在", context={
@@ -186,7 +172,7 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
     for i, l in enumerate(lines):
         s = l.strip()
         if s:
-            # publisher boilerplate: removed everywhere (the patterns are specific enough)
+            # publisher boilerplate is removed anywhere: the patterns are specific enough
             if (
                 not _is_protected(l)
                 and any(
@@ -203,9 +189,8 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
                 s = l.strip()
                 if not s:
                     continue
-            # Page numbers and running headers, at the top and bottom only. A heading that is only a
-            # page number or a full journal running header is not protected as a heading; other
-            # headings and Unicode names or variables are left alone.
+            # Page numbers and running headers, at the top and bottom only. A heading that is only a page number or
+            # full journal header is not protected; other headings and names are left alone.
             noise_kind = _classify_boundary_noise(
                 l,
                 in_header_zone=i in header_zone,
@@ -220,8 +205,7 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
     # ── hyphens and broken lines inside paragraphs (never across markers or structure) ──
     cleaned = _dehyphenate_join(kept)
 
-    # Converter comments (not memorive's, such as pymupdf's picture-text markers) stay in CleanMD for
-    # tracing and are removed by chunking; here they are only counted.
+    # Converter comments (not memorive's) stay in CleanMD for tracing; chunking removes them. Counted here.
     converter_artifacts = sorted(set(
         c.strip() for c in re.findall(r"<!--.*?-->", "\n".join(cleaned), re.S) if "memorive:" not in c))
 
@@ -235,7 +219,6 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
         ),
     }
 
-    # ── write [CleanMD] (RawMD's front matter, cleaned_at, clean_report) ──
     paper_id = fm["paper_id"]
     title = fm["title"]
     disp = display_title(title)
@@ -258,9 +241,9 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
 
 
 def _dehyphenate_join(lines: list) -> list:
-    """Join a word broken by a hyphen at the line end, and a sentence broken inside a paragraph (the
-    line does not end a sentence and the next starts in lower case), across a blank line. Never across
-    a page marker, heading, table, list, caption, quote or formula; better too few joins than a wrong one."""
+    """Joins a word hyphenated at a line end, or a sentence broken inside a paragraph (no sentence end, and
+    the next line starts in lower case), also across a blank line. Never across markers or structure.
+    """
     def joinable(l):
         s = l.strip()
         return bool(s) and not (
@@ -277,7 +260,6 @@ def _dehyphenate_join(lines: list) -> list:
         cur = lines[i]
         if joinable(cur):
             s = cur.rstrip()
-            # the next non-empty line
             j = i + 1
             while j < len(lines) and not lines[j].strip():
                 j += 1
@@ -287,8 +269,7 @@ def _dehyphenate_join(lines: list) -> list:
                     out.append(s[:-1] + nxt)
                     i = j + 1
                     continue
-                # A broken sentence: the line must end with a letter (a broken word), so a line ending
-                # in a URL or a symbol (https://, E =) is not joined with a space that would spoil it.
+                # Join only a line ending in a letter, so one ending in a URL or symbol (https://, E =) is not spoiled.
                 if not s.endswith(_SENT_END) and s[-1:].isalpha() and nxt[:1].islower():
                     out.append(s + " " + nxt)
                     i = j + 1

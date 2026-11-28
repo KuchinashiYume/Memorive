@@ -1,9 +1,6 @@
-"""Ingest, the first step of the pipeline.
-
-Takes a source file (PDF, picture, note, Markdown), records its source, the time, its data
-ownership, its document type and format, and returns a RawObject with the metadata. A file without
-a declared data ownership is refused; the ownership travels with the RawObject through conversion,
-cleaning, chunking and embedding. Ingest only records; it converts nothing.
+"""Ingest, the first step: records a source file's origin, time, data ownership, type and format as a
+RawObject, converting nothing. A file without a declared ownership is refused; the ownership travels
+through every later step.
 """
 from __future__ import annotations
 
@@ -49,16 +46,13 @@ def _infer_format(p: Path) -> str:
 
 
 def ingest(source_path, *, data_ownership: str, doc_type: str = "literature") -> RawObject:
-    """Ingest one source file. data_ownership is required ('self' or 'entrusted')."""
     p = Path(source_path)
 
-    # The source file must exist; otherwise log it at detail level and raise.
     if not p.exists() or not p.is_file():
         log_error("M1a", "源文件不存在", context={
             "step": "ingest", "error": f"源文件不存在或非文件: {p}", "source": str(p)})
         raise DocumentProcessingError(f"源文件不存在或非文件: {p}")
 
-    # A missing or invalid data ownership is refused.
     if data_ownership not in ("self", "entrusted"):
         log_error("M1a", "数据归属未声明", context={
             "step": "ingest", "error": f"data_ownership 非法: {data_ownership!r}",

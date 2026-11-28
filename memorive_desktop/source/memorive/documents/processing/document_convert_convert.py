@@ -1,13 +1,8 @@
-"""Conversion and OCR, the second step of the pipeline.
-
-Turns a RawObject into RawMD with a pluggable engine (chosen by configuration: PDFium on the desktop,
-marker for the vault target, markitdown for text files, OCR through the gateway for
-pictures), returns the RawMD and a conversion report, and writes the paper's folder, [PDF], [RawMD]
-with its full front matter, and paper_id, for cleaning.
-Three checks stop a paper here, each logged at detail level, never with a quiet fallback: the input
-needs OCR and OCR through the gateway is not ready; a digital PDF looks like a scan; the converted
-text is badly damaged (U+FFFD).
-It only converts: headers, footers and broken lines are cleaning's, quality is the card review's.
+"""Conversion and OCR, the second step of the pipeline: a RawObject becomes the paper's folder with
+[PDF] and [RawMD] through a pluggable engine (PDFium on the desktop, marker for the vault,
+markitdown for text, OCR through the gateway for pictures). Three checks stop a paper, never with a
+quiet fallback: OCR needed but not ready, a digital PDF that looks like a scan, badly damaged text
+(U+FFFD). Cleaning and quality belong to later steps.
 """
 from __future__ import annotations
 
@@ -54,7 +49,7 @@ def _forbidden_control_count(text: str) -> int:
 
 
 def _validate_pdf_text_integrity(raw_md_text: str, *, pages_total: int) -> None:
-    """Check for damage (U+FFFD, control characters); not whether the content is right or important."""
+    """Checks only for damage (U+FFFD, control characters), not whether the content is right."""
     text = raw_md_text or ""
     content_only = _PAGE_MARKER_RE.sub("", text)
     replacement_count = content_only.count("\ufffd")
@@ -132,7 +127,6 @@ def _validate_pdf_text_integrity(raw_md_text: str, *, pages_total: int) -> None:
 
 
 def _yaml_scalar(s: str) -> str:
-    """Any string as a valid YAML scalar (JSON's double-quoted form is valid YAML)."""
     return json.dumps(s, ensure_ascii=False)
 
 
@@ -145,8 +139,7 @@ def _sha256(path: Path) -> str:
 
 
 def _anchor_projection(raw_md_text: str) -> list[dict]:
-    """The places of a RawMD: page markers (<!-- memorive:page:n -->) and the typed markers of
-    document_conversion, without copying the text."""
+    """Page markers and document_conversion's typed markers, without copying the text."""
     from memorive.documents.processing.document_conversion.diagnostics import parse_source_marker
 
     anchors: list[dict] = [
@@ -161,7 +154,6 @@ def _anchor_projection(raw_md_text: str) -> list[dict]:
 
 
 def _frontmatter(paper_id, title, meta, report, engine_name, converted_at) -> str:
-    """The [RawMD] front matter, all nine fields, so cleaning can take it."""
     cr = {"engine": report.engine, "engine_version": report.engine_version,
           "pages_total": report.pages_total,
           "pages_failed": report.pages_failed, "warnings": report.warnings,
@@ -203,20 +195,19 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
             allow_short: bool = False,
             ocr_pages: list[int] | None = None,
             source_is_kept: bool = False) -> ConvertResult:
-    """Convert one RawObject. paper_id and title are given or confirmed by a person, not taken from
-    metadata. allow_short=True: a person confirmed the file is not a scan, just short; the scan check
-    lets it through and records that. source_is_kept: the source is the inbox's own copy, which the
-    folder then shares (one file under two names, documents/storage/files.keep_one) instead of a copy."""
+    """paper_id and title are given or confirmed by a person, not taken from metadata. allow_short=True: a
+    person confirmed a short file is not a scan, which is recorded. source_is_kept: the source is the
+    inbox's own copy, shared with the paper's folder (documents/storage/files.keep_one) instead of copied.
+    """
     fmt = raw.meta.original_format
     engine_name = engine or engine_for(fmt, target)
     source_sha256 = _sha256(raw.path)
-    # Desktop jobs bind their selected OCR model through the existing MODEL_GATEWAY scope.
-    # COMPATIBILITY (兼容): callers without a gateway of their own keep the readiness switch; no global route
-    # is changed.
+    # Desktop jobs bind their chosen OCR model through the MODEL_GATEWAY scope.
+    # COMPATIBILITY (兼容): callers without a gateway of their own keep the readiness switch; no global
+    # route is changed.
     from memorive.models.gateway.gateway import current_gateway
     ocr_ready = OCR_VIA_MODEL_GATEWAY_READY or bool(getattr(current_gateway(), 'page_ocr_ready', False))
 
-    # ── needs OCR (a picture or scan) and OCR through the gateway is not ready: stop ──
     if (
         engine_name == "model_gateway_ocr"
         or (fmt == "pdf" and ocr_pages)
@@ -230,13 +221,12 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
         raise OcrSafetyValve(
             "需 OCR 但 model_gateway_ocr 未就绪;拒绝静默降级。加 ocr 槽 + adapter 后再处理该输入。")
 
-    # ── paper_id from the confirmed table; a clash is resolved by a person, not by import order ──
+    # paper_id comes from the confirmed table; a person resolves a clash, not the order of import
     reg = PaperIdRegistry(target=target)
     disp = display_title(title)
     folder = library_root(target) / folder_name(paper_id, disp)
     reg.ensure(paper_id, folder)
 
-    # ── conversion (no cleaning, no quality judgment) ──
     eng = get_engine(engine_name)
     try:
         raw_md_text, report = eng.convert(raw)
@@ -246,8 +236,8 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
             "paper_id": paper_id, "source": raw.meta.source})
         raise
 
-    # ── page rescue: after the main engine, only candidate pages get OCR through the gateway, one by
-    #    one; off by default, used only when explicitly ready ──
+    # Page rescue: after the main engine, only candidate pages get OCR through the gateway, one by one,
+    # only when it is explicitly ready.
     if any(row.get('requires_page_ocr') for row in report.page_details) and not ocr_ready:
         raise TextIntegrityError('PDF_FONT_UNICODE_CONFLICT: configured page OCR is required')
     if fmt == "pdf" and ocr_ready:
@@ -267,7 +257,7 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
             })
             raise
 
-    # ── plenty of characters but badly damaged (U+FFFD): stop; no RawMD that looks fine but is not ──
+    # Plenty of characters but badly damaged (U+FFFD): stop rather than write a RawMD that only looks fine.
     if fmt == "pdf":
         try:
             _validate_pdf_text_integrity(
@@ -279,7 +269,7 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
                 "pages": str(report.pages_total)})
             if report.complete:
                 raise
-            # OCR failed on some pages: the finished pages are kept and the job stops after conversion.
+            # OCR failed on some pages: finished pages are kept and the job stops after conversion.
             report = replace(
                 report,
                 warnings=[
@@ -288,9 +278,9 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
                 ],
             )
 
-    # ── too little text in a digital PDF: probably a scan; stop, no empty [RawMD] ──
+    # Too little text in a digital PDF means probably a scan: no empty [RawMD].
     if fmt == "pdf":
-        # count the text only, not the page markers, which would inflate the count
+        # count the text only; page markers would inflate the count
         content_only = _PAGE_MARKER_RE.sub("", raw_md_text or "")
         nonspace = len("".join(content_only.split()))
         floor = SCAN_SUSPECT_MIN_CHARS_PER_PAGE * max(report.pages_total, 1)
@@ -310,7 +300,6 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
                     "pages_failed": report.pages_failed,
                 })
             elif allow_short:
-                # a person confirmed it is short, not a scan: let it through and record it
                 log("DocumentConvert", "短文本放行(人工确认非扫描件)", data={
                     "paper_id": paper_id, "chars": nonspace, "floor": floor,
                     "pages": report.pages_total, "note": "allow_short=True 人工 override"})
@@ -361,13 +350,12 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
         anchor_map=_anchor_projection(raw_md_text),
     )
 
-    # ── write [PDF] (the source kept) and [RawMD] (nine front matter fields) ──
     folder.mkdir(parents=True, exist_ok=True)
     rawmd_path = folder / file_name("RawMD", paper_id, disp, "md")
     pdf_path: Path | None = None
     if fmt == "pdf":
         pdf_path = folder / file_name("PDF", paper_id, disp, "pdf")
-        original_path = pdf_path                    # the source, kept as [PDF]
+        original_path = pdf_path
     else:
         original_extension = raw.path.suffix.lower().lstrip(".") or fmt
         original_path = folder / file_name(
@@ -383,7 +371,7 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
     rawmd_path.write_text(
         _frontmatter(paper_id, title, raw.meta, report, report.engine, converted_at) + raw_md_text,
         encoding="utf-8")
-    reg.commit(paper_id, folder)                    # bind after the files are written, so a rerun gives the same result
+    reg.commit(paper_id, folder)                    # bound after the files are written, so a rerun gives the same result
 
     is_desktop_pdf = (engine_name == PDF_SANDBOX_LIGHT)
     log("DocumentConvert", "转换完成" if report.complete else "OCR 部分结果已保留", data={
@@ -393,7 +381,7 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
         "pages_failed": report.pages_failed, "complete": report.complete,
         "chars": len(raw_md_text),
         "rawmd": str(rawmd_path)})
-    if report.pages_failed:                         # failed pages: logged at detail level
+    if report.pages_failed:
         log("DocumentConvert", "转换有失败页", is_error=True, context={
             "step": "convert", "error": f"{len(report.pages_failed)} 页转换失败",
             "paper_id": paper_id, "pages_failed": str(report.pages_failed)})
