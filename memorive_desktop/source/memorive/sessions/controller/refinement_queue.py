@@ -151,15 +151,21 @@ class RefinementQueueMixin:
                 payload = self._refinement_queue.get_nowait()
             except queue.Empty:
                 with self._refinement_lock:
-                    self._refinement_queue_worker = None
-                return
+                    # An item put in after get_nowait found the queue empty saw this worker alive and
+                    # started none; it is taken here. Items are put in under this lock.
+                    if self._refinement_queue.empty():
+                        self._refinement_queue_worker = None
+                        return
+                continue
             item_id = str(payload["item_id"])
             try:
                 if not self._refinement_auto_run_enabled():
                     self._discard_pending_refinement_queue()
                     with self._refinement_lock:
-                        self._refinement_queue_worker = None
-                    return
+                        if self._refinement_queue.empty():  # as above: auto-run was switched on again
+                            self._refinement_queue_worker = None
+                            return
+                    continue
                 item = self._inbox_refinement_call(
                     "inbox.item_detail", {"item_id": item_id}
                 )
