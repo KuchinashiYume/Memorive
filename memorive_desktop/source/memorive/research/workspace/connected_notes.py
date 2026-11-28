@@ -115,7 +115,8 @@ def answer_properties(thread_id, answer, sources, version):
     found = {'memo_id': thread_id + '#' + answer['id'], 'memo_kind': 'answer', 'memo_status': status,
              'memo_version': version, 'memo_basis': [_basis(s) for s in sources],
              'memo_basis_changed': any(s.get('changed') for s in sources), 'memo_written': (answer.get('created_at') or '')[:10]}
-    if answer.get('reviewed_at'):
+    # A revision, an edit or a restored version clears the claim checks and leaves reviewed_at: no date then.
+    if reviews and answer.get('reviewed_at'):
         found['memo_reviewed'] = answer['reviewed_at'][:10]
     return found
 

@@ -34,7 +34,7 @@ def bring_in(workspace, connection, path):
     return next(d for d in workspace.store.list("connector_document", "default") if d["connection_id"] == connection["id"])
 
 
-def answered(workspace, document, reviews=()):
+def answered(workspace, document, reviews=(), reviewed_at=None):
     """A conversation whose answer cites one excerpt of the paper."""
     with workspace.store.read() as db:
         row = db.execute("SELECT id,hash FROM chunks WHERE artifact_id=? ORDER BY line_start", (document["artifact_ids"][0],)).fetchone()
@@ -45,6 +45,8 @@ def answered(workspace, document, reviews=()):
               "question_id": "msg_q1", "citations": [{"id": evidence["id"], "title": "k12", "content_hash": evidence["content_hash"]}]}
     if reviews:
         answer.update(claim_reviews=[{"id": f"c{n}", "status": s} for n, s in enumerate(reviews)], reviewed_at="2026-11-28T10:00:00+00:00")
+    if reviewed_at:
+        answer["reviewed_at"] = reviewed_at
     workspace.store.put("thread", thread["id"], "default", dict(workspace.store.get("thread", thread["id"]), messages=[question, answer]))
     return thread["id"]
 
@@ -67,6 +69,14 @@ def test_the_state_of_an_answer_note_follows_its_claim_checks(workspace, vault, 
     thread_id = answered(workspace, bring_in(workspace, connection, "k12.md"), reviews)
     properties = workspace.connections.answer(connection["id"], thread_id, "msg_a1")["properties"]
     assert properties["memo_status"] == status and ("memo_reviewed" in properties) == bool(reviews)
+
+
+def test_a_checked_answer_changed_afterwards_has_no_review_date(workspace, vault):
+    # Revised, edited or restored after its check: the claim checks are gone, reviewed_at stays on the message.
+    connection = workspace.connections.save("default", "Notes", "obsidian", str(vault), writeback=True)
+    thread_id = answered(workspace, bring_in(workspace, connection, "k12.md"), reviewed_at="2026-11-28T10:00:00+00:00")
+    properties = workspace.connections.answer(connection["id"], thread_id, "msg_a1")["properties"]
+    assert properties["memo_status"] == "unchecked" and "memo_reviewed" not in properties
 
 
 def test_a_changed_source_is_said_in_the_properties(workspace, vault):
