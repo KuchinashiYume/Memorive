@@ -186,12 +186,13 @@ class SessionArchive:
         """One write of the archive: the files of what it changed are written before the commit, and put back if
         the commit fails; an error rolls the database back."""
         db = self._connection
+        undo = None
         try:
             yield db
             if self.files is None:
                 db.commit()
                 return
-            with undo_on_error():
+            with undo_on_error() as undo:
                 changed = (
                     [tuple(r) for r in db.execute("SELECT provider, id FROM temp.changed_sessions")],
                     [r[0] for r in db.execute("SELECT revision_id FROM temp.changed_revisions")],
@@ -200,8 +201,11 @@ class SessionArchive:
                 self._clear_changed()
                 self.files.write_changed(db, *changed)
                 db.commit()
+            self.files.finished()
         except BaseException:
             db.rollback()
+            if undo is not None and undo.undone:
+                self.files.finished()  # its files were put back whole: nothing is left to undo at the next start
             raise
 
     @_synchronized

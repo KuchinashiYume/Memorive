@@ -30,6 +30,9 @@ from memorive.platform.windows_paths import windows_io_path
 
 SCHEMA = 1
 SESSION, MESSAGES, REVISIONS, RUNS = 'session.json', 'messages.jsonl', 'revisions.jsonl', 'runs'
+# The write of one import under way: its conversations and runs, written before any of their files and removed after
+# the commit. At start, one whose runs the database does not have is undone whole (bring_up).
+UNFINISHED = 'import-unfinished.json'
 # Every line has the fields of a line record (DATA_FILES.md): schema, at (when it was written), by. An import is
 # the program's writing.
 PROGRAM = {'as': 'program', 'who': 'memo'}
@@ -118,6 +121,10 @@ class SessionFiles:
         """The files of what the transaction db changed. For each conversation its new versions first, then its
         messages, session.json last: a crash in between leaves a session.json that is still the committed one, and
         the start (bring_up) finds the half by the messages' body hash and the versions after last_revision."""
+        note = {'kind': 'session_import_unfinished', 'sessions': sorted(map(list, set(sessions) | {
+            tuple(db.execute('SELECT provider, provider_conversation_id FROM revisions WHERE revision_id=?', (r,)).fetchone())
+            for r in revisions})), 'runs': sorted(runs), 'written': False}
+        write_atomic(windows_io_path(self.root / UNFINISHED), _json(note), journal=False)
         new = {}
         for revision_id in sorted(revisions):
             row = db.execute('SELECT * FROM revisions WHERE revision_id=?', (revision_id,)).fetchone()
@@ -129,6 +136,8 @@ class SessionFiles:
                 append(self.folder(*key, title) / REVISIONS, self._revision_line(row))
             self.write_session(db, *key)
         self.write_runs(db, sorted(runs))
+        # Every file of the import is there: a crash before the commit now leaves an import the start takes whole.
+        write_atomic(windows_io_path(self.root / UNFINISHED), _json(dict(note, written=True)), journal=False)
 
     def write_session(self, db, provider, identity):
         """messages.jsonl, then session.json (the file that says the conversation's files are complete)."""
@@ -139,10 +148,11 @@ class SessionFiles:
         folder = self.folder(provider, identity, row['title'])
         aliases = [r[0] for r in db.execute('SELECT alias_id FROM capture_aliases WHERE provider=? AND canonical_id=? '
                                             'ORDER BY alias_id', (provider, identity))]
-        last = db.execute('SELECT MAX(revision_id) FROM revisions WHERE provider=? AND provider_conversation_id=?',
-                          (provider, identity)).fetchone()[0]
+        last, count = db.execute('SELECT MAX(revision_id), COUNT(*) FROM revisions WHERE provider=? AND provider_conversation_id=?',
+                                 (provider, identity)).fetchone()
+        # revisions: how many versions revisions.jsonl holds, so that one missing below last_revision is seen.
         payload = dict({c: row[c] for c in CONVERSATION_COLUMNS}, schema=SCHEMA, kind='session', aliases=aliases,
-                       last_revision=last)
+                       last_revision=last, revisions=count)
         lines = b''.join(encode_line(dict({c: m[c] for c in MESSAGE_COLUMNS}, id=str(m['message_index']), kind='message',
                                           schema=SCHEMA, at=row['last_seen_at'], by=dict(PROGRAM)))
                          for m in db.execute('SELECT * FROM messages WHERE provider=? AND provider_conversation_id=? '
@@ -163,6 +173,51 @@ class SessionFiles:
         return month_file(self.root / RUNS, run['imported_at']), dict(  # the month of at
             {c: run[c] for c in RUN_COLUMNS}, id=run_id, kind='session_run', schema=SCHEMA, at=run['imported_at'],
             by=dict(PROGRAM), items=items)
+
+    def finished(self):
+        """The import's write committed (or was put back whole): its note goes."""
+        windows_io_path(self.root / UNFINISHED).unlink(missing_ok=True)
+
+    def _undo_unfinished(self, db):
+        """An import whose files were begun, not all written, and whose commit never came: each of its conversations gets its files
+        again as the database has them, one the database does not have loses its folder, and its runs leave the
+        runs files. Returns the conversations undone; None when there is no such import."""
+        note = windows_io_path(self.root / UNFINISHED)
+        try:
+            written = json.loads(note.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            self.problems.append('SESSION_IMPORT_NOTE_NOT_READ')
+            return None
+        runs = set(written.get('runs') or [])
+        if written.get('written') is True or runs and all(
+                db.execute('SELECT 1 FROM sync_runs WHERE run_id=?', (r,)).fetchone() for r in runs):
+            self.finished()  # committed, or all its files written: the start takes them as they are
+            return None
+        import shutil
+        undone = set()
+        for provider, identity in written.get('sessions') or []:
+            key = (provider, identity)
+            folder = self.known().get(key)
+            if db.execute('SELECT 1 FROM conversations WHERE provider=? AND provider_conversation_id=?', key).fetchone():
+                last = db.execute('SELECT MAX(revision_id) FROM revisions WHERE provider=? AND provider_conversation_id=?',
+                                  key).fetchone()[0]
+                if folder is not None:
+                    kept = [line for line in self.lines(folder / REVISIONS) if last is not None and line.get('revision_id', 0) <= last]
+                    write_atomic(folder / REVISIONS, b''.join(encode_line(line) for line in kept))
+                self.write_session(db, *key)
+            elif folder is not None:
+                shutil.rmtree(windows_io_path(folder))
+                self.known().pop(key, None)
+            undone.add(key)
+        folder = windows_io_path(self.root / RUNS)
+        for path in sorted(folder.glob('????-??.jsonl')) if folder.is_dir() and runs else ():
+            lines = read_lines(path).records
+            if any(line.get('id') in runs for line in lines):
+                write_atomic(path, b''.join(encode_line(line) for line in lines if line.get('id') not in runs))
+        self.finished()
+        return undone
 
     def write_runs(self, db, run_ids):
         for run_id in run_ids:
@@ -204,11 +259,14 @@ class SessionFiles:
 
     def _complete(self, payload, folder):
         """Whether a conversation's files are whole: the messages are those session.json was written with, and the
-        versions go up to its last_revision and no further. (whole, the version lines)"""
+        versions go up to its last_revision and no further, as many as it says (a session.json of an earlier version
+        does not say how many). (whole, the version lines)"""
         revisions = self.lines(folder / REVISIONS)
         last = payload.get('last_revision')
         ids = {line.get('revision_id') for line in revisions}
         versions = not ids if last is None else last in ids and all(isinstance(i, int) and i <= last for i in ids)
+        if versions and isinstance(payload.get('revisions'), int):
+            versions = len(ids) == payload['revisions']
         return body_sha256(self.lines(folder / MESSAGES)) == payload['body_sha256'] and versions, revisions
 
     def bring_up(self, db):
@@ -225,9 +283,13 @@ class SessionFiles:
         last = {(r[0], r[1]): r[2] for r in db.execute(
             'SELECT provider, provider_conversation_id, MAX(revision_id) FROM revisions GROUP BY 1, 2')}
         restored, repaired, exported, seen = 0, 0, 0, set()
+        undone = self._undo_unfinished(db) or set()
+        repaired += len(undone & set(rows))  # given their files again as the database has them
         for payload, folder in self.sessions():
             key = (payload['provider'], payload['provider_conversation_id'])
             seen.add(key)
+            if key in undone:
+                continue
             try:
                 now = dict({c: rows[key][c] for c in CONVERSATION_COLUMNS}, aliases=sorted(aliases.get(key, [])),
                            last_revision=last.get(key)) if key in rows else None
