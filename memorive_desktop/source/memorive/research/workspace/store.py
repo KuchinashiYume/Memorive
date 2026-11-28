@@ -189,7 +189,7 @@ class Store:
         updated=now()
         db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
             (kind,identity,project,serialized,rev,updated))
-        if self.files is not None and self.files.keeps(kind,body):
+        if self.files is not None and self.files.keeps(kind,body,db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,project,json.loads(serialized),rev,updated)
         from memorive.research.workspace.conversation_storage import sync,overlay
@@ -218,7 +218,7 @@ class Store:
         or the next start would bring it back from them."""
         row=db.execute('SELECT project,revision,body FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
         db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
-        if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body'])):
+        if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body']),db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
 
@@ -233,7 +233,7 @@ class Store:
             if key in db.pending or key in db.restored:
                 continue
             row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
-            if row is not None and self.files.keeps(kind,json.loads(row['body'])):
+            if row is not None and self.files.keeps(kind,json.loads(row['body']),db):
                 db.pending[key]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         db.execute('DELETE FROM temp.changed_rows')
 
@@ -261,7 +261,7 @@ class Store:
         rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
         held=dict(scan.deleted)  # a deletion the files hold counts as holding the row's revision
         held.update({key:entry.revision for key,(entry,_path) in scan.entries.items()})
-        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']))}
+        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']),db)}
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
     BACKUP_NAME='research_workspace_v1.before-files.sqlite3'

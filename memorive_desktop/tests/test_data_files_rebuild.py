@@ -404,3 +404,27 @@ def test_a_deletion_kept_as_a_line_is_finished_at_start(data_root):
     assert report["removed"] == ["artifact:art_2"] and report["exported"] == []
     assert store.get("artifact", "art_2") is None and store.get("artifact", "art_1") is not None
     assert store.rebuild_from_files()["records"]["artifact"] == 1
+
+
+def test_a_kind_may_ask_the_transaction_whether_a_record_is_kept(data_root):
+    from memorive.platform.records.datafiles import DataFiles
+    from memorive.research.workspace.file_kinds import kinds
+
+    class Child(_Notes):
+        kind = "child"
+
+        def keeps(self, files, body=None):
+            row = files.transaction.execute("SELECT body FROM objects WHERE kind='project' AND id=?",
+                                            (body["of"],)).fetchone()
+            return row is not None and json.loads(row["body"])["name"] != "temporary"
+
+    child = Child()
+    child.keeps = lambda body: Child.keeps(child, files, body)
+    files = DataFiles(data_root, kinds() + [child])
+    store = Store(data_root / "workspace" / "research_workspace", files=files)
+    with store.tx() as db:
+        store.put("project", "p_temp", "p_temp", {"name": "temporary", "vault": None, "index_epoch": 0}, db=db)
+        store.put("child", "c1", "p_temp", {"of": "p_temp"}, db=db)
+        store.put("child", "c2", "default", {"of": "default"}, db=db)
+    assert not (data_root / "notes" / "c1.json").exists() and (data_root / "notes" / "c2.json").exists()
+    assert store.bring_up_to_files()["exported"] == []

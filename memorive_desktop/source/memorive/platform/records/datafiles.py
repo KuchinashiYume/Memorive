@@ -46,7 +46,8 @@ class FileKind(Protocol):
         yields the deleted record with body None."""
 
     # Optional: keeps(body) says whether a record with this body is kept in files at all (material of a
-    # temporary conversation is not); without it every record of the kind is.
+    # temporary conversation is not); without it every record of the kind is. files.transaction is the
+    # transaction's connection while it runs, for a record whose body does not say it alone.
     # Optional: watches, {table: column}: a table of the workspace database that code writes with SQL of its own,
     # and the column that holds this kind's record id. When rows of it change in a transaction, Store.tx writes
     # those records again with the transaction (the excerpts of a material, the archive state of a conversation).
@@ -97,12 +98,20 @@ class DataFiles:
         self._problems: list[str] = []
         self.transaction = None  # while write_files runs: the database connection of the transaction it writes
 
-    def keeps(self, kind: str, body: Mapping[str, Any] | None = None) -> bool:
-        """Whether records of this kind are kept in files; with a body, whether this one is."""
+    def keeps(self, kind: str, body: Mapping[str, Any] | None = None, db=None) -> bool:
+        """Whether records of this kind are kept in files; with a body, whether this one is. db: the connection
+        of the transaction, as files.transaction while the kind's keeps runs (a record of a conversation asks
+        whether the conversation is a temporary one)."""
         if kind not in self.kinds:
             return False
         test = getattr(self.kinds[kind], "keeps", None)
-        return body is None or test is None or bool(test(body))
+        if body is None or test is None:
+            return True
+        outer, self.transaction = self.transaction, db if db is not None else self.transaction
+        try:
+            return bool(test(body))
+        finally:
+            self.transaction = outer
 
     def path_for(self, logical: str) -> Path:
         return self.folders.path_for(logical)
