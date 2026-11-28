@@ -21,6 +21,7 @@ from typing import Any, Callable, Mapping, Protocol
 import uuid
 
 from memorive.platform.folders import MaterialPlaces, ProfileFolderManager, product_locator
+from memorive.platform.windows_paths import windows_io_path
 
 from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
@@ -513,14 +514,48 @@ class CoreVerticalWorker:
         }
 
     def source_path(self, item: Mapping[str, Any]) -> Path:
-        """The inbox file of an item, checked against its recorded hash (also used by data review)."""
+        """The inbox file of an item, checked against its recorded hash (also used by data review). A paper whose
+        original stays in Zotero or Obsidian gets its inbox copy again from there for a run after its first."""
         path = self.inbox.path_of(str(item.get("bound_locator") or ""))
+        if not path.is_file() and item.get("held_elsewhere"):
+            self._copy_from_elsewhere(item["held_elsewhere"], path)
         if not path.is_file():
             raise ValueError("Core_BOUND_SOURCE_MISSING")
         observed = hashlib.sha256(path.read_bytes()).hexdigest().upper()
         if observed != str(item.get("content_sha256") or "").upper():
             raise ValueError("Core_BOUND_SOURCE_HASH_MISMATCH")
         return path
+
+    @staticmethod
+    def _copy_from_elsewhere(held: Mapping[str, Any], path: Path) -> None:
+        from memorive.documents.storage import external
+        found = external.state(held)
+        if found != external.PRESENT:
+            # Missing: only the text memo kept is left. Changed: a new version, processed again only if the user says so.
+            raise ValueError("Core_EXTERNAL_SOURCE_MISSING" if found == external.MISSING else "Core_EXTERNAL_SOURCE_CHANGED")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            shutil.copyfile(windows_io_path(Path(held["path"])), windows_io_path(temporary))
+            os.replace(windows_io_path(temporary), windows_io_path(path))
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+
+    def _release_held_elsewhere(self, item: Mapping[str, Any]) -> None:
+        """A paper whose original stays in Zotero or Obsidian keeps no copy once its job has succeeded: the inbox's
+        goes, unless the app's file is no longer the one processed, or the same PDF was also given to memo itself."""
+        from memorive.documents.storage import external
+        from memorive.documents.storage.files import remove_file
+        held = item.get("held_elsewhere")
+        if not held or external.state(held) != external.PRESENT:
+            return
+        sha256 = str(item.get("content_sha256") or "").upper()
+        if any(not row.get("held_elsewhere") for row in self.inbox.store.active_content_items(sha256, exclude_item_id=item["item_id"])):
+            return
+        path = self.inbox.path_of(str(item.get("bound_locator") or ""))
+        if path.is_file():
+            remove_file(path)
 
     def bind_artifact(self, context: CoreExecutionContext, artifact: CoreArtifact) -> None:
         """Record a file a step wrote in the job folder as the job's artifact, checked against its hash (also used by data review)."""
@@ -750,6 +785,7 @@ class CoreVerticalWorker:
             artifact_root=artifact_root,
             workflow_definition=job["snapshots"]["workflow_definition"]["content"],
             workflow_config=job["snapshots"]["workflow_config"]["content"],
+            held_elsewhere=item.get("held_elsewhere"),
         )
 
         if self.review_service and DATA_NODE in node_ids:
@@ -849,6 +885,7 @@ class CoreVerticalWorker:
                     "SUCCEEDED",
                     "Core_VERTICAL_PIPELINE_SUCCEEDED",
                 )
+            self._release_held_elsewhere(item)
             terminal = self.facade.get_terminal_receipt(job_id)
             inbox_receipt = self.inbox.record_dispatch_receipt(
                 intent["idempotency_key"],
