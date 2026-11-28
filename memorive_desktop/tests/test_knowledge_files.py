@@ -175,8 +175,8 @@ def stop_before_the_commit(workspace, monkeypatch):
     import memorive.platform.records.lines as lines
     write = workspace.store.files.write_files
 
-    def written_then_stopped(entries):
-        write(entries)
+    def written_then_stopped(entries, db=None):
+        write(entries, db)
         raise KeyboardInterrupt
 
     monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
