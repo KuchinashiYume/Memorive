@@ -293,8 +293,7 @@ def _inbox_with_a_note(ws, data_root):
     made = _begin(ws)
     folder = _folder(data_root)
     with (folder / "inbox.md").open("a", encoding="utf-8") as inbox:
-        inbox.write("Tried the cache fix; it did not help.
-")
+        inbox.write("Tried the cache fix; it did not help.\n")
     return made, folder, WorkMemory(ws).resume("default", made["work"]["work_id"])["inbox"]
 
 
@@ -345,8 +344,7 @@ def test_filing_the_same_notes_again_gives_the_records_of_the_first_time(ws, dat
 def test_what_an_editor_saves_after_the_notes_were_read_is_not_emptied(ws, data_root):
     made, folder, inbox = _inbox_with_a_note(ws, data_root)
     with (folder / "inbox.md").open("a", encoding="utf-8") as editor:
-        editor.write("A second note, saved after memo read the first.
-")
+        editor.write("A second note, saved after memo read the first.\n")
 
     done = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
         {"kind": "progress", "text": "The cache fix did not help."}], inbox_filed=inbox["sha256"])
