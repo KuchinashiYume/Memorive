@@ -866,8 +866,8 @@
     },
     {
       "path": "memorive_desktop/integrations/README.md",
-      "sha256": "e4b2913a6063ac75499004710f245094fd50d35b0bb502f92b88753009530de5",
-      "bytes": 4767
+      "sha256": "c1b2e34ebcfb32097809afe63987db5e22d582dc00a35e2ee29a1e60658c4df9",
+      "bytes": 4764
     },
     {
       "path": "memorive_desktop/integrations/skills/memo-feedback/SKILL.md",
@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b37e0fb81f96ea406b4a3fce9efd1c7f61a45adb6c1156199064cb64ede364fc",
+      "sha256": "bf9afa6a50169c345b892d75a50f7f86ad1278e70d46f99d096b952ae56759d1",
       "bytes": 326960
     },
     {

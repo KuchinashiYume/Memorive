@@ -22,8 +22,8 @@
     },
     {
       "path": "integrations/README.md",
-      "sha256": "e4b2913a6063ac75499004710f245094fd50d35b0bb502f92b88753009530de5",
-      "bytes": 4767
+      "sha256": "c1b2e34ebcfb32097809afe63987db5e22d582dc00a35e2ee29a1e60658c4df9",
+      "bytes": 4764
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
