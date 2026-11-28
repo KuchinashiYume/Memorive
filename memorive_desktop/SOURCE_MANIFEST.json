@@ -2227,8 +2227,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
-      "sha256": "5e7189bed91e6fea35b1179b4c49b5baffc605faba24ecb896af01547d52614a",
-      "bytes": 94981
+      "sha256": "d573effc0bffa14edbfc2dd2a51ddd5849dbbe10a72e3f73d2f805ecdffc740f",
+      "bytes": 95100
     },
     {
       "path": "source/memorive/desktop/settings/credentials.py",
@@ -6212,8 +6212,8 @@
     },
     {
       "path": "source/memorive/research/reports/api_briefing.py",
-      "sha256": "1ef66fee057178d703bb7294346eb9c2876cfa220f35bd986ef56c93233fbbcc",
-      "bytes": 22545
+      "sha256": "40cbde773b43ad5969aa6bd7ffac0c67ad2a87b6e91159b193eb33f632480e1f",
+      "bytes": 22611
     },
     {
       "path": "source/memorive/research/reports/artifact_registry_wire.py",
@@ -6887,8 +6887,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/product_controller.py",
-      "sha256": "08c69545a1db5a47a0634db8418b8ada8a6308e3a21c38abe896c2bbfabf6347",
-      "bytes": 29304
+      "sha256": "19e3cd6d7457df4c0cdbc83eca49d73641daba6f5fcdc5d5928167df320cb898",
+      "bytes": 29378
     },
     {
       "path": "source/memorive/sessions/controller/refinement_queue.py",
