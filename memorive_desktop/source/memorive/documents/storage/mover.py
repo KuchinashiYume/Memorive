@@ -16,7 +16,7 @@ import time
 from typing import Any, Mapping
 
 from memorive.documents.storage.copies import PaperCopies
-from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, final_name, remove_folder
+from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, final_name, remove_folder, sha256_of
 from memorive.documents.storage.papers import ENDED, PaperJobs
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 
@@ -325,14 +325,33 @@ class PaperMover:
     def _remove_remain(self, folder: Path, job: str, location: str) -> None:
         final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
-            # The register was written after the copy was whole; its name, and that of the file copied last, did not
-            # reach the disk before the power went or the drive was pulled. It may be all there is of the paper.
-            for file in files_in(folder).values():
-                if file.name.endswith(TEMPORARY) and not final_name(file).exists():
-                    file.rename(final_name(file))
-            folder.rename(final)
+            # The register was written after the copy was whole; its name, and that of the file copied last, may not
+            # have reached the disk before the power went or the drive was pulled. Where the products came from is
+            # still there then (nothing is cleared while the folder here has not its name): the copy becomes the
+            # products only with every file of that one, the same bytes; else it is made again from it.
+            source = self._former_folder(job, location)
+            if source is not None and _same_files(folder, source):
+                for file in files_in(folder).values():
+                    if file.name.endswith(TEMPORARY) and not final_name(file).exists():
+                        file.rename(final_name(file))
+                folder.rename(final)
+            elif source is not None:
+                remove_folder(folder)
+                copy_folder(source, final, lambda _size: None)
+            else:  # nothing to check it with: it stays as it is, for the user to look at
+                self._show(self.papers.paper_of(job), location, FAILED, error="STORAGE_REMAIN_NOT_CHECKED")
         else:
             remove_folder(folder)
+
+    def _former_folder(self, job: str, location: str) -> Path | None:
+        """The products of a job where they were before the move to location, if they are there whole now."""
+        for cleared_job, former in self.storage.register().cleanups:
+            if cleared_job != job or former == location or (former != BUILT_IN and not self._reachable(former)):
+                continue
+            folder = self._folder(job, former)
+            if folder.is_dir():
+                return folder
+        return None
 
     def _known_jobs(self) -> set[str]:
         return {job for jobs in self.papers.all().values() for job in jobs}
@@ -365,3 +384,16 @@ class PaperMover:
         if target == self.storage.register().papers.get(sha256):
             with self.storage.writing() as db:
                 db.execute("DELETE FROM papers WHERE sha256=? AND location=?", (sha256, target))
+
+
+def _same_files(copy: Path, source: Path) -> bool:
+    """Whether an interrupted copy holds every file of its source by name, size and sha256, and nothing else."""
+    try:
+        made = {(Path(name).parent / final_name(file).name).as_posix() if file.name.endswith(TEMPORARY) else name: file
+                for name, file in files_in(copy).items()}
+        wanted = files_in(source)
+        return made.keys() == wanted.keys() and all(
+            made[name].stat().st_size == file.stat().st_size and sha256_of(made[name]) == sha256_of(file)
+            for name, file in wanted.items())
+    except OSError:
+        return False
