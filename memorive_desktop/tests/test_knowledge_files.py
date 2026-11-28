@@ -335,3 +335,23 @@ def test_a_deleted_memory_stays_deleted_after_a_start_and_a_rebuild(data_root, w
         assert again.store.get("memory", kept["id"])["text"] == "Report temperatures in Celsius."
     finally:
         again.close()
+
+
+def test_the_catalog_shows_status_basis_and_replaces_as_the_knowledge_files_do(workspace, cited):
+    first = accept(workspace, propose(workspace, cited))
+    second = accept(workspace, propose(workspace, cited, claim="Growth doubled after 21 minutes.", predecessor=first["id"]))
+    catalog = workspace.store.files.catalog
+
+    def shown():
+        status = {r["id"]: r["status"] for i in (first["id"], second["id"]) for r in catalog.find(i) if r["kind"] == "feedback"}
+        with catalog.tx() as db:
+            relations = sorted(tuple(r) for r in db.execute(
+                "SELECT relation, ref_id FROM refs WHERE id=? ORDER BY relation, ref_id", (second["id"],)))
+        return status, relations
+
+    expected = ({first["id"]: "retracted", second["id"]: "active"},
+                sorted([("basis", i) for i in cited] + [("replaces", first["id"])]))
+    assert shown() == expected
+    assert second["id"] in {r["id"] for r in catalog.resting_on(cited[0])}
+    workspace.store.rebuild_from_files()
+    assert shown() == expected

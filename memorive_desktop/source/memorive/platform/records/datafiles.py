@@ -173,10 +173,13 @@ class DataFiles:
             self.problem(f"CATALOG_NOT_UPDATED:{type(exc).__name__}")
 
     def _note(self, db, entry: Entry, path: Path) -> None:
-        status = entry.body.get("status")
+        # A kind whose body names these fields otherwise says what its files show as status, basis and replaces.
+        shown = getattr(self.kinds.get(entry.kind), "catalog_fields", None)
+        fields = shown(entry) if shown is not None else entry.body
+        status = fields.get("status")
         self.catalog.put(db, kind=entry.kind, identity=entry.id, project=entry.project, path=self.relative(path),
                          revision=entry.revision, status=status if isinstance(status, str) else None,
-                         refs=references(entry.body))
+                         refs=references(fields))
 
     # --- reading -------------------------------------------------------------------------------------
 

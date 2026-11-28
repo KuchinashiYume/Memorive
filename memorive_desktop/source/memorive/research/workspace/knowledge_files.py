@@ -51,6 +51,14 @@ _HEADER_OWN = ('id', 'kind', 'schema', 'status', 'revision', 'updated', 'by', 'a
 
 
 class KnowledgeFiles:
+    @staticmethod
+    def catalog_fields(entry):
+        """Status, basis and replaces as the file's header shows them; the body calls them state, parents and
+        predecessor."""
+        body = entry.body
+        return {'status': body.get('state'), 'basis': [{'ref': p['id']} for p in body.get('parents', [])],
+                'replaces': body.get('predecessor')}
+
     kind = 'feedback'
 
     def write(self, files, entry):
@@ -60,9 +68,10 @@ class KnowledgeFiles:
             raise ValueError('KNOWLEDGE_FILE_FIELD_TAKEN:' + ','.join(sorted(taken)))
         folder = _project_folder(files, entry.project) / 'knowledge'
         path = _entry_file(folder, entry.id) or _new_entry_file(folder, entry.id, body.get('title'))
-        header = {'id': entry.id, 'kind': 'knowledge', 'schema': SCHEMA, 'status': body.get('state'),
+        shown = self.catalog_fields(entry)
+        header = {'id': entry.id, 'kind': 'knowledge', 'schema': SCHEMA, 'status': shown['status'],
                   'revision': entry.revision, 'updated': entry.updated, 'by': _author(body), 'at': entry.updated,
-                  'basis': [{'ref': p['id']} for p in body.get('parents', [])], 'replaces': body.get('predecessor')}
+                  'basis': shown['basis'], 'replaces': shown['replaces']}
         if body.get('artifact_id'):
             header['note'] = files.relative(_note_path(files, body['artifact_id']))
         header.update(sorted((k, v) for k, v in body.items() if k != 'state'))

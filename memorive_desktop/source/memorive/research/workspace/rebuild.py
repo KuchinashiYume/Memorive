@@ -4,7 +4,8 @@ structure before and after.
     python -m memorive.research.workspace.rebuild --data-root <folder> [--check]
     Memorive.exe --memo-rebuild-index --data-root <folder> [--check]
 
---check only reads: it says what the files hold, which rows are ahead of their files and what is damaged.
+--check only reads, the database through a read-only connection: it says what the files hold, which rows are
+ahead of their files and what is damaged; with no database it says so (WORKSPACE_DATABASE_MISSING) and makes none.
 Without it the rows of every kind kept in files and index/catalog.sqlite3 are made again from the files; a
 rebuild is refused while a row holds more than its files. A workspace database that cannot be read is moved
 aside (research_workspace_v1.damaged-<n>.sqlite3, kept) and a new one is made from the files. Prints one JSON
@@ -22,7 +23,7 @@ from pathlib import Path
 
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.workspace.file_kinds import data_files
-from memorive.research.workspace.store import Store
+from memorive.research.workspace.store import Store, rows_behind
 
 DATABASE = 'research_workspace_v1.sqlite3'
 
@@ -68,16 +69,24 @@ def _move_aside(root):
 def run(data_root, *, check=False):
     root = _workspace(data_root)
     if check:
-        if not _readable(root / DATABASE):
-            return {'records': {}, 'files_behind': [], 'duplicates': [], 'problems': ['WORKSPACE_DATABASE_DAMAGED']}
-        store = Store(root, files=data_files(root))
-        scan = store.files.scan()
-        with store.read() as db:
-            _revisions, behind = store._behind(db, scan)
+        files = data_files(root)
+        scan = files.scan()
         counts = {}
         for kind, _identity in scan.entries:
             counts[kind] = counts.get(kind, 0) + 1
-        return {'records': counts, 'files_behind': behind, 'duplicates': scan.duplicates, 'problems': scan.problems}
+        found = {'records': counts, 'files_behind': [], 'duplicates': scan.duplicates, 'problems': list(scan.problems),
+                 'covers': sorted(files.kinds)}
+        if not (root / DATABASE).exists():
+            return dict(found, problems=found['problems'] + ['WORKSPACE_DATABASE_MISSING'])
+        if not _readable(root / DATABASE):
+            return dict(found, problems=found['problems'] + ['WORKSPACE_DATABASE_DAMAGED'])
+        db = sqlite3.connect(_read_only(root / DATABASE), uri=True, timeout=15)
+        db.row_factory = sqlite3.Row
+        try:
+            _revisions, found['files_behind'] = rows_behind(files, db, scan)
+        finally:
+            db.close()
+        return found
     moved = None if _readable(root / DATABASE) else _move_aside(root)
     # A new database takes the records from the files as it is made (Store.__init__); a write a crash stopped in
     # its middle is settled first, as at a start.

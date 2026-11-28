@@ -232,3 +232,25 @@ def test_a_guide_of_the_users_own_is_left_as_it_is(tmp_path):
     (tmp_path / "AGENTS.md").write_text("# My rules\n", "utf-8")
     assert write_guides(tmp_path, "zh-CN") == ["GUIDE_KEPT:AGENTS.md"]
     assert (tmp_path / "AGENTS.md").read_text("utf-8") == "# My rules\n"
+
+
+@pytest.mark.skipif(not hasattr(__import__("ctypes"), "windll"), reason="holds a file the Windows way")
+def test_a_file_held_by_another_program_does_not_keep_the_others_from_being_put_back(tmp_path):
+    import ctypes
+    from memorive.platform.records.lines import append, undo_on_error, write_atomic
+    materials, excerpts = tmp_path / "materials.jsonl", tmp_path / "materials" / "m1.jsonl"
+    append(materials, {"id": "m1", "kind": "material", "revision": 1, "text": "old"})
+    write_atomic(excerpts, b'{"id":"m1-c1","text":"old"}\n', journal=False)
+    before = materials.read_bytes(), excerpts.read_bytes()
+    kernel = ctypes.windll.kernel32
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    handle = kernel.CreateFileW(str(excerpts), 0x80000000, 1, None, 3, 0, None)  # others may read, not replace
+    try:
+        with pytest.raises(OSError):
+            with undo_on_error() as state:
+                append(materials, {"id": "m1", "kind": "material", "revision": 2, "text": "new"})
+                write_atomic(excerpts, b'{"id":"m1-c1","text":"new"}\n')
+    finally:
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+    assert (materials.read_bytes(), excerpts.read_bytes()) == before
+    assert state.undone
