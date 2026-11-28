@@ -119,7 +119,7 @@ through `memorive/platform/records`.
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder`, `WebViewPath` in `installer/windows/installation_cross_setup.cs` |
 | Where the data of an installation is; where it was before, and a move that is under way | `current.json` and the other records in the program folder (`product/desktop/data_move/switch.py` lists them); `data-moves.json` there (`record.py`) |
 | Folder layout of a profile; where the files of a document job lie and how its products are named | `memorive/platform/folders` (`places.py`) |
-| Storage locations: the folders on other drives that hold products of papers, and which job's products are in which | the register `core_jobs/storage.sqlite3`, `memorive/platform/folders/storage.py`; written by the desktop service only (`memorive/documents/storage`) |
+| Storage locations: the folders on other drives that hold products of papers, and which job's products are in which | the register `core_jobs/storage.sqlite3` and the file that keeps it, `library/locations.json` (`memorive/platform/folders/storage.py`); written by the desktop service only (`memorive/documents/storage`) |
 | Runtime log | `memorive/platform/logs` |
 
 ## Running the tests

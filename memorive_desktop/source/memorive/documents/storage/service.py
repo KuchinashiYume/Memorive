@@ -31,6 +31,8 @@ class StorageService:
         self.data = _owner(profile_root, "data-owner.json") or profile_root.parent
         program = Path(sys.executable).parent
         self.keep_out = (self.data, _owner(program, "install-owner.json") or program)
+        # The desktop service writes the register: it makes it as library/locations.json says (storage.py).
+        self.brought_up = self.storage.bring_up_to_file()
 
     def call(self, method: str, params: Mapping[str, Any]) -> Any:
         if method not in STORAGE_METHODS:

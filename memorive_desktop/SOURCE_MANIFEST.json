@@ -4302,13 +4302,13 @@
     },
     {
       "path": "source/memorive/documents/data_review/service.py",
-      "sha256": "3252837f07a4751bcaa3f20e50f08dcdd32b4b9d483288b64d1b7ffb65ed26cc",
-      "bytes": 32702
+      "sha256": "e1fda72d57c1cac2ddba46f8639db6d5fb2427421e66458ab6ff8b4dc22c38bb",
+      "bytes": 33798
     },
     {
       "path": "source/memorive/documents/data_review/store.py",
-      "sha256": "a95ef967ae3c996891c6496e50d4b668a75df2f151b19bc3415238a454a19657",
-      "bytes": 18726
+      "sha256": "2fc1599cfe1735f594297cb1a84d8e9ff225f9822f81ed29064cd7f12561d7ae",
+      "bytes": 25352
     },
     {
       "path": "source/memorive/documents/front_matter.py",
@@ -4862,8 +4862,8 @@
     },
     {
       "path": "source/memorive/documents/storage/service.py",
-      "sha256": "420e35c84e2241819f5dc84fb5af2e5675949de2d68bb04dbf8f3bad3c86a327",
-      "bytes": 6160
+      "sha256": "7e2f1807699373858ccc340f06047918a18cabf09512a0d4fbdf5d949c49c83d",
+      "bytes": 6326
     },
     {
       "path": "source/memorive/documents/workflow/__init__.py",
@@ -6807,8 +6807,8 @@
     },
     {
       "path": "source/memorive/platform/folders/places.py",
-      "sha256": "4ea3b0dc1f5d60d6fdc4d3d8b245b8de55c8c7a8958364a90755d5943d80d097",
-      "bytes": 5137
+      "sha256": "2775322ca6b85ca964516aa164f5af5813b3e823197947ea215ddae3b4d92a23",
+      "bytes": 5235
     },
     {
       "path": "source/memorive/platform/folders/policy.py",
@@ -6822,8 +6822,8 @@
     },
     {
       "path": "source/memorive/platform/folders/storage.py",
-      "sha256": "d2117d49c99cc805e079184a69c0236372dcf2120fc62f0665ca9c5981f1ac00",
-      "bytes": 13141
+      "sha256": "8741d1b510764a0bd6de4beaf152e6fd55feae0c661e5684e5604b3bdf5de48a",
+      "bytes": 18082
     },
     {
       "path": "source/memorive/platform/hashed_payloads.py",

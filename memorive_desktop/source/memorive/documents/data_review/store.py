@@ -1,4 +1,15 @@
-"""Durable review state and immutable report publication beside Core jobs."""
+"""Durable review state and immutable report publication beside Core jobs.
+
+In the paper's folder of a job (DATA_FILES.md, "Paper folders"):
+  checks/data.md, checks/data.jsonl     the job's current data review: for people, and one line per finding
+  checks/logic.md, checks/logic.jsonl   the same for the logic review; written again when a newer one is published
+  checks/history/<report id>.md, .json  each report as it was published: the files the job binds, never changed
+  review.jsonl                          what the user wrote about the findings (dispositions), lines only added
+Reports published before these names stay where they are (<report id>.md beside the products) and are read there.
+The review database is the index: a disposition is written to review.jsonl before its row is committed, and
+bring_up_notes() at the service's start gives the database what the files hold and the files what only the
+database holds.
+"""
 from __future__ import annotations
 from copy import deepcopy
 from contextlib import contextmanager
@@ -11,6 +22,11 @@ import sqlite3
 import threading
 import uuid
 from memorive.documents.data_review.engine import digest
+from memorive.platform.records.lines import append, encode_line, read_lines, undo_on_error, write_atomic
+
+CHECKS, HISTORY, NOTES = 'checks', 'history', 'review.jsonl'
+NOTE_SCHEMA = 1
+_NOTE_OWN = ('id', 'kind', 'schema', 'at', 'by')  # fields of a line of review.jsonl (DATA_FILES.md, "Line records")
 
 def now():return datetime.now(timezone.utc).isoformat()
 def packed(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
@@ -126,16 +142,15 @@ class ReviewStore:
             raise ValueError('REVIEW_REPORT_ID_INVALID')
         if value.get('report_sha256')!=digest({k:v for k,v in value.items() if k!='report_sha256'}):
             raise ValueError('REVIEW_REPORT_HASH_INVALID')
-        root=Path(products)
-        root.mkdir(parents=True,exist_ok=True)
         state=self.get(job_id)
-        if state.get('source_name'):
-            from memorive.platform.folders.policy import document_folder
-            root=document_folder(root,paper_id='DOC_'+state['source_sha256'][:16].upper(),title=Path(state['source_name']).stem)
-            root.mkdir(parents=True,exist_ok=True)
+        root=self.paper_folder(products,state)
+        history=root/CHECKS/HISTORY
+        if (root/(report_id+'.md')).exists() or (root/(report_id+'.json')).exists():
+            history=root  # published halfway by an earlier version: its bindings name these paths, which never move
+        history.mkdir(parents=True,exist_ok=True)
         prefix='core-data-review' if kind=='DATA' else 'core-logic-review'
-        paths=[(prefix+'-'+report_id,root/(report_id+'.md'),'CORE_'+kind+'_REVIEW',render(report).encode('utf-8')),
-               (prefix+'-record-'+report_id,root/(report_id+'.json'),'CORE_'+kind+'_REVIEW_RECORD',(packed(report)+'\n').encode('utf-8'))]
+        paths=[(prefix+'-'+report_id,history/(report_id+'.md'),'CORE_'+kind+'_REVIEW',render(report).encode('utf-8')),
+               (prefix+'-record-'+report_id,history/(report_id+'.json'),'CORE_'+kind+'_REVIEW_RECORD',(packed(report)+'\n').encode('utf-8'))]
         with self.connect() as db:
             old=db.execute('SELECT payload FROM review_reports WHERE report_id=?',(report_id,)).fetchone()
             if old and json.loads(old['payload'])!=value:
@@ -150,11 +165,35 @@ class ReviewStore:
                 atomic(path,raw)
             display_name=render(value).splitlines()[0].removeprefix('# ') if value.get('language_context') else ('数据分析摘要' if kind=='DATA' else '逻辑分析报告')
             binder(CoreArtifact(artifact_id,artifact_kind,path,digest(raw),display_name))
+        self.write_current(root,value)
         with self.connect() as db:
             db.execute("UPDATE review_reports SET state='PUBLISHED' WHERE report_id=?",(report_id,))
             self._event(db,job_id,'REPORT_PUBLISHED',{'report_id':report_id,'kind':kind,'sha256':value['report_sha256']})
         return self.update(job_id,'REPORT_READY',{('data_report_id' if kind=='DATA' else 'logic_report_id'):report_id,
                                                ('data_state' if kind=='DATA' else 'logic_state'):value['status']})
+    @staticmethod
+    def paper_folder(products,state,make=True):
+        """The paper's folder among a job's products, where its checks and the user's notes on them lie."""
+        root=Path(products)
+        if make:
+            root.mkdir(parents=True,exist_ok=True)
+        if state and state.get('source_name'):
+            from memorive.platform.folders.policy import document_folder
+            root=document_folder(root,paper_id='DOC_'+state['source_sha256'][:16].upper(),title=Path(state['source_name']).stem)
+            if make:
+                root.mkdir(parents=True,exist_ok=True)
+        return root
+    @staticmethod
+    def write_current(root,report):
+        """checks/data.md and data.jsonl (logic.md, logic.jsonl): the report just published, for people and agents."""
+        name='data' if report['kind']=='DATA' else 'logic'
+        head=dict({k:v for k,v in report.items() if k!='findings'},id=report['report_id'],kind='report',review_kind=report['kind'])
+        # A finding's own kind (CONDITIONAL_NUMERIC_INCONSISTENCY ...) is kept as finding_kind.
+        lines=encode_line(head)+b''.join(encode_line(dict({k:v for k,v in f.items() if k!='kind'},id=f['finding_id'],kind='finding',
+                                                          **({'finding_kind':f['kind']} if 'kind' in f else {})))
+                                         for f in report['findings'])
+        write_atomic(root/CHECKS/(name+'.jsonl'),lines,journal=False)
+        write_atomic(root/CHECKS/(name+'.md'),render(report).encode('utf-8'),journal=False)
     def report(self,report_id):
         with self.connect() as db:
             row=db.execute("SELECT payload FROM review_reports WHERE report_id=? AND state='PUBLISHED'",(report_id,)).fetchone()
@@ -172,7 +211,9 @@ class ReviewStore:
         data_changed=report['kind']=='LOGIC' and report.get('data_report_id')!=state.get('data_report_id')
         return {'stale':bool(state.get('stale') or (latest and latest!=report['report_id']) or data_changed),
                 'data_version_superseded':bool(data_changed),'latest_report_id':latest}
-    def disposition(self,report_id,*,finding_id,action,reason,evidence,operation_id):
+    def disposition(self,report_id,*,finding_id,action,reason,evidence,operation_id,products=None):
+        """What the user says about a finding. products: the products folder of the report's job; the note is
+        written to the paper's review.jsonl there before its row (without it, to the database only)."""
         report=self.report(report_id)
         if finding_id not in {f['finding_id'] for f in report['findings']}:
             raise ValueError('REVIEW_FINDING_NOT_FOUND')
@@ -193,7 +234,57 @@ class ReviewStore:
                 return previous
             value['created_at']=now()
             db.execute('INSERT INTO review_dispositions VALUES(?,?,?,?)',(operation_id,report_id,value['created_at'],packed(value)))
+            if products is not None:
+                with undo_on_error():  # the file first; a commit that fails puts it back
+                    self.write_note(self.paper_folder(products,self.get(report['source_id'])),value)
+                    db.commit()
         return value
+    @staticmethod
+    def write_note(folder,value):
+        # A line record: the disposition as the database keeps it, with the fields every line has.
+        append(folder/NOTES,dict(value,id=value['operation_id'],kind='disposition',schema=NOTE_SCHEMA,at=value['created_at'],
+                                 by={'as':'user','who':'user'}))
+    def bring_up_notes(self,products_of):
+        """The database as the review.jsonl files say, and those files written for notes only the database holds.
+        products_of(job_id): the products folder of a job; one that cannot be reached now (a storage location
+        offline) is passed over. Returns what was done."""
+        restored,exported,problems=0,0,[]
+        with self.connect() as db:
+            reports=db.execute("SELECT report_id,job_id FROM review_reports WHERE state='PUBLISHED' ORDER BY report_id").fetchall()
+        folders={}
+        for row in reports:
+            if row['job_id'] not in folders:
+                try:
+                    folder=self.paper_folder(products_of(row['job_id']),self.get(row['job_id']),make=False)
+                    folders[row['job_id']]=folder if folder.is_dir() else None  # products gone: nothing to read or write
+                except (OSError,ValueError):
+                    folders[row['job_id']]=None
+        for folder in sorted({f for f in folders.values() if f is not None},key=str):
+            # One paper's file that cannot be read or written now does not stop the service: the next start tries again.
+            try:
+                found=read_lines(folder/NOTES)
+                problems+=[f'{p}:{folder.name}/{NOTES}' for p in found.problems]
+                notes=[line for line in found.records if line.get('kind')=='disposition' and all(
+                    isinstance(line.get(k),str) for k in ('report_id','created_at','finding_id','action'))]
+                problems+=[f"NOTE_LINE_NOT_USED:{line['id']}:{folder.name}/{NOTES}" for line in found.records if line not in notes]
+                filed={line['id'] for line in found.records}
+                with self.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    for line in notes:
+                        value={k:v for k,v in line.items() if k not in _NOTE_OWN}
+                        if db.execute('INSERT OR IGNORE INTO review_dispositions VALUES(?,?,?,?)',
+                                      (line['id'],value['report_id'],value['created_at'],packed(value))).rowcount:
+                            restored+=1
+                    ids=[r['report_id'] for r in reports if folders[r['job_id']]==folder]
+                    marks=','.join('?'*len(ids))
+                    for kept in db.execute(f'SELECT operation_id,payload FROM review_dispositions WHERE report_id IN ({marks}) '
+                                           'ORDER BY created_at,operation_id',ids).fetchall():
+                        if kept['operation_id'] not in filed:
+                            self.write_note(folder,json.loads(kept['payload']))
+                            exported+=1
+            except (OSError,ValueError,sqlite3.Error) as error:
+                problems.append(f'NOTES_NOT_BROUGHT_UP:{type(error).__name__}:{folder.name}/{NOTES}')
+        return {'restored':restored,'exported':exported,'problems':problems}
     def public(self,job_id):
         value=self.get(job_id)
         if not value:

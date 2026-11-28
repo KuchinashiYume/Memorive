@@ -34,6 +34,16 @@ class ReviewService:
         self.worker=worker
         self.runner=validation_runner
         self.store=ReviewStore(worker.places.jobs)
+        # The user's notes on findings are kept in the papers' review.jsonl; the database is brought up to them. The
+        # register of storage locations first (it says where each paper's folder is); a location that cannot be
+        # reached now is not looked at, so a network drive away does not hold up the start.
+        worker.places.storage.bring_up_to_file()
+        places=worker.places
+        def reachable_products(job_id):
+            if places.offline(job_id) is not None:
+                raise ValueError('STORAGE_LOCATION_OFFLINE')
+            return places.products(job_id)
+        self.notes_brought_up=self.store.bring_up_notes(reachable_products)
         self.lock=threading.RLock()
         self.active=set()
         self.structure=StructureDesktop(worker.places.jobs,worker.places)
@@ -460,7 +470,12 @@ class ReviewService:
             report=self.store.report(**params)
             return {'report':report,'dispositions':self.store.dispositions(report['report_id']),'source_status':self.store.source_status(report)}
         if method=='review.disposition':
-            return self.store.disposition(**params)
+            report=self.store.report(params['report_id'])
+            offline=self.worker.places.offline(report['source_id'])
+            if offline is not None:  # the note goes to the paper's folder there: nothing is written elsewhere instead
+                from memorive.platform.folders.storage import StorageOffline
+                raise StorageOffline(offline)
+            return self.store.disposition(**params,products=self.worker.places.products(report['source_id']))
         if method=='review.control':
             return self.control(**params)
         raise ValueError('REVIEW_METHOD_NOT_ALLOWLISTED')

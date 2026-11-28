@@ -22,7 +22,8 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
     [Smith2024] Sleep and memory/
       [FolderManifest][Smith2024] Sleep and memory.json   the paper's identity and file list (below)
       [PDF] [RawMD] [CleanMD] [Chunks] [Card] [Analysis] ...   as before, unchanged
-      checks/                data.md, data.jsonl, logic.md, logic.jsonl
+      checks/                data.md, data.jsonl, logic.md, logic.jsonl: the job's current checks
+      checks/history/        each report as published, <report id>.md and .json (the files the job binds)
       review.jsonl           the user's notes on the card, the analysis and the checks (append only)
       history/               cards and analyses from before a paper was processed again
   library/                   LIBRARY: everything read in that is not a paper
@@ -56,8 +57,12 @@ them yet. Folders that only change their name or place (paper folders to `librar
 `runtime/` and so on) keep their present names in v2.00.
 
 A paper folder is found through its job, as before; a later version gathers them under `library/papers/`.
-Paper folders stay as they are inside. Two old report names, `数据分析摘要.md` and `逻辑分析报告.md`, become
-`checks/data.md` and `checks/logic.md`; files under the old names are still read.
+Paper folders stay as they are inside. The two reports the library shows as `数据分析摘要.md` and
+`逻辑分析报告.md` are `checks/data.md` and `checks/logic.md` in the folder, written again when a newer one is
+published; reports published before were saved beside the products as `<report id>.md` and are still read there.
+`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A note of the user on a
+finding is a line of `review.jsonl` (written before its row in the review database); the review service's start
+gives the database the notes the files hold and writes the files for notes only the database holds.
 
 ## Names of folders and files
 
@@ -232,9 +237,8 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
 | the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`; the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` and `inbox.md` are written once and then left to the user and agents |
 | imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now (written whole at each import, like `[Chunks]`), `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import. A conversation's new versions are written first and `session.json` last; at start a conversation a crash left half written gets its files again from the database |
-
-Conversations and answer versions, checks and review notes and the storage locations follow in their own
-batches, each in its own place of the layout above.
+| the storage locations on other drives, which job's products are in which, and moves and clean-ups not finished (the register `core_jobs/storage.sqlite3` is its index) | `library/locations.json`, written whole with each change |
+| the user's notes on the findings of the checks (the review database is their index) | `review.jsonl` in the paper's folder |
 
 Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
 the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
