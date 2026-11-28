@@ -145,6 +145,8 @@ class ReviewStore:
         state=self.get(job_id)
         root=self.paper_folder(products,state)
         history=root/CHECKS/HISTORY
+        if (root/(report_id+'.md')).exists() or (root/(report_id+'.json')).exists():
+            history=root  # published halfway by an earlier version: its bindings name these paths, which never move
         history.mkdir(parents=True,exist_ok=True)
         prefix='core-data-review' if kind=='DATA' else 'core-logic-review'
         paths=[(prefix+'-'+report_id,history/(report_id+'.md'),'CORE_'+kind+'_REVIEW',render(report).encode('utf-8')),
@@ -186,7 +188,10 @@ class ReviewStore:
         """checks/data.md and data.jsonl (logic.md, logic.jsonl): the report just published, for people and agents."""
         name='data' if report['kind']=='DATA' else 'logic'
         head=dict({k:v for k,v in report.items() if k!='findings'},id=report['report_id'],kind='report',review_kind=report['kind'])
-        lines=encode_line(head)+b''.join(encode_line(dict(f,id=f['finding_id'],kind='finding')) for f in report['findings'])
+        # A finding's own kind (CONDITIONAL_NUMERIC_INCONSISTENCY ...) is kept as finding_kind.
+        lines=encode_line(head)+b''.join(encode_line(dict({k:v for k,v in f.items() if k!='kind'},id=f['finding_id'],kind='finding',
+                                                          **({'finding_kind':f['kind']} if 'kind' in f else {})))
+                                         for f in report['findings'])
         write_atomic(root/CHECKS/(name+'.jsonl'),lines,journal=False)
         write_atomic(root/CHECKS/(name+'.md'),render(report).encode('utf-8'),journal=False)
     def report(self,report_id):
@@ -255,23 +260,30 @@ class ReviewStore:
                 except (OSError,ValueError):
                     folders[row['job_id']]=None
         for folder in sorted({f for f in folders.values() if f is not None},key=str):
-            found=read_lines(folder/NOTES)
-            problems+=[f'{p}:{folder.name}/{NOTES}' for p in found.problems]
-            filed={line['id'] for line in found.records}
-            with self.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                for line in found.records:
-                    value={k:v for k,v in line.items() if k not in _NOTE_OWN}
-                    if db.execute('INSERT OR IGNORE INTO review_dispositions VALUES(?,?,?,?)',
-                                  (line['id'],value['report_id'],value['created_at'],packed(value))).rowcount:
-                        restored+=1
-                ids=[r['report_id'] for r in reports if folders[r['job_id']]==folder]
-                marks=','.join('?'*len(ids))
-                for kept in db.execute(f'SELECT operation_id,payload FROM review_dispositions WHERE report_id IN ({marks}) '
-                                       'ORDER BY created_at,operation_id',ids).fetchall():
-                    if kept['operation_id'] not in filed:
-                        self.write_note(folder,json.loads(kept['payload']))
-                        exported+=1
+            # One paper's file that cannot be read or written now does not stop the service: the next start tries again.
+            try:
+                found=read_lines(folder/NOTES)
+                problems+=[f'{p}:{folder.name}/{NOTES}' for p in found.problems]
+                notes=[line for line in found.records if line.get('kind')=='disposition' and all(
+                    isinstance(line.get(k),str) for k in ('report_id','created_at','finding_id','action'))]
+                problems+=[f"NOTE_LINE_NOT_USED:{line['id']}:{folder.name}/{NOTES}" for line in found.records if line not in notes]
+                filed={line['id'] for line in found.records}
+                with self.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    for line in notes:
+                        value={k:v for k,v in line.items() if k not in _NOTE_OWN}
+                        if db.execute('INSERT OR IGNORE INTO review_dispositions VALUES(?,?,?,?)',
+                                      (line['id'],value['report_id'],value['created_at'],packed(value))).rowcount:
+                            restored+=1
+                    ids=[r['report_id'] for r in reports if folders[r['job_id']]==folder]
+                    marks=','.join('?'*len(ids))
+                    for kept in db.execute(f'SELECT operation_id,payload FROM review_dispositions WHERE report_id IN ({marks}) '
+                                           'ORDER BY created_at,operation_id',ids).fetchall():
+                        if kept['operation_id'] not in filed:
+                            self.write_note(folder,json.loads(kept['payload']))
+                            exported+=1
+            except (OSError,ValueError,sqlite3.Error) as error:
+                problems.append(f'NOTES_NOT_BROUGHT_UP:{type(error).__name__}:{folder.name}/{NOTES}')
         return {'restored':restored,'exported':exported,'problems':problems}
     def public(self,job_id):
         value=self.get(job_id)

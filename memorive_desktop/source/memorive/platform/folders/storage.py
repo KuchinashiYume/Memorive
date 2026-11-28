@@ -160,7 +160,8 @@ class StorageLocations:
                     self.write_listing(db)
                     db.execute("COMMIT")
             except BaseException:
-                db.execute("ROLLBACK")
+                if db.in_transaction:  # a COMMIT that failed may have rolled back already
+                    db.execute("ROLLBACK")
                 raise
 
     # ── the file that keeps the register ──
@@ -210,21 +211,26 @@ class StorageLocations:
             return "unreadable"
         if listed is None and not os.path.exists(self._database()):
             return "same"  # no location was ever added
-        with self.writing() as db:
-            now = self._listed(db)
-            if listed is None:
-                return "exported" if any(now[k] for k in ("locations", "choices", "products", "cleanups", "moving")) else "same"
-            if listed == now:
-                return "same"
-            for name, _columns in self._TABLE_COLUMNS:
-                db.execute(f"DELETE FROM {name}")
-            db.executemany("INSERT INTO locations(id, name, path, removed) VALUES(?, ?, ?, ?)",
-                           [(l["id"], l["name"], l["path"], int(l["removed"])) for l in listed["locations"]])
-            db.executemany("INSERT INTO choices VALUES(?, ?)", sorted(listed["choices"].items()))
-            db.executemany("INSERT INTO papers VALUES(?, ?)", sorted(listed["moving"].items()))
-            db.executemany("INSERT INTO products VALUES(?, ?, ?, ?)",
-                           [(job, p["sha256"], p["location"], p["bytes"]) for job, p in listed["products"].items()])
-            db.executemany("INSERT INTO cleanups VALUES(?, ?)", [tuple(c) for c in listed["cleanups"]])
+        try:
+            with self.writing() as db:
+                now = self._listed(db)
+                if listed is None:
+                    return "exported" if any(now[k] for k in ("locations", "choices", "products", "cleanups", "moving")) else "same"
+                if listed == now:
+                    return "same"
+                for name, _columns in self._TABLE_COLUMNS:
+                    db.execute(f"DELETE FROM {name}")
+                db.executemany("INSERT INTO locations(id, name, path, removed) VALUES(?, ?, ?, ?)",
+                               [(l["id"], l["name"], l["path"], int(l["removed"])) for l in listed["locations"]])
+                db.executemany("INSERT INTO choices VALUES(?, ?)", sorted(listed["choices"].items()))
+                db.executemany("INSERT INTO papers VALUES(?, ?)", sorted(listed["moving"].items()))
+                db.executemany("INSERT INTO products VALUES(?, ?, ?, ?)",
+                               [(job, p["sha256"], p["location"], p["bytes"]) for job, p in listed["products"].items()])
+                db.executemany("INSERT INTO cleanups VALUES(?, ?)", [tuple(c) for c in listed["cleanups"]])
+        except (KeyError, TypeError, ValueError, AttributeError, sqlite3.Error):
+            # A file that reads but does not hold a register (a field missing, a wrong type, an id twice): the
+            # register is rolled back as it was, the file left as it is.
+            return "unreadable"
         return "restored"
 
     def add(self, folder: Path | str, keep_out: Iterable[Path] = ()) -> Location:
