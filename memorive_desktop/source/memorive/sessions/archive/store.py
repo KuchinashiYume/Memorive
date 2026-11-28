@@ -1,6 +1,12 @@
-"""SessionArchive: the SQLite archive of imported conversations; imports never delete what is there."""
+"""SessionArchive: the archive of imported conversations; imports never delete what is there.
+
+With a files folder (library/sessions/, files.py) the conversations are kept in files and the SQLite database is
+their index: each transaction writes the files of what it changed before it commits (_transaction), and the
+start brings the database up to the files.
+"""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
 from functools import wraps
@@ -14,6 +20,8 @@ from uuid import uuid4
 from urllib.parse import urlparse
 import re
 
+from memorive.platform.records.lines import undo_on_error
+from memorive.sessions.archive.files import WATCH, SessionFiles
 from memorive.sessions.archive.models import (
     BROWSER_CAPTURE_SOURCE_STRUCTURED_DOM_V4,
     BROWSER_CAPTURE_SOURCE_ACTIVE_TAB_V1,
@@ -141,9 +149,10 @@ def _synchronized(method):
 class SessionArchive:
     """Non-destructive local archive for normalized AI conversation exports."""
 
-    def __init__(self, database_path: Path, snapshot_root: Path):
+    def __init__(self, database_path: Path, snapshot_root: Path, files_root: Path | None = None):
         self.database_path = Path(database_path)
         self.snapshot_root = Path(snapshot_root)
+        self.files = SessionFiles(files_root) if files_root is not None else None
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.snapshot_root.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
@@ -155,6 +164,45 @@ class SessionArchive:
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.execute("PRAGMA journal_mode = WAL")
         self._create_schema()
+        self.brought_up = None
+        if self.files is not None:
+            self._connection.executescript(WATCH)
+            self.brought_up = self.bring_up_to_files()
+
+    @_synchronized
+    def bring_up_to_files(self) -> dict[str, Any]:
+        """The database as the files say (they are written first), and files for what only the database holds."""
+        with undo_on_error(), self._connection:
+            result = self.files.bring_up(self._connection)
+            self._clear_changed()  # rows put back from the files need no files written for them
+        return result
+
+    def _clear_changed(self) -> None:
+        for table in ("changed_sessions", "changed_revisions", "changed_runs"):
+            self._connection.execute(f"DELETE FROM temp.{table}")
+
+    @contextmanager
+    def _transaction(self):
+        """One write of the archive: the files of what it changed are written before the commit, and put back if
+        the commit fails; an error rolls the database back."""
+        db = self._connection
+        try:
+            yield db
+            if self.files is None:
+                db.commit()
+                return
+            with undo_on_error():
+                changed = (
+                    [tuple(r) for r in db.execute("SELECT provider, id FROM temp.changed_sessions")],
+                    [r[0] for r in db.execute("SELECT revision_id FROM temp.changed_revisions")],
+                    [r[0] for r in db.execute("SELECT run_id FROM temp.changed_runs")],
+                )
+                self._clear_changed()
+                self.files.write_changed(db, *changed)
+                db.commit()
+        except BaseException:
+            db.rollback()
+            raise
 
     @_synchronized
     def close(self) -> None:
@@ -338,7 +386,7 @@ class SessionArchive:
         else:
             verification_status = "PARTIAL"
 
-        with self._connection:
+        with self._transaction():
             if not corruption_flags:
                 for conversation in conversations:
                     conversation = self._capture_identity(batch, conversation)
@@ -873,7 +921,7 @@ class SessionArchive:
         requested = tuple(dict.fromkeys(identities))
         changed = 0
         missing: list[str] = []
-        with self._connection:
+        with self._transaction():
             for provider, provider_conversation_id in requested:
                 cursor = self._connection.execute(
                     """

@@ -269,6 +269,7 @@ class ProductApi(
                 refinement_lifecycle_observer=self._on_refinement_lifecycle,
                 refinement_queue_observer=self._on_refinement_queue_projection,
                 refinement_result_observer=self._on_refinement_result,
+                library_root=self._profile_path("LIBRARY"),
             )
             self._sessions.end_interrupted_refinements()
             self._sessions.sync_refinement_queue()
