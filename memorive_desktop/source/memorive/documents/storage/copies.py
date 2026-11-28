@@ -65,21 +65,26 @@ class PaperCopies:
         originals = [path for path in self._originals(sha256) if not path.is_file()]
         if originals:
             self.check_reachable(sha256)
-            source, recorded = self._delivered(sha256)["core-source-document"]
+            delivered = self._delivered(sha256)
+            if "core-source-document" not in delivered:
+                return  # an original held in Zotero or Obsidian: the worker gets it from there (external.py)
+            source, recorded = delivered["core-source-document"]
             for path in originals:
                 copy_file(source, path, recorded)
 
     def _fetch_working_copy(self, sha256: str) -> None:
         self.check_reachable(sha256)
         delivered = self._delivered(sha256)
-        if not _WORKING_COPY.keys() <= delivered.keys():
+        # Without the original among the products it is held in Zotero or Obsidian: the working copy has no [PDF].
+        needed = _WORKING_COPY.keys() if "core-source-document" in delivered else _WORKING_COPY.keys() - {"core-source-document"}
+        if not needed <= delivered.keys():
             return  # a job of an earlier version: the paper is converted again
         folder = self.working / self._folder_name(sha256, delivered["core-raw-document"][0].parent.name)
         temporary = self.working / f"{_COMING}{uuid.uuid4().hex[:8]}"
         temporary.mkdir(parents=True)
         kept = next((path for path in self._originals(sha256) if path.is_file()), None)
         try:
-            for artifact_id in _WORKING_COPY:
+            for artifact_id in needed:
                 source, recorded = delivered[artifact_id]
                 if artifact_id == "core-source-document" and kept is not None:
                     keep_one(kept, temporary / source.name)  # the inbox's original, fetched just before
@@ -108,7 +113,7 @@ class PaperCopies:
         if not self.elsewhere(sha256) or any(self.places.offline(job) for job in jobs):
             return
         delivered = self._delivered(sha256, jobs)
-        if "core-source-document" not in delivered:
+        if not delivered.keys() & _WORKING_COPY.keys():
             return
         equal = {artifact_id: sha256_of(file) for artifact_id, (file, _recorded) in delivered.items()
                  if artifact_id in _WORKING_COPY and file.is_file()}

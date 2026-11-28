@@ -56,6 +56,9 @@ class CoreExecutionContext:
     artifact_root: Path
     workflow_definition: Mapping[str, Any]
     workflow_config: Mapping[str, Any]
+    # Where the paper's original stays when it is a PDF of Zotero or Obsidian (documents/storage/external.py):
+    # the products then hold no copy of it.
+    held_elsewhere: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)

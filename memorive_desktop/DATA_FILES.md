@@ -200,6 +200,8 @@ Subjects who slept less than six hours scored 12% lower on the working memory ta
 | `source` | where the original is: `{"held_by": "memo"}` for a copy memo keeps; for Zotero or Obsidian `{"held_by": "zotero" / "obsidian", "item": …, "path": …, "sha256": …, "bytes": …}` |
 | `files[].made_by` | `{"job": …}`: the job that wrote the file; the job's own records say which steps and versions made it |
 
+An original held by Zotero is looked for at `path`; when it is not there (renamed or moved in Zotero), where the last Zotero sync puts the attachment with the same `library` and `attachment` keys. Either file counts only with the same `sha256`; other bytes there mean the source changed, nothing there means memo gives the text it kept.
+
 v1 manifests are still read; a v1 manifest means `source` `{"held_by": "memo"}`.
 
 ## The order of a write

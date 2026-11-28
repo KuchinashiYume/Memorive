@@ -12,6 +12,7 @@ and once a minute at those that are finished. Nothing is written while nothing c
 long, are kept apart from its record (connections.py, results_of).
 """
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -38,10 +39,67 @@ def job_results(library, job_id):
     return results
 
 
+def held_elsewhere(workspace, document):
+    """Where a connected app keeps a document's PDF, for the inbox (documents/storage/external.py): memo processes it
+    and keeps no copy. From Zotero also the item, attachment and library keys and the DOI; author, year and short
+    name are the library's bibliography (library/bibliography.jsonl, written from the same document)."""
+    from memorive.documents.storage import external
+    connection = workspace.store.get('connection', document['connection_id']) or {}
+    provider = connection.get('provider')
+    if provider not in external.HELD_BY or not document.get('path') or not document.get('file_hash'):
+        return None
+    try:
+        size = os.stat(document['path']).st_size
+    except OSError:
+        return None
+    record = {'held_by': provider, 'path': str(document['path']), 'sha256': str(document['file_hash']).upper(), 'bytes': size}
+    if provider == 'zotero':
+        record.update({k: str(document[v]) for k, v in (('item', 'item_key'), ('attachment', 'attachment_key'),
+                                                         ('library', 'library_id')) if document.get(v)})
+        if document.get('doi'):
+            record['bibliographic'] = {'doi': str(document['doi'])}
+    return record
+
+
+def zotero_path(workspace, record):
+    """Where Zotero keeps an attachment now (documents/storage/external.py where): renamed or moved in Zotero, it
+    keeps its library and attachment keys, and the last sync gave its new path. The caller checks the sha256."""
+    if record.get('held_by') != 'zotero' or not record.get('attachment'):
+        return None
+    with workspace.store.read() as db:
+        return _zotero_path_in(db, record)
+
+
+def zotero_path_in_file(database, record):
+    """zotero_path for the service process, which has no workspace: the workspace's database read only. The window
+    process writes it; a database that cannot be opened now finds nothing."""
+    if record.get('held_by') != 'zotero' or not record.get('attachment') or not Path(database).is_file():
+        return None
+    db = sqlite3.connect(Path(database).as_uri() + '?mode=ro', uri=True, timeout=5)
+    try:
+        return _zotero_path_in(db, record)
+    finally:
+        db.close()
+
+
+def _zotero_path_in(db, record):
+    library_id = str(record.get('library') or '1')
+    rows = db.execute("SELECT body FROM objects WHERE kind='connector_document' "
+                      "AND json_extract(body,'$.attachment_key')=? ORDER BY updated DESC", (record['attachment'],)).fetchall()
+    for (body,) in rows:
+        document = json.loads(body)
+        if str(document.get('library_id') or '1') == library_id and document.get('path'):
+            return document['path']
+    return None
+
+
 def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     """Give the workspace's connections the desktop's inbox: a connected app's document is staged
     (stage_inbox_paths), imported and dispatched through the inbox methods (desktop_call), and its
     results are read from the library and the job's state from the service."""
+    from memorive.documents.storage import external
+    external.locate_with('zotero', lambda record: zotero_path(workspace, record))
+
     def submit(document, request_id):
         existing = document.get('processing') or {}
         if existing.get('item_id'):
@@ -51,8 +109,20 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
         if not staged:
             result = stage_inbox_paths([document['path']])
             staged = workspace.store.put('connector_stage', identity, document['project'], result)
-        batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker'})
+        held = held_elsewhere(workspace, document)
+        batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker',
+                                                   'held_elsewhere': [held]})
         item = batch['items'][0]['item']
+        if item.get('state') != 'ERROR':
+            for path in staged['paths']:  # the inbox has its copy now; the one staged for it is not kept
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            try:
+                os.rmdir(Path(staged['paths'][0]).parent)  # stage_<id>/, made for this one document
+            except (OSError, IndexError):
+                pass
         if item['state'] == 'DEDUPLICATED':
             # The same file is already in the inbox: follow that item.
             item = desktop_call('inbox.item_detail', {'item_id': item['duplicate_of']})

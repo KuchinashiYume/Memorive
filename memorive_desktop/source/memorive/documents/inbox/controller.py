@@ -124,8 +124,13 @@ class InboxController:
             row=self.store.read_item(item_id)
             if row['state'] in {'TRASHED','DELETED','DEDUPLICATED'} or not row.get('bound_locator'):
                 return None
-            return row if (windows_io_path(self.path_of(row['bound_locator'])).is_file()
-                           or self._elsewhere(row.get('content_sha256'))) else None
+            if windows_io_path(self.path_of(row['bound_locator'])).is_file() or self._elsewhere(row.get('content_sha256')):
+                return row
+            # A paper whose original stays in Zotero or Obsidian has no inbox copy once processed: it is the same
+            # paper while that file is the one processed (documents/storage/external.py).
+            from memorive.documents.storage import external
+            held = row.get('held_elsewhere')
+            return row if held and external.where(held)[0] == external.PRESENT else None
         except InboxError:
             return None
 
@@ -248,6 +253,10 @@ class InboxController:
                     "content_sha256": content_sha,
                     "bound_locator": locator,
                     "bytes": int(binding["bytes"]),
+                    # The original held elsewhere is the file with the bytes memo bound and processes, not what the
+                    # app said when it was read before (another reader may have saved into it in between).
+                    **({"held_elsewhere": dict(row["held_elsewhere"], sha256=str(content_sha).upper(), bytes=int(binding["bytes"]))}
+                       if row.get("held_elsewhere") else {}),
                     "extension": str(preflight["extension"]),
                     "source_identity": immutable(binding["source_identity"]),
                     "source_handle_stable_during_copy": True,
@@ -310,12 +319,22 @@ class InboxController:
         request_id: str,
         source_kind: str = "picker",
         storage_location: str | None = None,
+        held_elsewhere: Sequence[Mapping[str, Any] | None] | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
-        """storage_location: where the papers go when they are processed; None: the default location."""
+        """storage_location: where the papers go when they are processed; None: the default location.
+        held_elsewhere: for each path, where its original stays (a PDF of Zotero or Obsidian; documents/storage/
+        external.py) or None; the inbox's copy of such a paper goes once it has been processed."""
         accepted_request = require_identifier(request_id, "request_id")
         if source_kind not in {"picker", "drop", "sample"}:
             raise InboxError("INBOX_IMPORT_SOURCE_KIND_INVALID")
+        from memorive.documents.storage import external
+        try:
+            elsewhere = [external.checked(value) for value in (held_elsewhere or [None] * len(paths))]
+        except (ValueError, TypeError):
+            raise InboxError("INBOX_HELD_ELSEWHERE_INVALID") from None
+        if len(elsewhere) != len(paths):
+            raise InboxError("INBOX_HELD_ELSEWHERE_INVALID")
         if storage_location is not None:
             require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
@@ -381,6 +400,7 @@ class InboxController:
                     "created_at": utc_now(),
                     "updated_at": utc_now(),
                     **({} if storage_location is None else {"storage_location": storage_location}),
+                    **({} if elsewhere[index] is None else {"held_elsewhere": elsewhere[index]}),
                 }
             )
             if item_id not in batch["item_ids"]:
@@ -1425,6 +1445,7 @@ class InboxController:
             "workload": immutable(item.get("workload")),
             "bound_locator": item.get("bound_locator"),
             "content_sha256": item.get("content_sha256"),
+            **({"held_elsewhere": immutable(item["held_elsewhere"])} if item.get("held_elsewhere") else {}),
             "storage_location": self._storage_location(item),
             "source_kind": item.get("source_kind"),
             "item_kind": item.get("item_kind", "FILE"),

@@ -25,7 +25,7 @@ from memorive.documents.workflow.contracts import (
     CoreExecutionResult,
 )
 from memorive.documents.workflow.model_bridge import CoreModelBridge
-from memorive.documents.storage.files import keep_one
+from memorive.documents.storage.files import keep_one, remove_file
 from memorive.models.calls.ledger import execution_checkpoint
 from memorive.documents.workflow.capacity import context_pack_budget, describe_capacity
 
@@ -311,6 +311,16 @@ def render_human_review(
         lines.append(labels["synthetic"])
     lines.append("")
     return "\n".join(lines)
+
+
+def _source_record(held: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The source field of the folder manifest: memo holds the original, or the app that does and where."""
+    if not held:
+        return {"held_by": "memo"}
+    record = {k: held[k] for k in ("held_by", "item", "attachment", "library", "path", "sha256", "bytes") if k in held}
+    if (held.get("bibliographic") or {}).get("doi"):
+        record["doi"] = held["bibliographic"]["doi"]
+    return record
 
 
 @dataclass
@@ -782,6 +792,8 @@ class CorePipelineExecutor:
             self._write_human_review(run)
             self._list_products(run)
             self._copy_products(run)
+            if run.context.held_elsewhere:
+                self._drop_working_original(run)
             return self._finish_paper(run)
         finally:
             run.release_lanes()
@@ -1272,6 +1284,14 @@ class CorePipelineExecutor:
             )
             run.review_md.write_text(review_text, encoding="utf-8")
 
+    @staticmethod
+    def _drop_working_original(run: _PaperRun) -> None:
+        """The working copy's [PDF] of a paper whose original stays in Zotero or Obsidian: the text, the chunks and the
+        card are memo's, the PDF is not (the worker lets the inbox's copy go once the job has succeeded)."""
+        for path in list(run.folder.iterdir()):
+            if path.is_file() and (path.name.startswith("[PDF]") or path.name.startswith("[Original]")):
+                remove_file(path)
+
     def _list_products(self, run: _PaperRun) -> None:
         """Find the paper's files and list every product: id, kind, source file, library path and display name."""
         source_documents = [
@@ -1280,11 +1300,12 @@ class CorePipelineExecutor:
             if path.is_file()
             and (path.name.startswith("[PDF]") or path.name.startswith("[Original]"))
         ]
-        if len(source_documents) != 1:
+        held = run.context.held_elsewhere
+        if len(source_documents) != 1 and not (held and not source_documents):
             raise RuntimeError(
                 f"CORE_SOURCE_DOCUMENT_CARDINALITY:{len(source_documents)}"
             )
-        source_document = source_documents[0]
+        source_document = source_documents[0] if source_documents else None
         raw = self._one(run.folder, "[RawMD]", ".md")
         clean = self._one(run.folder, "[CleanMD]", ".md")
         chunks = self._one(run.folder, "[Chunks]", ".jsonl")
@@ -1294,14 +1315,15 @@ class CorePipelineExecutor:
             paper_id=run.paper_id,
             title=run.title,
         )
-        run.artifact_specs = (
-            (
-                "core-source-document",
-                "CORE_SOURCE_DOCUMENT",
-                source_document,
-                managed_folder / source_document.name,
-                "原始文献",
-            ),
+        # An original held in Zotero or Obsidian has no product: the products keep no copy of it.
+        original_spec = () if held else ((
+            "core-source-document",
+            "CORE_SOURCE_DOCUMENT",
+            source_document,
+            managed_folder / source_document.name,
+            "原始文献",
+        ),)
+        run.artifact_specs = original_spec + (
             (
                 "core-raw-document",
                 "CORE_RAW_DOCUMENT",
@@ -1452,7 +1474,7 @@ class CorePipelineExecutor:
                 "schema_version": "DesktopDocumentFolderManifest-v2",
                 "unit_id": run.paper_id,
                 "unit_kind": "paper",
-                "source": {"held_by": "memo"},
+                "source": _source_record(run.context.held_elsewhere),
                 "folder_policy": {
                     "schema_version": self.folder_management_policy.payload[
                         "schema_version"

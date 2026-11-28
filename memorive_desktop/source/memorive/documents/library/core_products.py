@@ -56,6 +56,7 @@ class _Job(NamedTuple):
     bindings: list  # its products: artifact_id, locator, sha256
     input_locator: str  # of its file in the inbox
     source_sha256: str  # of its source document, as the job's input has it
+    held_elsewhere: Mapping[str, Any] | None = None  # its original stays in Zotero or Obsidian (storage/external.py)
 
 
 class _Files(NamedTuple):
@@ -68,6 +69,8 @@ class _Files(NamedTuple):
     source_sha256: str
     source_error: str | None  # why there is no source document
     source_looked_for: Path | None
+    held_by: str | None = None  # the app that keeps the original, for one memo keeps no copy of
+    held_state: str | None = None  # present, missing or changed (storage/external.py)
 
 
 class CoreProducts:
@@ -214,7 +217,8 @@ class CoreProducts:
             "raw_private_content_included": False,
         }
         return _Job(status.get("observed_version"), row, bindings,
-                    str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"])
+                    str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"],
+                    resolved.get("held_elsewhere"))
 
     def _files_of(self, job: _Job) -> _Files:
         """The files of a job. They are looked for again when the job changed, its products are in another place, or
@@ -266,7 +270,14 @@ class CoreProducts:
         # not be in the inbox any more.
         current = any(row[0] == "core-folder-manifest" for row in found)
         in_inbox, missing, looked_for = None, None, None
-        if not originals or not (current or review_only):
+        # An original held in Zotero or Obsidian is read where it is: present, or the products' text alone is left.
+        held, held_state = (job.held_elsewhere if not originals else None), None
+        if held:
+            from memorive.documents.storage import external
+            held_state, _original = external.where(held)
+            if held_state != external.PRESENT:
+                missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), Path(held["path"])
+        elif not originals or not (current or review_only):
             in_inbox, missing, looked_for = self._original_in_inbox(job)
         projection = None
         if not review_only and not current and found and (
@@ -289,6 +300,9 @@ class CoreProducts:
         if source is None and review_only and in_inbox is not None:
             source, source_sha256 = Path(in_inbox["private_path"]), in_inbox["sha256"]
             source_root = Path(in_inbox["source_root"])
+        if source is None and held_state == "present":
+            source, source_sha256 = Path(held["path"]), str(held["sha256"]).upper()
+            source_root = source.parent
 
         shown_by_id = (projection or {}).get("canonical_path_by_artifact_id", {})
         shown_files = []
@@ -296,7 +310,8 @@ class CoreProducts:
             if artifact_id in shown_by_id:
                 file = Path(shown_by_id[artifact_id]).resolve(strict=True)
             shown_files.append((artifact_id, file, sha256, file.stat().st_size))
-        return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for)
+        return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for,
+                      held.get("held_by") if held else None, held_state)
 
     def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
         """The file a binding names, its recorded sha256, and its path below the products."""
@@ -494,6 +509,7 @@ class CoreProducts:
     def _source_fields(self, job: _Job, files: _Files) -> dict[str, Any]:
         """What the rows of a job say of its source document."""
 
+        held = {"source_held_by": files.held_by, "source_state": files.held_state} if files.held_by else {}
         if files.source is not None:
             return {
                 "source_file_name": files.source.name,
@@ -501,6 +517,7 @@ class CoreProducts:
                 "source_root": str(files.source_root),
                 "source_content_sha256": files.source_sha256,
                 "source_file_exists": True,
+                **held,
             }
         if files.source_error is None:
             return {}
@@ -517,6 +534,7 @@ class CoreProducts:
             "source_file_exists": False,
             "source_error_code": files.source_error,
             "projection_status": "SOURCE_UNAVAILABLE",
+            **held,  # missing: only memo's text of the paper is left; changed: the app's file is another version now
         }
 
     def unavailable_row(
