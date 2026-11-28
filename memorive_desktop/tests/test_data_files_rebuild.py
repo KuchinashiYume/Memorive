@@ -457,3 +457,34 @@ def test_topic_metadata_weights_and_connections_come_back_after_a_damaged_databa
         store.delete("connection", "conn_1", db)
     store.rebuild_from_files()
     assert store.get("connection", "conn_1") is None and store.get("research_topic", "default")["revision"] == 2
+
+
+def test_forgetting_leaves_no_earlier_line_and_cleans_the_copies_kept_aside(data_root):
+    import sqlite3
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    old.put("memory", "mem_1", "default", {"text": "my secret plan", "active": True, "scope": "project", "project": "default"})
+    old.put("research_topic", "default", "default", {"entries": [{"text": "the secret question"}]})
+    store = _store(data_root)
+    store.bring_up_to_files()
+    backup = root / Store.BACKUP_NAME
+    damaged = root / "research_workspace_v1.damaged-1.sqlite3"
+    damaged.write_bytes(backup.read_bytes())
+    broken = root / "research_workspace_v1.damaged-2.sqlite3"
+    broken.write_bytes(b"\0" * 64)
+    store.put("research_topic", "default", "default", {"entries": [{"text": "the secret question"}, {"text": "more"}]},
+              expected=1)
+    with store.tx() as db:
+        store.forgetting(db)
+        store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+        store.put("research_topic", "default", "default", {"entries": [{"text": "more"}]}, db=db)
+    topic = (_materials(data_root) / "records" / "research_topic.jsonl").read_text(encoding="utf-8")
+    assert "secret" not in topic and len(topic.splitlines()) == 1
+    for copy in (backup, damaged):
+        db = sqlite3.connect(copy)
+        try:
+            bodies = " ".join(row[0] for row in db.execute("SELECT body FROM objects WHERE kind IN ('memory','research_topic')"))
+        finally:
+            db.close()
+        assert "secret" not in bodies and "more" in bodies
+    assert "COPY_UNREADABLE:research_workspace_v1.damaged-2.sqlite3" in _store(data_root).bring_up_to_files()["problems"]

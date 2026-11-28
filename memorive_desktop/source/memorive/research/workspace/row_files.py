@@ -10,7 +10,7 @@ import hashlib
 import json
 
 from memorive.platform.records.datafiles import Entry
-from memorive.platform.records.lines import append, current, read_lines
+from memorive.platform.records.lines import append, current, encode_line, read_lines, write_atomic
 
 SCHEMA = 1
 
@@ -46,6 +46,15 @@ class RowFiles:
             append(path, self._line(entry, body=dict(entry.body)))
             self._written[entry.id] = _fingerprint(entry)
         return path
+
+    def forget_older(self, files, entry):
+        """Rewrite the file with only the last line of this record: what it said before goes (Store.forgetting)."""
+        path = self._path(files, entry.project)
+        lines = read_lines(path)
+        last = {record['id']: index for index, record in enumerate(lines.records)}
+        kept = [record for index, record in enumerate(lines.records) if record['id'] != entry.id or last[entry.id] == index]
+        if len(kept) != len(lines.records) or lines.problems:
+            write_atomic(path, b''.join(encode_line(record) for record in kept))
 
     def remove(self, files, entry):
         append(self._path(files, entry.project), self._line(entry, deleted=True))

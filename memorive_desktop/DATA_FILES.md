@@ -143,6 +143,10 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
   the one case where a line file is rewritten: the whole file is written again (temporary file, then moved
   over) with that record's text fields emptied in every line, a line is appended that marks it erased, and
   `ledger/redactions.jsonl` gets a line with the id, the time and the reason, never the text.
+  In the research workspace the transaction that forgets calls `Store.forgetting`: every record it changes keeps
+  no earlier line in its file, and the copies of the database kept aside (the backup made before the first
+  export, and damaged databases a rebuild moved aside) get those rows as the transaction left them, nothing
+  else. A copy that cannot be opened keeps what it held and is reported at every start, so the user can delete it.
 
 ## File records
 

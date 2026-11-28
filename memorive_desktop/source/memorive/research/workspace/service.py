@@ -378,6 +378,7 @@ class ResearchWorkspace:
             if not memory or memory['revision'] != expected_revision:
                 raise ValueError('REVISION_CONFLICT')
             # Tombstones contain no previous content; worker context is rechecked before publication.
+            self.store.forgetting(db)
             self.store.put('memory', memory_id, memory['project'], dict(memory, text='', active=False), expected=expected_revision, db=db)
             self.store.event('MEMORY_FORGOTTEN', memory_id, {}, db)
         return {'status': 'FORGOTTEN'}

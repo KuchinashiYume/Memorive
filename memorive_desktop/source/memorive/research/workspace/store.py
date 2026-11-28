@@ -26,6 +26,8 @@ class _Connection(sqlite3.Connection):
         super().__init__(*args,**kwargs)
         self.pending={}
         self.restored=set()  # (kind, id) written by Store.restore in this transaction
+        self.forgetting=False  # Store.forgetting: this transaction makes the user's text go
+        self.forgotten={}  # while forgetting: (kind, id) -> the body put, or None when deleted, of every row changed
 
 class Store:
     def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN',files=None):
@@ -96,14 +98,16 @@ class Store:
                 self._pend_changed_rows(db)
             if not db.pending:
                 db.commit()
-                return
-            from memorive.platform.records.lines import undo_on_error
-            # Files first: a crash after them and before the commit leaves the files ahead, and the next start
-            # brings the database up to them. An error in either puts the files back as they were.
-            with undo_on_error():
-                written=self.files.write_files(list(db.pending.values()),db)
-                db.commit()
-            self.files.update_catalog(written)
+            else:
+                from memorive.platform.records.lines import undo_on_error
+                # Files first: a crash after them and before the commit leaves the files ahead, and the next start
+                # brings the database up to them. An error in either puts the files back as they were.
+                with undo_on_error():
+                    written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
+                    db.commit()
+                self.files.update_catalog(written)
+            if db.forgotten:
+                self._scrub_backups(db.forgotten)
         except BaseException:
             db.rollback()
             raise
@@ -189,6 +193,8 @@ class Store:
         updated=now()
         db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
             (kind,identity,project,serialized,rev,updated))
+        if getattr(db,'forgetting',False):
+            db.forgotten[(kind,identity)]=json.loads(serialized)
         if self.files is not None and self.files.keeps(kind,body,db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,project,json.loads(serialized),rev,updated)
@@ -218,9 +224,58 @@ class Store:
         or the next start would bring it back from them."""
         row=db.execute('SELECT project,revision,body FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
         db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
+        if getattr(db,'forgetting',False):
+            db.forgotten[(kind,identity)]=None
         if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body']),db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
+
+    def forgetting(self,db):
+        """Mark this transaction as one that makes the user's text go (a memory or a conversation forgotten). Its
+        records keep no earlier line in their files, and the copies of the database kept aside (BACKUP_NAME and
+        the damaged ones that a rebuild moved aside) get the records as this transaction leaves them; nothing
+        else in those copies changes."""
+        db.forgetting=True
+
+    def _scrub_backups(self,forgotten):
+        """Give the copies kept aside the rows a forgetting transaction changed, as it left them (rows of every kind,
+        kept in files or not); a kind may clean its other tables there (scrub_copy)."""
+        for path in sorted([self.root/self.BACKUP_NAME,*self.root.glob('research_workspace_v1.damaged-*.sqlite3')]):
+            if not path.exists():
+                continue
+            try:
+                copy=sqlite3.connect(path,timeout=15)
+                try:
+                    for (kind,identity),body in sorted(forgotten.items()):
+                        if body is None:
+                            copy.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
+                        else:
+                            copy.execute('UPDATE objects SET body=? WHERE kind=? AND id=?',(packed(body),kind,identity))
+                        scrub=getattr(self.files.kinds.get(kind),'scrub_copy',None) if self.files is not None else None
+                        if scrub is not None:
+                            scrub(copy,kind,identity,body)
+                    copy.commit()
+                finally:
+                    copy.close()
+            except (sqlite3.DatabaseError,OSError):
+                # A copy too damaged to open keeps what it held; every start reports it (bring_up_to_files), so the
+                # user can delete it.
+                pass
+
+    def _unreadable_copies(self):
+        found=[]
+        for path in sorted([self.root/self.BACKUP_NAME,*self.root.glob('research_workspace_v1.damaged-*.sqlite3')]):
+            if not path.exists():
+                continue
+            try:
+                copy=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=15)
+                try:
+                    copy.execute('SELECT 1 FROM objects LIMIT 1').fetchall()
+                finally:
+                    copy.close()
+            except (sqlite3.DatabaseError,OSError):
+                found.append('COPY_UNREADABLE:'+path.name)
+        return found
 
     # --- kinds kept in files -----------------------------------------------------------------------------
 
@@ -325,7 +380,9 @@ class Store:
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         self.files.rebuild_catalog(self.files.scan())
-        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,'problems':scan.problems}
+        # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
+        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,
+                'problems':scan.problems+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while

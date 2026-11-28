@@ -51,6 +51,11 @@ class FileKind(Protocol):
     # Optional: watches, {table: column}: a table of the workspace database that code writes with SQL of its own,
     # and the column that holds this kind's record id. When rows of it change in a transaction, Store.tx writes
     # those records again with the transaction (the excerpts of a material, the archive state of a conversation).
+    # Optional: forget_older(files, entry) runs after write when the transaction forgets (Store.forgetting): a kind
+    # of line records takes the earlier lines of the record out of its file, so no earlier text stays there.
+    # Optional: scrub_copy(copy, kind, id, body) runs on each copy of the database kept aside after a forgetting
+    # transaction, for tables of the kind beside the object rows (the search text of conversations); body is the
+    # row as the transaction left it, None when deleted.
     # Optional: restored(files, entry, db) runs after Store.restore wrote the record's row, for rows of other
     # tables that the record brings with it (the artifact and chunk of a confirmed knowledge entry). It must
     # write them so that running it twice gives the same rows (INSERT ... ON CONFLICT / OR REPLACE).
@@ -130,9 +135,10 @@ class DataFiles:
         database never holds what the files do not."""
         self.update_catalog(self.write_files(entries))
 
-    def write_files(self, entries: Iterable[Entry], db=None) -> list[tuple[Entry, Path | None]]:
+    def write_files(self, entries: Iterable[Entry], db=None, forget=False) -> list[tuple[Entry, Path | None]]:
         """Each record's files through its kind; a deleted record's files are taken away (path None). db: the
-        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction)."""
+        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction).
+        forget: the transaction makes the user's text go; kinds take earlier lines out (forget_older)."""
         written = []
         self.transaction = db
         try:
@@ -142,6 +148,9 @@ class DataFiles:
                     written.append((entry, None))
                 else:
                     written.append((entry, self.kinds[entry.kind].write(self, entry)))
+                    older = getattr(self.kinds[entry.kind], "forget_older", None)
+                    if forget and older is not None:
+                        older(self, entry)
         finally:
             self.transaction = None
         return written
