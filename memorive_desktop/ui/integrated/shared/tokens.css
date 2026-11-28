@@ -36,4 +36,8 @@
   --desktop-icon: calc(18px * var(--desktop-scale));
   --desktop-control: calc(38px * var(--desktop-scale));
   --desktop-control-compact: calc(34px * var(--desktop-scale));
+  /* Rounding: controls, list cards and pop-ups 10; panels 14; a box inside another within 8px of its edge 6. */
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-inset: 6px;
 }

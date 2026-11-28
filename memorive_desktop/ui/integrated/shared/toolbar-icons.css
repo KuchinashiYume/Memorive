@@ -200,7 +200,7 @@
 @container (max-width: 760px) {
   .desktop-toolbar-icon {
     --desktop-toolbar-size: var(--desktop-control-compact);
-    border-radius: 9px !important;
+    border-radius: var(--radius-control) !important;
   }
   .desktop-toolbar-icon::before { width: calc(16px * var(--desktop-scale)); height: calc(16px * var(--desktop-scale)); }
   .desktop-icon-segmented > .desktop-toolbar-icon { --desktop-toolbar-size: calc(var(--desktop-control-compact) - 6px); }

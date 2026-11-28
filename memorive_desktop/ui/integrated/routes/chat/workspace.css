@@ -60,7 +60,7 @@
 #desktop-settings-preview #memo-settings-page .memo-connections-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-sidebar { min-width:0; }
 #desktop-settings-preview #memo-settings-page #memo-connections-list { display:grid; gap:4px; min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:var(--radius-control); background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item strong { font-size:var(--memo-size-small); font-weight:400; overflow-wrap:anywhere; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item small { color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.4; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item[aria-current="true"] { border-color:var(--selection-border); background:var(--surface-selected); }
@@ -155,7 +155,7 @@
 #memo-chat-page .memo-message-body{font-size:var(--memo-size-small);line-height:1.9}
 .memo-copy-message{margin-left:auto;border:0;background:transparent;cursor:pointer;font-size:var(--memo-size-small);color:var(--desktop-text-secondary,#6E675E);opacity:0;padding:3px 6px}.memo-message:hover .memo-copy-message,.memo-copy-message:focus-visible{opacity:1}
 #memo-chat-page .memo-composer{border:0;padding:8px max(22px,calc((100% - 770px)/2)) 9px;background:transparent}
-.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:13px;background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
+.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:var(--radius-panel);background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
 .memo-input-shell:focus-within{border-color:var(--desktop-selection-border,#D9D1C2);box-shadow:0 0 0 2px #A2603F12}
 #memo-chat-page .memo-composer textarea{border:0;background:transparent;border-radius:0;min-height:76px;max-height:200px;padding:15px 16px 6px;resize:none;field-sizing:content;box-shadow:none;outline:none;font-size:var(--memo-size-small)}
 #memo-chat-page .memo-composer-bar{padding:0 12px 10px;margin:0;font-size:var(--memo-size-small)}
@@ -248,7 +248,7 @@
 #desktop-chat-preview .memo-material-toolbar{display:flex;justify-content:flex-end;padding:7px 12px 0}
 #desktop-chat-preview .memo-inline-error{color:var(--status-error,#A44236)}
 #desktop-chat-preview .memo-review{border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface-raised)}
-#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:9px;transition:background-color 140ms ease,box-shadow 140ms ease}
+#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:var(--radius-inset);transition:background-color 140ms ease,box-shadow 140ms ease}
 #memo-chat-page .memo-project-row:hover,#memo-chat-page .memo-project-row:focus-within,#memo-chat-page .memo-thread-row:not([aria-current=true]):hover,#memo-chat-page .memo-thread-row:not([aria-current=true]):focus-within{background:var(--nav-hover,var(--desktop-surface-hover))}
 #memo-chat-page .memo-project-row>.memo-icon-action{opacity:0;transition:opacity 140ms ease}
 #memo-chat-page .memo-project-row:hover>.memo-icon-action,#memo-chat-page .memo-project-row:focus-within>.memo-icon-action{opacity:1}
@@ -331,7 +331,7 @@
 /* The projects panel's collapse handle sits inside its right edge (the panel keeps room for it); the expand handle
    takes its place on the chat's left edge while the panel is collapsed. */
 #memo-chat-page .memo-conversations{padding-right:22px}   /* 14px of the panel's width are the handle's */
-#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:7px;background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
+#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
 #memo-chat-page .memo-panel-handle::before{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;background:currentColor;-webkit-mask:var(--desktop-chevron-down) center/12px 12px no-repeat;mask:var(--desktop-chevron-down) center/12px 12px no-repeat;transform:rotate(90deg)}
 #memo-chat-page .memo-panel-handle:hover{background:var(--nav-hover);color:var(--text-primary)}
 #memo-chat-page .memo-panel-handle:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}

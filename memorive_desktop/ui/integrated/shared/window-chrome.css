@@ -28,7 +28,7 @@
 #desktop-settings-preview .desktop-settings-panel:not([data-panel="workflow"]) .desktop-settings-refinement-section {border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
 #desktop-settings-preview .desktop-settings-panel:not([data-panel="workflow"]) .desktop-settings-api-card > .desktop-settings-refinement-section {border:0;background:none;}
 #desktop-settings-preview .desktop-user-form {padding:15px;}
-#desktop-settings-preview .desktop-user-avatar-row {padding:16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
+#desktop-settings-preview .desktop-user-avatar-row {padding:16px;border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);}
 #desktop-settings-preview .desktop-research-preferences {font-family:inherit;}
 #desktop-settings-preview .desktop-research-preferences > .switch-row {padding:12px 16px;margin:0 0 16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
 #desktop-settings-preview .desktop-research-preference-fields {gap:16px;}
@@ -68,7 +68,7 @@
 .desktop-refinement-label {display:flex!important;align-items:center;gap:8px;min-width:0;width:100%;}
 .desktop-refinement-label > strong {display:block;min-width:0;}
 .desktop-refinement-label > .desktop-refinement-help {flex:0 0 auto;margin:0 0 0 auto;}
-.desktop-report-schedule {border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface);padding:16px;min-width:0;}
+.desktop-report-schedule {border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);padding:16px;min-width:0;}
 .desktop-report-schedule-head,.desktop-report-schedule-head > strong {display:flex;align-items:center;gap:8px;}
 .desktop-report-schedule-head {justify-content:space-between;padding-bottom:10px;}
 .desktop-report-schedule-head > small {color:var(--text-secondary);white-space:nowrap;}
@@ -83,8 +83,8 @@
 .desktop-report-month-picker > summary {display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;font:inherit;}
 .desktop-report-month-picker > summary::-webkit-details-marker {display:none;}
 .desktop-report-month-picker svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;}
-.desktop-report-calendar {position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:266px;padding:10px;background:var(--surface-main,#fffdf9);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:0 4px 18px #0002;}
-.desktop-report-day {width:30px;height:30px;border:1px solid transparent;border-radius:7px;background:none;color:var(--text-primary);font:inherit;cursor:pointer;}
+.desktop-report-calendar {position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:266px;padding:10px;background:var(--surface-main,#fffdf9);border:1px solid var(--border-subtle);border-radius:var(--radius-control);box-shadow:0 4px 18px #0002;}
+.desktop-report-day {width:30px;height:30px;border:1px solid transparent;border-radius:var(--radius-control);background:none;color:var(--text-primary);font:inherit;cursor:pointer;}
 .desktop-report-day[aria-pressed="true"] {background:var(--desktop-brand,#A2603F);color:white;}
 .desktop-report-day:hover,.desktop-report-day:focus-visible {border-color:var(--desktop-brand,#A2603F);}
 #settings-report-schedule-status:empty {display:none;}

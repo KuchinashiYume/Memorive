@@ -45,6 +45,10 @@
   --desktop-icon: calc(18px * var(--desktop-scale));
   --desktop-control: calc(38px * var(--desktop-scale));
   --desktop-control-compact: calc(34px * var(--desktop-scale));
+  /* Rounding: controls, list cards and pop-ups 10; panels 14; a box inside another within 8px of its edge 6. */
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-inset: 6px;
 }
 /* Base styles of the main window's nine routes: settings, inbox, tasks, messages, sessions, library,
    worklog, the model leaderboard (#desktop-leaderboard-preview) and research Q&A
@@ -181,8 +185,9 @@
   & .desktop-main-back {
     width: 30px;
     height: 30px;
-    padding: 0 0 2px;
-    border-radius: 9px;
+    min-height: 30px;
+    padding: 0;
+    border-radius: var(--radius-control);
     font-family: var(--memo-font-code);
     font-size: var(--memo-size-title);
     font-weight: 400;
@@ -195,13 +200,12 @@
     display: flex;
     min-width: 0;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     margin-left: calc(4px - clamp(16px, 2vw, 26px));
   }
   & .desktop-page-heading-with-back .desktop-main-back {
     align-self: center;
     flex: 0 0 auto;
-    transform: translateY(4px);
   }
 }
 
@@ -334,7 +338,7 @@
     gap: calc(9px * var(--desktop-scale));
     padding: calc(9px * var(--desktop-scale)) calc(10px * var(--desktop-scale));
     border: 1px solid transparent;
-    border-radius: 11px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--desktop-text-secondary);
     font: inherit;
@@ -577,7 +581,7 @@
     z-index: 50;
     max-width: min(280px, calc(100% - 16px));
     padding: 7px 10px;
-    border-radius: 9px;
+    border-radius: var(--radius-control);
     background: var(--desktop-tooltip-bg);
     color: var(--desktop-tooltip-text);
     font-size: var(--memo-size-small);
@@ -1868,7 +1872,7 @@
 
 #desktop-settings-preview .desktop-settings-pane-resizer:hover::after, #desktop-settings-preview .desktop-settings-pane-resizer:focus-visible::after, #desktop-settings-preview .desktop-settings-workarea[data-resizing] .desktop-settings-pane-resizer::after { opacity:1; transform:scaleX(2); }
 
-#desktop-settings-preview .desktop-settings-category { display:grid; width:100%; height:auto; min-height:60px; flex-shrink:0; grid-template-columns:28px minmax(0,1fr) 18px; align-items:center; gap:8px; padding:10px 9px; overflow:hidden; border:1px solid var(--border-default); border-radius:11px; background:var(--surface-raised); color:var(--text-primary); text-align:left; cursor:pointer; transition:grid-template-columns 220ms cubic-bezier(.2,.8,.2,1), gap 220ms cubic-bezier(.2,.8,.2,1), padding 220ms cubic-bezier(.2,.8,.2,1), background 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
+#desktop-settings-preview .desktop-settings-category { display:grid; width:100%; height:auto; min-height:60px; flex-shrink:0; grid-template-columns:28px minmax(0,1fr) 18px; align-items:center; gap:8px; padding:10px 9px; overflow:hidden; border:1px solid var(--border-default); border-radius:var(--radius-control); background:var(--surface-raised); color:var(--text-primary); text-align:left; cursor:pointer; transition:grid-template-columns 220ms cubic-bezier(.2,.8,.2,1), gap 220ms cubic-bezier(.2,.8,.2,1), padding 220ms cubic-bezier(.2,.8,.2,1), background 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
 
 #desktop-settings-preview .desktop-settings-category:hover { background:var(--surface-hover); border-color:var(--border-strong); }
 
@@ -1918,7 +1922,7 @@
 
 #desktop-settings-preview #settings-workflow-view-label { color:var(--text-muted); font-size:var(--memo-size-small); white-space:nowrap; }
 
-#desktop-settings-preview .desktop-settings-panel-head .desktop-settings-back { display:grid; width:30px; min-width:30px; height:30px; place-items:center; padding:0 0 2px; border-radius:9px; font-size:var(--memo-size-title); font-weight:400; line-height:1; }
+#desktop-settings-preview .desktop-settings-panel-head .desktop-settings-back { display:grid; width:30px; min-width:30px; height:30px; min-height:30px; place-items:center; padding:0; border-radius:var(--radius-control); font-size:var(--memo-size-title); font-weight:400; line-height:1; }
 
 #desktop-settings-preview .desktop-settings-panel-head h3, #desktop-settings-preview .desktop-settings-node-head h3 { margin:0; font-size:var(--memo-size-body); font-weight:700; line-height:1.3; }
 
@@ -2078,7 +2082,7 @@
 
 #desktop-settings-preview .desktop-settings-fieldset legend { padding:0 5px; color:var(--text-secondary); font-size:var(--memo-size-small); }
 
-#desktop-settings-preview .desktop-settings-status-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; padding:10px; border-radius:9px; }
+#desktop-settings-preview .desktop-settings-status-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; padding:10px; border-radius:var(--radius-control); }
 
 #desktop-settings-preview .desktop-settings-status-card span { color:var(--text-secondary); font-size:var(--memo-size-small); }
 
@@ -2122,7 +2126,7 @@
 
 #desktop-settings-preview .desktop-settings-flow-legend span { display:inline-flex; align-items:center; gap:6px; }
 
-#desktop-settings-preview .desktop-settings-legend-disabled { position:relative; display:inline-block; width:9px; height:9px; border:1.5px solid var(--text-disabled); border-radius:50%; }
+#desktop-settings-preview .desktop-settings-legend-disabled { position:relative; display:inline-block; width:9px; height:9px; border:1px solid var(--text-disabled); border-radius:50%; }
 
 #desktop-settings-preview .desktop-settings-legend-disabled::after { content:""; position:absolute; top:3px; left:-2px; width:11px; border-top:1.5px solid var(--text-disabled); transform:rotate(-45deg); }
 
@@ -2319,7 +2323,7 @@
 #desktop-settings-preview #settings-adjust-model,
 #desktop-settings-preview #settings-adjust-fallback { min-width:58px; flex:0 0 auto; white-space:nowrap; writing-mode:horizontal-tb; }
 
-#desktop-settings-preview .desktop-settings-stepper { display:grid; grid-template-columns:30px minmax(48px,70px) 30px; align-items:center; border:1px solid var(--border-default); border-radius:9px; overflow:hidden; background:var(--surface-raised); }
+#desktop-settings-preview .desktop-settings-stepper { display:grid; grid-template-columns:30px minmax(48px,70px) 30px; align-items:center; border:1px solid var(--border-default); border-radius:var(--radius-control); overflow:hidden; background:var(--surface-raised); }
 
 #desktop-settings-preview .desktop-settings-stepper button { height:32px; border:0; background:transparent; cursor:pointer; }
 
@@ -2663,7 +2667,7 @@
 
 #desktop-inbox-preview .desktop-inbox-list { display:grid; }
 
-#desktop-inbox-preview .desktop-inbox-card { display:grid; min-height:62px; grid-template-columns:44px minmax(0,1fr) 96px 44px; align-items:center; border:1px solid var(--border-default); border-radius:11px; background:var(--surface-raised); font-size:var(--memo-size-small); font-weight:400; cursor:pointer; box-shadow:var(--shadow-soft); transition:background 140ms ease, border-color 140ms ease, box-shadow 150ms ease; }
+#desktop-inbox-preview .desktop-inbox-card { display:grid; min-height:62px; grid-template-columns:44px minmax(0,1fr) 96px 44px; align-items:center; border:1px solid var(--border-default); border-radius:var(--radius-control); background:var(--surface-raised); font-size:var(--memo-size-small); font-weight:400; cursor:pointer; box-shadow:var(--shadow-soft); transition:background 140ms ease, border-color 140ms ease, box-shadow 150ms ease; }
 
 #desktop-inbox-preview .desktop-inbox-card:hover { border-color:var(--border-strong); }
 
@@ -5796,7 +5800,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #desktop-settings-preview .desktop-settings-panel:not([data-panel="workflow"]) .desktop-settings-refinement-section {border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
 #desktop-settings-preview .desktop-settings-panel:not([data-panel="workflow"]) .desktop-settings-api-card > .desktop-settings-refinement-section {border:0;background:none;}
 #desktop-settings-preview .desktop-user-form {padding:15px;}
-#desktop-settings-preview .desktop-user-avatar-row {padding:16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
+#desktop-settings-preview .desktop-user-avatar-row {padding:16px;border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);}
 #desktop-settings-preview .desktop-research-preferences {font-family:inherit;}
 #desktop-settings-preview .desktop-research-preferences > .switch-row {padding:12px 16px;margin:0 0 16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
 #desktop-settings-preview .desktop-research-preference-fields {gap:16px;}
@@ -5836,7 +5840,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 .desktop-refinement-label {display:flex!important;align-items:center;gap:8px;min-width:0;width:100%;}
 .desktop-refinement-label > strong {display:block;min-width:0;}
 .desktop-refinement-label > .desktop-refinement-help {flex:0 0 auto;margin:0 0 0 auto;}
-.desktop-report-schedule {border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface);padding:16px;min-width:0;}
+.desktop-report-schedule {border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);padding:16px;min-width:0;}
 .desktop-report-schedule-head,.desktop-report-schedule-head > strong {display:flex;align-items:center;gap:8px;}
 .desktop-report-schedule-head {justify-content:space-between;padding-bottom:10px;}
 .desktop-report-schedule-head > small {color:var(--text-secondary);white-space:nowrap;}
@@ -5851,8 +5855,8 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 .desktop-report-month-picker > summary {display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;font:inherit;}
 .desktop-report-month-picker > summary::-webkit-details-marker {display:none;}
 .desktop-report-month-picker svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;}
-.desktop-report-calendar {position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:266px;padding:10px;background:var(--surface-main,#fffdf9);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:0 4px 18px #0002;}
-.desktop-report-day {width:30px;height:30px;border:1px solid transparent;border-radius:7px;background:none;color:var(--text-primary);font:inherit;cursor:pointer;}
+.desktop-report-calendar {position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:266px;padding:10px;background:var(--surface-main,#fffdf9);border:1px solid var(--border-subtle);border-radius:var(--radius-control);box-shadow:0 4px 18px #0002;}
+.desktop-report-day {width:30px;height:30px;border:1px solid transparent;border-radius:var(--radius-control);background:none;color:var(--text-primary);font:inherit;cursor:pointer;}
 .desktop-report-day[aria-pressed="true"] {background:var(--desktop-brand,#A2603F);color:white;}
 .desktop-report-day:hover,.desktop-report-day:focus-visible {border-color:var(--desktop-brand,#A2603F);}
 #settings-report-schedule-status:empty {display:none;}
@@ -5975,7 +5979,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #desktop-settings-preview #memo-settings-page .memo-connections-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-sidebar { min-width:0; }
 #desktop-settings-preview #memo-settings-page #memo-connections-list { display:grid; gap:4px; min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:var(--radius-control); background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item strong { font-size:var(--memo-size-small); font-weight:400; overflow-wrap:anywhere; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item small { color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.4; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item[aria-current="true"] { border-color:var(--selection-border); background:var(--surface-selected); }
@@ -6070,7 +6074,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #memo-chat-page .memo-message-body{font-size:var(--memo-size-small);line-height:1.9}
 .memo-copy-message{margin-left:auto;border:0;background:transparent;cursor:pointer;font-size:var(--memo-size-small);color:var(--desktop-text-secondary,#6E675E);opacity:0;padding:3px 6px}.memo-message:hover .memo-copy-message,.memo-copy-message:focus-visible{opacity:1}
 #memo-chat-page .memo-composer{border:0;padding:8px max(22px,calc((100% - 770px)/2)) 9px;background:transparent}
-.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:13px;background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
+.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:var(--radius-panel);background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
 .memo-input-shell:focus-within{border-color:var(--desktop-selection-border,#D9D1C2);box-shadow:0 0 0 2px #A2603F12}
 #memo-chat-page .memo-composer textarea{border:0;background:transparent;border-radius:0;min-height:76px;max-height:200px;padding:15px 16px 6px;resize:none;field-sizing:content;box-shadow:none;outline:none;font-size:var(--memo-size-small)}
 #memo-chat-page .memo-composer-bar{padding:0 12px 10px;margin:0;font-size:var(--memo-size-small)}
@@ -6163,7 +6167,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #desktop-chat-preview .memo-material-toolbar{display:flex;justify-content:flex-end;padding:7px 12px 0}
 #desktop-chat-preview .memo-inline-error{color:var(--status-error,#A44236)}
 #desktop-chat-preview .memo-review{border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface-raised)}
-#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:9px;transition:background-color 140ms ease,box-shadow 140ms ease}
+#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:var(--radius-inset);transition:background-color 140ms ease,box-shadow 140ms ease}
 #memo-chat-page .memo-project-row:hover,#memo-chat-page .memo-project-row:focus-within,#memo-chat-page .memo-thread-row:not([aria-current=true]):hover,#memo-chat-page .memo-thread-row:not([aria-current=true]):focus-within{background:var(--nav-hover,var(--desktop-surface-hover))}
 #memo-chat-page .memo-project-row>.memo-icon-action{opacity:0;transition:opacity 140ms ease}
 #memo-chat-page .memo-project-row:hover>.memo-icon-action,#memo-chat-page .memo-project-row:focus-within>.memo-icon-action{opacity:1}
@@ -6246,7 +6250,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 /* The projects panel's collapse handle sits inside its right edge (the panel keeps room for it); the expand handle
    takes its place on the chat's left edge while the panel is collapsed. */
 #memo-chat-page .memo-conversations{padding-right:22px}   /* 14px of the panel's width are the handle's */
-#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:7px;background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
+#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
 #memo-chat-page .memo-panel-handle::before{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;background:currentColor;-webkit-mask:var(--desktop-chevron-down) center/12px 12px no-repeat;mask:var(--desktop-chevron-down) center/12px 12px no-repeat;transform:rotate(90deg)}
 #memo-chat-page .memo-panel-handle:hover{background:var(--nav-hover);color:var(--text-primary)}
 #memo-chat-page .memo-panel-handle:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
@@ -6686,7 +6690,7 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 @container (max-width: 760px) {
   .desktop-toolbar-icon {
     --desktop-toolbar-size: var(--desktop-control-compact);
-    border-radius: 9px !important;
+    border-radius: var(--radius-control) !important;
   }
   .desktop-toolbar-icon::before { width: calc(16px * var(--desktop-scale)); height: calc(16px * var(--desktop-scale)); }
   .desktop-icon-segmented > .desktop-toolbar-icon { --desktop-toolbar-size: calc(var(--desktop-control-compact) - 6px); }
@@ -6808,6 +6812,17 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 
 .desktop-settings-browser-choice{display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap}.desktop-settings-browser-choice .select{width:240px;max-width:100%}
 
+</style>
+<style>/* Control sizes (yume 11-28, 審核乙's list batch 3): text buttons, fields and selects are one height, 38, the
+   height of the toolbar's icon buttons; icon buttons are 38 on a page and 30 in a panel's head or inside an input.
+   Loaded after every route's styles, so the heights here are the ones that count. */
+:is(.soft-button,.primary-button,.danger-button):not(.desktop-toolbar-icon) { min-height:var(--desktop-control) !important; padding-block:0 !important; }
+:is(input.field,select.field,.select,.search-field,.desktop-settings-select-trigger) { height:var(--desktop-control) !important; min-height:var(--desktop-control) !important; padding-block:0 !important; }
+.desktop-window .desktop-icon-button { width:var(--desktop-control); height:var(--desktop-control); }
+#desktop-settings-preview .desktop-settings-workflow-kind { width:var(--desktop-control); height:var(--desktop-control); }
+#desktop-settings-preview .memo-icon-action { width:var(--desktop-control); min-width:var(--desktop-control); height:var(--desktop-control); border-radius:var(--radius-control); }
+#memo-chat-page .memo-icon-action { width:30px; min-width:30px; height:30px; border-radius:var(--radius-control); }
+#desktop-messages-preview .desktop-messages-star { width:28px; min-width:28px; }
 </style>
 <style>/* memo-scrollbars-134 */
 /* Fixed track geometry: only the painted thumb changes near an edge. */
