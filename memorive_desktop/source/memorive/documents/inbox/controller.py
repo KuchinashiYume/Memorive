@@ -310,12 +310,22 @@ class InboxController:
         request_id: str,
         source_kind: str = "picker",
         storage_location: str | None = None,
+        held_elsewhere: Sequence[Mapping[str, Any] | None] | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
-        """storage_location: where the papers go when they are processed; None: the default location."""
+        """storage_location: where the papers go when they are processed; None: the default location.
+        held_elsewhere: for each path, where its original stays (a PDF of Zotero or Obsidian; documents/storage/
+        external.py) or None; the inbox's copy of such a paper goes once it has been processed."""
         accepted_request = require_identifier(request_id, "request_id")
         if source_kind not in {"picker", "drop", "sample"}:
             raise InboxError("INBOX_IMPORT_SOURCE_KIND_INVALID")
+        from memorive.documents.storage import external
+        try:
+            elsewhere = [external.checked(value) for value in (held_elsewhere or [None] * len(paths))]
+        except (ValueError, TypeError):
+            raise InboxError("INBOX_HELD_ELSEWHERE_INVALID") from None
+        if len(elsewhere) != len(paths):
+            raise InboxError("INBOX_HELD_ELSEWHERE_INVALID")
         if storage_location is not None:
             require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
@@ -381,6 +391,7 @@ class InboxController:
                     "created_at": utc_now(),
                     "updated_at": utc_now(),
                     **({} if storage_location is None else {"storage_location": storage_location}),
+                    **({} if elsewhere[index] is None else {"held_elsewhere": elsewhere[index]}),
                 }
             )
             if item_id not in batch["item_ids"]:

@@ -12,6 +12,7 @@ and once a minute at those that are finished. Nothing is written while nothing c
 long, are kept apart from its record (connections.py, results_of).
 """
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -38,6 +39,30 @@ def job_results(library, job_id):
     return results
 
 
+def held_elsewhere(workspace, document):
+    """Where a connected app keeps a document's PDF, for the inbox (documents/storage/external.py): memo processes it
+    and keeps no copy. From Zotero also the item's first author's family name, year and DOI: the paper's id is made
+    from them (a paper of Zotero needs no other confirmation of its author and year)."""
+    from memorive.documents.storage import external
+    connection = workspace.store.get('connection', document['connection_id']) or {}
+    provider = connection.get('provider')
+    if provider not in external.HELD_BY or not document.get('path') or not document.get('file_hash'):
+        return None
+    try:
+        size = os.stat(document['path']).st_size
+    except OSError:
+        return None
+    record = {'held_by': provider, 'path': str(document['path']), 'sha256': str(document['file_hash']).upper(), 'bytes': size}
+    if provider == 'zotero':
+        record.update({k: str(document[v]) for k, v in (('item', 'item_key'), ('attachment', 'attachment_key'),
+                                                         ('library', 'library_id')) if document.get(v)})
+        authors = document.get('authors') or []
+        record['bibliographic'] = {k: v for k, v in {
+            'surname': external.surname_of(authors[0]) if authors else '', 'year': external.year_of(document.get('year')),
+            'doi': str(document.get('doi') or ''), 'item': str(document.get('item_key') or '')}.items() if v}
+    return record
+
+
 def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     """Give the workspace's connections the desktop's inbox: a connected app's document is staged
     (stage_inbox_paths), imported and dispatched through the inbox methods (desktop_call), and its
@@ -51,8 +76,20 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
         if not staged:
             result = stage_inbox_paths([document['path']])
             staged = workspace.store.put('connector_stage', identity, document['project'], result)
-        batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker'})
+        held = held_elsewhere(workspace, document)
+        batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker',
+                                                   'held_elsewhere': [held]})
         item = batch['items'][0]['item']
+        if item.get('state') != 'ERROR':
+            for path in staged['paths']:  # the inbox has its copy now; the one staged for it is not kept
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            try:
+                os.rmdir(Path(staged['paths'][0]).parent)  # stage_<id>/, made for this one document
+            except (OSError, IndexError):
+                pass
         if item['state'] == 'DEDUPLICATED':
             # The same file is already in the inbox: follow that item.
             item = desktop_call('inbox.item_detail', {'item_id': item['duplicate_of']})
