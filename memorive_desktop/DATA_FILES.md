@@ -239,8 +239,8 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | the storage locations on other drives, which job's products are in which, and moves and clean-ups not finished (the register `core_jobs/storage.sqlite3` is its index) | `library/locations.json`, written whole with each change |
 | the user's notes on the findings of the checks (the review database is their index) | `review.jsonl` in the paper's folder |
 
-Conversations and answer versions, imported sessions and the storage locations follow in their own batches,
-each in its own place of the layout above.
+Conversations and answer versions and imported sessions follow in their own batches, each in its own place of
+the layout above.
 
 Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
 the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
