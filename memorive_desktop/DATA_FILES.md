@@ -280,7 +280,7 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | In files | Where |
 | --- | --- |
 | projects | `projects/[P-…] name/project.json` |
-| the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl` |
+| the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl`; a material's line names the set of excerpts it goes with (`excerpts`) and the excerpt file names its set in its first line, written after the line: a material whose new excerpts a crash kept from being written is read as the line of the set its file holds |
 | knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
 | the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
 | the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`, `work/inbox/` (the notes of `inbox.md` and the records they became, kept before `inbox.md` is emptied; filing the same notes again gives those records); the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` is written once and then left to the user; `inbox.md` too, except that memo empties its notes once an agent has filed them and adds notes carried from an old `inbox.md` after a move |

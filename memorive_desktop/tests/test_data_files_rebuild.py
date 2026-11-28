@@ -333,14 +333,18 @@ def test_material_and_its_excerpts_are_kept_in_the_project_folder(data_root):
     folder = _materials(data_root)
     lines = (folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1 and json.loads(lines[0])["body"]["title"] == "art_1"
-    excerpts = [json.loads(line) for line in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8").splitlines()]
+    head, *excerpts = [json.loads(line) for line in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert head["kind"] == "excerpts" and head["set"] == json.loads(lines[0])["excerpts"]  # the line names the set
     assert [e["id"] for e in excerpts] == ["ev_1", "ev_2"] and excerpts[0]["text"] == "text of ev_1"
     # Excerpts added without a change of the material's row (as card fields are) reach the file too.
     again = _store(data_root)
     with again.tx() as db:
         db.execute("INSERT INTO chunks VALUES('evf_1','art_1','default','a field',1,1,NULL,?)", (digest("a field"),))
     assert "evf_1" in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8")
-    assert len((folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+    # The material's line is written again with the same revision, naming the new set of excerpts.
+    first, second = [json.loads(line) for line in (folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()]
+    head = json.loads((folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert second["revision"] == first["revision"] and second["excerpts"] == head["set"] != first["excerpts"]
 
 
 def test_material_of_a_temporary_conversation_is_not_kept_in_files(data_root):
@@ -802,10 +806,10 @@ def test_an_excerpt_whose_text_was_changed_by_hand_is_not_taken_and_is_reported(
     store = _store(data_root)
     _material(store, "art_1", chunks=["ev_1", "ev_2"])
     excerpts = _materials(data_root) / "materials" / "art_1.jsonl"
-    lines = excerpts.read_text(encoding="utf-8").splitlines()
-    edited = json.loads(lines[0])
+    head, first, *rest = excerpts.read_text(encoding="utf-8").splitlines()
+    edited = json.loads(first)
     edited["text"] = "text the paper never said"
-    excerpts.write_text("".join(line + chr(10) for line in [json.dumps(edited)] + lines[1:]), encoding="utf-8")
+    excerpts.write_text("".join(line + chr(10) for line in [head, json.dumps(edited)] + rest), encoding="utf-8")
     report = run(data_root)
     assert any(p.startswith("EXCERPT_NOT_TAKEN:") and p.endswith(":ev_1") for p in report["problems"])
     with store.read() as db:
@@ -856,3 +860,37 @@ def test_a_working_memory_line_a_later_version_wrote_is_read_reported_and_not_wr
     finally:
         opened.close()
     assert works.read_bytes() == text
+
+
+def test_a_material_whose_new_excerpts_were_not_written_stays_with_its_old_ones(data_root, monkeypatch):
+    import contextlib
+    import memorive.platform.records.lines as lines
+    import memorive.research.workspace.artifact_files as artifact_files
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_old"])
+    before = store.get("artifact", "art_1")
+
+    def killed(path, data, **options):
+        raise KeyboardInterrupt  # the process ends after the material's line, before its excerpts
+
+    monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
+    monkeypatch.setattr(artifact_files, "write_atomic", killed)
+    with pytest.raises(KeyboardInterrupt):
+        with store.tx() as db:
+            store.put("artifact", "art_1", "default", dict(before, title="re-indexed", content_hash="h2"), db=db)
+            db.execute("DELETE FROM chunks WHERE artifact_id='art_1'")
+            db.execute("INSERT INTO chunks VALUES('ev_new','art_1','default','new text',1,2,NULL,'x')")
+    monkeypatch.undo()
+    folder = _materials(data_root)
+    assert len((folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()) == 2  # the new line is there
+    again = _store(data_root)
+    again.bring_up_to_files()
+    assert again.get("artifact", "art_1")["title"] == "art_1"
+    again.rebuild_from_files()
+    assert again.get("artifact", "art_1")["title"] == "art_1"
+    with again.read() as db:
+        assert [r[0] for r in db.execute("SELECT id FROM chunks WHERE artifact_id='art_1'")] == ["ev_old"]
+    _material(again, "art_1", chunks=["ev_new"])  # indexed again, this time to the end
+    again.rebuild_from_files()
+    with again.read() as db:
+        assert [r[0] for r in db.execute("SELECT id FROM chunks WHERE artifact_id='art_1'")] == ["ev_new"]

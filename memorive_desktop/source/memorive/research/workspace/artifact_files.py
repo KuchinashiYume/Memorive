@@ -10,6 +10,7 @@ excerpts a transaction changed, also where the material's row did not change (wa
 """
 import hashlib
 import json
+import uuid
 
 from memorive.platform.records.authors import program
 from memorive.platform.records.datafiles import Entry
@@ -24,6 +25,24 @@ def _fingerprint(entry):
     return entry.revision, hashlib.sha256(json.dumps(entry.body, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+def _excerpt_file(path, head_only=False):
+    """The set an excerpt file names in its first line (None for a file written before sets, or for no file) and,
+    unless head_only, the file's excerpt lines as bytes."""
+    try:
+        with windows_io_path(path).open('rb') as stream:
+            first = stream.readline()
+            rest = None if head_only else stream.read()
+    except OSError:
+        return None, None
+    try:
+        head = json.loads(first.decode('utf-8'))
+    except (UnicodeDecodeError, ValueError):
+        head = None
+    if isinstance(head, dict) and head.get('kind') == 'excerpts':
+        return head.get('set'), rest
+    return None, (None if head_only else first + rest)
+
+
 class ArtifactFiles:
     kind = 'artifact'
     watches = {'chunks': 'artifact_id'}  # excerpts are written with SQL of their own in six places
@@ -31,6 +50,7 @@ class ArtifactFiles:
     def __init__(self, projects):
         self.projects = projects  # the ProjectFiles of the same DataFiles: material lies in its project's folder
         self._written = {}  # material id -> fingerprint of its last line, read from the files once per folder
+        self._sets = {}  # material id -> the set of excerpts its line, as read, goes with
         self._read_folders = set()
 
     def keeps(self, body):
@@ -41,31 +61,36 @@ class ArtifactFiles:
         if folder not in self._read_folders:
             self._read_folders.add(folder)
             for entry, _path in self._entries(files, folder):
-                self._written[entry.id] = _fingerprint(entry)
+                if entry.body is not None:
+                    self._written[entry.id] = _fingerprint(entry) + (self._sets.get(entry.id),)
         return folder
 
     def write(self, files, entry):
+        """The material's line first, then its excerpts. The line names the set of excerpts it goes with (excerpts),
+        and the excerpt file names its set in its first line: a crash between the two leaves the file of the set
+        before, and reading takes the line of that set (_entries), never the new line with the old excerpts."""
         folder = self._folder(files, entry.project)
         path = folder / 'materials.jsonl'
-        if self._written.get(entry.id) != _fingerprint(entry):
-            append(path, {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
-                          'project': entry.project,
-                          'revision': entry.revision, 'updated': entry.updated, 'body': dict(entry.body)})
-            self._written[entry.id] = _fingerprint(entry)
-        self._write_excerpts(files, folder, entry.id)
-        return path
-
-    def _write_excerpts(self, files, folder, identity):
+        excerpts_path = folder / 'materials' / f'{entry.id}.jsonl'
         rows = files.transaction.execute(
-            f"SELECT {','.join(CHUNK_COLUMNS)} FROM chunks WHERE artifact_id=? ORDER BY id", (identity,)).fetchall()
-        path = folder / 'materials' / f'{identity}.jsonl'
+            f"SELECT {','.join(CHUNK_COLUMNS)} FROM chunks WHERE artifact_id=? ORDER BY id", (entry.id,)).fetchall()
+        excerpts = b''.join(encode_line(dict(zip(CHUNK_COLUMNS, row), kind='excerpt', schema=SCHEMA)) for row in rows)
+        held_set, held = _excerpt_file(excerpts_path)
+        same = bool(rows) and held == excerpts
+        excerpt_set = (held_set if same and held_set else 'set_' + uuid.uuid4().hex) if rows else None
+        fingerprint = _fingerprint(entry) + (excerpt_set,)  # as _folder notes the last line of each material
+        if self._written.get(entry.id) != fingerprint:
+            append(path, {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
+                          'project': entry.project, 'revision': entry.revision, 'updated': entry.updated,
+                          'excerpts': excerpt_set, 'body': dict(entry.body)})
+            self._written[entry.id] = fingerprint
         if not rows:
-            remove_file(path)
-            return
-        data = b''.join(encode_line(dict(zip(CHUNK_COLUMNS, row), kind='excerpt', schema=SCHEMA)) for row in rows)
-        target = windows_io_path(path)
-        if not target.exists() or target.read_bytes() != data:
-            write_atomic(path, data)
+            remove_file(excerpts_path)
+        elif not same or held_set != excerpt_set:
+            head = encode_line({'id': entry.id + '.excerpts', 'kind': 'excerpts', 'schema': SCHEMA, 'set': excerpt_set,
+                                'at': entry.updated, 'by': program()})
+            write_atomic(excerpts_path, head + excerpts)
+        return path
 
     def remove(self, files, entry):
         folder = self._folder(files, entry.project)
@@ -80,10 +105,23 @@ class ArtifactFiles:
         lines = read_lines(path)
         for problem in lines.problems:
             files.problem(f'MATERIAL_LINE_DAMAGED:{files.relative(path)}:{problem}')
+        lines_of = {}
+        for record in lines.records:
+            lines_of.setdefault(record['id'], []).append(record)
         for record in current(lines.records).values():
             if record.get('deleted'):
                 yield Entry('artifact', record['id'], record['project'], None, record['revision'], record['updated']), path
                 continue
+            held_set, _held = _excerpt_file(folder / 'materials' / f'{record["id"]}.jsonl', head_only=True)
+            if held_set is not None and record.get('excerpts') != held_set:
+                # The excerpts of this line were not written (a crash between the two files): the line of the set the
+                # file holds is the material as it was.
+                earlier = [r for r in lines_of[record['id']] if r.get('excerpts') == held_set and not r.get('deleted')]
+                if earlier:
+                    record = earlier[-1]
+                else:
+                    files.problem(f'MATERIAL_EXCERPTS_NOT_PAIRED:{files.relative(path)}:{record["id"]}')
+            self._sets[record['id']] = record.get('excerpts')
             try:
                 yield Entry('artifact', record['id'], record['project'], record['body'], record['revision'], record['updated']), path
             except KeyError:
@@ -102,6 +140,8 @@ class ArtifactFiles:
         from memorive.research.workspace.store import digest
         kept = []
         for record in lines.records:
+            if record.get('kind') == 'excerpts':
+                continue  # the first line: which set of excerpts the file holds (write)
             # Every excerpt is stored with the hash of its text (digest): a line whose text was changed by hand,
             # or that belongs to another material, is not taken as the words of this one.
             if (record.get('artifact_id') != entry.id or not isinstance(record.get('text'), str)

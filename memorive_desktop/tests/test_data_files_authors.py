@@ -42,8 +42,9 @@ def test_material_and_excerpt_lines_carry_the_common_fields(store):
     folder = _project_folder(store)
     (line,) = _lines(folder / "materials.jsonl")
     assert line["schema"] == 1 and line["by"] == program() and line["at"] == line["updated"]
-    (excerpt,) = _lines(folder / "materials" / "art_1.jsonl")
+    head, excerpt = _lines(folder / "materials" / "art_1.jsonl")
     assert excerpt["schema"] == 1 and excerpt["kind"] == "excerpt"
+    assert head["kind"] == "excerpts" and head["schema"] == 1 and head["by"] == program() and head["set"] == line["excerpts"]
 
 
 def test_row_lines_carry_the_common_fields(store):
