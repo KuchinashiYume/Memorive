@@ -95,29 +95,25 @@
       }, 280);
     };
 
-    // Under a changed original: "process again" when Zotero has synced the new version (row.reprocess); for one Zotero
-    // has not synced yet, that it should be synced first (an original kept in Obsidian has no such button: nothing more). The new version is queued as a paper of its own (memo.connection_queue, kind process, as the button of a
-    // connected paper in Settings › Research Chat & Connections); this paper and its cards stay. The request id is this
-    // paper's and the source's, so pressing again gives back the same queued action.
-    const reprocessLine = (card) => {
+    // Beside "source changed" of an original Zotero keeps: an icon to process the new version (memo.connection_queue, kind
+    // process, as the button of a connected paper in Settings › Research Chat & Connections). row.reprocess is given only
+    // when a sync of Zotero brought other bytes; before that the icon stays, greyed, and its tip says to sync first. The
+    // new version becomes a paper of its own; this one and its cards stay. The request id is this paper's and the
+    // source's, so pressing again gives back the queued action. An original Obsidian keeps gets no icon.
+    const reprocessButton = (card) => {
       let target = null;
       try { target = card.dataset.reprocess ? JSON.parse(card.dataset.reprocess) : null; } catch (_error) { target = null; }
-      if (!target) {
-        const hint = document.createElement('p');
-        hint.className = 'desktop-library-empty-copy';
-        hint.id = 'library-reprocess-row';
-        if (card.dataset.heldBy === 'zotero') Memorive.i18n.set(hint, 'storage.held.changed.sync');
-        else hint.hidden = true;
-        return hint;
-      }
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'soft-button desktop-library-reprocess';
-      Memorive.i18n.set(button, 'storage.held.reprocess');
-      const row = document.createElement('div');
-      row.className = 'desktop-library-review-row';
-      row.id = 'library-reprocess-row';
-      row.append(button);
+      button.className = 'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-redo desktop-library-reprocess';
+      const tip = target ? 'storage.held.reprocess' : 'storage.held.changed.sync';
+      Memorive.i18n.set(button, tip, null, 'aria-label');
+      Memorive.i18n.set(button, tip, null, 'tip');
+      if (!target) {
+        button.setAttribute('aria-disabled', 'true');
+        button.addEventListener('click', () => showToast(Memorive.i18n.text('storage.held.changed.sync')));
+        return button;
+      }
       button.addEventListener('click', () => Memorive.controls.busy(button, async () => {
         await Memorive.service.call('memo.connection_queue', {
           connection_id:target.connection_id, source_id:target.source_id, kind:'process',
@@ -126,7 +122,7 @@
         showToast(Memorive.i18n.text('storage.held.reprocess.queued'));
       }).catch(error => showToast(Memorive.i18n.text(String(error?.message || error).includes('ATTACHMENT_REQUIRED')
         ? 'storage.held.changed.sync' : 'storage.held.reprocess.failed'))));
-      return row;
+      return button;
     };
 
     const showToast = (message) => {
@@ -378,7 +374,6 @@
 
       const sourceContainer = q('#library-source-file');
       sourceContainer.replaceChildren();
-      q('#library-reprocess-row')?.remove();
       let sourceDescriptor = {};
       try {
         const parsed = JSON.parse(card.dataset.sourceFileDescriptor || '{}');
@@ -401,15 +396,18 @@
         const state = document.createElement('strong');
         if (card.dataset.held) Memorive.i18n.set(state, `storage.held.${card.dataset.held}`);
         else state.textContent = card.dataset.fileState || '文件不存在';
-        missing.append(filename, state);
+        if (card.dataset.held === 'changed' && card.dataset.heldBy === 'zotero') {
+          const line = document.createElement('div');
+          line.className = 'desktop-library-file-state';
+          line.append(state, reprocessButton(card));
+          missing.append(filename, line);
+        } else missing.append(filename, state);
         sourceContainer.append(missing);
         if (card.dataset.held === 'changed') {
           const ask = document.createElement('p');
           ask.className = 'desktop-library-empty-copy';
           Memorive.i18n.set(ask, 'storage.held.changed.ask');
           sourceContainer.append(ask);
-          // After the file list, so the button is drawn as the other buttons of the panel (confirm review), not as a file.
-          sourceContainer.after(reprocessLine(card));
         }
       }
 
