@@ -8187,8 +8187,8 @@
     },
     {
       "path": "source/memorive/sessions/archive/files.py",
-      "sha256": "80af189affa864140a257ed1b0ef34d268c7e5a62dd6c1259fdbeb934e275487",
-      "bytes": 14910
+      "sha256": "074360896ccb6ea2910c8b5b1141c19636047257b9eb7b41ad5386c29c764d41",
+      "bytes": 20860
     },
     {
       "path": "source/memorive/sessions/archive/importers.py",
