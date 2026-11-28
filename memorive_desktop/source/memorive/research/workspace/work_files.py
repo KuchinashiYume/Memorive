@@ -6,8 +6,10 @@
 
 Line records (memorive/platform/records/lines.py): a line is the row's body as work_memory.py writes it, with id,
 schema, revision and updated added, and kind for a work and a version (a record has its own kind: decision,
-convention ...). The later line of an id is the record as it is now; of two lines of one id the higher revision
-counts. Next to the folder, STATE.md is made again after each update has committed (state_after_commit): the
+convention ...). The last line of an id is the record as it is now (DATA_FILES.md), also when its revision is
+lower: undoing a write that a crash stopped appends the version the database has. Every line of one record is in
+the month file of the month it was first written, so its last line is in one file. A deletion is a line with
+deleted true; it is only written to undo a work or record that a stopped write had begun (v2.00 deletes none). Next to the folder, STATE.md is made again after each update has committed (state_after_commit): the
 works and the conventions, for an agent to read first and for the user to look at; nothing reads it back.
 Registered in file_kinds.py.
 """
@@ -19,6 +21,7 @@ from memorive.platform.records.lines import append, current, month_file, read_li
 
 SCHEMA = 1
 _OWN = ('id', 'schema', 'revision', 'updated')
+_DELETED = 'deleted'
 STATE, CONVENTIONS, INBOX = 'STATE.md', 'conventions.md', 'inbox.md'
 # The two files of the user and of agents; memo writes each once, when the project's first work is written.
 CONVENTIONS_START = ('# Conventions\n\nHow you want agents to work in this project, in your own words. memo gives this file to '
@@ -46,7 +49,7 @@ class _WorkLines:
 
     def write(self, files, entry):
         body = dict(entry.body)
-        if any(key in body for key in _OWN + (('kind',) if self.own_kind else ())):
+        if any(key in body for key in _OWN + (_DELETED,) + (('kind',) if self.own_kind else ())):
             raise ValueError('WORK_FILE_FIELD_TAKEN')
         if body.get('project') != entry.project:
             raise ValueError('WORK_FILE_PROJECT_MISMATCH')
@@ -62,43 +65,54 @@ class _WorkLines:
         return path
 
     def remove(self, files, entry):
-        # Working memory is not deleted in v2.00.
-        raise ValueError('WORK_DELETE_NOT_KEPT_IN_FILES')
+        """A deletion line in the file that holds the record: only the start writes one, to undo a work or record
+        that a stopped write had begun (Store._settle_unfinished). A record no file holds needs none."""
+        folder = _project_folder(files, entry.project) / 'work'
+        held = [path for path in self._files(folder) if any(r.get('id') == entry.id for r in read_lines(path).records)]
+        if held:
+            append(held[-1], {'id': entry.id, 'kind': self.kind, 'schema': SCHEMA, 'revision': entry.revision,
+                              'updated': entry.updated, 'project': entry.project, _DELETED: True})
 
     def read(self, files):
+        """Each record as its files have it now: its last line; a deletion gives an entry without a body. Of an id in
+        two files (written before every line of a record went to one), the later file counts."""
         from memorive.platform.records.datafiles import Entry
         root = files.path_for('PROJECTS')
         if not root.is_dir():
             return
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+            found = {}
             for path in self._files(folder / 'work'):
                 for line in self._lines(files, path):
-                    body = {k: v for k, v in line.items() if k not in _OWN + (('kind',) if self.own_kind else ())}
-                    yield Entry(self.kind, line['id'], body['project'], body, line['revision'], line['updated']), path
+                    found[line['id']] = (line, path)
+            for identity, (line, path) in found.items():
+                if line.get(_DELETED):
+                    yield Entry(self.kind, identity, line['project'], None, line['revision'], line['updated']), path
+                    continue
+                body = {k: v for k, v in line.items() if k not in _OWN + (_DELETED,) + (('kind',) if self.own_kind else ())}
+                yield Entry(self.kind, identity, body['project'], body, line['revision'], line['updated']), path
 
     def _lines(self, files, path):
-        """The lines of one file as they are now: the highest revision of each id."""
+        """The lines of one file as they are now: the last line of each id."""
         lines = read_lines(path)
         for problem in lines.problems:
             files.problem(f'{problem}:{files.relative(path)}')
-        best = {}
+        last = {}
         for line in lines.records:
             if (self.own_kind and line.get('kind') != self.kind) or not isinstance(line.get('revision'), int) \
                     or not isinstance(line.get('updated'), str) or not isinstance(line.get('project'), str):
                 files.problem(f'WORK_LINE_INVALID:{files.relative(path)}:{line.get("id")}')
                 continue
-            if line['id'] not in best or line['revision'] >= best[line['id']]['revision']:
-                best[line['id']] = line
-        return best.values()
+            last.pop(line['id'], None)  # in the order of their last lines
+            last[line['id']] = line
+        return last.values()
 
     def now(self, folder) -> dict:
-        """The rows of a project folder as they are now, by id, read from the files."""
+        """The rows of a project folder as they are now, by id, read from the files (deleted ones left out)."""
         rows = {}
         for path in self._files(Path(folder) / 'work'):
-            for line in current(read_lines(path).records).values():
-                if line['id'] not in rows or line.get('revision', 0) >= rows[line['id']].get('revision', 0):
-                    rows[line['id']] = line
-        return rows
+            rows.update(current(read_lines(path).records))
+        return {identity: line for identity, line in rows.items() if not line.get(_DELETED)}
 
 
 class WorkFiles(_WorkLines):
@@ -116,20 +130,12 @@ class _ByMonth(_WorkLines):
     folder_name = ''
 
     def _file(self, folder, entry):
-        return month_file(folder / self.folder_name, entry.body.get('at') or entry.updated)
+        # The month the record was first written: all its lines in one file, so the last one is the record now.
+        return month_file(folder / self.folder_name, entry.body.get('first_at') or entry.body.get('at') or entry.updated)
 
     def _files(self, folder):
         below = folder / self.folder_name
         return sorted(below.glob('????-??.jsonl')) if below.is_dir() else []
-
-    def read(self, files):
-        # A record changed in a later month has lines in two files: the higher revision counts here too.
-        best = {}
-        for entry, path in super().read(files):
-            held = best.get(entry.id)
-            if held is None or entry.revision >= held[0].revision:
-                best[entry.id] = (entry, path)
-        yield from best.values()
 
 
 class WorkRecordFiles(_ByMonth):
