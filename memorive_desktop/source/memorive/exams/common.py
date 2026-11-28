@@ -125,11 +125,8 @@ def _sha256(value: Any) -> str:
 
 
 def core_primary_workload_profile() -> dict[str, Any]:
-    """Return aggregate-only Core Card/Analysis workload evidence.
-
-    The EXE carries measurements and hashes, not the underlying PDFs, source
-    texts, Cards, Analyses, prompts, or provider-visible evidence.  Each hard
-    capacity bound is exactly 200% of the matching observed Core mean.
+    """Aggregate-only Core card and analysis workload: measurements and hashes, no papers, texts or
+    prompts. Each capacity bound is 200% of the observed Core mean.
     """
 
     profile = {
@@ -202,12 +199,8 @@ def _primary_model_fail_projection(
     blocking_failures: list[dict[str, Any]],
     guarded_operational_verdict: str,
 ) -> dict[str, Any]:
-    """Separate a bad item from an established whole-model failure.
-
-    A single material residual remains visible and scoreable, but cannot by
-    itself label the model FAIL.  The same completed run must contain at least
-    two distinct material residual cases.  Aggregate-only or calibration-only
-    misses never satisfy that corroboration rule.
+    """One material residual stays visible and scored but is not a model FAIL: that needs two distinct
+    material residual cases in the same run, and aggregate or calibration misses do not count.
     """
 
     material_case_ids = sorted(
@@ -362,10 +355,9 @@ def _plan_authorization_reason(
     *,
     subscription: bool,
 ) -> str | None:
-    """Why an authorization does not let this exam plan run, or None when it does: it has exactly its
-    five fields, the current schema and authorized True, this plan's hash and cost cap, and its
-    acknowledged_subscription_no_per_call_price is subscription (the exam says when a plan runs on a
-    subscription without per-call price)."""
+    """Why the authorization does not let this plan run, or None: exactly five fields, the current schema,
+    authorized True, this plan's hash and cost cap, and the given subscription acknowledgement.
+    """
     if not isinstance(authorization, Mapping):
         return "WORKFLOW_MODEL_EXAM_AUTHORIZATION_REQUIRED"
     if set(authorization) != {
@@ -391,9 +383,9 @@ def _plan_authorization_reason(
 
 
 def _ollama_exam_profile(target: Mapping[str, Any], field: str, value: str) -> bool:
-    """A local Ollama profile an exam can run on: its field (the structured chat adapter or the
-    capability the exam needs) is value, it may run and has an exact identity, it is available, and it
-    has a model name, a model digest and a settings id."""
+    """A runnable, available local Ollama profile with exact identity, model name, digest and settings id
+    whose field (chat adapter or capability) is value.
+    """
     return (
         target.get("endpoint_kind") == "ollama"
         and target.get(field) == value

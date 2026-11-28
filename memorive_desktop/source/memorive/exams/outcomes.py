@@ -1,14 +1,8 @@
-"""How an exam ends, whether it can be scored, and what a saved score is reused under.
-
-The exam executors share these rules: classify_execution_outcome (did the call itself work),
-determine_scorability, the repair rounds and their penalty (build_repair_round,
-cumulative_category_repair_penalty), when a low score counts as a failure of the model
-(admit_quality_fail, the analysis cohort rules), terminal_disposition, and the identity a cached
-score is reused under (build_cache_binding, cache_reuse_status).
-
-Pure functions: no model call, no file. The revision names (the *_REVISION constants) and the
-category ids are written into results; keep them as they are, so saved scores stay readable.
-catalog.py restates the scores of saved catalogs; score_history.py stores this computer's scores.
+"""How an exam ends, whether it can be scored, and what a saved score is reused under: execution
+outcome, scorability, repair rounds and penalties, when a low score is a model failure
+(admit_quality_fail, analysis cohort rules), terminal disposition and cache identity. Pure functions.
+The *_REVISION names and category ids are written into results: keep them. catalog.py restates saved
+catalogs; score_history.py keeps local scores.
 """
 from __future__ import annotations
 
@@ -137,13 +131,9 @@ def workflow_exam_structured_output_policy(
     local_declared_field: str = "exam_max_output_tokens",
     local_default_context_tokens: int = 65_536,
 ) -> tuple[dict[str, Any], int | None, str]:
-    """Use the adopted capacity capacity resolver; calibration is metadata.
-
-    Legacy exam allocations and the five-year reference are not wire limits.
-    Optional API limits stay provider-managed unless a verified capacity or a
-    user limit is explicitly bound. Unknown local runtime capacity is not
-    replaced with a guessed context. Mandatory protocol fields still use the
-    verified provider limit.
+    """Limits come from the capacity resolver; calibration is metadata. Old exam allocations are not wire
+    limits, optional API limits stay provider-managed unless a verified capacity or user limit is bound,
+    unknown local context is not guessed, and mandatory protocol fields use the verified provider limit.
     """
     from memorive.models.gateway.resource_limits import resolve_call_limits
 
@@ -183,11 +173,8 @@ def _reason_text(result: Mapping[str, Any]) -> str:
 
 
 def classify_execution_outcome(result: Mapping[str, Any]) -> ExecutionOutcome:
-    """Classify transport/execution independently from model quality.
-
-    A caller may supply an explicit `execution_outcome`; otherwise the narrow
-    reason-code vocabulary is used.  Unknown failures do not become quality
-    failures.
+    """Classifies execution apart from model quality: an explicit execution_outcome, else known reason
+    codes; unknown failures are not quality failures.
     """
 
     explicit = result.get("execution_outcome")
@@ -356,12 +343,8 @@ def build_repair_round(
 def cumulative_category_repair_penalty(
     rounds: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Accumulate only caller-supplied, category-local Quality coefficients.
-
-    `nonlinear_category_penalty` is the frozen category scorer's penalty.
-    `fixed_penalty` and `volume_penalty` are that same category's existing
-    directed-repair burdens.  Round 2 cannot erase Round 1 and therefore has a
-    strictly larger cumulative burden whenever it is used.
+    """Adds up the caller's category-local penalties (nonlinear, fixed, volume); round 2 cannot erase round
+    1, so using it always costs more.
     """
 
     if not rounds or len(rounds) > 2:
@@ -429,14 +412,9 @@ def _analysis_critical_reasons(detail: Mapping[str, Any]) -> set[str]:
 def analysis_material_repair_targets(
     scores: Mapping[str, Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Separate genuinely material repair targets from ordinary calibration loss.
-
-    Quality's original helper called every score below 100 a wrong item.  That is
-    acceptable as a scoring diagnostic on 72 cases, but it is not a sensible
-    provider repair trigger on a six-case transport panel.  A repair request is
-    now limited to a critical scientific residual or a case below the role's
-    operational 80-point boundary.  Non-perfect cases at or above 80 remain in
-    the score and audit, but are not sent back to the model.
+    """Only critical residuals or cases below the role's 80-point line are sent back: on a six-case panel,
+    asking again for every case under 100 (the Quality helper) is no sensible repair trigger. Others stay
+    in score and audit.
     """
 
     targets_by_form: dict[str, list[str]] = {}
@@ -588,11 +566,8 @@ def _mean(values: Sequence[float]) -> float:
 def build_analysis_panel_cohort(
     panels: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Validate and aggregate frozen Analysis Primary transport panels.
-
-    The returned raw score contains all panel cases before any tail or
-    worst-family component is calculated.  A single panel is deliberately not
-    a cacheable score.
+    """Validates and combines frozen analysis panels, using all cases before any tail or worst-family part;
+    one panel is not a cacheable score.
     """
 
     if len(panels) < ANALYSIS_MINIMUM_PANEL_COUNT:
@@ -893,12 +868,9 @@ def admit_quality_fail(
     blocking_failures: Sequence[Mapping[str, Any]],
     repair_cycle_closed: bool | None = None,
 ) -> dict[str, Any]:
-    """Admit FAIL only after scoreable completion and an evidence-bound repair cycle.
-
-    A cycle is closed either by consuming the configured semantic-repair limit or
-    by an executor explicitly proving that no targetable residual remains.  The
-    latter keeps a fully repaired-but-penalized result scoreable without forcing
-    a meaningless second repair request.
+    """FAIL needs a scoreable completion and a closed repair cycle: the repair limit used up, or the
+    executor showing nothing repairable is left (so a repaired but penalized result needs no pointless
+    second round).
     """
 
     outcome = ExecutionOutcome(execution_outcome)
@@ -1005,11 +977,9 @@ def build_cache_binding(
     executor_sha256: str | None = None,
     outcome_contract_revision: str = CONTRACT_REVISION,
 ) -> dict[str, Any]:
-    """The identity a cached score is reused under: the exam category and the model.
-
-    executor_sha256, the hash of the exam code that produced the score, is only kept as a
-    record of where the score came from. It is not part of cache_binding_sha256, so editing
-    the exam's source does not make earlier scores stale."""
+    """The identity a cached score is reused under: exam category and model. executor_sha256 is only a
+    record and not in cache_binding_sha256, so editing exam code keeps earlier scores.
+    """
     category = binding.as_dict() if isinstance(binding, CategoryBinding) else deepcopy(dict(binding))
     _validate_binding(category)
     required_model = ("profile_kind", "requested_model", "returned_model")

@@ -1,8 +1,5 @@
-"""Deterministic low-cost rehearsal-pack builder for card-reviewer exams.
-
-The canonical T-namespace reference pack is never generated at exam time.
-This module is retained only to create the disjoint R-namespace rehearsal
-pack required by the low-cost API gate.
+"""Builds only the separate R-namespace rehearsal pack for the low-cost API gate; the canonical
+T-namespace pack is never generated at exam time.
 """
 
 from __future__ import annotations

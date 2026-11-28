@@ -1,10 +1,7 @@
-"""The partition rule of a card projection in the card distiller exam, and its directed patch.
-
-Every source case id of a pack must sit in exactly one of PARTITION_FIELDS. When a card projection
-shard fails its audit, QualityCardDistillerExamExecutor._run_shard (executor.py) shows the model
-partition_diagnostics with each repair request; in the last round, if cases are missing or doubled, it
-asks only for a field per case (partition_decision_targets, partition_patch_schema) and merges the
-answer into the current projection (merge_partition_patch).
+"""The partition rule of a card projection: every source case id of a pack sits in exactly one of
+PARTITION_FIELDS. Repair requests show partition_diagnostics; the last round asks only a field per
+missing or doubled case (partition_decision_targets, partition_patch_schema) and merges the answer
+(merge_partition_patch).
 """
 from __future__ import annotations
 

@@ -1,14 +1,7 @@
-"""The card reviewer exam's rules without a model: auditing a reply, directed repair, and scoring.
-
-audit_response lists what is wrong with the form of a reply, build_directed_repair_package and
-merge_directed_repair (and the *_exam_* pair for a whole exam) ask for and take in corrections of
-exactly the rows found wrong, score_form and score_exam_after_directed_repair score, and
-publish_dual_form_result combines forms A and B.
-
-Loaded by name by memorive/exams/card_reviewer/executor.py, so a search for import statements finds
-only card_reviewer_exam_pack.py (the pack) and card_reviewer_exam_protocol.py (requests and replies)
-next to it. resources.py looks for a file of this name to recognise an installed exam package. The
-schema version names are written into results; keep them as they are.
+"""The card reviewer exam without a model: audit_response, directed repair of exactly the wrong rows
+(also the *_exam_* pair), score_form, score_exam_after_directed_repair and publish_dual_form_result.
+Loaded by name by card_reviewer/executor.py; resources.py recognises an installed exam package by
+this file. The schema version names are written into results: keep them.
 """
 
 from __future__ import annotations

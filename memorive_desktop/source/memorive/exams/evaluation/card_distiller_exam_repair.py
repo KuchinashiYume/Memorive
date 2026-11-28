@@ -1,13 +1,7 @@
-"""Provider-blind directed-repair primitives for the Card Distiller exam.
-
-The ordinary dual-form exam remains immutable.  This module builds one
-all-and-only repair round from the major/critical exam wrong items found after
-both Forms have been scored, validates the returned exact set, merges only the
-authorised rows, and derives the final score from the repaired answer with
-frozen initial-burden and residual-error penalties.
-
-Gold is required only by the local scorer.  It is never accepted by the repair
-package builder and therefore cannot enter a provider prompt through this API.
+"""Directed repair of the card distiller exam: one round for exactly the major and critical wrong items
+after both forms are scored, validating and merging only those rows; the final score carries frozen
+initial-burden and residual penalties. The package builder never takes Gold, so it cannot reach a
+prompt.
 """
 
 from __future__ import annotations

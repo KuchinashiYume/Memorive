@@ -28,10 +28,8 @@ def validate_tier(tier: str) -> str:
 
 def nested_selection(rows: Sequence[Mapping[str, Any]], *, tier: str, id_key: str,
                      required_ids: Sequence[str] = (), strata: Sequence[str] = ()) -> list[dict[str, Any]]:
-    """Stable stratified priority order; no answer/score is consulted.
-
-    Interleave strata by round-robin, then take a prefix. Required controls come
-    first, so LIGHT is a subset of HALF and HALF a subset of FULL.
+    """A stable stratified order that reads no answers or scores: required controls first, then strata round
+    robin and a prefix, so LIGHT is within HALF within FULL.
     """
     fraction = TIERS[validate_tier(tier)][0]
     by_id = {str(row[id_key]): row for row in rows}

@@ -542,10 +542,8 @@ class QualityNewRerankerTextExamExecutor(QualityRerankerTextExamExecutor):
 class QualityNewRerankerTextRecoveryExamExecutor(
     QualityNewRerankerTextExamExecutor
 ):
-    """Balanced 16-call cohort for a bounded successor after lost-call evidence.
-
-    Every family remains represented once per form.  The distinct revision and
-    comparison binding prevent horizontal comparison with the 20+4 cohort.
+    """A balanced 16-call cohort after lost-call evidence; each family once per form, with its own revision
+    and comparison binding so it is not compared with the 20+4 cohort.
     """
 
     EXECUTOR_REF = "Quality_NEW_Quality_RERANKER_TEXT_RECOVERY_EXECUTOR_V1"

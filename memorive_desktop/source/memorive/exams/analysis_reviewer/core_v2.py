@@ -1,13 +1,9 @@
-"""The scorer of the analysis reviewer exam in use: core_v1_frozen.py plus these changes.
-
-  - audit_response also reports a claim pointer that names a whole object or list
-  - normalize_claim_pointer_leaves turns a pointer to a claim into a pointer to its text
-  - score_case and score_form tell apart finding a defect, finding it as critical, and naming its
-    family
-
-executor.py calls it for every form; it needs no model and reads no file. The functions taken over
-unchanged are the assignments at the top. SOURCE_CORE_V2_SHA256 in this package's __init__.py is the
-hash of the original file, a record in results; it does not match this file.
+"""The scorer in use: core_v1_frozen.py plus
+- audit_response reports a claim pointer naming a whole object or list
+- normalize_claim_pointer_leaves points a claim pointer at its text
+- score_case and score_form tell apart finding a defect, rating it critical and naming its family
+Unchanged functions are the assignments at the top; no model or file. SOURCE_CORE_V2_SHA256 records
+the original file's hash, which does not match this one.
 """
 from __future__ import annotations
 

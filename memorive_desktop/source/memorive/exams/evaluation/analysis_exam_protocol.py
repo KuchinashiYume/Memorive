@@ -1,9 +1,6 @@
-"""The fixed protocol pieces of the analysis exam, the same for every provider.
-
-The private Form/Gold payloads remain in an authorised Quality sandbox.  This
-module contains the production implementation needed to validate those assets,
-build subject prompts, replay a perfect answer, score a completed response, and
-prove A/B form equivalence.  It never performs provider I/O.
+"""The analysis exam's fixed protocol: validates the private Form and Gold assets (kept in an authorised
+Quality sandbox), builds prompts, replays a perfect answer, scores and proves forms A and B
+equivalent. No provider I/O.
 """
 
 from __future__ import annotations
@@ -104,11 +101,8 @@ def build_artifact_prompt(
 def successor_output_schema(
     source_schema: dict[str, Any], *, text_max_length: int | None = None
 ) -> dict[str, Any]:
-    """Create the scored successor schema without arbitrary short-text failure.
-
-    ``None`` is the normal successor policy: preserve complete answer text and
-    remove the frozen Quality field-length ceiling.  A positive value remains
-    available only for explicitly versioned compatibility projections.
+    """The scored successor schema; None (normal) removes the Quality field-length ceiling so complete text
+    is kept, and a positive value is only for versioned compatibility projections.
     """
 
     schema = deepcopy(source_schema)

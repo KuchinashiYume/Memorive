@@ -27,14 +27,10 @@ def score_card_reviewer_role_projection(
     score_form_fn: Callable[..., Mapping[str, Any]] | None = None,
     call_legacy_whole_exam_scorer: bool = True,
 ) -> dict[str, Any]:
-    """Expose Reviewer ability, repair outcome, and qualification separately.
-
-    Every numeric coefficient comes from the frozen Card Reviewer scorer.  The
-    Card Distiller residual-error weights are deliberately excluded because a
-    score is comparable only inside its own role, pack, scorer, and projection
-    cohort.  The frozen r1.1 whole-exam scorer is still called first so its
-    exact-set and hash checks remain fail-closed; its zero on residual errors is
-    retained only as a legacy qualification trace, never as the role score.
+    """Reviewer ability, repair outcome and qualification apart, with coefficients only from the frozen
+    reviewer scorer (card distiller weights excluded: scores compare only within one role, pack, scorer
+    and projection). The r1.1 whole-exam scorer still runs first for its fail-closed checks; its zero on
+    residual errors is kept only as a legacy trace.
     """
 
     error_type = getattr(exam, "ReviewerExamError", ValueError)

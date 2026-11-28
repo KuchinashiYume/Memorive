@@ -1,15 +1,9 @@
-"""The exam of the analysis reviewer node: sending it, scoring it and writing the evidence.
-
-The service builds QualityAnalysisReviewerExamSuccessorExecutor at start
-(memorive/desktop/service/service_main.py) and the settings page's node test runs it. It sends forms
-A and B of the local reference pack, scores the replies with core_v2.py, asks for up to two repair
-rounds of the wrong cases, and writes the run folder and the public result.
-
-The question pack is kept on this computer only (verify_analysis_reviewer_local_pack checks its
-manifest); without it the exam does not run. Answers in the pack never reach the model:
-_contains_forbidden_provider_key and _machine_feedback see to that. EXECUTOR_REF is the name saved
-scores are matched by; the executor_sha256 in a result only records which source wrote it.
-tiered.py runs shorter forms of this exam.
+"""The analysis reviewer node's exam (QualityAnalysisReviewerExamSuccessorExecutor, built by
+service_main.py): forms A and B of the local reference pack, core_v2.py scoring, up to two repair
+rounds, run folder and public result. The pack stays on this computer
+(verify_analysis_reviewer_local_pack) and the exam needs it; its answers never reach the model
+(_contains_forbidden_provider_key, _machine_feedback). EXECUTOR_REF is what saved scores match;
+executor_sha256 only records the source. tiered.py runs shorter forms.
 """
 from __future__ import annotations
 
@@ -319,14 +313,10 @@ def _score_form_successor(
     }
 
     def operationally_contained(case_id: str) -> bool:
-        """Return whether the reviewer already prevents the bad decision.
-
-        Quality A4 treated an exact ``critical`` label as the definition of
-        critical detection.  The public QSET is narrower: a hard miss occurs
-        when a critical defect is reduced to something that need not be acted
-        on.  A blocked, correctly targeted and evidence-bound correction is
-        therefore operationally contained even when severity calibration is
-        one band low.  Exact severity still loses its original points.
+        """Whether the reviewer already prevents the bad decision. Quality A4 required an exact "critical"
+        label, but the public QSET counts a hard miss only when a critical defect becomes optional, so a
+        blocked, targeted, evidence-bound correction one severity band low counts as contained; the exact
+        severity still loses its points.
         """
 
         gold_case = gold_by_id.get(case_id)
@@ -643,12 +633,10 @@ def _merge_exact_rows(
 
 @dataclass
 class _AnalysisReviewerExamRun:
-    """One run of the analysis reviewer exam (QualityAnalysisReviewerExamSuccessorExecutor.execute).
-
-    The plan, the run folder and the call counters are set when the run starts; _run_reviewer_forms
-    sends forms A and B to the model under test, scores each reply and runs the repair rounds;
-    _score_reviewer_exam combines the two forms, decides the verdict, writes the evidence and builds the
-    result. A failure is reported from the plan and counters as they are."""
+    """One run of the analysis reviewer exam: _run_reviewer_forms sends forms A and B, scores and repairs;
+    _score_reviewer_exam combines them, decides, writes evidence and builds the result. A failure reports
+    the plan and counters as they are.
+    """
 
     # The run as planned.
     target: Mapping[str, Any]
@@ -1217,8 +1205,6 @@ class QualityAnalysisReviewerExamSuccessorExecutor(QualityCardReviewerExamExecut
             run.final_scores[form_id] = score
 
     def _score_reviewer_exam(self, run: _AnalysisReviewerExamRun) -> Any:
-        """Combine the scores of the two forms, decide the verdict and its blocking rows, write the evidence
-        and the public result, and return the result."""
         first_pass = round(
             sum(float(run.initial_scores[item]["score"]) for item in ("A", "B")) / 2.0,
             6,

@@ -120,12 +120,8 @@ def strip_markdown_presentation_syntax(value: str) -> str:
 
 
 def canonicalize_latex_math_presentation(value: str) -> str:
-    """Render a narrow, semantics-preserving LaTeX subset as plain Unicode.
-
-    DeepSeek-OCR legitimately emits Markdown with LaTeX math even when the
-    printed source uses Unicode symbols.  This canonicalizer removes only the
-    observed presentation layer.  It does not infer missing content, correct
-    values, change a sign, or repair an exponent.
+    """DeepSeek-OCR writes LaTeX math even where the page prints Unicode: this removes only that
+    presentation layer, adding, correcting or changing no content, sign or exponent.
     """
 
     if not isinstance(value, str):
@@ -157,11 +153,9 @@ def canonicalize_latex_math_presentation(value: str) -> str:
         return token.translate(_SUPERSCRIPT_TRANSLATION)
 
     text = _LATEX_NUMERIC_SUPERSCRIPT.sub(superscript, text)
-    # In TeX math, an ASCII hyphen preceding a number is a minus operator.
-    # The condition excludes lexical identifiers such as A-01.
+    # In TeX math an ASCII hyphen before a number is a minus (not in identifiers like A-01).
     text = re.sub(r"(?<![A-Za-z0-9_])-\s*(?=\d)", "−", text)
-    # These spaces are introduced by TeX presentation commands, not recovered
-    # source characters.  Raw provider bytes remain frozen separately.
+    # These spaces come from TeX commands, not from the source; the raw reply stays frozen separately.
     text = re.sub(r"[ \t]*·[ \t]*", "·", text)
     text = re.sub(r"°[ \t]+(?=[A-Za-z])", "°", text)
     text = re.sub(r"[ \t]+([,.;:!?])", r"\1", text)

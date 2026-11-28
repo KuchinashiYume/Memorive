@@ -1,21 +1,15 @@
-"""The latest form of a saved exam score catalog, and the checks that read one.
-
-A catalog holds exam scores of earlier versions. project_cached_entry restates one saved score: the
-defects left after repair and the guards that contain them (evaluate_defect_lifecycle), and for
-embedding the aggregate evidence registry. build_quality_new_catalog makes a catalog from a
-WorkflowModelExamScoreCatalog-v9; validate_quality_new_catalog checks one and returns its entries.
-DEFAULT_WORKFLOW_MAPPING names the model nodes of the workflow, plan_exam_volume the calls a node's
-exam may make. No model is called and nothing is written here.
+"""The latest form of a saved exam score catalog and its checks: project_cached_entry (defects left
+after repair and their guards; the embedding aggregate registry), build_quality_new_catalog from a
+WorkflowModelExamScoreCatalog-v9, validate_quality_new_catalog, DEFAULT_WORKFLOW_MAPPING and
+plan_exam_volume. No model calls or writes.
 
 COMPATIBILITY (兼容): reads catalogs saved by earlier versions. runner/catalog_validation.py calls
-validate_quality_new_catalog when WorkflowExams is given a catalog; the desktop gives none (a new
-installation has no inherited scores). The other functions are re-exported by
-memorive/desktop/settings and called by tests/test_phase2_new.py. A saved catalog carries
-policy_contract_sha256: change a policy value here, in retrieval_calibration.py or in
-assets/quality_new_output_limit_contract_v1.json, and it is refused.
+validate_quality_new_catalog for a catalog given to WorkflowExams (the desktop gives none); the rest
+is re-exported by desktop/settings and called by tests/test_phase2_new.py. A saved catalog carries
+policy_contract_sha256: changing a policy value here, in retrieval_calibration.py or in
+assets/quality_new_output_limit_contract_v1.json makes it refused.
 
-runner/catalog_validation.py reads the earlier catalog revisions 1 to 9; score_history.py keeps the
-scores of this computer.
+runner/catalog_validation.py reads catalog revisions 1 to 9; score_history.py keeps local scores.
 """
 from __future__ import annotations
 
@@ -268,11 +262,8 @@ def _empty_embedding_registry() -> dict[str, Any]:
 def _validated_embedding_registry(
     value: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Validate the aggregate-only Quality evidence used by the EXE cache.
-
-    The registry contains no Form, Gold, candidate text, or provider payload. It
-    only restores public aggregate facts that were lost when the Desktop v9 cache
-    flattened the original Quality scorecards.
+    """The aggregate-only Quality embedding evidence (no forms, Gold, texts or payloads) restoring facts the
+    Desktop v9 cache lost when flattening the scorecards.
     """
 
     if value is None:
@@ -642,9 +633,8 @@ def policy_contract_sha256() -> str:
             "model_exam_roles": MODEL_EXAM_ROLES,
             "volume_policies": _VOLUME_POLICIES,
             "default_workflow_mapping": DEFAULT_WORKFLOW_MAPPING,
-            # Frozen score projection v1 binds its original transport contract.
-            # New wire capacity policy must not relabel or invalidate old scores;
-            # runtime plans independently carry the adopted successor contract.
+            # Score projection v1 keeps its original transport contract, so a new capacity policy neither relabels
+            # nor invalidates old scores.
             "output_limit_contract": json.loads(
                 (Path(__file__).parent / "assets" / "quality_new_output_limit_contract_v1.json").read_text(encoding="utf-8")
             ),

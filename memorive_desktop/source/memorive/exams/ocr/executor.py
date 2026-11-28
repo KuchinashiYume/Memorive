@@ -42,12 +42,9 @@ from memorive.exams.ocr.v1_executor import _QualityOcrPageExamExecutorV1
 
 @dataclass
 class _OcrExamRun:
-    """One run of the OCR page exam (QualityOcrPageExamExecutor.execute).
-
-    The plan, the run folder and the call counters are set when the run starts; _run_ocr_cases sends
-    every main and repeat case and collects the outputs, the returned models and identity grades;
-    _score_ocr_exam scores them against the gold, writes the evidence and builds the result. A failure
-    is reported from the plan and counters as they are."""
+    """One run: _run_ocr_cases sends the main and repeat cases, _score_ocr_exam scores against gold, writes
+    evidence and builds the result. A failure reports the plan and counters as they are.
+    """
 
     # The run as planned.
     target: Mapping[str, Any]
@@ -73,13 +70,9 @@ class _OcrExamRun:
 
 
 class QualityOcrPageExamExecutor(_QualityOcrPageExamExecutorV1):
-    """Balanced OCR diagnostic over Quality assets for API, CLI, and local vision.
-
-    The 48-call complete-form executor remains above as the immutable V1
-    implementation.  This successor selects a frozen cross-form family sample,
-    adds two exact-repeat observations, and separates execution, descriptive
-    first-pass score, deterministic post-processing, bounded recovery, source
-    guards, and the much stricter model-failure finding.
+    """The balanced OCR diagnostic over a frozen cross-form family sample with two exact repeats; the
+    48-call V1 stays above unchanged. Execution, first-pass score, deterministic post-processing,
+    bounded recovery, source guards and the stricter model-failure finding are kept apart.
     """
 
     EXECUTOR_REF = "Desktop_MODEL_EXAM_SUCCESSOR_Quality_OCR_PAGE_EXECUTOR_V3"

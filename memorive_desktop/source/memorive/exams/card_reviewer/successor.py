@@ -219,12 +219,8 @@ def build_card_reviewer_successor_sample(
     schema: Mapping[str, Any],
     sample_slot: int,
 ) -> dict[str, Any]:
-    """Derive one frozen, balanced 12-case sample from the Quality item bank.
-
-    Each transport half contains one case from every Reviewer family.  Across
-    the two halves, every family has one medium and one hard case.  Adversarial
-    cases remain in the frozen Quality bank for an optional stress profile and
-    do not inflate the ordinary operational exam.
+    """One frozen, balanced 12-case sample: each half has one case per reviewer family, and across halves
+    each family has a medium and a hard one. Adversarial cases stay for an optional stress profile.
     """
 
     selection = CARD_REVIEWER_SUCCESSOR_SAMPLE_SLOTS.get(sample_slot)
@@ -404,15 +400,9 @@ def score_card_reviewer_successor_form(
     scoring_protocol: Mapping[str, Any],
     repair_metrics: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Reuse the Quality nonlinear scorer on a balanced small-sample view.
-
-    Quality hard-coded a minimum of ten cases per family because its original
-    form had 72 cases.  Reimplementing its nonlinear formula would create a
-    second scorer.  Instead, this local-only scoring projection replicates each
-    of the six equally weighted sample cases ten times *after* the provider
-    response is frozen.  Equal replication leaves every mean, piecewise knot,
-    repair ratio, and hard gate unchanged while satisfying the old mechanical
-    quota.  Replica rows are never questions and are never sent to a model.
+    """Reuses the Quality nonlinear scorer, which requires ten cases per family (its form had 72): after the
+    reply is frozen, each of the six cases is replicated ten times for local scoring. That changes no
+    mean, knot, ratio or hard gate; replicas are never sent to a model.
     """
 
     audit = exam.audit_response(
@@ -603,20 +593,10 @@ def mechanically_normalize_successor_candidate_pointers(
     form: Mapping[str, Any],
     response: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Apply one Gold-free, deterministic extension to Quality normalization.
-
-    Quality already repairs an omitted ``/candidate_card`` prefix.  A local
-    structured-output model exposed the adjacent mechanical case where it put
-    a real top-level scalar field one container too deep, for example
-    ``/candidate_card/source_anchor/source_version``.  The frozen Quality
-    normalizer cannot run because its audit classifies that nonexistent pointer
-    as repairable first.
-
-    This successor only removes exactly one intermediate mapping segment when
-    the observed pointer is missing, that intermediate parent exists, and the
-    same terminal token resolves to an existing top-level scalar field.  It
-    neither consults Gold nor invents a field, and every other shape remains
-    unchanged for the Quality fail-closed audit.
+    """A Gold-free extension of Quality normalization, for local models that put a top-level scalar one
+    container too deep (/candidate_card/source_anchor/source_version), which the frozen audit would flag
+    first. Removes exactly one intermediate mapping only when the pointer is missing, the parent exists
+    and the last token names an existing top-level scalar; everything else is left to the audit.
     """
 
     projected = deepcopy(dict(response))

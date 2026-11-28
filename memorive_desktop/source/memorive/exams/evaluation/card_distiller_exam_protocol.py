@@ -1,9 +1,5 @@
-"""Provider-blind primitives for the card_distiller_primary exam.
-
-The public protocol is deliberately separated from private synthetic Forms and
-Gold.  This module performs no provider I/O.  It validates delivery shape,
-builds shard prompts, replays a perfect response, scores deterministic fields,
-and verifies Form A/B equivalence.
+"""The card distiller exam's public protocol, apart from the private Forms and Gold: delivery shape,
+shard prompts, perfect replay, deterministic scoring and A/B equivalence. No provider I/O.
 """
 
 from __future__ import annotations
@@ -59,9 +55,8 @@ AGGREGATE_WEIGHTS = {
     "structure": 15.0,
 }
 
-# Card-distiller-specific calibration successor.  These provider-blind curves
-# retain the five evidence layers while avoiding the v2 linear compression.
-# Each y value is already the contribution to the 100-point total.
+# Card-distiller calibration curves that keep the five evidence layers without v2's linear compression;
+# each y is already its share of the 100 points.
 SCORING_CURVES = {
     "overall_mean": (
         (0.0, 0.0),

@@ -45,12 +45,10 @@ from memorive.exams.embedding.executor import QualityEmbeddingExamExecutor
 
 @dataclass
 class _EmbeddingExamRun:
-    """One run of the embedding exam (QualityNewEmbeddingExamExecutor.execute).
-
-    The plan, the run folder and the call counters are set when the run starts; _embedding_exam_rows
-    builds the production, adversarial and repeat rows from the exam assets; _run_embedding_lanes embeds
-    each lane; _score_embedding_exam scores the rankings, writes the evidence and builds the result. A
-    failure is reported from the plan and counters as they are."""
+    """One run: _embedding_exam_rows builds the production, adversarial and repeat rows,
+    _run_embedding_lanes embeds them, _score_embedding_exam scores, writes evidence and builds the
+    result. A failure reports the plan and counters as they are.
+    """
 
     # The run as planned.
     target: Mapping[str, Any]
@@ -78,13 +76,9 @@ class _EmbeddingExamRun:
 
 
 class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
-    """Run the production-shaped successor and a bounded legacy diagnostic.
-
-    The production track models the Core retrieval pool and uses Recall@15.
-    A small, immutable sample of the original Quality short-CJK pack remains a
-    separate adversarial diagnostic.  The two scores are deliberately never
-    combined.  A successor overlay assesses first-stage role adequacy while
-    formal qualification still requires a live production-shaped run.
+    """The production track models the Core retrieval pool with Recall@15; a small frozen sample of the
+    Quality short-CJK pack is a separate adversarial diagnostic, never combined. A successor overlay
+    judges first-stage adequacy; qualification still needs a live production-shaped run.
     """
 
     EXECUTOR_REF = "Quality_NEW_Quality_EMBEDDING_SUCCESSOR_EXECUTOR_V2"
@@ -151,9 +145,8 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
 
     @staticmethod
     def _batch_size(target: Mapping[str, Any]) -> int:
-        # The reused Ollama transport sends one source text per physical request
-        # (and keeps its existing no-truncation recovery). Plan and claims must
-        # match that boundary; an API-sized batch falsely failed the receipt.
+        # The Ollama transport sends one text per request (with its no-truncation recovery), so plan and claims
+        # must match: an API-sized batch falsely failed the receipt.
         if target.get("kind") == "LOCAL":
             return 1
         model_name = str(target.get("model_name") or "")
@@ -760,7 +753,6 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             return result
 
     def _embedding_exam_rows(self, run: _EmbeddingExamRun) -> None:
-        """The production, adversarial and repeat rows to embed, built from the exam assets."""
         run.assets = self._load_assets()
         production = run.assets["production"]
         run.production_tasks = production["tasks"]
@@ -849,7 +841,6 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_INPUT_TOPOLOGY_INVALID")
 
     def _run_embedding_lanes(self, run: _EmbeddingExamRun) -> None:
-        """Embed the production, adversarial and repeat lanes with the model under test."""
         def execute_lane(
             lane_id: str,
             rows: Sequence[Mapping[str, str]],
@@ -990,8 +981,6 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_CALL_COUNT_MISMATCH")
 
     def _score_embedding_exam(self, run: _EmbeddingExamRun) -> Any:
-        """Score the rankings, repeatability and role adequacy, write the evidence and the public result,
-        and return the result."""
         production_rankings: dict[str, list[str]] = {}
         for task in run.production_tasks:
             corpus = run.assets["corpus_by_id"][str(task["corpus_id"])]

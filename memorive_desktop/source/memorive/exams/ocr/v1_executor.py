@@ -40,12 +40,9 @@ EXAM_ABSOLUTE_SOURCE_CHAR_LIMIT = 138_549
 
 
 class _QualityOcrPageExamExecutorV1(_SpecializedExamBase):
-    """One complete 48-case Quality OCR form through API or local vision.
-
-    The original dual-form run requires 96 primary calls plus stability calls.
-    The successor keeps an entire frozen form intact so one run stays within
-    the authorized 50-call channel cap.  Form A and Form B are separate cohorts.
-    The Quality pack explicitly forbids content-directed repair.
+    """One complete 48-case Quality OCR form. The original two forms need 96 calls plus stability, so one
+    frozen form is kept whole within the 50-call channel cap; forms A and B are separate cohorts. The
+    Quality pack forbids content-directed repair.
     """
 
     EXECUTOR_REF = "Desktop_MODEL_EXAM_SUCCESSOR_Quality_OCR_PAGE_EXECUTOR_V1"

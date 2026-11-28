@@ -58,9 +58,8 @@ class QualityCardReviewerExamSuccessorExecutor(QualityCardReviewerExamExecutor):
     )
 
     def _request_cap(self, profile_kind: str) -> int:
-        # The successor selects one balanced panel, not the entire ancestor
-        # archive. Reuse its frozen per-run budget declaration; this is an
-        # authorization bound shown before execution, not a token/output limit.
+        # The successor uses one balanced panel and its frozen per-run request budget: an authorization bound
+        # shown before running, not a token limit.
         explicit = {"API": self._api_request_cap, "CLI": self._cli_request_cap,
                     "LOCAL": self._local_request_cap}[profile_kind]
         return explicit if explicit is not None else {

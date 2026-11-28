@@ -3242,8 +3242,8 @@
     },
     {
       "path": "source/memorive/__init__.py",
-      "sha256": "7c748ef6239ace04f76894dc3875cd8d37f7d43e7595fe2288e59022bfe235a6",
-      "bytes": 743
+      "sha256": "514b5682552ebb0415dd9b25979ae405ead2c277ff839a56fba68503e4e2efc5",
+      "bytes": 589
     },
     {
       "path": "source/memorive/desktop/__init__.py",
@@ -4942,28 +4942,28 @@
     },
     {
       "path": "source/memorive/exams/analysis.py",
-      "sha256": "25b3d6f8f21fbb14dbc4286bf16580ea9ed778d156c4a1f551753aa6d97acecc",
-      "bytes": 155498
+      "sha256": "9ed6585b9019cdd64c488c302467c58fbc1c20a25647fa485f85e171233e11e5",
+      "bytes": 153488
     },
     {
       "path": "source/memorive/exams/analysis_reviewer/__init__.py",
-      "sha256": "d1b90e7ed5ebfde7e2a446daee5ca4e6865ad447d7624dbea2fc4868b07d9881",
-      "bytes": 1066
+      "sha256": "4d7ebbdf8e10a2c05a059181ed9743487343a2d1fe0ee1f2a764b8b59a2e2b09",
+      "bytes": 861
     },
     {
       "path": "source/memorive/exams/analysis_reviewer/core_v1_frozen.py",
-      "sha256": "5349e7b506f24ccb7eab54a420098f71106a0701100276359bfd6ceb57664a61",
-      "bytes": 26403
+      "sha256": "6e2574fb6d77a6cd25615969c744f6bd90dbd2ccdc879e73f5b9c4f105a154cc",
+      "bytes": 26116
     },
     {
       "path": "source/memorive/exams/analysis_reviewer/core_v2.py",
-      "sha256": "c727fc2f2f7d7bb30ff82afea0b2723c4c4d342345bd42a9559b64003fee7968",
-      "bytes": 12392
+      "sha256": "41601b13664b7114ea3f5d84a11397ca69ea990917f518c97d5cf226625b69f3",
+      "bytes": 12178
     },
     {
       "path": "source/memorive/exams/analysis_reviewer/executor.py",
-      "sha256": "0ee19edf84a5a7b79823a096d6309a618b2ae3741de8c0388b63b35deef14d70",
-      "bytes": 62814
+      "sha256": "c9c1a820d6ae804d7fc49246d8cbcd9db60870425087d0d368031c0d080d0914",
+      "bytes": 61908
     },
     {
       "path": "source/memorive/exams/assets/data_anomaly/answer_key_v1.json",
@@ -5032,8 +5032,8 @@
     },
     {
       "path": "source/memorive/exams/card_distiller/executor.py",
-      "sha256": "bbf549a6d57daa03c2d0a200dad3acb8c6afbee3a5164ac9a784cf9971c143b1",
-      "bytes": 81533
+      "sha256": "f767ea1ea4fcf4352783905c885a4fe8d68d5ae16cbc9dd48e74f3f4e0a2b2da",
+      "bytes": 80252
     },
     {
       "path": "source/memorive/exams/card_distiller/language_bank_executor.py",
@@ -5042,13 +5042,13 @@
     },
     {
       "path": "source/memorive/exams/card_distiller/partition.py",
-      "sha256": "26e56fc0353d35cf99f2e38212cb5c327a1f6fbcb3d4c2e4aeb58d40d6194723",
-      "bytes": 9915
+      "sha256": "1414a0152bd21eec5ca8bf812dfce8d8bcfd5a289e74c7bb278b55eab27ee16c",
+      "bytes": 9679
     },
     {
       "path": "source/memorive/exams/card_distiller/policy.py",
-      "sha256": "b03be992cfdf8d3cf06d5d537216115996e3e67c706d78abee29b43487ff3820",
-      "bytes": 6019
+      "sha256": "73c8b0ea35cfe5915619dde18eccb4afb214e5f4b98e6184dfb915742a5f2316",
+      "bytes": 5756
     },
     {
       "path": "source/memorive/exams/card_reviewer/__init__.py",
@@ -5057,48 +5057,48 @@
     },
     {
       "path": "source/memorive/exams/card_reviewer/executor.py",
-      "sha256": "c5577b4ea9a3ea7522f4b1b0420d910e953d0fa5728deed5e08692a713b9cadf",
-      "bytes": 102672
+      "sha256": "62293156806ea660573bc48c1f0dea92c505b92ce50fb0cf7d96376ee24f294c",
+      "bytes": 101824
     },
     {
       "path": "source/memorive/exams/card_reviewer/policy.py",
-      "sha256": "f21423c609e35996ce0d609964f6e6e358f541cfa6919ac5460fdbf5cd6075dd",
-      "bytes": 7239
+      "sha256": "cda7a30bfb21795d22299f4afd0e5e52e2f4cd56ce448a6e17e7fe6cc5093775",
+      "bytes": 6993
     },
     {
       "path": "source/memorive/exams/card_reviewer/repair_prompt.py",
-      "sha256": "be04e86c2c1859f410b95610af58633643c06f8b7ebdefd1594b0bb8f28f0696",
-      "bytes": 9875
+      "sha256": "dae4eb8fa26bc6c365b5279cfea90a3207def371d7f8b10b676021f2ab4457f9",
+      "bytes": 9380
     },
     {
       "path": "source/memorive/exams/card_reviewer/role_projection.py",
-      "sha256": "15239ab098362b0a4f25484da103043b4ac1c327f9560958e705e6585d9afda7",
-      "bytes": 33250
+      "sha256": "9de2b8a3f43e3226d9367a3bd04f8862c0e8e38639a13892513fea20fd3585dc",
+      "bytes": 33063
     },
     {
       "path": "source/memorive/exams/card_reviewer/successor.py",
-      "sha256": "15bcbb37d8a25f1f3b4a92ceffd3edc80450209a75deb3b0a80573398b068412",
-      "bytes": 37823
+      "sha256": "743493091284eac2e0b0731915816d0e5321544a161891035d9b2903fbe855ff",
+      "bytes": 36877
     },
     {
       "path": "source/memorive/exams/card_reviewer/successor_executor.py",
-      "sha256": "9f710a6e0291b429e553890b4cb47d0c5640cd047b935699ac4f26959bfc006d",
-      "bytes": 38978
+      "sha256": "2a402ab2c785610a01b76ca9b7e94f17f66c67b18c18a79c58e14ce0171253cb",
+      "bytes": 38907
     },
     {
       "path": "source/memorive/exams/catalog.py",
-      "sha256": "591d723567ccca365f1fd7f2a6b1f41bd7c43c9c168f912bbac65517afd29681",
-      "bytes": 61195
+      "sha256": "15d4ce27a30ca409b6b7dedfd78e4b2f1ff61f578b77e56e86799c0f35b133b0",
+      "bytes": 60593
     },
     {
       "path": "source/memorive/exams/common.py",
-      "sha256": "59bb8de5c321e76ecdb4d2e793fcb8d29b8b9fe37d7b3780be5a50c7dc200c1a",
-      "bytes": 14482
+      "sha256": "d3935b16e491f93b7d9c2b803d25b57559a25c090474257079fb05cb1f77a742",
+      "bytes": 13972
     },
     {
       "path": "source/memorive/exams/data_anomaly.py",
-      "sha256": "6251c941ca675b65d2360c41256386d74dcd6e75f7c4a2a7f7b1c0e5f2f2eced",
-      "bytes": 16449
+      "sha256": "757466a866ac33e83329da8de53acb9fc3f70fa156aeb49d809a21b234d1394c",
+      "bytes": 16330
     },
     {
       "path": "source/memorive/exams/embedding/__init__.py",
@@ -5117,28 +5117,28 @@
     },
     {
       "path": "source/memorive/exams/embedding/new_executor.py",
-      "sha256": "340b731a2bb96a31c34d77fdfcc698ff106dbe48990d807c0f7f36ec5546a191",
-      "bytes": 58280
+      "sha256": "48dac4a40afa85f2662401d46c1bbf65b8d638a93bfb08ac91c51bafea865ec8",
+      "bytes": 57527
     },
     {
       "path": "source/memorive/exams/evaluation/__init__.py",
-      "sha256": "3a128bafa8a3e97ae1e80aa54955f352e23b2eb4df47587cd402c354ec143cff",
-      "bytes": 702
+      "sha256": "1ad5657c0564b26101f3f5127b3c17f537e2023a15b73f3ab178adea814fe850",
+      "bytes": 470
     },
     {
       "path": "source/memorive/exams/evaluation/analysis_exam.py",
-      "sha256": "96a60e58eed87bde263ff6d56a24f30db1f480cd8f9be811d77829c24dfaab89",
-      "bytes": 90149
+      "sha256": "01e3a21aad40c4e8100d813cccae3afe0ebe65a16449812ff1f7cc103ead351e",
+      "bytes": 89638
     },
     {
       "path": "source/memorive/exams/evaluation/analysis_exam_protocol.py",
-      "sha256": "1c4ebbcd9ec56b28bd8955b811f71e672b15c0c6745d79b1115d28323f60086c",
-      "bytes": 21798
+      "sha256": "ab46ec0494ae65230ed119e42259c136ebd7648203a0b4dd9f501de1ad4dc558",
+      "bytes": 21521
     },
     {
       "path": "source/memorive/exams/evaluation/card_distiller_exam_assets.py",
-      "sha256": "087f863303e9e79f5b1369d643e783495f97d066581b982fc69fd04789c9fe85",
-      "bytes": 37115
+      "sha256": "043b3b9f46213f76b8830da3c5e45958c11f5ed39f83146a3149b800dcdd57c6",
+      "bytes": 36976
     },
     {
       "path": "source/memorive/exams/evaluation/card_distiller_exam_pack.py",
@@ -5147,23 +5147,23 @@
     },
     {
       "path": "source/memorive/exams/evaluation/card_distiller_exam_protocol.py",
-      "sha256": "10d3851da6e3212f9c43efa4e31003955047c534237643ceeef7b3b7f3763cfb",
-      "bytes": 44690
+      "sha256": "25713864c5943905814d74f721829a13613a72e0ed6af412b0532e1bd0989b1c",
+      "bytes": 44474
     },
     {
       "path": "source/memorive/exams/evaluation/card_distiller_exam_repair.py",
-      "sha256": "ef50812c11b114bdd55a8b84487f20460f9819e425da0b0494b81268b6e338dc",
-      "bytes": 39426
+      "sha256": "97599507347f1f48065809a009d8212880d85b45c590ddb082dc7b352c445fbf",
+      "bytes": 39140
     },
     {
       "path": "source/memorive/exams/evaluation/card_reviewer_exam.py",
-      "sha256": "b1ab938f20413a938cb8e0481b49e5034488a40c29f8ed67851ba9818e4586a5",
-      "bytes": 77790
+      "sha256": "8435ad2d574a163ff4d5d3f6efce8adb4f0c6358f2930f178da934f1de31243b",
+      "bytes": 77354
     },
     {
       "path": "source/memorive/exams/evaluation/card_reviewer_exam_assets.py",
-      "sha256": "420127a80a5ac0738049313385bdbfa25088973dceacdf3a7a77faeac192fd32",
-      "bytes": 55837
+      "sha256": "0b7515e4f51aaafeaa728d02bda3d029fc14404515c22f554bff0e191f20d70f",
+      "bytes": 55717
     },
     {
       "path": "source/memorive/exams/evaluation/card_reviewer_exam_pack.py",
@@ -5177,23 +5177,23 @@
     },
     {
       "path": "source/memorive/exams/evaluation/dynamic_routing_advisory.py",
-      "sha256": "2ec84ef31aefba82c9a8483739bdcb9ba065fe8132a7f5368f74808db97177b5",
-      "bytes": 15047
+      "sha256": "d642bef3f4b43a6aeff24078fc30d6d52fd8a11e1fa110a43d9fcd9fdce0c5ec",
+      "bytes": 14893
     },
     {
       "path": "source/memorive/exams/evaluation/embedding_text_exam.py",
-      "sha256": "2f3bcbcc8eeb613a327ec7e8dce7b65b520ec39b9764281d7fd519783216bfff",
-      "bytes": 17698
+      "sha256": "c469c2c1bdcc6753bcd0f6cbc26774ee9989f179693ab5148210fbd0899ceaa8",
+      "bytes": 17548
     },
     {
       "path": "source/memorive/exams/evaluation/errors.py",
-      "sha256": "b85c8bfcefab4124ab99a04d45d6d3d2f9f8fdb48e25cdac37553ea56058d63b",
-      "bytes": 1341
+      "sha256": "56f43016a0d3e70db93671ca7843d4df21ef1993a3326a53b904b19f0c0498e0",
+      "bytes": 1181
     },
     {
       "path": "source/memorive/exams/evaluation/ocr_page_exam.py",
-      "sha256": "c59cc19ee5240e71f78c2b5f952b5affb97fe2a0f2371bb17d917df0ee5e3c75",
-      "bytes": 37388
+      "sha256": "086d07b26d0417435380d8273a9f78b3949cb50e00bbf111513b24f0b6e49c11",
+      "bytes": 37116
     },
     {
       "path": "source/memorive/exams/evaluation/ocr_page_exam_assets.py",
@@ -5212,13 +5212,13 @@
     },
     {
       "path": "source/memorive/exams/evaluation/reference_exam_pack.py",
-      "sha256": "b47834e9495defe5dbf2935a3f1670a12722117740f9dc298bd9787615789201",
-      "bytes": 18647
+      "sha256": "c638199e1a3b0d89014a2f5128bba89697afd189d5000646a107aca56d5b4e85",
+      "bytes": 18515
     },
     {
       "path": "source/memorive/exams/evaluation/reranker_text_exam.py",
-      "sha256": "8c19b44a74ab61f0709728b687f269c12ad055bc9171c8fc2e322b272b89e3b9",
-      "bytes": 45600
+      "sha256": "4e597a906384b20d35e331660aed3289589a0a9563f9c4e0c4b8b6d490cc66bb",
+      "bytes": 45400
     },
     {
       "path": "source/memorive/exams/evaluation/retrieval_metrics.py",
@@ -5237,23 +5237,23 @@
     },
     {
       "path": "source/memorive/exams/ocr/executor.py",
-      "sha256": "0daa04d8caaa16b051cf8e467e639337cd3f2b401824041dbe6a471615c3fd51",
-      "bytes": 41430
+      "sha256": "444fd85e66d84e6766f21b7337239613bca8e3dd4288701dfb71d40b2963217d",
+      "bytes": 41035
     },
     {
       "path": "source/memorive/exams/ocr/v1_executor.py",
-      "sha256": "f4858e839bc1fcf8bc0f2bbd6f28d0c93c2cef8f938683e423a0499dfc29e76d",
-      "bytes": 23511
+      "sha256": "3ba47e57c7eae20d044309400f45a3f9508c2dddde74482cb24e47d3219183e5",
+      "bytes": 23389
     },
     {
       "path": "source/memorive/exams/ocr_scoring.py",
-      "sha256": "39cc442ef3a178a245257b9e4c382a277b55326c6c8cfee183fe1acd239afd7b",
-      "bytes": 25431
+      "sha256": "fe66ea7964fac4c9ffb67ed750b37f82a2505317363051a0b3af8fd2aa3f095d",
+      "bytes": 25052
     },
     {
       "path": "source/memorive/exams/outcomes.py",
-      "sha256": "f05589639f3db7b8561b03fd53386af371b22ece2b00276a2e6a3b14c1d842be",
-      "bytes": 45462
+      "sha256": "4f0bcb64bb72d52a90b99b53878d938f817d2942c80d074f2f730f01739d1f8a",
+      "bytes": 43995
     },
     {
       "path": "source/memorive/exams/reranker/__init__.py",
@@ -5267,13 +5267,13 @@
     },
     {
       "path": "source/memorive/exams/reranker/new_text_executor.py",
-      "sha256": "8d29b4fc8999893d4fc0092aeb7dc9144ff0d33a2f07fb58fad9c9103c7d93fd",
-      "bytes": 24140
+      "sha256": "d83cf98df6f77a42f9221c12ff57dee003b4544087c292f14ecb60f729756c18",
+      "bytes": 24081
     },
     {
       "path": "source/memorive/exams/reranker/production_executor.py",
-      "sha256": "176043b2f93b27a9833f017e6ab2618460adc1a50f6f4cd791e92795a8cbced9",
-      "bytes": 13499
+      "sha256": "916ab828fbb1e7ad587b1fe5042a1a5499262b7c57d0f94b51354de212e1426e",
+      "bytes": 13413
     },
     {
       "path": "source/memorive/exams/reranker/text_executor.py",
@@ -5282,13 +5282,13 @@
     },
     {
       "path": "source/memorive/exams/resources.py",
-      "sha256": "805e6c193e761a651e9c6b43d609a16a9ffe1352cc2146225f4657cabd0ac8ab",
-      "bytes": 2260
+      "sha256": "1434c972bb63e3cee70cc35df33b52c34ead86a7221a0726001290522ce4106a",
+      "bytes": 1946
     },
     {
       "path": "source/memorive/exams/retrieval_calibration.py",
-      "sha256": "b6147017fd6a2790e89bc8cca5a430a9c9f029aaea1faf6e2d1f4ca36b8cd55c",
-      "bytes": 17163
+      "sha256": "f639415dee5a30dc377317e2693c749eecd37a11edcb9018a4bad98b9cc97f66",
+      "bytes": 16676
     },
     {
       "path": "source/memorive/exams/runner/__init__.py",
@@ -5297,8 +5297,8 @@
     },
     {
       "path": "source/memorive/exams/runner/catalog_validation.py",
-      "sha256": "039ba5d64c797af7a975161ac0aa9cffe3b1fdf1abdedc6e65b18a4878da2a8b",
-      "bytes": 58198
+      "sha256": "27658b4935990f4e94b96128d3b5ac591d02f6f617aadd9b18d1153e89048edc",
+      "bytes": 57611
     },
     {
       "path": "source/memorive/exams/runner/metadata.py",
@@ -5307,8 +5307,8 @@
     },
     {
       "path": "source/memorive/exams/runner/workflow_exams.py",
-      "sha256": "09bf691ca96721fc91611537960f156ae5b4c64eecb49cc68614ab6c55ab9c4e",
-      "bytes": 20963
+      "sha256": "49c14632839518342cdc3271159d15e8d855f9ab8df55ed4067d5afad67e88cb",
+      "bytes": 20716
     },
     {
       "path": "source/memorive/exams/score_history.py",
@@ -5317,18 +5317,18 @@
     },
     {
       "path": "source/memorive/exams/specialized_base.py",
-      "sha256": "89df00e0b60358cfd1817fadc116e9df95d6391990d5a73185ef88736c0b471e",
-      "bytes": 5454
+      "sha256": "1bdd35ea4536f8e4eea5e0f1780bb3e2ee91bfb484dd8263e9c8ab52c4a6b8ad",
+      "bytes": 5233
     },
     {
       "path": "source/memorive/exams/tiered.py",
-      "sha256": "bcee9e575b04a573ec1bcfc9185e9294f0f7d9e0af488acd07aeb223cd634220",
-      "bytes": 20009
+      "sha256": "948801bddfefad871e130009759bffd07e179c3ae475c66bce4cbe88a06ffe23",
+      "bytes": 19597
     },
     {
       "path": "source/memorive/exams/tiers.py",
-      "sha256": "9eedf8fa2c857c5063f67901788d5f367864205a041e6ec1584862750062a105",
-      "bytes": 5472
+      "sha256": "73154305556b946e5748be893bcfadb248e8d410b3abb6f0cb4f2af63b30be7a",
+      "bytes": 5420
     },
     {
       "path": "source/memorive/models/__init__.py",
