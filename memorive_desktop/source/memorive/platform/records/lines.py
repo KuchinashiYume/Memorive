@@ -150,10 +150,24 @@ def read_lines(path: Path | str) -> Lines:
     return result
 
 
+def _newer_ids(path: Path | str) -> set[str]:
+    """The ids a later version wrote lines for in this file, and, for a file of one month (2026-11.jsonl), in the
+    other months' files of the same folder: a record split by month must not get a line of this version in one
+    month after a later version's line in another."""
+    key = _key(path)
+    found = set(_NEWER.get(key, ()))
+    if _MONTH.fullmatch(Path(path).stem):
+        folder = os.path.dirname(key)
+        for other, ids in list(_NEWER.items()):
+            if os.path.dirname(other) == folder and _MONTH.fullmatch(Path(other).stem):
+                found |= ids
+    return found
+
+
 def append(path: Path | str, record: Mapping[str, Any]) -> None:
     """Append one record as one line, flushed to disk; the folder is made when missing."""
     line = encode_line(record)
-    if record["id"] in _NEWER.get(_key(path), ()):
+    if record["id"] in _newer_ids(path):
         raise ValueError("RECORD_SCHEMA_NEWER")
     target = windows_io_path(Path(path))
     with _lock(Path(path)):

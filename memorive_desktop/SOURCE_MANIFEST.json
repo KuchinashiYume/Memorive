@@ -7122,8 +7122,8 @@
     },
     {
       "path": "source/memorive/platform/records/lines.py",
-      "sha256": "cab2ea358920617438ef7f2fa6dfc8086b3bca443733f53e96c7463bc533de63",
-      "bytes": 10154
+      "sha256": "9f29deeb58c37e622e03ce92527ba6893748c12daebf772d4c77710ac1d7e870",
+      "bytes": 10805
     },
     {
       "path": "source/memorive/platform/records/notes.py",

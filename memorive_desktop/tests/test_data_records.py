@@ -235,3 +235,16 @@ def test_a_file_held_by_another_program_does_not_keep_the_others_from_being_put_
         kernel.CloseHandle(ctypes.c_void_p(handle))
     assert (materials.read_bytes(), excerpts.read_bytes()) == before
     assert state.undone
+
+
+def test_a_later_versions_line_in_another_month_stops_this_versions_line_in_this_month(tmp_path):
+    records = tmp_path / "work" / "records"
+    records.mkdir(parents=True)
+    (records / "2026-10.jsonl").write_text(
+        json.dumps({"id": "R-1", "kind": "progress", "schema": 99, "text": "later version"}) + "\n", encoding="utf-8")
+    assert read_lines(records / "2026-10.jsonl").problems == ["SCHEMA_NEWER:1:R-1"]
+    with pytest.raises(ValueError, match="RECORD_SCHEMA_NEWER"):
+        append(records / "2026-11.jsonl", {"id": "R-1", "kind": "progress", "schema": 1, "text": "this version"})
+    append(records / "2026-11.jsonl", {"id": "R-2", "kind": "progress", "schema": 1, "text": "another record"})
+    append(tmp_path / "work" / "works.jsonl", {"id": "R-1", "kind": "work", "schema": 1})  # not a month's file
+    assert [r["id"] for r in read_lines(records / "2026-11.jsonl").records] == ["R-2"]
