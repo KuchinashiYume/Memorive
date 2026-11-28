@@ -109,8 +109,9 @@ class _WorkLines:
 
     def before(self, files, identity, project, revision):
         """The record before a stopped write: the id's last line before the first at that revision or later
-        (Entry without a body for a deletion), or None if the write made it. Read from files only, since the
-        database may hold the stopped write already.
+        (Entry without a body for a deletion), or None if the write made it. Read from files only: the
+        database may hold the stopped write already (a start that could not read the write's note, or a
+        database made again from the files before the note was settled).
         """
         earlier = None
         for path in self._files(_project_folder(files, project) / 'work'):

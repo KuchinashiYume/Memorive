@@ -2,7 +2,8 @@
 
 COMPATIBILITY (兼容): jobs of earlier versions keep their products in one folder per step (analysis,
 card, context, document, review, verification). memorive/documents/library/core_products.py calls it
-for a job without a folder manifest. The originals stay.
+for a job without a folder manifest. The originals stay, so old runs remain reproducible through
+their original locators.
 """
 from __future__ import annotations
 
