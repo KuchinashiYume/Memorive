@@ -794,7 +794,7 @@
           "minLength": 1,
           "maxLength": 64,
           "pattern": "\\S",
-          "description": "The inbox sha256 from memo_work_resume, once its notes are written down in this call: the inbox is emptied."
+          "description": "The inbox sha256 from memo_work_resume, once its notes are written down as records of this call: the inbox is emptied. Passing it again gives the records written the first time."
         }
       },
       "required": [
