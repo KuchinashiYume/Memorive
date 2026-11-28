@@ -1441,7 +1441,12 @@ class CorePipelineExecutor:
         _atomic_json(
             manifest_path,
             {
-                "schema_version": "DesktopDocumentFolderManifest-v1",
+                # v2 (DATA_FILES.md, "Paper folders"): v1 and the paper's identity, where its original is,
+                # and which job wrote each file.
+                "schema_version": "DesktopDocumentFolderManifest-v2",
+                "unit_id": run.paper_id,
+                "unit_kind": "paper",
+                "source": {"held_by": "memo"},
                 "folder_policy": {
                     "schema_version": self.folder_management_policy.payload[
                         "schema_version"
@@ -1460,6 +1465,7 @@ class CorePipelineExecutor:
                         "name": target_path.name,
                         "sha256": _sha256_file(target_path),
                         "bytes": target_path.stat().st_size,
+                        "made_by": {"job": run.context.job_id},
                     }
                     for artifact_id, artifact_kind, target_path, _display_name
                     in copied_artifacts

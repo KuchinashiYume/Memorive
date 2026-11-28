@@ -100,6 +100,10 @@ for older imports.
 
 ### Who keeps which data
 
+From v2.00 the user's data is moving to plain files, with the databases as an index that can be rebuilt;
+[DATA_FILES.md](DATA_FILES.md) gives the folder layout and the file formats, and every kind that moves writes
+through `memorive/platform/records`.
+
 | Data | Kept by |
 | --- | --- |
 | Settings, model profiles, CLI templates, credentials (by reference) | `memorive/desktop/settings` (`store.py`, `credentials.py`) |

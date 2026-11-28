@@ -1270,7 +1270,7 @@
     {
       "source": "memorive_desktop/contracts/extensions/DesktopFolderManagementPolicy.json",
       "destination": "contracts/extensions/DesktopFolderManagementPolicy.json",
-      "sha256": "ab0e32f52974714ba0bfba4736396296f77549130e4bf0cf960a4d2b68386b67"
+      "sha256": "461fa2e45bf9c429c08a5961422afa9aebf1d88badaa94c23314dd38aa655f6a"
     },
     {
       "source": "memorive_desktop/contracts/extensions/DesktopResourceLimitsPolicy.json",

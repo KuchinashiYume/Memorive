@@ -1,0 +1,406 @@
+"""Records of the research workspace kept in files (DATA_FILES.md): the file is written before the database
+commits, the start brings the database up to the files, and a rebuild from the files alone gives the same rows.
+Projects are the first kind kept in files (research/workspace/project_files.py)."""
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+
+from memorive.platform.records.datafiles import Entry
+from memorive.research.workspace.file_kinds import data_files
+from memorive.research.workspace.service import ResearchWorkspace
+from memorive.research.workspace.store import Store
+
+
+@pytest.fixture
+def data_root(tmp_path):
+    return tmp_path / "data"
+
+
+def _store(data_root):
+    root = data_root / "workspace" / "research_workspace"
+    return Store(root, files=data_files(root))
+
+
+def _project_files(data_root):
+    return sorted((data_root / "projects").glob("*/project.json"))
+
+
+def test_only_a_workspace_inside_a_data_folder_keeps_files(tmp_path, data_root):
+    assert data_files(tmp_path / "somewhere") is None
+    assert data_files(data_root / "workspace" / "research_workspace").root == data_root.resolve()
+
+
+def test_a_new_workspace_writes_its_default_project_to_a_file(data_root):
+    workspace = ResearchWorkspace(data_root / "workspace" / "research_workspace", recover=True)
+    try:
+        (path,) = _project_files(data_root)
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        assert payload["id"] == "default" and payload["kind"] == "project" and payload["revision"] == 1
+        assert path.parent.name.startswith("[P-") and path.parent.name.endswith(payload["name"])
+        assert workspace.files_report["restored"] == 0 and workspace.files_report["exported"] == []
+        renamed = workspace.project_save("Sleep study", project="default", expected_revision=1)
+        assert renamed["revision"] == 2
+        (again,) = _project_files(data_root)
+        assert again == path  # named once: a rename changes the file, not the folder
+        assert json.loads(again.read_text(encoding="utf-8"))["name"] == "Sleep study"
+    finally:
+        workspace.close()
+
+
+def test_a_rebuild_from_files_gives_the_same_rows(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    store.put("project", "project_a", "project_a", {"name": "A2", "vault": None, "index_epoch": 3})
+    store.put("project", "project_b", "project_b", {"name": "B/C: 新", "vault": None, "index_epoch": 0})
+    before = store.snapshot(["project"])
+    shutil.rmtree(data_root / "index")
+    with store.tx() as db:
+        db.execute("DELETE FROM objects WHERE kind='project'")
+    report = store.rebuild_from_files()
+    assert report == {"records": {"project": 3}, "duplicates": [], "problems": []}
+    assert store.snapshot(["project"]) == before
+    assert [r["path"].split("/")[0] for r in store.files.catalog.find("project_a")] == ["projects"]
+    assert json.loads((data_root / "index" / "BUILD.json").read_text(encoding="utf-8"))["records"] == {"project": 3}
+
+
+def test_a_write_whose_file_fails_leaves_the_database_unchanged(data_root, monkeypatch):
+    store = _store(data_root)
+    kind = store.files.kinds["project"]
+
+    def broken(files, entry):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(kind, "write", broken)
+    with pytest.raises(OSError):
+        store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    assert store.get("project", "project_a") is None
+
+
+def test_the_start_brings_the_database_up_to_a_file_written_before_a_crash(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    row = store.get("project", "project_a")
+    # The file of revision 2 was written, then the program stopped before the commit.
+    store.files.write([Entry("project", "project_a", "project_a", {"name": "A after", "vault": None, "index_epoch": 1},
+                             row["revision"] + 1, "2026-11-28T09:00:00+00:00")])
+    assert store.get("project", "project_a")["revision"] == row["revision"]
+    report = _store(data_root).bring_up_to_files()
+    assert report["restored"] == 1
+    assert store.get("project", "project_a")["name"] == "A after"
+    assert store.get("project", "project_a")["revision"] == row["revision"] + 1
+
+
+def test_records_from_before_files_are_exported_once_after_a_backup(data_root):
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    old.put("project", "old_one", "old_one", {"name": "from before files", "vault": None, "index_epoch": 0})
+    old.put("project", "old_one", "old_one", {"name": "from before files", "vault": None, "index_epoch": 2})
+    before = old.snapshot(["project"])
+    store = _store(data_root)
+    with pytest.raises(ValueError, match="REBUILD_FILES_BEHIND:project:default project:old_one"):
+        store.rebuild_from_files()
+    report = store.bring_up_to_files()
+    assert report["exported"] == ["project:default", "project:old_one"]
+    backup = root / Store.BACKUP_NAME
+    kept = backup.read_bytes()
+    assert store.snapshot(["project"]) == before
+    assert _store(data_root).bring_up_to_files()["exported"] == []
+    assert len(_project_files(data_root)) == 2
+    assert backup.read_bytes() == kept
+    store.rebuild_from_files()
+    assert store.snapshot(["project"]) == before
+
+
+def test_a_copied_project_folder_is_reported_as_a_duplicate(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    (path,) = [p for p in _project_files(data_root) if "A" in p.parent.name]
+    shutil.copytree(path.parent, path.parent.with_name(path.parent.name + " - copy"))
+    report = store.rebuild_from_files()
+    assert report["records"]["project"] == 2
+    assert len(report["duplicates"]) == 1 and report["duplicates"][0].startswith("project:project_a:")
+
+
+def test_a_damaged_project_file_is_reported(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    broken = data_root / "projects" / "[P-ZZZZ] broken"
+    broken.mkdir()
+    (broken / "project.json").write_text("{", encoding="utf-8")
+    assert store.bring_up_to_files()["problems"] == ["PROJECT_FILE_INVALID:projects/[P-ZZZZ] broken/project.json"]
+
+
+def test_the_catalog_keeps_references_both_ways_and_lists_conflicts(tmp_path):
+    from memorive.platform.records.catalog import Catalog
+    catalog = Catalog(tmp_path / "catalog.sqlite3")
+    with catalog.tx() as db:
+        catalog.put(db, kind="knowledge", identity="K-1", project="p", path="projects/x/k1.md", revision=1,
+                    status="active", refs=[("basis", "Smith2024#c0042", "Smith2024")])
+        catalog.put(db, kind="knowledge", identity="K-2", project="p", path="projects/x/k2.md", revision=1,
+                    status="active", refs=[("replaces", "K-0", "K-0")])
+        catalog.put(db, kind="knowledge", identity="K-3", project="p", path="projects/x/k3.md", revision=1,
+                    status="active", refs=[("replaces", "K-0", "K-0")])
+    assert catalog.resting_on("Smith2024") == [{"kind": "knowledge", "id": "K-1", "ref": "Smith2024#c0042"}]
+    assert catalog.conflicts() == [{"replaced": "K-0", "records": ["knowledge:K-2", "knowledge:K-3"]}]
+
+
+def test_the_rebuild_command_checks_and_rebuilds(data_root, capsys):
+    from memorive.research.workspace.rebuild import main
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    before = store.snapshot(["project"])
+    assert main(["--data-root", str(data_root), "--check"]) == 0
+    checked = json.loads(capsys.readouterr().out)
+    assert checked["status"] == "CHECKED" and checked["records"] == {"project": 2} and checked["files_behind"] == []
+    assert main(["--data-root", str(data_root)]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "REBUILT"
+    assert store.snapshot(["project"]) == before
+    assert main(["--data-root", str(data_root / "nothing")]) == 2
+    assert json.loads(capsys.readouterr().out) == {"reason": "REBUILD_NOT_A_DATA_FOLDER", "status": "REFUSED"}
+
+
+def test_a_deleted_workspace_database_is_made_again_from_the_files(data_root):
+    from memorive.research.workspace.rebuild import structure
+    store = _store(data_root)
+    store.put("project", "default", "default", {"name": "renamed", "vault": None, "index_epoch": 0}, expected=1)
+    before = [row for row in structure(data_root)["objects"] if row[0] == "project"]
+    for path in (data_root / "workspace" / "research_workspace").glob("research_workspace_v1.sqlite3*"):
+        path.unlink()
+    again = _store(data_root)  # the default project comes from its file, not as a new default
+    assert again.get("project", "default")["name"] == "renamed"
+    assert [row for row in structure(data_root)["objects"] if row[0] == "project"] == before
+
+
+def test_a_damaged_workspace_database_is_moved_aside_and_rebuilt(data_root):
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    projects = [row for row in structure(data_root)["objects"] if row[0] == "project"]
+    database = data_root / "workspace" / "research_workspace" / "research_workspace_v1.sqlite3"
+    for leftover in database.parent.glob("research_workspace_v1.sqlite3-*"):
+        leftover.unlink()
+    database.write_bytes(b"not a database" + database.read_bytes()[14:])
+    assert run(data_root, check=True)["problems"] == ["WORKSPACE_DATABASE_DAMAGED"]
+    report = run(data_root)
+    assert report["damaged_moved_aside"] == "research_workspace_v1.damaged-1.sqlite3"
+    assert (database.parent / "research_workspace_v1.damaged-1.sqlite3").exists()
+    assert [row for row in structure(data_root)["objects"] if row[0] == "project"] == projects
+
+
+def test_structure_is_the_same_after_a_rebuild_and_a_kind_can_restore_rows_it_brings(data_root, monkeypatch):
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    kind = store.files.kinds["project"]
+    calls = []
+    monkeypatch.setattr(kind, "restored", lambda files, entry, db: calls.append(entry.id), raising=False)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    run(data_root)
+    first = structure(data_root)
+    assert sorted(calls) == []  # a new store in run() has its own kinds: the patched one is not used there
+    store.rebuild_from_files()
+    assert sorted(calls) == ["default", "project_a"]
+    assert structure(data_root) == first
+    assert first["catalog"] and first["duplicates"] == []
+
+
+def test_projects_are_exported_before_the_kinds_that_write_into_their_folders(data_root):
+    # Memory is a kind that writes into the project folders (knowledge_files.MemoryFiles).
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    old.put("project", "project_a", "project_a", {"name": "Named", "vault": None, "index_epoch": 0})
+    old.put("memory", "mem_1", "project_a", {"text": "SI units", "active": True})
+    _store(data_root).bring_up_to_files()
+    folders = [p.name for p in (data_root / "projects").iterdir()]
+    assert any(name.endswith("] Named") for name in folders)
+    assert not any(name.endswith("] project_a") for name in folders)
+
+
+class _Notes:
+    """A kind of test records, one file each, for what projects do not do (deletion)."""
+    kind = "note"
+
+    def write(self, files, entry):
+        from memorive.platform.records.lines import write_atomic
+        path = files.root / "notes" / f"{entry.id}.json"
+        write_atomic(path, json.dumps(dict(entry.body, id=entry.id, project=entry.project, revision=entry.revision,
+                                           updated=entry.updated)).encode("utf-8"))
+        return path
+
+    def remove(self, files, entry):
+        from memorive.platform.records.lines import remove_file
+        remove_file(files.root / "notes" / f"{entry.id}.json")
+
+    def read(self, files):
+        for path in sorted((files.root / "notes").glob("*.json")):
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            body = {k: v for k, v in payload.items() if k not in {"id", "project", "revision", "updated"}}
+            yield Entry("note", payload["id"], payload["project"], body, payload["revision"], payload["updated"]), path
+
+
+def _notes_store(data_root):
+    from memorive.platform.records.datafiles import DataFiles
+    from memorive.research.workspace.file_kinds import kinds
+    return Store(data_root / "workspace" / "research_workspace", files=DataFiles(data_root, kinds() + [_Notes()]))
+
+
+def test_a_write_that_fails_halfway_puts_back_the_files_it_wrote(data_root, monkeypatch):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    (path,) = [p for p in _project_files(data_root) if p.parent.name.endswith("] A")]
+    before = path.read_bytes()
+    kind = store.files.kinds["project"]
+    original = kind.write
+    calls = []
+
+    def second_fails(files, entry):
+        calls.append(entry.id)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        return original(files, entry)
+
+    monkeypatch.setattr(kind, "write", second_fails)
+    with pytest.raises(OSError):
+        with store.tx() as db:
+            store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 9}, db=db)
+            store.put("project", "project_new", "project_new", {"name": "New", "vault": None, "index_epoch": 0}, db=db)
+    assert path.read_bytes() == before
+    assert not any(p.parent.name.endswith("] New") for p in _project_files(data_root))
+    monkeypatch.setattr(kind, "write", original)
+    assert _store(data_root).bring_up_to_files()["restored"] == 0
+    assert store.get("project", "project_a")["index_epoch"] == 0
+
+
+def test_a_commit_that_fails_puts_back_the_files(data_root, monkeypatch):
+    from memorive.research.workspace import store as store_module
+    store = _store(data_root)
+    (path,) = _project_files(data_root)
+    before = path.read_bytes()
+
+    def failing_commit(self):
+        raise store_module.sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(store_module._Connection, "commit", failing_commit)
+    with pytest.raises(store_module.sqlite3.OperationalError):
+        store.put("project", "default", "default", {"name": "changed", "vault": None, "index_epoch": 0}, expected=1)
+    monkeypatch.undo()
+    assert path.read_bytes() == before
+    assert store.get("project", "default")["revision"] == 1
+
+
+def test_a_deletion_that_stopped_before_its_commit_is_finished_at_start_not_exported_again(data_root):
+    store = _notes_store(data_root)
+    store.put("note", "n1", "default", {"text": "keep"})
+    store.put("note", "n2", "default", {"text": "to delete"})
+    row = store.get("note", "n2")
+    # Store.delete took the file away, then the program stopped before the commit.
+    store.files.write_files([Entry("note", "n2", "default", None, row["revision"], "2026-11-28T09:00:00+00:00")])
+    report = _notes_store(data_root).bring_up_to_files()
+    assert report["removed"] == ["note:n2"] and report["exported"] == []
+    assert store.get("note", "n2") is None and store.get("note", "n1")["text"] == "keep"
+    assert not (data_root / "notes" / "n2.json").exists()
+
+
+def test_store_delete_takes_the_file_away_with_the_row(data_root):
+    store = _notes_store(data_root)
+    store.put("note", "n1", "default", {"text": "x"})
+    with store.tx() as db:
+        store.delete("note", "n1", db)
+    assert not (data_root / "notes" / "n1.json").exists()
+    assert store.files.catalog.find("n1") == []
+    assert _notes_store(data_root).bring_up_to_files()["exported"] == []
+
+
+def _material(store, identity, project="default", *, chunks=(), temporary=None):
+    with store.tx() as db:
+        store.put("artifact", identity, project, {"project": project, "title": identity, "kind": "library",
+                                                  "state": "active", "content_hash": "h", "temporary_thread": temporary}, db=db)
+        db.execute("DELETE FROM chunks WHERE artifact_id=?", (identity,))
+        db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?,?,?)",
+                       [(c, identity, project, f"text of {c}", 1, 2, None, "x") for c in chunks])
+
+
+def _materials(data_root):
+    (folder,) = [p for p in (data_root / "projects").iterdir() if (p / "project.json").is_file()]
+    return folder
+
+
+def test_material_and_its_excerpts_are_kept_in_the_project_folder(data_root):
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1", "ev_2"])
+    folder = _materials(data_root)
+    lines = (folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and json.loads(lines[0])["body"]["title"] == "art_1"
+    excerpts = [json.loads(line) for line in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["id"] for e in excerpts] == ["ev_1", "ev_2"] and excerpts[0]["text"] == "text of ev_1"
+    # Excerpts added without a change of the material's row (as card fields are) reach the file too.
+    again = _store(data_root)
+    with again.tx() as db:
+        db.execute("INSERT INTO chunks VALUES('evf_1','art_1','default','a field',1,1,NULL,'y')")
+    assert "evf_1" in (folder / "materials" / "art_1.jsonl").read_text(encoding="utf-8")
+    assert len((folder / "materials.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_material_of_a_temporary_conversation_is_not_kept_in_files(data_root):
+    store = _store(data_root)
+    _material(store, "art_t", chunks=["ev_t"], temporary="thread_1")
+    folder = _materials(data_root)
+    assert not (folder / "materials.jsonl").exists() and not (folder / "materials").exists()
+    assert store.bring_up_to_files()["exported"] == []
+    store.rebuild_from_files()
+    assert store.get("artifact", "art_t") is not None
+
+
+def test_a_damaged_database_comes_back_with_the_material_and_the_excerpts_answers_cite(data_root):
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1", "ev_2"])
+    _material(store, "art_1", chunks=["ev_1", "ev_3"])
+    kept = lambda: ([r for r in structure(data_root)["objects"] if r[0] in {"project", "artifact"}],
+                    structure(data_root)["chunks"])
+    before = kept()
+    database = data_root / "workspace" / "research_workspace" / "research_workspace_v1.sqlite3"
+    for leftover in database.parent.glob("research_workspace_v1.sqlite3-*"):
+        leftover.unlink()
+    database.write_bytes(b"\0" * 100)
+    run(data_root)
+    assert kept() == before
+    assert [c[0] for c in before[1]] == ["ev_1", "ev_3"]
+
+
+def test_old_material_is_exported_with_its_excerpts(data_root):
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    with old.tx() as db:
+        old.put("artifact", "art_old", "default", {"project": "default", "title": "old", "kind": "library", "state": "active"}, db=db)
+        db.execute("INSERT INTO chunks VALUES('ev_o','art_old','default','old text',1,1,NULL,'z')")
+    report = _store(data_root).bring_up_to_files()
+    assert set(report["exported"]) == {"artifact:art_old", "project:default"}
+    assert "old text" in (_materials(data_root) / "materials" / "art_old.jsonl").read_text(encoding="utf-8")
+
+
+def test_a_file_that_cannot_be_read_deletes_nothing(data_root):
+    store = _store(data_root)
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    (path,) = [p for p in _project_files(data_root) if p.parent.name.endswith("] A")]
+    path.write_text("{ broken by hand", encoding="utf-8")
+    report = _store(data_root).bring_up_to_files()
+    assert report["removed"] == [] and report["problems"] == [f"PROJECT_FILE_INVALID:{_store(data_root).files.relative(path)}"]
+    assert report["unread"] == ["project:project_a"] and report["exported"] == []
+    assert store.get("project", "project_a")["name"] == "A"
+    assert path.read_text(encoding="utf-8") == "{ broken by hand"  # not overwritten from the row
+
+
+def test_a_deletion_kept_as_a_line_is_finished_at_start(data_root):
+    store = _store(data_root)
+    _material(store, "art_1", chunks=["ev_1"])
+    _material(store, "art_2", chunks=["ev_2"])
+    row = store.get("artifact", "art_2")
+    # Store.delete wrote the deletion line, then the program stopped before the commit.
+    store.files.write_files([Entry("artifact", "art_2", "default", None, row["revision"], "2026-11-28T09:00:00+00:00")])
+    report = _store(data_root).bring_up_to_files()
+    assert report["removed"] == ["artifact:art_2"] and report["exported"] == []
+    assert store.get("artifact", "art_2") is None and store.get("artifact", "art_1") is not None
+    assert store.rebuild_from_files()["records"]["artifact"] == 1
