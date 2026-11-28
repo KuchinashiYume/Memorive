@@ -33,6 +33,7 @@ _JOURNAL: ContextVar[list | None] = ContextVar("records_journal", default=None)
 
 class _Undo:
     undone = False  # set once every file was put back after an error
+    failed: tuple = ()  # the errors of the files that could not be put back
 
 
 @contextmanager
@@ -45,9 +46,16 @@ def undo_on_error():
     try:
         yield state
     except BaseException:
+        # Each file is put back on its own: one that cannot be (held by another program) does not keep the others
+        # as the block left them. undone stays False then, and the caller keeps what lets a start finish the job.
+        failed = []
         for undo in reversed(journal):
-            undo()
-        state.undone = True
+            try:
+                undo()
+            except Exception as exc:
+                failed.append(exc)
+        state.failed = tuple(failed)
+        state.undone = not failed
         raise
     finally:
         _JOURNAL.reset(token)
@@ -65,7 +73,7 @@ def _restore_bytes(target: Path, before: bytes | None):
         if before is None:
             if target.exists():
                 target.unlink()
-        else:
+        elif not (target.exists() and target.read_bytes() == before):  # a change that failed left the file as it was
             write_atomic(target, before, journal=False)
     return undo
 
