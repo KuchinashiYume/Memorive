@@ -428,3 +428,32 @@ def test_a_kind_may_ask_the_transaction_whether_a_record_is_kept(data_root):
         store.put("child", "c2", "default", {"of": "default"}, db=db)
     assert not (data_root / "notes" / "c1.json").exists() and (data_root / "notes" / "c2.json").exists()
     assert store.bring_up_to_files()["exported"] == []
+
+
+def test_topic_metadata_weights_and_connections_come_back_after_a_damaged_database(data_root):
+    from memorive.research.workspace.file_kinds import ROW_KINDS
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    with store.tx() as db:
+        store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "rejected"}]}, db=db)
+        store.put("topic_history", "default:1", "default", {"items": []}, db=db)
+        store.put("research_metadata", "default:doc_1", "default", {"title": "Corrected title"}, db=db)
+        store.put("research_metadata_history", "default:doc_1:1", "default", {"title": "Corrected title"}, db=db)
+        store.put("weight_policy", "global", "", {"recency": 0.3}, db=db)
+        store.put("weight_policy_history", "global:1", "", {"recency": 0.3}, db=db)
+        store.put("connection", "conn_1", "default", {"provider": "obsidian", "root": "C:/vault"}, db=db)
+    store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "resolved"}]}, expected=1)
+    assert (data_root / "global" / "records" / "weight_policy.jsonl").is_file()
+    assert (_materials(data_root) / "records" / "research_topic.jsonl").is_file()
+    before = [r for r in structure(data_root)["objects"] if r[0] in ROW_KINDS]
+    assert len(before) == len(ROW_KINDS)
+    database = data_root / "workspace" / "research_workspace" / "research_workspace_v1.sqlite3"
+    for leftover in database.parent.glob("research_workspace_v1.sqlite3-*"):
+        leftover.unlink()
+    database.write_bytes(b"\0" * 100)
+    run(data_root)
+    assert [r for r in structure(data_root)["objects"] if r[0] in ROW_KINDS] == before
+    with store.tx() as db:
+        store.delete("connection", "conn_1", db)
+    store.rebuild_from_files()
+    assert store.get("connection", "conn_1") is None and store.get("research_topic", "default")["revision"] == 2

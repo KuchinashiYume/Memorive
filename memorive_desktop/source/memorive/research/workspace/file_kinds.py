@@ -10,12 +10,23 @@ from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.platform.records.datafiles import DataFiles
 
 
+# Rows of the workspace kept in files as they are, one file per kind (row_files.py). Kinds not in files on purpose:
+# settings and agent clients (settings, developer_*), jobs and the state of running work (job, attachment_job,
+# connector_* other than connection, handoff_removal), what is fetched or computed again (research_rule*,
+# research_field*, semantic_ranking, coverage_probe), markers of earlier upgrades (research_format), interests
+# drawn from the event log (interest_exclusion), and what a temporary conversation leaves. DATA_FILES.md lists them.
+ROW_KINDS = ('research_topic', 'topic_history', 'research_metadata', 'research_metadata_history', 'weight_policy',
+             'weight_policy_history', 'connection')
+
+
 def kinds():
     from memorive.research.workspace.artifact_files import ArtifactFiles
     from memorive.research.workspace.knowledge_files import KnowledgeFiles, MemoryFiles
     from memorive.research.workspace.project_files import ProjectFiles
+    from memorive.research.workspace.row_files import RowFiles
     projects = ProjectFiles()
-    return [projects, ArtifactFiles(projects), KnowledgeFiles(), MemoryFiles()]
+    return ([projects, ArtifactFiles(projects), KnowledgeFiles(), MemoryFiles()]
+            + [RowFiles(kind, projects) for kind in ROW_KINDS])
 
 
 def data_files(workspace_root):

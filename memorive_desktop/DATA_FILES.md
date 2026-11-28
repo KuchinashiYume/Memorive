@@ -89,7 +89,8 @@ below the data root.
 - **A new id** is the kind prefix, a hyphen and a ULID: 26 characters of Crockford base32, the first ten the
   time in milliseconds, the other sixteen random (`records.ids.new_id("K")` gives `K-01JDK3M8Q2…`). Ids sort
   by the time they were made, and two computers do not make the same one.
-- Ids use only `A–Z a–z 0–9 . _ -`.
+- New ids use only `A–Z a–z 0–9 - `; ids that are kept may hold other characters (`default:doc_…:3`), never a
+  line break. A reference can name an id of `A–Z a–z 0–9 . _ : -`.
 
 ## References
 
@@ -207,6 +208,26 @@ nothing writes to afterwards.
 Files that the database already points to elsewhere (for example the confirmed knowledge texts in
 `workspace/feedback_artifacts/`) stay where they are; a record names them by their path relative to the
 data root.
+
+## What is kept in files
+
+In the research workspace (`research/workspace/file_kinds.py` registers them):
+
+| In files | Where |
+| --- | --- |
+| projects | `projects/[P-…] name/project.json` |
+| the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl` |
+| knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
+| the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
+
+Conversations and answer versions, the project working memory, imported sessions, checks and review notes and
+the storage locations follow in their own batches, each in its own place of the layout above.
+
+Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
+the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
+what is fetched or computed again (metadata observed for a DOI, card fields indexed for search, rankings,
+coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
+conversation leaves, which ends with it.
 
 ## Rebuilding
 

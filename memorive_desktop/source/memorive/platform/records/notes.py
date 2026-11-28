@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 from typing import Any, Mapping
 
-from memorive.platform.records.ids import ID
+from memorive.platform.records.ids import STORED_ID
 from memorive.platform.records.lines import note_undo, write_atomic
 from memorive.platform.windows_paths import windows_io_path
 
@@ -26,7 +26,7 @@ class Note:
 
 
 def encode_note(header: Mapping[str, Any], body: str) -> bytes:
-    if not isinstance(header.get("id"), str) or ID.fullmatch(header["id"]) is None:
+    if not isinstance(header.get("id"), str) or STORED_ID.fullmatch(header["id"]) is None:
         raise ValueError("RECORD_FILE_ID_INVALID")
     lines = [FENCE]
     for key, value in header.items():
