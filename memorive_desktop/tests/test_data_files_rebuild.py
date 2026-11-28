@@ -656,3 +656,88 @@ def test_a_write_a_kind_cannot_undo_keeps_the_workspace_open(data_root, monkeypa
     assert any(p.startswith("UNFINISHED_WRITE_NOT_UNDONE:") for p in report["problems"])
     assert later.get("project", "project_new") is None and later.get("project", "project_a")["index_epoch"] == 0
     assert len(_unfinished_notes(data_root)) == 1
+
+
+def _hold_shut(path):
+    """Open the file the way another program can: no sharing, so this process cannot read it either."""
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    handle = kernel.CreateFileW(str(path), 0x80000000, 0, None, 3, 0, None)
+    assert handle not in (None, ctypes.c_void_p(-1).value)
+    return lambda: kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+def _update_a_then_stop_before_the_new_one(store, monkeypatch):
+    """project_a goes from 0 to 9 and project_new is made in one write; the process ends after project_a's file."""
+    store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    _stop_at_the_second_write(store, monkeypatch)
+    with pytest.raises(KeyboardInterrupt):
+        with store.tx() as db:
+            store.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 9}, db=db)
+            store.put("project", "project_new", "project_new", {"name": "New", "vault": None, "index_epoch": 1}, db=db)
+    monkeypatch.undo()
+
+
+def _epochs_in_files(data_root):
+    return {json.loads(p.read_text(encoding="utf-8"))["id"]: json.loads(p.read_text(encoding="utf-8"))["index_epoch"]
+            for p in _project_files(data_root)}
+
+
+@pytest.mark.skipif(not hasattr(__import__("ctypes"), "windll"), reason="holds a file shut the Windows way")
+def test_a_start_that_cannot_read_a_note_takes_no_half_write_and_keeps_a_later_change(data_root, monkeypatch):
+    _update_a_then_stop_before_the_new_one(_store(data_root), monkeypatch)
+    (note,) = _unfinished_notes(data_root)
+    release = _hold_shut(note)
+    try:
+        held = _store(data_root)
+        report = held.bring_up_to_files()
+        assert any(p.startswith("UNFINISHED_WRITE_NOT_READ:") for p in report["problems"])
+        assert held.get("project", "project_a")["index_epoch"] == 0  # the half write is not taken
+        held.put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 3})  # the user goes on
+    finally:
+        release()
+    later = _store(data_root)
+    assert later.bring_up_to_files()["undone"] == ["project:project_a", "project:project_new"]
+    assert later.get("project", "project_a")["index_epoch"] == 3 and later.get("project", "project_new") is None
+    assert _epochs_in_files(data_root) == {"default": 0, "project_a": 3}
+    assert _unfinished_notes(data_root) == []
+
+
+@pytest.mark.skipif(not hasattr(__import__("ctypes"), "windll"), reason="holds a file shut the Windows way")
+def test_a_deleted_database_and_a_note_that_cannot_be_read_open_nothing_and_change_no_file(data_root, monkeypatch):
+    _update_a_then_stop_before_the_new_one(_store(data_root), monkeypatch)
+    for path in (data_root / "workspace" / "research_workspace").glob("research_workspace_v1.sqlite3*"):
+        path.unlink()
+    files_before = {p: p.read_bytes() for p in (data_root / "projects").rglob("*") if p.is_file()}
+    (note,) = _unfinished_notes(data_root)
+    release = _hold_shut(note)
+    try:
+        with pytest.raises(ValueError, match="UNFINISHED_WRITE_NOT_READ"):
+            _store(data_root)
+    finally:
+        release()
+    assert {p: p.read_bytes() for p in (data_root / "projects").rglob("*") if p.is_file()} == files_before
+    store = _store(data_root)  # the note can be read now
+    assert store.get("project", "project_a")["index_epoch"] == 9  # projects keep no earlier version to go back to
+    assert any(p.endswith(":NO_EARLIER_VERSION") for p in store.bring_up_to_files()["problems"])
+
+
+def test_a_deleted_database_takes_the_version_from_before_a_stopped_write_where_files_keep_one(data_root, monkeypatch):
+    _update_a_then_stop_before_the_new_one(_store(data_root), monkeypatch)
+    for path in (data_root / "workspace" / "research_workspace").glob("research_workspace_v1.sqlite3*"):
+        path.unlink()
+
+    def before(files, identity, project, revision):
+        # As a kind with a history of lines answers: the version of project_a written before this write.
+        if identity == "project_a":
+            return Entry("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0},
+                         revision - 1, "2026-11-28T00:00:00Z")
+        return None
+
+    monkeypatch.setattr(type(data_files(data_root / "workspace" / "research_workspace").kinds["project"]),
+                        "before", staticmethod(before), raising=False)
+    store = _store(data_root)
+    assert store.get("project", "project_a")["index_epoch"] == 0 and store.get("project", "project_new") is None
+    assert _epochs_in_files(data_root) == {"default": 0, "project_a": 0}
+    assert _unfinished_notes(data_root) == []

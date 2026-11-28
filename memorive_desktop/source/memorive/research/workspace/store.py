@@ -39,6 +39,8 @@ class Store:
         self.path=self.root/'research_workspace_v1.sqlite3'
         self.lifecycle_clock=lifecycle_clock or time.time
         self._watched=()  # set once the tables exist: (kind, table, column) of the tables kinds watch (FileKind.watches)
+        self._start_problems=[]  # what settling found while a new database was filled from the files
+        settled=[]
         with self.tx() as db:
             db.executescript('''
               CREATE TABLE IF NOT EXISTS objects(kind TEXT NOT NULL,id TEXT NOT NULL,project TEXT NOT NULL,
@@ -56,9 +58,18 @@ class Store:
             bootstrap(db,self.lifecycle_clock())
             if self.files is not None and db.execute('SELECT 1 FROM objects LIMIT 1').fetchone() is None:
                 # A new database next to data files (the database was deleted, or moved aside as damaged): the
-                # records come from the files before any default is made, so no default overwrites one.
-                for entry,_path in self.files.scan().entries.values():
-                    self.restore(entry,db)
+                # records come from the files before any default is made, so no default overwrites one. A write
+                # that a crash stopped is settled first, from the earlier versions the files keep, so that the
+                # new database does not take half of it.
+                scan=self.files.scan()
+                undone,settled,self._start_problems,held=self._settle_unfinished(db,scan,fresh=True)
+                if held:
+                    # Which records that write touched is unknown: a database filled now would take half of it,
+                    # and one left empty would get defaults written over the real files. Next start.
+                    raise ValueError('UNFINISHED_WRITE_NOT_READ')
+                for key,(entry,_path) in scan.entries.items():
+                    if key not in undone:
+                        self.restore(entry,db)
             settings=self.get('settings','default',db=db)
             if settings is None:
                 self.put('settings','default','',{'profile_ref':None,'memory_enabled':True,'use_recent_interests':False,
@@ -71,6 +82,8 @@ class Store:
             if self.get('project','default',db=db) is None:
                 name=choose(language(),'默认研究项目','Default research project','既定の研究プロジェクト')  # the user's to rename
                 self.put('project','default','default',{'name':name,'vault':None,'index_epoch':0},db=db)
+        for note in settled:
+            note.unlink(missing_ok=True)
         if self.files is not None:
             self._watched=tuple((kind.kind,table,column) for kind in self.files.kinds.values()
                                 for table,column in sorted((getattr(kind,'watches',None) or {}).items()))
@@ -358,14 +371,19 @@ class Store:
         folder=self.root/self.UNFINISHED
         return sorted(folder.glob('write_*.json')) if folder.is_dir() else []
 
-    def _settle_unfinished(self,db,scan):
+    def _settle_unfinished(self,db,scan,fresh=False):
         """Writes of several records that a crash stopped before their commit: one whose files are all written is
         taken whole, by the start's usual bringing up; one whose files are not all written is undone whole: each of
-        its records gets its files back as the database has it (a record the database does not have yet loses its
-        file). Returns the records undone, which the start then leaves alone, the notes to remove, and problems: a
-        write that could not be undone keeps its note and its records are left alone until it can be."""
+        its records gets back the version from before the write, in its files and in the database. That version is
+        the database's row; where the database has none, the earlier version the kind's files keep (FileKind.before),
+        and none there means the write made the record, which then loses its file. fresh: the database was just
+        made, so a missing row says nothing; a write touching a kind without before() cannot be undone then.
+        Returns the records undone, which the start then leaves alone, the notes to remove, problems, and whether
+        a note could not be read (held): then which records are half written is unknown, and the start must not
+        take any file over its row. A write that could not be undone keeps its note and its records are left alone
+        until it can be."""
         from memorive.platform.records.datafiles import Entry
-        undone,notes,problems=set(),[],[]
+        undone,notes,problems,held=set(),[],[],False
         for note in self._unfinished():
             try:
                 items=json.loads(note.read_text(encoding='utf-8'))
@@ -375,6 +393,7 @@ class Store:
                 continue
             except OSError:
                 problems.append(f'UNFINISHED_WRITE_NOT_READ:{note.name}')  # held by another program: next start
+                held=True
                 continue
             def written(item):
                 key=(item['kind'],item['id'])
@@ -384,23 +403,45 @@ class Store:
             if all(written(item) for item in items):
                 notes.append(note)
                 continue
-            back=[]
+            back,earlier,keys=[],[],[]
             for item in items:
                 key=(item['kind'],item['id'])
-                undone.add(key)
+                keys.append(key)
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
+                before=getattr(self.files.kinds.get(key[0]),'before',None)
                 if row is not None:
+                    # The database is the version from before the write, also where the user changed the record
+                    # again on a start that could not read this note.
                     back.append(Entry(key[0],key[1],row['project'],json.loads(row['body']),row['revision'],row['updated']))
+                elif before is not None:
+                    entry=before(self.files,key[1],item['project'],item['revision'])
+                    if entry is not None and entry.body is not None:
+                        back.append(entry)
+                        earlier.append(entry)
+                    elif key in scan.entries:
+                        back.append(Entry(key[0],key[1],scan.entries[key][0].project,None,scan.entries[key][0].revision,now()))
+                elif fresh:
+                    back=None  # no version from before the write to put back
+                    break
                 elif key in scan.entries:
                     entry=scan.entries[key][0]
                     back.append(Entry(key[0],key[1],entry.project,None,entry.revision,now()))
+            if back is None:
+                # Its records are taken as the files have them, and the note stays for the next start.
+                problems.append(f'UNFINISHED_WRITE_NOT_UNDONE:{note.name}:NO_EARLIER_VERSION')
+                continue
+            undone.update(keys)
             # Written here, not with the commit: a kind that cannot undo its part must not keep the workspace shut.
             try:
                 self.files.write_files(back,db)
                 notes.append(note)
             except Exception as exc:
                 problems.append(f'UNFINISHED_WRITE_NOT_UNDONE:{note.name}:{type(exc).__name__}')
-        return undone,notes,problems
+            # The earlier versions go into the database too, also when their files could not be put back: the
+            # database then holds the version from before the write, and the note undoes the files next time.
+            for entry in earlier:
+                self.restore(entry,db)
+        return undone,notes,problems,held
 
     def bring_up_to_files(self):
         """At start: give the database every record whose file is newer than its row (a write that stopped
@@ -437,11 +478,13 @@ class Store:
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
             scan=self.files.scan()
-            undone,notes,settling=self._settle_unfinished(db,scan)
+            undone,notes,settling,held=self._settle_unfinished(db,scan)
             revisions,behind=self._behind(db,scan)
             behind=[item for item in behind if tuple(item.split(':',1)) not in undone]
             for key,(entry,_path) in scan.entries.items():
-                if key in undone:
+                if key in undone or held:
+                    # held: any file newer than its row may be half of the write whose note could not be read.
+                    # Rows ahead of their files are still exported below: the half write is never among them.
                     continue
                 if revisions.get(key,0)<entry.revision:
                     self.restore(entry,db)
@@ -453,7 +496,7 @@ class Store:
                 gone=(not scan.problems and listed_revision>=revision and path is not None
                       and not windows_io_path(self.files.root/path).exists())
                 item=f'{key[0]}:{key[1]}'
-                if scan.deleted.get(key,0)>=revision or gone:
+                if not held and (scan.deleted.get(key,0)>=revision or gone):
                     db.execute('DELETE FROM objects WHERE kind=? AND id=?',key)
                     if item in behind:
                         behind.remove(item)
@@ -474,7 +517,7 @@ class Store:
         self.files.rebuild_catalog(self.files.scan())
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
         return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone),
-                'duplicates':scan.duplicates,'problems':scan.problems+settling+self._unreadable_copies()}
+                'duplicates':scan.duplicates,'problems':self._start_problems+scan.problems+settling+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while
