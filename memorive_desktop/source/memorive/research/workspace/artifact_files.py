@@ -6,7 +6,7 @@
 Saved answers and knowledge cite excerpts by id, and an earlier version may have cut a text otherwise, so the
 excerpts are kept as they were made rather than cut again on a rebuild. Material of a temporary conversation is
 not kept: it ends with the conversation. Registered in file_kinds.py; Store.tx hands this kind every material whose
-excerpts a transaction changed, also where the material's row did not change.
+excerpts a transaction changed, also where the material's row did not change (watches).
 """
 import hashlib
 import json
@@ -25,6 +25,7 @@ def _fingerprint(entry):
 
 class ArtifactFiles:
     kind = 'artifact'
+    watches = {'chunks': 'artifact_id'}  # excerpts are written with SQL of their own in six places
 
     def __init__(self, projects):
         self.projects = projects  # the ProjectFiles of the same DataFiles: material lies in its project's folder

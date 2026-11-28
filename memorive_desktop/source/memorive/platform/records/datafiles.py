@@ -46,7 +46,16 @@ class FileKind(Protocol):
         yields the deleted record with body None."""
 
     # Optional: keeps(body) says whether a record with this body is kept in files at all (material of a
-    # temporary conversation is not); without it every record of the kind is.
+    # temporary conversation is not); without it every record of the kind is. files.transaction is the
+    # transaction's connection while it runs, for a record whose body does not say it alone.
+    # Optional: watches, {table: column}: a table of the workspace database that code writes with SQL of its own,
+    # and the column that holds this kind's record id. When rows of it change in a transaction, Store.tx writes
+    # those records again with the transaction (the excerpts of a material, the archive state of a conversation).
+    # Optional: forget_older(files, entry) runs after write when the transaction forgets (Store.forgetting): a kind
+    # of line records takes the earlier lines of the record out of its file, so no earlier text stays there.
+    # Optional: scrub_copy(copy, kind, id, body) runs on each copy of the database kept aside after a forgetting
+    # transaction, for tables of the kind beside the object rows (the search text of conversations); body is the
+    # row as the transaction left it, None when deleted.
     # Optional: restored(files, entry, db) runs after Store.restore wrote the record's row, for rows of other
     # tables that the record brings with it (the artifact and chunk of a confirmed knowledge entry). It must
     # write them so that running it twice gives the same rows (INSERT ... ON CONFLICT / OR REPLACE).
@@ -94,12 +103,20 @@ class DataFiles:
         self._problems: list[str] = []
         self.transaction = None  # while write_files runs: the database connection of the transaction it writes
 
-    def keeps(self, kind: str, body: Mapping[str, Any] | None = None) -> bool:
-        """Whether records of this kind are kept in files; with a body, whether this one is."""
+    def keeps(self, kind: str, body: Mapping[str, Any] | None = None, db=None) -> bool:
+        """Whether records of this kind are kept in files; with a body, whether this one is. db: the connection
+        of the transaction, as files.transaction while the kind's keeps runs (a record of a conversation asks
+        whether the conversation is a temporary one)."""
         if kind not in self.kinds:
             return False
         test = getattr(self.kinds[kind], "keeps", None)
-        return body is None or test is None or bool(test(body))
+        if body is None or test is None:
+            return True
+        outer, self.transaction = self.transaction, db if db is not None else self.transaction
+        try:
+            return bool(test(body))
+        finally:
+            self.transaction = outer
 
     def path_for(self, logical: str) -> Path:
         return self.folders.path_for(logical)
@@ -118,9 +135,10 @@ class DataFiles:
         database never holds what the files do not."""
         self.update_catalog(self.write_files(entries))
 
-    def write_files(self, entries: Iterable[Entry], db=None) -> list[tuple[Entry, Path | None]]:
+    def write_files(self, entries: Iterable[Entry], db=None, forget=False) -> list[tuple[Entry, Path | None]]:
         """Each record's files through its kind; a deleted record's files are taken away (path None). db: the
-        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction)."""
+        connection of the transaction, for kinds whose files hold rows of other tables (files.transaction).
+        forget: the transaction makes the user's text go; kinds take earlier lines out (forget_older)."""
         written = []
         self.transaction = db
         try:
@@ -130,6 +148,9 @@ class DataFiles:
                     written.append((entry, None))
                 else:
                     written.append((entry, self.kinds[entry.kind].write(self, entry)))
+                    older = getattr(self.kinds[entry.kind], "forget_older", None)
+                    if forget and older is not None:
+                        older(self, entry)
         finally:
             self.transaction = None
         return written

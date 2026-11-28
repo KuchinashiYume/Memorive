@@ -47,6 +47,7 @@ def test_label_is_short_and_moves_aside_on_collision():
     ("A-01JDK3M8Q2@2", ("A-01JDK3M8Q2", None, 2)),
     ("thread3f2a#m42@3", ("thread3f2a", "m42", 3)),
     ("fb_91c0", ("fb_91c0", None, None)),
+    ("default:doc_1:3#c2", ("default:doc_1:3", "c2", None)),
 ])
 def test_references_split(text, parts):
     ref = parse_ref(text)
@@ -99,7 +100,7 @@ def test_a_damaged_middle_line_is_reported_not_dropped_silently(tmp_path):
 
 
 def test_lines_need_an_id_and_a_kind(tmp_path):
-    for record in ({"kind": "x"}, {"id": "a b", "kind": "x"}, {"id": "R-1"}):
+    for record in ({"kind": "x"}, {"id": "a" + chr(10) + "b", "kind": "x"}, {"id": "", "kind": "x"}, {"id": "R-1"}):
         with pytest.raises(ValueError):
             append(tmp_path / "r.jsonl", record)
     assert read_lines(tmp_path / "missing.jsonl").records == []

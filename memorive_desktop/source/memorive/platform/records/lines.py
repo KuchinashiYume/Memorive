@@ -22,7 +22,7 @@ import threading
 from typing import Any, Iterable, Mapping
 import uuid
 
-from memorive.platform.records.ids import ID
+from memorive.platform.records.ids import STORED_ID
 from memorive.platform.windows_paths import windows_io_path
 
 _LOCKS: dict[str, threading.Lock] = {}
@@ -78,7 +78,7 @@ def _lock(path: Path) -> threading.Lock:
 def encode_line(record: Mapping[str, Any]) -> bytes:
     if not isinstance(record, Mapping):
         raise ValueError("RECORD_LINE_NOT_OBJECT")
-    if not isinstance(record.get("id"), str) or ID.fullmatch(record["id"]) is None:
+    if not isinstance(record.get("id"), str) or STORED_ID.fullmatch(record["id"]) is None:
         raise ValueError("RECORD_LINE_ID_INVALID")
     if not isinstance(record.get("kind"), str) or not record["kind"]:
         raise ValueError("RECORD_LINE_KIND_INVALID")

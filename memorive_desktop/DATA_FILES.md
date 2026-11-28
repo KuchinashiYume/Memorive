@@ -89,7 +89,8 @@ below the data root.
 - **A new id** is the kind prefix, a hyphen and a ULID: 26 characters of Crockford base32, the first ten the
   time in milliseconds, the other sixteen random (`records.ids.new_id("K")` gives `K-01JDK3M8Q2…`). Ids sort
   by the time they were made, and two computers do not make the same one.
-- Ids use only `A–Z a–z 0–9 . _ -`.
+- New ids use only `A–Z a–z 0–9 - `; ids that are kept may hold other characters (`default:doc_…:3`), never a
+  line break. A reference can name an id of `A–Z a–z 0–9 . _ : -`.
 
 ## References
 
@@ -142,6 +143,13 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
   the one case where a line file is rewritten: the whole file is written again (temporary file, then moved
   over) with that record's text fields emptied in every line, a line is appended that marks it erased, and
   `ledger/redactions.jsonl` gets a line with the id, the time and the reason, never the text.
+  In the research workspace the transaction that forgets calls `Store.forgetting`: every record it changes keeps
+  no earlier line in its file, and the copies of the database kept aside (the backup made before the first
+  export, and damaged databases a rebuild moved aside) get those rows as the transaction left them, nothing
+  else, and are then vacuumed. Every write zeroes the pages it frees (secure_delete), and the first start
+  that exports old records makes the backup without free pages and vacuums the database once, so text freed by
+  earlier versions does not stay in free space either. A copy that cannot be opened keeps what it held and is
+  reported at every start, so the user can delete it.
 
 ## File records
 
@@ -207,6 +215,26 @@ nothing writes to afterwards.
 Files that the database already points to elsewhere (for example the confirmed knowledge texts in
 `workspace/feedback_artifacts/`) stay where they are; a record names them by their path relative to the
 data root.
+
+## What is kept in files
+
+In the research workspace (`research/workspace/file_kinds.py` registers them):
+
+| In files | Where |
+| --- | --- |
+| projects | `projects/[P-…] name/project.json` |
+| the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl` |
+| knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
+| the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
+
+Conversations and answer versions, the project working memory, imported sessions, checks and review notes and
+the storage locations follow in their own batches, each in its own place of the layout above.
+
+Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
+the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
+what is fetched or computed again (metadata observed for a DOI, card fields indexed for search, rankings,
+coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
+conversation leaves, which ends with it.
 
 ## Rebuilding
 

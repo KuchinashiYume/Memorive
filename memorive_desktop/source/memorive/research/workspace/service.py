@@ -120,7 +120,18 @@ class ResearchWorkspace:
         self.files_report = None
         if recover:
             self.files_report = self.store.bring_up_to_files()
+            self._log_files_report()
             self._recover_after_restart()
+
+    def _log_files_report(self):
+        """Write what the start found in the data files to the runtime log, when it found anything; ids and
+        file names only, never the text of a record."""
+        report = self.files_report or {}
+        if any(report.get(key) for key in ('restored', 'exported', 'removed', 'unread', 'duplicates', 'problems')):
+            from memorive.platform.logs import log
+            log('DataFiles', 'checked the data files at start', level='detail', context={
+                key: report[key] if isinstance(report.get(key), int) else list(report.get(key) or ())[:50]
+                for key in ('restored', 'exported', 'removed', 'unread', 'duplicates', 'problems')})
 
     def _recover_after_restart(self):
         """Jobs and attachment preparations a previous process left running did not finish: mark them
@@ -328,6 +339,8 @@ class ResearchWorkspace:
         Each folder is noted in the same transaction (kind handoff_removal) and the note goes once the folder
         is gone, so a folder that could not be removed (a file held open) is tried again at the next start."""
         with self.store.tx() as db:
+            # The conversation's text goes from the copies of the database kept aside too (yume 2026-11-28).
+            self.store.forgetting(db)
             row = self.store.get('thread', thread_id, db=db)
             if not row or row['revision'] != expected_revision:
                 raise ValueError('REVISION_CONFLICT')
@@ -340,17 +353,19 @@ class ResearchWorkspace:
                     self.store.put('handoff_removal', record['id'], row['project'], {'path': str(folder)}, db=db)
             for job in self.store.list('job', row['project'], db=db):
                 if job.get('thread_id') == thread_id:
-                    db.execute("DELETE FROM objects WHERE kind='job' AND id=?", (job['id'],))
+                    self.store.delete('job', job['id'], db)
             for artifact in self.store.list('artifact', row['project'], db=db):
                 if artifact.get('temporary_thread') == thread_id:
                     db.execute('DELETE FROM chunks WHERE artifact_id=?', (artifact['id'],))
                     self.store.put('artifact', artifact['id'], row['project'], dict(artifact, state='unavailable'), db=db)
-            db.execute("DELETE FROM objects WHERE kind='thread' AND id=?", (thread_id,))
-            self.topic.forget_thread(thread_id, row['project'], db)
+            # Through Store.delete: the conversation and its records kept in files leave their files too. The
+            # records go first, while their conversation still says whether it was a temporary one (kept in no file).
             for kind in THREAD_RECORDS:
                 for record in self.store.list(kind, row['project'], db=db):
                     if record.get('thread_id') == thread_id:
-                        db.execute('DELETE FROM objects WHERE kind=? AND id=?', (kind, record['id']))
+                        self.store.delete(kind, record['id'], db)
+            self.store.delete('thread', thread_id, db)
+            self.topic.forget_thread(thread_id, row['project'], db)
             self.store.event('THREAD_FORGOTTEN', thread_id, {}, db)
         self.remove_handoff_folders()
         return {'status': 'FORGOTTEN', 'removed_from_future_context': True}
@@ -378,6 +393,7 @@ class ResearchWorkspace:
             if not memory or memory['revision'] != expected_revision:
                 raise ValueError('REVISION_CONFLICT')
             # Tombstones contain no previous content; worker context is rechecked before publication.
+            self.store.forgetting(db)
             self.store.put('memory', memory_id, memory['project'], dict(memory, text='', active=False), expected=expected_revision, db=db)
             self.store.event('MEMORY_FORGOTTEN', memory_id, {}, db)
         return {'status': 'FORGOTTEN'}

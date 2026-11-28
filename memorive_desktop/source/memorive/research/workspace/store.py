@@ -26,6 +26,8 @@ class _Connection(sqlite3.Connection):
         super().__init__(*args,**kwargs)
         self.pending={}
         self.restored=set()  # (kind, id) written by Store.restore in this transaction
+        self.forgetting=False  # Store.forgetting: this transaction makes the user's text go
+        self.forgotten={}  # while forgetting: (kind, id) -> the body put, or None when deleted, of every row changed
 
 class Store:
     def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN',files=None):
@@ -36,7 +38,7 @@ class Store:
         self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/'research_workspace_v1.sqlite3'
         self.lifecycle_clock=lifecycle_clock or time.time
-        self._watch_excerpts=False  # set once the tables exist: excerpts changed in a transaction are written with their material
+        self._watched=()  # set once the tables exist: (kind, table, column) of the tables kinds watch (FileKind.watches)
         with self.tx() as db:
             db.executescript('''
               CREATE TABLE IF NOT EXISTS objects(kind TEXT NOT NULL,id TEXT NOT NULL,project TEXT NOT NULL,
@@ -69,7 +71,9 @@ class Store:
             if self.get('project','default',db=db) is None:
                 name=choose(language(),'默认研究项目','Default research project','既定の研究プロジェクト')  # the user's to rename
                 self.put('project','default','default',{'name':name,'vault':None,'index_epoch':0},db=db)
-        self._watch_excerpts=self.files is not None and self.files.keeps('artifact')
+        if self.files is not None:
+            self._watched=tuple((kind.kind,table,column) for kind in self.files.kinds.values()
+                                for table,column in sorted((getattr(kind,'watches',None) or {}).items()))
 
     @contextmanager
     def tx(self):
@@ -77,32 +81,39 @@ class Store:
         db.row_factory=sqlite3.Row
         db.execute('PRAGMA busy_timeout=15000')
         db.execute('PRAGMA journal_mode=WAL')
-        if self._watch_excerpts:
-            # Six places write excerpts with SQL of their own; the triggers note whose excerpts changed.
-            db.executescript('''
-              CREATE TEMP TABLE IF NOT EXISTS changed_excerpts(artifact_id TEXT PRIMARY KEY);
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_added AFTER INSERT ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(new.artifact_id); END;
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_removed AFTER DELETE ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id); END;
-              CREATE TEMP TRIGGER IF NOT EXISTS excerpt_changed AFTER UPDATE ON main.chunks
-                BEGIN INSERT OR IGNORE INTO changed_excerpts VALUES(old.artifact_id), (new.artifact_id); END;
-            ''')
+        # Pages a write frees are zeroed: a conversation row is rewritten many times while it is answered, and an
+        # earlier version of it must not stay in free space after the user has it forgotten.
+        db.execute('PRAGMA secure_delete=ON')
+        if self._watched:
+            # Tables that code writes with SQL of its own (excerpts in six places, the archive state of conversations):
+            # triggers note whose rows changed, and those records are written to their files with the transaction.
+            script=['CREATE TEMP TABLE IF NOT EXISTS changed_rows(kind TEXT NOT NULL,id TEXT NOT NULL,PRIMARY KEY(kind,id));']
+            for kind,table,column in self._watched:
+                for event,rows in (('INSERT',('new',)),('DELETE',('old',)),('UPDATE',('old','new'))):
+                    values=','.join(f"('{kind}',{row}.{column})" for row in rows)
+                    script.append(f"CREATE TEMP TRIGGER IF NOT EXISTS watch_{kind}_{table}_{event.lower()} AFTER {event} ON main.{table} "
+                                  f"BEGIN INSERT OR IGNORE INTO changed_rows VALUES{values}; END;")
+            db.executescript('\n'.join(script))
         db.execute('BEGIN IMMEDIATE')
         try:
             yield db
-            if self._watch_excerpts:
-                self._pend_changed_excerpts(db)
+            if self._watched:
+                self._pend_changed_rows(db)
             if not db.pending:
                 db.commit()
-                return
-            from memorive.platform.records.lines import undo_on_error
-            # Files first: a crash after them and before the commit leaves the files ahead, and the next start
-            # brings the database up to them. An error in either puts the files back as they were.
-            with undo_on_error():
-                written=self.files.write_files(list(db.pending.values()),db)
-                db.commit()
-            self.files.update_catalog(written)
+            else:
+                from memorive.platform.records.lines import undo_on_error
+                # Files first: a crash after them and before the commit leaves the files ahead, and the next start
+                # brings the database up to them. An error in either puts the files back as they were.
+                with undo_on_error():
+                    written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
+                    db.commit()
+                self.files.update_catalog(written)
+            if db.forgetting:
+                # Pages the change freed are zeroed (secure_delete); the log of earlier page versions is emptied.
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            if db.forgotten:
+                self._scrub_backups(db.forgotten)
         except BaseException:
             db.rollback()
             raise
@@ -188,7 +199,9 @@ class Store:
         updated=now()
         db.execute('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body,revision=excluded.revision,updated=excluded.updated,project=excluded.project',
             (kind,identity,project,serialized,rev,updated))
-        if self.files is not None and self.files.keeps(kind,body):
+        if getattr(db,'forgetting',False):
+            db.forgotten[(kind,identity)]=json.loads(serialized)
+        if self.files is not None and self.files.keeps(kind,body,db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,project,json.loads(serialized),rev,updated)
         from memorive.research.workspace.conversation_storage import sync,overlay
@@ -217,24 +230,80 @@ class Store:
         or the next start would bring it back from them."""
         row=db.execute('SELECT project,revision,body FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
         db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
-        if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body'])):
+        if getattr(db,'forgetting',False):
+            db.forgotten[(kind,identity)]=None
+        if row is not None and self.files is not None and self.files.keeps(kind,json.loads(row['body']),db):
             from memorive.platform.records.datafiles import Entry
             db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
 
+    def forgetting(self,db):
+        """Mark this transaction as one that makes the user's text go (a memory or a conversation forgotten). Its
+        records keep no earlier line in their files, and the copies of the database kept aside (BACKUP_NAME and
+        the damaged ones that a rebuild moved aside) get the records as this transaction leaves them; nothing
+        else in those copies changes. SQLite zeroes the pages the change frees (secure_delete), here and in those copies, and the
+        database's write-ahead log is emptied after the commit, so the old text is not left in free space."""
+        db.forgetting=True
+        db.execute('PRAGMA secure_delete=ON')
+
+    def _scrub_backups(self,forgotten):
+        """Give the copies kept aside the rows a forgetting transaction changed, as it left them (rows of every kind,
+        kept in files or not); a kind may clean its other tables there (scrub_copy)."""
+        for path in sorted([self.root/self.BACKUP_NAME,*self.root.glob('research_workspace_v1.damaged-*.sqlite3')]):
+            if not path.exists():
+                continue
+            try:
+                copy=sqlite3.connect(path,timeout=15)
+                try:
+                    copy.execute('PRAGMA secure_delete=ON')
+                    for (kind,identity),body in sorted(forgotten.items()):
+                        if body is None:
+                            copy.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
+                        else:
+                            copy.execute('UPDATE objects SET body=? WHERE kind=? AND id=?',(packed(body),kind,identity))
+                        scrub=getattr(self.files.kinds.get(kind),'scrub_copy',None) if self.files is not None else None
+                        if scrub is not None:
+                            scrub(copy,kind,identity,body)
+                    copy.commit()
+                    # Earlier versions of the rows that the copy freed long ago are not zeroed there: rewrite it whole.
+                    copy.execute('VACUUM')
+                    if copy.execute('PRAGMA journal_mode').fetchone()[0]=='wal':
+                        copy.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                finally:
+                    copy.close()
+            except (sqlite3.DatabaseError,OSError):
+                # A copy too damaged to open keeps what it held; every start reports it (bring_up_to_files), so the
+                # user can delete it.
+                pass
+
+    def _unreadable_copies(self):
+        found=[]
+        for path in sorted([self.root/self.BACKUP_NAME,*self.root.glob('research_workspace_v1.damaged-*.sqlite3')]):
+            if not path.exists():
+                continue
+            try:
+                copy=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=15)
+                try:
+                    copy.execute('SELECT 1 FROM objects LIMIT 1').fetchall()
+                finally:
+                    copy.close()
+            except (sqlite3.DatabaseError,OSError):
+                found.append('COPY_UNREADABLE:'+path.name)
+        return found
+
     # --- kinds kept in files -----------------------------------------------------------------------------
 
-    def _pend_changed_excerpts(self,db):
-        """A material whose excerpts changed in this transaction is written again with them, also where its row
-        did not change; excerpts that Store.restore put back are as their files have them already."""
+    def _pend_changed_rows(self,db):
+        """A record whose watched rows changed in this transaction is written again with them, also where its own
+        row did not change; rows that Store.restore put back are as their files have them already."""
         from memorive.platform.records.datafiles import Entry
-        for (identity,) in db.execute('SELECT artifact_id FROM temp.changed_excerpts').fetchall():
-            key=('artifact',identity)
+        for kind,identity in db.execute('SELECT kind,id FROM temp.changed_rows').fetchall():
+            key=(kind,identity)
             if key in db.pending or key in db.restored:
                 continue
-            row=db.execute("SELECT project,body,revision,updated FROM objects WHERE kind='artifact' AND id=?",(identity,)).fetchone()
-            if row is not None and self.files.keeps('artifact',json.loads(row['body'])):
-                db.pending[key]=Entry('artifact',identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
-        db.execute('DELETE FROM temp.changed_excerpts')
+            row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
+            if row is not None and self.files.keeps(kind,json.loads(row['body']),db):
+                db.pending[key]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        db.execute('DELETE FROM temp.changed_rows')
 
     def restore(self,entry,db):
         """Write one record read back from its files as its row: same revision, same time of change; no file is
@@ -260,7 +329,7 @@ class Store:
         rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
         held=dict(scan.deleted)  # a deletion the files hold counts as holding the row's revision
         held.update({key:entry.revision for key,(entry,_path) in scan.entries.items()})
-        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']))}
+        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']),db)}
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
     BACKUP_NAME='research_workspace_v1.before-files.sqlite3'
@@ -282,14 +351,19 @@ class Store:
             _revisions,behind=self._behind(db,self.files.scan())
         backup=self.root/self.BACKUP_NAME
         if behind and not backup.exists():
+            # The backup is made without free pages (VACUUM INTO), and the database itself is vacuumed once: what
+            # earlier versions freed before pages were zeroed on every write is gone from both.
             partial=backup.with_name(backup.name+'.partial')
-            source,target=sqlite3.connect(self.path,timeout=15),sqlite3.connect(partial)
+            if partial.exists():
+                partial.unlink()
+            source=sqlite3.connect(self.path,timeout=15,isolation_level=None)
             try:
-                source.backup(target)
+                source.execute('VACUUM INTO ?',(str(partial),))
+                os.replace(partial,backup)
+                source.execute('VACUUM')
+                source.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             finally:
-                target.close()
                 source.close()
-            os.replace(partial,backup)
         restored=0
         removed,unread=[],[]
         with self.tx() as db:
@@ -324,7 +398,9 @@ class Store:
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
         self.files.rebuild_catalog(self.files.scan())
-        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,'problems':scan.problems}
+        # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
+        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,
+                'problems':scan.problems+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while

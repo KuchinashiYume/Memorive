@@ -13,7 +13,8 @@ import re
 import time
 
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-ID = re.compile(r"[A-Za-z0-9._-]{1,200}")
+ID = re.compile(r"[A-Za-z0-9._:-]{1,200}")  # an id a reference can name: no #, no @, no space
+STORED_ID = re.compile(r"[^\x00-\x1f\x7f]{1,1000}")  # an id a record may have: kept ids are as the database has them
 _PREFIX = re.compile(r"[A-Z]{1,3}")
 _PART = re.compile(r"[A-Za-z0-9._-]{1,200}")
 LABEL_LENGTHS = (4, 6, 8)

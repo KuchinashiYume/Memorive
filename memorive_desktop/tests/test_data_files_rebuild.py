@@ -404,3 +404,125 @@ def test_a_deletion_kept_as_a_line_is_finished_at_start(data_root):
     assert report["removed"] == ["artifact:art_2"] and report["exported"] == []
     assert store.get("artifact", "art_2") is None and store.get("artifact", "art_1") is not None
     assert store.rebuild_from_files()["records"]["artifact"] == 1
+
+
+def test_a_kind_may_ask_the_transaction_whether_a_record_is_kept(data_root):
+    from memorive.platform.records.datafiles import DataFiles
+    from memorive.research.workspace.file_kinds import kinds
+
+    class Child(_Notes):
+        kind = "child"
+
+        def keeps(self, files, body=None):
+            row = files.transaction.execute("SELECT body FROM objects WHERE kind='project' AND id=?",
+                                            (body["of"],)).fetchone()
+            return row is not None and json.loads(row["body"])["name"] != "temporary"
+
+    child = Child()
+    child.keeps = lambda body: Child.keeps(child, files, body)
+    files = DataFiles(data_root, kinds() + [child])
+    store = Store(data_root / "workspace" / "research_workspace", files=files)
+    with store.tx() as db:
+        store.put("project", "p_temp", "p_temp", {"name": "temporary", "vault": None, "index_epoch": 0}, db=db)
+        store.put("child", "c1", "p_temp", {"of": "p_temp"}, db=db)
+        store.put("child", "c2", "default", {"of": "default"}, db=db)
+    assert not (data_root / "notes" / "c1.json").exists() and (data_root / "notes" / "c2.json").exists()
+    assert store.bring_up_to_files()["exported"] == []
+
+
+def test_topic_metadata_weights_and_connections_come_back_after_a_damaged_database(data_root):
+    from memorive.research.workspace.file_kinds import ROW_KINDS
+    from memorive.research.workspace.rebuild import run, structure
+    store = _store(data_root)
+    with store.tx() as db:
+        store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "rejected"}]}, db=db)
+        store.put("topic_history", "default:1", "default", {"items": []}, db=db)
+        store.put("research_metadata", "default:doc_1", "default", {"title": "Corrected title"}, db=db)
+        store.put("research_metadata_history", "default:doc_1:1", "default", {"title": "Corrected title"}, db=db)
+        store.put("weight_policy", "global", "", {"recency": 0.3}, db=db)
+        store.put("weight_policy_history", "global:1", "", {"recency": 0.3}, db=db)
+        store.put("connection", "conn_1", "default", {"provider": "obsidian", "root": "C:/vault"}, db=db)
+    store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "resolved"}]}, expected=1)
+    assert (data_root / "global" / "records" / "weight_policy.jsonl").is_file()
+    assert (_materials(data_root) / "records" / "research_topic.jsonl").is_file()
+    before = [r for r in structure(data_root)["objects"] if r[0] in ROW_KINDS]
+    assert len(before) == len(ROW_KINDS)
+    database = data_root / "workspace" / "research_workspace" / "research_workspace_v1.sqlite3"
+    for leftover in database.parent.glob("research_workspace_v1.sqlite3-*"):
+        leftover.unlink()
+    database.write_bytes(b"\0" * 100)
+    run(data_root)
+    assert [r for r in structure(data_root)["objects"] if r[0] in ROW_KINDS] == before
+    with store.tx() as db:
+        store.delete("connection", "conn_1", db)
+    store.rebuild_from_files()
+    assert store.get("connection", "conn_1") is None and store.get("research_topic", "default")["revision"] == 2
+
+
+def test_forgetting_leaves_no_earlier_line_and_cleans_the_copies_kept_aside(data_root):
+    import sqlite3
+    root = data_root / "workspace" / "research_workspace"
+    old = Store(root)
+    old.put("memory", "mem_1", "default", {"text": "my secret plan " * 300, "active": True, "scope": "project", "project": "default"})
+    old.put("memory", "mem_2", "default", {"text": "another secret " * 300, "active": True, "scope": "project", "project": "default"})
+    old.put("research_topic", "default", "default", {"entries": [{"text": "the secret question"}]})
+    store = _store(data_root)
+    store.bring_up_to_files()
+    backup = root / Store.BACKUP_NAME
+    damaged = root / "research_workspace_v1.damaged-1.sqlite3"
+    damaged.write_bytes(backup.read_bytes())
+    broken = root / "research_workspace_v1.damaged-2.sqlite3"
+    broken.write_bytes(b"\0" * 64)
+    store.put("research_topic", "default", "default", {"entries": [{"text": "the secret question"}, {"text": "more"}]},
+              expected=1)
+    with store.tx() as db:
+        store.forgetting(db)
+        store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+        store.put("memory", "mem_2", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+        store.put("research_topic", "default", "default", {"entries": [{"text": "more"}]}, db=db)
+    topic = (_materials(data_root) / "records" / "research_topic.jsonl").read_text(encoding="utf-8")
+    assert "secret" not in topic and len(topic.splitlines()) == 1
+    for copy in (backup, damaged):
+        db = sqlite3.connect(copy)
+        try:
+            bodies = " ".join(row[0] for row in db.execute("SELECT body FROM objects WHERE kind IN ('memory','research_topic')"))
+        finally:
+            db.close()
+        assert "secret" not in bodies and "more" in bodies
+        assert b"secret" not in copy.read_bytes()  # not left in the pages the change freed either
+    assert not any(b"secret" in path.read_bytes() for path in root.glob("research_workspace_v1.sqlite3*"))
+    assert "COPY_UNREADABLE:research_workspace_v1.damaged-2.sqlite3" in _store(data_root).bring_up_to_files()["problems"]
+
+
+def test_what_the_start_found_goes_to_the_runtime_log(data_root, monkeypatch):
+    import memorive.platform.logs as logs
+    written = []
+    monkeypatch.setattr(logs, "log", lambda module, event, **options: written.append((module, options["context"])))
+    root = data_root / "workspace" / "research_workspace"
+    Store(root).put("project", "old_one", "old_one", {"name": "before files", "vault": None, "index_epoch": 0})
+    ResearchWorkspace(root, recover=True).close()
+    ((module, context),) = written
+    assert module == "DataFiles" and "project:old_one" in context["exported"]
+    ResearchWorkspace(root, recover=True).close()
+    assert len(written) == 1  # a start that finds nothing writes nothing
+
+
+def test_text_freed_before_the_upgrade_is_gone_after_forgetting(data_root):
+    import sqlite3
+    root = data_root / "workspace" / "research_workspace"
+    Store(root).put("memory", "mem_1", "default", {"text": "draft", "active": True, "scope": "project", "project": "default"})
+    # An earlier version rewrote the row many times without zeroing what it freed.
+    old = sqlite3.connect(root / "research_workspace_v1.sqlite3")
+    for round_ in range(6):
+        body = json.dumps({"text": f"old secret version {round_} " * 400, "active": True, "scope": "project", "project": "default"})
+        old.execute("UPDATE objects SET body=? WHERE kind='memory' AND id='mem_1'", (body,))
+        old.commit()
+    old.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    old.close()
+    store = _store(data_root)
+    store.bring_up_to_files()
+    with store.tx() as db:
+        store.forgetting(db)
+        store.put("memory", "mem_1", "default", {"text": "", "active": False, "scope": "project", "project": "default"}, db=db)
+    for path in [*root.glob("research_workspace_v1.sqlite3*"), root / Store.BACKUP_NAME]:
+        assert b"old secret" not in path.read_bytes(), path.name
