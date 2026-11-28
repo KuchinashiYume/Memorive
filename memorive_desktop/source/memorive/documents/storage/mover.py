@@ -226,12 +226,14 @@ class PaperMover:
             for job, folder in moving.items():
                 self._copy(sha256, job, folder, targets[job])
             self._switch(sha256, target, sizes)
+        except StorageError as error:
+            if error.code != "STORAGE_LISTING_AHEAD":
+                self._undo_copies(sha256, target, jobs, moving, targets)
+            # Else the register's file says the products are at the target and the next start takes it: the
+            # copies stay where the file says, and the former place is cleared only after that start.
+            raise
         except Exception:  # what was brought there before would stay
-            for job, folder in moving.items():
-                if self._location(job) != target:
-                    clear(targets[job], [folder])
-            if target == BUILT_IN:
-                self.copies.clear(sha256, jobs)
+            self._undo_copies(sha256, target, jobs, moving, targets)
             raise
         self._settled(sha256, target)
         again = self._clear(sha256, jobs)
@@ -240,6 +242,14 @@ class PaperMover:
         except Exception:  # the move is done; the copies stay as they are
             pass
         return again
+
+    def _undo_copies(self, sha256: str, target: str, jobs: Mapping[str, str], moving: Mapping[str, Path],
+                     targets: Mapping[str, Path]) -> None:
+        for job, folder in moving.items():
+            if self._location(job) != target:
+                clear(targets[job], [folder])
+        if target == BUILT_IN:
+            self.copies.clear(sha256, jobs)
 
     def _switch(self, sha256: str, target: str, sizes: Mapping[str, int]) -> None:
         """Write to the register that the products of these jobs are at the target."""

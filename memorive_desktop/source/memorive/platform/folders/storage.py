@@ -159,10 +159,25 @@ class StorageLocations:
                 with undo_on_error():
                     self.write_listing(db)
                     db.execute("COMMIT")
-            except BaseException:
+            except BaseException as error:
                 if db.in_transaction:  # a COMMIT that failed may have rolled back already
                     db.execute("ROLLBACK")
+                if self._listing_ahead(db):
+                    # The file could not be put back either (a full disk, a file held open): it says what the
+                    # database does not, and the next start takes it. Whoever wrote must keep what it says.
+                    raise StorageError("STORAGE_LISTING_AHEAD") from error
                 raise
+
+    def _listing_ahead(self, db) -> bool:
+        """Whether library/locations.json says other than the database after a failed write (unreadable counts)."""
+        if self._listing is None:
+            return False
+        try:
+            return json.loads(windows_io_path(self._listing()).read_text(encoding="utf-8")) != self._listed(db)
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError, sqlite3.Error):
+            return True
 
     # ── the file that keeps the register ──
 
@@ -197,8 +212,9 @@ class StorageLocations:
 
     def bring_up_to_file(self) -> str:
         """At the desktop service's start: the database as library/locations.json says, or the file written from
-        a database an earlier version kept alone. 'restored', 'exported', 'same', or 'unreadable' (the file is
-        left as it is and the database is used)."""
+        a database an earlier version kept alone. 'restored', 'exported', 'same', 'unreadable' (the file is
+        left as it is and the database is used), or 'products_not_there' (the file names a folder of products that
+        is not there: written ahead of a move that failed, see writing; the database is kept)."""
         if self._listing is None:
             return "same"
         try:
@@ -218,6 +234,8 @@ class StorageLocations:
                     return "exported" if any(now[k] for k in ("locations", "choices", "products", "cleanups", "moving")) else "same"
                 if listed == now:
                     return "same"
+                if self._products_not_there(listed, now):
+                    return "products_not_there"  # the database is kept, and the file written again from it
                 for name, _columns in self._TABLE_COLUMNS:
                     db.execute(f"DELETE FROM {name}")
                 db.executemany("INSERT INTO locations(id, name, path, removed) VALUES(?, ?, ?, ?)",
@@ -232,6 +250,19 @@ class StorageLocations:
             # register is rolled back as it was, the file left as it is.
             return "unreadable"
         return "restored"
+
+    @staticmethod
+    def _products_not_there(listed, now) -> bool:
+        """Whether the file has products at a location other than the database's whose folder is not there,
+        while that location's own folder is (a drive that is away says nothing): then the file is not taken."""
+        paths = {l["id"]: Path(l["path"]) for l in listed["locations"]}
+        for job, product in listed["products"].items():
+            location = product["location"]
+            if (now["products"].get(job) or {}).get("location") == location or location not in paths:
+                continue
+            if windows_io_path(paths[location]).is_dir() and not Location(location, "", paths[location]).products(job).is_dir():
+                return True
+        return False
 
     def add(self, folder: Path | str, keep_out: Iterable[Path] = ()) -> Location:
         """Add the folder the user chose. A folder that is a location already is taken as that one; in a folder with
