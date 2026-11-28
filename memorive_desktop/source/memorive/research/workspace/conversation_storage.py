@@ -1,9 +1,7 @@
-"""Rebuildable conversation metadata and separately owned lifecycle state.
-
-Thread bodies remain canonical for messages, branches, citations and knowledge.
-Lifecycle changes never rewrite them. New projections commit with source writes;
-projections of conversations of earlier versions (COMPATIBILITY (兼容)) are built later in bounded batches by
-the desktop scheduler.
+"""Rebuildable conversation metadata and its own lifecycle state. Thread bodies stay canonical for
+messages, branches, citations and knowledge; lifecycle changes never rewrite them. Projections commit
+with source writes; for conversations of earlier versions (COMPATIBILITY (兼容)) the desktop
+scheduler builds them in batches.
 """
 import json,time
 from datetime import datetime,timezone

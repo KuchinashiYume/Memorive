@@ -1,20 +1,8 @@
-"""Daily, weekly and monthly reports as Markdown that a person reads from the top.
-
-render_markdown(digest) writes a report from the change digest (digest.py) alone;
-render_markdown_with_narrative(digest, narrative, metadata) adds the summary a model wrote, which
-api_briefing.py has checked: every sentence names the records it rests on. Both fill
-templates/report.md.tmpl and are @localized (zh-CN, en-US, ja-JP; the fixed text is translated in
-memorive.platform.language.reports).
-
-A report reads, in this order: the period and its record counts in one line; the model's summary, if
-any, each sentence followed by the numbers of the records it rests on (［1］); what needs attention;
-the progress of the period, one line per paper or conversation; the counts; and an appendix with every
-record (number, time, text, link), whether the records are complete, what the report does not assess,
-and where the report comes from. The digest decides what is in a report; this module only lays it out.
-
-Dynamic text (paper names, model sentences) is escaped where Markdown would read it as markup, and
-refused if it holds control characters or conclusion phrases (canonical.py), so a file name or a model
-sentence cannot add links, images or headings, or claim a finding.
+"""Reports as Markdown read from the top, filling templates/report.md.tmpl in zh-CN, en-US or ja-JP
+(platform/language/reports.py): render_markdown from the change digest alone,
+render_markdown_with_narrative adding the model summary api_briefing.py checked. The digest decides
+what a report holds. Dynamic text is escaped, and control characters or conclusion phrases are
+refused (canonical.py), so names and model sentences cannot add markup or claim findings.
 """
 
 from __future__ import annotations
@@ -29,10 +17,8 @@ from memorive.research.reports.policy import ZONE
 
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "report.md.tmpl"
 TOKEN_PATTERN = re.compile(r"{{([^{}]+)}}")
-# Characters Markdown reads as markup inside a line (a value never holds a line break).
-# What lets a value add something to the page: links and images ([ ] !), HTML (< >), code (`), table
-# cells (|) and escapes (\). Underscores and asterisks only make italics; left as they are, file names
-# stay readable where the report is shown as plain text.
+# Characters a value could use to add markup. Underscores and asterisks only make italics and stay, so
+# file names read well as plain text.
 MARKUP = frozenset("\\`[]<>!|")
 # A value at the start of a line must not start a heading, a list or a quote.
 LINE_START = re.compile(r"^(?:[#>*+-]|\d+[.)])")
@@ -77,7 +63,6 @@ def _sections(digest: dict) -> dict[str, list[dict]]:
 
 
 def _numbered(digest: dict) -> tuple[list[dict], dict[str, int]]:
-    """Every record once, oldest first (the late ones too), and its number."""
     seen: dict[str, dict] = {}
     for section in digest["sections"]:
         for item in section["items"]:
@@ -89,7 +74,6 @@ def _numbered(digest: dict) -> tuple[list[dict], dict[str, int]]:
 
 
 def _refs(event_ids: list[str], numbers: dict[str, int]) -> str:
-    """［1–3, 5］ for the records a sentence rests on."""
     values = sorted({numbers[event_id] for event_id in event_ids if event_id in numbers})
     if not values:
         return ""
@@ -260,11 +244,9 @@ def _render(digest: dict, narrative: dict | None, metadata: dict | None) -> str:
 
 @localized
 def render_markdown(digest: dict) -> str:
-    """The report from the digest alone, without a model summary."""
     return _render(digest, None, None)
 
 
 @localized
 def render_markdown_with_narrative(digest: dict, narrative: dict, metadata: dict) -> str:
-    """The report with the model summary api_briefing validated; metadata names the model."""
     return _render(digest, narrative, metadata)

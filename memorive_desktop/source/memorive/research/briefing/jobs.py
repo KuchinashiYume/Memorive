@@ -55,9 +55,8 @@ def mapped_report(response,collection,window,style,language_context=None):
     language=validate_language(language_context or freeze_language())
     def t(zh,en,ja):return choose(language,zh,en,ja)
     if isinstance(response,dict) and set(response)=={'mainline','items','trend','source_ids'}:
-        # A model that writes the main line and the trend as text and gives their sources once, at the top: each
-        # becomes a statement citing those sources (checked below like any statement's). The report used to be
-        # refused whole for this, its items valid and the call paid for.
+        # Some models write the main line and trend as plain text with one shared source_ids list; each
+        # becomes a cited statement, checked like any other. Otherwise the whole paid report was refused.
         response={key:({'text':value,'source_ids':response['source_ids']} if key in ('mainline','trend') and isinstance(value,str) else value)
                   for key,value in response.items() if key!='source_ids'}
     if not isinstance(response,dict) or set(response)!={'mainline','items','trend'}:
@@ -317,8 +316,8 @@ class AIBriefing:
                 oldpath=r.run_path(params['retry_from']) if params.get('retry_from') else None
                 prior=read(oldpath/'materials.json') if oldpath and (oldpath/'materials.json').exists() else None
                 oldrequest=read(oldpath/'request.json') if prior else None
-                # Retry retains its explicit dates/focus but snapshots current source/model/style settings.
-                # Reuse source material only when its original scope still matches that new request.
+                # A retry keeps its explicit dates and focus but takes the current settings. Source material is reused
+                # only when its scope still matches.
                 if prior and (oldrequest['window']!=params['window'] or set(oldrequest['sources'])!=set(params['sources']) or
                         any(row['source'] not in params['sources'] for group in ('materials','sources','failures') for row in prior[group])):
                     prior=None

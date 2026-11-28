@@ -125,8 +125,8 @@ def _replacement(text,quotes):
     token=_trim(text)
     if token in quotes:
         return _unquote(quotes[token])
-    # A second contrast/qualification clause is ambiguous control text.
-    # Inside a quoted operand the same words remain literal replacement data.
+    # A second contrast or qualification clause is ambiguous; inside a quoted operand the same words stay
+    # literal replacement data.
     if re.search(r'[,，;；]\s*(?:但|不过|可是|but\b|however\b|ただし)|但是|但先',text,re.I):
         return None
     return re.sub(TOKEN,lambda m:quotes[m.group()],text)
@@ -139,8 +139,8 @@ def _revise(selection,replacement):
 
 
 def _single(text,quotes,implicit=False):
-    # Every execution branch full-matches a positive command or an explicit
-    # evidence-assessment question. Unknown phrasing stays ordinary chat.
+    # Each branch full-matches a command or an explicit evidence-assessment question; other phrasing stays
+    # ordinary chat.
     for lang,pattern in [
         ('zh',rf'{ZH_PREFIX}(?:把|将)?(?P<target>.+?)(?:修改为|改为|降为|改成|替换为)\s*[：:]?\s*(?P<body>.+)'),
         ('en',rf'{EN_PREFIX}(?:replace|revise|recast)\s+(?P<target>.+?)\s+(?:with|to|as)\s+(?P<body>.+)'),
@@ -204,8 +204,8 @@ def intent(question):
     if lexed is None:
         return None
     text,quotes=lexed
-    # Both clauses must be independently recognizable before clarification.
-    # A conjunction inside quoted data is never an operation separator.
+    # Both clauses must be recognized on their own before asking; a conjunction inside quoted data never
+    # separates operations.
     for join in re.finditer(r'并且|并|同时|然后|\band(?: then)?\b|および|それから',text,re.I):
         left=_single(text[:join.start()].rstrip(' ,，;；'),quotes)
         right=_single(text[join.end():].lstrip(' ,，;；'),quotes,implicit=True)

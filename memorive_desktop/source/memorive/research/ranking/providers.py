@@ -96,8 +96,6 @@ _STRICT_EVIDENCE_KEYS = {
 
 
 def validate_provider_score_record(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate one exact ProviderScoreRecord and return a defensive copy."""
-
     if not isinstance(record, Mapping):
         raise ContractViolation("provider_score_record must be an object")
     result = deepcopy(dict(record))
@@ -163,8 +161,6 @@ def validate_provider_score_record(record: Mapping[str, Any]) -> dict[str, Any]:
 def validate_provider_set(
     records: Sequence[Mapping[str, Any]], candidate_id: str | None = None
 ) -> list[dict[str, Any]]:
-    """Require exactly one record for each frozen provider for one candidate."""
-
     if not isinstance(records, Sequence) or isinstance(records, (str, bytes)):
         raise ContractViolation("provider records must be an array")
     validated = [validate_provider_score_record(item) for item in records]
@@ -213,8 +209,6 @@ def _build_provider_score_record(
     observed_at: str | None,
     adapter_evidence: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Private record constructor; callers must pass a validated adapter result."""
-
     payload = {
         "candidate_id": candidate_id,
         "provider": provider,
@@ -239,8 +233,6 @@ def build_absent_provider_score_record(
     reason_code: str,
     provider_version: str,
 ) -> dict[str, Any]:
-    """Build an explicit non-observed provider record without fabricating evidence."""
-
     if state not in {"missing", "not_applicable", "invalid"}:
         raise ContractViolation("absence builder accepts only non-observed provider states")
     return _build_provider_score_record(
@@ -271,10 +263,8 @@ def build_provider_score_record(
     provider_version: str,
     observed_at: str | None,
 ) -> dict[str, Any]:
-    """Compatibility path restricted to explicit non-observed records.
-
-    Observed construction is intentionally unavailable here because generic
-    locator/hash inputs cannot prove provider-specific source authority.
+    """Compatibility path for records that were not observed; generic locator and hash inputs cannot prove
+    an observed record's source.
     """
 
     if state == "observed":
@@ -376,8 +366,6 @@ def build_strict_provider_score_record(
     evidence: Mapping[str, Any] | None,
     provider_version: str,
 ) -> dict[str, Any]:
-    """Build a provider record through its source-specific evidence adapter."""
-
     if provider not in PROVIDERS:
         raise ContractViolation("strict provider adapter received an unknown provider")
     if state == "observed":

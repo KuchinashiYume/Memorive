@@ -1,18 +1,12 @@
-"""Connected apps (Zotero, Obsidian, a folder, a bibliography file) and the companion that runs in them.
-
-A connection is a folder of one project that an app keeps its papers in (save). Bringing papers in
-takes two steps: preview() reads what the app sends (items) or what is picked (paths, a bibliography)
-and shows what is new, updated or unchanged, and which ones cannot be brought in and why; commit() indexes
-the chosen ones in a resumable job (_run, _ingest). Each paper becomes a connector_document. Its file, its
-bibliography, its annotations (each an excerpt of its own) and a reading note are separate material of the
-project, with a word on what they are (source_binding.material): paper, document, note, annotation,
-bibliography.
-
-The companion in the app calls connector.* methods (companion.py). Everything it sends is checked here (_item) and there
-(what it names must be of its connection), since it comes from outside. It can read results for a paper (outputs), write a
-managed block into a note in the app (writeback_prepare, writeback_ack), and queue actions for the desktop (queue): ask,
-hand to an agent, or process the PDF. pump() runs those actions on the desktop's background thread
-(desktop_connections.py).
+"""Connected apps (Zotero, Obsidian, a folder, a bibliography file). A connection is a folder of one
+project where the app keeps papers:
+- preview() shows what is new, updated, unchanged or cannot come in, and why
+- commit() indexes the chosen ones in a resumable job; each paper becomes a connector_document whose
+  file, bibliography, annotations (an excerpt each) and reading note are separate material
+  (source_binding.material)
+- the companion's connector.* calls (companion.py) come from outside, so _item and companion.py check
+  all they send; it reads outputs, writes a managed note block (writeback_prepare, writeback_ack) and
+  queues actions, which pump() runs (desktop_connections.py)
 """
 import collections,copy,itertools,os,re,sqlite3,time
 from datetime import datetime,timezone
@@ -49,7 +43,6 @@ def limited(value, maximum=1000):
 
 
 def shortened(value, maximum, warnings):
-    """A text of the app, cut to what is kept of it."""
     if not isinstance(value, str):
         raise ValueError('CONNECTOR_TEXT_INVALID')
     if len(value) > maximum:
@@ -102,7 +95,6 @@ def process_identity(pid):
 
 
 def managed_block(source_id):
-    """The markers around the block Memorive keeps in a note of the app."""
     return '<!-- memo:' + source_id + ':start -->', '<!-- memo:' + source_id + ':end -->'
 
 
@@ -179,7 +171,6 @@ class Connections:
             expected=expected_revision)
 
     def state(self, project='default', connection_id=None):
-        """Connections, papers, jobs, actions and write-backs of a project (or of one connection)."""
         if not self.store.get('project', project):
             raise ValueError('PROJECT_NOT_FOUND')
         connections = self.store.list('connection', project)
@@ -316,7 +307,6 @@ class Connections:
         return kept
 
     def _readable(self, connection, path):
-        """A file of the app that can be brought in."""
         try:
             path = self._path(connection, path)
             size = windows_io_path(path).stat().st_size
@@ -390,7 +380,6 @@ class Connections:
         return preview
 
     def all_waiting(self):
-        """What apps sent to be looked through in the window, the newest first."""
         with self.store.read() as db:
             ids = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_waiting' AND "
                                                "json_extract(body,'$.state')='WAITING' ORDER BY updated DESC,id")]
@@ -409,7 +398,6 @@ class Connections:
         return {'status': 'DISMISSED'}
 
     def sent(self):
-        """What waits in the window, with the names of the connections and projects it is for."""
         rows = [(r, self.store.get('connection', r['connection_id'])) for r in self.all_waiting()]
         return {'waiting': [dict(r, connection_name=c['name'], provider=c['provider'],
                                  project_name=(self.store.get('project', r['project']) or {}).get('name'),
@@ -422,7 +410,6 @@ class Connections:
             self.store.put('connector_waiting', preview_id, project, dict(row, state=state), db=db)
 
     def commit(self, preview_id, preview_hash, selected_ids=None):
-        """Bring in the chosen papers of a preview (all by default) as one job."""
         preview = self.store.get('connector_preview', preview_id)
         if not preview or preview_hash != preview['preview_hash']:
             raise ValueError('PREVIEW_CONFLICT')
@@ -698,7 +685,6 @@ class Connections:
                     self.store.put('artifact', identity, connection['project'], dict(material, state='unavailable'), db=db)
 
     def results_of(self, document):
-        """The card and analysis of a processed document, as last read from the library."""
         if not document.get('processing'):  # not sent, or its file was replaced since
             return []
         kept = self.store.get('connector_result', document['id'])
@@ -708,7 +694,6 @@ class Connections:
         return whole.get('result_items') or []  # COMPATIBILITY (兼容): they were in the record itself before
 
     def in_processing(self):
-        """The documents that were sent to be processed."""
         with self.store.read() as db:
             found = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_document' AND "
                                                  "json_extract(body,'$.processing.item_id') IS NOT NULL")]
@@ -776,7 +761,6 @@ class Connections:
         return {'document': document, 'items': items, 'language_context': language}
 
     def _body(self, connection, source_id, output_ids):
-        """The chosen outputs of a paper as one markdown text for a note."""
         result = self.outputs(connection['id'], source_id)
         document = result['document']
         wanted = set(output_ids or ['source-summary'])
@@ -874,7 +858,6 @@ class Connections:
         return self.store.put('connector_writeback', plan['writeback_id'], connection['project'], record)
 
     def answer(self, connection_id, thread_id, message_id, format='markdown'):
-        """One answer of a conversation as a note for the app, with its sources as links."""
         connection = self.connection(connection_id)
         row = answer_versions.project(self.shared_thread(connection, thread_id))
         at = next((i for i, m in enumerate(row['messages']) if m['id'] == message_id and m['role'] == 'assistant'), None)
@@ -950,7 +933,6 @@ class Connections:
         return (document or evidence)['title']
 
     def _materials(self, connection, source_ids):
-        """The material of some papers of a connection."""
         if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 200:
             raise ValueError('SOURCE_IDS_INVALID')
         documents = [self.document(connection, s) for s in source_ids]
@@ -1100,7 +1082,6 @@ class Connections:
         return result
 
     def companion(self, method, params):
-        """A connector.* call from the companion in an app (companion.py)."""
         return companion.call(self, method, params)
 
     def desktop(self, method, p):

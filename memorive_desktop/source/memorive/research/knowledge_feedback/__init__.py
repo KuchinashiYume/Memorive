@@ -1,11 +1,6 @@
-"""Knowledge that flows back from research: knowledge drafts from answers.
-
-research_ingest.py is used by research Q&A: an answer proposes a knowledge draft, a person reviews it,
-an accepted draft becomes a note. Session refinement, which was conversation_refinement/ here, is
-memorive/sessions/refinement now.
-
-contracts.py and eligibility.py are an earlier set of knowledge feedback contracts that
-the card states and the document registry call; canonical.py offers the hashing helpers of
-platform/jcs.py and platform/hashed_payloads.py under its older name. lineage.py and penalty.py have no caller outside the package and its tests. decision.py is the
-design decision record for a derived knowledge candidate, which eligibility.py checks.
+"""Knowledge that flows back from research. research_ingest.py is research Q&A's: an answer proposes a
+draft, a person reviews it, and an accepted draft becomes a note. contracts.py and eligibility.py are
+an earlier contract set that the card states and the document registry call (decision.py is its
+decision record); canonical.py is an earlier name of the platform hashing helpers; only tests reach
+lineage.py and penalty.py. Session refinement is in memorive/sessions/refinement.
 """

@@ -1,12 +1,6 @@
-"""Paper fact sheets: what research opportunities are found from.
-
-Document processing leaves a card and the text chunks of each paper in the library
-(memorive/documents/library: core_artifacts). papers() turns them into one sheet per paper: the
-paper's research question, objects, methods, comparison contexts, reported data (metric, value, unit,
-sample, statistics), results, conclusion, boundary conditions, and the limitations and future work its
-authors state. Each fact has an id (P2.5: paper 2, fact 5), the card field it comes from, and where in
-the paper it is: the chunk, its page and section, and the quoted words when the card kept them. A fact
-sheet holds only what the card says; nothing is inferred here.
+"""Paper fact sheets, which research opportunities are found from: one per processed paper, from its
+card and chunks. Each fact has an id (paper.fact), its card field and its place in the paper. Only
+what the card says; nothing is inferred.
 """
 from __future__ import annotations
 
@@ -26,7 +20,6 @@ CONTEXT_PARTS = (('object', '对象'), ('condition', '条件'), ('groups', '分�
 
 
 def card_fields(path: Path) -> dict:
-    """The structured fields of a card file (its front matter)."""
     parts = split_front_matter(Path(path).read_text(encoding='utf-8'))
     value = yaml.safe_load(parts[1]) if parts else None
     return value if isinstance(value, dict) else {}
@@ -67,7 +60,6 @@ def _anchor(card: dict, field: str) -> dict:
 
 
 def sheet(number: int, card: dict, chunks: dict[str, dict]) -> list[dict]:
-    """The facts of paper number `number`, in card order."""
     facts: list[dict] = []
 
     def add(field, text, *, chunk_id=None, quote=None):
@@ -121,12 +113,10 @@ def reachable(record: dict) -> bool:
 
 
 def papers(core_artifacts: dict[str, dict], resolve, only=None) -> list[dict]:
-    """One fact sheet per processed paper whose card is admitted (active) and can be read now, oldest job first.
-
-    core_artifacts is the library's core_artifacts(); resolve(artifact_id) gives the file of a
-    product (resolve_core_private_artifact); only, when given, is the set of job ids to take (a
-    comparison group). Each sheet also names the paper's library files with their content hashes,
-    as memo.library_add takes them, so a follow-up conversation can add them."""
+    """One sheet per processed paper whose card is admitted (active) and can be read now, oldest job first.
+    resolve(artifact_id) gives a product's file; only limits it to those job ids (a comparison group).
+    Each sheet names the paper's library files and hashes as memo.library_add takes them.
+    """
     by_job: dict[str, dict[str, str]] = {}
     for artifact_id, record in core_artifacts.items():
         if reachable(record):

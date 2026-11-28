@@ -1,19 +1,10 @@
-"""Research conversations and their answers kept in files (DATA_FILES.md). Registered in file_kinds.py, so every
-Store.put of these kinds writes their files before the commit and a rebuild makes the rows again from the files.
-
-One folder per conversation: projects/[P-…]/chats/[C-…] <title>/
-
-  messages.jsonl          ChatFiles, kind 'thread': a line 'chat' with the conversation's row without its messages
-                          (and message_ids, their order), a line 'message' per message, a line 'chat_state' with the
-                          conversation's archive state (the conversation_access row, written by SQL of its own: the
-                          kind watches it). Only lines that changed are appended; the last line of an id counts.
-  answers/[A-…] v<n>.md   AnswerVersionFiles, kind 'answer_save': one saved version of an answer, written once; the
-                          header holds the row, the body the answer's text.
-  <kind>.jsonl            RecordFiles: answer_history, answer_review, answer_feedback, one line per change.
-
-A temporary conversation and its records are not kept: they end with the conversation. Forgetting a conversation
-takes its files away and notes each forgotten record in ledger/redactions.jsonl (id, kind, revision, time, reason;
-no text), so a start that finds neither the files nor the row knows it was deleted.
+"""Research conversations and answers kept in files (layout in DATA_FILES.md): per conversation,
+messages.jsonl (ChatFiles: the row, its messages and the conversation_access archive state; changed
+lines are appended, the last line of an id counts), answers/ (AnswerVersionFiles, one file per saved
+version, written once) and <kind>.jsonl (RecordFiles). Registered in file_kinds.py, so Store.put
+writes them before the commit and a rebuild makes the rows from them. Temporary conversations are not
+kept. Forgetting one removes its files and notes each record, without text, in
+ledger/redactions.jsonl, so a start knows it was deleted.
 """
 from __future__ import annotations
 

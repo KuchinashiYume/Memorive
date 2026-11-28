@@ -1,19 +1,9 @@
-"""Finding research opportunities in the fact sheets of processed papers (facts.py).
-
-  groups(papers)          papers on related questions, objects and measures together, at most
-                          GROUP_SIZE per group; each group is one model request
-  prompt(group, ...)      the request: prompts/research_opportunities, with the group's fact sheets
-  checked(response, ...)  the model's opportunities that pass the checks below; the others are
-                          dropped with the reason
-  markdown(...)           the readable result saved in the library
-
-The model compares, the code checks. An opportunity is kept only when every fact id it cites is in
-its group, a divergence or condition difference cites at least two papers, and every number in its
-title, question, reasoning and dimension notes is reported by a fact of a paper it cites. A number
-the model took from a fact of such a paper without citing that fact adds the fact to the evidence,
-so the reader sees where each number comes from. Each kept opportunity gets a fingerprint from its
-kind and the facts it rests on, so finding it again in a later run is recognised as the same
-opportunity.
+"""Finds research opportunities in fact sheets (facts.py): groups() puts related papers together (one
+model request each), prompt() asks, checked() keeps what passes and markdown() writes the result.
+The model compares, the code checks: every cited fact id is in the group, a divergence or condition
+difference cites at least two papers, and every number is reported by a fact of a cited paper (that
+fact then joins the evidence). A fingerprint from the kind and facts recognises an opportunity found
+again.
 """
 from __future__ import annotations
 
@@ -59,8 +49,7 @@ def _terms(paper: dict) -> set[str]:
 
 
 def groups(papers: list[dict], size: int = GROUP_SIZE) -> list[list[dict]]:
-    """Up to `size` papers per group: each group starts from the first paper left and takes the
-    papers whose question, object, method and measures share the most words with it."""
+    """Each group starts from the first paper left and takes those sharing the most words with it."""
     left = list(papers)
     terms = {paper['paper']: _terms(paper) for paper in left}
     result = []
@@ -136,7 +125,6 @@ def _number_sources(item: dict, facts_by_id: dict[str, tuple[dict, dict]]) -> li
 
 
 def _problem(item, facts_by_id: dict[str, tuple[dict, dict]]) -> str | None:
-    """Why an opportunity cannot be kept, or None."""
     if not isinstance(item, dict) or item.get('kind') not in KINDS:
         return 'KIND_INVALID'
     if any(not isinstance(item.get(field), str) or not item[field].strip() or len(item[field]) > 2000 for field in TEXT_FIELDS):
@@ -239,7 +227,6 @@ def markdown(opportunities: list[dict], *, day: str, paper_count: int, earlier: 
         lines += [f"**{t('建议怎么解决', 'How to resolve it', '解決の手がかり')}**：{_plain(item['suggestion'])}", '',
                   f"**{t('局限', 'Limitations', '限界')}**：{_plain(item['limitations'])}", '',
                   f"**{t('证据', 'Evidence', '根拠となる記述')}**", '']
-        # Evidence by paper, in the order the papers appear in the opportunity.
         order = [p['paper'] for p in item['papers']]
         for fact in sorted(item['evidence'], key=lambda f: order.index(f['paper'])):
             place = '，'.join(part for part in (

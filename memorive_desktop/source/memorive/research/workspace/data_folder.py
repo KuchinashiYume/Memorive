@@ -1,9 +1,7 @@
-"""The data folder as the settings page shows it (memo.memory_folder, memo.memory_folder_open, memo.rebuild_index):
-where the projects' memory folders are, opening them in Explorer, and rebuilding the index from the files.
-
-The rebuild runs on the workspace's own Store in a thread of its own (rebuild.py describes it). Its transaction holds
-the database: other writes wait for it (up to the store's busy timeout, then fail and can be tried again), reads go on.
-memo.memory_folder reports how far it is, as storage.list reports a merge of originals.
+"""The data folder on the settings page (memo.memory_folder, memo.memory_folder_open,
+memo.rebuild_index). The rebuild (rebuild.py) runs on the workspace's Store in its own thread; its
+transaction holds the database, so other writes wait up to the busy timeout and can be retried, while
+reads go on.
 """
 import os
 from pathlib import Path
@@ -25,11 +23,9 @@ class DataFolder:
         return self.workspace.store.files
 
     def _folders(self):
-        """{project id: folder} of the projects that have one, from their project.json files."""
         return dict(self.files.kinds['project'].known(self.files))
 
     def state(self):
-        """memo.memory_folder: the projects folder, one line per project, and the last rebuild."""
         with self._lock:
             rebuild = dict(self.rebuild) if self.rebuild else None
         if self.files is None:
@@ -41,7 +37,6 @@ class DataFolder:
                 'rebuild': rebuild}
 
     def open(self, project=None):
-        """memo.memory_folder_open: the projects folder, or one project's folder, in Explorer."""
         if self.files is None:
             return {'ok': False, 'reason': 'NOT_A_DATA_FOLDER'}
         if project is None:

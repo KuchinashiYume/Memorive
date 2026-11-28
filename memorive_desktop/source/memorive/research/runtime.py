@@ -19,12 +19,8 @@ METHODS=frozenset({'research.state','research.config_get','research.config_save'
     'research.workflow_get','research.workflow_save','research.discover','research.index_state','research.open_source'})
 
 class ResearchRuntime:
-    """The research runs of this profile; ProductApi builds one with a ResearchHost (host.py).
-
-    The other modules of this package use these methods of it: run_path (the folder of a run),
-    update_state (merge changes into its state.json), has_active_run, progress_session (workflow
-    node progress), publish_to_library, post_result_message and notify_ui (tell the page that a
-    result was published).
+    """Built by ProductApi with a ResearchHost. Other research modules use run_path, update_state,
+    has_active_run, progress_session, publish_to_library, post_result_message and notify_ui.
     """
 
     def __init__(self,host):
@@ -64,8 +60,8 @@ class ResearchRuntime:
                 try:
                     self.publish_to_library(item['run_id'], item['kind'], read(path.parent/'result.json'))
                 except (OSError,ValueError,KeyError):
-                    # One damaged historical report must not prevent desktop
-                    # startup or hide other papers. Never overwrite that file.
+                    # One damaged old report must not stop the desktop starting or hide other papers; that file is never
+                    # overwritten.
                     self.update_state(item['run_id'],notification_error='RESEARCH_EXISTING_RESULT_NEEDS_REVIEW',status='PARTIAL')
         self.scheduler = threading.Thread(target=self._schedule_loop, name='desktop-passive-discovery', daemon=True)
         self.scheduler.start()
@@ -146,12 +142,12 @@ class ResearchRuntime:
                 elif previous.get('status') in {'QUEUED','RUNNING'}:
                     return {'status':'RUNNING','run_id':previous_id}
                 elif previous.get('status') not in {None,'FAILED','INTERRUPTED'} or any((self.root/'requests'/previous_id).glob('*.presend.json')):
-                    # An emitted request is not a proven pre-provider failure.
-                    # No automatic resend, even after the former due time.
+                    # A sent request is not a proven failure before the provider: never resent automatically, even after
+                    # the old due time.
                     return {'status':'RETRY_REQUIRES_REVIEW','run_id':previous_id}
             request_id = 'passive-' + sha({'previous':saved.get('request_id'),'at':clock})[:32]
-            # Claim before starting, but only a durable result consumes a period.
-            # Failed claims remain traceable and may retry if no request was sent.
+            # Claimed before starting, but only a durable result uses up the period. A failed claim stays on record
+            # and may retry if nothing was sent.
             schedule = sealed({'request_id':request_id,'claimed_at_unix':clock,
                                'interval_seconds':config['interval_hours']*3600})
             write(path,schedule)
@@ -204,8 +200,6 @@ class ResearchRuntime:
                 'passive_console_locked':__import__('os').environ.get('MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION')=='DISABLED'}
 
     def call(self,method,p):
-        """A research.* request from the window: each method checks its parameters, then answers
-        (state, settings, feedback, runs) or acts (start, repair, cancel)."""
         if method not in METHODS:
             raise ValueError('RESEARCH_METHOD_INVALID')
         if method=='research.discover':
@@ -317,7 +311,6 @@ class ResearchRuntime:
         return self.host.open_target({'target':p['url']})
 
     def _expose(self,p):
-        """Record that a recommended paper was shown, for the feedback it may receive."""
         if set(p)!={'run_id','candidate_id','request_id'}:
             raise ValueError('RESEARCH_PARAMS_INVALID')
         result=read(self.run_path(p['run_id'])/'result.json')
@@ -327,11 +320,7 @@ class ResearchRuntime:
         return self.feedback.expose(p['run_id'],result.get('slate_sha256',result['sha256']),item,p['request_id'])
 
     def start(self,*,kind,request_id,topic=None,count=None,period=None,trigger='MANUAL',source_filter=None,report_window=None,material_progress=None,report_cutoff=None,regenerate_from=None,objective=None,direction_id=None,days=None,output_language=None):
-        """Start a literature discovery or a report run, or return the run this request already started.
-
-        The request is checked and turned into the run's parameters (the discovery settings and
-        sources, or the report window); then, holding the runtime, a repeated request returns its
-        first run, another running request refuses this one, and a new run is launched in its thread."""
+        """Returns the run an earlier same request started. Another running request refuses this one."""
         if kind not in {'discovery','report'} or not isinstance(request_id,str) or not 1<=len(request_id)<=160:
             raise ValueError('RESEARCH_START_INVALID')
         implicit_report=kind=='report' and trigger=='MANUAL' and report_window is None and report_cutoff is None and material_progress is None
@@ -376,7 +365,6 @@ class ResearchRuntime:
             return self._launch(run_id,path,params,kind,config,direction_id,period,report_window,regenerate_from,language_context)
 
     def _discovery_settings(self,config,topic,count,source_filter):
-        """A discovery run's settings with this request's topic and count, and the sources it reads."""
         config=validate_config(dict(config,topic=config['topic'] if topic is None else topic,count=config['count'] if count is None else count))
         if not config['topic'].strip() and not config.get('directions'):
             raise ValueError('RESEARCH_TOPIC_REQUIRED')
@@ -391,8 +379,6 @@ class ResearchRuntime:
         return config,literature,sources
 
     def _report_window(self,period,regenerate_from,report_window,report_cutoff,material_progress):
-        """A report run's window and cutoff, from the request, from the report it regenerates, or the
-        last finished period on the report clock; the material of a regenerated report is read again."""
         if period not in {'daily','weekly','monthly'}:
             raise ValueError('RESEARCH_PERIOD_INVALID')
         sources=[]
@@ -420,7 +406,6 @@ class ResearchRuntime:
         return sources,current,report_window,report_cutoff,material_progress
 
     def _discovery_params(self,params,literature,sources,config,objective,direction_id,days):
-        """The source settings and options a discovery run keeps with its parameters."""
         params['source_snapshot']=[s for s in literature['slots'] if s['provider'] in sources]
         from memorive.research.discovery.query_plan import request_options
         params['discovery_options']=request_options(objective,direction_id,days)
@@ -440,8 +425,9 @@ class ResearchRuntime:
             params['trigger'] = trigger
 
     def _replayed_run(self,path,params,kind,implicit_report):
-        """The run of a repeated request; the parameters it froze stand in for those that move with
-        time (the report clock, a re-read source snapshot), and any other difference is a conflict."""
+        """A repeated request's frozen parameters stand in for those that move with time (the report clock,
+        re-read sources); any other difference is a conflict.
+        """
         item=read(path/'state.json')
         replay=dict(params)
         frozen_language=read(path/'request.json').get('language_context')
@@ -465,8 +451,8 @@ class ResearchRuntime:
                     replay[key]=frozen_request[key]
         if implicit_report:
             prior=read(path/'request.json')
-            # A repeated click keeps the first request's frozen clock and
-            # source snapshot, even across midnight or an app restart.
+            # A repeated click keeps the first request's frozen clock and source snapshot, even across midnight or
+            # a restart.
             for key in ('report_window','report_cutoff','material_progress','report_model','report_language'):
                 if key in prior:
                     replay[key]=prior[key]
@@ -477,7 +463,6 @@ class ResearchRuntime:
         return item
 
     def _freeze_report(self,params,run_id,period,current,report_window,language_context):
-        """A report needs new library material in its window; its model and language are frozen now."""
         from memorive.research.reports.models import freeze
         from memorive.research.reports.periodic import material_progress as progress_rows,windows
         from memorive.research.reports.identity import window_key
@@ -490,7 +475,6 @@ class ResearchRuntime:
         params['report_language']=language_context['effective_output_locale']
 
     def _launch(self,run_id,path,params,kind,config,direction_id,period,report_window,regenerate_from,language_context):
-        """Claim the runtime for the new run: its state (title, report revision), its request file, its thread."""
         self.stop=threading.Event()
         self.current=run_id
         item=self.update_state(run_id,run_id=run_id,kind=kind,language_context=language_context,title=((next(d['name'] for d in config['directions'] if d['id']==direction_id) if direction_id else config['topic'] or ' / '.join(d['name'] for d in config['directions']))+' · '+choose(language_context,'最新文献' if params['discovery_options']['objective']=='latest' else '高度相关文献','Latest literature' if params['discovery_options']['objective']=='latest' else 'Related literature','最新文献' if params['discovery_options']['objective']=='latest' else '関連文献')) if kind=='discovery' else {'daily':'日报','weekly':'周报','monthly':'月报'}[period],created_at=now(),status='QUEUED',stage='WAITING',request_sha256=sha(params),period=period)

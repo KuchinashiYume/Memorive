@@ -44,9 +44,10 @@ def canonical_manifestation(value):
     return token
 
 def known_manifestations(key,item):
-    """The manifestations a delivered record stood for: its own, and the DOI it names. An arXiv record
-    that already carries the journal DOI was that journal version too; the Crossref record of the DOI
-    seen later is the same publication, not a new version."""
+    """The manifestations a delivered record stood for: its own and the DOI it names. An arXiv record with
+    the journal DOI was that journal version too, so the DOI's Crossref record seen later is not a new
+    version.
+    """
     known={canonical_manifestation(key)}
     doi=record_identifiers(item).get('doi')
     if doi:
@@ -247,7 +248,6 @@ class WorkIndex:
                 and (target_resolver is None or target_resolver(row['item_id']))),None)
             state='DEDUPLICATED' if duplicate and item.get('state') not in INACTIVE else item.get('state','QUEUED')
             db.execute('INSERT OR REPLACE INTO files(item_id,work_id,manifestation,content_sha,state,metadata,source_version) VALUES(?,?,?,?,?,?,?)',(item['item_id'],wid,variant,item.get('content_sha256'),state,encode(record),version))
-            # SQL column count is fixed by schema; all persistent records retain lineage.
             db.commit()
         return {'status':'DUPLICATE_REUSED' if duplicate else 'BOUND','work_id':wid,'duplicate_item_id':duplicate,
             'manifestation':variant,'identity_evidence':metadata.get('identity_evidence','STRUCTURED_METADATA')}

@@ -1,14 +1,7 @@
-"""Which agent the user works with, and handing a conversation to a desktop agent app.
-
-Settings name an agent: a command-line agent run as a model profile (codex, claude-code, other, or a
-custom one), or a desktop app (codex-desktop, claude-desktop, or a custom desktop agent).
-validate_agent_settings() checks these settings when they are saved; agent_matches() tells whether a
-model profile belongs to the chosen agent.
-
-desktop_handoff() prepares a folder for a desktop agent app: the hand-off pack, copies of the
-sources with their text by excerpt, the conversation, the memo-research Skill shipped with the app
-(so the agent reads and returns with the same version of the Skill), and START_HERE.md. Nothing is
-sent and no model is called; the user opens the folder in the app.
+"""Which agent the user works with (a command-line agent run as a model profile, or a desktop app), and
+desktop_handoff(): a folder with the hand-off pack, source copies with their excerpt text, the
+conversation, the shipped memo-research Skill (so the agent reads and returns with the same version)
+and START_HERE.md. Nothing is sent and no model is called; the user opens the folder in the app.
 """
 import re
 import shutil
@@ -32,7 +25,6 @@ SKILL_FOLDERS = PROJECT_FOLDERS
 
 
 def agent_matches(option, agent):
-    """Whether a model profile (option) is one the chosen agent runs on."""
     adapter = option.get('adapter_id', '')
     if agent.startswith('custom-'):
         return option.get('profile_kind') == 'CLI'
@@ -42,13 +34,11 @@ def agent_matches(option, agent):
 
 
 def desktop_agent(settings):
-    """Whether the chosen agent is a desktop app (prepared folders) rather than a command-line agent."""
     agent = settings.get('agent', 'codex')
     return agent in DESKTOP_AGENTS or any(a['id'] == agent and a['kind'] == 'desktop' for a in settings.get('custom_agents', []))
 
 
 def validate_agent_settings(value):
-    """The agent part of the research settings, as saved from the window."""
     custom = value.get('custom_agents', [])
     configs = value.get('desktop_agents', {})
     if not isinstance(custom, list) or len(custom) > 20 or not isinstance(configs, dict):

@@ -1,20 +1,9 @@
 """The analysis of one paper: a context pack and a question become suggestions in four fixed sections.
-
-The steps: render the prompt, build the payload, call the model through the gateway
-(call("analysis"), never an SDK), parse the JSON strictly (a broken or empty reply raises), rebuild
-each sentence's source_id from the given blocks and move sentences with an unknown source out of
-the literature section, add the section labels and the disclaimer, write a reason record.
-
-What it does not do:
-- It reads the context pack and never retrieves on its own; active does not mean reviewed.
-- It has no automatic check for overreach; the prompt and spot checks by people cover that.
-- Finding a made-up source is a set membership test, without a model.
-- Whether a real block actually supports its sentence is for the card review's judgment step;
-  this module hands over the sentences with their source_id.
-
-The model call can be injected (model_call; by default call("analysis")). Before the call the
-pack's data ownership is bound, the ownership guard runs and, for an overseas provider, the
-region check.
+One gateway call (call("analysis")), strict JSON parsing, each sentence's source_id rebuilt from
+the given blocks (unknown sources leave the literature section), labels, disclaimer and a reason
+record. It never retrieves on its own; whether a block really supports a sentence is for the card
+review's judgment. The ownership binding and guard and, for an overseas provider, the region check
+run before the call. model_call can be injected.
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import source_first
@@ -62,12 +51,11 @@ _TIMEOUT = 180          # a reasoning model; analyses take long
 
 
 class AnalysisError(Exception):
-    """The analysis failed (a broken or empty model reply, say); half an analysis is never returned."""
+    """A failed analysis; half an analysis is never returned."""
 
 
 class OwnershipFailClosed(AnalysisError):
-    """Stopped for data ownership: the data is entrusted or not the user's to send, and no local
-    analysis model is ready, so it is never sent to the cloud instead."""
+    """The data is entrusted and no local model is ready; it is never sent to the cloud instead."""
 
     def __init__(self, message: str, *, error_code: str | None = None):
         self.error_code = error_code
@@ -106,7 +94,6 @@ def _prompt_template(*, output_language: str | None = None) -> str:
 
 
 def _render_blocks(context_pack) -> str:
-    """Each block of the context pack as the model sees it: chunk_id, whether it is a counterexample, the text."""
     lines = []
     for b in getattr(context_pack, "blocks", ()) or ():
         cid = (getattr(b, "source", None) or {}).get("chunk_id")
@@ -248,7 +235,7 @@ def _require_str_list(data: dict, key: str) -> list:
 
 
 def parse_analysis(text) -> dict:
-    """Parse the model's four-section JSON strictly; a broken, empty or invalid reply raises AnalysisError."""
+    """A broken, empty or invalid reply raises AnalysisError."""
     if not isinstance(text, str) or not text.strip():
         raise AnalysisError("模型响应为空 / 非字符串")
     try:
@@ -274,8 +261,7 @@ def parse_analysis(text) -> dict:
         lit.append({"text": t.strip(),
                     "source_chunk_id": cid.strip() if isinstance(cid, str) and cid.strip() else None})
 
-    # possibly_irrelevant: a missing key (an older reply) is an empty list; a key that is not a list
-    # raises. Each item is {text, source_chunk_id, reason}, reason optional.
+    # A missing possibly_irrelevant (an older reply) is an empty list; a value that is not a list raises.
     pi_raw = data.get("possibly_irrelevant")
     pi = []
     if pi_raw is not None:
@@ -305,8 +291,7 @@ def parse_analysis(text) -> dict:
 
 
 def _default_model_call(payload: dict) -> dict:
-    """The default model call: call("analysis") through the gateway; a gateway failure raises
-    AnalysisError. It uses the analysis slot (its cost record, region check and log), not distill or verify."""
+    """On the analysis slot, with its own cost record, region check and log."""
     from memorive.models.gateway import call
     from memorive.models.gateway.errors import GatewayError
     try:
@@ -326,10 +311,8 @@ def build_analysis_request_envelope(
     legacy_data_ownership=None,
     route_profile=None,
 ) -> AnalysisRequestEnvelope:
-    """Bind the immutable pack snapshot before prompt rendering.
-
-    ``legacy_data_ownership`` is compare-only.  It cannot establish authority
-    for an old pack and cannot change the effective value of a native pack.
+    """legacy_data_ownership is only compared: it cannot give an old pack authority or change a native
+    pack's value.
     """
     validate_context_pack_binding(context_pack)
     snapshot = OwnershipGuard.validate(context_pack)
@@ -432,17 +415,15 @@ def _raise_ownership_fail_closed(exc: OwnershipContractError, *, stage: str) -> 
 
 
 def _default_region_check() -> None:
-    """The region check, region_preflight('analysis'), decided by slot.provider: domestic or local
-    passes (domestic_skip), another country passes (region_ok), mainland China stops (gated), an
-    unknown region stops too and is left to the user. DeepSeek is domestic; Anthropic is overseas."""
+    """DeepSeek is domestic and Anthropic overseas. Mainland China stops, and so does an unknown region,
+    left to the user.
+    """
     from memorive.models.gateway import region_preflight
     from memorive.models.gateway.errors import GatewayError
     try:
         rc = region_preflight("analysis")
     except GatewayError as e:
         raise AnalysisError(f"RESEARCH_ANALYSIS 区域门预检失败:{type(e).__name__}: {e}") from e
-    # Only "not gated and reason in {domestic_skip, region_ok}" passes; gated, region_unknown and any
-    # reason added later stop the call.
     if (not rc.get("gated")) and rc.get("reason") in _REGION_PASS_REASONS:
         return
     msg = rc.get("message") or f"区域门挡下:reason={rc.get('reason')}, gated={rc.get('gated')}"
@@ -456,16 +437,9 @@ def analyze(context_pack, question: str, *,
             data_ownership=None, legacy_data_ownership=None,
             ownership_route_profile=None, model_call=None,
             region_check=None, output_language: str | None = None) -> AnalysisResult:
-    """Context pack and question -> an analysis in four sections (suggestions, not conclusions).
-
-    Before the model call: the pack's ownership binding, the ownership guard, the region check.
-    data_ownership: the old name of the parameter, compared only; new callers pass
-      legacy_data_ownership.
-    model_call: by default call("analysis"), the automatic API path with a cost record; an injected
-      call is the manual (subscription) path or a test, without the gateway or a cost record.
-    region_check: by default the check runs when the analysis slot's provider is overseas; tests
-      inject one.
-    constraints: reserved for output constraints.
+    """data_ownership is the old name of legacy_data_ownership, compared only. model_call defaults to
+    call("analysis") with a cost record; an injected one is the manual (subscription) path or a test,
+    without gateway or cost record. By default region_check runs for an overseas provider.
     """
     if not isinstance(question, str) or not question.strip():
         raise ValueError("RESEARCH_ANALYSIS: 问题为空(fail-loud、不发空 prompt)")
@@ -479,13 +453,13 @@ def analyze(context_pack, question: str, *,
     payload = build_payload(context_pack, question, output_language=language)
     resp = (model_call or _default_model_call)(payload)
     text = (resp or {}).get("text") or ""
-    parsed = parse_analysis(text)          # broken or empty: AnalysisError
+    parsed = parse_analysis(text)
 
     lit, flagged, possibly_irrelevant, suppressed_literature_chunk_ids = _sort_claims(parsed, by_cid)
     analysis_model = (resp or {}).get("model") or (
         {"zh":"(未知)","ja":"(不明)"}.get(language, "(unknown)")
     )
-    mode = "manual" if model_call is not None else "auto"   # an injected model_call is manual (no gateway, no cost record); the "manual:" prefix only names analysis_model
+    mode = "manual" if model_call is not None else "auto"   # an injected model_call is manual; the "manual:" prefix only names analysis_model
     analyzed_at = datetime.now().astimezone().isoformat(timespec="minutes")
     coverage_status, missing_facets, study_limitations, retrieval_limitations, source_inconsistencies, ai_general = \
         _limitations(context_pack, parsed)
@@ -532,9 +506,9 @@ def analyze(context_pack, question: str, *,
 
 
 def _ownership_envelope(context_pack, data_ownership, legacy_data_ownership, ownership_route_profile, model_call):
-    """The request envelope that binds the pack's ownership to the analysis, refused (OwnershipFailClosed)
-    when the old and new ownership arguments disagree, when the route preflight is blocked, or when a
-    local-only pack would go through the default model gateway."""
+    """Refuses old and new ownership arguments that disagree, a blocked route, and a local-only pack going
+    through the default gateway.
+    """
     if data_ownership is not None and legacy_data_ownership is not None:
         if data_ownership != legacy_data_ownership:
             _raise_ownership_fail_closed(
@@ -585,9 +559,7 @@ def _ownership_envelope(context_pack, data_ownership, legacy_data_ownership, own
 
 
 def _blocks_by_chunk(context_pack):
-    """The pack's blocks by chunk_id; a repeated, missing or empty chunk_id raises before any model call.
-    source_id is what the card review attaches to, so a repeated chunk_id is refused rather than
-    silently overwritten (retrieval makes one query keyed by chunk_id, so a pack should not have one)."""
+    """A repeated chunk_id is refused, not overwritten: source_id is what the card review attaches to."""
     by_cid = {}
     for b in getattr(context_pack, "blocks", ()) or ():
         cid = (getattr(b, "source", None) or {}).get("chunk_id")
@@ -600,9 +572,7 @@ def _blocks_by_chunk(context_pack):
 
 
 def _check_region(region_check, model_call):
-    """The region check runs only on the default gateway path (a real overseas call); tests inject
-    region_check. The manual path and tests (model_call injected, region_check not) send no real call
-    and skip it."""
+    """Only the default gateway path makes a real overseas call; manual and test calls skip the check."""
     if region_check is not None:
         region_check()
     elif model_call is None:
@@ -610,7 +580,6 @@ def _check_region(region_check, model_call):
 
 
 def _question_language(context_pack, question, output_language):
-    """The output language, and the pack's text the question (and later the analysis) must keep to."""
     language = (
         normalize_source_language(output_language)
         if output_language is not None
@@ -634,16 +603,15 @@ def _question_language(context_pack, question, output_language):
 
 
 def _sort_claims(parsed, by_cid):
-    """The model's claims by the chunks they cite. possibly_irrelevant first, so its verdict on a
-    source_chunk_id wins over literature_support: otherwise a block the model cited both ways would show
-    as support and as off topic. Every possibly_irrelevant item resolves; one with an unknown chunk id
-    goes to flagged."""
+    """possibly_irrelevant first, so its verdict wins over literature_support; otherwise a block cited both
+    ways would show as support and as off topic.
+    """
     lit, flagged, possibly_irrelevant = [], [], []
     irrelevant_chunk_ids, suppressed_literature_chunk_ids = set(), []
     for item in parsed["possibly_irrelevant"]:
         cid = item["source_chunk_id"]
         block = by_cid.get(cid) if cid is not None else None
-        if block is None:                  # off topic but citing an unknown chunk: flagged
+        if block is None:
             flagged.append(FlaggedClaim(text=item["text"], claimed_chunk_id=cid))
         else:
             possibly_irrelevant.append(PossiblyIrrelevantClaim(
@@ -653,7 +621,7 @@ def _sort_claims(parsed, by_cid):
     for item in parsed["literature_support"]:
         cid = item["source_chunk_id"]
         block = by_cid.get(cid) if cid is not None else None
-        if block is None:                  # no source, or not a given block: out of the literature section
+        if block is None:
             flagged.append(FlaggedClaim(text=item["text"], claimed_chunk_id=cid))
         elif cid in irrelevant_chunk_ids: # a block marked off topic cannot also support
             suppressed_literature_chunk_ids.append(cid)
@@ -695,7 +663,6 @@ def _limitations(context_pack, parsed):
 
 
 def _check_result_language(result, source_text, language):
-    """The analysis is written in the output language."""
     if language is not None:
         try:
             validate_generated_language(
@@ -709,7 +676,6 @@ def _check_result_language(result, source_text, language):
 
 
 def _bound_result(result, ownership_snapshot, ownership_envelope):
-    """The analysis with its identity and the receipt binding it to the pack and the request envelope."""
     analysis_hash = stable_sha256(analysis_binding_payload(result, snapshot=ownership_snapshot))
     analysis_ref = f"A-{analysis_hash.removeprefix('sha256:')[:24]}"
     receipt = propagation_receipt(
@@ -744,7 +710,6 @@ def _bound_result(result, ownership_snapshot, ownership_envelope):
 def _log_analysis(mode, analysis_model, lit, result, flagged, possibly_irrelevant, suppressed_literature_chunk_ids,
                   ownership_snapshot, ownership_envelope, by_cid, question, coverage_status, missing_facets,
                   quality_metrics):
-    """The reason record, with the count of sentences without a valid source."""
     log_reason("RESEARCH_ANALYSIS", "RESEARCH_ANALYSIS 分析",
                f"mode={mode} model={analysis_model} lit={len(lit)} ai={len(result.ai_general_knowledge)} "
                f"risk={len(result.risks_and_uncertainties)} recheck={len(result.recheck_locations)} "
@@ -765,7 +730,6 @@ def _log_analysis(mode, analysis_model, lit, result, flagged, possibly_irrelevan
                    "recheck_count": len(result.recheck_locations),
                    "flagged_unsourced_count": len(flagged),
                    "flagged_claimed_chunk_ids": [c.claimed_chunk_id for c in flagged],
-                   # off-topic sentences, moved out of the literature section
                    "possibly_irrelevant_count": len(possibly_irrelevant),
                    "possibly_irrelevant_chunk_ids": [c.source_id.get("chunk_id") for c in possibly_irrelevant],
                    "suppressed_literature_support_count": len(suppressed_literature_chunk_ids),

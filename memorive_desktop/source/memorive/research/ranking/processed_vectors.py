@@ -1,12 +1,9 @@
-"""The vectors of research pieces, from those step 02 made of the same paper's chunks. piece_vectors.py stores them.
-
-Step 02 has a vector for each chunk of a processed paper (documents/processing/chunk_vectors.py): a paragraph, a table, a
-caption. Research excerpts are cut into other pieces, and of the PDF as well as of the cleaned text. A piece's vector is
-the mean of those of the chunks that stand in it, each by how much of it they share; three words in a row are taken for
-the same place. That a chunk is taken for the wrong place costs rank, never truth: what is shown is the excerpt itself.
-
-Compared on 30 public papers (23 questions) and 120 made-up ones (120 questions), it finds as much as vectors made of the
-pieces themselves; the nearest single chunk does not, short chunks (a heading, a few words) come too far up.
+"""Vectors of research pieces from step 02's chunk vectors (documents/processing/chunk_vectors.py);
+piece_vectors.py stores them. Pieces are cut differently from chunks (and also from the PDF), so a
+piece gets the mean of the chunks it contains, weighted by shared text; three words in a row count as
+the same place. A wrong match costs rank, never truth, since the excerpt itself is shown. On test
+papers this found as much as embedding the pieces, and more than the single nearest chunk, which
+favours short chunks.
 """
 from __future__ import annotations
 

@@ -111,8 +111,6 @@ def _validate_override(
 def _validate_derived_penalty_record_structure(
     record: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Private structural validation before authoritative policy binding."""
-
     if not isinstance(record, Mapping):
         raise ContractViolation("derived_penalty_record must be an object")
     result = deepcopy(dict(record))
@@ -221,8 +219,6 @@ def validate_derived_penalty_record(
     *,
     penalty_policy: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Validate a record only when its frozen authoritative policy is supplied."""
-
     if penalty_policy is None:
         raise ContractViolation(
             "DerivedPenaltyRecord consumption requires the frozen penalty policy"
@@ -233,8 +229,6 @@ def validate_derived_penalty_record(
 def validate_derived_penalty_against_policy(
     record: Mapping[str, Any], penalty_policy: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Bind a record to one exact frozen snapshot DerivedPenalty policy."""
-
     checked = _validate_derived_penalty_record_structure(record)
     policy = validate_derived_penalty_policy(penalty_policy)
     if checked["penalty_policy_version"] != policy["policy_version"]:
@@ -278,8 +272,6 @@ def validate_derived_penalty_against_policy(
 def validate_derived_penalty_against_snapshot(
     record: Mapping[str, Any], snapshot: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Validate a record against the policy embedded in a valid retrieval snapshot."""
-
     checked_snapshot = validate_retrieval_policy_snapshot(snapshot)
     return validate_derived_penalty_against_policy(
         record, checked_snapshot["derived_penalty_policy"]
@@ -304,8 +296,6 @@ def build_derived_penalty_record(
     authority_blocked: bool,
     issue_codes: Sequence[str],
 ) -> dict[str, Any]:
-    """Build and hash one exact DerivedPenaltyRecord."""
-
     checked_policy = validate_derived_penalty_policy(penalty_policy)
     payload = {
         "candidate_id": candidate_id,
@@ -337,8 +327,6 @@ def apply_authority_penalty(
     penalty_record: Mapping[str, Any],
     penalty_policy: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Apply DerivedPenalty only to authority; relevance remains byte-for-byte numeric."""
-
     relevance = require_finite_number(
         relevance_subtotal, "relevance_subtotal", minimum=0.0, maximum=1.0
     )

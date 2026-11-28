@@ -67,7 +67,6 @@ class ResearchFeedback:
             return row
 
     def review(self, identity, *, expected_revision, proposal_hash, decision, confirmed):
-        """A person accepts or rejects a pending draft."""
         if confirmed is not True or decision not in {'accept', 'reject'}:
             raise ValueError('HUMAN_REVIEW_REQUIRED')
         accept = decision == 'accept'
@@ -173,7 +172,6 @@ class ResearchFeedback:
         self.store.event('KNOWLEDGE_ADMISSION_FEEDBACK_SUPERSEDED', old['id'], {'successor': successor['id']}, db)
 
     def _register(self, draft, refs, db):
-        """Write the note, register it with the sources it cites, and add it to the evidence index."""
         from memorive.documents.registry.registry_v2 import ArtifactRegistry
         from memorive.documents.registry.schema_v2 import build_envelope
         folder = self.store.root / 'feedback_artifacts'

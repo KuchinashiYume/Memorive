@@ -1,9 +1,5 @@
-"""Independent offline search over a qualified semantic field overlay.
-
-This module intentionally does not import or mutate the frozen structural
-``field_search`` implementation.  It consumes only already-precomputed vectors
-whose profile, source identity and rights bindings have passed the additive
-semantic overlay contract.
+"""Offline search over a qualified semantic field overlay, using only precomputed vectors that passed
+the overlay contract. It neither imports nor changes the structural field_search.
 """
 
 from __future__ import annotations
@@ -57,11 +53,8 @@ def search_semantic_field_overlays(
     field_path_templates: Sequence[str],
     top_k: int,
 ) -> dict[str, Any]:
-    """Rank exact eligible semantic fields by L2 dot product.
-
-    Scope and field templates are hard filters.  Underfill is surfaced rather
-    than padded, and ties are resolved by field path then overlay vector ID.
-    No text is embedded and no provider, index, reranker or network is opened.
+    """Scope and field templates are hard filters; underfill is reported, not padded; ties go by field path,
+    then vector ID. Nothing is embedded or called.
     """
 
     checked_profile = validate_semantic_field_profile(profile)

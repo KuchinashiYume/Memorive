@@ -1,10 +1,5 @@
-"""How a discovered paper relates to what is already in the user's library (same work, new version,
-related, new), decided offline from a library snapshot. relations.py uses it.
-
-The module consumes only a hash-bound ``LocalLibraryReadSnapshot`` and
-hash-bound ServiceContracts-compatible candidate projections.  It performs no filesystem,
-network, environment, clock, random, model, embedding, registry, or production
-library operation.
+"""How a discovered paper relates to the user's library (same work, new version, related, new), decided
+purely and offline from a hashed library snapshot and hashed candidates. relations.py uses it.
 """
 
 from __future__ import annotations
@@ -73,8 +68,6 @@ ZERO_SIDE_EFFECTS = {
 
 
 class RelationResolutionError(RuntimeError):
-    """Fail-closed error with a stable reason code and evidence references."""
-
     def __init__(self, code: str, evidence_refs: Iterable[str] = ()) -> None:
         super().__init__(code)
         self.code = code
@@ -210,8 +203,6 @@ def _validate_profile(dimension_name: str, profile: Mapping[str, Any]) -> None:
 
 
 def validate_local_library_snapshot(snapshot: Mapping[str, Any]) -> None:
-    """Validate a complete, hash-bound, synthetic query-only snapshot."""
-
     _scan_prohibited_keys(snapshot)
     _require_exact_keys(
         snapshot,
@@ -453,8 +444,6 @@ def validate_candidate(candidate: Mapping[str, Any], profiles: Mapping[str, Any]
 
 
 class LocalLibraryQueryAdapter:
-    """In-memory query-only adapter with explicit paper scope."""
-
     def __init__(self, snapshot: Mapping[str, Any]) -> None:
         validate_local_library_snapshot(snapshot)
         self._snapshot = copy.deepcopy(dict(snapshot))
@@ -910,8 +899,6 @@ def resolve_candidate_comparison(
     *,
     allowed_paper_ids: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Resolve one candidate against an explicit frozen snapshot scope."""
-
     candidate_copy = copy.deepcopy(dict(candidate))
     snapshot_copy = copy.deepcopy(dict(snapshot))
     validate_local_library_snapshot(snapshot_copy)
@@ -1076,7 +1063,7 @@ def resolve_comparison_batch(
     candidates: Sequence[Mapping[str, Any]],
     snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Resolve a deterministic batch; candidate input order is semantically irrelevant."""
+    """The order of the candidates does not matter."""
 
     candidate_copies = [copy.deepcopy(dict(candidate)) for candidate in candidates]
     candidate_ids = [str(candidate.get("candidate_id", "")) for candidate in candidate_copies]

@@ -1,10 +1,6 @@
-"""Adding processed papers from the library to a research project.
-
-Document processing leaves a card, an analysis, the original and the cleaned text of each paper in
-the library. library_list shows those files; library_add puts the chosen ones into the project's
-search index (workspace.index.add_library_file). The files come from the library controller
-(memorive/documents/library/product_controller.py: core_artifacts and resolve_core_private_artifact); no
-folder is scanned.
+"""Adds a processed paper's library files (card, analysis, original, cleaned text) to a project's search
+index. The files come from the library controller (documents/library/product_controller.py:
+core_artifacts, resolve_core_private_artifact); no folder is scanned.
 """
 from pathlib import Path
 
@@ -16,8 +12,6 @@ MAX_FILES_PER_ADD = 32
 
 
 def bind(workspace, library):
-    """Give the workspace library_list and library_add."""
-
     def offered_files():
         return {artifact_id: record for artifact_id, record in library.core_artifacts().items()
                 if record['artifact_kind'] in MATERIAL_LAYERS

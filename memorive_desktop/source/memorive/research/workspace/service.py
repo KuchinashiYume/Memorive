@@ -1,25 +1,19 @@
 """The research workspace: research Q&A over a project's material, with conversations, memories and
-knowledge drafts.
-
-ResearchWorkspace is the entry point. The desktop window and external agents reach it through
-call(method, params): the window may use DESKTOP_METHODS, an external agent only PUBLIC_METHODS.
-Each method is short here and hands the work to the module that owns it:
-
-  answer_versions.py   queuing a question (ask), answering again, answer branches
-  answer_saves.py      every save of an answer kept as a version: history, compare, restore
-  answering.py         answering a queued question, step by step
-  evidence.py          the evidence index: excerpts, reading them, searching
-  attachments.py       a conversation's material and files added to it
-  conversations.py     the conversation list, archive, duplicate, export
-  connections.py       connected apps (Zotero, Obsidian ...)
-  handoffs.py          hand-off packs for agents and what comes back
-  agents.py            agent settings, folders for desktop agent apps
-  topic.py             the project's research topic
-  developer_api.py     what a limited external client may call; work_memory.py is called from there only
-  research_settings.py the settings page of this area as one document (its developer mode)
-
-The model is optional. Without one a question gets the excerpts found, said as such; nothing then
-pretends to be a generated answer or starts an external agent.
+knowledge drafts. ResearchWorkspace.call(method, params) is the entry: the window may use
+DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
+- answer_versions.py: questions (ask), answering again, answer branches
+- answer_saves.py: saved answer versions
+- answering.py: answering a queued question
+- evidence.py: the evidence index
+- attachments.py: a conversation's material and files
+- conversations.py: list, archive, duplicate, export
+- connections.py: connected apps
+- handoffs.py: agent hand-off packs and returns
+- agents.py: agent settings and desktop agent folders
+- topic.py: the research topic
+- developer_api.py: limited external clients (work_memory.py is reached only there)
+- research_settings.py: the settings as one document
+The model is optional: without one a question gets the excerpts found, said as such.
 """
 import json,shutil,threading,time
 from pathlib import Path
@@ -77,9 +71,9 @@ class ResearchWorkspace:
                            files=data_files(root))
         self.index = EvidenceIndex(self.store)
         if self.store.files is not None:
-            # STATE.md made again after records came from the files (a start that brought rows in or exported them,
-            # a rebuild) says, as after an update, which records rest on excerpts that changed or are gone
-            # (work_memory.py). A start that brings nothing in leaves the page as it is; memo_work_resume checks live.
+            # STATE.md made again from the files (a start that imported or exported records, a rebuild) says which
+            # records rest on excerpts that changed or are gone (work_memory.py). A start that imports nothing
+            # leaves it; memo_work_resume checks live.
             from memorive.research.workspace.work_memory import WorkMemory
             self.store.files.evidence_state = WorkMemory(self).evidence_state
         self.model = model
@@ -136,9 +130,8 @@ class ResearchWorkspace:
             self._log_files_report()
             self._recover_after_restart()
         elif self.store.files is not None and not self.store.files.catalog.path.exists():
-            # A data folder that no start has brought up yet (the catalog is made by the first): an agent that
-            # opens it before the desktop does must not write before the records from before files are in files,
-            # or its records land in a project folder that has no project file yet.
+            # A data folder no start has brought up yet (the first makes the catalog): records must be brought up
+            # before an agent writes, or they land in a project folder without a project file.
             self.files_report = self.store.bring_up_to_files()
             self._log_files_report()
 
@@ -153,9 +146,10 @@ class ResearchWorkspace:
                 for key in ('restored', 'exported', 'removed', 'unread', 'duplicates', 'problems')})
 
     def _recover_after_restart(self):
-        """Jobs and attachment preparations a previous process left running did not finish: mark them
-        interrupted (the user retries). Temporary conversations of that process are forgotten.
-        Jobs whose model call had started are remembered for finish_answers_received_before_restart."""
+        """Marks jobs and attachment preparations a previous process left running as interrupted and forgets its
+        temporary conversations. Jobs whose model call had started are kept for
+        finish_answers_received_before_restart.
+        """
         with self.store.tx() as db:
             for job in self.store.recoverable_jobs('attachment_job', db):
                 if job['status'] not in {'QUEUED', 'RUNNING'}:
@@ -173,34 +167,31 @@ class ResearchWorkspace:
                     self.store.put('job', job['id'], job['project'], dict(job, status='INTERRUPTED', error='Restarted; retry explicitly'), db=db)
                     if job.get('model_snapshot'):
                         self.interrupted_during_model_call.append(job['id'])
-        # A crash cannot run close(). Temporary branches and drafts from
-        # that process must not reappear in the next desktop session.
+        # A crash cannot run close(): that process's temporary branches and drafts must not reappear.
         with self.store.read() as db:
             temporary = [(r['id'], r['source_revision']) for r in db.execute('SELECT id,source_revision FROM conversation_catalog WHERE temporary=1')]
         for identity, revision in temporary:
             self.thread_forget(identity, revision)
         self.remove_handoff_folders()  # those a forget of an earlier session could not remove
-        # Forgetting a temporary conversation deletes its jobs too; only the jobs still here are
-        # answered again (finish_answers_received_before_restart reads each one).
+        # Forgetting a temporary conversation deletes its jobs, so only the jobs left are answered again.
         self.interrupted_during_model_call = [job_id for job_id in self.interrupted_during_model_call
                                               if self.store.get('job', job_id) is not None]
 
     def note_model_snapshot(self, job_id, snapshot):
-        """Keep on a running question the model snapshot it is sent with, so that after a restart the
-        result kept under it can still be saved (finish_answers_received_before_restart). Only the
-        questions AnswerJob answers keep it: kind 'chat' or 'agent' (AnswerVersions.enqueue). The
-        same model function also serves calls that are not such an answer: ranking has no job, and
-        a claim review runs as a job of kind 'answer_review' that is not answered again."""
+        """Keeps the model snapshot on a running question so a result received before a restart can be saved.
+        Only AnswerJob's jobs ('chat', 'agent'): the same model function serves ranking (no job) and claim
+        reviews ('answer_review', not answered again).
+        """
         with self.store.tx() as db:
             job = self.store.get('job', job_id, db=db)
             if job and job['status'] == 'RUNNING' and job.get('kind') in ('chat', 'agent'):
                 self.store.put('job', job_id, job['project'], dict(job, model_snapshot=snapshot), db=db)
 
     def finish_answers_received_before_restart(self, stored_result):
-        """The second half of a restart, run once the desktop has wired the workspace. A job the restart
-        interrupted while its model call was running is answered again through the normal steps when
-        stored_result(snapshot) gives the result the settings service kept for that call: the excerpts
-        are searched again and nothing is sent. Without a kept result the job stays INTERRUPTED."""
+        """Second half of a restart, once the desktop is wired: each job interrupted during its model call is
+        answered again when stored_result(snapshot) gives the result the settings service kept; excerpts are
+        searched again, nothing is sent. Without one it stays INTERRUPTED.
+        """
         from memorive.research.workspace.answering import answer_job
         for job_id in self.interrupted_during_model_call:
             job = self.store.get('job', job_id)
@@ -239,10 +230,8 @@ class ResearchWorkspace:
             raise ValueError('PROJECT_NOT_FOUND')
         if view_thread_id is not None and not isinstance(view_thread_id, str):
             raise ValueError('THREAD_VIEW_INVALID')
-        # The desktop navigation has its own metadata index. Refreshing the
-        # open conversation must not transfer every other conversation body
-        # or completed job's retained context on each update. Omitted scope
-        # preserves the complete state response for existing callers.
+        # The desktop navigation has its own index, so refreshing the open conversation must not send every
+        # other conversation or job. No view_thread_id keeps the full response.
         if view_thread_id is None:
             threads = self.store.list('thread', project)
             jobs = self.store.list('job', project)[:40]
@@ -354,13 +343,13 @@ class ResearchWorkspace:
         return answer_versions.project(row)
 
     def thread_forget(self, thread_id, expected_revision):
-        """Delete a conversation with its jobs and records; its temporary attachments become unavailable.
-        A temporary conversation's desktop hand-off folders, which Memorive wrote, go with it: they hold
-        the conversation and copies of its sources, which the user expects to end with the conversation.
-        Each folder is noted in the same transaction (kind handoff_removal) and the note goes once the folder
-        is gone, so a folder that could not be removed (a file held open) is tried again at the next start."""
+        """Deletes a conversation with its jobs and records; its temporary attachments become unavailable. A
+        temporary one's desktop hand-off folders go too, as they hold the conversation and copies of its
+        sources. Each folder is noted (handoff_removal) in the same transaction until it is gone, so one held
+        open is removed at the next start.
+        """
         with self.store.tx() as db:
-            # The conversation's text goes from the copies of the database kept aside too (yume 2026-11-28).
+            # The conversation's text also leaves the database copies kept aside.
             self.store.forgetting(db)
             row = self.store.get('thread', thread_id, db=db)
             if not row or row['revision'] != expected_revision:
@@ -549,7 +538,6 @@ class ResearchWorkspace:
                                      path_token_expected=path_token, output_language=output_language)
 
     def _answer(self, identity, question, artifact_ids):
-        """Answer a queued question; the worker pool runs this. The steps are in answering.py."""
         from memorive.research.workspace.answering import answer_job
         answer_job(self, identity, question, artifact_ids)
 
@@ -616,7 +604,6 @@ class ResearchWorkspace:
         return self.feedback.propose(**fields, origin='external_agent')
 
     def call(self, method, params=None, *, desktop=False):
-        """Run a memo.* method for the window (desktop=True) or an external agent."""
         if method not in (DESKTOP_METHODS if desktop else PUBLIC_METHODS):
             raise ValueError('METHOD_NOT_ALLOWED')
         if desktop and method != 'memo.thread_view':

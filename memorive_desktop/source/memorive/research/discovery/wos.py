@@ -26,8 +26,7 @@ def parse(body):
         locator=(item.get('links') or {}).get('record')
         if isinstance(locator,str) and urlsplit(locator).scheme=='https' and not urlsplit(locator).username:
             locations.append({'kind':'METADATA_RECORD','locator':locator,'materialized':False,'rights_status':'LOCATION_CLAIM_ONLY'})
-        # Starter exposes year/month, not necessarily an exact publication day.
-        # Do not fabricate January 1 or a precision the provider did not supply.
+        # The Starter API gives a year and month at best: no January 1 or other precision is made up.
         partial=['bibliographic.published_date','bibliographic.updated_date','bibliographic.abstract']
         if not authors:
             partial.append('bibliographic.authors')

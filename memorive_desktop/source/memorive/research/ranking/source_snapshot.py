@@ -174,8 +174,6 @@ def build_source_snapshot(
     build_cutoff_at: str,
     public_safe: bool,
 ) -> dict[str, Any]:
-    """Build a hashed active-only runtime snapshot from explicit Card-v6 fixtures."""
-
     if not isinstance(records, Sequence) or isinstance(records, (str, bytes)):
         raise ContractViolation("records must be a sequence")
     if not isinstance(doc_type_metadata, Sequence) or isinstance(doc_type_metadata, (str, bytes)):

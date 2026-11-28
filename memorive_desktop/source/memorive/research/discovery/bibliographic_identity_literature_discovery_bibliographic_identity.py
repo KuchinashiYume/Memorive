@@ -1,9 +1,7 @@
-"""Bibliographic identity: which source observations name the same work, and the candidate records
-made from them. Deterministic and offline: no network, model, clock, randomness or environment.
-
-resolve_identity_batch_with is the algorithm. resolve_identity_batch is the literature discovery
-entry; identity.py here is the research runtime's entry, with its own
-observation check and claim reader. The identifier normalizers and the other helpers here serve both.
+"""Bibliographic identity: which source observations name the same work, and the candidate records made
+from them; deterministic and offline. resolve_identity_batch_with is the algorithm;
+resolve_identity_batch is literature discovery's entry and identity.py the research runtime's. The
+normalizers and helpers serve both.
 """
 
 from __future__ import annotations
@@ -60,8 +58,6 @@ PROHIBITED_REVIEW_ACTIONS = [
 
 
 class IdentityResolutionError(RuntimeError):
-    """Fail-closed error with a stable machine code and evidence references."""
-
     def __init__(self, code: str, evidence_refs: Iterable[str] = ()) -> None:
         super().__init__(code)
         self.code = code
@@ -488,8 +484,6 @@ def _dedupe_conflict_specs(specs: Iterable[Mapping[str, Any]]) -> list[dict[str,
 
 
 def _verified_claims(observations, verify, evidence_registry, claim_from_observation):
-    """Copy the observations, refuse a repeated object id, verify each against the evidence registry and
-    read its identity claim; the claims, also by observation ref."""
     copied_observations = [copy.deepcopy(dict(item)) for item in observations]
     object_ids = [str(item.get("object_id", "")) for item in copied_observations]
     if len(object_ids) != len(set(object_ids)):
@@ -503,9 +497,9 @@ def _verified_claims(observations, verify, evidence_registry, claim_from_observa
 
 
 def _identifier_conflicts(claims):
-    """Conflicts found in the claims themselves: invalid or conflicting identifiers, the same identifier
-    with different metadata, and a pivot identifier (arXiv, PMID, DOI) that disagrees on its second
-    identifier. Also the claims by identifier token, and the refs that are conflicted or unresolved."""
+    """Bad or conflicting identifiers, one identifier with different metadata, and a pivot identifier that
+    disagrees on its second one.
+    """
     conflict_specs: list[dict[str, Any]] = []
 
     for claim in claims:
@@ -571,8 +565,7 @@ def _identifier_conflicts(claims):
 
 
 def _bibliographic_identities(object_ids, by_token, conflicted_refs, unresolved_refs, claims_by_ref, producer):
-    """Group the observations that share an identifier; each group is one manifestation with its
-    bibliographic identity (verified, conflicted or unresolved)."""
+    """Observations sharing an identifier become one manifestation with its bibliographic identity."""
     observation_dsu = _DisjointSet(object_ids)
     for token_claims in by_token.values():
         eligible_refs = sorted(
@@ -651,9 +644,9 @@ def _bibliographic_identities(object_ids, by_token, conflicted_refs, unresolved_
 
 
 def _version_links(manifestation_interim, version_links, observation_to_manifestation, conflict_specs):
-    """Link manifestations into works: arXiv versions of one paper, and the explicit version links whose
-    two observations are known and whose roles fit the relation; links that do not fit, and works with
-    more than one explicit anchor, become conflicts."""
+    """Links manifestations into works (arXiv versions and explicit version links); links that do not fit
+    become conflicts.
+    """
     manifestation_ids = sorted(manifestation_interim)
     work_dsu = _DisjointSet(manifestation_ids)
     version_edges: list[dict[str, Any]] = []
@@ -759,8 +752,6 @@ def _version_links(manifestation_interim, version_links, observation_to_manifest
 
 
 def _work_clusters(work_dsu, version_edges, version_conflict_specs, manifestation_interim, conflict_specs, producer):
-    """One work cluster per group of linked manifestations, with its version edges, anchor and identity
-    status."""
     component_by_manifestation: dict[str, list[str]] = {}
     for component in work_dsu.groups():
         for manifestation_id in component:
@@ -849,7 +840,6 @@ def _work_clusters(work_dsu, version_edges, version_conflict_specs, manifestatio
 
 
 def _manifestation_records(work_clusters, manifestation_ids, manifestation_interim, manifestation_to_cluster, producer):
-    """The manifestation records, each with its work cluster and the version edges that touch it."""
     work_clusters_by_id = {item["work_cluster_id"]: item for item in work_clusters}
     manifestations: list[dict[str, Any]] = []
     for manifestation_id in manifestation_ids:
@@ -884,8 +874,7 @@ def _manifestation_records(work_clusters, manifestation_ids, manifestation_inter
 
 
 def _conflicts_and_reviews(observation_to_manifestation, manifestation_to_cluster, conflict_specs, producer, claims):
-    """The identity conflict records and the review queue: one review per conflict, and one per pair of
-    work clusters whose claims share a title."""
+    """One review per conflict, and one per pair of work clusters whose claims share a title."""
     observation_to_cluster = {
         ref: manifestation_to_cluster[manifestation_id]
         for ref, manifestation_id in observation_to_manifestation.items()
@@ -989,8 +978,6 @@ def _conflicts_and_reviews(observation_to_manifestation, manifestation_to_cluste
 
 
 def _candidate_projections(bibliographic_identities, manifestations, work_clusters, claims_by_ref, reviews_by_cluster, is_synthetic):
-    """One candidate record per work cluster: whether it may be configured, its origin and the review
-    items that hold it."""
     identities_by_id = {item["object_id"]: item for item in bibliographic_identities}
     manifestations_by_id = {item["manifestation_id"]: item for item in manifestations}
     candidate_projections: list[dict[str, Any]] = []
@@ -1052,8 +1039,7 @@ def _candidate_projections(bibliographic_identities, manifestations, work_cluste
 
 
 def _hint_decisions(hints):
-    """Record each hint as unverified: a hint never creates a candidate, only an exact source observation
-    does. A hint of an unknown kind stops the batch."""
+    """A hint never creates a candidate; only an exact source observation does."""
     hint_decisions: list[dict[str, Any]] = []
     for hint in sorted((copy.deepcopy(dict(item)) for item in hints), key=canonical_json):
         hint_id = str(hint.get("hint_id", ""))
@@ -1083,14 +1069,11 @@ def resolve_identity_batch_with(
     producer: str,
     is_synthetic: bool,
 ) -> dict[str, Any]:
-    """Resolve one deterministic offline batch without performing any I/O.
-
-    The algorithm shared by literature discovery (resolve_identity_batch below) and the research
-    runtime (identity.py). What differs between them comes in: verify
-    checks one observation against the evidence registry, claim_from_observation reads its
-    identity claim, producer is written into every record, and is_synthetic marks the candidate
-    records. When all claims of an identifier carry optional_metadata (only runtime claims do), they
-    conflict only where a non-empty title, author list or year differs."""
+    """The algorithm both entries share: verify checks an observation, claim_from_observation reads its
+    identity claim, producer goes into every record and is_synthetic marks candidates. Claims marked
+    optional_metadata (only runtime ones) conflict only where a non-empty title, author list or year
+    differs.
+    """
 
     (copied_observations, object_ids, claims, claims_by_ref) = _verified_claims(
         observations, verify, evidence_registry, claim_from_observation
@@ -1168,8 +1151,6 @@ def resolve_identity_batch(
     version_links: Sequence[Mapping[str, Any]] = (),
     hints: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Resolve one deterministic offline batch of discovery observations without performing any I/O."""
-
     return resolve_identity_batch_with(
         observations,
         evidence_registry,
@@ -1183,8 +1164,6 @@ def resolve_identity_batch(
 
 
 def initialization_candidate_base_projection(projection: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the exact Initialization base fields for compatibility validation."""
-
     fields = {
         "object_type", "object_id", "revision", "content_hash", "producer",
         "consumers", "single_writer", "parents", "supersedes", "immutable_fields",

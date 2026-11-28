@@ -1,4 +1,4 @@
-"""Research task projection using the existing Desktop task cards and inspectors."""
+"""Research tasks shown on the desktop's task cards and inspectors."""
 from datetime import datetime
 
 STEPS=(('WAITING','冻结研究设置'),('COLLECTING','检索文献来源'),('RESOLVING_IDENTITIES','核验身份与本地关系'),

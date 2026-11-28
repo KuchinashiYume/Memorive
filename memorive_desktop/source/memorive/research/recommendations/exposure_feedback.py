@@ -1,9 +1,6 @@
 """Which recommendations the user saw and how they reacted: an append-only ledger and the rule that
-keeps weak signals from counting. The feedback store and interactions use it.
-
-The module is deliberately pure and offline.  It does not open files, read a
-production adapter, use wall-clock time, access a network, or mutate Research,
-Profile, Policy, DirectionRegistry, the artifact registry, or a formal library.
+keeps weak signals from counting. Pure: no files, clock, network or changes to research data. The
+feedback store and interactions use it.
 """
 
 from __future__ import annotations
@@ -165,8 +162,6 @@ RESURFACE_POLICY = {
 
 
 class ExposureFeedbackError(ValueError):
-    """Fail-closed Verification candidate error carrying a stable reason code."""
-
     def __init__(self, code: str, detail: str = "") -> None:
         super().__init__(code if not detail else f"{code}: {detail}")
         self.code = code
@@ -188,8 +183,6 @@ def sha256_json(value: Any) -> str:
 
 
 def stable_id(prefix: str, value: Any) -> str:
-    """Return the Memorive object-ID convention: prefix plus lowercase 24-hex."""
-
     return prefix + sha256_json(value)[:24].lower()
 
 

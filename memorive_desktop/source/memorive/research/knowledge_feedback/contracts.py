@@ -1,9 +1,6 @@
-"""Exact Verification contracts for source snapshots and DerivedKnowledgeCandidate.
-
-The Initialization common object is preserved byte-semantically as the nested
-``common_object``.  Verification domain fields live beside that object so the accepted
-Initialization schema is not silently widened.  All builders are deterministic and make
-no filesystem, Registry, index, network, or production-state writes.
+"""Contracts for source snapshots and DerivedKnowledgeCandidate. The Initialization common object stays
+byte for byte in common_object, with the domain fields beside it, so its schema is not widened.
+Builders are pure and write nothing.
 """
 
 from __future__ import annotations
@@ -234,14 +231,12 @@ def _timestamp(value: Any, field: str) -> str:
 
 
 def knowledge_value_hash(value: Any) -> dict[str, str]:
-    """Hash a JSON-domain knowledge value without carrying it into Verification artifacts."""
+    """The value itself is not carried into the artifacts."""
 
     return typed_payload_hash({"knowledge_value": deepcopy(value)})
 
 
 def knowledge_text_hash(value: str) -> dict[str, str]:
-    """Hash a validated candidate claim in the shared knowledge-value domain."""
-
     return knowledge_value_hash(_text(value, "knowledge_text"))
 
 
@@ -795,8 +790,6 @@ def assert_candidate_binds_snapshot(
 
 
 def utc_now_string() -> str:
-    """Return an explicit UTC timestamp for non-frozen interactive callers."""
-
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 

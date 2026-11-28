@@ -361,7 +361,7 @@ def aggregate_both_policies(
     *,
     policy_snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Return separate baseline and Shadow explanations; never mix policies."""
+    """The two policies are never mixed."""
 
     baseline = aggregate_architecture_baseline(
         provider_records, derived_penalty_record, policy_snapshot=policy_snapshot
@@ -383,8 +383,6 @@ def rank_score_explanations(
     *,
     policy_snapshot: Mapping[str, Any],
 ) -> list[dict[str, Any]]:
-    """Rank explanations by score, then stable candidate ID for exact ties."""
-
     snapshot = validate_retrieval_policy_snapshot(policy_snapshot)
     allowed_policy_ids = {
         snapshot["aggregation_policy"]["baseline_policy_id"],

@@ -1,10 +1,8 @@
-"""Budget-aware selection of already-authorized research excerpts.
-
-compose() fits what the search found and the pages of the documents read in full into the room there is: the first
-found excerpts whole and of each other one the part the question was found in, then intact excerpts of those documents
-(select), then whole excerpts in place of parts. Section, outcome and qualification signals are lexical hints, never judgments
-of scientific relevance, contradiction, independence or sufficiency. No model,
-translation, source expansion, text rewriting or citation repair happens here.
+"""Fits already-authorized excerpts into the context. compose() takes the first found excerpts whole,
+of each other the part the question was found in, then intact excerpts of documents read in full
+(select), then whole excerpts for parts. Section, outcome and qualification signals are lexical
+hints, never judgments of relevance, contradiction, independence or sufficiency. No model,
+translation, source expansion, text rewriting or citation repair.
 """
 import collections
 import math
@@ -54,8 +52,7 @@ def request_chars(settings, model):
 
 
 def _scoring_text(text):
-    # Normalize only the scoring view. Supplied text and all source locators
-    # remain the original objects, including PDF extraction peculiarities.
+    # Only the scoring view is normalized; the supplied text and locators stay as extracted.
     text = unicodedata.normalize('NFKC', text)
     text = re.sub(r'(?<=\w)[-\u00ad]\s*\n\s*(?=\w)', '', text)
     return re.sub(r'\s+', ' ', text.replace('\u00ad', ''))
@@ -122,20 +119,18 @@ def signals(refs, question, words=()):
             comparisons = min(2,len(set(m.lower() for m in COMPARATORS.findall(text))))
             qualification = min(3,len(set(m.lower() for m in QUALIFICATION.findall(text))))
             relevance = lexical[ref['id']]/maximum if maximum else 0
-            # Quantified comparisons in body results compete with query hits;
-            # repeated background words alone cannot consume every source slot.
-            # PDFs can contain adjacent articles. A document-title affinity is
-            # a generic source-focus hint, not a whitelist of publication names.
+            # Quantified comparisons in body results compete with query hits, so repeated background words cannot
+            # take every source slot. PDFs can hold adjacent articles; affinity to a document's title is a generic
+            # focus hint, not a list of publications.
             focus = affinity[ref['id']]/title_max if title_max else 0
             if method_focus:
-                # An explicit methods/conditions question must not be displaced
-                # just because outcome paragraphs contain more numeric effects.
+                # A methods or conditions question must not lose to outcome paragraphs with more numbers.
                 primary = 2*relevance + (4 if methods else 0) - (8 if backmatter else 0)
             else:
                 primary = 2*relevance + (3 if results else 0) + outcome + min(1,quantified) + comparisons
                 primary -= 8 if backmatter else 3 if methods else 2 if background else 0
-            # Use title affinity only to demote a complete focus miss. Rewarding
-            # repeated title words would again prefer introductions over results.
+            # Title affinity only demotes a complete miss; rewarding repeated title words would favour
+            # introductions again.
             if title_max and not affinity[ref['id']]:
                 primary-=2
             if ref['id'] in preamble:
@@ -235,14 +230,10 @@ def compose(found, read, question, words, room, cost):
 
 
 def select(refs, question, fits, words=()):
-    """Admit complete refs using the caller's exact serialized context cost.
-
-    Try one useful member per source before extras. An oversized candidate
-    cannot evict later, fitting sources. Then consider source-local limitations.
-    If the source heads leave no room for any substantive qualification, try
-    one source-preserving exchange while retaining another primary excerpt.
-    Remaining evidence uses page diversity. This is deliberately a bounded
-    heuristic; missing coverage remains visible in the normal record.
+    """Admits whole refs by the caller's exact context cost: one useful member per source before extras (an
+    oversized one cannot push out later fitting sources), then source-local limitations, with at most one
+    source-keeping exchange when the heads leave no room for a qualification, then the rest by page
+    diversity. A bounded heuristic; missing coverage stays visible in the record.
     """
     ordered = pack_order(refs,question,words)
     hints = signals(ordered,question,words)
@@ -269,7 +260,6 @@ def select(refs, question, fits, words=()):
 
 
 def _by_source(ordered, hints):
-    """The excerpts of each source document, the strongest primary finding first."""
     groups = {}
     for ref in ordered:
         groups.setdefault(document_key(ref),[]).append(ref)
@@ -291,10 +281,10 @@ def _admit_qualifications(groups, seen, hints, admit):
 
 
 def _exchange_for_qualification(chosen, seen, hints, question, ordered, fits):
-    """Greedy source heads can fill the budget with positive findings only. A complete qualification
-    from the same source can replace one head; never lose source coverage, replace the sole primary,
-    or do this for a methods-only question. Generic "however"/footnote hints (.25) alone do not
-    justify evicting a primary. These remain lexical hints, not verdicts."""
+    """When positive findings fill the budget, a complete qualification of the same source may replace one
+    head: never losing a source or the only primary, and not for a methods-only question. Generic
+    "however" or footnote hints (.25) alone do not justify it.
+    """
     method_focus = bool(METHOD_QUESTION.search(question) and not OUTCOME_QUESTION.search(question))
     if len(chosen)>1 and not method_focus and not any(hints[r['id']]['constraint']>.25 for r in chosen):
         exchanges=[]
@@ -318,9 +308,10 @@ def _exchange_for_qualification(chosen, seen, hints, question, ordered, fits):
 
 
 def _admit_design_companions(groups, chosen, seen, hints, question, admit):
-    """A result-only excerpt can lose the experimental system/control while keeping an impressive
-    number. Prefer one intact source-local design companion before repeated result pages. Lexical
-    hints do not establish that a design is complete, and cannot cross a document boundary."""
+    """A result-only excerpt can keep a striking number and lose the system or control, so one intact
+    design companion of the same source comes before repeated result pages. The hint does not show a
+    design is complete and never crosses documents.
+    """
     if len(groups)>1 or METHOD_QUESTION.search(question):
         for key,rows in groups.items():
             source_chosen=[r for r in chosen if document_key(r)==key]
@@ -333,7 +324,6 @@ def _admit_design_companions(groups, chosen, seen, hints, question, admit):
 
 
 def _admit_remaining(groups, chosen, seen, admit):
-    """The rest, round-robin over sources, a page not yet used before a repeated one."""
     used_pages={(document_key(r),r.get('page')) for r in chosen if r.get('page') is not None}
     remaining=[]
     for key,rows in groups.items():

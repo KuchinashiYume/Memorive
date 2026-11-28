@@ -1,7 +1,5 @@
-"""DOI-bound OpenAlex metadata, through the existing bounded transport.
-
-OpenAlex mean citedness is never labelled JIF; author identity comes from an
-exact DOI work and an exact author ID, never name matching.
+"""DOI-bound OpenAlex metadata over the bounded transport. OpenAlex mean citedness is never called JIF,
+and authors come from the exact DOI work and author ID, never from names.
 """
 import os,re,json,time,threading
 from pathlib import Path

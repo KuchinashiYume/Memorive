@@ -48,7 +48,6 @@ def run(runtime,run_id,params):
 
 
 def _chosen_directions(config,options):
-    """The directions this run searches (one, when the request names it) and each channel's share."""
     directions=effective_directions(config)
     targets=channel_targets(config,directions)
     if options.get('direction_id'):
@@ -58,8 +57,6 @@ def _chosen_directions(config,options):
 
 
 def _slate_inputs(run_id,config,directions,targets):
-    """The sealed research context and discovery plan the slate is composed from: the directions,
-    the user's exposure caps (per author, institution, journal, direction) and the channel targets."""
     from memorive.research.discovery import slate
     caps={d:config['exposure_limits'].get(d) or config['count'] for d in slate.CAP_ORDER}
     if config['exposure_limits']['direction_share'] is not None:
@@ -86,11 +83,9 @@ def _slate_inputs(run_id,config,directions,targets):
 
 
 def _judge_candidates(runtime,resolved,observations,record_by_id,memberships,seed_map,options,config,library,feedback,interest_snapshot):
-    """Step 3 of run: for every resolved work, the facts the slate ranks and the row the result shows.
-
-    A work can have several versions (a preprint and its journal version, arXiv v1 and v2); each is
-    judged on its own and the best one is kept (the newest arXiv version, then one with an abstract).
-    Returns (facts, display rows by candidate id, library comparisons, suppressed candidates).
+    """Step 3 of run. Each version of a work is judged on its own and the best kept (the newest arXiv
+    version, then one with an abstract). Returns (facts, rows by candidate id, library comparisons,
+    suppressed candidates).
     """
     from memorive.research.discovery.work_index import manifestation
     seen={(e['work_cluster_id'],e['direction_id']) for e in feedback['events'] if e['event_type']=='EXPOSURE_RECORDED'}
@@ -100,8 +95,6 @@ def _judge_candidates(runtime,resolved,observations,record_by_id,memberships,see
     suppressed=[]
     with scope('CANDIDATE_RELATIONS', [r['candidate_id'] for r in resolved['candidate_identity_projections']], 'PROCESSED_ITEMS') as candidate_units:
         for base_candidate in resolved['candidate_identity_projections']:
-            # Evaluate each actual manifestation before choosing one row per work.
-            # Metadata and sources remain bound to the selected version.
             groups={}
             for ref in sorted(base_candidate['identity_evidence_refs']):
                 groups.setdefault(manifestation(record_by_id[ref]),[]).append(ref)
@@ -121,9 +114,9 @@ def _judge_candidates(runtime,resolved,observations,record_by_id,memberships,see
 
 def _judge_version(runtime,base_candidate,refs,observations,record_by_id,memberships,seed_map,options,config,library,
                    feedback,seen,interest_snapshot,comparisons,suppressed):
-    """One version of a work: compared with the library, related to the directions it was found for,
-    checked against earlier feedback. Adds to comparisons and suppressed; returns (rank, fact, display
-    row) when some direction may show it, else None."""
+    """Returns (rank, fact, display row) when some direction may show this version, else None; adds to
+    comparisons and suppressed.
+    """
     from memorive.research.discovery import slate
     from memorive.research.discovery.query_plan import assess
     from memorive.research.discovery.metadata import links,date_bounds
@@ -217,7 +210,6 @@ def _judge_version(runtime,base_candidate,refs,observations,record_by_id,members
 
 
 def _recommendations(result,display,params):
-    """The selected works as the result shows them, each with its reason in the run's language."""
     from memorive.platform.language.discovery import reason
     recommendations=[dict(display[x['candidate_id']],**x) for x in result['slate']['selected']]
     for row in recommendations:
@@ -227,8 +219,6 @@ def _recommendations(result,display,params):
 
 
 def _write_evidence(runtime,run_id,*,resolved,observations,interest_snapshot,result,context,plan,facts,library,feedback,comparisons,suppressed):
-    """The run's evidence files next to its result: identity.json, observations.json, recent_interest.json,
-    slate.json and context.json."""
     for name,body in {'identity':resolved,'observations':{'observations':list(observations.values())},
         'recent_interest':interest_snapshot,
         'slate':result,'context':{'context':context,'plan':plan,'facts':facts,'library_sha256':sha(library),
@@ -237,7 +227,6 @@ def _write_evidence(runtime,run_id,*,resolved,observations,interest_snapshot,res
 
 
 def _result(params,options,seed_evidence,library,recommendations,fetched,failures,result,resolved,history,suppressed,markdown,interest_snapshot,facts):
-    """result.json of the run (DesktopDiscoveryResult-v3)."""
     calls=sum(bool(x.get('external_call_performed')) for x in fetched+failures)
     return {'schema_version':'DesktopDiscoveryResult-v3','language_context':params.get('language_context'),'discovery_options':options,'seed_evidence':seed_evidence,'index_coverage':library,'status':'PARTIAL' if failures else 'SUCCEEDED',
         'recommendations':recommendations,'source_results':fetched,'source_failures':failures,

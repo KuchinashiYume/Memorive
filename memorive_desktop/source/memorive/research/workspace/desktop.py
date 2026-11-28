@@ -12,15 +12,13 @@ ANSWER_SCHEMA['properties']['research_notes']={'type':'array','maxItems':8,'item
     'required':['kind','quote','evidence_ids'],'additionalProperties':False}}
 
 def create(*, service, library, local_models, profile_root, workspace_root, desktop_call, stage_inbox_paths):
-    """The desktop's research workspace, wired to the parts of the desktop it uses:
-
-    service            the settings service client: settings, model profiles, model calls
-    library            the library controller (memorive/documents/library): processed papers added to a project
-    local_models       the local model registry (memorive_local_models), or None
-    profile_root       the user profile folder, recorded for the window-less process (headless_models.py)
-    workspace_root     the folder of the workspace's own store
-    desktop_call       ProductApi.call: the inbox and current task methods a connected app's files go through
-    stage_inbox_paths  ProductApi.stage_inbox_paths: copies a connected app's file for the inbox
+    """The desktop's research workspace, wired to:
+    - service: the settings service client (settings, model profiles, model calls)
+    - library: the library controller, to add processed papers to a project
+    - local_models: the local model registry, or None
+    - profile_root: the user profile folder, recorded for headless_models.py
+    - workspace_root: the folder of the workspace's store
+    - desktop_call, stage_inbox_paths: ProductApi methods a connected app's files go through
     """
     from memorive.research.reports.models import processing_embedding,profiles_offered
     def interest_get():

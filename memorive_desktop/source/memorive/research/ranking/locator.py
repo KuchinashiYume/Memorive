@@ -1,8 +1,6 @@
-"""Checking the locator of a field-vector index and the run folder it must stay inside.
-
-There is deliberately no default root, fallback index, or activation path in
-this module.  A caller must provide both a locator and the run-owned root.
-The ranking command line and candidate_index.py use it.
+"""Checks a field-vector index's locator and the run folder it must stay in. There is no default root,
+fallback index or activation: the caller gives both. Used by the ranking command line and
+candidate_index.py.
 """
 
 from __future__ import annotations
@@ -128,8 +126,6 @@ def _load_json_bytes(data: bytes, *, source: str) -> dict[str, Any]:
 
 
 def load_json_file(path: str | os.PathLike[str]) -> dict[str, Any]:
-    """Load an explicit UTF-8 JSON object and reject duplicate keys."""
-
     candidate = Path(path)
     try:
         data = candidate.read_bytes()
@@ -161,11 +157,8 @@ def ensure_owned_path(
     must_exist: bool | None = None,
     allow_root: bool = False,
 ) -> Path:
-    """Return a normalized path only when it is a non-reparse descendant.
-
-    ``owned_root`` is never inferred here.  Existing path components are
-    checked for symlinks and Windows reparse points.  This prevents a lexical
-    in-root path from escaping through a junction.
+    """Existing path parts are checked for symlinks and Windows reparse points, so a path that looks inside
+    cannot escape through a junction.
     """
 
     raw_root = Path(owned_root)
@@ -200,8 +193,6 @@ def ensure_owned_path(
 
 
 def validate_run_root(root: str | os.PathLike[str]) -> Path:
-    """Validate the explicit ServiceContracts run root against its frozen start manifest."""
-
     candidate = Path(root)
     if not candidate.is_absolute() or not candidate.exists() or not candidate.is_dir():
         raise PathBoundaryError(f"explicit run root is invalid: {candidate}")
@@ -223,8 +214,6 @@ def validate_run_root(root: str | os.PathLike[str]) -> Path:
 
 
 def tree_sha256(root: str | os.PathLike[str]) -> str:
-    """Hash a regular-file tree using sorted relative paths and raw bytes."""
-
     base = Path(root)
     if not base.exists() or not base.is_dir():
         raise LocatorError(f"tree root is not a directory: {base}")
@@ -308,8 +297,6 @@ def make_locator(
     candidate_root: str | os.PathLike[str],
     owned_root: str | os.PathLike[str],
 ) -> dict[str, Any]:
-    """Create a locator from an already materialized candidate directory."""
-
     root = ensure_owned_path(candidate_root, owned_root, must_exist=True)
     manifest_bytes = (root / "manifest.json").read_bytes()
     manifest = _load_json_bytes(manifest_bytes, source=str(root / "manifest.json"))
@@ -338,8 +325,6 @@ def make_locator(
 
 
 def _locator_root(locator, owned_root):
-    """The candidate folder the locator names: owned, with exactly the expected files, and the locator's
-    state, backend and flags."""
     root_value = locator.get("root")
     if not isinstance(root_value, str) or not root_value:
         raise LocatorError("locator.root is required; fallback is forbidden")
@@ -361,8 +346,6 @@ def _locator_root(locator, owned_root):
 
 
 def _locator_manifest(root, locator):
-    """The candidate's manifest: its bytes match the locator's hash, its keys, state, flags and zero
-    counters, and its id is the hash of the rest."""
     manifest_path = root / "manifest.json"
     manifest_bytes = manifest_path.read_bytes()
     manifest_sha = _sha256(manifest_bytes)
@@ -396,7 +379,6 @@ def _locator_manifest(root, locator):
 
 
 def _check_active_baseline(manifest):
-    """The manifest's read-only record of the active index the candidate was built next to."""
     active_baseline = _require_mapping(
         manifest.get("active_index_baseline"), field="manifest.active_index_baseline"
     )
@@ -422,7 +404,6 @@ def _check_active_baseline(manifest):
 
 
 def _check_index_identity(locator, manifest):
-    """The locator's profile, index identity and build cutoff are the manifest's."""
     profile = _require_mapping(locator.get("profile"), field="locator.profile")
     identity = _require_mapping(locator.get("index_identity"), field="locator.index_identity")
     try:
@@ -447,7 +428,6 @@ def _check_index_identity(locator, manifest):
 
 
 def _locator_field_sources(locator, manifest, root):
-    """The source snapshot: its file and hash, its fields and ids, and its field sources by id."""
     snapshot = _require_mapping(locator.get("snapshot"), field="locator.snapshot")
     snapshot_name = manifest.get("source_snapshot_file")
     if snapshot_name != "source_snapshot.json" or snapshot.get("path") != snapshot_name:
@@ -532,8 +512,6 @@ def _locator_field_sources(locator, manifest, root):
 
 
 def _locator_records(root, manifest, field_sources, source_snapshot, snapshot_id, profile, identity):
-    """The vector records: their file and hash, unique ids, anchors that match the manifest's exact set,
-    one ownership partition, and exactly the field sources of that ownership."""
     records_data = (root / "records.jsonl").read_bytes()
     records_sha = _require_sha(manifest.get("records_sha256"), field="records_sha256")
     if _sha256(records_data) != records_sha:
@@ -614,7 +592,6 @@ def _locator_records(root, manifest, field_sources, source_snapshot, snapshot_id
 
 
 def _check_payload_tree(records_data, snapshot_bytes, root, manifest):
-    """The manifest's hash over the payload files, and the files it leaves out."""
     payload_members = {
         "records.jsonl": _sha256(records_data),
         "source_snapshot.json": _sha256(snapshot_bytes),
@@ -633,8 +610,6 @@ def _check_payload_tree(records_data, snapshot_bytes, root, manifest):
 
 
 def _check_tombstones(root, manifest, vector_ids):
-    """The tombstones: their file and hash, each naming a known predecessor once, matching the manifest's
-    exact set."""
     tombstone_data = (root / "tombstones.jsonl").read_bytes()
     tombstone_sha = _require_sha(manifest.get("tombstones_sha256"), field="tombstones_sha256")
     if _sha256(tombstone_data) != tombstone_sha:
@@ -712,7 +687,6 @@ def _check_tombstones(root, manifest, vector_ids):
 
 
 def _check_immutable_marker(root, manifest_sha, locator):
-    """The immutable marker, the SHA256SUMS file and the locator's hash of the whole folder."""
     marker = load_json_file(root / "IMMUTABLE_CANDIDATE.json")
     if marker.get("state") != IMMUTABLE_STATE or marker.get("manifest_sha256") != manifest_sha:
         raise LocatorError("immutable marker mismatch")
@@ -729,11 +703,7 @@ def validate_locator(
     locator: Mapping[str, Any],
     owned_root: str | os.PathLike[str],
 ) -> dict[str, Any]:
-    """Validate a locator and every member of its immutable candidate.
-
-    The validated locator is returned as a plain dict.  No alternate root is
-    attempted when any check fails.
-    """
+    """No other root is tried when a check fails."""
 
     if not isinstance(locator, Mapping):
         raise LocatorError("locator must be a mapping")
@@ -766,8 +736,6 @@ def load_and_validate_locator(
     locator_path: str | os.PathLike[str],
     owned_root: str | os.PathLike[str],
 ) -> dict[str, Any]:
-    """Load one explicit locator path and validate it without fallback."""
-
     path = ensure_owned_path(locator_path, owned_root, must_exist=True)
     locator = load_json_file(path)
     return validate_locator(locator, owned_root)

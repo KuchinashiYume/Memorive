@@ -1,7 +1,5 @@
-"""Searches stored field-vector records offline: ranks the eligible records by dot product for one
-embedding profile (search_field_vectors); structural_candidate.py uses it. Part of the shadow
-ranking modules: neither the app nor the python -m memorive.research.ranking command line reaches it; only
-a direct import uses it, as the tests do.
+"""Ranks eligible stored field-vector records by dot product for one embedding profile, offline
+(structural_candidate.py uses it). A shadow module: only direct imports (tests) reach it.
 """
 
 from __future__ import annotations
@@ -67,11 +65,8 @@ def search_field_vectors(
     field_path_templates: Sequence[str],
     top_k: int,
 ) -> dict[str, Any]:
-    """Rank eligible frozen records by dot product on one exact L2 profile.
-
-    This function never embeds text, invokes a model, opens an index, or mutates
-    its inputs.  Eligibility failures are reported as underfill; malformed or
-    mixed-profile inputs fail closed before ranking.
+    """Embeds nothing, calls no model and changes no input. Ineligible records count as underfill;
+    malformed or mixed-profile input fails before ranking.
     """
 
     if isinstance(records, (str, bytes)) or not isinstance(records, Sequence) or not records:

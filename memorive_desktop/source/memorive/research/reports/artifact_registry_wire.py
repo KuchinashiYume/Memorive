@@ -1,9 +1,5 @@
-"""Reading one event of the artifact registry (versions 1 and 2) for the reports, read-only. adapters.py
-uses it.
-
-This module deliberately does not import ``pathlib``.  A registry locator is
-data, not a filesystem capability: it is validated as opaque text and only an
-exact UTF-8 hash is projected.
+"""Reads one artifact registry event (v1 or v2) for the reports, for adapters.py. It deliberately does not
+import pathlib: a locator is opaque text, never a path to open.
 """
 
 from __future__ import annotations
@@ -347,8 +343,6 @@ def _registered(value: Any, version: str) -> dict[str, Any]:
 
 
 def extract_artifact_registry_event(record: dict[str, Any]) -> dict[str, Any]:
-    """Validate a formal Registry wrapper and return a safe domain fact set."""
-
     event = _exact(
         record,
         {"event_schema_version", "event_id", "event_type", "recorded_at", "payload"},

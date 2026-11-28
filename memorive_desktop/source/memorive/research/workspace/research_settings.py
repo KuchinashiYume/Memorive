@@ -1,11 +1,7 @@
-"""The settings page "Research Chat & Connections" as one document, for its developer mode, and the presets of its normal mode.
-
-  memo.research_settings       the document, its revision, the presets, and the names of what it refers to by id
-  memo.research_settings_save  checks a changed document and writes what differs: all of it, or nothing
-
-The window only. What the document holds is kept where it always was and is saved by the same code as the rest of the page:
-conversation and agent by ResearchWorkspace.settings_save, clients and automation by DeveloperAPI. A client without an id is
-made, one that was left out is deleted. Connections have folders and are changed in their own place.
+"""The "Research Chat & Connections" settings as one document (developer mode) and the normal mode's
+presets, window only: memo.research_settings and memo.research_settings_save (all changes, or none).
+Saved by the same code as the rest of the page (ResearchWorkspace.settings_save, DeveloperAPI): a
+client without an id is made, one left out is deleted. Connections are changed in their own place.
 """
 from memorive.research.workspace.developer_api import ACCESS_PRESETS, CLIENT_FIELDS
 

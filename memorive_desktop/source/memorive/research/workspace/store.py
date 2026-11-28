@@ -1,9 +1,8 @@
-"""Transactional local history; model providers never own the canonical history.
-
-The kinds kept in files (DATA_FILES.md) are written to their files just before a transaction commits: files
-(memorive/platform/records DataFiles, given by file_kinds.data_files) receives the records the transaction put,
-and a failure there rolls the transaction back. bring_up_to_files, at start, gives the database what the files
-hold beyond it; rebuild_from_files makes those rows again from the files alone.
+"""Transactional local history; model providers never own it. Kinds kept in files (DATA_FILES.md) are
+written just before a transaction commits (files: platform/records DataFiles, from
+file_kinds.data_files), and a failure there rolls it back. At start bring_up_to_files gives the
+database what the files hold beyond it; rebuild_from_files makes those rows again from the files
+alone.
 """
 import json, os, sqlite3, hashlib, uuid,time
 from contextlib import contextmanager
@@ -277,11 +276,11 @@ class Store:
             db.pending[(kind,identity)]=Entry(kind,identity,row['project'],None,row['revision'],now())
 
     def forgetting(self,db):
-        """Mark this transaction as one that makes the user's text go (a memory or a conversation forgotten). Its
-        records keep no earlier line in their files, and the copies of the database kept aside (BACKUP_NAME and
-        the damaged ones that a rebuild moved aside) get the records as this transaction leaves them; nothing
-        else in those copies changes. SQLite zeroes the pages the change frees (secure_delete), here and in those copies, and the
-        database's write-ahead log is emptied after the commit, so the old text is not left in free space."""
+        """Marks a transaction that makes the user's text go (a forgotten memory or conversation): its records
+        keep no earlier line in their files, and the database copies kept aside (BACKUP_NAME, damaged ones a
+        rebuild moved) get the records as it leaves them, nothing else. secure_delete zeroes freed pages here
+        and there, and the WAL is emptied after commit, so no old text stays in free space.
+        """
         db.forgetting=True
         db.execute('PRAGMA secure_delete=ON')
 
@@ -388,16 +387,14 @@ class Store:
         return sorted(folder.glob('write_*.json')) if folder.is_dir() else []
 
     def _settle_unfinished(self,db,scan,fresh=False):
-        """Writes of several records that a crash stopped before their commit: one whose files are all written is
-        taken whole, by the start's usual bringing up; one whose files are not all written is undone whole: each of
-        its records gets back the version from before the write, in its files and in the database. That version is
-        the database's row; where the database has none, the earlier version the kind's files keep (FileKind.before),
-        and none there means the write made the record, which then loses its file. fresh: the database was just
-        made, so a missing row says nothing; a write touching a kind without before() cannot be undone then.
-        Returns the records undone, which the start then leaves alone, the notes to remove, problems, and whether
-        a note could not be read (held): then which records are half written is unknown, and the start must not
-        take any file over its row. A write that could not be undone keeps its note and its records are left alone
-        until it can be."""
+        """Settles several-record writes a crash stopped before commit. All files written: taken whole by the
+        start's bringing up. Otherwise undone whole, each record back to the version before: the database
+        row, else the kind's earlier version (FileKind.before); with neither, the write made it and its file
+        goes. fresh: a new database, so a missing row says nothing and a kind without before() cannot be
+        undone. Returns the undone records (the start leaves them alone), notes to remove, problems, and held
+        (a note unreadable: which records are half written is unknown, so no file may override its row). A
+        write that cannot be undone keeps its note, its records left alone until it can.
+        """
         from memorive.platform.records.datafiles import Entry
         undone,notes,problems,held=set(),[],[],False
         for note in self._unfinished():
@@ -460,15 +457,13 @@ class Store:
         return undone,notes,problems,held
 
     def bring_up_to_files(self):
-        """At start: give the database every record whose file is newer than its row (a write that stopped
-        between the two); write the files of rows that have none yet or an older one (records from before their
-        kind was kept in files: the first start after an update exports them, with their ids and revisions, so
-        exporting twice gives one record); rebuild the catalog; say what was done. Before the first export the
-        database is copied once to BACKUP_NAME, which nothing writes to afterwards.
-        A row is deleted at start only when the files say so: its files hold a deletion at its revision or later,
-        or the file the catalog lists for it at its revision is gone (Store.delete that stopped before its commit,
-        or a file deleted by hand). A file that is there but cannot be read deletes nothing, and while any file
-        cannot be read no row is deleted at all: it is reported instead."""
+        """At start: brings rows up to newer files (a write stopped between the two); writes files for rows that
+        have none or an older one (the first start after an update exports them with the same ids and
+        revisions, so twice gives one record); rebuilds the catalog and reports. Before the first export the
+        database is copied once to BACKUP_NAME, never written again. A row is deleted only when the files say
+        so (a deletion at its revision or later, or the file the catalog lists at its revision is gone); an
+        unreadable file deletes nothing, and while any is unreadable no row is deleted, only reported.
+        """
         if self.files is None:
             return None
         listed=self.files.catalog.revisions()
@@ -568,7 +563,6 @@ class Store:
         return {'records':counts,'duplicates':scan.duplicates,'problems':problems,'covers':sorted(self.files.kinds)}
 
     def snapshot(self,kinds):
-        """The rows of these kinds as they are, for comparing before and after a rebuild."""
         marks=','.join('?'*len(kinds))
         with self.read() as db:
             return [tuple(r) for r in db.execute(f'SELECT kind,id,project,revision,updated,body FROM objects WHERE kind IN ({marks}) ORDER BY kind,id',list(kinds))]

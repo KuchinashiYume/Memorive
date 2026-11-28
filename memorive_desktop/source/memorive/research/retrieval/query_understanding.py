@@ -1,17 +1,6 @@
-"""Query understanding: the question's type and the retrieval strategy parameters.
-
-A question becomes a question type and strategy parameters (including whether to give
-counterexamples more room). It only outputs parameters; recall is candidate_retrieval.py's job and
-packing context_pack.py's.
-
-Classification uses rules and keywords: no model, no cost. It sits behind _classify(), so a model
-could replace it later without changing the signature, called through the gateway like every model.
-
-recall_emphasis is a coarse hint for the log only: there are no per-field vectors, and no field
-weights are built from it.
-The keyword match is coarse: English words match at the start of a word with any ending (limitation
-matches limitations, controvers matches controversy and controversial; 'rate' does not match
-'accurate'), Chinese as substrings. It can still miss or over-match.
+"""A question's type and retrieval strategy parameters, by rules and keywords; no model. Parameters
+only, no recall or packing. _classify() could later call a model through the gateway. recall_emphasis
+is only a hint for the log. The keyword match is coarse and can miss or over-match.
 """
 from __future__ import annotations
 
@@ -21,9 +10,8 @@ from memorive.platform.logs import log_reason
 
 from memorive.research.retrieval.types import QueryType, QueryUnderstanding, RetrievalStrategy
 
-# ── keywords (matched in lower case; Chinese and English). Looking for counter-evidence
-#    (FIND_COUNTEREXAMPLE and counterexample_boost) is kept apart from interest in the limitations
-#    the authors state (recall_emphasis only). ──
+# ── keywords, matched in lower case. Looking for counter-evidence is kept apart from interest in the
+# limitations authors state. ──
 _COUNTEREXAMPLE_INTENT = (        # counter-evidence
     "反例", "反证", "相反", "反对", "证伪", "反驳", "驳斥", "争议", "不成立", "站不住",
     "counterexample", "counter-example", "against", "contradict", "refute", "rebut",
@@ -70,10 +58,7 @@ _EMPHASIS = {
 
 
 def _hits(text_lower: str, keywords) -> list[str]:
-    """The keywords found in text (lower case), in order, once each. English words and phrases match
-    at the start of a word with any ending (limitation matches limitations; the anchor
-    (?<![a-z0-9]) keeps 'rate' from matching 'accurate'); Chinese and words with symbols match as
-    substrings. Used for matched_signals, so the result is the same every time."""
+    """In order, once each."""
     out: list[str] = []
     for kw in keywords:
         if kw.replace(" ", "").replace("-", "").isalnum() and kw.isascii():
@@ -87,30 +72,25 @@ def _hits(text_lower: str, keywords) -> list[str]:
 
 
 def _classify(question: str):
-    """Classify by rules and keywords. Returns (qtype, matched_signals, limitation_interest, is_fallback).
-    A model could replace this function later with the same signature."""
+    """Returns (qtype, matched_signals, limitation_interest, is_fallback)."""
     text = question.lower()
-    limitation = bool(_hits(text, _LIMITATION_INTEREST))    # a side signal; not part of choosing the type
-    for qtype, keywords in _PRIORITY:                        # the first type that matches, in the fixed order
+    limitation = bool(_hits(text, _LIMITATION_INTEREST))
+    for qtype, keywords in _PRIORITY:
         hit = _hits(text, keywords)
         if hit:
             return qtype, tuple(hit), limitation, False
-    return QueryType.LOOKUP_CONCEPT, (), limitation, True    # nothing matched: the neutral fallback
+    return QueryType.LOOKUP_CONCEPT, (), limitation, True
 
 
 def understand_query(question: str) -> QueryUnderstanding:
-    """A question as QueryUnderstanding: strategy parameters only, no recall, no packing.
-
-    An empty or blank question raises ValueError and writes no log entry. Every classification,
-    fallback included, writes a reason record (a fallback says no signal matched).
-    """
+    """An empty question raises ValueError and logs nothing; every classification writes a reason record."""
     if not isinstance(question, str) or not question.strip():
         raise ValueError("QueryUnderstanding: question 必须是非空字符串(空 / 纯空白 fail-loud,不做分类、不写日志)")
 
     qtype, matched, limitation, is_fallback = _classify(question)
     strategy = RetrievalStrategy(
         qtype=qtype,
-        counterexample_boost=(qtype is QueryType.FIND_COUNTEREXAMPLE),   # only FIND_COUNTEREXAMPLE sets it
+        counterexample_boost=(qtype is QueryType.FIND_COUNTEREXAMPLE),
         limitation_interest=limitation,
         recall_emphasis=("limitations" if limitation else _EMPHASIS.get(qtype)),
     )

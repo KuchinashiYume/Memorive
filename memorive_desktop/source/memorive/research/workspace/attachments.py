@@ -1,14 +1,8 @@
-"""The material of a conversation, and files added to it in the window.
-
-A conversation draws on material of its project. Its scope is kept on the thread: artifact_ids (chosen
-or attached for it), excluded_artifact_ids (taken out of it), and include_project / scope (whether
-the rest of the project's material counts too). scope_ids() gives the result; configure() and
-remove() change it. material() is the one check that an id names material of the project.
-
-attach() copies each added file under attachments/, named by its content's hash, and queues its
-preparation; _prepare() then, in the worker pool, extracts its text (pictures and scanned pages
-through the vision model) and cuts it into excerpts. A memo-source package or a returned agent
-answer (JSON with a memo-* schema) is handed to the skill bridge instead.
+"""A conversation's material and the files added to it. The scope is on the thread (artifact_ids,
+excluded_artifact_ids, include_project / scope); scope_ids() gives the result and material() is the
+one check that an id is the project's. attach() copies each file under attachments/, named by its
+hash, and the worker pool extracts and cuts it (pictures and scanned pages through the vision model).
+A memo-source package or returned agent answer (memo-* JSON) goes to the skill bridge.
 """
 import io,json,stat,threading
 from pathlib import Path
@@ -102,7 +96,6 @@ class Attachments:
         """Add files chosen in the window to a conversation (memo.attach_files). Each file gets its own
         result; their preparation runs as one attachment job."""
         thread = self.w.thread_get(thread_id)
-        # Refused while the conversation is busy (an attachment job or a question running).
         with self.store.tx() as db:
             self.w.conversations._get(thread_id, thread['revision'], db)
         if thread.get('archived'):
@@ -204,7 +197,6 @@ class Attachments:
         return job
 
     def _prepare(self, job_id):
-        """Worker: extract and index each queued file of the job, one at a time per file."""
         job = self.status(job_id)
         job['status'] = 'RUNNING'
         self.store.put('attachment_job', job_id, job['project'], job)
@@ -231,7 +223,6 @@ class Attachments:
         self.store.put('attachment_job', job_id, job['project'], job)
 
     def _index(self, artifact, profile_ref, job_id):
-        """Extract the file's text, keep the extraction next to the copy, and write its excerpts."""
         pages, receipts = self._pages(artifact, profile_ref, job_id)
         if not any(text.strip() for _, text in pages):
             raise ValueError('ATTACHMENT_TEXT_EMPTY')

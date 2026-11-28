@@ -1,21 +1,8 @@
-"""Comparison groups: the papers the user chose to look for research opportunities among.
-
-The research opportunities page lists the processed papers (papers: by name over all time, or those
-of the last 30 days) and lets the user tick the ones whose card is admitted. The ticked papers are
-kept as a named group in research/opportunity_groups.json, so the next search can use them again;
-opportunities.find with a group_id looks only among a group's papers (runs.py).
-
-Files picked from disk for a group (add_files) are imported into the inbox and their processing is
-started, as a file dropped into the inbox. Until a file's card is admitted it waits in the group's
-pending list; a group read after that shows it among its papers. Nothing is written when a group is
-read: the next save keeps what the page then shows.
-
-The page's "open a third-party library" opens the folder of one research Q&A connection (Obsidian,
-Zotero or a folder); which one is a preference the user sets in the settings
-(opportunities.preferences, kept in research/opportunity_preferences.json).
-
-Opportunities.call forwards opportunities.papers, groups, group_save, group_delete,
-group_add_files, preferences and preferences_save here.
+"""Comparison groups: the papers the user picked to search among, kept in
+research/opportunity_groups.json. Files added from disk go through the inbox and wait as pending until
+their card is admitted; reading a group writes nothing. "Open a third-party library" opens the folder
+of the research Q&A connection chosen in research/opportunity_preferences.json. Opportunities.call
+forwards the group methods here.
 """
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -35,12 +22,10 @@ MIN_PAPERS = 2
 
 
 def library_papers(core_artifacts: dict, resolve) -> dict[str, dict]:
-    """job id -> {job_id, title, name, processed_at, card_status} of every processed paper, newest first.
-
-    card_status is the card's review status: active (it can be compared), pending (waiting for
-    review) or quarantined (taken out of use); missing when the job left no card, offline when the
-    paper's storage location cannot be reached now. name is the source file's name in the library,
-    title the card's title (the name when the card has none or cannot be read)."""
+    """job id -> {job_id, title, name, processed_at, card_status}, newest first. card_status is active,
+    pending, quarantined, missing (no card) or offline (the storage location cannot be reached). title
+    falls back to name.
+    """
     names = {record['job_id']: record['row'].get('display_name') for record in core_artifacts.values()
              if record['artifact_kind'] == 'CORE_DOCUMENT'}
     papers = {}
@@ -175,7 +160,6 @@ class Groups:
         return {'revision': stored['revision'], 'groups': [self.view(group, papers) for group in rows]}
 
     def group(self, group_id) -> dict:
-        """One group as the page shows it."""
         group = self.stored()['groups'].get(group_id)
         if group is None:
             raise ValueError('OPPORTUNITIES_GROUP_NOT_FOUND')

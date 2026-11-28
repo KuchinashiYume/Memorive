@@ -1,12 +1,9 @@
-"""Word search over short pieces of the excerpts. research_ranking.py calls it.
-
-An excerpt holds up to 1800 characters, and the sentence that answers a question is often one line of it. So each
-excerpt is cut into pieces of 600 characters that overlap by 150, with the document's title in front. A piece is what
-is scored here (BM25) and what a vector is made of (piece_vectors.py); an excerpt counts as its best piece.
-
-words() cuts text for this search only (evidence.tokens, which other parts compare excerpts by, stays as it is):
-a number keeps its decimals and its per cent sign, a code such as L192F or QR-7714 stays whole, kana and Greek letters
-count, Chinese and kana are taken in pairs, and an English word is cut to its stem.
+"""Word search over short pieces of excerpts, for research_ranking.py. An excerpt can hold 1800
+characters while the answer is one line, so each is cut into 600-character pieces overlapping by
+150, with the document title in front. Pieces are scored (BM25) and embedded (piece_vectors.py); an
+excerpt counts as its best piece. words() is for this search only (other parts compare excerpts by
+evidence.tokens): numbers keep decimals and %, codes such as L192F stay whole, kana and Greek count,
+Chinese and kana go in pairs, English words are stemmed.
 """
 from __future__ import annotations
 
@@ -31,12 +28,11 @@ _STOP = frozenset('''a an and are as at be been between by can did do does for f
 
 
 def words(text):
-    """The words of a text, in order, as this search compares them."""
     return [word for word, _ in _located(text)]
 
 
 def _located(text):
-    """(word, where it starts) for each word; the place is that of the text given, up to what NFKC changes in length."""
+    """(word, start) of each word; positions follow the given text up to what NFKC changes in length."""
     out = []
     for match in _WORD.finditer(unicodedata.normalize('NFKC', text).lower()):
         raw, at = match.group(), match.start()
@@ -54,7 +50,7 @@ def _located(text):
 
 @lru_cache(maxsize=100_000)
 def _stem(word):
-    """The stem of an English word, by the plural, -ed and -ing rules of Porter's algorithm. Codes stay whole."""
+    """Porter's plural, -ed and -ing rules; codes stay whole."""
     plain = ''.join(c for c in unicodedata.normalize('NFD', word) if not unicodedata.combining(c))
     if len(plain) <= 3 or not plain.isascii() or not plain.isalpha():
         return plain
@@ -75,7 +71,6 @@ def _stem(word):
 
 
 def pieces(text):
-    """(start, end) of the pieces of an excerpt."""
     return [(at, min(at + PIECE, len(text))) for at in range(0, max(1, len(text) - PIECE + STEP), STEP)]
 
 
@@ -84,10 +79,8 @@ def piece_text(title, text, piece):
 
 
 class WordIndex:
-    """The words of the pieces of some excerpts; the same excerpts give the same index."""
-
     def __init__(self, excerpts):
-        """excerpts: (title, text) of each excerpt."""
+        """excerpts: (title, text) of each."""
         vocabulary, term_of, piece_of = {}, array('i'), array('i')
         self.excerpt_of, self.piece = [], []
         titles = {}
@@ -121,7 +114,6 @@ class WordIndex:
         self._from = np.searchsorted(self._term, np.arange(len(vocabulary) + 1))
 
     def scores(self, wanted):
-        """BM25 of every piece for the words wanted."""
         out, n = np.zeros(len(self.piece)), len(self.piece)
         mean = max(1.0, float(self.length.mean())) if n else 1.0
         for word in dict.fromkeys(wanted):
@@ -142,7 +134,7 @@ class WordIndex:
 
 
 def index_of(owner, key, excerpts):
-    """The index of these excerpts, kept on owner for the next question about the same ones (key names them)."""
+    """Kept on owner for the next question about the same excerpts, which key names."""
     kept = owner.__dict__.setdefault('_word_indexes', collections.OrderedDict())
     if key not in kept:
         kept[key] = WordIndex(excerpts())
@@ -153,7 +145,6 @@ def index_of(owner, key, excerpts):
 
 
 def best_piece(index, piece_scores):
-    """(score, piece number) of the best piece of each excerpt."""
     count = int(index.excerpt_of[-1]) + 1 if len(index.excerpt_of) else 0
     order = np.lexsort((-np.arange(len(piece_scores)), piece_scores))  # ties: the earlier piece
     best = np.zeros(count, np.int64)

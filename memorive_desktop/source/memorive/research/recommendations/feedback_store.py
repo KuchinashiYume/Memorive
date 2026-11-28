@@ -1,5 +1,6 @@
-"""Recommendation feedback events stored by one writer, around the recommendation history engine
-(exposure_feedback.py), which it does not change."""
+"""Stores recommendation feedback events with one writer, around exposure_feedback.py, which it does not
+change.
+"""
 from pathlib import Path
 from threading import RLock
 from memorive.research.recommendations import exposure_feedback as engine

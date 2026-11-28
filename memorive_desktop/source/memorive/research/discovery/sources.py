@@ -1,8 +1,6 @@
-"""The literature metadata sources research discovery can search: PRESETS maps each provider to its
-display name, endpoint and the environment variable that holds its key (only Web of Science needs one);
-CATALOG is the list the settings page shows; SELECTABLE the providers a user may select. Research
-discovery (transport.py) checks requests against PRESETS; the settings' literature source slots
-(memorive/desktop/settings/literature_sources.py) are built from all three.
+"""The metadata sources discovery can search: PRESETS (name, endpoint, key variable; only Web of Science
+needs a key), CATALOG for the settings page and SELECTABLE. transport.py and the settings' literature
+source slots use them.
 """
 PRESETS = {
     'arxiv': ('arXiv', 'https://export.arxiv.org/api/query', ''),

@@ -1,9 +1,5 @@
-"""The time zone, the time windows and the section titles of research reports.
-
-A daily window is one day, a weekly one Monday to Monday, a monthly one a calendar month, all in
-Asia/Shanghai (validate_window). ZONE falls back to a fixed UTC+8 where Windows has no time zone
-database. Digests, schedules, the research runtime and research opportunities use it; the section
-titles are written into the digests.
+"""Report time zone (Asia/Shanghai), windows (a day, Monday to Monday, a calendar month) and section
+titles. Used by digests, schedules, the research runtime and research opportunities.
 """
 
 from __future__ import annotations
@@ -20,9 +16,8 @@ try:
     ZONE = ZoneInfo(REPORT_TIMEZONE)
     TIMEZONE_IMPLEMENTATION = "stdlib-zoneinfo"
 except ZoneInfoNotFoundError:
-    # Windows Python installations may not ship an IANA database.  RESEARCH-REPORTS
-    # only admits post-1991 research-operation timestamps, for which
-    # Asia/Shanghai is fixed UTC+08:00.  The fallback is explicit and frozen.
+    # Windows Python may have no time zone database. Only times after 1991 are admitted, when Shanghai is
+    # fixed at UTC+8.
     ZONE = timezone(timedelta(hours=8), REPORT_TIMEZONE)
     TIMEZONE_IMPLEMENTATION = "fixed-utc-plus-08-post-1991"
 

@@ -1,15 +1,6 @@
-"""Running a cross-topic analysis through the model gateway and checking its JSON answer against the
-schema. Only tests call it.
-
-Purpose:
-    Bind one frozen custom-topic request and its frozen Card/Analysis text
-    artifacts to the model gateway's ``analysis`` transport, then perform strict
-    local JSON and Draft 2020-12 Schema validation.
-
-Boundary:
-    This module does not implement provider HTTP, credentials, retries,
-    fallback, accounting, Card generation, or the Core single-paper
-    four-section Analysis parser.  Provider transport stays with the model gateway.
+"""A cross-topic analysis through the gateway's analysis transport, with strict local JSON and schema
+(Draft 2020-12) checks. No provider HTTP, credentials, retries, fallback or accounting here. Only
+tests call it.
 """
 
 from __future__ import annotations
@@ -54,13 +45,11 @@ _TOPIC_SECTION_ORDER = (
 
 
 class CrossTopicRunnerError(RuntimeError):
-    """Fail-closed Research topic-runner error; no automatic retry is performed."""
+    """The cross-topic run failed; it is not retried."""
 
 
 @dataclass(frozen=True)
 class FrozenTopicRequest:
-    """One already-rendered and hash-frozen Research topic request."""
-
     request_id: str
     template_id: str
     template_revision: str
@@ -72,8 +61,6 @@ class FrozenTopicRequest:
 
 @dataclass(frozen=True)
 class FrozenTextArtifact:
-    """One provider-visible, hash-frozen Card or single-paper Analysis."""
-
     artifact_id: str
     paper_id: str
     artifact_type: str
@@ -84,8 +71,6 @@ class FrozenTextArtifact:
 
 @dataclass(frozen=True)
 class CrossTopicRunResult:
-    """Validated topic-analysis result plus non-secret provider metadata."""
-
     request_id: str
     output: dict[str, Any]
     raw_text: str
@@ -100,8 +85,6 @@ class CrossTopicRunResult:
 
 @dataclass(frozen=True)
 class CrossTopicRenderedArtifacts:
-    """Deterministic, caller-writable JSON and Markdown report artifacts."""
-
     request_id: str
     artifact_id: str
     json_text: str
@@ -131,13 +114,8 @@ def normalize_cross_topic_identity_metadata(
     expected_primary_question: str,
     expected_papers: Sequence[Mapping[str, Any]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Normalize only runtime-owned identity labels after strict comparison.
-
-    ``artifact_id``, the frozen request's verbatim ``primary_question``, and
-    each paper's human-readable ``version_note`` are runtime-owned labels.
-    Every other paper identity field must already match the frozen binding
-    exactly; otherwise normalization fails closed.  The caller receives an
-    explicit change list for its evidence receipt.
+    """Only artifact_id, the request's primary_question and each paper's version_note are normalized; any
+    other identity field must already match. The changes are returned for the receipt.
     """
 
     if not isinstance(output, Mapping):
@@ -395,7 +373,7 @@ def build_cross_topic_payload(
     execution_binding: Mapping[str, Any] | None = None,
     semantic_contract: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build the mature MODEL_GATEWAY user-message payload without provider-native Schema."""
+    """The schema is not sent as a provider-native one."""
 
     _validate_request(request)
     _validate_artifacts(artifacts)
@@ -470,12 +448,8 @@ def run_cross_topic_analysis(
     model_call: ModelCall | None = None,
     region_check: RegionCheck | None = None,
 ) -> CrossTopicRunResult:
-    """Run exactly one cross-topic model request and validate it locally.
-
-    The function itself never retries.  A caller that needs a zero-retry run
-    must also configure the shared MODEL_GATEWAY fallback policy accordingly before the
-    call.  Injected ``model_call`` is the test/run seam used by governed
-    harnesses with run-local profiles and strict call-evidence writers.
+    """One request, never retried here; a zero-retry run also needs the gateway's fallback set to match.
+    model_call is the seam for tests and harnesses.
     """
 
     _require_safe_id(expected_provider, "EXPECTED_PROVIDER")
@@ -623,13 +597,8 @@ def _render_evidence_ref(ref: Mapping[str, Any]) -> str:
 def render_cross_topic_markdown(
     *, result: CrossTopicRunResult, request: FrozenTopicRequest
 ) -> str:
-    """Render one validated custom-topic result as the formal eight-section report.
-
-    The frozen custom-topic request remains the authoritative task template.
-    This renderer does not reinterpret that request; it binds its identity to
-    the validated output and exposes the output contract as deterministic
-    human-readable Markdown.
-    """
+    """The eight-section report of one validated result; the frozen request stays the task template
+    and is only bound to the output, not reinterpreted."""
 
     execution = _validate_render_bindings(result=result, request=request)
     output = result.output
@@ -741,8 +710,6 @@ def render_cross_topic_markdown(
 def render_cross_topic_artifacts(
     *, result: CrossTopicRunResult, request: FrozenTopicRequest
 ) -> CrossTopicRenderedArtifacts:
-    """Return normalized JSON and Markdown for create-only run-local writing."""
-
     markdown_text = render_cross_topic_markdown(result=result, request=request)
     json_text = json.dumps(
         result.output,

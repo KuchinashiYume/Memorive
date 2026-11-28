@@ -61,8 +61,7 @@ class ConversationLifecycle:
             opened=action=='displayed' and self._clock_ok(db,at)
             if opened:
                 db.execute("UPDATE conversation_access SET eligible_at=?,last_opened_at=?,access_revision=access_revision+1,origin='OPENED',invalid=0 WHERE id=?",(at,at,thread_id))
-            # A display receipt deliberately leaves objects.revision, answer
-            # versions and the serialized conversation body untouched.
+            # A display receipt leaves objects.revision, answer versions and the conversation body untouched.
             nav_epoch=db.execute('SELECT nav_epoch FROM conversation_migration WHERE id=1').fetchone()[0]
         self.ready=True
         return {'status':'RECORDED','thread_id':active,'opened':opened,'nav_epoch':nav_epoch}
@@ -99,9 +98,8 @@ class ConversationLifecycle:
                 return False
         if bool(row['archived'])==archived:
             return False
-        # Keep the public optimistic revision in the small lifecycle row.
-        # Updating even a numeric column beside a large SQLite TEXT body can
-        # rewrite its overflow pages; archive must never touch that row.
+        # The optimistic revision lives in the small lifecycle row: updating even a number beside a large TEXT
+        # body can rewrite its overflow pages, so archiving never touches that row.
         db.execute('UPDATE conversation_access SET state_revision=? WHERE id=?',(row['source_revision']+1,identity))
         db.execute('UPDATE conversation_catalog SET archived=?,source_revision=source_revision+1 WHERE id=?',(archived,identity))
         db.execute('UPDATE conversation_access SET archive_source=?,archived_at=?,archived_override=? WHERE id=?',(source,at if archived else None,archived,identity))
@@ -186,10 +184,9 @@ class ConversationLifecycle:
         value['matching_answer_ids']=[identity for identity,body in answers if any(term in body.casefold() for term in terms)]
 
     def _legacy_page(self,db,terms,archived,limit,project,key):
-        # COMPATIBILITY (兼容): until the index of earlier conversations is built.
-        # The transition uses existing objects ordering and a bounded scan, not
-        # an all-body startup rebuild. Its cursor stays in this ordering even
-        # if background indexing completes between pages.
+        # COMPATIBILITY (兼容): until earlier conversations are indexed. A bounded scan in the objects order,
+        # with no all-body rebuild at startup; the cursor keeps this order even if indexing finishes between
+        # pages.
         where=["kind='thread'"]
         args=[]
         if project is not None:
@@ -204,8 +201,7 @@ class ConversationLifecycle:
         if terms:
             raw=db.execute(page_sql,args+[limit+1]).fetchall()
         else:
-            # JSON1 sees only the bounded compatibility page. No full thread
-            # body crosses the database boundary or is decoded by Python.
+            # JSON1 sees only the compatibility page; no full body is decoded in Python.
             raw=db.execute('''WITH page AS ('''+page_sql+''') SELECT id,project,revision,updated,
               json_extract(body,'$.title','$.pinned','$.archived','$.temporary','$.created_at','$.updated_at','$.messages[#-1].created_at') AS fields,
               json_array_length(body,'$.messages') AS message_count,
@@ -267,9 +263,8 @@ class ConversationLifecycle:
             if read_bytes+r['bytes']>cs.BYTE_BUDGET:
                 break
             with self.store.read() as db:
-                # A newer normal writer already published its own projection in
-                # the same transaction. Do not read its larger body against the
-                # old byte estimate or reapply an old project snapshot.
+                # A newer write already published its projection in its transaction: do not read its larger body
+                # against the old byte estimate or apply an old project snapshot.
                 current=db.execute('SELECT body,revision FROM objects WHERE kind=? AND id=? AND revision=?',(r['kind'],r['id'],r['revision'])).fetchone()
             if current:
                 body=json.loads(current['body'])
@@ -287,8 +282,8 @@ class ConversationLifecycle:
             complete=not db.execute("SELECT 1 FROM objects WHERE kind IN ('thread','job','attachment_job') AND rowid>(SELECT cursor FROM conversation_migration WHERE id=1) AND rowid<=(SELECT boundary FROM conversation_migration WHERE id=1) LIMIT 1").fetchone()
             db.execute('UPDATE conversation_migration SET nav_epoch=nav_epoch+CASE WHEN complete!=? THEN 1 ELSE 0 END,complete=? WHERE id=1',(complete,complete))
             clock_ok=self._clock_ok(db,self.clock())
-            # Retain sequence tombstones, so a delayed old receipt cannot revive a
-            # newer closed view. Expiry makes crashed owners harmless.
+            # Sequence tombstones keep a late old receipt from reviving a closed view; expiry makes crashed owners
+            # harmless.
             mono=time.monotonic()
             db.execute('UPDATE conversation_views SET thread_id=NULL WHERE thread_id IS NOT NULL AND (expires_monotonic<? OR expires_monotonic>?)',(mono,mono+91))
             if clock_ok:

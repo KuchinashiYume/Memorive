@@ -1,9 +1,6 @@
-"""The texts Memorive gives a connected app for a note: readable, and with links back to what they rest on.
-
-readable() makes markdown of a card (a file of YAML fields) and of an analysis kept as JSON. answer_note() makes a note of one
-answer with its sources. to_html() makes the HTML Zotero notes are kept in. A Zotero note Memorive keeps up to date has a line
-in it that says where the reader's own text begins (note_html, split_note): the note editor of Zotero drops HTML comments, by
-which a managed block is known in a markdown note.
+"""The note texts Memorive gives a connected app. A Zotero note it keeps up to date has a line where the
+reader's own text begins (note_html, split_note), because Zotero's note editor drops the HTML
+comments that mark managed blocks in markdown notes.
 """
 import html
 import json
@@ -63,7 +60,6 @@ def card_text(fields, language):
 
 
 def listed(value, depth=0):
-    """A JSON value as nested points."""
     pad = '  ' * depth
     if isinstance(value, dict):
         for key, inner in value.items():
@@ -103,9 +99,8 @@ def answer_note(question, answer, sources, language):
     return '\n'.join(lines)
 
 
-# ── properties of the notes Memorive writes into an Obsidian vault ──
-# Memorive writes only keys of its own (memo_…) in the header of a note it wrote; a key the reader added stays. Obsidian
-# shows them as properties and Bases can list them ("needs review", "basis changed").
+# Properties of Obsidian notes: Memorive writes only its own memo_… keys and keeps the reader's; Bases
+# can list them.
 
 def answer_properties(thread_id, answer, sources, version):
     """The properties of an answer note: which answer of which conversation, whether its claims were checked, which
@@ -122,8 +117,6 @@ def answer_properties(thread_id, answer, sources, version):
 
 
 def paper_properties(document, link, written):
-    """The properties of the note that holds a paper's outputs: the paper, the version of its files the note was
-    made from, and where its source is."""
     return {'memo_id': document['id'], 'memo_kind': 'paper', 'memo_status': document['state'],
             'memo_version': document['fingerprint'][:12],
             'memo_basis': [_basis({'title': document['title'], 'link': link})], 'memo_basis_changed': False,
@@ -157,7 +150,6 @@ def inline(text):
 
 
 def to_html(markdown):
-    """The HTML of a markdown text: headings, paragraphs, lists, quotes, code, formulas, tables, links."""
     out, lines, at = [], markdown.replace('\r\n', '\n').split('\n'), 0
     point = re.compile(r'(\s*)([-*+]|\d+[.)])\s+(.*)')
     while at < len(lines):

@@ -66,14 +66,10 @@ _REGISTRY_PAYLOAD: dict[str, Any] = {
 
 
 def get_field_registry() -> dict[str, Any]:
-    """Return a fresh typed-hash copy of the complete ServiceContracts field registry."""
-
     return make_hashed_payload(_REGISTRY_PAYLOAD)
 
 
 def canonicalize_field_text(value: Any, field_path: str) -> str:
-    """Apply only NFKC and whitespace collapse to a non-empty field string."""
-
     if not isinstance(value, str) or not value:
         raise ContractViolation(f"{field_path} must be a non-empty string")
     canonical = " ".join(unicodedata.normalize("NFKC", value).split())
@@ -198,8 +194,6 @@ def expand_card_fields(
     *,
     card_artifact_ref: str,
 ) -> list[dict[str, Any]]:
-    """Expand every authorized Card Schema v6 field into one item per list value."""
-
     if not isinstance(card_payload, Mapping):
         raise ContractViolation("card_payload must be an object")
     card = card_payload

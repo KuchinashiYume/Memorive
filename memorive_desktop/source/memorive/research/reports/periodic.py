@@ -22,8 +22,8 @@ def material_progress(host):
     # Divergences and condition differences found between papers (research/opportunities/runs.py).
     from memorive.research.opportunities.runs import report_rows
     tensions = report_rows(host.profile_path('WORKSPACE')/'research')
-    # Processing that ended without a result goes in the 失败 category, shown under 需要处理; a day with only
-    # failures has a report of its own. A failed attempt stays listed after a later one succeeds, as such.
+    # Processing that ended without a result goes in 失败 (under 需要处理), and a day with only failures has
+    # a report of its own. A failure stays listed, marked as such, after a later success.
     failed = [dict(row, material_kind='FAILED_PAPER', task_id=row['job_id'], stable_locator='job:'+row['job_id'],
                    retried_successfully=row.get('source_sha256') in succeeded
                    and succeeded[row['source_sha256']] > _time(row['updated_at']))
@@ -98,9 +98,8 @@ def tick(runtime, current=None):
                     break
                 if prior['status'] not in {'FAILED','INTERRUPTED'}:
                     break
-                # This path is the local deterministic material renderer, not
-                # a provider/model call. Preserve failed attempts, mint a new
-                # identity, and hold runtime.lock across selection and claim.
+                # A local renderer, no model call: failed attempts are kept, and a new identity is claimed under
+                # runtime.lock.
                 attempt+=1
         return {'status':'NO_NEW_COMPLETED_WINDOW'}
 
@@ -115,9 +114,8 @@ def render(runtime, run_id, params):
     from memorive.platform.progress import scope
     from memorive.platform.language.text import choose
     language=params.get('language_context')
-    # One record per processed paper, refined conversation or found tension: the library lists each
-    # output file of a paper (card, analysis, review notes ...) on its own, and a report listing those
-    # files read as a dozen records per paper. The files stay attached to their paper's record.
+    # One record per processed paper, refined conversation or tension. Listing each output file read as a
+    # dozen records per paper; the files stay on their paper's record.
     groups={}
     for item in progress:
         groups.setdefault((item['material_kind'],item.get('task_id') or item['stable_locator']),[]).append(item)

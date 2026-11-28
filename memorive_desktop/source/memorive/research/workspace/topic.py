@@ -235,10 +235,11 @@ class Topic:
         return value
 
     def context(self,snapshot,budget,optional_limit=None,artifact_ids=None,thread_id=None):
-        """What the model sees of the topic, within optional_limit characters: a project collects every statement of
-        every conversation, and all of them would soon leave no room for an answer. The statements of this conversation
-        (thread_id) come first, then those that are not questions, the newest of each first; what is left out is counted.
-        artifact_ids: of the changed material, name only these."""
+        """What the model sees of the topic, within optional_limit characters, since a project collects every
+        statement and would crowd out the answer: this conversation's statements (thread_id) first, then
+        non-questions, newest first; the omitted are counted. artifact_ids: name only these among changed
+        material.
+        """
         rows=snapshot['entries']
         # Full anchors, source hashes and prior versions remain in the snapshot
         # and store. Send a compact projection: the model needs the quotation,
@@ -289,9 +290,11 @@ class Topic:
         return value
 
     def validate_snapshot(self,snapshot,thread,selected,db):
-        """Before an answer is saved: no statement it was given was taken back meanwhile (paused, rejected, deleted, its message
-        changed). Another answer of the project and material that was read again do not turn it away: each saved answer adds to
-        the topic, a note that is being written changes every few seconds, and the excerpts of the answer are checked by themselves."""
+        """Before saving an answer: no statement it was given was taken back meanwhile (paused, rejected,
+        deleted, message changed). Other answers and re-read material do not refuse it: every saved answer
+        adds to the topic, a note being written changes every few seconds, and the answer's excerpts are
+        checked on their own.
+        """
         if snapshot.get('temporary'):
             return
         current=self.snapshot(thread,selected,db=db)

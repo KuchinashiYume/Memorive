@@ -1,8 +1,6 @@
-"""What the window does so that a companion is quickly in place (settings, Connections and sync): the folders Obsidian and Zotero
-use on this computer, to choose from; the companion put into a vault; and whether there is a connection that a companion may call.
-
-Read only, and only when the user opens that form: the list of vaults Obsidian keeps, and Zotero's own note of where its data
-and linked files are. Written: the companion's folder of the vault the user named, nothing else in it.
+"""Sets up a companion from the window (settings, Connections and sync). Reads, only when that form is
+opened, Obsidian's vault list and Zotero's data and linked-file folders; writes only the companion's
+folder in the vault the user named.
 """
 import configparser
 import json

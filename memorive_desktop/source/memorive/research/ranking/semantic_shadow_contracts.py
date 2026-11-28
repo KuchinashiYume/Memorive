@@ -181,22 +181,16 @@ def _zero(value: Any, field_name: str) -> None:
 
 
 def canonical_artifact_file_bytes(value: Mapping[str, Any]) -> bytes:
-    """Return the frozen raw-file encoding used by qualification artifacts."""
-
     return canonical_json_bytes(deepcopy(dict(value))) + b"\n"
 
 
 def canonical_artifact_raw_sha256(value: Mapping[str, Any]) -> str:
-    """Hash the exact JCS-plus-LF qualification artifact representation."""
-
     return sha256_bytes(canonical_artifact_file_bytes(value))
 
 
 def validate_semantic_profile_terminal_receipt(
     receipt: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Verify a create-only, non-acceptance terminal qualification receipt."""
-
     result = verify_hashed_payload(receipt, "semantic_profile_terminal_receipt")
     _exact(result, _TERMINAL_KEYS, "semantic_profile_terminal_receipt")
     if result["schema_version"] != TERMINAL_RECEIPT_SCHEMA:
@@ -274,11 +268,8 @@ def validate_semantic_retrieval_policy_snapshot(
     overlay: Mapping[str, Any],
     source_records: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Join r0.2 policy eligibility to one qualified profile/overlay receipt.
-
-    A valid result authorizes only construction of a B freeze candidate.  It
-    never activates production or reports field quality, improvement or task
-    acceptance.
+    """A valid result only allows building a B freeze candidate; it activates nothing and reports no
+    quality, improvement or acceptance.
     """
 
     checked_profile = validate_semantic_field_profile(profile)

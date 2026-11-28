@@ -1,8 +1,5 @@
-"""Whole-document candidates for an explicitly scoped single-paper task.
-
-Question similarity alone is inadequate for a document-level analysis. Extend
-the already admitted same-paper set with its authoritative chunk sidecar. The
-existing ownership and Context Pack budget gates remain in force.
+"""Whole-document candidates for a single-paper task, where question similarity alone is not enough: the
+paper's chunk sidecar extends its admitted set, under the same ownership and budget gates.
 """
 from dataclasses import replace
 import re
@@ -15,13 +12,10 @@ from memorive.research.retrieval.types import Candidate, CandidateSet
 
 
 def bind_document_card(card, paper_id, card_sha256):
-    """Use the same immutable Card authority as candidate_retrieval.
-
-    A parsed frontmatter object's reduced hash is a different authority from
-    the admitted Card file hash.
-
-    COMPATIBILITY (兼容): cards written before ownership was recorded have no references; only those absent
-    ones are bound. Explicit ownership assertions retain their own identity and conflict checks.
+    """Binds the admitted card file's hash, as candidate_retrieval does (a parsed front matter's hash is
+    another authority).
+    COMPATIBILITY (兼容): cards from before ownership was recorded have no references; only absent ones
+    are bound, and explicit assertions keep their own identity and conflict checks.
     """
     declared = card.get('paper_id') or (card.get('source_anchor') or {}).get('paper_id')
     if declared != paper_id or not re.fullmatch(r'[0-9a-f]{64}', card_sha256):
@@ -108,10 +102,8 @@ def document_candidates(candidate_set, chunks, card):
         if row.get('paper_id') != paper_id or not str(row.get('chunk_id','')).startswith(paper_id+'#'):
             raise ValueError('DOCUMENT_CONTEXT_SOURCE_SCOPE_MISMATCH')
         original = seeds.get(row['chunk_id'])
-        # Compare the authoritative vector binding against the exact sidecar
-        # projection, then use that sidecar binding for all downstream views.
-        # Different vector/sidecar projection digests must not be merged as
-        # duplicate authorities for one chunk.
+        # The vector binding is checked against the sidecar's, which every later view uses; two different
+        # digests are never merged as duplicates of one chunk.
         item = _neighbor_candidate(row, original or seed, document_is_review=review)
         # Ownership is inherited from this paper, never the seed's topical
         # field, model score, field credibility, or semantic verification.

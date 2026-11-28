@@ -1,10 +1,5 @@
-"""Small records of a research project kept in files as they are (DATA_FILES.md): records/<kind>.jsonl in the
-project's folder, or in global/ for a record of no project. Each change of a row is one line with its body,
-revision and time of change; the last line counts; a deleted row gets a line that says so.
-
-The kinds (file_kinds.py): the project's research topic and its earlier versions (what the user said, marked as
-rejected or resolved), the user's corrections of a document's metadata and their history, the ranking weights
-and their history, and the connections to Zotero and Obsidian.
+"""Small research records kept in files as they are (DATA_FILES.md): records/<kind>.jsonl per project
+or in global/, one line per change (the last counts; deletion is a line). Kinds in file_kinds.py.
 """
 import hashlib
 import json

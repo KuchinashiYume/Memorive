@@ -65,9 +65,10 @@ def coverage_reply(check,lang='zh'):
     return '\n\n'.join(lines),check['retained_evidence']
 
 def run_if_requested(ws,identity,question):
-    """A follow-up on the conversation's last answer, typed in the chat: the evidence still missing, a
-    search for one aspect, a review, a revision, or a question back when the target is unclear. It is
-    answered without a new model question; False when the question is not one of these."""
+    """A follow-up on the last answer typed in the chat (missing evidence, a search for one aspect, a
+    review, a revision, or a question back), answered without a new model question. False when the
+    question is none of these.
+    """
     request=intent(question)
     job=ws.store.get('job',identity)
     if not job or job['status'] not in {'QUEUED','RUNNING'}:
@@ -121,8 +122,7 @@ def run_if_requested(ws,identity,question):
 
 
 def _resolve_target(request,action,check):
-    """The claim a follow-up means, by quote or number; a question back when it is unclear or when a
-    review would cover more than 16 claims."""
+    """Asks back when the target is unclear or a review would cover more than 16 claims."""
     if 'quote' in request:
         matches=[i for i,c in enumerate(check['claims']) if request['quote'] in c['text']]
         if len(matches)==1:
@@ -140,7 +140,6 @@ def _resolve_target(request,action,check):
 
 
 def _start_review(ws,identity,job,check,request,source,question):
-    """Hand the selected claims to the review job, with the model the conversation uses."""
     profile=next((p for p in check['review_options'] if p['profile_ref']==job['model_settings']['profile_ref']),None)
     if profile is None:
         raise ValueError('REVIEW_UNAVAILABLE')
@@ -162,7 +161,6 @@ def _start_review(ws,identity,job,check,request,source,question):
 
 
 def _clarify(lang,request):
-    """The question back: which claim, which aspect, or which of several actions first."""
     prompts={'multiple':('这次包含多个操作。要先核对、补查，还是修订哪条结论？','This asks for several actions. Which should run first: review, evidence search, or a specific revision?','複数の操作があります。根拠の確認、追加検索、結論の修正のどれを先に行いますか？'),'target':('要处理上一回答的哪条结论？请指出序号或原句。','Which claim in the previous answer do you mean? Give its number or exact sentence.','前の回答のどの結論ですか？番号か原文を示してください。'),'facet':('要补查哪个方面：条件、方法、样本、结果，还是局限与反例？','Which aspect should I search: conditions, methods, samples, results, or limitations?','条件、方法、標本、結果、限界のどれを追加検索しますか？'),'many':('上一回答有超过 16 条待核对内容。这次先核对哪一条？','The previous answer has more than 16 claims. Which claim should I review first?','前の回答には16件を超える確認対象があります。最初にどれを確認しますか？')}
     text=say(lang,*prompts[request.get('reason','target')])
     refs=[]
@@ -170,7 +168,6 @@ def _clarify(lang,request):
 
 
 def _probe(ws,check,request,thread,source,job,lang):
-    """Search the selected materials again for one aspect of the answer."""
     from memorive.research.workspace.answer_coverage import facet as standard_facet
     facet=next((f for f in check['coverage']['facets'] if request['facet']==f['id'] or request['facet'] in f['label']),None) or standard_facet(request['facet'])
     if facet is None:
@@ -182,7 +179,6 @@ def _probe(ws,check,request,thread,source,job,lang):
 
 
 def _save_reply(ws,identity,job,thread,question,text,refs,source,action,request,started):
-    """Add the reply to the conversation and complete the job."""
     with ws.store.tx() as db:
         latest=_active_job(ws,identity,db)
         thread=ws.store.get('thread',thread['id'],db=db)

@@ -1,9 +1,5 @@
-"""RFC 8785/I-JSON hashing shared only as a byte-level primitive, and the list of
-concepts two studies are compared on.
-
-Semantic producer and verifier logic remain in separate modules.  Sharing the
-canonical byte primitive avoids two hash domains while preserving separate
-semantic recomputation.
+"""RFC 8785 hashing and the list of concepts two studies are compared on, shared by the producer and the
+verifier. Their logic stays in separate modules, so the verifier recomputes independently.
 """
 
 from __future__ import annotations
@@ -19,9 +15,8 @@ from typing import Any, Mapping
 
 _SHA256_RE = re.compile(r"^[A-F0-9]{64}$")
 
-# The concepts two studies are compared on, in this order. The producer (core.py) and the
-# verifier (memorive/documents/card_review/opportunity_verification.py) share this list and nothing else of
-# each other's logic; research Q&A names them in its comparison prompt.
+# In this order. The producer (core.py) and the verifier (card_review/opportunity_verification.py)
+# share this list and nothing else of each other's logic; research Q&A names it in its prompt.
 CONCEPT_ORDER = (
     "research_object",
     "intervention_factor",
@@ -52,12 +47,8 @@ def jcs_number(value: int | float) -> str:
     if isinstance(value, bool):
         raise TypeError("boolean is not a JCS number")
     if isinstance(value, int):
-        # JSON numbers in RFC 8785 use the IEEE-754 binary64 domain.  Python's
-        # parser retains an arbitrary-precision ``int`` token, so normalize it
-        # into that domain and reject values that binary64 cannot represent
-        # exactly.  Routing exact integers through the float serializer also
-        # keeps int/float host representations byte-identical (for example
-        # 2**53 and the Appendix-B 2**68 vector).
+        # RFC 8785 numbers are binary64: an int that binary64 cannot hold exactly is refused, and exact ones
+        # go through the float serializer, so int and float give the same bytes.
         try:
             binary64 = float(value)
         except OverflowError as exc:

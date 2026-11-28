@@ -1,8 +1,5 @@
-"""What the research runtime uses from the rest of the app, in one object.
-
-ProductApi (memorive/desktop/api/) builds one ResearchHost when it starts and passes it to ResearchRuntime;
-the runtime and its helpers (home.py, briefing/jobs.py, discovery/indexing.py, reports/periodic.py,
-reports/models.py and the others) reach other parts of the app only through these fields.
+"""What the research runtime uses from the rest of the app, built by ProductApi at start. The runtime
+and its helpers reach the app only through these fields.
 """
 from dataclasses import dataclass
 from pathlib import Path

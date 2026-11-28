@@ -1,7 +1,5 @@
-"""The errors of the research opportunity pipeline (core.py) and its submission.
-
-memorive/documents/card_states/opportunity_submission.py raises CandidateRejected as well. The
-opportunities the window finds (facts.py, finder.py, runs.py) do not use them.
+"""The errors of the opportunity pipeline (core.py) and its submission; the window's finder does not
+use them.
 """
 
 

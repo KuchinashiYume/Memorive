@@ -21,13 +21,10 @@ def keyword_in_text(keyword,text):
                 or (len(parts)>1 and ''.join(p[0] for p in parts).upper() in acronyms(text)))
 
 def acronyms(text):
-    """Upper-case abbreviations written in text, plural s dropped: RAG, LLMs -> {'RAG', 'LLM'}."""
     return {m.rstrip('s') for m in re.findall(r'(?<![\w-])[A-Z][A-Z0-9]{1,5}s?(?![\w-])',str(text))}
 
 def acronym_terms(query,text):
-    """Query terms that text names by an abbreviation of the query words they stand in: with the query
-    "retrieval augmented generation citation", a text saying RAG names retrieval, augmented and
-    generation. Only runs of two to five consecutive query words count."""
+    """Query terms that text names by an abbreviation of two to five consecutive query words."""
     words=[w for w in re.findall(r'[a-z0-9]+',str(query).casefold()) if w not in {'and','or','the','of','in','for','to'}]
     found=acronyms(text)
     terms=set()
@@ -103,18 +100,15 @@ def assess(record,direction,seeds,options):
     all_tokens=title_tokens|tokens(abstract)
     base=tokens(direction['query'])
     matched=base&all_tokens
-    # A paper may name a phrase of the query only by its abbreviation ("RAG"). Its words count when the
-    # paper also shares another query term written out, so an unrelated use of the same letters alone
-    # (a project report's RAG status) does not make a paper related.
+    # A paper may name a query phrase only by its abbreviation. Its words count only when the paper also
+    # shares another term written out, so an unrelated use of the same letters does not relate it.
     abbreviated=acronym_terms(direction['query'],title+' '+abstract)&base
     if matched-abbreviated:
         matched|=abbreviated
     matched=sorted(matched)
     keywords=[k for k in direction.get('keywords',[]) if keyword_in_text(k,title+' '+abstract)]
-    # How many query terms a candidate must share: half of them, at least two (all of a shorter query), at most
-    # three (so a long query still finds papers). Two everyday words are not enough: with only "two terms and one
-    # keyword", a review of a drug's use in Cushing syndrome passed for a direction on citation evidence in RAG,
-    # because its abstract mentions citation searching and an evidence map.
+    # Query terms a candidate must share: half of them, at least two (all of a shorter query) and at most
+    # three, so a long query still finds papers. Two everyday words and a keyword alone are not enough.
     needed=max(min(2,len(base)),min(3,math.ceil(len(base)/2)))
     # Explicit context terms disambiguate shared words across unrelated fields.
     context_required=bool(direction.get('keywords'))

@@ -111,8 +111,6 @@ def validate_query_dimension_profile(
     *,
     frozen_registry: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Validate and copy one exact QueryDimensionProfile."""
-
     if not isinstance(profile, Mapping):
         raise ContractViolation("query_dimension_profile must be an object")
     result = deepcopy(dict(profile))
@@ -178,8 +176,6 @@ def build_query_dimension_profile(
     policy_version: str,
     frozen_registry: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Build a canonical profile and bind it with the accepted typed JCS hash."""
-
     payload = {
         "query_hash": deepcopy(dict(query_hash)),
         "field_registry_hash": deepcopy(dict(field_registry_hash)),

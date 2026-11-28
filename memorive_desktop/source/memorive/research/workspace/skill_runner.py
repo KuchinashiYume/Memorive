@@ -1,17 +1,11 @@
-"""Running the memo-research Skill's scripts with the Python inside Memorive.exe.
+"""Runs the memo-research Skill's scripts with the Python inside Memorive.exe.
 
-COMPATIBILITY (兼容): an agent on a computer without Python runs the Skill's commands as
-"Memorive.exe --memo-bridge ..." (scripts/memo_bridge.py) or "Memorive.exe --memo-sources ..."
-(scripts/sources.py) instead of "python <skill>/scripts/...". The callers are agents following
-SKILL.md and the hand-off's START_HERE.md (transport.json "bridge"), not code in this repository;
-product/desktop/app.py hands those two options to run(). DEVELOPING.md lists it under
-"Compatibility code"; tests/test_skill_runners.py runs it. The second way without Python is the
-Skill's own console program, bin/memo_bridge.exe (built from the Skill's c/ folder).
-
-Memorive.exe is a window program: a shell does not always wait for it or show what it prints, so
-START_HERE.md gives the command in a form that does (see platform/language/handoff.py).
-
-sources.py reads PDFs with Memorive's own reading here (skill_pdf.py), so no PDF library has to be installed.
+COMPATIBILITY (兼容): an agent without Python runs "Memorive.exe --memo-bridge ..." or
+"--memo-sources ..." instead of python <skill>/scripts/...; product/desktop/app.py hands these to
+run(), and the callers are agents following SKILL.md and START_HERE.md (transport.json "bridge").
+tests/test_skill_runners.py runs it; the other way without Python is the Skill's bin/memo_bridge.exe
+(its c/ folder). Memorive.exe is a window program, so START_HERE.md gives a command form that waits
+for it and shows output (platform/language/handoff.py). PDFs are read by skill_pdf.py.
 """
 import runpy
 import sys
@@ -29,8 +23,6 @@ def integrations_root():
 
 
 def run(option, args):
-    """Run the script of option (--memo-bridge or --memo-sources) with args as its command line;
-    returns its exit code."""
     scripts = integrations_root() / 'skills' / 'memo-research' / 'scripts'
     script = scripts / SCRIPTS[option]
     sys.path.insert(0, str(scripts))   # the scripts import each other (drafts.py)

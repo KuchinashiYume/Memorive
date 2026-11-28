@@ -1,8 +1,6 @@
-"""The design decision record for one exact revision of a derived knowledge candidate.
-
-Only explicitly synthetic fixtures can be built. The validator also defines the shape of a future
-real receipt, but this module makes no user decision, status change, ingest, registry write or
-activation. eligibility.py calls it.
+"""The decision record for one revision of a derived knowledge candidate, checked by eligibility.py.
+Only synthetic fixtures can be built; nothing here makes a user decision, ingests, registers or
+activates.
 """
 
 from __future__ import annotations

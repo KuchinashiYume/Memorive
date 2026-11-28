@@ -1,19 +1,10 @@
-"""The working memory of a project kept in files (DATA_FILES.md): projects/[P-xxxx] <name>/work/.
-
-  work/works.jsonl            the works: one line each time one is saved
-  work/records/2026-11.jsonl  their records, by the month the line was written
-  work/versions/2026-11.jsonl each version of a work or a record as it was saved (work_version), never changed
-  work/inbox/2026-11.jsonl    notes of inbox.md that were written down (work_inbox, id the sha256 of inbox.md then): the
-                              notes as they were and the records they became, written before inbox.md is emptied
-
-Line records (memorive/platform/records/lines.py): a line is the row's body as work_memory.py writes it, with id,
-schema, revision and updated added, and kind for a work and a version (a record has its own kind: decision,
-convention ...). The last line of an id is the record as it is now (DATA_FILES.md), also when its revision is
-lower: undoing a write that a crash stopped appends the version the database has. Every line of one record is in
-the month file of the month it was first written, so its last line is in one file. A deletion is a line with
-deleted true; it is only written to undo a work or record that a stopped write had begun (v2.00 deletes none). Next to the folder, STATE.md is made again after each update has committed (state_after_commit): the
-works and the conventions, for an agent to read first and for the user to look at; nothing reads it back.
-Registered in file_kinds.py.
+"""A project's working memory kept in files (DATA_FILES.md), in projects/[P-xxxx] <name>/work/: works,
+records, every saved version (never changed) and filed inbox.md notes (work_inbox, id the sha256 of
+inbox.md then, written before it is emptied). Line records (platform/records/lines.py) of the rows
+work_memory.py writes. The last line of an id is the record, also at a lower revision (undoing a
+stopped write appends the database's version), and all lines of one record stay in the month file of
+its first line. Deletion lines only undo a stopped write. STATE.md is made again after each commit
+for agents and the user; nothing reads it back. Registered in file_kinds.py.
 """
 from __future__ import annotations
 
@@ -36,7 +27,6 @@ INBOX_START = ('# Notes waiting for memo\n\nWhen memo is not running, an agent w
 
 
 def _project_folder(files, project):
-    """The project's folder; the project's own file kind names it (project_files.py)."""
     return files.kinds['project'].folder(files, project, None)
 
 
@@ -66,8 +56,9 @@ class _WorkLines:
         return path
 
     def remove(self, files, entry):
-        """A deletion line in the file that holds the record: only the start writes one, to undo a work or record
-        that a stopped write had begun (Store._settle_unfinished). A record no file holds needs none."""
+        """Writes a deletion line in the record's file, only to undo a work or record a stopped write had begun
+        (Store._settle_unfinished); one no file holds needs none.
+        """
         folder = _project_folder(files, entry.project) / 'work'
         held = [path for path in self._files(folder) if any(r.get('id') == entry.id for r in read_lines(path).records)]
         if held:
@@ -75,8 +66,9 @@ class _WorkLines:
                               'updated': entry.updated, 'project': entry.project, _DELETED: True})
 
     def read(self, files):
-        """Each record as its files have it now: its last line; a deletion gives an entry without a body. Of an id in
-        two files (written before every line of a record went to one), the later file counts."""
+        """Each record's last line; a deletion has no body. Of an id in two files (written before all lines went
+        to one), the later file counts.
+        """
         from memorive.platform.records.datafiles import Entry
         root = files.path_for('PROJECTS')
         if not root.is_dir():
@@ -116,11 +108,10 @@ class _WorkLines:
         return {identity: line for identity, line in rows.items() if not line.get(_DELETED)}
 
     def before(self, files, identity, project, revision):
-        """The record as its files had it before a write that a crash stopped (Store._settle_unfinished): of the id's
-        lines, the last one before the first at that revision or later, as an Entry (without a body when that line
-        is a deletion); None when there is no earlier line (the write made the record). Read from the files only:
-        the database may hold the stopped write already (a start that could not read the write's note, or a
-        database made again from the files before the note was settled)."""
+        """The record before a stopped write: the id's last line before the first at that revision or later
+        (Entry without a body for a deletion), or None if the write made it. Read from files only, since the
+        database may hold the stopped write already.
+        """
         earlier = None
         for path in self._files(_project_folder(files, project) / 'work'):
             for line in read_lines(path).records:
@@ -152,9 +143,9 @@ class WorkFiles(_WorkLines):
         return [path] if path.is_file() else []
 
     def refresh(self, files, every):
-        """STATE.md of each project with working memory, made again once its records came from the files (a
-        start that brought rows up or exported them, a rebuild; Store._refresh_pages); every=False makes only
-        the pages that are missing."""
+        """Makes STATE.md again for projects with working memory after records came from files
+        (Store._refresh_pages); every=False only makes missing pages.
+        """
         for project, folder in files.kinds['project'].known(files).items():
             if not (folder / 'work').is_dir() or (not every and (folder / STATE).is_file()):
                 continue
@@ -215,9 +206,10 @@ def start_files(files, project):
 # STATE.md -----------------------------------------------------------------------------------------------
 
 def state_after_commit(files, project, evidence_state=None):
-    """Make STATE.md of a project again, once an update has committed (work_memory.py). Not while the lines are
-    written: a crash between them would leave a page that says more than the records hold, and one update of
-    several lines would make it several times. A page that cannot be written is noted; the next update makes it."""
+    """Makes STATE.md again after an update commits, not while lines are written: a crash between could
+    leave a page saying more than the records, and an update of several lines would make it several times.
+    A failure is noted; the next update makes it.
+    """
     try:
         write_state(_project_folder(files, project), files.kinds['work'], files.kinds['work_record'], evidence_state, project)
     except OSError as error:
@@ -225,9 +217,9 @@ def state_after_commit(files, project, evidence_state=None):
 
 
 def write_state(folder, works, records, evidence_state=None, project=None):
-    """Make STATE.md of a project folder again from its work files. evidence_state(project, excerpt): '' while an
-    excerpt a record rests on is the one it was written from, else changed or gone (work_memory.py); with it, a
-    work not done says how many of its records rest on excerpts that are not."""
+    """Makes STATE.md from the work files. evidence_state(project, excerpt) gives '' or changed / gone; with
+    it, an unfinished work says how many records rest on such excerpts.
+    """
     from memorive.research.workspace.work_memory import STATUSES
     shown = [w for w in works.now(folder).values() if w.get('status') in STATUSES]
     shown.sort(key=lambda w: (STATUSES.index(w['status']), w.get('first_at', ''), w['id']))
@@ -293,10 +285,10 @@ def inbox_notes(folder) -> tuple[str, str]:
 
 
 def empty_inbox(folder, sha256: str) -> bool:
-    """Empty the part below the line if inbox.md is still what was read (sha256 from inbox_notes); the notes are
-    kept already (work_inbox). inbox.md is first moved aside and checked there: an editor that saves meanwhile
-    writes a new inbox.md, which is left as it is. A file another program holds open cannot be moved: it is not
-    emptied, and the update (committed already) still succeeds with inbox_emptied false."""
+    """Empties the part below the line if inbox.md still has sha256 (inbox_notes); the notes are already in
+    work_inbox. The file is moved aside and checked there, so an editor saving meanwhile writes a new one
+    that stays. One held open is not emptied, and the committed update succeeds with inbox_emptied false.
+    """
     import hashlib
     path = Path(folder) / INBOX
     aside = path.with_name(f'{INBOX}.filing-{sha256[:12]}')

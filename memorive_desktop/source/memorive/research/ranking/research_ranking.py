@@ -16,9 +16,10 @@ SEMANTIC_SCHEMA={'type':'object','properties':{'scores':{'type':'array','items':
     'required':['id','score','counterevidence','facet'],'additionalProperties':False}}},'required':['scores'],'additionalProperties':False}
 
 def material(index,project,selected=None):
-    """What a search looks through: the artifacts whose file is unchanged, their excerpts (of a card, its fields), the
-    cards' fields by excerpt id, the state of the field index, and how many artifacts were left out as changed.
-    selected: only these artifacts; without it, everything of the project but temporary conversations' files."""
+    """The artifacts whose files are unchanged, their excerpts (a card's by field), the cards' fields by
+    excerpt id, the field index state and how many changed artifacts were left out. Without selected,
+    all of the project except temporary conversations' files.
+    """
     from memorive.research.ranking.research_fields import ensure_fields
     with index.store.read() as db:
         chosen={a['id']:a for a in index.store.list('artifact',project,db=db) if a['state']=='active' and (selected is None or a['id'] in selected) and (not a.get('temporary_thread') or selected is not None and a['id'] in selected)}
@@ -43,7 +44,6 @@ def material(index,project,selected=None):
     return artifacts,chunks,fields,field_index,stale
 
 def project_pieces(index,project):
-    """All pieces of a project, their texts as search() passes them to the vectors (piece_vectors.py)."""
     from memorive.research.ranking.piece_vectors import Piece
     from memorive.research.workspace.evidence import source_document_hash
     artifacts,chunks,_,_,_=material(index,project)
@@ -68,11 +68,11 @@ def spread(rows,limit,per_document):
     return (taken+later)[:limit]
 
 def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False,local=False):
-    """The excerpts that fit a question best. words: the search words a chat model wrote for it. per_document: at most
-    so many of one document while others have some (spread). may_send: the query may be sent to the service step 02 uses
-    (piece_vectors.py). local: nothing leaves this computer and no chat model is asked, whatever the settings have; what is
-    known of the papers already is used, and the vectors of a model of this computer. Each result carries 'matched', the
-    parts of its text the question was found in."""
+    """words: search words a chat model wrote. per_document: at most this many of one document while others
+    have excerpts (spread). may_send: the query may go to step 02's service. local: nothing leaves this
+    computer and no chat model is asked; what is already known of the papers and local vector models are
+    used. Each result's 'matched' says where the question was found.
+    """
     if not isinstance(query,str) or not query.strip() or len(query)>8000:
         raise ValueError('QUERY_INVALID')
     if artifact_ids is not None and (not isinstance(artifact_ids,list) or any(not isinstance(i,str) for i in artifact_ids)):
@@ -194,8 +194,7 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
     return {'results':top,'engine':engine+('_semantic' if semantic else '')+('_card_fields' if field_index['counts'] else ''),'policy_hash':policy_hash,'stale_excluded':stale,'warnings':warnings,'ranking_receipts':receipts,'vector_coverage':vector_coverage,'card_fields':{'documents':len(field_index['counts']),'fields':sum(field_index['counts'].values()),'dimension_profile':dimensions,'namespace':'USER_SELECTED_RESEARCH_MATERIAL'}}
 
 def _find(index,query,project,words,profile,may_send,local,artifacts,chunks,warnings,receipts):
-    """How well each excerpt fits the question (0 to 1, by excerpt id), the parts of it that do, the engine's name and,
-    with a vector model, how many pieces have a vector."""
+    """Fit (0 to 1) by excerpt id, the matched parts, the engine name and vector coverage."""
     import numpy as np
     def title(chunk):
         return artifacts[chunk['artifact_id']]['title']

@@ -11,7 +11,6 @@ MAX_OPPORTUNITIES = 6
 
 
 def schema():
-    """The answer schema with a list of opportunities added."""
     from memorive.research.workspace.desktop import ANSWER_SCHEMA
     value = copy.deepcopy(ANSWER_SCHEMA)
     properties = {name: {'type': 'string'} for name in TEXT_FIELDS}

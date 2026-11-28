@@ -1,19 +1,13 @@
-"""Knowledge and background memory kept in files (DATA_FILES.md). Registered in file_kinds.py, so every Store.put of
-these kinds writes the file before the commit and a rebuild makes the rows again from the files.
-
-  KnowledgeFiles  kind 'feedback': projects/[P-…]/knowledge/[K-…] <title>.md, one file per entry, drafts, rejected
-                  and retracted entries too (status says which). An entry a newer version replaced moves, unchanged,
-                  to knowledge/history/. The header holds the row: id, revision, time of change and every field of its
-                  body; the body under it is the entry written out for people, made again from the header on each
-                  write (changes to it are not read back). The text of an accepted entry stays in
-                  workspace/research_workspace/feedback_artifacts/, which the header names under 'note'.
-  MemoryFiles     kind 'memory': projects/[P-…]/memory.jsonl (scope 'project') and global/memory.jsonl (scope 'user'),
-                  one line per change. A forgotten memory (put with active False and no text) first has its text
-                  emptied in every earlier line of every memory file, then gets its line; ledger/redactions.jsonl
-                  notes the id, the time and the reason, never the text.
-
-The note row an accepted entry made ('artifact', kind 'derived') and its excerpt are kept with the project's other
-material (artifact_files.py) and come back with it.
+"""Knowledge and background memory kept in files (layout in DATA_FILES.md); registered in file_kinds.py.
+- KnowledgeFiles ('feedback'): one .md per entry in knowledge/, drafts and rejected ones too;
+  replaced ones move unchanged to history/. The header is the row; the text under it is made from it
+  at each write and not read back. An accepted entry's text stays in feedback_artifacts/ (header
+  'note').
+- MemoryFiles ('memory'): memory.jsonl per project and global. Forgetting empties the text in every
+  earlier line of every memory file, then adds its line; ledger/redactions.jsonl notes id, time and
+  reason, never the text.
+An accepted entry's derived note row and excerpt return with the project's material
+(artifact_files.py).
 """
 from __future__ import annotations
 
@@ -32,7 +26,6 @@ USER = {'as': 'user', 'who': 'user'}
 
 
 def _projects(files):
-    """The project kind of the data folder: it names and finds the project folders."""
     return files.kinds['project']
 
 
@@ -41,7 +34,6 @@ def _project_folder(files, project):
 
 
 def _project_of_folders(files):
-    """{folder: project id} of the project folders there are."""
     return {folder: identity for identity, folder in _projects(files).known(files).items()}
 
 
@@ -225,9 +217,10 @@ def _memory_paths(files):
 
 
 def _erase(files, identity, *, then=None, then_in=None):
-    """Empty the text of a memory in every line of every memory file; how many lines changed. then: a line added
-    to the file then_in, which comes last, in the same rewrite that empties its earlier lines (appended when it
-    has none with text)."""
+    """Empties a memory's text in every line of every memory file; returns the number of lines changed.
+    then: a line for then_in, done last, added in the rewrite that empties its earlier lines (appended
+    when none has text).
+    """
     def same(path):
         return then_in is not None and path.resolve(strict=False) == then_in.resolve(strict=False)
     changed = 0

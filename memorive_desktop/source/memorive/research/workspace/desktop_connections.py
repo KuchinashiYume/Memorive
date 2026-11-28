@@ -1,15 +1,9 @@
-"""Processing documents sent from a connected device, and the desktop's background loop.
-
-A document that arrives through a connection (connections.py) is processed like a file dropped
-into the inbox; only the desktop runs model jobs:
-  submit(document)   import the file into the inbox and start its processing job, once per document
-  status(document)   follow the job; when it has produced a card and an analysis, read them from
-                     the library (job_results)
-  retry(document)    run the failed step of the job again
-pump() runs on a background thread: every second it keeps conversations tidy and moves connection work along, every few
-seconds it looks at the documents being processed (when a document's results first appear, the library is refreshed once),
-and once a minute at those that are finished. Nothing is written while nothing changes; a document's results, which are
-long, are kept apart from its record (connections.py, results_of).
+"""Processes documents sent through a connection like files dropped into the inbox (only the desktop runs
+model jobs): submit imports and starts the job, status follows it and reads the card and analysis
+from the library (job_results), retry reruns the failed step. pump() runs on a background thread: it
+tidies conversations and moves connection work each second, looks at documents being processed every
+few seconds (a first result refreshes the library once) and at finished ones once a minute. Nothing
+is written while nothing changes; long results are kept apart from the record (results_of).
 """
 import json
 import os
@@ -27,7 +21,6 @@ FINISHED = {'SUCCEEDED', 'FAILED', 'CANCELLED'}
 
 
 def job_results(library, job_id):
-    """The card and analysis a processing job produced, as markdown for the connected device."""
     results = []
     # Only this job's files are built and read; the library checks the bytes against the hash the job recorded.
     for artifact_id, record, path, raw in library.core_job_files(job_id, RESULT_KINDS):
@@ -112,9 +105,10 @@ def zotero_version_to_process(workspace, record):
 
 
 def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
-    """Give the workspace's connections the desktop's inbox: a connected app's document is staged
-    (stage_inbox_paths), imported and dispatched through the inbox methods (desktop_call), and its
-    results are read from the library and the job's state from the service."""
+    """Connects the workspace's connections to the desktop: a connected app's document is staged, imported
+    and dispatched through the inbox methods; job state comes from the service and results from the
+    library.
+    """
     from memorive.documents.storage import external
     external.locate_with('zotero', lambda record: zotero_path(workspace, record))
     if hasattr(library, 'reprocess_for'):
@@ -202,7 +196,6 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     looked = {}  # document id -> when it was last looked at; None: all of them
 
     def follow():
-        """Look again at the documents that are due; only what changed is written."""
         at = time.monotonic()
         if at - looked.get(None, -FOLLOW_SECONDS) < FOLLOW_SECONDS:
             return

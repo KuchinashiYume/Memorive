@@ -366,7 +366,7 @@ def load_common_reference_authority(
     actor_locators: set[str],
     frozen_knowledge_admission_refs: set[str],
 ) -> tuple[set[str], str]:
-    """Verify the finite Initialization reference universe; never collect runtime refs."""
+    """A fixed set of references; runtime references are never collected."""
 
     manifest, raw = _object(Path(path).resolve(), "common-object reference authority")
     _exact(

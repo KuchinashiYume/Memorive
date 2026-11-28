@@ -68,7 +68,6 @@ def current_task(runtime, method, params, current_task_call):
 
 
 def literature_notification(runtime, locator):
-    """True when a message points at the result of a literature discovery run."""
     if not str(locator or '').startswith(RESULT_LOCATOR):
         return False
     run = str(locator).split('/')[3]

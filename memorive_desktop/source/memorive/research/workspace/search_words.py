@@ -1,14 +1,9 @@
-"""The search words a chat model writes for a question, before the material is searched (AnswerJob in answering.py).
-
-Word search finds only what is said in the same words: a Chinese question finds nothing in an English paper, and a
-question put differently from the paper finds little. So one short request asks a chat model for the words a passage
-answering the question would use, in the languages of the documents. Nothing of the material is sent with it, only the
-question, the user's questions before it (a follow-up refers to them) and the languages.
-
-Which model: the research weights setting words_profile_ref. CONVERSATION, the default, is the conversation's own
-model; another profile may be named (a command-line model sends a long prompt of its own with every request); None
-writes none. Words that are mostly in another script than the documents (a Japanese question is now and then answered
-with Japanese words for English papers) are asked for once more. The request is sent with as little thinking as the model allows (words_model, set by desktop.py). When the request fails, the question is searched by its own words and the answer notes it.
+"""Search words a chat model writes before the material is searched (answering.py), since word search
+misses other wording and other languages. Only the question, the user's earlier questions and the
+documents' languages are sent. The model is weights setting words_profile_ref (CONVERSATION: the
+conversation's own; a command-line model adds a long prompt of its own; None: none), with minimal
+thinking (words_model, desktop.py). Words mostly in another script than the documents are asked for
+once more; after a failed request the question's own words are searched and the answer says so.
 """
 from __future__ import annotations
 
@@ -80,7 +75,6 @@ def languages_of(texts):
 
 
 def profile_for(setting, conversation_profile):
-    """The model that writes the words: named in the settings, the conversation's, or None."""
     return conversation_profile if setting == CONVERSATION else setting
 
 

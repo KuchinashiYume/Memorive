@@ -1,7 +1,6 @@
-"""Bounded, non-executing bibliographic interchange readers.
-
-Records contain metadata and attachment suggestions, never a download command.
-Unsupported BibTeX macros/concatenation are reported instead of guessed.
+"""Readers of bibliography exchange files that run nothing. Records carry metadata and attachment
+suggestions, never a download command; unsupported BibTeX macros and concatenation are reported, not
+guessed.
 """
 import re
 import xml.etree.ElementTree as ET
