@@ -337,3 +337,24 @@ def test_content_that_cannot_be_taken_is_reported_and_the_archive_opens(tmp_path
                    for p in again.brought_up["problems"])
     finally:
         again.close()
+
+
+def test_a_version_missing_below_the_last_one_is_reported_when_the_database_is_made_again(tmp_path):
+    archive = _archive(tmp_path)
+    try:
+        archive.ingest(_batch(FIRST))
+        archive.ingest(_batch(LONGER, updated_at="2026-08-28T09:00:00Z"))
+    finally:
+        archive.close()
+    revisions = _folder(tmp_path) / "revisions.jsonl"
+    lines = revisions.read_bytes().splitlines(keepends=True)
+    revisions.write_bytes(b"".join(lines[1:]))  # version 1 taken out by hand; version 2, the last, is still there
+    for path in (tmp_path / "state").glob("archive.sqlite3*"):
+        path.unlink()
+
+    again = _archive(tmp_path)
+    try:
+        assert any(p.startswith("SESSION_FILES_NOT_WHOLE:") for p in again.brought_up["problems"])
+    finally:
+        again.close()
+    assert revisions.read_bytes() == b"".join(lines[1:])  # the files are left as they are

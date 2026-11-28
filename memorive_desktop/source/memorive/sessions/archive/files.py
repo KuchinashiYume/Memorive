@@ -139,10 +139,11 @@ class SessionFiles:
         folder = self.folder(provider, identity, row['title'])
         aliases = [r[0] for r in db.execute('SELECT alias_id FROM capture_aliases WHERE provider=? AND canonical_id=? '
                                             'ORDER BY alias_id', (provider, identity))]
-        last = db.execute('SELECT MAX(revision_id) FROM revisions WHERE provider=? AND provider_conversation_id=?',
-                          (provider, identity)).fetchone()[0]
+        last, count = db.execute('SELECT MAX(revision_id), COUNT(*) FROM revisions WHERE provider=? AND provider_conversation_id=?',
+                                 (provider, identity)).fetchone()
+        # revisions: how many versions revisions.jsonl holds, so that one missing below last_revision is seen.
         payload = dict({c: row[c] for c in CONVERSATION_COLUMNS}, schema=SCHEMA, kind='session', aliases=aliases,
-                       last_revision=last)
+                       last_revision=last, revisions=count)
         lines = b''.join(encode_line(dict({c: m[c] for c in MESSAGE_COLUMNS}, id=str(m['message_index']), kind='message',
                                           schema=SCHEMA, at=row['last_seen_at'], by=dict(PROGRAM)))
                          for m in db.execute('SELECT * FROM messages WHERE provider=? AND provider_conversation_id=? '
@@ -204,11 +205,14 @@ class SessionFiles:
 
     def _complete(self, payload, folder):
         """Whether a conversation's files are whole: the messages are those session.json was written with, and the
-        versions go up to its last_revision and no further. (whole, the version lines)"""
+        versions go up to its last_revision and no further, as many as it says (a session.json of an earlier version
+        does not say how many). (whole, the version lines)"""
         revisions = self.lines(folder / REVISIONS)
         last = payload.get('last_revision')
         ids = {line.get('revision_id') for line in revisions}
         versions = not ids if last is None else last in ids and all(isinstance(i, int) and i <= last for i in ids)
+        if versions and isinstance(payload.get('revisions'), int):
+            versions = len(ids) == payload['revisions']
         return body_sha256(self.lines(folder / MESSAGES)) == payload['body_sha256'] and versions, revisions
 
     def bring_up(self, db):
