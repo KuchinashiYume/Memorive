@@ -249,7 +249,7 @@ def test_an_agent_is_told_when_to_use_it_and_only_the_update_writes(desk, claude
 
 
 def _resting_on_the_meeting(claude):
-    row = next(r for r in claude.do("memo_search", query="doubted pressure rise")["results"] if r["title"] == "Meeting")
+    row = next(r for r in claude.do("memo_search", query="doubted pressure rise")["results"] if "doubted" in r["text"])
     made = begin(claude, next_step="Measure again", records=[{"kind": "assessment", "text": "The rise was doubted",
                                                               "evidence_ids": [row["id"]]}])
     return made["work"]["work_id"]
