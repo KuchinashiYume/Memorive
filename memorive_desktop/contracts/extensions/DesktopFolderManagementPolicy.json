@@ -135,7 +135,8 @@
   "profile_files": {
     "DATA_IDENTITY": "MEMORIVE.json",
     "DATA_README": "README.md",
-    "DATA_AGENTS": "AGENTS.md"
+    "DATA_AGENTS": "AGENTS.md",
+    "DATA_FORMATS": "DATA_FILES.md"
   },
   "data_files": {
     "format_description": "memorive_desktop/DATA_FILES.md",

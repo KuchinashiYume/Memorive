@@ -70,9 +70,10 @@ def main():
     sys.path.insert(0,str(ROOT.parents[1]/'tools'))
     from build_update_helper import compile_engine
     from package_notices import members as notice_members
-    native_receipt=compile_engine(ROOT.parents[1],a.toolchain,work/'native',trust=a.update_test_trust)
+    setup_name='Memorive-Setup-'+binding['release_version']+'-x64.exe'  # its own name, also inside the file (Windows)
+    native_receipt=compile_engine(ROOT.parents[1],a.toolchain,work/'native',trust=a.update_test_trust,setup_name=setup_name)
     engine=work/'Memorive.SetupHost.exe'
-    shutil.copyfile(work/'native/Memorive.Update.exe',engine)
+    shutil.copyfile(work/'native'/setup_name,engine)
     inputs=[(a.app/r['path'], 'app/'+r['path']) for r in inventory]
     for p,name in notice_members(a.notices):
         relative='notices/'+name.as_posix()
@@ -92,7 +93,7 @@ def main():
               'total_bytes':sum(m['size'] for m in members),'contains_authorized_private_capsule':False,
               'public_distribution_qualified':False,'application_acceptance':'NOT_ASSESSED','installer_candidate_id':binding['package_id'],'installer_package_id':binding['release_version'], 'microsoft_runtime_deployment':'USER_INSTALLED_OFFICIAL_PREREQUISITES'}
     blob=json.dumps(manifest,ensure_ascii=False,separators=(',',':')).encode('utf8')
-    target=out/('Memorive-Setup-'+binding['release_version']+'-x64.exe')
+    target=out/setup_name
     with target.open('xb') as dst:
         for path in (engine,payload):
             with path.open('rb') as src:shutil.copyfileobj(src,dst,1024*1024)

@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import re
 
@@ -55,7 +54,14 @@ def sha(path):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
-def compile_engine(source, toolchain, output, *, trust=None):
+# The files the one engine is compiled into, and the description each shows in Windows (task manager, file
+# properties, the prompt before it runs). csc takes the original and internal name from the output file's name.
+ROLES={'Memorive.Update.exe':'Memorive Update','Memorive.Launcher.exe':'Memorive Launcher'}
+
+
+def compile_engine(source, toolchain, output, *, trust=None, setup_name=None):
+    """The update engine, compiled once for each of its roles (ROLES; setup_name: also Setup, named as it is
+    distributed, build_installer.py), into output with helper-identity.json. The roles run the same code."""
     source,toolchain,output=map(Path,(source,toolchain,output))
     if output.exists():
         raise FileExistsError('NEW_NATIVE_OUTPUT_REQUIRED')
@@ -78,15 +84,13 @@ def compile_engine(source, toolchain, output, *, trust=None):
     from compile_installer_locales import compile_locales
     localized=output/'localized'
     generated=compile_locales(installer,localized,identity)
-    metadata=output/'release_metadata.cs'
     four='.'.join(map(str,version));display=identity['release_version']
-    metadata.write_text('using System.Reflection;\n[assembly: AssemblyTitle("Memorive")]\n[assembly: AssemblyProduct("Memorive")]\n[assembly: AssemblyVersion("'+four+'")]\n[assembly: AssemblyFileVersion("'+four+'")]\n[assembly: AssemblyInformationalVersion("'+display+'")]\n',encoding='utf8')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    engine=output/'Memorive.Update.exe';icon=source/'product/desktop/assets/memorive.ico'
+    icon=source/'product/desktop/assets/memorive.ico'
     command=[str(compiler),'/nologo','/utf8output','/target:winexe','/platform:x64','/optimize+',
-             '/out:'+str(engine),'/win32manifest:'+str(installer/'app.manifest'),'/win32icon:'+str(icon)]
+             '/win32manifest:'+str(installer/'app.manifest'),'/win32icon:'+str(icon)]
     command+=['/reference:'+name for name in ('System.Windows.Forms.dll','System.Drawing.dll','System.Web.Extensions.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll','Microsoft.CSharp.dll')]
-    command += [str(localized/name if (localized/name).exists() else installer/name) for name in SOURCES]+[str(metadata)]
+    command += [str(localized/name if (localized/name).exists() else installer/name) for name in SOURCES]
     for name in ('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'):
         command+=['/reference:'+str(toolchain/name),'/resource:'+str(toolchain/name)+','+name]
     resources=[(source/'product/desktop/assets/illustrations/memorive-symbol.png','memorive-brand.png'),(icon,'memorive.ico'),(toolchain/'WebView2Loader.dll','WebView2Loader.dll'),(trust,'update_trust.json')]
@@ -100,12 +104,20 @@ def compile_engine(source, toolchain, output, *, trust=None):
     catalog_path=output/'installer-catalog.json';catalog_path.write_text(json.dumps(catalog,ensure_ascii=False),encoding='utf8')
     resources += [(catalog_path,'installer-catalog.json')]+[(path,path.name) for path in generated if path.suffix=='.html']
     command+=['/resource:'+str(path)+','+name for path,name in resources]
-    result=subprocess.run(command,capture_output=True,text=True,encoding='utf8',timeout=90,check=False)
-    (output/'compiler.log').write_text(result.stdout+result.stderr,encoding='utf8')
-    if result.returncode:
-        raise RuntimeError('NATIVE_COMPILATION_FAILED')
-    shutil.copyfile(engine,output/'Memorive.Launcher.exe')
-    receipt=dict(schema='MemoriveUpdateHelperIdentity-v1',helper_sha256=sha(engine),launcher_sha256=sha(engine),
+    roles=dict(ROLES,**({setup_name:'Memorive Setup'} if setup_name else {}))
+    at=command.index('/optimize+')+1  # csc takes /out among the options, before the files
+    log=[]
+    for name,title in roles.items():
+        metadata=output/(Path(name).stem+'.metadata.cs')
+        metadata.write_text('using System.Reflection;\n[assembly: AssemblyTitle("'+title+'")]\n[assembly: AssemblyProduct("Memorive")]\n[assembly: AssemblyVersion("'+four+'")]\n[assembly: AssemblyFileVersion("'+four+'")]\n[assembly: AssemblyInformationalVersion("'+display+'")]\n',encoding='utf8')
+        result=subprocess.run(command[:at]+['/out:'+str(output/name)]+command[at:]+[str(metadata)],capture_output=True,text=True,encoding='utf8',timeout=90,check=False)
+        log.append('== '+name+'\n'+result.stdout+result.stderr)
+        if result.returncode:
+            (output/'compiler.log').write_text('\n'.join(log),encoding='utf8')
+            raise RuntimeError('NATIVE_COMPILATION_FAILED')
+    (output/'compiler.log').write_text('\n'.join(log),encoding='utf8')
+    engine=output/'Memorive.Update.exe'
+    receipt=dict(schema='MemoriveUpdateHelperIdentity-v1',helper_sha256=sha(engine),launcher_sha256=sha(output/'Memorive.Launcher.exe'),
                  trust_sha256=sha(trust),test_only=trust_value['test_only'],production_trust_configured=bool(trust_value['public_key_xml']) and not trust_value['test_only'],
                  compiler_sha256=sha(compiler),toolchain_sha256=sha(toolchain/'toolchain-source.json'),
                  release_version=display,version_tuple=version,real_model_calls=0,network_calls=0)

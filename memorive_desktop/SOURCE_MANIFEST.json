@@ -57,8 +57,8 @@
     },
     {
       "path": "integrations/obsidian/memorive-companion/main.js",
-      "sha256": "b75c4a7ab0ea55cbb119830ba65597e2f8b8c27c3dd8209bb5b4edc5c2f914a9",
-      "bytes": 79458
+      "sha256": "1da69a00f4683818c3acf90e36460267e55143f3249ffdcd59954cdd56233e8d",
+      "bytes": 79725
     },
     {
       "path": "integrations/obsidian/memorive-companion/manifest.json",
@@ -97,8 +97,8 @@
     },
     {
       "path": "integrations/shared/strings.js",
-      "sha256": "430bae46d506efc49bcc5e4e7bd4bb35ea47115262f575993343cf340a258bf8",
-      "bytes": 26398
+      "sha256": "880cb1bb795f431cd465a2a5b0ed0ca531636b815e5486cd269feb604f1b1693",
+      "bytes": 26665
     },
     {
       "path": "integrations/skills/memo-feedback/SKILL.md",
@@ -2857,13 +2857,13 @@
     },
     {
       "path": "source/memorive/documents/inbox/contracts.py",
-      "sha256": "223e0fb15fece13ac0762852a6f4be56b3fa9ccab0b102cb6b8a71150c6441e5",
-      "bytes": 2964
+      "sha256": "977f41890f06543aae3f2faf889d4d3938a5cfc31d59eb677ec4891cff623d52",
+      "bytes": 3633
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "94271bad41e9439f2f0ce7052c48e544ba1ab5e9a142bebebd12a5060076e065",
-      "bytes": 71693
+      "sha256": "aa2164bf413897241a2888a7ba41bd38cd0381342710523d1a8ab23314b272e3",
+      "bytes": 72234
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",
@@ -5667,8 +5667,8 @@
     },
     {
       "path": "source/memorive/platform/records/guides.py",
-      "sha256": "a62b8110b59ef2141e30778f0b2eea2483a774a73446fad57051fab0f281c042",
-      "bytes": 7687
+      "sha256": "ea38a5c6aec28289bafa04d49c395d72fccd0aacf93ff972e05a7e68997617eb",
+      "bytes": 8791
     },
     {
       "path": "source/memorive/platform/records/ids.py",
@@ -6642,7 +6642,7 @@
     },
     {
       "path": "source/memorive/research/workspace/material_files.py",
-      "sha256": "015cc6cf761ca2f80ca49963d3615b276523f0723ee2cfe79ddf8051dae4b743",
+      "sha256": "94b03b359ffa86a953495b10921da35a1237ef0e5408c06ff01458c6f96c9f25",
       "bytes": 9332
     },
     {

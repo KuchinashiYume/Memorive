@@ -94,7 +94,7 @@ def test_the_choice_can_be_changed_before_dispatch_and_travels_with_it(inbox):
     assert controller.set_logic_review(item_id, selected=True)["logic_review_selected"] is True
     assert controller.set_logic_review(item_id, selected=False)["logic_review_selected"] is False
     controller.set_logic_review(item_id, selected=True)
-    controller.workflow_snapshot_provider = lambda: {"snapshot": "test"}
+    controller.workflow_snapshot_provider = lambda: {"snapshot": "test", "configuration_ready": True}
     intent = controller.dispatch(item_id, idempotency_key="dispatch-1")["intent"]
     assert intent["params"]["literature_review"]["logic_selected"] is True
 

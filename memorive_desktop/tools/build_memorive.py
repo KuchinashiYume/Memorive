@@ -13,6 +13,22 @@ import build_pages
 DESKTOP=Path(__file__).resolve().parents[1]
 REPO=DESKTOP.parent
 EXCLUDE={'source/private_test_bootstrap.py','source/automated_acceptance.py','product/desktop/private_test_bootstrap.py','product/desktop/automated_acceptance.py'}
+HELP='product/desktop/help/'
+
+def staged_rows(source_rows,resource_rows):
+    """The files of the source manifest the package takes. The help is in it under product/desktop/help/ and in
+    BUILD_RESOURCES.json at help/, where the packaged program reads it (product/desktop/offline_help.py, sys._MEIPASS):
+    the first copy is left out (81 MB in 2.00), once the second is checked to have every file of it, byte for byte."""
+    given={row['destination']:row['sha256'] for row in resource_rows}
+    kept=[]
+    for row in source_rows:
+        if row['path'] in EXCLUDE:continue
+        if row['path'].startswith(HELP):
+            if given.get('help/'+row['path'][len(HELP):])!=row['sha256']:
+                raise ValueError('HELP_NOT_IN_BUILD_RESOURCES:'+row['path'])
+            continue
+        kept.append(row)
+    return kept
 
 def digest(p):return sha256(p.read_bytes()).hexdigest()
 def write_json(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
@@ -161,8 +177,7 @@ def main():
     out.mkdir(parents=True);stage=out/'inputs';stage.mkdir()
     write_json(out/'public-roots-integrity.json',roots_check)
     resources=json.loads((DESKTOP/'BUILD_RESOURCES.json').read_text('utf8'))
-    for row in source_manifest['files']:
-        if row['path'] in EXCLUDE:continue
+    for row in staged_rows(source_manifest['files'],resources['files']):
         copy_checked(DESKTOP/row['path'],stage/row['path'],row['sha256'])
     for row in resources['files']:
         copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])

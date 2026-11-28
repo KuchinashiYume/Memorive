@@ -1,8 +1,10 @@
-"""README.md and AGENTS.md in the data root (DATA_FILES.md, "The data folder"): what each folder is and what may be
-edited by hand, for people; what to read first, how to look things up and how to write, for agents.
+"""README.md, AGENTS.md and DATA_FILES.md in the data root (DATA_FILES.md, "The data folder"): what each folder is and
+what may be edited by hand, for people; what to read first, how to look things up and how to write, for agents; and
+the file formats, as this version of memo writes them, which the other two link (also with no network).
 
-memo writes both at each start of the research workspace (service.py): README.md in the interface language,
-AGENTS.md in English, since only agents read it. Each begins with
+memo writes them at each start of the research workspace (service.py): README.md in the interface language,
+AGENTS.md in English, since only agents read it, DATA_FILES.md as the program carries it (the package has it at its
+root, BUILD_RESOURCES.json; a source checkout in memorive_desktop/). Each begins with
 MARK; a file of that name without MARK as its first line is the user's own and is never touched (GUIDE_KEPT). A file
 that has MARK is written again only when its text is not the one memo would write: a new version, another interface
 language, or a hand edit (the files say so). The names come from the folder policy (profile_files). A file that
@@ -11,11 +13,14 @@ cannot be written is left as it is and reported; the next start tries again.
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 
 from memorive.platform.folders.policy import load_folder_management_policy
 from memorive.platform.records.lines import write_atomic
 
 DATA_FILES_URL = 'https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DATA_FILES.md'
+DATA_FILES_SHIPPED = (Path(getattr(sys, '_MEIPASS', '')) if getattr(sys, 'frozen', False)
+                      else Path(__file__).resolve().parents[4]) / 'DATA_FILES.md'
 MARK = '<!-- memorive-guide: written by memo at each start -->'
 
 README = {
@@ -52,7 +57,7 @@ Memorive 的论文、对话、知识和设置都在这个文件夹里。项目�
 
 退出 Memorive，复制整个文件夹，再加上你添加的每个存储位置。从旧版升级到 v2.00 后第一次启动时，memo 把原来的资料库整份备份到 `workspace/research_workspace/research_workspace_v1.before-files.sqlite3`，再把资料导成这些文件。
 
-文件格式见 [DATA_FILES.md]({DATA_FILES_URL})。
+文件格式见旁边的 [DATA_FILES.md](DATA_FILES.md)，是这一版 memo 写的格式；新版本的说明在 [GitHub]({DATA_FILES_URL})。
 """,
 }
 
@@ -70,7 +75,7 @@ This is the data folder of Memorive: the user's papers, conversations, knowledge
 ## Look things up
 
 - When memo is running and you are connected, use its tools: `memo_search` for excerpts, `memo_read_evidence` to read an excerpt again by its id, `memo_work_list` and `memo_work_resume` to go on with a work, `memo_work_search` for work records. Before you merge, push, delete or publish, call `memo_work_search` with `before_action` for the conventions about it. You get only the projects the user granted you, and every excerpt comes with its source.
-- You may also read the files directly; read only the project you work on. A `.jsonl` file holds one JSON object per line, and the last line of an `id` is the record as it is now. A record kept as one file starts with a header between `---` lines, one `key: JSON value` per line, then Markdown. The formats are in [DATA_FILES.md]({DATA_FILES_URL}).
+- You may also read the files directly; read only the project you work on. A `.jsonl` file holds one JSON object per line, and the last line of an `id` is the record as it is now. A record kept as one file starts with a header between `---` lines, one `key: JSON value` per line, then Markdown. The formats are in [DATA_FILES.md](DATA_FILES.md) next to this file, as this version of memo writes them (newer versions: [GitHub]({DATA_FILES_URL})).
 
 ## Write
 
@@ -80,13 +85,21 @@ This is the data folder of Memorive: the user's papers, conversations, knowledge
 """
 
 
-def write_guides(root: Path | str, locale: str) -> list[str]:
-    """Write README.md and AGENTS.md into the data root in this interface language (zh-CN while a language has no
-    text yet). Returns what was not written: GUIDE_KEPT:<name> for a file of the user's own (no MARK as its first
-    line), GUIDE_NOT_WRITTEN:<name>:<error> for one that could not be written."""
+def write_guides(root: Path | str, locale: str, formats: Path = DATA_FILES_SHIPPED) -> list[str]:
+    """Write README.md, AGENTS.md and DATA_FILES.md into the data root, README.md in this interface language (zh-CN
+    while a language has no text yet). formats: the DATA_FILES.md the program carries. Returns what was not written:
+    GUIDE_KEPT:<name> for a file of the user's own (no MARK as its first line), GUIDE_NOT_WRITTEN:<name>:<error> for one
+    that could not be written (also DATA_FILES.md when the program does not carry it)."""
     names = load_folder_management_policy().payload['profile_files']
     problems = []
-    for logical, texts in (('DATA_README', README), ('DATA_AGENTS', AGENTS)):
+    try:
+        shipped = Path(formats).read_text(encoding='utf-8-sig')
+    except OSError as error:
+        shipped = None
+        problems.append(f'GUIDE_NOT_WRITTEN:{names["DATA_FORMATS"]}:{type(error).__name__}')
+    for logical, texts in (('DATA_README', README), ('DATA_AGENTS', AGENTS), ('DATA_FORMATS', shipped)):
+        if texts is None:
+            continue
         path = Path(root) / names[logical]
         text = texts if isinstance(texts, str) else texts.get(locale, texts['zh-CN'])
         data = (MARK + '\n' + text).encode('utf-8')

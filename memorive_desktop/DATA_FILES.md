@@ -15,6 +15,7 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
   MEMORIVE.json              who this data is: data id, layout version, which program made it
   README.md                  for people and agents: what each folder is, what may be edited by hand
   AGENTS.md                  for agents: what to read first, how to look things up, how to write
+  DATA_FILES.md              this page, as the version of memo that started last has it
                              (both written at each start by records/guides.py; README.md in the interface language,
                              AGENTS.md in English; a file without memo's first line is the user's and is kept)
 

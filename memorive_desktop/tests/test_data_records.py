@@ -3,6 +3,7 @@ new folders."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -225,6 +226,24 @@ def test_the_guides_are_written_in_the_interface_language_and_again_when_changed
     (tmp_path / "README.md").write_text(MARK + "\nedited", "utf-8")
     write_guides(tmp_path, "ja-JP")  # a language without its text yet gets the Chinese one
     assert (tmp_path / "README.md").read_text("utf-8") == MARK + "\n" + README.get("ja-JP", README["zh-CN"])
+
+
+def test_the_data_folder_has_the_file_formats_of_this_version_and_the_guides_link_them(tmp_path):
+    """Read with no network too: the guides link DATA_FILES.md next to them, the copy the program carries."""
+    from memorive.platform.records.guides import AGENTS, DATA_FILES_SHIPPED, MARK, README, write_guides
+    assert write_guides(tmp_path, "zh-CN") == []
+    assert (tmp_path / "DATA_FILES.md").read_text("utf-8") == MARK + "\n" + DATA_FILES_SHIPPED.read_text("utf-8")
+    assert "](DATA_FILES.md)" in README["zh-CN"] and "](DATA_FILES.md)" in AGENTS
+    assert "DATA_FILES.md" in DATA_FILES_SHIPPED.read_text("utf-8").split("## Names of folders and files")[0]  # the layout names it
+
+    assert write_guides(tmp_path / "new", "zh-CN", formats=tmp_path / "gone.md") == ["GUIDE_NOT_WRITTEN:DATA_FILES.md:FileNotFoundError"]
+    assert (tmp_path / "new" / "README.md").is_file() and not (tmp_path / "new" / "DATA_FILES.md").exists()
+
+
+def test_the_package_carries_the_file_formats_at_its_root():
+    resources = json.loads((Path(__file__).resolve().parents[1] / "BUILD_RESOURCES.json").read_text("utf-8"))["files"]
+    assert {"source": "memorive_desktop/DATA_FILES.md", "destination": "DATA_FILES.md"}.items() <= next(
+        row for row in resources if row["destination"] == "DATA_FILES.md").items()
 
 
 def test_a_guide_of_the_users_own_is_left_as_it_is(tmp_path):

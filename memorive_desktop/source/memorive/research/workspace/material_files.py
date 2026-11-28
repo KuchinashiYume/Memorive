@@ -24,7 +24,7 @@ def safe_path(root, path):
     path = Path(path)
     if not windows_io_path(root).is_dir():
         raise ValueError('SOURCE_ROOT_UNAVAILABLE')
-    # A root the user chose through a folder link (a junction such as G:\Library -> D:\Papers) is
+    # A root the user chose through a folder link (a junction such as X:\Library -> Y:\Papers) is
     # compared as resolved; a file named through the same link is placed by its parts below it.
     try:
         rel = path.absolute().relative_to(root)
