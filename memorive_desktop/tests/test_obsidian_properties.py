@@ -68,7 +68,8 @@ def test_the_state_of_an_answer_note_follows_its_claim_checks(workspace, vault, 
     connection = workspace.connections.save("default", "Notes", "obsidian", str(vault), writeback=True)
     thread_id = answered(workspace, bring_in(workspace, connection, "k12.md"), reviews)
     properties = workspace.connections.answer(connection["id"], thread_id, "msg_a1")["properties"]
-    assert properties["memo_status"] == status and ("memo_reviewed" in properties) == bool(reviews)
+    # A date only for checks that were made: claims never checked give no review date.
+    assert properties["memo_status"] == status and ("memo_reviewed" in properties) == (status != "unchecked")
 
 
 def test_a_checked_answer_changed_afterwards_has_no_review_date(workspace, vault):
