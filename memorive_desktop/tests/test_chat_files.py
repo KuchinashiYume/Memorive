@@ -197,8 +197,8 @@ def test_a_stop_after_the_files_is_made_good_at_the_next_start(data_root, ws, mo
     history = ws.saves.history(thread_id, answer["id"])
     write = ws.store.files.write_files
 
-    def written_then_stopped(entries, db=None):
-        write(entries, db)
+    def written_then_stopped(entries, db=None, **options):
+        write(entries, db, **options)
         raise KeyboardInterrupt  # the process ends after the files, before the database commits
 
     monkeypatch.setattr(lines, "undo_on_error", contextlib.nullcontext)
@@ -287,3 +287,38 @@ def test_two_answers_whose_labels_collide_keep_their_own_version_files(ws, data_
     before = rows(ws)
     ws.store.rebuild_from_files()
     assert rows(ws) == before
+
+
+def test_a_forgotten_conversation_leaves_the_copy_kept_aside_too(data_root, ws):
+    import shutil
+    import sqlite3
+    thread_id, _ = a_conversation_with_versions(ws)
+    kept = conversation(ws, "Kept")
+    ask(ws, kept, "Something else entirely?", request_id="request-0003")
+    ws.close()
+    # As after the update: the rows were there before their files; the first start keeps a copy aside, then exports.
+    for name in ("projects", "index"):
+        shutil.rmtree(data_root / name)
+    again = open_workspace(data_root, recover=True)
+    try:
+        backup = again.store.root / again.store.BACKUP_NAME
+        assert backup.exists()
+        again.thread_forget(thread_id, again.store.get("thread", thread_id)["revision"])
+    finally:
+        again.close()
+    copy = sqlite3.connect(backup)
+    try:
+        tables = [r[0] for r in copy.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        holding = []
+        for table in tables:
+            columns = [r[1] for r in copy.execute(f"PRAGMA table_info({table})")]
+            for column in columns:
+                found = copy.execute(f"SELECT count(*) FROM {table} WHERE CAST({column} AS TEXT) LIKE ?",
+                                     ("%Growth doubled after 20 minutes.%",)).fetchone()[0]
+                if found:
+                    holding.append(table + "." + column)
+        assert holding == []
+        assert copy.execute("SELECT count(*) FROM conversation_catalog WHERE id=?", (thread_id,)).fetchone()[0] == 0
+        assert copy.execute("SELECT count(*) FROM objects WHERE kind='thread' AND id=?", (kept,)).fetchone()[0] == 1
+    finally:
+        copy.close()

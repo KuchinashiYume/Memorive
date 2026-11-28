@@ -328,6 +328,8 @@ class ResearchWorkspace:
         Each folder is noted in the same transaction (kind handoff_removal) and the note goes once the folder
         is gone, so a folder that could not be removed (a file held open) is tried again at the next start."""
         with self.store.tx() as db:
+            # The conversation's text goes from the copies of the database kept aside too (yume 2026-11-28).
+            self.store.forgetting(db)
             row = self.store.get('thread', thread_id, db=db)
             if not row or row['revision'] != expected_revision:
                 raise ValueError('REVISION_CONFLICT')

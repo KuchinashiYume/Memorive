@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import sqlite3
 
 from memorive.platform.naming import display_title
 from memorive.platform.records.datafiles import Entry
@@ -33,6 +34,11 @@ SCHEMA = 1
 ACCESS_COLUMNS = ('id', 'eligible_at', 'last_opened_at', 'access_revision', 'origin', 'invalid', 'archive_source',
                   'archived_at', 'archived_override', 'restored_message_count', 'state_revision')
 RECORD_KINDS = ('answer_history', 'answer_review', 'answer_feedback')
+# The tables beside the conversation's row that hold its title or text (conversation_storage.py,
+# conversation_backfill.py), and the column that names the conversation in each.
+CONVERSATION_TABLES = (('conversation_catalog', 'id'), ('conversation_access', 'id'), ('conversation_search', 'id'),
+                       ('conversation_build', 'id'), ('conversation_pieces', 'id'), ('conversation_views', 'thread_id'),
+                       ('conversation_jobs', 'thread_id'))
 REDACTIONS = 'redactions.jsonl'
 
 
@@ -206,6 +212,18 @@ class ChatFiles:
             live.add(thread_id)
             yield entry, path
         yield from deleted_entries(files, 'thread', live)
+
+    @staticmethod
+    def scrub_copy(copy, kind, identity, body):
+        """A forgotten conversation in a copy of the database kept aside (Store.forgetting): its rows beside the
+        object row go too, title and search text among them. A copy of an older version may lack a table."""
+        if body is not None:
+            return
+        for table, column in CONVERSATION_TABLES:
+            try:
+                copy.execute(f'DELETE FROM {table} WHERE {column}=?', (identity,))
+            except sqlite3.OperationalError:
+                continue
 
     def restored(self, files, entry, db):
         """The conversation's archive state as its file holds it."""
