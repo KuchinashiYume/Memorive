@@ -3924,14 +3924,6 @@
         {
           "path": "licenses/packaging/packaging-26.3.dist-info/licenses/LICENSE.BSD",
           "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5"
-        },
-        {
-          "path": "licenses/packaging/packaging/licenses/__init__.py",
-          "sha256": "590d12eee73ddbec53b4e9ee5bfc64d9cb3aacb4940e8ebcba260757ce56740b"
-        },
-        {
-          "path": "licenses/packaging/packaging/licenses/_spdx.py",
-          "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314"
         }
       ],
       "analysis_runtime_files": [
@@ -5886,14 +5878,6 @@
         {
           "path": "licenses/setuptools/setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE.BSD",
           "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5"
-        },
-        {
-          "path": "licenses/setuptools/setuptools/_vendor/packaging/licenses/__init__.py",
-          "sha256": "4f05cb1d9097c1281d17044b3f15bad364fa99289eba74851cce9fa7ca605bbf"
-        },
-        {
-          "path": "licenses/setuptools/setuptools/_vendor/packaging/licenses/_spdx.py",
-          "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314"
         },
         {
           "path": "licenses/setuptools/setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",

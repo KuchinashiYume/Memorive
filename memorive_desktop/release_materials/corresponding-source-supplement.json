@@ -23,15 +23,6 @@
       "url": "https://files.pythonhosted.org/packages/87/d7/0535a28b1f5f24f6612fb3ff1e89fb1a8d160fee0f976e0aa6803862134b/tqdm-4.68.3.tar.gz",
       "sha256": "00dfa48452b6b6cfae3dd9885636c23d3422d1ec97c66d96818cbd5e0821d482",
       "pypi_hash_verified": true
-    },
-    {
-      "component": "mupdf",
-      "version": "1.28.2",
-      "file": "mupdf-1.28.2-source.tar.gz",
-      "url": "https://mupdf.com/downloads/archive/mupdf-1.28.2-source.tar.gz",
-      "sha256": "44075a84e329db55b9bef5f342a70fd26d69e48ad1d33cb89d9664581c641156",
-      "version_binding": "PyMuPDF 1.28.2 setup.py version_mupdf",
-      "pypi_hash_verified": false
     }
   ],
   "archive_execution": false

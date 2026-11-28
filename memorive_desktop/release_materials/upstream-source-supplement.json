@@ -50,25 +50,6 @@
       "sdist_python_match": {
         "proxy_tools/__init__.py": true
       }
-    },
-    {
-      "name": "pymupdf-layout",
-      "version": "1.28.2",
-      "repository": "https://github.com/ArtifexSoftware/pymupdf_layout",
-      "commit": "b6e83e8b55bf861c45e259762483f6863688ed16",
-      "ref": "1.28.2",
-      "license_url": "https://raw.githubusercontent.com/ArtifexSoftware/pymupdf_layout/b6e83e8b55bf861c45e259762483f6863688ed16/LICENSE",
-      "license_file": "pymupdf-layout/LICENSE",
-      "license_sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
-      "source_url": "https://codeload.github.com/ArtifexSoftware/pymupdf_layout/tar.gz/b6e83e8b55bf861c45e259762483f6863688ed16",
-      "source_file": "pymupdf-layout-b6e83e8b55bf861c45e259762483f6863688ed16.tar.gz",
-      "source_sha256": "7f9bede6d6a13c3c9f4e44e6c6e6b6a6b669746acc11b9dca0ed0121489ce2eb",
-      "source_package_files": [
-        "README.md",
-        "pyproject.toml",
-        "setup.py"
-      ],
-      "version_binding": "UPSTREAM_VERSION_TAG"
     }
   ],
   "archive_execution": false

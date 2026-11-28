@@ -35,7 +35,8 @@ def main():
             if str(p.resolve()).casefold() in used and '.dist-info/' not in s:runtime_files.append(s)
             if p.suffix.lower() in ('.dll','.pyd','.exe'):
                 native_sources.setdefault(sha(p),[]).append({'component':name,'source':s})
-            if re.search(r'(^|/)(licenses?([^/]*)|copying([^/]*)|notice([^/]*))($|/)',s,re.I):
+            # packaging/licenses is a Python module of SPDX tables, not a licence text
+            if re.search(r'(^|/)(licenses?([^/]*)|copying([^/]*)|notice([^/]*))($|/)',s,re.I) and p.suffix.lower() not in ('.py','.pyc','.pyo'):
                 dest=a.output/'licenses'/normal(name)/s.replace('../','parent/')
                 dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest)
                 license_rows.append({'path':dest.relative_to(a.output).as_posix(),'sha256':sha(dest)})

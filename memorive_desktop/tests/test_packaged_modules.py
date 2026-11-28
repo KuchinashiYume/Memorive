@@ -1,6 +1,7 @@
 """The compiled modules of the packaged program: made by the build, taken by the packages, read by the program."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -94,8 +95,22 @@ def test_the_notices_of_a_package_lead_nowhere_else():
     assert not {"BUILDING.md", "PUBLISHING.md", "RELEASE_CHECKS.md", "RELEASE_NOTES.md", "RELEASE_PREPARATION.md"} & set(files)
     for name, path in files.items():
         if name.endswith(".md") and "/" not in name:
-            for link in re.findall(r"\]\(([^)#:/]+)\)", path.read_text("utf-8")):
-                assert link in files, name
+            for link in re.findall(r"\]\(([^)#:]+)\)", path.read_text("utf-8")):
+                assert link in files or (link.endswith("/") and any(f.startswith(link) for f in files)), (name, link)
+
+
+def test_the_license_indexes_point_at_what_comes_along():
+    """The indexes in notices name files that come along, and the source indexes are of the inventory beside them."""
+    folder = DESKTOP / "release_materials"
+    inventory = folder / "dependency-inventory.json"
+    for row in json.loads((folder / "supplemental-license-index.json").read_text("utf-8"))["records"]:
+        assert (folder / row["path"]).is_file(), row["path"]
+    for component in json.loads(inventory.read_text("utf-8"))["components"]:
+        for row in component["license_files"]:
+            assert not row["path"].endswith(".py") and (folder / row["path"]).is_file(), row["path"]
+    digest = hashlib.sha256(inventory.read_bytes()).hexdigest()
+    for name in ("source-evidence.json", "full-dependency-source-index.json"):
+        assert json.loads((folder / name).read_text("utf-8"))["inventory_sha256"] == digest, name
 
 
 def test_the_exam_packs_go_where_the_program_looks_for_them(tmp_path, monkeypatch):
