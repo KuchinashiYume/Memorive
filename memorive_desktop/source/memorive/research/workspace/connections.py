@@ -314,7 +314,19 @@ class Connections:
             raise Blocked('CONNECTOR_FILE_FORMAT_UNSUPPORTED')
         if size > MAX_FILE_BYTES:
             raise Blocked('SOURCE_TOO_LARGE')
+        # Memorive's own records (a project's memory folder, opened as a vault or reached through a junction) are no
+        # material: an answer would rest on Memorive's earlier answers and knowledge.
+        real = Path(os.path.realpath(path))
+        if any(real.is_relative_to(folder) for folder in self._own_folders()):
+            raise Blocked('SOURCE_IS_MEMORIVE_DATA')
         return path
+
+    def _own_folders(self):
+        """The folders of the data folder that hold what Memorive wrote itself (DATA_FILES.md), as their real paths."""
+        files = self.store.files
+        if files is None:
+            return []
+        return [Path(os.path.realpath(files.path_for(name))) for name in ('PROJECTS', 'GLOBAL', 'LEDGER')]
 
     def preview(self, connection_id, paths=None, items=None, bibliography=None, attachment_map=None, confirm_in_app=False):
         """What bringing these papers in would do; nothing is indexed yet. One that cannot be brought in is listed with
@@ -634,6 +646,18 @@ class Connections:
                     document, source_key=new, title=title, path=str(Path(connection['root']) / new)), db=db)
             done.append(dict(self._again(connection, {'path': new, 'title': title, 'source_key': new}), **{'from': old}))
         return {'items': done}
+
+    def memory_folder(self, connection_id):
+        """The memory folder of the connection's project (projects/[P-…] <name>/, DATA_FILES.md), for the companion to
+        open: the same folders the settings page lists (data_folder.py)."""
+        connection = self.connection(connection_id)
+        state = self.ws.data_folder.state()
+        if state.get('reason'):
+            return {'path': None, 'reason': state['reason']}
+        found = next((p for p in state['projects'] if p['id'] == connection['project']), None)
+        if not found or not found['path'] or not Path(found['path']).is_dir():
+            return {'path': None, 'reason': 'PROJECT_FOLDER_NOT_FOUND'}
+        return {'path': found['path'], 'project_name': found['name']}
 
     def remove(self, connection_id, source_ids):
         """Take papers out of the project again. Their files in the app stay; what answers cite of them is kept with the

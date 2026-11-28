@@ -25,6 +25,14 @@ The companions find Memorive and their connection by themselves. For a portable 
 - **Card and analysis**: shown in the panel once the paper is processed; they can be written into a results note.
 - **Writing back**: answers are saved as notes, results go into the note Memorive keeps. Your own text stays. If you edited the part Memorive keeps, it is not overwritten: a new note is made.
 
+**Memory folder**: "Memory folder" at the top of the Obsidian panel (or "Open this project's memory folder" in the command palette) opens this project's folder in Memorive: its confirmed knowledge (`knowledge/`), background memory (`memory.jsonl`), research conversations and answers (`chats/`) and working memory (`work/`). To read them in Obsidian, either:
+
+choose the folder under "Open another vault → Open folder as vault" in Obsidian, to open it as a vault of its own. Knowledge is Markdown with properties, so Bases can list it. These files are Memorive's own records and cannot be added to a project as material.
+
+- Memorive writes these files and takes them as the record. Read and search them freely; change the state of knowledge or forget a memory in Memorive, since a change made by hand may be written over at the next save. `conventions.md` is yours to edit.
+- Do not delete, move or rename these files in Obsidian (moving one into a subfolder counts too): at its next start Memorive takes the record as deleted.
+- What you forget in Memorive cannot be taken out on Obsidian's side: `.obsidian/workspace.json`, which Obsidian makes when the folder is opened as a vault, lists recently opened files (their paths carry conversation titles), and a vault that is synced or kept in git keeps copies. Delete there what you do not want kept; better not to sync this folder or put it in git.
+
 Notes, attachments and annotations that were added are read again when they change, and followed when they are renamed or moved. What you no longer want can be removed from the project; the file stays.
 
 If Zotero's attachments are kept elsewhere (linked files), add that folder to the connection. Group libraries work. Notes the companion writes have the tag `Memorive` and are not read in again; when a whole folder is added in Obsidian, the folder that answers are kept in is left out. Pictures from outside that an answer names are not shown, only linked.
