@@ -387,6 +387,21 @@ def test_a_panel_says_what_is_wrong_and_goes_on_when_it_is_right(desk):
     assert out["empty"] == "Write something first" and out["warn"] == "memo-status memo-warn"
 
 
+def test_the_memory_folder_is_offered_in_obsidian_and_said_when_there_is_none(desk):
+    # This workspace lies outside a data folder: there is no memory folder, and the panel says so in words.
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {};
+        await h.until(() => p.state.connection && p.state.documents.length === 2);
+        out.command = h.plugin.commandsMade.some(c => c.id === 'open-memory-folder');
+        await p.root.button('Memory folder').click();
+        await h.until(() => p.ui.status.textContent, 'the answer');
+        out.said = p.ui.status.textContent;
+        out.opened = h.opened.slice();
+        return out;""", language="en")["out"]
+    assert out["command"] is True and out["opened"] == []
+    assert out["said"] == "This workspace is not in a Memorive data folder, so it has no memory folder"
+
+
 def test_a_note_that_is_only_read_is_not_written_into(desk):
     out = desk.plugin("obsidian", """
         const p = await h.open('meeting.md'), out = {}, before = h.fs.readFileSync(h.abs('meeting.md'), 'utf8');
