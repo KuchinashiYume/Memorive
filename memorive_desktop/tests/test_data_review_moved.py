@@ -82,3 +82,39 @@ def test_a_request_without_a_saved_answer_stays_uncertain(tmp_path, before):
         "logic_state": "SENDING", "response_path": str(context.run_root / "logic_responses" / "1-segment-1-0.json")})
     service, _context = moved(tmp_path, folder)
     assert service.store.get(JOB)["logic_state"] == "UNCERTAIN"
+
+
+def test_a_deleted_review_database_gets_its_job_back_from_the_document_job_at_the_next_start(tmp_path):
+    from memorive.documents.data_review.engine import digest
+    from memorive.documents.workflow.contracts import DATA_NODE
+
+    folder = tmp_path / "data"
+    products = folder / JOB / "artifacts"
+    products.mkdir(parents=True)
+    sha256 = hashlib.sha256(TEXT).hexdigest().upper()
+    job = {"job_id": JOB, "job_type": "memorive-core", "attempt_id": "attempt-1", "control_state": "SUCCEEDED",
+           "snapshots": {"workflow_definition": {"content": {"nodes": [{"node_id": DATA_NODE}]}},
+                         "workflow_config": {"content": {"literature_review": {"logic_selected": False}}},
+                         "resolved_task_input": {"content": {"item_id": "item-1", "display_name": "paper.md",
+                                                             "content_sha256": sha256}}}}
+
+    def started():
+        places = MaterialPlaces(lambda _: folder)
+        worker = SimpleNamespace(places=places, execution_checkpoint=lambda _: None, bind_artifact=lambda *_: None,
+                                 facade=SimpleNamespace(get_job=lambda _: job, list_jobs=lambda: {"jobs": [job]}))
+        return ReviewService(worker, None)
+
+    service = started()
+    service.store.create(JOB, item_id="item-1", source_sha256=sha256, config=job["snapshots"]["workflow_config"]["content"],
+                         logic_selected=False, source_name="paper.md")
+    report = {"report_id": "data-" + "a" * 24, "kind": "DATA", "status": "COMPLETED", "color": "GREEN", "scope": {},
+              "source_id": JOB, "source_sha256": sha256, "findings": []}
+    report["report_sha256"] = digest(report)
+    service.store.publish(JOB, report, products=products, binder=lambda _artifact: None)
+    for path in service.store.path.parent.glob("literature_review.sqlite3*"):
+        path.unlink()
+
+    again = started()
+
+    assert again.reports_brought_up == {"restored": 1, "problems": []}
+    assert again.store.get(JOB)["data_report_id"] == report["report_id"] and again.store.report(report["report_id"]) == report
