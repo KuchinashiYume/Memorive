@@ -3,6 +3,8 @@
   work/works.jsonl            the works: one line each time one is saved
   work/records/2026-11.jsonl  their records, by the month the line was written
   work/versions/2026-11.jsonl each version of a work or a record as it was saved (work_version), never changed
+  work/inbox/2026-11.jsonl    notes of inbox.md that were written down (work_inbox, id the sha256 of inbox.md then): the
+                              notes as they were and the records they became, written before inbox.md is emptied
 
 Line records (memorive/platform/records/lines.py): a line is the row's body as work_memory.py writes it, with id,
 schema, revision and updated added, and kind for a work and a version (a record has its own kind: decision,
@@ -15,6 +17,7 @@ Registered in file_kinds.py.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from memorive.platform.records.lines import append, current, month_file, read_lines, write_atomic
@@ -114,6 +117,31 @@ class _WorkLines:
             rows.update(current(read_lines(path).records))
         return {identity: line for identity, line in rows.items() if not line.get(_DELETED)}
 
+    def before(self, files, identity, project, revision):
+        """The record as its files had it before a write that a crash stopped (Store._settle_unfinished): of the id's
+        lines, the last one before the first at that revision or later, as an Entry (without a body when that line
+        is a deletion); None when there is no earlier line (the write made the record). Read from the files only:
+        the database may hold the stopped write already (a start that could not read the write's note, or a
+        database made again from the files before the note was settled)."""
+        earlier = None
+        for path in self._files(_project_folder(files, project) / 'work'):
+            for line in read_lines(path).records:
+                if line.get('id') != identity:
+                    continue
+                if not isinstance(line.get('revision'), int) or line['revision'] >= revision:
+                    return self._entry(identity, earlier)
+                earlier = line
+        return self._entry(identity, earlier)
+
+    def _entry(self, identity, line):
+        from memorive.platform.records.datafiles import Entry
+        if line is None:
+            return None
+        if line.get(_DELETED):
+            return Entry(self.kind, identity, line['project'], None, line['revision'], line['updated'])
+        body = {k: v for k, v in line.items() if k not in _OWN + (_DELETED,) + (('kind',) if self.own_kind else ())}
+        return Entry(self.kind, identity, body['project'], body, line['revision'], line['updated'])
+
 
 class WorkFiles(_WorkLines):
     kind = 'work'
@@ -147,6 +175,11 @@ class WorkRecordFiles(_ByMonth):
 class WorkVersionFiles(_ByMonth):
     kind = 'work_version'
     folder_name = 'versions'
+
+
+class WorkInboxFiles(_ByMonth):
+    kind = 'work_inbox'
+    folder_name = 'inbox'
 
 
 # STATE.md -----------------------------------------------------------------------------------------------
@@ -216,15 +249,42 @@ def inbox_notes(folder) -> tuple[str, str]:
 
 
 def empty_inbox(folder, sha256: str) -> bool:
-    """Empty the part below the line if inbox.md is still what was read (sha256 from inbox_notes)."""
+    """Empty the part below the line if inbox.md is still what was read (sha256 from inbox_notes); the notes are
+    kept already (work_inbox). inbox.md is first moved aside and checked there: an editor that saves meanwhile
+    writes a new inbox.md, which is left as it is. A file another program holds open cannot be moved: it is not
+    emptied, and the update (committed already) still succeeds with inbox_emptied false."""
     import hashlib
     path = Path(folder) / INBOX
+    aside = path.with_name(f'{INBOX}.filing-{sha256[:12]}')
     try:
-        if hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
-            return False
-        # The update has committed already: a file another program holds open (it cannot be replaced) is not
-        # emptied, and the call still succeeds with inbox_emptied false.
-        write_atomic(path, INBOX_START.encode('utf-8'), journal=False)
+        os.replace(path, aside)
     except OSError:
         return False
+    try:
+        same = hashlib.sha256(aside.read_bytes()).hexdigest() == sha256
+    except OSError:
+        same = False
+    if not same:
+        # Changed after it was read: it goes back, unless an editor has written a new one meanwhile (then both stay).
+        try:
+            if not path.exists():
+                os.replace(aside, path)
+        except OSError:
+            pass
+        return False
+    try:
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0)), 'wb') as stream:
+            stream.write(INBOX_START.encode('utf-8'))
+    except FileExistsError:
+        pass  # an editor saved a new inbox.md meanwhile: it is kept
+    except OSError:
+        try:
+            os.replace(aside, path)  # nothing written: the notes stay where they were (kept in work_inbox too)
+        except OSError:
+            pass
+        return False
+    try:
+        os.remove(aside)
+    except OSError:
+        pass
     return True

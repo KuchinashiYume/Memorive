@@ -169,9 +169,10 @@ def test_the_users_conventions_and_an_agents_inbox_reach_the_next_agent(ws, data
     assert "Never push without asking." in found["conventions_file"]
     assert found["inbox"]["notes"] == "Tried the cache fix; it did not help."
     stale = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
-        {"kind": "progress", "text": "Tried the cache fix; it did not help."}], inbox_filed="0" * 64)
+        {"kind": "progress", "text": "Looked at the logs."}], inbox_filed="0" * 64)
     assert stale["inbox_emptied"] is False
-    filed = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], inbox_filed=found["inbox"]["sha256"])
+    filed = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
+        {"kind": "progress", "text": "Tried the cache fix; it did not help."}], inbox_filed=found["inbox"]["sha256"])
     assert filed["inbox_emptied"] is True
     assert "inbox" not in WorkMemory(ws).resume("default", made["work"]["work_id"])
     assert (folder / "conventions.md").read_text(encoding="utf-8").endswith("Never push without asking.\n")
@@ -286,3 +287,69 @@ def test_an_update_a_crash_stopped_in_its_middle_stays_undone_at_the_next_start(
     assert read_lines(works).records[-1]["status"] == "active"
     ws.store.rebuild_from_files()
     assert ws.store.snapshot(KINDS) == before
+
+
+def _inbox_with_a_note(ws, data_root):
+    made = _begin(ws)
+    folder = _folder(data_root)
+    with (folder / "inbox.md").open("a", encoding="utf-8") as inbox:
+        inbox.write("Tried the cache fix; it did not help.
+")
+    return made, folder, WorkMemory(ws).resume("default", made["work"]["work_id"])["inbox"]
+
+
+def test_the_inbox_is_not_emptied_by_a_call_that_writes_nothing_down(ws, data_root):
+    made, folder, inbox = _inbox_with_a_note(ws, data_root)
+    before = (folder / "inbox.md").read_bytes()
+
+    with pytest.raises(ValueError, match="INBOX_FILED_NEEDS_RECORDS"):
+        WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], inbox_filed=inbox["sha256"])
+
+    assert (folder / "inbox.md").read_bytes() == before
+
+
+def test_the_notes_of_an_emptied_inbox_are_kept_in_the_files_with_the_records_they_became(ws, data_root):
+    made, folder, inbox = _inbox_with_a_note(ws, data_root)
+
+    done = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
+        {"kind": "progress", "text": "The cache fix did not help."}], inbox_filed=inbox["sha256"])
+
+    assert done["inbox_emptied"] is True
+    assert "Tried the cache fix" not in (folder / "inbox.md").read_text(encoding="utf-8")
+    (kept,) = [line for path in (folder / "work" / "inbox").glob("*.jsonl") for line in read_lines(path).records]
+    assert kept["id"] == inbox["sha256"] and kept["notes"] == "Tried the cache fix; it did not help."
+    assert kept["records"] == done["records"]
+    with ws.store.tx() as db:  # the database is an index: made again from the files, the filing is still known
+        db.execute("DELETE FROM objects WHERE kind='work_inbox'")
+    ws.store.rebuild_from_files()
+    assert ws.store.get("work_inbox", inbox["sha256"])["notes"] == "Tried the cache fix; it did not help."
+
+
+def test_filing_the_same_notes_again_gives_the_records_of_the_first_time(ws, data_root):
+    made, folder, inbox = _inbox_with_a_note(ws, data_root)
+    note = [{"kind": "progress", "text": "The cache fix did not help."}]
+    with (folder / "inbox.md").open("rb"):  # held open: the first call cannot empty it (or a crash stopped it there)
+        first = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=note,
+                                      inbox_filed=inbox["sha256"])
+    assert first["inbox_emptied"] is False or os.name != "nt"
+
+    again = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=note,
+                                  inbox_filed=inbox["sha256"])
+
+    assert again["records"] == first["records"]
+    texts = [r["text"] for r in ws.store.list("work_record", "default")]
+    assert texts.count("The cache fix did not help.") == 1
+    assert "Tried the cache fix" not in (folder / "inbox.md").read_text(encoding="utf-8")
+
+
+def test_what_an_editor_saves_after_the_notes_were_read_is_not_emptied(ws, data_root):
+    made, folder, inbox = _inbox_with_a_note(ws, data_root)
+    with (folder / "inbox.md").open("a", encoding="utf-8") as editor:
+        editor.write("A second note, saved after memo read the first.
+")
+
+    done = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
+        {"kind": "progress", "text": "The cache fix did not help."}], inbox_filed=inbox["sha256"])
+
+    assert done["inbox_emptied"] is False
+    assert "A second note" in (folder / "inbox.md").read_text(encoding="utf-8")
