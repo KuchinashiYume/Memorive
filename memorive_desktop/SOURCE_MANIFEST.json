@@ -7962,8 +7962,8 @@
     },
     {
       "path": "source/memorive/research/workspace/artifact_files.py",
-      "sha256": "aae68641703d994b5a26c3d610b087209f8819b3602fde612a2203d4cb129ea5",
-      "bytes": 5392
+      "sha256": "bc6a8ddd1f4ca1bf23a71c48072db79753c795db236d956f061f6eedc8418f51",
+      "bytes": 7500
     },
     {
       "path": "source/memorive/research/workspace/attachments.py",
@@ -7997,8 +7997,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "8fb4c8638f8b6a8383eba2694615237ac7d6cb820625edca8fd0a89c7a2781a7",
-      "bytes": 70685
+      "sha256": "2f90276deb4a07c9aac82b685f6c98d38ed4a1e3c6edcea125233e433162e3f1",
+      "bytes": 71052
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
