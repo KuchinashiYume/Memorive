@@ -1612,8 +1612,8 @@
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "ac30bf5107734daa8ea0e57c5bf14fe6f2cd1e06daedf379f8c8fb5bfea55e7b",
-      "bytes": 501576
+      "sha256": "3ad5b5b87b8a75962a49dc356e0a78a143197069f4355519c52b65657cc38452",
+      "bytes": 504901
     },
     {
       "path": "product/desktop/help/site/index.html",
@@ -2717,13 +2717,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/design.md",
-      "sha256": "21e79bfcdddb8db314af28f04c6fb2d4c07223d13db0c5815f90967ed7f39157",
-      "bytes": 70654
+      "sha256": "20c9622bd7928f140e85dd3e5365ad5664a7b7e9853f15971c9d83c0bc1a4652",
+      "bytes": 72481
     },
     {
       "path": "product/desktop/help/zh-CN/design.pdf",
-      "sha256": "6279fb5a4b57dd8447da97f4a1f836b23a78ce09f1af3ca1f5e1a797ccda765b",
-      "bytes": 4968072
+      "sha256": "99e2c40976dff367d9fe7243be3808d542d3b69924bbff505ad108b1536aaa09",
+      "bytes": 4982641
     },
     {
       "path": "product/desktop/help/zh-CN/figures/1-2-walk.jpg",
@@ -3072,13 +3072,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "7f7377e4d482f038f719775b33bef333feb1670b0a3f180710f9768acaf489ee",
-      "bytes": 91091
+      "sha256": "b33b0ad19bf6e64b8d3c05960603124f689af37acb764f5cc947950bdb3c7433",
+      "bytes": 92334
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
-      "sha256": "12eb0e408491ce0498d14fb8aa82b9cb20e073ca831846bb9acc874618a993da",
-      "bytes": 8807096
+      "sha256": "1f6cc153a615328c991f09b53d67b7c415cbf842089dd83e8770d63fb025b13f",
+      "bytes": 8817059
     },
     {
       "path": "product/desktop/inbox_drop.py",
@@ -7116,6 +7116,11 @@
       "bytes": 11128
     },
     {
+      "path": "source/memorive/platform/records/guides.py",
+      "sha256": "a62b8110b59ef2141e30778f0b2eea2483a774a73446fad57051fab0f281c042",
+      "bytes": 7687
+    },
+    {
       "path": "source/memorive/platform/records/ids.py",
       "sha256": "c3ec97edb30e75ac00ad32b27558cdc4c23ab8e66440280a6bcabe350f229e75",
       "bytes": 3609
@@ -8132,8 +8137,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "4b529ae467c030a158959bcb8befa8a5b03895d2802111692df98cbf2e6db8df",
-      "bytes": 46126
+      "sha256": "74ec0a9a0f71d13e198fe2ac6302bc96416ade058fc0b891df13971093e803d4",
+      "bytes": 46548
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",

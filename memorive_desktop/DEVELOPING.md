@@ -100,9 +100,12 @@ for older imports.
 
 ### Who keeps which data
 
-From v2.00 the user's data is moving to plain files, with the databases as an index that can be rebuilt;
-[DATA_FILES.md](DATA_FILES.md) gives the folder layout and the file formats, and every kind that moves writes
-through `memorive/platform/records`.
+From v2.00 the research data, imported conversations, storage locations and review notes are plain files,
+with the databases as an index that can be rebuilt. [DATA_FILES.md](DATA_FILES.md) gives the folder layout, the
+file formats, the order of a write and what a rebuild covers; its table "What is kept in files" says which data
+is in files. Every kind kept in files writes through `memorive/platform/records`; a new kind follows that page
+and registers in `memorive/research/workspace/file_kinds.py` (or keeps its files beside its own store, as the
+session archive does).
 
 | Data | Kept by |
 | --- | --- |
@@ -110,10 +113,11 @@ through `memorive/platform/records`.
 | Model snapshots, call attempts and results | `memorive/models/execution` (`research_chat_profiles/` and the like), the call ledger in `memorive/models/calls/ledger.py` |
 | Imported files and processing jobs | `memorive/documents/inbox`, `memorive/documents/workflow`, `memorive/platform/jobs` (job stores) |
 | A paper's product files: RawMD, CleanMD, chunks, cards, analyses | `memorive/documents/processing`, `memorive/documents/card_distillation`, `memorive/documents/card_states` (review state in the card); read through `memorive/documents/library` |
-| Research conversations, answers, knowledge drafts | `memorive/research/workspace` (its own SQLite store) |
+| Research projects, conversations, answers, knowledge, memory, project working memory | `memorive/research/workspace`: files under `projects/` and `global/` (`file_kinds.py` lists the kinds), the SQLite store as their index |
 | The vectors step 02 makes of a paper's chunks: in Chroma for step 06 of the same paper, and once more for the research search | `document_embed_embed.py` and `chunk_vectors.py` in `memorive/documents/processing` (`chunk_vectors.sqlite3` next to Chroma's folder) |
 | The vectors of a research project's excerpts, taken over from those of step 02 or made with a vector model the user chose; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to the research store) |
-| Imported chat sessions and refinement tasks | `memorive/sessions/archive`, `memorive/desktop/current_task/refinement_tasks.py` |
+| Imported chat sessions and refinement tasks | `memorive/sessions/archive` (files under `library/sessions/`, its SQLite file as their index), `memorive/desktop/current_task/refinement_tasks.py` |
+| `README.md` and `AGENTS.md` of the data root, written at each start (README.md in the interface language, AGENTS.md in English) | `memorive/platform/records/guides.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder`, `WebViewPath` in `installer/windows/installation_cross_setup.cs` |

@@ -123,6 +123,10 @@ class ResearchWorkspace:
         self.data_folder = DataFolder(self)  # the projects' memory folders and the rebuild, for the settings page
         if recover:
             self.files_report = self.store.bring_up_to_files()
+            if self.store.files is not None:  # README.md and AGENTS.md of the data root, in the interface language
+                from memorive.platform.records.guides import write_guides
+                problems = write_guides(self.store.files.root, freeze_language(self.language_settings_get())['ui_locale'])
+                self.files_report['problems'] = list(self.files_report.get('problems') or ()) + problems
             self._log_files_report()
             self._recover_after_restart()
 
