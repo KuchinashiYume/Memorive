@@ -7,6 +7,7 @@ for notes an agent left while memo was not running.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 
 import pytest
@@ -187,3 +188,41 @@ def test_the_schema_lets_an_agent_say_the_inbox_is_filed():
     properties = work_memory.SCHEMAS["memo.work_update"]["properties"]
     assert properties["inbox_filed"]["maxLength"] == 64
     assert json.dumps(work_memory.DESCRIPTIONS["memo.work_resume"]).count("inbox") == 2
+
+
+@pytest.mark.skipif(os.name != "nt", reason="a file held open without delete sharing is a Windows case")
+def test_an_inbox_another_program_holds_open_is_left_and_the_update_still_succeeds(ws, data_root):
+    made = _begin(ws)
+    folder = _folder(data_root)
+    with (folder / "inbox.md").open("a", encoding="utf-8") as inbox:
+        inbox.write("Tried the cache fix; it did not help.\n")
+    found = WorkMemory(ws).resume("default", made["work"]["work_id"])
+
+    with (folder / "inbox.md").open("rb"):  # Python opens without delete sharing, like Word or a sync client
+        done = WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], records=[
+            {"kind": "progress", "text": "Tried the cache fix; it did not help."}], inbox_filed=found["inbox"]["sha256"])
+
+    assert done["inbox_emptied"] is False
+    assert WorkMemory(ws).resume("default", made["work"]["work_id"])["inbox"]["notes"] == "Tried the cache fix; it did not help."
+    texts = [r["text"] for r in ws.store.list("work_record", "default")]
+    assert texts.count("Tried the cache fix; it did not help.") == 1
+
+
+def test_state_md_is_made_once_per_update_after_it_committed(ws, data_root, monkeypatch):
+    made = _begin(ws)
+    calls = []
+    real = work_files.write_state
+
+    def watched(folder, works, records):
+        # Read with a connection of its own: what the page is made from is committed already.
+        calls.append(sorted(r["text"] for r in Store(ws.store.root).list("work_record", "default")))
+        return real(folder, works, records)
+
+    monkeypatch.setattr(work_files, "write_state", watched)
+    WorkMemory(ws).update("default", CODEX, work_id=made["work"]["work_id"], version=made["work"]["version"],
+                          next_step="Write the test", records=[{"kind": "decision", "text": "Use the second way."},
+                                                               {"kind": "lesson", "text": "The cache was not it."}])
+
+    assert len(calls) == 1
+    assert {"Use the second way.", "The cache was not it."} <= set(calls[0])
+    assert "Next: Write the test" in (_folder(data_root) / "STATE.md").read_text(encoding="utf-8")
