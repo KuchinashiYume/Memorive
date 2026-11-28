@@ -313,7 +313,7 @@ class CurrentTaskProductController:
 
         accepted = deepcopy(dict(request))
         if str(accepted.get("job_type") or "").casefold() not in {
-            "core", "core", "memorive-core", "memorive_core"
+            "core", "memorive-core", "memorive_core"
         }:
             return accepted
         snapshot = self._workflow_execution_snapshot
@@ -434,7 +434,6 @@ class CurrentTaskProductController:
     @staticmethod
     def _is_core_job_type(value: Any) -> bool:
         return str(value or "").casefold() in {
-            "core",
             "core",
             "memorive-core",
             "memorive_core",

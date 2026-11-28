@@ -146,15 +146,21 @@ class RefinementQueueMixin:
                 payload = self._refinement_queue.get_nowait()
             except queue.Empty:
                 with self._refinement_lock:
-                    self._refinement_queue_worker = None
-                return
+                    # An item put in after get_nowait found the queue empty saw this worker alive and
+                    # started none; it is taken here. Items are put in under this lock.
+                    if self._refinement_queue.empty():
+                        self._refinement_queue_worker = None
+                        return
+                continue
             item_id = str(payload["item_id"])
             try:
                 if not self._refinement_auto_run_enabled():
                     self._discard_pending_refinement_queue()
                     with self._refinement_lock:
-                        self._refinement_queue_worker = None
-                    return
+                        if self._refinement_queue.empty():  # as above: auto-run was switched on again
+                            self._refinement_queue_worker = None
+                            return
+                    continue
                 item = self._inbox_refinement_call(
                     "inbox.item_detail", {"item_id": item_id}
                 )
@@ -213,8 +219,14 @@ class RefinementQueueMixin:
                         },
                     )
                     self._notify_refinement_queue_projection(item_id)
-                except Exception:
-                    pass
+                except Exception as second:  # the card stays as it was
+                    try:
+                        from memorive.platform.logs import log_error
+                        log_error("RefinementQueue", "精炼失败后写回收件箱也失败(卡片保持原样)",
+                                  context={"step": "inbox.complete_session_refinement",
+                                           "error": type(second).__name__})
+                    except Exception:  # a log that cannot be written changes nothing of the queue
+                        pass
             finally:
                 with self._refinement_lock:
                     self._refinement_queue_items.discard(item_id)
@@ -293,7 +305,11 @@ class RefinementQueueMixin:
         return isinstance(setting, Mapping) and setting.get("enabled") is True
 
     def sync_refinement_queue(self) -> dict[str, Any]:
-        """Schedule durable Inbox refinement intents only while auto-run is on."""
+        """Schedule durable Inbox refinement intents only while auto-run is on.
+
+        scheduled_count counts the queued cards not scheduled before this call, including one that
+        _schedule_refinement_queue_item then skipped (auto-run switched off in between). Both callers in
+        desktop/api/product_api.py drop the result."""
 
         if not self._refinement_auto_run_enabled():
             discarded = self._discard_pending_refinement_queue()

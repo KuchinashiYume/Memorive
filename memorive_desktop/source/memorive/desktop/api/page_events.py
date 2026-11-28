@@ -63,7 +63,6 @@ class PageEventsMixin:
                     continue
                 if str(raw.get("job_type") or "").casefold() not in {
                     "core",
-                    "core",
                     "memorive-core",
                     "memorive_core",
                 }:
@@ -253,8 +252,13 @@ class PageEventsMixin:
         if work_log is not None:
             try:
                 work_log.call("work_log.refresh", {})
-            except Exception:
-                pass
+            except Exception as error:  # the page refreshes below; the work log stays as it was
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error("PageEvents", "工作日志刷新失败",
+                              context={"step": "work_log.refresh after refinement_lifecycle", "error": type(error).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the event
+                    pass
         if self._window is not None:
             try:
                 self._window.evaluate_js(
@@ -275,8 +279,13 @@ class PageEventsMixin:
         if work_log is not None:
             try:
                 work_log.call("work_log.refresh", {})
-            except Exception:
-                pass
+            except Exception as error:  # the page refreshes below; the work log stays as it was
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error("PageEvents", "工作日志刷新失败",
+                              context={"step": "work_log.refresh after refinement_queue", "error": type(error).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the event
+                    pass
         if self._window is not None:
             try:
                 self._window.evaluate_js(
@@ -295,8 +304,13 @@ class PageEventsMixin:
         if work_log is not None:
             try:
                 work_log.call("work_log.refresh", {})
-            except Exception:
-                pass
+            except Exception as error:  # the page refreshes below; the work log stays as it was
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error("PageEvents", "工作日志刷新失败",
+                              context={"step": "work_log.refresh after refinement_result", "error": type(error).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the event
+                    pass
         if self._window is not None:
             try:
                 self._window.evaluate_js(

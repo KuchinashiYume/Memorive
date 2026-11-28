@@ -190,7 +190,8 @@ def _default_probe(slot) -> dict:
     """Look up the exit IP's country code and return evidence bound to the route.
 
     Uses urllib.request.urlopen's default opener, the same as the provider adapters (the same
-    HTTP(S)_PROXY or system proxy), so the geo source and the API share the exit. Any failure (no URL,
+    HTTP(S)_PROXY or system proxy). Only that proxy's scheme, host and port are compared; a proxy that
+    sends the two hosts to different exits is not detected. Any failure (no URL,
     not HTTPS, URLError, timeout, unreadable reply, no country code) returns evidence that does not
     authorize the call. Never raises; never returns the full IP, only the country code."""
     context = _route_context(slot)
@@ -229,8 +230,9 @@ def _gated_message(slot, region: str) -> str:
     model = getattr(slot, "model_id", None) or api
     return (
         f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检:当前出口 IP 属中国大陆({region}),"
-        f"{api}({model})不对中国大陆开放;为避免明知被地区拦仍撞一次 403 再误判 key,"
-        f"已挡下、未发起该 API 请求。请开加速器 TUN/代理、把出口切到支持地区(如日本 JP、新加坡 SG)后重试。"
+        f"{api}({model})不对中国大陆开放,已挡下、未发起该 API 请求。"
+        f"请把所用代理(系统代理或 HTTPS_PROXY)的出口切到中国大陆以外(如日本 JP、新加坡 SG)后重试。"
+        f"只开 TUN 模式或直连时这里认不出出口,同样会被挡。"
         f"(注:本门只判出口区域,区域通过 ≠ key 有效。)"
     )
 
@@ -244,8 +246,13 @@ def _pass_message(slot, region: str) -> str:
 
 def _unknown_message(slot) -> str:
     return (
-        f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检:未确认出口区域,因此未放行测试;"
-        f"请配置可信 HTTPS geo 源并取得与当前 slot route 绑定的二字母国家码后重试。"
+        f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检:未确认出口区域,已挡下、未发起该 API 请求。"
+        f"放行要同时满足:一,设环境变量 {_ENV_GEO_URL}={next(iter(_TRUSTED_GEO_SOURCES))}"
+        f"(地区查询地址,默认不设),设好后重启 Memorive;"
+        f"二,查询地址和该服务商地址走同一个显式代理(加速器或代理软件的系统代理模式,或 HTTPS_PROXY 环境变量),"
+        f"代理出口不在中国大陆。直连、只开 TUN 模式、PAC 分流或这两个地址被设成不走代理时,这里认不出出口,一律挡下。"
+        f"这里只核对两处用的是同一个代理,不核对代理是否按域名把它们分到不同出口。"
+        f"都已满足仍被挡,多半是地区查询没连上,稍后重试。"
     )
 
 

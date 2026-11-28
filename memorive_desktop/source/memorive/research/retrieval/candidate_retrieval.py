@@ -258,14 +258,34 @@ def _live_status(paper_id: str, lib_root: Path, cache: dict) -> str:
 def _read_frontmatter(card_path: Path) -> dict | None:
     """The card's front matter (YAML between the first two lines that are just ---), or None; never raises."""
     try:
-        text = card_path.read_bytes().decode("utf-8")
-        parts = split_front_matter(text)
+        return _frontmatter_from_bytes(card_path.read_bytes())
+    except Exception:
+        return None
+
+
+def _frontmatter_from_bytes(data: bytes) -> dict | None:
+    """The front matter in a card's bytes, or None; never raises."""
+    try:
+        parts = split_front_matter(data.decode("utf-8"))
         if parts is None:
             return None
         fm = yaml.safe_load(parts[1])
         return fm if isinstance(fm, dict) else None
     except Exception:
         return None
+
+
+def _cache_card_frontmatter(paper_id: str, card: Path | None, fm_cache: dict) -> None:
+    """Read the card once: its front matter goes to fm_cache[paper_id] and the sha256 of the same bytes
+    to fm_cache[(paper_id, "sha256")], so the ownership and the card hash cited with it are one version."""
+    data = None
+    if card is not None:
+        try:
+            data = card.read_bytes()
+        except Exception:
+            data = None
+    fm_cache[paper_id] = _frontmatter_from_bytes(data) if data is not None else None
+    fm_cache[(paper_id, "sha256")] = hashlib.sha256(data).hexdigest() if data is not None else None
 
 
 def _field_for_chunk(paper_id: str, chunk_id: str, lib_root: Path, fm_cache: dict) -> str | None:
@@ -275,7 +295,7 @@ def _field_for_chunk(paper_id: str, chunk_id: str, lib_root: Path, fm_cache: dic
     try:
         if paper_id not in fm_cache:
             card = _resolve_card(paper_id, lib_root)
-            fm_cache[paper_id] = _read_frontmatter(card) if card else None
+            _cache_card_frontmatter(paper_id, card, fm_cache)
         by_field = (((fm_cache[paper_id] or {}).get("source_anchor") or {}).get("by_field")) or {}
         if not isinstance(by_field, dict):
             return None
@@ -316,7 +336,7 @@ def _data_ownership_for_paper(paper_id: str, lib_root: Path, fm_cache: dict) -> 
     try:
         if paper_id not in fm_cache:
             card = _resolve_card(paper_id, lib_root)
-            fm_cache[paper_id] = _read_frontmatter(card) if card else None
+            _cache_card_frontmatter(paper_id, card, fm_cache)
         ownership = (fm_cache.get(paper_id) or {}).get("data_ownership")
         if isinstance(ownership, str):
             ownership = ownership.strip()
@@ -334,19 +354,16 @@ def _ownership_for_candidate(paper_id: str, chunk_id: str, hit: dict,
     """
     card = _resolve_card(paper_id, lib_root)
     if paper_id not in fm_cache:
-        fm_cache[paper_id] = _read_frontmatter(card) if card else None
+        _cache_card_frontmatter(paper_id, card, fm_cache)
     frontmatter = fm_cache.get(paper_id) or {}
     authoritative_value = frontmatter.get("data_ownership")
     revision = frontmatter.get("ownership_revision", 1)
     assertion_ref = frontmatter.get("ownership_assertion_ref")
     basis_ref = frontmatter.get("ownership_basis_ref")
-    if card is not None:
-        try:
-            card_hash = hashlib.sha256(card.read_bytes()).hexdigest()
-            assertion_ref = assertion_ref or f"OS-CARD-{card_hash[:24]}"
-            basis_ref = basis_ref or f"card-sha256:{card_hash}"
-        except OSError:
-            pass
+    card_hash = fm_cache.get((paper_id, "sha256"))  # the bytes the front matter above was read from
+    if card_hash is not None:
+        assertion_ref = assertion_ref or f"OS-CARD-{card_hash[:24]}"
+        basis_ref = basis_ref or f"card-sha256:{card_hash}"
     subject_ref = f"chunk:{paper_id}:{chunk_id}"
     return bind_authority_projection(
         subject_ref=subject_ref,
@@ -622,8 +639,7 @@ def _verified_only(active, ver_cache, drop, _ex):
         else:
             drop["verified_fail"] += 1
             _ex(h["chunk_id"], "verified_fail")
-    active = kept
-    return active
+    return kept
 
 
 def _rank(question, strategy, active, lib_root, chunk_metadata_cache, fm_cache, drop,
