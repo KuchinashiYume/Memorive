@@ -104,10 +104,22 @@ class Store:
             else:
                 from memorive.platform.records.lines import undo_on_error
                 # Files first: a crash after them and before the commit leaves the files ahead, and the next start
-                # brings the database up to them. An error in either puts the files back as they were.
-                with undo_on_error():
-                    written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
-                    db.commit()
+                # brings the database up to them. An error in either puts the files back as they were. A write of
+                # several records is noted first, so that a start after a crash in its middle takes all of it or
+                # none (_settle_unfinished).
+                note=self._note_unfinished(db.pending.values()) if len(db.pending)>1 else None
+                state=None
+                try:
+                    with undo_on_error() as state:
+                        written=self.files.write_files(list(db.pending.values()),db,forget=db.forgetting)
+                        db.commit()
+                except BaseException:
+                    # The files are back as they were: the note would undo a later write that has the same records.
+                    if note is not None and getattr(state,'undone',False):
+                        note.unlink()
+                    raise
+                if note is not None:
+                    note.unlink()
                 self.files.update_catalog(written)
             if db.forgetting:
                 # Pages the change freed are zeroed (secure_delete); the log of earlier page versions is emptied.
@@ -333,6 +345,57 @@ class Store:
         return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
 
     BACKUP_NAME='research_workspace_v1.before-files.sqlite3'
+    UNFINISHED='unfinished-writes'  # folder next to the database: one note per write of several records under way
+
+    def _note_unfinished(self,entries):
+        from memorive.platform.records.lines import write_atomic
+        note=self.root/self.UNFINISHED/(uid('write_')+'.json')
+        write_atomic(note,packed([{'kind':e.kind,'id':e.id,'project':e.project,'revision':e.revision,'deleted':e.body is None}
+                                  for e in entries]).encode('utf-8'),journal=False)
+        return note
+
+    def _unfinished(self):
+        folder=self.root/self.UNFINISHED
+        return sorted(folder.glob('write_*.json')) if folder.is_dir() else []
+
+    def _settle_unfinished(self,db,scan):
+        """Writes of several records that a crash stopped before their commit: one whose files are all written is
+        taken whole, by the start's usual bringing up; one whose files are not all written is undone whole: each of
+        its records gets its files back as the database has it (a record the database does not have yet loses its
+        file). Returns the records undone, which the start then leaves alone, the notes to remove, and problems: a
+        write that could not be undone keeps its note and its records are left alone until it can be."""
+        from memorive.platform.records.datafiles import Entry
+        undone,notes,problems=set(),[],[]
+        for note in self._unfinished():
+            try:
+                items=json.loads(note.read_text(encoding='utf-8'))
+            except (OSError,ValueError):
+                continue  # a note cut off before it was complete: nothing of its write was written yet
+            def written(item):
+                key=(item['kind'],item['id'])
+                if item['deleted']:
+                    return scan.deleted.get(key,0)>=item['revision'] or key not in scan.entries
+                return key in scan.entries and scan.entries[key][0].revision>=item['revision']
+            if all(written(item) for item in items):
+                notes.append(note)
+                continue
+            back=[]
+            for item in items:
+                key=(item['kind'],item['id'])
+                undone.add(key)
+                row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',key).fetchone()
+                if row is not None:
+                    back.append(Entry(key[0],key[1],row['project'],json.loads(row['body']),row['revision'],row['updated']))
+                elif key in scan.entries:
+                    entry=scan.entries[key][0]
+                    back.append(Entry(key[0],key[1],entry.project,None,entry.revision,now()))
+            # Written here, not with the commit: a kind that cannot undo its part must not keep the workspace shut.
+            try:
+                self.files.write_files(back,db)
+                notes.append(note)
+            except Exception as exc:
+                problems.append(f'UNFINISHED_WRITE_NOT_UNDONE:{note.name}:{type(exc).__name__}')
+        return undone,notes,problems
 
     def bring_up_to_files(self):
         """At start: give the database every record whose file is newer than its row (a write that stopped
@@ -369,13 +432,17 @@ class Store:
         with self.tx() as db:
             # Read inside the transaction: no other writer can write a file while this one holds the database.
             scan=self.files.scan()
+            undone,notes,settling=self._settle_unfinished(db,scan)
             revisions,behind=self._behind(db,scan)
+            behind=[item for item in behind if tuple(item.split(':',1)) not in undone]
             for key,(entry,_path) in scan.entries.items():
+                if key in undone:
+                    continue
                 if revisions.get(key,0)<entry.revision:
                     self.restore(entry,db)
                     restored+=1
             for key,revision in sorted(revisions.items()):
-                if key in scan.entries:
+                if key in scan.entries or key in undone:
                     continue
                 listed_revision,path=listed.get(key,(0,None))
                 gone=(not scan.problems and listed_revision>=revision and path is not None
@@ -397,14 +464,18 @@ class Store:
                 kind,identity=item.split(':',1)
                 row=db.execute('SELECT project,body,revision,updated FROM objects WHERE kind=? AND id=?',(kind,identity)).fetchone()
                 db.pending[(kind,identity)]=Entry(kind,identity,row['project'],json.loads(row['body']),row['revision'],row['updated'])
+        for note in notes:
+            note.unlink()
         self.files.rebuild_catalog(self.files.scan())
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
-        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'duplicates':scan.duplicates,
-                'problems':scan.problems+self._unreadable_copies()}
+        return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone),
+                'duplicates':scan.duplicates,'problems':scan.problems+settling+self._unreadable_copies()}
 
     def rebuild_from_files(self):
         """Make the rows of every kind kept in files again from the files alone, and the catalog. Refused while
         a row holds more than its files (REBUILD_FILES_BEHIND): rebuilding then would lose it."""
+        if self._unfinished():
+            raise ValueError('REBUILD_UNFINISHED_WRITE')  # bring_up_to_files settles it first (rebuild.run does)
         with self.tx() as db:
             scan=self.files.scan()
             _revisions,behind=self._behind(db,scan)

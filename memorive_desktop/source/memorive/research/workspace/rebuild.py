@@ -79,8 +79,11 @@ def run(data_root, *, check=False):
             counts[kind] = counts.get(kind, 0) + 1
         return {'records': counts, 'files_behind': behind, 'duplicates': scan.duplicates, 'problems': scan.problems}
     moved = None if _readable(root / DATABASE) else _move_aside(root)
-    # A new database takes the records from the files as it is made (Store.__init__).
-    result = Store(root, files=data_files(root)).rebuild_from_files()
+    # A new database takes the records from the files as it is made (Store.__init__); a write a crash stopped in
+    # its middle is settled first, as at a start.
+    store = Store(root, files=data_files(root))
+    store.bring_up_to_files()
+    result = store.rebuild_from_files()
     return dict(result, damaged_moved_aside=moved) if moved else result
 
 

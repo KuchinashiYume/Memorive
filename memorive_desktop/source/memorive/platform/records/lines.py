@@ -31,16 +31,23 @@ _MONTH = re.compile(r"\d{4}-\d{2}")
 _JOURNAL: ContextVar[list | None] = ContextVar("records_journal", default=None)
 
 
+class _Undo:
+    undone = False  # set once every file was put back after an error
+
+
 @contextmanager
 def undo_on_error():
-    """Put back every file this package changed inside the block if the block raises."""
+    """Put back every file this package changed inside the block if the block raises. The object it gives says
+    afterwards whether that went through (undone)."""
     journal: list = []
+    state = _Undo()
     token = _JOURNAL.set(journal)
     try:
-        yield
+        yield state
     except BaseException:
         for undo in reversed(journal):
             undo()
+        state.undone = True
         raise
     finally:
         _JOURNAL.reset(token)
