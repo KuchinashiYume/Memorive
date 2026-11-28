@@ -255,9 +255,9 @@ class DeveloperAPI:
             return self.ws.connections.export(**p)
         return self.ws.connections.companion(routes[method],p)
     def work_memory(self,c,method,p):
-        if method=='memo.work_list':
+        if method in {'memo.work_list','memo.work_report'}:
             projects=[p['project']] if 'project' in p else [i['id'] for i in self.store.list('project') if i['id'] in c['projects']]
-            return self.work.works(projects,p.get('status'))
+            return self.work.works(projects,p.get('status')) if method=='memo.work_list' else self.work.report(projects)
         if method=='memo.work_update':
             if any(r.get('evidence_ids') for r in p.get('records',())):
                 self.require(c,'read')

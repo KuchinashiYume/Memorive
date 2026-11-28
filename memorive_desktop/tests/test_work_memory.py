@@ -275,3 +275,46 @@ def test_a_record_whose_excerpt_is_gone_says_so(desk, claude):
 
     record = claude.do("memo_work_resume", work_id=work_id)["records"][0]
     assert record["evidence"][0]["state"] == "gone" and record["evidence_gone"] == 1
+
+
+def test_the_report_for_an_issue_has_numbers_and_nothing_that_was_written(desk, claude):
+    work_id = _resting_on_the_meeting(claude)
+    claude.do("memo_work_update", work_id=work_id, records=[{"kind": "convention", "text": "Answer in Chinese.", "applies": "conversation"}])
+    begin(claude, name="Paused one", status="paused")
+    (desk.vault / "meeting.md").write_text("# Meeting\n\nThe pressure rise of 1.8 kPa is confirmed.\n", encoding="utf-8")
+
+    report = claude.do("memo_work_report")
+
+    assert report["works"] == {"active": 1, "paused": 1, "done": 0}
+    assert report["records"] == {"assessment": 1, "convention": 1}
+    assert (report["records_resting_on_excerpts"], report["resting_on_changed_excerpts"], report["resting_on_excerpts_gone"]) == (1, 1, 0)
+    sizes = report["resume_characters"]
+    assert sizes["works"] == 2 and 0 < sizes["smallest"] <= sizes["median"] <= sizes["largest"]
+    said = json.dumps(report, ensure_ascii=False)
+    for written in ("rise was doubted", "Answer in Chinese", "Paused one", "Measure again", work_id, "Claude"):
+        assert written not in said
+
+
+def test_a_kind_edited_by_hand_in_the_files_does_not_reach_the_report(desk, claude):
+    begin(claude, records=[{"kind": "decision", "text": "Use the second way."}])
+    with desk.ws.store.tx() as db:  # as a hand edit of work/records/*.jsonl brings it to the database at the next start
+        row = db.execute("SELECT id, body FROM objects WHERE kind='work_record'").fetchone()
+        db.execute("UPDATE objects SET body=? WHERE kind='work_record' AND id=?",
+                   (json.dumps(dict(json.loads(row["body"]), kind="Call Dr. Wang at 555 0123"), ensure_ascii=False), row["id"]))
+
+    report = claude.do("memo_work_report")
+
+    assert report["records"] == {"other": 1} and "Wang" not in json.dumps(report, ensure_ascii=False)
+
+
+def test_a_status_edited_by_hand_in_the_files_is_listed_last_and_counted_as_other(desk, claude):
+    begin(claude)
+    with desk.ws.store.tx() as db:  # as a hand edit of work/works.jsonl brings it to the database at the next start
+        row = db.execute("SELECT id, body FROM objects WHERE kind='work'").fetchone()
+        db.execute("UPDATE objects SET body=? WHERE kind='work' AND id=?",
+                   (json.dumps(dict(json.loads(row["body"]), status="archived by Dr. Wang"), ensure_ascii=False), row["id"]))
+
+    [listed] = claude.do("memo_work_list")["projects"]
+    assert [w["status"] for w in listed["works"]] == ["archived by Dr. Wang"]
+    report = claude.do("memo_work_report")
+    assert report["works"]["other"] == 1 and "Wang" not in json.dumps(report, ensure_ascii=False)
