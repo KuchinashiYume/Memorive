@@ -42,6 +42,7 @@ body:
         - label: "The second agent did not pick up the work · 换了 Agent 没接上 · 別のAgentが引き継げなかった"
         - label: "An agreement was not followed · 约定没有照做 · 約束が守られなかった"
         - label: "An old topic came up during unrelated work · 做无关的事时旧话题冒出来 · 関係ない作業中に古い話題が出てきた"
+        - label: "A record was marked wrongly as resting on changed or missing material · “依据已变”“依据不在了”标得不对 · 「根拠が変わった」「根拠がなくなった」の表示が正しくない"
         - label: "Something else · 别的 · その他"
 
   - type: textarea
