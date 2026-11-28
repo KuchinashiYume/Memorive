@@ -16,6 +16,10 @@ Connect a cloud model API, a command-line tool you are already signed in to (suc
 
 [Which file should I download?](#download-guide) · [Downloads](https://github.com/KuchinashiYume/Memorive/releases) · [User guide](memorive_desktop/product/desktop/help/en-US/manual-text.md) · [Design](memorive_desktop/product/desktop/help/en-US/design.md) · [Issues](https://github.com/KuchinashiYume/Memorive/issues)
 
+## Before upgrading to v2.00
+
+**v1.03 and other earlier versions do not support reading a data folder after it has been upgraded to v2.00.** Before upgrading, back up the entire data folder to a separate location. To continue using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after the upgrade in a format the earlier version supports.
+
 ## New in v1.03
 
 - **Read papers with an AI agent.** The new memo-research Skill lets agents such as Codex or Claude Code read papers for you. Papers an agent has already converted can go straight into Research Chat, or you can hand the current question to an agent and get its cited answer back in the same conversation. The Skill also works on its own.

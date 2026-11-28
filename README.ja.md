@@ -16,6 +16,10 @@ Memorive（略称 memo）は、学生や研究者のための Windows デスク�
 
 [どのファイルを選べばよいですか？](#ダウンロードガイド) · [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases) · [利用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual-text.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
+## v2.00 にアップグレードする前に
+
+**v2.00 にアップグレードしたデータフォルダーの読み込みには、v1.03 などの旧版は対応していません。** アップグレード前にデータフォルダー全体を別の場所にバックアップしてください。旧版を使い続ける場合は、バックアップを別のデータフォルダーに復元してください。アップグレード後に追加・変更した資料を旧版で使うには、旧版が対応する形式で手動で移行してください。
+
 ## v1.03 の新機能
 
 - **AI エージェントと一緒に文献を読む**：memo-research Skill を追加しました。Codex や Claude Code などのエージェントが処理した論文を、研究チャットにそのまま追加できます。いまの質問をエージェントに渡すと、引用付きの回答が元の会話に戻ってきます。Skill は単体でも使えます。
