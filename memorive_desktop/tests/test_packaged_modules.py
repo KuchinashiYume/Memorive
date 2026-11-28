@@ -139,3 +139,28 @@ def test_the_contract_documents_of_the_repository_stay_out_of_the_package():
     resources = json.loads((DESKTOP / "BUILD_RESOURCES.json").read_text(encoding="utf-8"))["files"]
     assert not [row for row in resources if row["source"].startswith("contracts/") or row["destination"].startswith("source/contracts/")]
     assert any((DESKTOP.parent / "contracts").rglob("*.json"))
+
+
+def test_the_update_engine_is_compiled_once_for_each_role_under_its_own_name(tmp_path, monkeypatch):
+    """Windows shows a file's original name and description (task manager, its properties, the prompt before it
+    runs); csc takes them from the output name and AssemblyTitle. Setup, the launcher and the updater were one file
+    copied, so all three said Memorive.Update.exe."""
+    import build_update_helper
+    toolchain = tmp_path / "toolchain"
+    toolchain.mkdir()
+    (toolchain / "toolchain-source.json").write_text(json.dumps({"files": []}), encoding="utf-8")
+    seen = []
+
+    def csc(command, **kwargs):
+        out = next(part[len("/out:"):] for part in command if part.startswith("/out:"))
+        title = re.search(r'AssemblyTitle\("([^"]+)"\)', Path(command[-1]).read_text(encoding="utf-8")).group(1)
+        assert command.index("/out:" + out) < command.index(command[-1]) and command[-1].endswith(".metadata.cs")
+        Path(out).write_bytes(title.encode())
+        seen.append((Path(out).name, title))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(build_update_helper.subprocess, "run", csc)
+    receipt = build_update_helper.compile_engine(DESKTOP, toolchain, tmp_path / "native", setup_name="Memorive-Setup-2.00-x64.exe")
+    assert seen == [("Memorive.Update.exe", "Memorive Update"), ("Memorive.Launcher.exe", "Memorive Launcher"),
+                    ("Memorive-Setup-2.00-x64.exe", "Memorive Setup")]
+    assert receipt["launcher_sha256"] != receipt["helper_sha256"]

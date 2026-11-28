@@ -3771,8 +3771,8 @@
     },
     {
       "path": "memorive_desktop/tools/build_update_helper.py",
-      "sha256": "8b28b3a5c2ac01de15344e8b04e8bb7f73f216e12441f0720d1d20a48a06d48e",
-      "bytes": 8084
+      "sha256": "9bbe649da30f0571fb25693c6e43bc7ec69c948385219fcec0f1368191662ce5",
+      "bytes": 9003
     },
     {
       "path": "memorive_desktop/tools/build_update_packages.py",
@@ -3896,8 +3896,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/build_installer.py",
-      "sha256": "0e3bcc11dc763f3f89df13e83aa3eda27d9fe17f7e17ad8a395d3314625b9096",
-      "bytes": 7251
+      "sha256": "c3251b08a53062582ffc2cd37f8164c8d490708b62e1a340219358da59b743f6",
+      "bytes": 7336
     },
     {
       "path": "memorive_desktop/installer/windows/html_host.cs",
