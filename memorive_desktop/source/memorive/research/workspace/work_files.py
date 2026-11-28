@@ -7,8 +7,9 @@
 Line records (memorive/platform/records/lines.py): a line is the row's body as work_memory.py writes it, with id,
 schema, revision and updated added, and kind for a work and a version (a record has its own kind: decision,
 convention ...). The later line of an id is the record as it is now; of two lines of one id the higher revision
-counts. Next to the folder, STATE.md is made again after each change: the works and the conventions, for an agent
-to read first and for the user to look at; nothing reads it back. Registered in file_kinds.py.
+counts. Next to the folder, STATE.md is made again after each update has committed (state_after_commit): the
+works and the conventions, for an agent to read first and for the user to look at; nothing reads it back.
+Registered in file_kinds.py.
 """
 from __future__ import annotations
 
@@ -58,11 +59,6 @@ class _WorkLines:
         for name, start in ((CONVENTIONS, CONVENTIONS_START), (INBOX, INBOX_START)):
             if not (folder / name).exists():
                 write_atomic(folder / name, start.encode('utf-8'))
-        if self.kind != 'work_version':
-            try:
-                write_state(folder, files.kinds['work'], files.kinds['work_record'])
-            except OSError as error:  # a page made from the files; the next change makes it again
-                files.problem(f'WORK_STATE_NOT_WRITTEN:{type(error).__name__}')
         return path
 
     def remove(self, files, entry):
@@ -149,6 +145,16 @@ class WorkVersionFiles(_ByMonth):
 
 # STATE.md -----------------------------------------------------------------------------------------------
 
+def state_after_commit(files, project):
+    """Make STATE.md of a project again, once an update has committed (work_memory.py). Not while the lines are
+    written: a crash between them would leave a page that says more than the records hold, and one update of
+    several lines would make it several times. A page that cannot be written is noted; the next update makes it."""
+    try:
+        write_state(_project_folder(files, project), files.kinds['work'], files.kinds['work_record'])
+    except OSError as error:
+        files.problem(f'WORK_STATE_NOT_WRITTEN:{type(error).__name__}')
+
+
 def write_state(folder, works, records):
     """Make STATE.md of a project folder again from its work files."""
     from memorive.research.workspace.work_memory import STATUSES
@@ -210,7 +216,9 @@ def empty_inbox(folder, sha256: str) -> bool:
     try:
         if hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
             return False
+        # The update has committed already: a file another program holds open (it cannot be replaced) is not
+        # emptied, and the call still succeeds with inbox_emptied false.
+        write_atomic(path, INBOX_START.encode('utf-8'), journal=False)
     except OSError:
         return False
-    write_atomic(path, INBOX_START.encode('utf-8'))
     return True

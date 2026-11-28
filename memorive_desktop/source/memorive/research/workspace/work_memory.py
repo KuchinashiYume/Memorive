@@ -23,7 +23,7 @@ a search goes by the words alone.
 from datetime import datetime
 
 from memorive.research.workspace.store import now, uid
-from memorive.research.workspace.work_files import empty_inbox, inbox_notes, user_conventions
+from memorive.research.workspace.work_files import empty_inbox, inbox_notes, state_after_commit, user_conventions
 
 KINDS = ('progress', 'assessment', 'decision', 'discussion', 'convention', 'lesson')
 STATUSES = ('active', 'paused', 'done')
@@ -258,6 +258,8 @@ class WorkMemory:
                 changed = changed or new
             if changed:
                 work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
+        if self.store.files is not None and self.store.files.keeps('work'):
+            state_after_commit(self.store.files, project)
         out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
         if inbox_filed is not None:
             folder = self._folder(project)
