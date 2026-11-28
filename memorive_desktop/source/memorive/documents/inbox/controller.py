@@ -20,6 +20,7 @@ from memorive.documents.inbox.contracts import (
     CONTRACT_REVISION,
     DISPLAY_STATES,
     InboxError,
+    WorkflowNotReady,
     batch_id_for,
     canonical_sha256,
     immutable,
@@ -426,12 +427,15 @@ class InboxController:
         if self.get_auto_run()["enabled"]:
             for result in results:
                 if result["item"]["state"] == "QUEUED":
-                    auto_dispatch.append(
-                        self.dispatch(
-                            result["item"]["item_id"],
-                            idempotency_key=start_key(result["item"]["item_id"]),
+                    try:
+                        auto_dispatch.append(
+                            self.dispatch(
+                                result["item"]["item_id"],
+                                idempotency_key=start_key(result["item"]["item_id"]),
+                            )
                         )
-                    )
+                    except WorkflowNotReady:
+                        pass  # it waits in the inbox until the models are set
         return {
             "schema_version": "InboxImportBatchReceipt-v1",
             "batch": batch,
@@ -728,12 +732,15 @@ class InboxController:
             )
             for item in candidates:
                 next_attempt = int(item.get("dispatch_attempt", 0)) + 1
-                receipt = self.dispatch(
-                    str(item["item_id"]),
-                    idempotency_key=(
-                        f"core-auto:{item['item_id']}:{next_attempt}"
-                    ),
-                )
+                try:
+                    receipt = self.dispatch(
+                        str(item["item_id"]),
+                        idempotency_key=(
+                            f"core-auto:{item['item_id']}:{next_attempt}"
+                        ),
+                    )
+                except WorkflowNotReady:
+                    break  # every other file waits for the same models
                 dispatched_item_ids.append(str(item["item_id"]))
                 if receipt.get("replayed") is not True:
                     new_dispatch_count += 1
@@ -871,6 +878,8 @@ class InboxController:
             provider=getattr(self,'workflow_snapshot_provider',None)
             if provider:
                 params['workflow_snapshot']=provider()
+                if params['workflow_snapshot'].get('configuration_ready') is not True:
+                    raise WorkflowNotReady()  # before any intent is written (contracts.py)
                 params['literature_review']={'logic_selected':bool(item.get('logic_review_selected',False)),
                     'data_bindings':item.get('data_review_bindings',[]),'source_sha256':item['content_sha256']}
         params_sha = canonical_sha256(params)

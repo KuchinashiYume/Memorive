@@ -831,8 +831,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "b75c4a7ab0ea55cbb119830ba65597e2f8b8c27c3dd8209bb5b4edc5c2f914a9",
-      "bytes": 79458
+      "sha256": "1da69a00f4683818c3acf90e36460267e55143f3249ffdcd59954cdd56233e8d",
+      "bytes": 79725
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -3881,7 +3881,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "aa412398f6691da558d94a1c21789ab166d50155b337b38a2218998c1021e040",
+      "sha256": "9609edb0d3b1efc9926d712903e6d119cd85a0b8d1df1765f094da584b13c1bc",
       "bytes": 326960
     },
     {
@@ -6876,13 +6876,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/contracts.py",
-      "sha256": "223e0fb15fece13ac0762852a6f4be56b3fa9ccab0b102cb6b8a71150c6441e5",
-      "bytes": 2964
+      "sha256": "977f41890f06543aae3f2faf889d4d3938a5cfc31d59eb677ec4891cff623d52",
+      "bytes": 3633
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/controller.py",
-      "sha256": "94271bad41e9439f2f0ce7052c48e544ba1ab5e9a142bebebd12a5060076e065",
-      "bytes": 71693
+      "sha256": "aa2164bf413897241a2888a7ba41bd38cd0381342710523d1a8ab23314b272e3",
+      "bytes": 72234
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/path_policy.py",
@@ -10531,8 +10531,8 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
-      "sha256": "430bae46d506efc49bcc5e4e7bd4bb35ea47115262f575993343cf340a258bf8",
-      "bytes": 26398
+      "sha256": "880cb1bb795f431cd465a2a5b0ed0ca531636b815e5486cd269feb604f1b1693",
+      "bytes": 26665
     },
     {
       "path": "memorive_desktop/integrations/shared/bridge.js",

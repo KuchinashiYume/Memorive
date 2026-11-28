@@ -10,6 +10,8 @@ import json
 import re
 from typing import Any
 
+from memorive.platform.errors import ApplicationError
+
 
 CONTRACT_REVISION = "INBOX-InboxImportContract-r1"
 IMPORTABLE_EXTENSIONS = frozenset(
@@ -27,6 +29,16 @@ class InboxError(RuntimeError):
         super().__init__(code)
         self.code = code
         self.retryable = retryable
+
+
+class WorkflowNotReady(ApplicationError):
+    """A file is dispatched while a step of the workflow has no model (settings, "current flow"). No intent is
+    written, so the file stays queued and a later dispatch starts it once the models are set; an intent frozen with
+    this workflow would fail in the worker and be replayed by every later dispatch of the same key. An application
+    error, so its code reaches the window and the companions (Zotero, Obsidian) through the service."""
+    code = "INBOX_WORKFLOW_NOT_READY"
+    category = "validation"
+    retryable = True
 
 
 def start_key(item_id: str) -> str:
@@ -85,6 +97,7 @@ __all__ = [
     "IMPORTABLE_EXTENSIONS",
     "INTERNAL_STATES",
     "InboxError",
+    "WorkflowNotReady",
     "batch_id_for",
     "canonical_bytes",
     "canonical_sha256",
