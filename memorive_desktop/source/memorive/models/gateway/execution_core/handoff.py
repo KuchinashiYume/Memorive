@@ -116,8 +116,6 @@ class HandoffViolation(ValueError):
 
 
 class HandoffContract:
-    """Versioned immutable event projection for ServiceContracts; never writes RUNTIME_LOG state."""
-
     def __init__(
         self,
         core_schema: Mapping[str, Any],

@@ -1,6 +1,5 @@
-"""Read-only advice on which model route a call could take (preview_route_advice, using
-memorive/exams/evaluation/dynamic_routing_advisory.py), from a snapshot of candidate routes over a time
-window (make_routing_input_window_snapshot). It changes no route; nothing in the app calls it yet.
+"""Read-only route advice for a call (preview_route_advice, via exams/evaluation) from a snapshot of
+candidate routes (make_routing_input_window_snapshot). Changes no route; nothing in the app calls it.
 """
 
 from __future__ import annotations

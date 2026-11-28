@@ -1,6 +1,5 @@
-"""The gateway's errors. fallback.py sorts failures into four classes for the user (key or quota,
-service unavailable, analysis or review model unavailable, transient errors used up) and raises
-DependencyError with a message saying which module, which dependency, what went wrong and what to do.
+"""The gateway's errors. fallback.py sorts failures into four classes for the user and raises
+DependencyError saying the module, dependency, problem and what to do.
 """
 from __future__ import annotations
 
@@ -43,8 +42,9 @@ class EmbedResultInvalid(GatewayError):
 
 
 class RerankResultInvalid(GatewayError):
-    """A rerank reply is invalid (not one score per document, say). It is not used and no success
-    is recorded: a score attached to the wrong chunk would silently skew ranking and selection."""
+    """A rerank reply is invalid (not one score per document, say): not used and no success recorded, since
+    a score on the wrong chunk would silently skew ranking.
+    """
 
 
 class OcrOwnershipBlocked(GatewayError):
@@ -62,9 +62,9 @@ class InvalidHealthcheckTarget(GatewayError):
 
 
 class NonLocalEmbedEndpoint(GatewayError):
-    """The local embedding endpoint (Ollama) is not a loopback address (localhost, 127.0.0.1, ::1).
-    Entrusted data may go only to this computer, so a remote endpoint, configured by mistake or
-    changed, is refused in code rather than trusted from models.yaml."""
+    """The local embedding endpoint (Ollama) is not a loopback address. Entrusted data may go only to this
+    computer, so code refuses a remote endpoint instead of trusting models.yaml.
+    """
 
 
 class DependencyError(GatewayError):

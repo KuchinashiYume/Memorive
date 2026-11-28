@@ -1,12 +1,7 @@
-"""The Ollama adapter for local embeddings (the embed_local slot, used for data entrusted to the user).
-
-- Embeddings use Ollama's current endpoint POST /api/embed (body {model, input}, reply {model,
-  embeddings: [[...]]}, L2-normalized; it replaced /api/embeddings with {model, prompt}). Support for
-  an older local server would go in this adapter only; a local failure never falls back to the
-  cloud (see fallback.FORBIDDEN_FALLBACK).
-- healthcheck only asks GET /api/tags which models are installed and never sends text to embed,
-  so the check itself cannot send entrusted data anywhere.
-- A local service without a key.
+"""Local embeddings through Ollama (embed_local, for entrusted data), without a key.
+- POST /api/embed ({model, input} -> {embeddings}, L2-normalized); support for the older
+  /api/embeddings would go here only; a local failure never falls back to the cloud
+- healthcheck asks only GET /api/tags and never sends text
 """
 from __future__ import annotations
 

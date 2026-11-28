@@ -154,11 +154,8 @@ def _catalog_choices(catalog: Sequence[str], *, limited: bool = True) -> list[st
 
 
 def _catalog_suggestion(configured: str, catalog: Sequence[str]) -> str | None:
-    """Suggest only a live catalog ID that is an unambiguous identity prefix.
-
-    This recovers display-version/tier suffixes such as
-    ``DeepSeek-V4-Flash-0731-maximum`` without treating the alias as a valid
-    API model ID.  The caller must still save the returned exact catalog ID.
+    """A live catalog id that is an unambiguous identity prefix of the configured name (recovers suffixes
+    like DeepSeek-V4-Flash-0731-maximum); the alias is not valid, so the caller must save the exact id.
     """
 
     configured_identity = unicodedata.normalize("NFKC", configured).strip().casefold()

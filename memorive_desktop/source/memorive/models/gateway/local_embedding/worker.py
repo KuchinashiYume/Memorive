@@ -1,9 +1,6 @@
-"""The worker process that asks a local Ollama model for embeddings (seam.py starts it).
-
-The worker accepts one create-only JSON request file, asserts an exact loopback
-endpoint before opening a socket, writes pre-start/terminal sidecars without
-payload text, and emits one strict JSON result on stdout. It never retries,
-discovers models, downloads assets, or falls back to a cloud provider.
+"""Worker process asking a local Ollama for embeddings (started by seam.py): one create-only request
+file, an exact loopback endpoint checked before connecting, sidecars without text, one JSON result.
+No retries, discovery, downloads or cloud fallback.
 """
 
 from __future__ import annotations

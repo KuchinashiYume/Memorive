@@ -1,8 +1,5 @@
-"""DeepSeek adapter (OpenAI-compatible chat/completions).
-
-Supports provider-neutral metadata preflight plus long-running streamed chat
-requests.  Thinking content is observed for accounting but never retained in
-the normalized raw response.
+"""The DeepSeek adapter (OpenAI-compatible): metadata preflight and long streamed chats. Thinking is
+counted but never kept in the raw reply.
 """
 from __future__ import annotations
 

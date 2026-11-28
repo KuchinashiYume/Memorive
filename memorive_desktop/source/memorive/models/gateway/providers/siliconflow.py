@@ -1,10 +1,6 @@
-"""The SiliconFlow adapter: cloud embeddings, reranking and DeepSeek-OCR.
-
-OpenAI-compatible /v1/embeddings (body {model, input}, reply {data: [{embedding}], model, usage});
-/v1/rerank (body {model, query, documents}, reply {results: [{index, relevance_score}], tokens,
-model}). Plain urllib, no SDK; the key comes from the environment, and the Authorization header is
-never logged. The user's own data uses it by default (embed_cloud, rerank; a domestic provider, so
-the region check skips it); entrusted data is embedded locally (ollama.py).
+"""SiliconFlow: cloud embeddings, reranking and DeepSeek-OCR over OpenAI-compatible /v1/embeddings and
+/v1/rerank with urllib. The default for the user's own data (domestic, so no region check);
+entrusted data is embedded locally (ollama.py). The Authorization header is never logged.
 """
 from __future__ import annotations
 

@@ -1,8 +1,5 @@
-"""The embedding role of the local capability broker: its adapter and the check of a reply.
-
-Every vector must have the stated dimension, finite numbers and length 1. The caller supplies the
-function that runs the model (see adapters/__init__.py); memorive/models/gateway/local_embedding is
-the package that embeds with a local model.
+"""The broker's embedding role: every vector has the stated dimension, finite numbers and length 1.
+local_embedding/ is the package that embeds with a local model.
 """
 
 from __future__ import annotations

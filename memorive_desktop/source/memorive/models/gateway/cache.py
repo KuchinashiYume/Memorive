@@ -1,11 +1,9 @@
-"""The model gateway's response cache: exact-match files in the ops area.
-
+"""The gateway's exact-match response cache in files.
 - key = sha256(task_type + model_id + prompt_version + normalized payload); the file name is the
   hash and holds no raw payload.
-- The folder is MEMORIVE_MODEL_GATEWAY_CACHE_DIR, or model_gateway_cache in the ops area
-  (memorive/platform/data_folders.py, ops_root). It is never committed, embedded or searched.
-- Kept simple: exact match only, no expiry, LRU or invalidation. Only successful real calls are
-  cached; the caller decides that.
+- In MEMORIVE_MODEL_GATEWAY_CACHE_DIR, or model_gateway_cache in the ops area; never committed,
+  embedded or searched.
+- No expiry or invalidation; the caller caches only successful real calls.
 """
 from __future__ import annotations
 

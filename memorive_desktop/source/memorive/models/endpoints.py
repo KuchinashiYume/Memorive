@@ -1,8 +1,6 @@
-"""Model names and API endpoints: the patterns a model name must match, the API protocols and the
-rule for an API base URL (public HTTPS only), and how a provider's settings map to its model-list
-URL and authentication header. Shared by the model runner (validation/) and the workflow exam
-(memorive/exams/runner/); the settings (memorive/desktop/settings/contracts.py) and
-external sources (memorive/desktop/settings/external_sources.py) check endpoints with the same rule.
+"""Model names and API endpoints: model name patterns, API protocols, the public-HTTPS-only base-URL
+rule, and each provider's model-list URL and auth header. Used by validation/, the workflow exam,
+desktop/settings/contracts.py and external_sources.py.
 """
 from __future__ import annotations
 

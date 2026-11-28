@@ -1,10 +1,7 @@
-"""The kinds of model run, each a frozen profile sent once.
-
-ReportProfileExecution is the base: freeze() and execute(). The other kinds change what is sent:
-ResearchChatExecution tries again after temporary failures and transcribes pictures,
-AIBriefingExecution can be cancelled before and during its run, ResearchEmbeddingExecution asks for
-embeddings. The settings controller makes one object of each kind and serves them as settings.*
-calls (memorive/desktop/settings/controller.py).
+"""The kinds of model run, each a frozen profile sent once. ReportProfileExecution is the base (freeze,
+execute); ResearchChatExecution retries temporary failures and transcribes pictures,
+AIBriefingExecution can be cancelled, ResearchEmbeddingExecution asks for embeddings. The settings
+controller serves them as settings.* calls.
 """
 import base64
 import copy
@@ -57,12 +54,9 @@ def least_thinking(kind, service, model):
 
 
 class ReportProfileExecution:
-    """Freeze a model profile chosen in Settings and send one request for it.
-
-    It is given what it uses: the settings store (the chosen profiles, and the profile folder the
-    snapshots go in), the model runner that sends the request (LiveModelValidationRunner in
-    memorive/models/validation/runner.py), resolve_local_profile for local models, and count_calls,
-    which adds a result's calls to the settings service's counters.
+    """Freezes a model profile from Settings and sends one request for it. Given the settings store
+    (profiles, snapshot folder), the model runner, resolve_local_profile and count_calls (the service's
+    counters).
     """
     periods = PERIODS
     purpose_prefix = "report_"
@@ -155,7 +149,6 @@ class ReportProfileExecution:
             os.fsync(stream.fileno())
 
     def _finish(self, snapshot_id, result):
-        """Keep the result next to the snapshot and count the calls it made."""
         write_json_atomic(self.root / (snapshot_id + '.result.json'), result)
         self.count_calls(result)
         return result
@@ -184,7 +177,6 @@ class ReportProfileExecution:
         return self._finish(snapshot_id, result)
 
     def _execute_model(self, binding, snapshot_id, prompt, response_schema, output_tokens):
-        """Send the request through the model validation runner."""
         return dict(self.runner.execute_structured_chat(
             profile_kind=binding['profile_kind'], service=binding['service'], model=binding['model'],
             prompt=prompt, response_schema=response_schema, purpose=self.purpose_prefix + binding['period'],

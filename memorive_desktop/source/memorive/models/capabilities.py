@@ -20,11 +20,8 @@ def _identity(value: object) -> str:
 
 
 def infer_api_model_capability(provider: object, model_name: object) -> str:
-    """Classify known non-chat model families without freezing provider catalogs.
-
-    Model availability is still decided by the provider's live ``/models``
-    catalog.  This classifier only keeps models with different input/output
-    contracts away from incompatible workflow nodes.
+    """Keeps known non-chat model families (embedding, reranker, OCR) away from nodes with other input and
+    output; which models exist is still the provider's live /models catalog.
     """
 
     del provider

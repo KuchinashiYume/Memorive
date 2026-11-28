@@ -1,8 +1,5 @@
-"""The analysis role of the local capability broker: its adapter and the check of a reply.
-
-A reply holds a candidate analysis with citations, or says for which targets it abstains and why; an
-analysis without citations is refused. The caller supplies the function that runs the model (see
-adapters/__init__.py).
+"""The broker's analysis role: a reply holds a cited candidate analysis, or which targets it abstains on
+and why; one without citations is refused.
 """
 
 from __future__ import annotations

@@ -73,9 +73,10 @@ def research_chat_should_retry(result: Mapping[str, Any]) -> bool:
 
 
 def answer_fault(schema: Mapping[str, Any], answer: Any) -> tuple[str, str] | None:
-    """(code, what is wrong in words) of a finished reply that cannot be used as the answer to a research question; None
-    when it can, or when the schema is not that of an answer. Only what an answer cannot do without is looked at: a
-    knowledge draft or a note that is not as it should be is left out later and costs no answer."""
+    """(code, words) of a finished reply that cannot be a research answer, else None (also for a non-answer
+    schema). Only what an answer needs is checked: a bad knowledge draft or note is left out later and
+    costs no answer.
+    """
     fields = schema.get('properties') or {}
     if not {'answer', 'citations'} <= set(fields):
         return None

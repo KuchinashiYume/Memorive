@@ -1,19 +1,10 @@
-"""Runs CodeBuddy Code as a command-line model (offline only). Not used for the app's own requests: the
-window runs command-line models through memorive/models/validation/ (see DEVELOPING.md,
-"Code the window does not start").
-
-The adapter binds an immutable launcher/entrypoint, exact ``--model``
-argv, a frozen model catalog and a user-confirmed abstract login fact.  It
-never reads credential material, sends a real CLI prompt, activates a route,
-retries, falls back, or writes the runtime log.  Generated answer text is never identity
-evidence.
+"""Runs CodeBuddy Code as a command-line model (offline only), bound to a frozen entry, --model argument,
+model catalog and a user-confirmed login fact; generated text never proves identity. Shared parts:
+cli_common.py. The app's own requests use models/validation/ (DEVELOPING.md, "Code the window does
+not start").
 
 COMPATIBILITY (兼容): for callers that drive CodeBuddy Code through the execution core; keep it although
 nothing in the app calls it. tests/modules/model_gateway/test_codebuddy_code_adapter.py runs it.
-
-What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
-normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
-CodeBuddy Code: its policy, manifest, behavior hash, invocation and output parsing.
 """
 
 from __future__ import annotations

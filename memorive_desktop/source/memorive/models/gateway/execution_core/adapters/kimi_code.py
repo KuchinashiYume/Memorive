@@ -1,18 +1,10 @@
-"""Runs the Kimi CLI as a command-line model. Not used for the app's own requests: the window runs
-command-line models through memorive/models/validation/ (see DEVELOPING.md, "Code the
-window does not start").
-
-The adapter binds an immutable launcher/entrypoint, exact ``--model`` argv,
-frozen model catalog, access profile and entitlement snapshot.  Generated
-answer text is never identity evidence.  It does not retry, fall back from an
-expired subscription to a paid API key, activate a route, or write the runtime log.
+"""Runs the Kimi CLI as a command-line model, bound to a frozen entry, --model argument, model catalog,
+access profile and entitlement snapshot; generated text never proves identity, and an expired
+subscription never falls back to a paid API key. Shared parts: cli_common.py. The app's own requests
+use models/validation/ (DEVELOPING.md, "Code the window does not start").
 
 COMPATIBILITY (兼容): for callers that drive the Kimi CLI through the execution core; keep it although
 nothing in the app calls it. tests/modules/model_gateway/test_kimi_code_adapter.py runs it.
-
-What it shares with the other command-line adapters (sidecar, entitlement or login checks, result
-normalization, the receipt) is in cli_common.py; this module keeps what is specific to the
-Kimi Code: its policy, manifest, behavior hash, invocation, stream parsing and Q2 projection.
 """
 
 from __future__ import annotations

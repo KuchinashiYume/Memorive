@@ -1,10 +1,8 @@
-"""Running a custom command-line model tool described by a template (templates.py).
-
-execute() checks the request against the template, prepares an attempt folder (prompt, schema and
-image files as the template asks), builds the command line and the environment, records what is
-about to run (command.pre.json), runs it on the runner's process transport, parses the output and,
-for a structured request, checks the answer against the schema. It always returns a result with a
-receipt and writes command.post.json; a failure is a result with status FAILED, not an exception.
+"""Runs a custom command-line tool from its template (templates.py): checks the request, prepares an
+attempt folder, builds command line and environment, writes command.pre.json, runs on the runner's
+process transport, parses the output and checks a structured answer against its schema. Always
+returns a result with a receipt and writes command.post.json; a failure is a FAILED result, not an
+exception.
 """
 from copy import deepcopy
 import hashlib

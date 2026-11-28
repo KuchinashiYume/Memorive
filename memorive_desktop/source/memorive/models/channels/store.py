@@ -30,8 +30,6 @@ SANDBOX_MARKER_BYTES = b"CHANNEL_ACCOUNTING_SANDBOX_V1\n"
 
 
 class ChannelLedgerStore(LedgerStore):
-    """Single-writer channel ledger whose root must stay inside one sandbox."""
-
     def __init__(
         self,
         root: Path | str,

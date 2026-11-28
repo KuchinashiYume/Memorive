@@ -6,11 +6,8 @@ from __future__ import annotations
 
 class ProviderAdapter:
     def probe_model_capabilities(self, slot, *, timeout: int = 30) -> dict:
-        """Make a metadata-only live request and return normalized capabilities.
-
-        The request must not send user content.  Provider adapters decide which
-        metadata endpoint and, if required, which frozen capability registry to
-        use.  This makes the startup contract provider-neutral at Router level.
+        """A live metadata-only request (no user content) returning normalized capabilities; the adapter picks
+        the endpoint and any frozen capability registry.
         """
         raise NotImplementedError
 

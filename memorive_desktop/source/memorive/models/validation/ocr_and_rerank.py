@@ -69,12 +69,10 @@ def _normalize_deepseek_ocr_markdown(value: object) -> object:
 
 @dataclass
 class _OcrAttempt:
-    """One OCR request while it runs (execute_ocr_image).
-
-    The request is set when it is made; the route that sends it (_send_ocr_api, _send_ocr_local,
-    _send_ocr_cli) fills in the counts, the reply and the route's evidence, and may tighten
-    max_output_tokens and timeout_seconds (local) or rebind service to the saved CLI identity (CLI);
-    _ocr_result builds the result from them. A failure is reported from the counts as they are."""
+    """One OCR request while it runs: the route (_send_ocr_api, _local or _cli) fills counts, reply and
+    evidence, and may tighten limits (local) or rebind service to the saved CLI identity (CLI);
+    _ocr_result builds the result, and a failure reports the counts as they are.
+    """
 
     # The request.
     profile_kind: str
@@ -121,11 +119,9 @@ class _OcrAttempt:
 
 @dataclass
 class _RerankAttempt:
-    """One rerank request while it runs (execute_rerank).
-
-    The request is set when it is made; the route that sends it (_send_rerank_api, _send_rerank_local)
-    fills in the count, the parsed reply and the route's evidence; _rerank_result checks the ranking and
-    builds the result. A failure is reported from the count as it is."""
+    """One rerank request while it runs: the route fills count, reply and evidence; _rerank_result checks
+    the ranking, and a failure reports the count as it is.
+    """
 
     # The request.
     profile_kind: str
@@ -158,11 +154,8 @@ class _RerankAttempt:
 
 
 class _SpecializedModelExecutionMixin:
-    """Capability-specific OCR and reranker transports for model exams.
-
-    These methods deliberately do not route either capability through the
-    structured-chat or embedding adapters.  A completed request therefore
-    proves the capability that the workflow node actually consumes.
+    """OCR and rerank transports for model exams, kept apart from chat and embeddings so a completed request
+    proves the capability the workflow node uses.
     """
 
     @staticmethod
@@ -312,7 +305,6 @@ class _SpecializedModelExecutionMixin:
             attempt.headers.clear()
 
     def _send_ocr_api(self, attempt: _OcrAttempt) -> None:
-        """Send the page image to an OpenAI-compatible API and read the reply."""
         profile = _api_profile(attempt.service)
         if profile is None or profile.provider_family != "OPENAI_COMPATIBLE":
             raise ValueError("OCR_API_PROFILE_UNSUPPORTED")
@@ -738,7 +730,6 @@ class _SpecializedModelExecutionMixin:
         attempt.cost_evidence = "CHATGPT_SUBSCRIPTION_CLI_NO_PER_CALL_PRICE_RECEIPT"
 
     def _ocr_result(self, attempt: _OcrAttempt) -> Any:
-        """The result of a reply that passed: the text (DeepSeek OCR output normalized) and its receipt."""
         if not isinstance(attempt.content, str) or not attempt.content.strip():
             raise ValueError("OCR_RESPONSE_EMPTY")
         if not attempt.token_usage:
@@ -936,7 +927,6 @@ class _SpecializedModelExecutionMixin:
             attempt.headers.clear()
 
     def _send_rerank_api(self, attempt: _RerankAttempt) -> None:
-        """Send the query and documents to the rerank API and parse its reply."""
         profile = _api_profile(attempt.service)
         if profile is None or profile.provider_family != "OPENAI_COMPATIBLE":
             raise ValueError("RERANK_API_PROFILE_UNSUPPORTED")
@@ -1032,7 +1022,6 @@ class _SpecializedModelExecutionMixin:
         )
 
     def _send_rerank_local(self, attempt: _RerankAttempt) -> None:
-        """Send the query and documents to the local rerank endpoint and parse its reply."""
         endpoint_value = attempt.service.get("rerank_endpoint")
         if (
             attempt.service.get("endpoint_kind") != "local_reranker"
@@ -1080,7 +1069,6 @@ class _SpecializedModelExecutionMixin:
         attempt.price = 0.0
 
     def _rerank_result(self, attempt: _RerankAttempt) -> Any:
-        """Check the returned ranking against the documents sent and build the result and its receipt."""
         results = attempt.document.get("results") if isinstance(attempt.document, Mapping) else None
         if not isinstance(results, list):
             raise ValueError("RERANK_RESULTS_MISSING")

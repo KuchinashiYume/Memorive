@@ -102,11 +102,8 @@ def _safe_text(value: Any, limit: int) -> str:
 
 
 class LocalModelProductController:
-    """Discover and verify loopback model servers without running inference.
-
-    Verification is deliberately limited to GET-only health/model-list endpoints.
-    It never starts a process, downloads a model, sends a prompt, resolves a host
-    name, or reaches a non-loopback address.
+    """Finds and checks loopback model servers with GET health and model-list endpoints only: no process,
+    download, prompt, name resolution or non-loopback address.
     """
 
     adapter_kind = "desktop_local_model_loopback_read_only_v1"
@@ -125,8 +122,8 @@ class LocalModelProductController:
         }
         state = self._load() if self.state_path.exists() else {
             "schema_version": "DesktopLocalModelState-v1", "revision": -1, "endpoints": {}}
-        # The built-in services cannot be removed. A state file may lack one all the same: saving a service at a
-        # built-in's address used to replace it, and removing that service then removed the built-in too.
+        # Built-in services cannot be removed, but an older state file may lack one: saving at its address used
+        # to replace it, and removing that service removed the built-in.
         missing = [row for row in _DEFAULT_ENDPOINTS
                    if self._endpoint_id(row[1], row[2]) not in state["endpoints"]]
         for display_name, kind, endpoint in missing:
@@ -446,7 +443,7 @@ class LocalModelProductController:
             state = self._load()
             existing = state["endpoints"].get(endpoint_id)
             if isinstance(existing, Mapping) and not existing.get("user_added"):
-                # This address is a built-in service already in the list (it used to be replaced by the new one).
+                # This address is already a built-in service in the list.
                 raise LocalModelProductError("LOCAL_MODEL_ENDPOINT_ALREADY_LISTED")
             state["endpoints"][endpoint_id] = {
                 "endpoint_id": endpoint_id,

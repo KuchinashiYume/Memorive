@@ -1,14 +1,7 @@
-"""Create-only encryption for a user-selected file or directory.
-
-It deliberately uses the Windows current-user DPAPI boundary.  Every file
-is split into independently authenticated chunks; chunk order and object
-identity are bound through DPAPI optional entropy.  Logical names and the
-directory layout live only in the encrypted manifest.
-
-The public operation is copy-first: it never overwrites, renames or deletes the
-selected source.  A caller needs a separate destructive authority to perform a
-later source disposition step; this module intentionally has no such API.
-Only tests call it.
+"""Create-only encryption of a chosen file or folder with the Windows current-user DPAPI: files in
+separately authenticated chunks, their order and identity bound through DPAPI entropy; names and
+layout only in the encrypted manifest. Copy-first: the source is never changed or deleted, and
+there is no API for it. Only tests call it.
 """
 
 from __future__ import annotations
@@ -573,11 +566,8 @@ def encrypt_selected_path(
     *,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> dict[str, Any]:
-    """Create and round-trip verify an encrypted copy of a file or directory.
-
-    ``encrypted_root`` must not exist.  The source is read twice and its exact
-    inventory must remain stable throughout the operation.  No source mutation
-    or deletion API exists in this module.
+    """Creates and round-trip verifies an encrypted copy. encrypted_root must not exist; the source is read
+    twice and must not change meanwhile.
     """
 
     if not isinstance(chunk_size, int) or not MIN_CHUNK_SIZE <= chunk_size <= MAX_CHUNK_SIZE:

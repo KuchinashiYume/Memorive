@@ -1,12 +1,8 @@
-"""The model runners.
-
-ModelValidationRunner is the interface the settings controller holds. FailClosedModelValidationRunner
-answers every request with NOT_RUN; it is used outside the desktop service. LiveModelValidationRunner
-sends the requests: verify_api_model and verify_cli_model check a profile; execute_structured_chat
-checks a chat, sends it through _send_api, _send_cli or _send_local and builds the result in
-_chat_result; embeddings, OCR and reranking come from its two mixins (embeddings.py,
-ocr_and_rerank.py). _ChatAttempt holds one attempt's evidence. validation_result is the result of a
-check before it runs; default_executable_resolver finds the command-line tool a profile names.
+"""The model runners: ModelValidationRunner (the controller's interface),
+FailClosedModelValidationRunner (NOT_RUN, outside the desktop service) and LiveModelValidationRunner.
+The live one checks profiles (verify_api_model, verify_cli_model) and runs chats
+(execute_structured_chat -> _send_api / _send_cli / _send_local -> _chat_result); embeddings, OCR and
+reranking come from embeddings.py and ocr_and_rerank.py. _ChatAttempt holds an attempt's evidence.
 """
 from __future__ import annotations
 
@@ -303,12 +299,10 @@ def default_executable_resolver(value: str) -> str | None:
 
 @dataclass
 class _ChatAttempt:
-    """One structured chat request while it runs (LiveModelValidationRunner.execute_structured_chat).
-
-    The request and what preparation decided are set when it is made; the route that sends it
-    (_send_api, _send_cli, _send_local) fills in the reply, the counts and the route's evidence;
-    the finish reads them. failed() builds the result of a request that did not succeed, from the
-    values as they are at that moment."""
+    """One structured chat request while it runs: preparation sets the request, the route fills reply,
+    counts and evidence, and the finish reads them; failed() builds a failed result from the values as
+    they are.
+    """
 
     # The request.
     profile_kind: str
@@ -523,10 +517,9 @@ class _ChatAttempt:
 
 
 class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecutionMixin):
-    """Sends the app's model requests: API and command-line chat (execute_structured_chat),
-    embeddings, OCR and reranking (the mixins above), the API model list and the minimal
-    verification requests. The workflow exams (WorkflowExams, memorive/exams/runner/) hold a runner
-    and send their requests through these methods."""
+    """Sends the app's model requests: API and command-line chat, embeddings, OCR, reranking, the API model
+    list and verification requests. The workflow exams (exams/runner/) send through it too.
+    """
 
     def _preserve_capacity_response(self, body: bytes, *, partial: bool = False) -> dict[str, Any]:
         """Retain visible output on failure without copying credentials/thinking."""
@@ -990,7 +983,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         return self._chat_result(attempt)
 
     def _send_api(self, attempt: "_ChatAttempt") -> Mapping[str, Any] | None:
-        """Send the request to the provider's API; a failed result, or None with the reply on attempt."""
         try:
             profile = _api_profile(attempt.service)
         except ValueError as error:
@@ -1197,12 +1189,10 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         attempt.route = "EXISTING_SETTINGS_API_TRANSPORT"
 
     def _send_cli(self, attempt: "_ChatAttempt") -> Mapping[str, Any] | None:
-        """Run the command-line tool; a failed result, or None with the reply on attempt.
-
-        _cli_executable finds the tool (and checks its exact identity when the profile asks for it),
-        _run_cli runs it once in a fresh workspace, _cli_exit_failure reads how the run ended and
-        _read_cli_reply reads the reply (for Codex its event stream first). Every result after the tool
-        ran counts one model call and one process launch (_ChatAttempt.tool_failed).
+        """Runs the command-line tool; a failed result, or None with the reply on attempt: _cli_executable (find
+        it, checking its exact identity if asked), _run_cli (once, in a fresh workspace), _cli_exit_failure
+        and _read_cli_reply. After the tool ran, every result counts one model call and one launch
+        (tool_failed).
         """
         adapter_id = attempt.service.get("adapter_id")
         if not isinstance(adapter_id, str):
@@ -1252,10 +1242,10 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
     def _run_cli(
         self, attempt: "_ChatAttempt", adapter_id: str, executable: str
     ) -> tuple[ProcessResult, Continuation]:
-        """Run the tool once in a fresh workspace: the response schema file (Codex), the command line,
-        the continuation of an earlier session when the profile keeps one, the check that the command
-        names exactly the requested model (when the profile asks), the run, and the session record
-        afterwards. Returns the process result and the continuation."""
+        """Runs the tool once in a fresh workspace: Codex's response schema file, the command line, continuation
+        of an earlier session if the profile keeps one, the exact-model check if asked, the run and the
+        session record. Returns (process result, continuation).
+        """
         thinking_mode = attempt.model.get("thinking_mode", "")
         if not isinstance(thinking_mode, str):
             thinking_mode = ""
@@ -1327,9 +1317,9 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
     def _cli_exit_failure(
         self, attempt: "_ChatAttempt", process: ProcessResult, continuation: Continuation
     ) -> Mapping[str, Any] | None:
-        """How the run ended: a continuation whose session record failed, a tool that did not start,
-        ran out of time, wrote more than allowed or exited with an error gives a failed result.
-        Otherwise None, with the run's output sizes and the usage it reported on the attempt."""
+        """A failed result when the continuation's session record failed or the tool did not start, timed out,
+        wrote too much or exited with an error; else None, with output sizes and reported usage.
+        """
         if (continuation.enabled and process.started and process.returncode == 0
                 and continuation.diagnostic.get("session_record_status") != "SUCCESS"):
             return attempt.failed(
@@ -1383,10 +1373,10 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
     def _read_cli_reply(
         self, attempt: "_ChatAttempt", adapter_id: str, process: ProcessResult, continuation: Continuation
     ) -> Mapping[str, Any] | None:
-        """The reply: for Codex its event stream first (_check_codex_events); then the models the tool
-        reports must include the requested one (for the strict purposes a tool other than Codex must
-        report one), and the answer document must be there. None with the answer on the attempt, or a
-        failed result."""
+        """Reads the reply (Codex's events first, _check_codex_events): the reported models must include the
+        requested one (strict purposes need a non-Codex tool to report one) and the answer must be there.
+        None with the answer on attempt, or a failed result.
+        """
         if adapter_id == "codex_cli":
             failed = self._check_codex_events(attempt, process, continuation)
             if failed is not None:
@@ -1527,7 +1517,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         return None
 
     def _send_local(self, attempt: "_ChatAttempt") -> Mapping[str, Any] | None:
-        """Ask the local model; a failed result, or None with the reply on attempt."""
         if attempt.service.get("structured_chat_adapter") == "LOCAL_OPENAI_COMPATIBLE_CHAT_V1":
             return self._send_local_openai_compatible(attempt)
         if (
@@ -1633,7 +1622,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         )
 
     def _chat_result(self, attempt: "_ChatAttempt") -> Mapping[str, Any]:
-        """The result of a request whose route got a reply: the returned model checked, usage, cost and the receipt."""
         from memorive.models.provider_aliases import catalog_alias
         provider_alias = catalog_alias(attempt.service, attempt.requested_model, [attempt.returned_model]) if attempt.profile_kind == 'API' else None
         if (unicodedata.normalize("NFKC", attempt.returned_model).strip()

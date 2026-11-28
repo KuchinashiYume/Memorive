@@ -1,8 +1,4 @@
-"""The distillation role of the local capability broker: its adapter and the check of a reply.
-
-A reply gives facts, the source they come from and an uncertainty between 0 and 1. The caller
-supplies the function that runs the model (see adapters/__init__.py).
-"""
+"""The broker's distillation role: a reply gives facts, their source and an uncertainty from 0 to 1."""
 
 from __future__ import annotations
 

@@ -1,9 +1,5 @@
-"""Runs the Codex CLI as a command-line model (CodexCliAdapter with CodexCliPolicy) and reads the event
-stream it prints. memorive/models/validation/cli_route.py uses its parser for the Codex requests the
-app sends.
-
-It does not select routes, retry, activate a profile, write
-the runtime log, or read credential values for evidence.
+"""Runs the Codex CLI as a command-line model and reads its event stream; models/validation/cli_route.py
+uses this parser for the app's Codex requests.
 """
 
 from __future__ import annotations

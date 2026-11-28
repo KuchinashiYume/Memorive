@@ -1,8 +1,6 @@
-"""The model gateway: the one way the document and research code calls a model.
-
-Callers use call(), embed(), rerank(), ocr(), healthcheck() and region_preflight() below and never a
-vendor SDK. ModelGateway adds versioned prompts (PromptRegistry), the response cache, cost records
-(CostManager) and retries with error classes (FallbackPolicy) around each provider call.
+"""The one way document and research code calls a model: call(), embed(), rerank(), ocr(),
+healthcheck() and region_preflight(), never a vendor SDK. ModelGateway adds versioned prompts, the
+response cache, cost records, retries and error classes.
 """
 from __future__ import annotations
 
@@ -136,9 +134,8 @@ class ModelGateway:
         slot = self.config.slot(task_type)   # api_key_env becomes quota_account, model_id goes into the cache key
         key = self.cache.key(task_type, slot.model_id, prompt_version, payload)
 
-        # A cache hit returns without a call (a cost record with cache_hit=true is still written, at no
-        # cost). A disaster-recovery retry can bypass the cached reply; it keeps the same key and a
-        # successful call refreshes the cache, so a bad reply is not replayed again.
+        # A cache hit sends nothing (its cost record says cache_hit). bypass_cache skips it for a recovery
+        # retry; the key is the same, so success replaces a bad cached reply.
         if not bypass_cache:
             hit = self.cache.get(key)
             if hit is not None:
@@ -147,14 +144,11 @@ class ModelGateway:
         # Only when a real request is about to be sent; a cache hit sends nothing.
         region_receipt = self._require_region_authorization(task_type, slot)
 
-        # FallbackPolicy wraps the request: transient errors are retried, configuration errors stop it,
-        # every failure is logged.
         result, retries = self.fallback.run(
             task_type, slot, lambda: self._dispatch_with_region_receipt(task_type, slot, region_receipt, payload))
         result["prompt_version"] = prompt_version
         if result.get("text"):               # only successful, non-empty replies are cached
             self.cache.put(key, result)
-        # The cost record (cache_hit=false; retries come from FallbackPolicy).
         return self.cost.record(task_type, result, slot, prompt_version, retries=retries, cache_hit=False)
 
     # ── embeddings: the same slot, retries and cost record as call() ──
@@ -286,10 +280,10 @@ class ModelGateway:
 
     # ── local embedding readiness: only embed_local; document embedding stops when not ready ──
     def healthcheck(self, task_type: str) -> dict:
-        """Whether the local embedding model is ready (GET /api/tags; no text is sent). Returns {ready,
-        ...}; when not ready, a message about data ownership is added, which document embedding logs when
-        it stops. Only embed_local: the cloud slot needs no such check, and its message would be wrong
-        there, so other slots are refused."""
+        """Whether the local embedding model is ready (GET /api/tags, no text sent); when not, adds the
+        data-ownership message document embedding logs. Only embed_local: the message would be wrong for the
+        cloud slot.
+        """
         if task_type != "embed_local":
             raise InvalidHealthcheckTarget(
                 f"healthcheck 仅用于 embed_local 安全阀预检,不适用于 {task_type!r};"
@@ -312,11 +306,11 @@ class ModelGateway:
 
     # ── the region check before an overseas API: look up the slot, then decide in region_gate ──
     def region_preflight(self, task_type: str, *, probe=None) -> dict:
-        """Before calling an overseas API (GPT, Gemini, Claude), look up this computer's exit region:
-        mainland China stops the call, elsewhere lets it through, an unknown region is left to the user.
-        Only the exit region is probed; no API request is made. region_gate.py states the two premises
-        (it holds only behind a global TUN proxy; a passed region does not mean the key works).
-        Domestic, local, human and placeholder slots are skipped. probe can be injected for tests."""
+        """Before calling an overseas API, probes only the exit region: mainland China stops the call, elsewhere
+        passes, unknown is left to the user. region_gate.py states its premises (the geo lookup and the API
+        share one explicit proxy; passing does not prove the key works). Domestic, local, human and
+        placeholder slots are skipped.
+        """
         slot = self.config.slot(task_type)    # an unknown task_type raises UnknownTaskType
         return region_gate.preflight_for_slot(
             slot, probe=probe or getattr(self, "_region_probe", None)
@@ -348,12 +342,10 @@ def current_gateway():
 
 
 def call(task_type: str, payload: dict, *, bypass_cache: bool = False) -> dict:
-    """A chat call. Usage: from memorive.models.gateway import call; call("distill", {...})"""
     return current_gateway().call(task_type, payload, bypass_cache=bypass_cache)
 
 
 def embed(task_type: str, inputs: list) -> dict:
-    """An embedding call (document embedding): from memorive.models.gateway import embed; embed("embed_cloud", [text, ...])"""
     return current_gateway().embed(task_type, inputs)
 
 
@@ -372,7 +364,6 @@ def ocr(
     source_sha256: str,
     data_ownership: str,
 ) -> dict:
-    """OCR of one page image; callers go through the gateway, never to a provider directly."""
     return current_gateway().ocr(
         task_type,
         image_bytes,
@@ -384,7 +375,6 @@ def ocr(
 
 
 def healthcheck(task_type: str) -> dict:
-    """Whether the local embedding model is ready (document embedding): healthcheck("embed_local") returns {ready, message, ...}"""
     return current_gateway().healthcheck(task_type)
 
 
