@@ -48,7 +48,8 @@ DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|RESEARCH_SETTINGS_METHODS|froz
     'memo.thread_forget','memo.ask','memo.cancel','memo.memory_save','memo.memory_forget','memo.topic_change',
     'memo.agent_dispatch','memo.knowledge_health','memo.feedback_revise','memo.interests','memo.interest_remove',
     'memo.weight_settings','memo.weight_save','memo.weight_preview','memo.vectors','memo.material_metadata','memo.material_metadata_save',
-    'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add'})
+    'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add',
+    'memo.memory_folder','memo.memory_folder_open','memo.rebuild_index'})
     |CONNECTION_METHODS|CONVERSATION_METHODS|ATTACHMENT_METHODS|ANSWER_EVIDENCE_METHODS|answer_versions.METHODS
     |ANSWER_SAVE_METHODS)
 SETTINGS_FIELDS={'profile_ref','memory_enabled','use_recent_interests','context_chars','recent_messages','agent',
@@ -118,6 +119,8 @@ class ResearchWorkspace:
         self.interrupted_during_model_call = []  # filled by _recover_after_restart
         # What the start found in the data files: records brought into the database, rows still ahead of their files.
         self.files_report = None
+        from memorive.research.workspace.data_folder import DataFolder
+        self.data_folder = DataFolder(self)  # the projects' memory folders and the rebuild, for the settings page
         if recover:
             self.files_report = self.store.bring_up_to_files()
             self._log_files_report()
@@ -654,7 +657,9 @@ class ResearchWorkspace:
             'memo.weight_settings': self.weights.settings, 'memo.weight_save': self.weight_save, 'memo.vectors': self.vector_control,
             'memo.weight_preview': self.weight_preview, 'memo.material_metadata': self.weights.metadata,
             'memo.material_metadata_save': self.weights.metadata_save,
-            'memo.handoff': self.handoff, 'memo.export_handoff': self.export_handoff}
+            'memo.handoff': self.handoff, 'memo.export_handoff': self.export_handoff,
+            'memo.memory_folder': self.data_folder.state, 'memo.memory_folder_open': self.data_folder.open,
+            'memo.rebuild_index': self.data_folder.start}
         return routes[method](**p)
 
     def close(self):

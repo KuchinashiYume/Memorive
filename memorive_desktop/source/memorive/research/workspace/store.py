@@ -370,7 +370,9 @@ class Store:
             try:
                 items=json.loads(note.read_text(encoding='utf-8'))
             except (OSError,ValueError):
-                continue  # a note cut off before it was complete: nothing of its write was written yet
+                # Notes are written whole before any file of their write: a note that cannot be read held no write.
+                notes.append(note)
+                continue
             def written(item):
                 key=(item['kind'],item['id'])
                 if item['deleted']:
