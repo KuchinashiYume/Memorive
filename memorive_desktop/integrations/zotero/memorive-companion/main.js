@@ -236,7 +236,11 @@ var Memorive = {
     const field = name => { try { return paper.getField(name) || ""; } catch (e) { return ""; } };
     const about = { item_key: paper.key, library_id: String(paper.libraryID), version: String(paper.version || 0), title: field("title") || paper.getDisplayTitle() || "?",
       ...(this.group(paper) ? { group_id: this.group(paper) } : {}) };
+    // creators as Zotero holds them, for the paper's short name (the first author's family name); authors as before.
+    const creator = c => ({ creatorType: Zotero.CreatorTypes.getName(c.creatorTypeID) || "author",
+      ...(c.fieldMode === 1 ? { name: c.lastName || "" } : { lastName: c.lastName || "", firstName: c.firstName || "" }) });
     const bibliography = paper.isRegularItem() ? { authors: paper.getCreators().map(a => a.name || [a.firstName, a.lastName].filter(Boolean).join(" ")).filter(Boolean),
+      creators: paper.getCreators().map(creator).slice(0, 100), short_title: field("shortTitle"), date: field("date"),
       year: String(Zotero.Date.strToDate(field("date")).year || field("date") || ""), doi: field("DOI"), abstract: field("abstractNote"), citation_key: field("citationKey"),
       tags: paper.getTags().map(x => x.tag).slice(0, 60) } : {};
     const { files, notes } = this.children(paper), mine = c => !only || only.includes(c);

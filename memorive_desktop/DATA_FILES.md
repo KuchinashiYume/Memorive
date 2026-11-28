@@ -21,8 +21,8 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
   core_jobs/<job>/artifacts/ the products of a processing job: the folder of the paper it processed
                              (a paper in a storage location on another drive has it there instead;
                              MaterialPlaces.products(job) in memorive/platform/folders/places.py knows where)
-    [Smith2024] Sleep and memory/
-      [FolderManifest][Smith2024] Sleep and memory.json   the paper's identity and file list (below)
+    [DOC_7A2F91D0C8E6B145] Sleep and memory/
+      [FolderManifest][DOC_7A2F…] Sleep and memory.json   the paper's identity and file list (below)
       [PDF] [RawMD] [CleanMD] [Chunks] [Card] [Analysis] ...   as before, unchanged
       checks/                data.md, data.jsonl, logic.md, logic.jsonl: the job's current checks
       checks/history/        each report as published, <report id>.md and .json (the files the job binds)
@@ -33,6 +33,7 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
     web/                     pages the browser extension recorded (later)
     notes/                   snapshots of Obsidian and Zotero notes (later)
     locations.json           the storage locations on other drives
+    bibliography.jsonl       each paper's bibliography and short name (paper folders, below)
   projects/                  PROJECTS: one folder per project
     [P-4F2A] Memorive development/
       project.json           identity, bound external folders, settings of the project
@@ -93,7 +94,7 @@ below the data root.
 ## Ids
 
 - **Ids that exist are kept as they are.** A record that is already in the database keeps its id (`default`,
-  `thread…`, `fb_…`, `mem_…`, a paper id like `Smith2024`). Writing the same old record to a file twice
+  `thread…`, `fb_…`, `mem_…`, a paper id like `DOC_7A2F91D0C8E6B145`). Writing the same old record to a file twice
   gives one record, because the id is the same.
 - **A new id** in v2.00 is made as before: a prefix of the record's kind and a random UUID in hex
   (`store.uid`): `project_…`, `chat_…`, `msg_…` (a message, and an answer), `fb_…` (knowledge), `mem_…` (memory).
@@ -112,7 +113,7 @@ A reference to another record is `<id>`, optionally followed by `#<part>` and `@
 
 | Reference | Means |
 | --- | --- |
-| `Smith2024#c0042` | chunk `c0042` of the paper `Smith2024` |
+| `DOC_7A2F91D0C8E6B145#c0042` | chunk `c0042` of the paper `DOC_7A2F91D0C8E6B145` |
 | `chat_3f2a…#msg_9b1c…` | a message of a conversation |
 | `msg_9b1c…@2` | version 2 of an answer |
 | `fb_91c0…` | a knowledge entry, as it is now |
@@ -189,7 +190,7 @@ status: "active"
 revision: 3
 by: {"as":"user","who":"user"}
 at: "2026-11-27T10:12:03+08:00"
-basis: [{"quote":"12% lower","ref":"Smith2024#c0042"},{"ref":"A-01JDK…@2"}]
+basis: [{"quote":"12% lower","ref":"DOC_7A2F91D0C8E6B145#c0042"},{"ref":"A-01JDK…@2"}]
 review_due: "2027-05-26"
 ---
 Subjects who slept less than six hours scored 12% lower on the working memory task. It holds for …
@@ -219,6 +220,22 @@ Subjects who slept less than six hours scored 12% lower on the working memory ta
 An original held by Zotero is looked for at `path`; when it is not there (renamed or moved in Zotero), where the last Zotero sync puts the attachment with the same `library` and `attachment` keys. Either file counts only with the same `sha256`; other bytes there mean the source changed, nothing there means memo gives the text it kept.
 
 v1 manifests are still read; a v1 manifest means `source` `{"held_by": "memo"}`.
+
+A paper's id is `DOC_` and the first 16 hex characters of its original's SHA-256 (`naming.paper_id_of_source`).
+It never changes, and the folder is named `[<id>] <title from the file name>`. People read the paper's short name
+instead, `<family name><year> <short title>`, for example `Kim2021 Sleep and memory` (`naming.short_name`). The
+family name is the first author's as Zotero holds it, compound, accented or Chinese, or an institution's one-field
+name. The year is the first four-digit year of the publication year, else of the item's date. The short title is
+Zotero's Short Title, else the title before its subtitle, at most 60 UTF-16 units. Without a family name or a year
+the short name is the short title alone; a paper that came without a bibliography has a short title of its file
+name.
+
+`library/bibliography.jsonl` keeps them, one line record per change (`documents/library/bibliography.py`; kind
+`paper_bibliography`, the id the original's SHA-256 in capitals): the title, Zotero's creators, the year, the DOI,
+Zotero's library, item and attachment keys, the Short Title, the short name made from them, and
+`edited_short_name` when the user renamed the paper in the library (`library.rename_paper`). A later sync keeps the
+user's name; renaming to "" removes it. The last line of an id counts, and a sync that changes nothing writes no
+line. Folder and file names do not follow the short name in v2.00.
 
 ## The order of a write
 
@@ -273,6 +290,8 @@ the state of running work (connector jobs, stages, previews, write-backs, folder
 what is fetched or computed again (metadata observed for a DOI, card fields indexed for search, rankings,
 coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
 conversation leaves, which ends with it.
+
+The library keeps each paper's bibliography and short name in `library/bibliography.jsonl` (paper folders, above).
 
 ## Rebuilding
 

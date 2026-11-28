@@ -3,6 +3,7 @@ each one has, opening and exporting them, and the read confirmation (paper_revie
 """
 from __future__ import annotations
 
+from memorive.documents.library.bibliography import shown as bibliography_shown
 from memorive.platform.folders import BUILT_IN
 from memorive.platform.projection_reads import projection_request, once_per_projection
 from copy import deepcopy
@@ -47,6 +48,7 @@ LIBRARY_METHODS = frozenset(
         "library.inject_fault",
         "library.restore",
         "library.effect_metrics",
+        "library.rename_paper",
     }
 )
 
@@ -99,7 +101,10 @@ class LibraryProductController:
         include_synthetic_projection: bool = True,
         core_artifact_provider: Callable[[], list[Mapping[str, Any]]] | None = None,
         core_job_artifact_provider: Callable[[str], list[Mapping[str, Any]]] | None = None,
+        bibliography: Any = None,
     ):
+        # bibliography: the papers' bibliographies and short names (bibliography.py, library/bibliography.jsonl).
+        self.bibliography = bibliography
         self.service = service
         self.control_store = control_store
         self.contract_root = contract_root.resolve()
@@ -1248,8 +1253,19 @@ class LibraryProductController:
             **self.paper_review.metadata(artifact_id),
         }
 
+    @staticmethod
+    def _paper_source(row: Mapping[str, Any]) -> str | None:
+        """The sha256 of a paper row's PDF (its lineage names it); None for any other row."""
+        if row.get("kind") != "文献":
+            return None
+        return next((str(item)[len("sha256:"):].upper() for item in row.get("lineage") or [] if str(item).startswith("sha256:")), None)
+
     def _public(self, row: Mapping[str, Any]) -> dict[str, Any]:
         result = deepcopy(dict(row))
+        source = self._paper_source(row) if self.bibliography is not None else None
+        if source:
+            # display_name: the name the file had when it came in (its product file is named [PDF][<id>] …)
+            result.update(bibliography_shown(self.bibliography.of(source), str(row.get("display_name") or "")))
         result.update(self._refinement_metadata(str(row.get("artifact_id") or "")))
         result.update(self._core_metadata(str(row.get("artifact_id") or "")))
         if result.get("review_confirmed"):
@@ -1339,6 +1355,34 @@ class LibraryProductController:
                 }
             )
         return rows
+
+    def rename_paper(self, artifact_id: str, short_name: Any) -> dict[str, Any]:
+        """The user's short name of a paper ("" goes back to the one made from its bibliography). Its id and its
+        folders stay as they are."""
+        if self.bibliography is None:
+            raise LibraryProductError("LIBRARY_BIBLIOGRAPHY_UNAVAILABLE")
+        self._sync_core_artifacts()
+        row = self._rows_by_id.get(self.core_row_aliases.get(artifact_id, artifact_id))
+        source = self._paper_source(row) if row is not None else None
+        if source is None:
+            raise LibraryProductError("LIBRARY_ARTIFACT_NOT_FOUND")
+        try:
+            self.bibliography.rename(source, short_name, file_name=str(row.get("display_name") or ""))
+        except ValueError as error:
+            raise LibraryProductError(str(error)) from None
+        return {"status": "RENAMED", "artifact": self.get_artifact(artifact_id)}
+
+    def remember_bibliography(self, sha256: str, document: Mapping[str, Any]) -> None:
+        """The bibliography a connected app gave for a paper (research/workspace/desktop_connections.py): its title,
+        creators, year, DOI, Zotero's keys and Short Title; the short name is made from them unless the user set one."""
+        if self.bibliography is None:
+            return
+        zotero = {k: str(document[v]) for k, v in (("library", "library_id"), ("item", "item_key"), ("attachment", "attachment_key"))
+                  if document.get(v)}
+        self.bibliography.remember(sha256, title=str(document.get("title") or ""), creators=document.get("creators") or [],
+                                   year=str(document.get("year") or ""), date=str(document.get("date") or ""),
+                                   doi=str(document.get("doi") or ""), short_title=str(document.get("short_title") or ""),
+                                   zotero=zotero)
 
     def get_artifact(self, artifact_id: str) -> dict[str, Any]:
         """One library row as the library page shows it. The id of a product file gives the row of
@@ -1436,8 +1480,11 @@ class LibraryProductController:
                 continue
             if storage_filter not in {"all", (public.get("storage") or {"id": BUILT_IN})["id"]}:
                 continue
+            about = public.get("bibliography") or {}
             domain = " ".join(
-                str(public[key]) for key in ("artifact_id", "display_name", "kind", "status", "task", "relative_path")
+                [str(public[key]) for key in ("artifact_id", "display_name", "kind", "status", "task", "relative_path")]
+                + [str(public.get("short_name") or ""), str(about.get("title") or ""), " ".join(about.get("authors") or []),
+                   str(about.get("doi") or "")]
             ).casefold()
             if term and term not in domain:
                 continue
@@ -1445,7 +1492,8 @@ class LibraryProductController:
         if sort.startswith("updated"):
             rows.sort(key=lambda row: (row["updated_at"], row["artifact_id"]), reverse=sort.endswith("desc"))
         else:
-            rows.sort(key=lambda row: (row["display_name"].casefold(), row["artifact_id"]), reverse=sort.endswith("desc"))
+            rows.sort(key=lambda row: ((row.get("short_name") or row["display_name"]).casefold(), row["artifact_id"]),
+                      reverse=sort.endswith("desc"))
         total = len(rows)
         start = (page - 1) * page_size
         selected = rows[start : start + page_size]
@@ -1608,6 +1656,9 @@ class LibraryProductController:
         if method == "library.confirm_core_review":
             self._require_keys(accepted, {"artifact_id"})
             return self.paper_review.confirm(str(accepted["artifact_id"]))
+        if method == "library.rename_paper":
+            self._require_keys(accepted, {"artifact_id", "short_name"})
+            return self.rename_paper(str(accepted["artifact_id"]), accepted["short_name"])
         if method == "library.refresh":
             self._require_keys(accepted, set())
             return {"schema_version": "LibraryLibraryRefreshReceipt-v1", "catalog_count": len(self._rows_by_id), "canonical_artifact_registry_actual_reads": 0, "status": "PASS"}
