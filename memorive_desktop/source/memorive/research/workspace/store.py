@@ -29,6 +29,18 @@ class _Connection(sqlite3.Connection):
         self.forgetting=False  # Store.forgetting: this transaction makes the user's text go
         self.forgotten={}  # while forgetting: (kind, id) -> the body put, or None when deleted, of every row changed
 
+def rows_behind(files,db,scan):
+    """Rows of kinds kept in files that hold more than their files: their revisions by (kind, id), and the
+    "kind:id" of those ahead, sorted. db may be a connection that only reads."""
+    kinds=sorted(files.kinds)
+    marks=','.join('?'*len(kinds))
+    rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
+    held=dict(scan.deleted)  # a deletion the files hold counts as holding the row's revision
+    held.update({key:entry.revision for key,(entry,_path) in scan.entries.items()})
+    revisions={(r['kind'],r['id']):r['revision'] for r in rows if files.keeps(r['kind'],json.loads(r['body']),db)}
+    return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
+
+
 class Store:
     def __init__(self,root,*,lifecycle_clock=None,language=lambda: 'zh-CN',files=None):
         """language: returns the language the first project of a new workspace is named in. files: the DataFiles
@@ -350,14 +362,15 @@ class Store:
             restored(self.files,entry,db)
 
     def _behind(self,db,scan):
-        """Rows of kinds kept in files that hold more than their files: (kind, id) of each, sorted."""
-        kinds=sorted(self.files.kinds)
-        marks=','.join('?'*len(kinds))
-        rows=db.execute(f'SELECT kind,id,revision,body FROM objects WHERE kind IN ({marks})',kinds).fetchall() if kinds else []
-        held=dict(scan.deleted)  # a deletion the files hold counts as holding the row's revision
-        held.update({key:entry.revision for key,(entry,_path) in scan.entries.items()})
-        revisions={(r['kind'],r['id']):r['revision'] for r in rows if self.files.keeps(r['kind'],json.loads(r['body']),db)}
-        return revisions,sorted(f'{k}:{i}' for (k,i),revision in revisions.items() if held.get((k,i),0)<revision)
+        return rows_behind(self.files,db,scan)
+
+    def _refresh_pages(self,every):
+        """Pages made from records (STATE.md of working memory), after records came from the files: every page when
+        rows changed or were rebuilt, otherwise only those missing."""
+        for kind in self.files.kinds.values():
+            refresh=getattr(kind,'refresh',None)
+            if refresh is not None:
+                refresh(self.files,every)
 
     BACKUP_NAME='research_workspace_v1.before-files.sqlite3'
     UNFINISHED='unfinished-writes'  # folder next to the database: one note per write of several records under way
@@ -517,6 +530,7 @@ class Store:
         for note in notes:
             note.unlink(missing_ok=True)  # a start may have settled it already
         self.files.rebuild_catalog(self.files.scan())
+        self._refresh_pages(every=bool(restored or behind or removed or undone or self._start_undone))
         # A copy kept aside that cannot be opened cannot have forgotten text taken out of it: the user is told.
         return {'restored':restored,'exported':behind,'removed':removed,'unread':unread,'undone':sorted(f'{k}:{i}' for k,i in undone|self._start_undone),
                 'duplicates':scan.duplicates,'problems':self._start_problems+scan.problems+settling+self._unreadable_copies()}
@@ -535,12 +549,20 @@ class Store:
                 db.execute('DELETE FROM objects WHERE kind=? AND id=?',(kind,identity))
             for entry,_path in scan.entries.values():
                 self.restore(entry,db)
-        self.files.rebuild_catalog(scan)
         counts={}
         for kind,_identity in scan.entries:
             counts[kind]=counts.get(kind,0)+1
-        self.files.note_build(now(),counts)
-        return {'records':counts,'duplicates':scan.duplicates,'problems':scan.problems}
+        problems=list(scan.problems)
+        try:
+            self.files.rebuild_catalog(scan)
+        except (OSError,sqlite3.Error) as error:
+            # The rows are made again already; the catalog follows at the next start (bring_up_to_files), and the
+            # rebuild is not noted as done.
+            problems.append(f'CATALOG_NOT_WRITTEN:{type(error).__name__}')
+        else:
+            self.files.note_build(now(),counts)
+        self._refresh_pages(every=True)
+        return {'records':counts,'duplicates':scan.duplicates,'problems':problems,'covers':sorted(self.files.kinds)}
 
     def snapshot(self,kinds):
         """The rows of these kinds as they are, for comparing before and after a rebuild."""

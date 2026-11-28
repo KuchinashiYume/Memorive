@@ -125,6 +125,18 @@ class WorkFiles(_WorkLines):
         path = folder / 'works.jsonl'
         return [path] if path.is_file() else []
 
+    def refresh(self, files, every):
+        """STATE.md of each project with working memory, made again once its records came from the files (a
+        start that brought rows up or exported them, a rebuild; Store._refresh_pages); every=False makes only
+        the pages that are missing."""
+        for folder in files.kinds['project'].known(files).values():
+            if not (folder / 'work').is_dir() or (not every and (folder / STATE).is_file()):
+                continue
+            try:
+                write_state(folder, self, files.kinds['work_record'])
+            except OSError as error:
+                files.problem(f'WORK_STATE_NOT_WRITTEN:{type(error).__name__}')
+
 
 class _ByMonth(_WorkLines):
     folder_name = ''

@@ -60,7 +60,7 @@ def test_a_rebuild_from_files_gives_the_same_rows(data_root):
     with store.tx() as db:
         db.execute("DELETE FROM objects WHERE kind='project'")
     report = store.rebuild_from_files()
-    assert report == {"records": {"project": 3}, "duplicates": [], "problems": []}
+    assert (report["records"], report["duplicates"], report["problems"]) == ({"project": 3}, [], [])
     assert store.snapshot(["project"]) == before
     assert [r["path"].split("/")[0] for r in store.files.catalog.find("project_a")] == ["projects"]
     assert json.loads((data_root / "index" / "BUILD.json").read_text(encoding="utf-8"))["records"] == {"project": 3}
@@ -766,3 +766,32 @@ def test_an_agent_that_opens_research_data_from_before_files_first_keeps_it_and_
         assert _memories(desktop) == ["New note from an agent after the update.", "Old note: report in Celsius."]
     finally:
         desktop.close()
+
+
+def test_a_check_of_a_folder_whose_database_was_deleted_makes_no_database(data_root):
+    from memorive.research.workspace.rebuild import run
+    root = data_root / "workspace" / "research_workspace"
+    _store(data_root).put("project", "project_a", "project_a", {"name": "A", "vault": None, "index_epoch": 0})
+    for path in root.glob("research_workspace_v1.sqlite3*"):
+        path.unlink()
+    found = run(data_root, check=True)
+    assert found["records"] == {"project": 2} and "WORKSPACE_DATABASE_MISSING" in found["problems"]
+    assert not list(root.glob("research_workspace_v1.sqlite3*"))
+    assert "project" in found["covers"] and "work" in found["covers"]
+
+
+def test_the_page_of_where_a_project_stands_comes_back_after_a_rebuild_and_a_start(data_root):
+    from memorive.research.workspace.rebuild import run
+    from memorive.research.workspace.work_memory import WorkMemory
+    root = data_root / "workspace" / "research_workspace"
+    ws = ResearchWorkspace(root, catalog=lambda: [], recover=True)
+    WorkMemory(ws).update("default", {"client_id": "dev_claude", "name": "Claude"}, name="Peak at 3.2 min missing",
+                          next_step="Run the blank again")
+    ws.close()
+    (page,) = (data_root / "projects").glob("*/STATE.md")
+    page.unlink()
+    run(data_root)
+    assert "Peak at 3.2 min missing" in page.read_text(encoding="utf-8")
+    page.unlink()
+    ResearchWorkspace(root, catalog=lambda: [], recover=True).close()
+    assert "Peak at 3.2 min missing" in page.read_text(encoding="utf-8")
