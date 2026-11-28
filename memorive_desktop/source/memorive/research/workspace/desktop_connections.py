@@ -41,8 +41,8 @@ def job_results(library, job_id):
 
 def held_elsewhere(workspace, document):
     """Where a connected app keeps a document's PDF, for the inbox (documents/storage/external.py): memo processes it
-    and keeps no copy. From Zotero also the item's first author's family name, year and DOI: the paper's id is made
-    from them (a paper of Zotero needs no other confirmation of its author and year)."""
+    and keeps no copy. From Zotero also the item, attachment and library keys and the DOI; author, year and short
+    name are the library's bibliography (library/bibliography.jsonl, written from the same document)."""
     from memorive.documents.storage import external
     connection = workspace.store.get('connection', document['connection_id']) or {}
     provider = connection.get('provider')
@@ -56,10 +56,8 @@ def held_elsewhere(workspace, document):
     if provider == 'zotero':
         record.update({k: str(document[v]) for k, v in (('item', 'item_key'), ('attachment', 'attachment_key'),
                                                          ('library', 'library_id')) if document.get(v)})
-        authors = document.get('authors') or []
-        record['bibliographic'] = {k: v for k, v in {
-            'surname': external.surname_of(authors[0]) if authors else '', 'year': external.year_of(document.get('year')),
-            'doi': str(document.get('doi') or ''), 'item': str(document.get('item_key') or '')}.items() if v}
+        if document.get('doi'):
+            record['bibliographic'] = {'doi': str(document['doi'])}
     return record
 
 

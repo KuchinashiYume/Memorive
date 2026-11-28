@@ -23,7 +23,7 @@ HELD_BY = ('zotero', 'obsidian')
 PRESENT, MISSING, CHANGED = 'present', 'missing', 'changed'
 _SHA = re.compile(r'[0-9A-Fa-f]{64}')
 _KEYS = {'held_by', 'path', 'sha256', 'bytes', 'item', 'attachment', 'library', 'bibliographic'}
-_BIBLIOGRAPHIC = {'surname', 'year', 'doi', 'item'}
+_BIBLIOGRAPHIC = {'doi'}  # author, year and short name come from library/bibliography.jsonl (G4)
 
 
 def checked(value: Any) -> dict | None:
@@ -84,16 +84,3 @@ def state(record: Mapping[str, Any]) -> str:
         return MISSING
     except OSError:  # a drive not there, a file held so it cannot be read: not reachable now
         return MISSING
-
-
-def surname_of(author: str) -> str:
-    """The family name in an author as the Zotero companion gives it: "Smith, John", "John Smith" or one name."""
-    author = ' '.join(str(author).split())
-    if ',' in author:
-        return author.split(',', 1)[0].strip()
-    return author.rsplit(' ', 1)[-1] if ' ' in author else author
-
-
-def year_of(value: str) -> str:
-    found = re.search(r'(1[5-9]|20)\d\d', str(value or ''))
-    return found.group(0) if found else ''
