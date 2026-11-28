@@ -102,7 +102,7 @@ DESCRIPTIONS = {
         'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
         'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
         'what the client named in by wrote, and the word of the user only where its source quotes them. When you find that one is wrong, change it '
-        'with memo_work_update. versions_of shows what it said before. conventions_file is what the user wrote in conventions.md of the project: '
+        'with memo_work_update. versions_of shows what it said before. An excerpt a record rests on with state changed is another version now, with state gone it is not there any more: check what the record says before you go on from it. conventions_file is what the user wrote in conventions.md of the project: '
         'follow it like the conventions. inbox holds notes an agent wrote while memo was not running: write them down with memo_work_update and '
         'pass its sha256 as inbox_filed.',
     'memo.work_update':
