@@ -43,6 +43,8 @@ class ReviewService:
             if places.offline(job_id) is not None:
                 raise ValueError('STORAGE_LOCATION_OFFLINE')
             return places.products(job_id)
+        # Jobs and reports the database has lost come back from the papers' checks/ first, then the notes on them.
+        self.reports_brought_up=self.store.bring_up_reports(self._document_jobs(),reachable_products)
         self.notes_brought_up=self.store.bring_up_notes(reachable_products)
         self.lock=threading.RLock()
         self.active=set()
@@ -91,6 +93,30 @@ class ReviewService:
                         # A concurrent completion owns its saved result. Re-read next tick.
                         if str(error)!='REVIEW_VERSION_CONFLICT':
                             raise
+    def _document_jobs(self):
+        """(job_id, register) of each document job with a data review step that the review database does not have:
+        register() makes its row from the job's own snapshot, as register(context) did when it started."""
+        from types import SimpleNamespace
+        known={job['job_id'] for job in self.store.jobs()}
+        found=[]
+        try:
+            listed=self.worker.facade.list_jobs()['jobs']
+        except Exception:  # the job store cannot be read now: nothing is made again this start
+            return found
+        for row in listed:
+            if row.get('job_type')!='memorive-core' or row['job_id'] in known:
+                continue
+            try:
+                snapshots=self.worker.facade.get_job(row['job_id']).get('snapshots',{})
+                nodes={n.get('node_id') for n in snapshots['workflow_definition']['content'].get('nodes',[])}
+                given=snapshots['resolved_task_input']['content']
+                context=SimpleNamespace(job_id=row['job_id'],item_id=str(given['item_id']),source_name=str(given.get('display_name') or ''),
+                    source_sha256=str(given['content_sha256']).upper(),workflow_config=snapshots['workflow_config']['content'])
+            except (KeyError,TypeError,AttributeError,ValueError,OSError):
+                continue
+            if DATA_NODE in nodes:
+                found.append((row['job_id'],lambda context=context:self.register(context)))
+        return found
     def register(self,context):
         config=deepcopy(dict(context.workflow_config))
         choice=config.get('literature_review',{})

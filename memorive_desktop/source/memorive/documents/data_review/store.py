@@ -254,6 +254,62 @@ class ReviewStore:
         # A line record: the disposition as the database keeps it, with the fields every line has.
         append(folder/NOTES,dict(value,id=value['operation_id'],kind='disposition',schema=NOTE_SCHEMA,at=value['created_at'],
                                  by={'as':'user','who':'user'}))
+    def bring_up_reports(self,jobs,products_of):
+        """The jobs of a data review the database does not have (it was deleted, or moved aside as damaged), made
+        again from their papers' folders. jobs: (job_id, register) of each document job with a data review step;
+        register() makes the job's row as when it started (ReviewService.register). Its reports are those of
+        checks/history/*.json (and <report id>.json beside them, from an earlier version), each taken only with its
+        report_sha256 and its job; the current ones are those checks/data.jsonl and logic.jsonl name. A job whose
+        products cannot be reached now (a location offline) is passed over: the next start looks again. A job with no
+        report there is left: its review had not published anything."""
+        restored,problems=0,[]
+        known={job['job_id'] for job in self.jobs()}
+        for job_id,register in jobs:
+            if job_id in known:
+                continue
+            try:
+                products=Path(products_of(job_id))
+                found={}
+                for path in sorted([*products.glob('*/'+CHECKS+'/'+HISTORY+'/*.json'),*products.glob('*/*.json')]):
+                    if not re.fullmatch(r'[a-z]+-[A-Fa-f0-9]{24,64}\.json',path.name):
+                        continue
+                    try:
+                        value=json.loads(path.read_text(encoding='utf-8'))
+                        whole=(isinstance(value,dict) and value.get('report_sha256')==digest({k:v for k,v in value.items() if k!='report_sha256'})
+                               and value.get('source_id')==job_id and value.get('kind') in {'DATA','LOGIC'} and value.get('report_id')==path.stem)
+                    except (OSError,ValueError):
+                        whole=False
+                    if not whole:
+                        problems.append(f'REVIEW_REPORT_FILE_NOT_TAKEN:{path.parent.name}/{path.name}')
+                        continue
+                    found[value['report_id']]=(value,path.parent.parent if path.parent.name==HISTORY else path.parent)
+            except (OSError,ValueError):
+                continue
+            if not found:
+                continue
+            register()
+            changes={}
+            with self.connect() as db:
+                for report_id,(value,_root) in found.items():
+                    db.execute('INSERT OR IGNORE INTO review_reports VALUES(?,?,?,?,?)',(report_id,job_id,value['kind'],'PUBLISHED',packed(value)))
+            for kind,name in (('DATA','data'),('LOGIC','logic')):
+                of_kind=[(report_id,root) for report_id,(value,root) in found.items() if value['kind']==kind]
+                if not of_kind:
+                    continue
+                current=None
+                for report_id,root in of_kind:
+                    try:
+                        head=read_lines(root/(name+'.jsonl')).records[:1]
+                    except OSError:
+                        head=[]
+                    if head and head[0].get('id') in found:
+                        current=head[0]['id']
+                current=current or sorted(of_kind)[-1][0]
+                key='data' if kind=='DATA' else 'logic'
+                changes.update({key+'_report_id':current,key+'_state':found[current][0]['status']})
+            self.update(job_id,'REPORTS_BROUGHT_UP_FROM_FILES',changes)
+            restored+=len(found)
+        return {'restored':restored,'problems':problems}
     def bring_up_notes(self,products_of):
         """The database as the review.jsonl files say, and those files written for notes only the database holds.
         products_of(job_id): the products folder of a job; one that cannot be reached now (a storage location
