@@ -483,7 +483,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
   .memorive-update.lock            资料的共享锁
   data-owner.json                  这份资料属于哪个安装
   …/profile/
-    README.md  AGENTS.md           给人和给 Agent 的说明，每次启动按界面语言重写
+    README.md  AGENTS.md           给人看的说明（界面语言）和给 Agent 的（英文），每次启动重写
     projects/[P-…] 项目名/         一个研究项目：资料、对话和回答、知识、记忆、工作记忆
     library/sessions/[S-…] 标题/   导入的 AI 对话；library/locations.json 是存储位置
     global/  ledger/               所有项目共用的记忆；忘掉过什么（无原文）

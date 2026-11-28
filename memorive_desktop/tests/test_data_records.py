@@ -221,7 +221,7 @@ def test_the_guides_are_written_in_the_interface_language_and_again_when_changed
     from memorive.platform.records.guides import AGENTS, MARK, README, write_guides
     assert write_guides(tmp_path, "zh-CN") == []
     assert (tmp_path / "README.md").read_text("utf-8") == MARK + "\n" + README["zh-CN"]
-    assert (tmp_path / "AGENTS.md").read_text("utf-8") == MARK + "\n" + AGENTS["zh-CN"]
+    assert (tmp_path / "AGENTS.md").read_text("utf-8") == MARK + "\n" + AGENTS  # English only
     (tmp_path / "README.md").write_text(MARK + "\nedited", "utf-8")
     write_guides(tmp_path, "ja-JP")  # a language without its text yet gets the Chinese one
     assert (tmp_path / "README.md").read_text("utf-8") == MARK + "\n" + README.get("ja-JP", README["zh-CN"])

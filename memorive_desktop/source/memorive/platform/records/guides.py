@@ -1,7 +1,8 @@
 """README.md and AGENTS.md in the data root (DATA_FILES.md, "The data folder"): what each folder is and what may be
 edited by hand, for people; what to read first, how to look things up and how to write, for agents.
 
-memo writes both at each start of the research workspace (service.py), in the interface language. Each begins with
+memo writes both at each start of the research workspace (service.py): README.md in the interface language,
+AGENTS.md in English, since only agents read it. Each begins with
 MARK; a file of that name without MARK as its first line is the user's own and is never touched (GUIDE_KEPT). A file
 that has MARK is written again only when its text is not the one memo would write: a new version, another interface
 language, or a hand edit (the files say so). The names come from the folder policy (profile_files). A file that
@@ -22,7 +23,7 @@ README = {
 
 Memorive 的论文、对话、知识和设置都在这个文件夹里。项目、导入的对话和工作记忆是普通文件（一行一条 JSON 的 `.jsonl`，或者 Markdown），用文本编辑器就能看；`workspace/` 里的数据库是这些文件的索引，坏了可以从文件重建。
 
-这份说明和旁边的 `AGENTS.md` 由 memo 每次启动时按界面语言重写，在这里改了会被盖掉。想自己写一份，删掉第一行的记号，memo 就不再动它。
+这份说明由 memo 每次启动时按界面语言重写，旁边写给 Agent 的 `AGENTS.md` 用英文写，在这两份里改了都会被盖掉。想自己写一份，删掉第一行的记号，memo 就不再动它。
 
 ## 各文件夹
 
@@ -55,29 +56,28 @@ Memorive 的论文、对话、知识和设置都在这个文件夹里。项目�
 """,
 }
 
-AGENTS = {
-    'zh-CN': f"""# 给 Agent：这个资料文件夹
+# For agents only, so in English whatever the interface language (yume 2026-11-28), like STATE.md.
+AGENTS = f"""# For agents: this data folder
 
-这是 Memorive 的资料文件夹，用户的论文、对话、知识和项目进展都在这里。各文件夹是什么、哪些能手改，见 `README.md`。这份文件由 memo 每次启动时重写。
+This is the data folder of Memorive: the user's papers, conversations, knowledge and the state of their projects. `README.md` says what each folder is and what may be edited by hand. memo writes this file again at each start.
 
-## 先读
+## Read first
 
-1. 你在做的项目的 `projects/[P-…] 项目名/STATE.md`：在做、放下和做完的工作，每件的下一步，Agent 记下的约定。
-2. 同一个文件夹的 `conventions.md`：用户写的约定，照着做。
-3. `inbox.md` 横线下面如果有笔记，是上一个 Agent 在 memo 没开时留的。
+1. `projects/[P-…] <name>/STATE.md` of the project you work on: the works being done, put aside and done, the next step of each, and the conventions agents recorded.
+2. `conventions.md` in the same folder: the user's conventions. Follow them.
+3. Notes below the line of `inbox.md`, if any: what an earlier agent noted while memo was not running.
 
-## 查
+## Look things up
 
-- memo 开着、你已经接入时，用 memo 的工具：`memo_search` 找片段，`memo_read_evidence` 按编号重读原文，`memo_work_list` 和 `memo_work_resume` 接着上次的工作，`memo_work_search` 找工作记录。合并、推送、删除、发布之前，用 `memo_work_search` 带 `before_action` 查约定。这样拿到的只有用户授权给你的项目，片段带出处。
-- 也可以直接读文件，只读你在做的那个项目。`.jsonl` 一行一条 JSON，同一个 `id` 以最后一行为准；一条一个文件的记录，开头 `---` 之间每行一个 `键: JSON 值`，下面是 Markdown。格式见 [DATA_FILES.md]({DATA_FILES_URL})。
+- When memo is running and you are connected, use its tools: `memo_search` for excerpts, `memo_read_evidence` to read an excerpt again by its id, `memo_work_list` and `memo_work_resume` to go on with a work, `memo_work_search` for work records. Before you merge, push, delete or publish, call `memo_work_search` with `before_action` for the conventions about it. You get only the projects the user granted you, and every excerpt comes with its source.
+- You may also read the files directly; read only the project you work on. A `.jsonl` file holds one JSON object per line, and the last line of an `id` is the record as it is now. A record kept as one file starts with a header between `---` lines, one `key: JSON value` per line, then Markdown. The formats are in [DATA_FILES.md]({DATA_FILES_URL}).
 
-## 写
+## Write
 
-- 用 `memo_work_update` 记进度、判断、决定、约定。决定和约定要带用户的原话作出处；猜的不要写成定的；不要写密钥。
-- memo 没开时，把要记的写在项目 `inbox.md` 的横线下面，下次连上 memo 时用 `memo_work_update` 记下。
-- 别的文件不要改，也不要删：`conventions.md` 是用户的，`STATE.md` 会重新生成，记录文件由 memo 写，删掉一个文件等于删掉那条记录。
-""",
-}
+- Record progress, assessments, decisions and conventions with `memo_work_update`. A decision or a convention needs the user's own words as its source; do not write a guess as settled; never write a secret.
+- When memo is not running, write what you would record below the line of the project's `inbox.md`; record it with `memo_work_update` the next time memo is running.
+- Do not edit or delete any other file: `conventions.md` is the user's, `STATE.md` is made again, memo writes the record files, and deleting a file deletes its record.
+"""
 
 
 def write_guides(root: Path | str, locale: str) -> list[str]:
@@ -88,7 +88,8 @@ def write_guides(root: Path | str, locale: str) -> list[str]:
     problems = []
     for logical, texts in (('DATA_README', README), ('DATA_AGENTS', AGENTS)):
         path = Path(root) / names[logical]
-        data = (MARK + '\n' + texts.get(locale, texts['zh-CN'])).encode('utf-8')
+        text = texts if isinstance(texts, str) else texts.get(locale, texts['zh-CN'])
+        data = (MARK + '\n' + text).encode('utf-8')
         try:
             if path.exists():
                 old = path.read_bytes()

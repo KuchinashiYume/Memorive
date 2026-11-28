@@ -117,7 +117,7 @@ session archive does).
 | The vectors step 02 makes of a paper's chunks: in Chroma for step 06 of the same paper, and once more for the research search | `document_embed_embed.py` and `chunk_vectors.py` in `memorive/documents/processing` (`chunk_vectors.sqlite3` next to Chroma's folder) |
 | The vectors of a research project's excerpts, taken over from those of step 02 or made with a vector model the user chose; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to the research store) |
 | Imported chat sessions and refinement tasks | `memorive/sessions/archive` (files under `library/sessions/`, its SQLite file as their index), `memorive/desktop/current_task/refinement_tasks.py` |
-| `README.md` and `AGENTS.md` of the data root, written at each start in the interface language | `memorive/platform/records/guides.py` |
+| `README.md` and `AGENTS.md` of the data root, written at each start (README.md in the interface language, AGENTS.md in English) | `memorive/platform/records/guides.py` |
 | Exam plans, results and score history | `memorive/exams` (`score_history.py`, the `workflow_exams/` run folders) |
 | Messages, window state, work log | `memorive/desktop/messages`, `memorive/desktop/service/control_store.py`, `memorive/desktop/work_log` |
 | Where the running program, a portable copy's data and the desktop's own folder are | `product/desktop/active_place.py`; Setup and the update helper: `Engine.DesktopFolder`, `StateFolder`, `WebViewPath` in `installer/windows/installation_cross_setup.cs` |
