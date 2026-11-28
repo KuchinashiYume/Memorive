@@ -56,10 +56,8 @@ SECRET_ENV_NAME = "MEMORIVE_ServiceContracts_IPC_SECRET_HEX"
 
 
 def _configure_shutdown_order(raw_parent_level, *, kernel=None):
-    """Run after our GUI in Windows session end, preserving the existing flags.
-
-    Windows ends higher levels first; 0x100..0x3ff is application-owned.
-    No guessed timeout or SHUTDOWN_NORETRY/forced termination is introduced.
+    """Ends after the GUI at Windows session end, keeping existing flags. Windows ends higher levels first
+    and 0x100..0x3ff are the application's; no guessed timeout, SHUTDOWN_NORETRY or forced kill.
     """
     result = {'status': 'UNBOUND', 'parent_level': None, 'level': None}
     if not isinstance(raw_parent_level, str) or not raw_parent_level.isdecimal():
@@ -447,8 +445,7 @@ async def weekly_external_refresh(controller, stop) -> None:
                 return controller._leaderboard_service().refresh(automatic=True, should_stop=stop.is_set)
             await asyncio.to_thread(update)
         except (ValueError, OSError, TypeError, KeyError):
-            # Existing metadata receipts and UI state expose source failures.
-            # They never take down the application or its exam service.
+            # Source failures show in metadata receipts and UI state; they never take down the app or exam service.
             pass
         try:
             await asyncio.wait_for(stop.wait(), timeout=60)
@@ -479,9 +476,8 @@ async def run(
     folders = ProfileFolderManager(profile_root)
     service_root = folders.path_for("SERVICE")
     store = DurableJobStore(service_root / "business.sqlite3", owner_id="inbox-application-service")
-    # DiagnosticCore's frozen public contract expects a root locator even for
-    # the SQLite successor store.  This is metadata only; it does not expose
-    # the path through IPC or support projections.
+    # DiagnosticCore's frozen contract wants a root locator even for the SQLite store; metadata only, never
+    # sent over IPC or into support projections.
     store.root = service_root
     facade = ApplicationFacade(store)
     settings_controller = build_settings_controller(profile_root)

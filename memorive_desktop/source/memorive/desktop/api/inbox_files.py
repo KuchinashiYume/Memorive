@@ -1,8 +1,6 @@
-"""Files the person picks or drops, and the inbox items they look at: InboxFilesMixin of ProductApi.
-
-The file dialogs for the inbox, for a comparison group and for a research conversation; staging
-dropped paths (links and junctions are refused); previewing, locating and opening an inbox item.
-Importing and the saved items are the inbox controller's (memorive/documents/inbox/controller.py).
+"""InboxFilesMixin: file dialogs (inbox, comparison group, research conversation), staging dropped paths
+(links and junctions refused) and previewing, locating and opening inbox items. Importing and saved
+items are documents/inbox/controller.py's.
 """
 from __future__ import annotations
 
@@ -20,8 +18,6 @@ from memorive.platform.windows_paths import windows_io_path
 
 
 class InboxFilesMixin:
-    """Files the window picks or drops, and the inbox items it previews, locates and opens."""
-
     def _effective_directory(self, role: str) -> Path:
         if role not in {"workspace_root", "artifact_root", "external_library"}:
             raise ValueError("DIRECTORY_ROLE_INVALID")
@@ -80,11 +76,10 @@ class InboxFilesMixin:
         return self.stage_inbox_paths([str(path) for path in selected])
 
     def pick_opportunity_files(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Papers for a research opportunities comparison group, chosen in the system file dialog.
-
-        The dialog opens in options["directory"] when it is a folder (a connected library's folder),
-        else in the workspace folder. The chosen files are copied into the inbox staging folder, as
-        pick_inbox_files does; the page passes the copies' paths to opportunities.group_add_files."""
+        """Comparison group papers from the file dialog, opened in options["directory"] when it is a folder,
+        else the workspace. Chosen files are copied to inbox staging; the page passes the copies to
+        opportunities.group_add_files.
+        """
         if self._window is None:
             raise RuntimeError("PRODUCT_WINDOW_NOT_ATTACHED")
         from webview import FileDialog

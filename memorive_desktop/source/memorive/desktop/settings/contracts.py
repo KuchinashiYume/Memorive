@@ -36,9 +36,8 @@ EXTERNAL_LIBRARY_PROVIDERS = frozenset(
 LANGUAGES = frozenset({"zh-CN", "en-US", "ja-JP"})
 CLOSE_BEHAVIORS = frozenset({"ASK", "EXIT", "TRAY"})
 REFERENCE = re.compile(
-    # References are opaque local pointers. Preserve namespaces from imported
-    # settings without reading, exporting or rewriting stored secret values.
-    # Newly bound credentials always use the Memorive namespace.
+    # References are opaque local pointers: imported namespaces are kept without reading or rewriting
+    # secrets; new credentials use the Memorive namespace.
     r"^REF:windows:[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[A-Za-z0-9._-]{1,64}/[A-Za-z0-9._-]{1,64}$"
 )
 IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")

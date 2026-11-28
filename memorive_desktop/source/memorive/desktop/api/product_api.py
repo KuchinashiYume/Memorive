@@ -52,12 +52,8 @@ class ProductApi(
     ExpressionPacksMixin,
 ):
     def _profile_path(self, logical_directory: str) -> Path:
-        """Resolve a declared profile directory through the packaged policy.
-
-        Normal startup creates the manager in ``__init__``. Recovery helpers
-        and frozen test harnesses can intentionally construct ``ProductApi``
-        without running that startup path, so initialize the same manager
-        lazily instead of reverting to ad-hoc path joins.
+        """Resolves a profile directory by the packaged policy, creating the folder manager lazily: recovery
+        helpers and frozen test harnesses build ProductApi without the startup that creates it.
         """
 
         profile_root = Path(self._profile_root).resolve(strict=False)
@@ -92,10 +88,8 @@ class ProductApi(
             from product_identity import BINDING
 
             if BINDING.get("channel") == "SANDBOX_TEST_ONLY_UNSIGNED":
-                # app.main owns private-profile selection and bootstrapping.  A
-                # second selection here used ``state_dir.parent`` as a new data
-                # root and created state/private-profiles/state/private-profiles.
-                # Accept only the exact receipt for the already-selected root.
+                # app.main already selected the private profile; selecting again here made
+                # state/private-profiles/state/private-profiles. Accept only the exact receipt of the selected root.
                 selection = dict(private_profile_selection or {})
                 if selection.get("status") != "READY":
                     raise RuntimeError("PRIVATE_TEST_PROFILE_PRESELECTION_REQUIRED")
@@ -138,10 +132,8 @@ class ProductApi(
         self._method_binding = binding
         self._facade_methods = frozenset(binding["required_methods"])
         self._lock = threading.RLock()
-        # Product calls remain serialized, but they must not hold the state /
-        # durable-receipt lock while invoking WinForms or WebView presenters.
-        # A presenter can synchronously write a receipt through ``self._lock``
-        # on the UI thread; sharing that lock here creates a cross-thread cycle.
+        # Product calls are serialized without the state/receipt lock: a WinForms or WebView presenter may
+        # write a receipt through self._lock on the UI thread, and sharing it would deadlock across threads.
         self._product_call_lock = threading.RLock()
         self._sequence = 0  # numbers the UI event receipts of this run
         profile_root = self._state_dir / "profile"
@@ -431,10 +423,10 @@ class ProductApi(
             return receipt
 
     def invoke_facade(self, request: dict[str, Any]) -> Any:
-        """The application facade's allowlisted methods (facade_method_binding.json), kept for callers of the
-        earlier desktop interface. Queries and commands go to the settings service; a command repeated with
-        the same idempotency key is answered by the facade with its first result (the command outbox that
-        recorded them here as well was removed in 1232c35)."""
+        """The facade's allowlisted methods (facade_method_binding.json), kept for callers of the earlier
+        desktop interface. They go to the settings service; a command repeated with the same idempotency key
+        gets the facade's first result.
+        """
         if not isinstance(request, dict) or sorted(request) != ["args", "kwargs", "method", "request_id"]:
             raise ValueError("facade request key set mismatch")
         method = request["method"]
@@ -510,10 +502,8 @@ class ProductApi(
                 self._service.call("inbox.item_detail", {"item_id": item_id})["content_sha256"]
                 for item_id in accepted.pop("item_ids", ())]
         if method == "settings.leaderboard_get" or method in STORAGE_METHODS:
-            # The leaderboard is a read-only, internally synchronized service
-            # projection, and a drive that sleeps takes seconds to answer.  Do not queue
-            # unrelated UI mutations or a long-running task request behind them,
-            # nor them behind those, with the product-wide lock.
+            # The leaderboard is a read-only, thread-safe projection, and a sleeping drive takes seconds: neither
+            # side must queue behind the other on the product-wide lock.
             return self._service.call(method, accepted)
         with self._product_call_lock:
             if method in REVIEW_METHODS:

@@ -1,9 +1,6 @@
-"""The main window and the app's lifetime: WindowMixin of ProductApi.
-
-Attaching the window, minimising and closing it (the close question and its answer), leaving the app
-and the end of a Windows session, and the saved window state. Panel sizes and the control state are
-kept by the control store (memorive/desktop/service/control_store.py); product/desktop/main_window.py,
-window_chrome.py and the page's window frame call these methods.
+"""WindowMixin: attaching, minimising and closing the window (with the close question), leaving the app,
+Windows session end and saved window state. Panel sizes and control state are in the control store;
+product/desktop/main_window.py, window_chrome.py and the page frame call these.
 """
 from __future__ import annotations
 
@@ -23,9 +20,6 @@ def _refused_during_a_data_move(*_: Any, **__: Any) -> None:
 
 
 class WindowMixin:
-    """The main window and the app's lifetime: attaching the window, closing and exit, the
-    window state, the panel layout and the control state."""
-
     _data_moving = False  # since _stop_for_data_move
     # Not _lock, which close() has until the service has ended: that may take as long as a model call.
     _exit_lock = threading.Lock()

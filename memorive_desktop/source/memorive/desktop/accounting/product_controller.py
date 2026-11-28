@@ -1,4 +1,4 @@
-"""Read-only product adapter for the reviewed artifact-location accounting panel."""
+"""Read-only adapter of the accounting panel."""
 
 from __future__ import annotations
 
@@ -68,8 +68,6 @@ def _decimal(value: Any) -> str | None:
 
 
 class AccountingProductController:
-    """Project current local settings and physical attempts without network I/O."""
-
     def __init__(
         self,
         *,

@@ -1,7 +1,5 @@
-"""Opening files of the library and the work log, or showing them in Explorer: ArtifactsMixin of ProductApi.
-
-The page names an artifact by its id; the library controller turns the id into a path and checks it
-before it is opened. The *_sample_* methods serve the synthetic rows of a demo profile.
+"""Opens or shows library and work-log files in Explorer (ArtifactsMixin). The page gives an artifact
+id; the library controller turns it into a checked path. *_sample_* methods serve a demo profile.
 """
 from __future__ import annotations
 
@@ -13,8 +11,6 @@ from typing import Any
 
 
 class ArtifactsMixin:
-    """Opening and locating library and work-log files in Explorer."""
-
     def open_library_sample_artifact(self, artifact_id: str) -> dict[str, Any]:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_SAMPLE_ARTIFACT_ID_INVALID")

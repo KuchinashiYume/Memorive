@@ -1,11 +1,9 @@
-"""LMArena (formerly Chatbot Arena) as a leaderboard source: the text arena's overall board with style control, from
-the public dataset lmarena-ai/leaderboard-dataset (CC BY 4.0) through the Hugging Face rows API. Data only; the
-ratings are human-preference Elo scores, not benchmark percentages.
-
-external_sources.py fetches the pages (page_url) and turns the rows into reference records (normalized_rows);
-metadata_transport.py pins the page URLs. A model listed at several efforts or modes ("Claude Opus 5.5 (High)",
-"(Max)", "(Thinking)") is one model here, rated by its best variant: the model's upper envelope, as Epoch AI's ECI,
-so the leaderboard puts both sources on one row.
+"""LMArena (formerly Chatbot Arena) as a leaderboard source: the text arena's overall board with style
+control, from the dataset lmarena-ai/leaderboard-dataset (CC BY 4.0) through the Hugging Face rows
+API; ratings are human-preference Elo. external_sources.py fetches page_url pages
+(metadata_transport.py pins them) and normalizes them. Efforts and modes of one model ("(High)",
+"(Thinking)") are one model rated by its best variant, as Epoch AI's ECI does, so both sources share
+a row.
 """
 import re
 from urllib.parse import urlencode

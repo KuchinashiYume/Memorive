@@ -63,14 +63,12 @@ def visible_bounds(placement: AssistantWindowPlacement) -> tuple[int, int, int, 
         width = max(1, round(_VISIBLE_REFERENCE_WIDTH * dpi_scale))
         height = max(1, round(_VISIBLE_REFERENCE_HEIGHT * dpi_scale))
         return left, top, width, height
-    # assistant-host uses a pet-sized host. Its native client rectangle and visible
-    # hit surface are the same size, so there is no screenshot-selectable
-    # 224x244 transparent frame around the artwork.
+    # assistant-host is pet-sized: its client rect is the visible hit surface, with no 224x244 transparent
+    # frame.
     left = 0
     top = 0
-    # Preserve stored logical coordinates and legacy-host migration. Enlarge
-    # the baseline physical footprint by exactly 115%, rounded to a whole pixel.
-    # Both movement clamping and native window sizing consume these bounds.
+    # Stored logical coordinates and the legacy-host migration stay; the footprint is PET_DISPLAY_PERCENT
+    # of the baseline, rounded. Movement clamping and window sizing both use these bounds.
     width = max(1, (int(placement.width * dpi_scale) * PET_DISPLAY_PERCENT + 50) // 100)
     height = max(1, (int(placement.height * dpi_scale) * PET_DISPLAY_PERCENT + 50) // 100)
     return left, top, width, height

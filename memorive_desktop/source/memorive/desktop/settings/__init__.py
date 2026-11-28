@@ -1,12 +1,6 @@
-"""The settings service.
-
-The window reaches it through settings.* methods (service_adapter.py maps each method to
-SettingsController in controller.py): store.py, contracts.py, credentials.py,
-cli_template_management.py, the verification jobs, user preferences, the leaderboard and external
-sources. The model requests are in memorive/models (the controller holds the runner from
-memorive/models/validation/runner.py), the model exams in memorive/exams (the controller holds
-WorkflowExams from memorive/exams/runner/). This package still exports the exam executors by name
-for its callers.
+"""The settings service: settings.* methods (service_adapter.py) go to SettingsController
+(controller.py). Model requests are in memorive/models and exams in memorive/exams; this package
+still exports the exam executors by name for its callers.
 """
 
 from memorive.desktop.settings.capability import CapabilityProjection

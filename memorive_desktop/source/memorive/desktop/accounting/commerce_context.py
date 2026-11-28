@@ -1,8 +1,5 @@
-"""Reference builder for SharedModelCommerceContext-v1.
-
-The product adapter supplies normalized profiles from ``settings.get_state`` and
-``local_models.bootstrap``.  Leaderboard identity is accepted only as an exact,
-explicit key; this module deliberately performs no fuzzy model-name matching.
+"""Builds SharedModelCommerceContext-v1 from the profiles of settings.get_state and
+local_models.bootstrap. Leaderboard identity is taken only by an exact key, never by fuzzy names.
 """
 
 from __future__ import annotations

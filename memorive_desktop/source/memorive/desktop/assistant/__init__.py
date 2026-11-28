@@ -1,8 +1,6 @@
-"""The desk assistant window (the desk pet): where it sits on screen (placement.py), its keyboard
-shortcuts (shortcuts.py), what it shows (projection.py) and how notifications reach it (delivery.py).
-
-desktop.py (AssistantDesktop) holds its desktop side: preferences, shortcuts, the window and the
-notices. ProductApi (memorive/desktop/api/) builds it at start; api/assistant.py forwards the window's assistant_* calls to it.
+"""The desk assistant window (desk pet): placement.py, shortcuts.py, projection.py (what it shows),
+delivery.py (notifications) and desktop.py (AssistantDesktop, built by ProductApi, which forwards
+assistant_* calls to it).
 """
 
 from memorive.desktop.assistant.controller import DesktopAssistantController

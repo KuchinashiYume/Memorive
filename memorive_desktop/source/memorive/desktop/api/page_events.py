@@ -1,9 +1,6 @@
-"""Pushing changes to the page: PageEventsMixin of ProductApi.
-
-A thread started with the window compares the jobs of the service with what the page was last told
-and sends a window event when they differ (_core_event_loop, core_event_poll); the refinement
-observers send theirs when a refinement changes. _sample_identifier recognises the synthetic rows of
-a demo profile. The events and the scripts that listen are in ui/README.md, "From Python to the page".
+"""PageEventsMixin: a thread started with the window compares the service's jobs with what the page was
+last told and sends window events on change; refinement observers send theirs. Events and listeners:
+ui/README.md, "From Python to the page".
 """
 from __future__ import annotations
 
@@ -17,9 +14,6 @@ from memorive.desktop.api.common import core_terminal_transition_presentations
 
 
 class PageEventsMixin:
-    """Pushing changes to the page: the Core job event pump, recognising sample rows, and the
-    refinement observers that refresh the page bridges."""
-
     @staticmethod
     def _sample_identifier(value: Any) -> bool:
         rendered = str(value or "").strip().lower()

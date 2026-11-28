@@ -17,8 +17,6 @@ from memorive.desktop.service.locator import StableLocator
 
 
 class SingleInstanceCoordinator:
-    """One primary UI instance plus a durable, local activation queue."""
-
     _process_held: set[str] = set()
 
     def __init__(self, profile_root: Path | str, *, application_id: str = "memorive-desktop"):

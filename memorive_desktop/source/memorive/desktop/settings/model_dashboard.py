@@ -1,8 +1,6 @@
-"""Read-only bottom-panel projections. Never send requests, grade or write history.
-
-Ranks have a source/role/version cohort, not a cross-role intelligence score.
-Billing reads physical receipts only; estimates, unknown amounts and currencies
-stay separate. No prompts, outputs, Gold, credentials or raw paths leave here.
+"""Read-only bottom-panel views: no requests, grading or history writes. Ranks belong to a source, role
+and version cohort, not one intelligence score; billing reads physical receipts only, keeping
+estimates, unknown amounts and currencies apart. No prompts, outputs, Gold, credentials or raw paths.
 """
 from __future__ import annotations
 from collections import defaultdict

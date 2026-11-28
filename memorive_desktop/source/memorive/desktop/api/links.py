@@ -8,8 +8,6 @@ import webbrowser
 
 
 class LinksMixin:
-    """Opening the project page, the developer SDK folder and local help; resolving locators."""
-
     def open_project_page(self) -> dict[str, Any]:
         from memorive.desktop.release_links import PROJECT_URL
         opened = webbrowser.open(PROJECT_URL, new=2)

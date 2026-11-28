@@ -1,7 +1,6 @@
-"""The settings page's literature source slots: three slots, each bound to one provider of
-memorive/research/discovery/sources.py, the providers the user selected, reading older saved forms,
-saving, and the page's projection. Credentials stay in the environment, never in state.
-external_sources.py and export_bundle.py use it.
+"""The settings page's three literature source slots, each bound to a provider of
+research/discovery/sources.py: selected providers, reading older saved forms, saving and the page
+view. Credentials stay in the environment. Used by external_sources.py and export_bundle.py.
 """
 from __future__ import annotations
 import json

@@ -1,9 +1,6 @@
-"""Windows notifications: NotificationsMixin of ProductApi.
-
-Whether one is shown is decided by plan_windows_notification from the person's preferences; the
-presenter that shows it is handed over by product/desktop/main_window.py. Also the test notification, what a
-click on a notification opens, and bringing the main window to the front. The messages page and its
-records are memorive/desktop/messages.
+"""Windows notifications (NotificationsMixin): plan_windows_notification decides from the preferences,
+and product/desktop/main_window.py supplies the presenter. Also the test notification, what a click
+opens and bringing the window forward. Message records: desktop/messages.
 """
 from __future__ import annotations
 
@@ -13,9 +10,6 @@ from notification_runtime import NOTIFICATION_KINDS, plan_windows_notification
 
 
 class NotificationsMixin:
-    """Windows notifications: delivery, the test notification, activation, and bringing
-    the main window to the front."""
-
     def attach_notification_presenter(self, presenter: Any) -> None:
         if self._notification_presenter is not None:
             raise RuntimeError("NOTIFICATION_PRESENTER_ALREADY_ATTACHED")

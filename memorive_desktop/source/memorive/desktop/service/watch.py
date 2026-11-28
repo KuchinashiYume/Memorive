@@ -11,8 +11,6 @@ from memorive.desktop.service.errors import BackpressureExceeded, ProtocolViolat
 
 
 class EventCursorReconciler:
-    """Deduplicate and order event pages while keeping a bounded UI buffer."""
-
     def __init__(self, *, after_sequence: int = 0, max_buffer: int = 256):
         if isinstance(after_sequence, bool) or not isinstance(after_sequence, int) or after_sequence < 0:
             raise ValueError("EVENT_CURSOR_INVALID")

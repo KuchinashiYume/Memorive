@@ -390,8 +390,6 @@ class MessagesProductController:
             return targets
 
     def _mark_job_start_messages_read(self, job_id: str, read_at: str) -> list[str]:
-        """Close the unread lifecycle loop for start messages of one finished job."""
-
         def mutate(state: dict[str, Any]) -> list[str]:
             changed: list[str] = []
             for message_id, raw in state["messages"].items():
@@ -563,11 +561,9 @@ class MessagesProductController:
             }
 
     def post_event(self, event: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
-        """Add one message that another part of the app wrote in full: discovery, reports, the test console.
-
-        The event has every field except its sequence number. The number is taken here, under the
-        lock every message write holds, so two writers never get the same one; then the message
-        engine projects the event. Returns the message id and the engine's receipt.
+        """Adds a message another part of the app wrote in full (discovery, reports, test console). Its sequence
+        number is taken under the lock all message writes hold, so no two writers get one; returns the
+        message id and the engine's receipt.
         """
         with self._runtime_event_lock:
             sequence = int(self.store.load(recover_corruption=False)["state"]["projection"]["cursor"]) + 1

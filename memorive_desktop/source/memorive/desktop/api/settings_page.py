@@ -1,9 +1,7 @@
-"""The settings page's window calls that the desktop answers itself: SettingsPageMixin of ProductApi.
-
-The test console connection, choosing folders, the external library test, importing and exporting
-settings and command-line templates, the model dashboard, readiness and network checks, the support
-bundle, the log folder and the temporary cache. The methods the window may call are named in
-common.py. Saved settings, model profiles and exams are the service's (memorive/desktop/settings).
+"""SettingsPageMixin: the settings page actions the desktop answers itself (console connection, folders,
+external library test, settings and CLI template import and export, model dashboard, readiness and
+network checks, support bundle, logs, temp cache). Window methods are listed in common.py; saved
+settings, profiles and exams are the service's.
 """
 from __future__ import annotations
 
@@ -23,10 +21,6 @@ from memorive.platform.windows_paths import windows_io_path
 
 
 class SettingsPageMixin:
-    """The settings page's desktop actions: the console connection, directories, the external
-    library test, settings import and export files, the model dashboard, call readiness,
-    the support bundle, logs, the temporary cache and the network test."""
-
     def get_console_connection(self) -> dict[str, Any]:
         """Read the actual authenticated console bridge, never telemetry flags."""
         bridge = getattr(self, '_console_bridge', None)
@@ -118,9 +112,10 @@ class SettingsPageMixin:
         return {"path": path, "status": "OPENED"}
 
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
-        """Checks that a folder is an Obsidian vault, a Logseq graph, a Zotero data folder or any readable folder.
-        The page no longer calls it: the external-library setting was taken off in v2.00, its saved value stays in
-        settings.json. Kept for the Obsidian and Zotero connection that will use that value."""
+        """Checks that a folder is an Obsidian vault, Logseq graph, Zotero data folder or readable folder. The
+        page no longer calls it (the external-library setting left in v2.00; its value stays in
+        settings.json); kept for the Obsidian and Zotero connection that will use it.
+        """
         if not isinstance(request, dict) or set(request) != {
             "provider_kind", "display_name", "root"
         }:

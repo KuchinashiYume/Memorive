@@ -14,14 +14,10 @@ class EventIntegrityError(ValueError):
 
 
 class TimelineReconciler:
-    """The events of one job attempt, in order, for the current task page.
-
-    The service numbers the events of all jobs in one sequence (memorive/platform/jobs/durable_store.py),
-    so one job's events have increasing numbers with other jobs' events in between, and the page
-    get_job_events returns for a job holds all of that job's events after the cursor. Each event not seen
-    before is accepted in number order. This used to wait for cursor + 1 and buffer the rest: every job
-    but the first of a profile then showed no timeline, and a job with more than 256 events made the
-    task list fail with BUFFER_OVERFLOW, and with it the window's start (it reads the task list).
+    """One job attempt's events in order. The service numbers all jobs' events in one sequence
+    (platform/jobs/durable_store.py), so a job's numbers have gaps, and a get_job_events page holds all
+    of the job's events after the cursor: each unseen one is accepted in number order. Waiting for
+    cursor + 1 must not come back: later jobs showed no timeline and long ones overflowed.
     """
 
     def __init__(self, job_id: str, attempt_id: str, *, after_sequence: int = 0):

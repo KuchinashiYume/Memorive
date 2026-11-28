@@ -223,17 +223,11 @@ class ServiceProcessManager:
         return command
 
     def _service_working_directory(self) -> Path:
-        """Return a short, stable cwd for Windows child-process creation.
-
-        Runtime state still lives below ``runtime_root`` and every service path
-        is passed explicitly.  Using that potentially long private-profile path
-        as ``cwd`` makes Windows CreateProcess fail with WinError 267 before the
-        service can start.
+        """A short, stable cwd: service state and paths are passed explicitly, and a long profile or install
+        path as cwd makes Windows CreateProcess fail (WinError 267) before the service starts.
         """
         working_directory = self._service_executable.parent.resolve()
         if os.name == "nt":
-            # All service resources are absolute. A deeply installed executable
-            # must not make CreateProcess inherit an over-MAX_PATH cwd.
             while len(str(working_directory).encode("utf-16-le")) // 2 >= 248:
                 working_directory = working_directory.parent
         if not working_directory.is_dir():
@@ -265,9 +259,9 @@ class ServiceProcessManager:
         if dependency_overlay.is_dir():
             local_import_roots.append(str(dependency_overlay))
         if not self._frozen_runtime and sys.prefix != sys.base_prefix:
-            # Run from source in a virtual environment. The service runs on the base interpreter (on Windows a
-            # venv's python.exe starts it as a child process, whose id would not be the one started here), so it
-            # is given the environment's packages; without them pythonnet and the like were missing.
+            # Run from source in a venv: the service runs on the base interpreter (a venv's python.exe starts it as
+            # a child with another process id), so it is given the venv's packages, or pythonnet and the like go
+            # missing.
             import site
             local_import_roots.extend(path for path in site.getsitepackages() if Path(path).name == "site-packages")
         if existing_python_path:

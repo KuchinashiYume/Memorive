@@ -20,8 +20,8 @@ PREF_SCHEMA = "ModelLeaderboardPreferences-v2"
 # Files written while LiveBench held the first slot (before 2026-11-22). Their weights {artificial-analysis: 100,
 # epoch-ai: 0} are the former default and follow the current one; in a v2 file the same weights mean LMArena only.
 FORMER_PREF_SCHEMA = "ModelLeaderboardPreferences-v1"
-# Ability by default: Epoch AI's capability index and LMArena's text board (slot "artificial-analysis") in equal
-# parts. FORMER_DEFAULT_WEIGHTS (LiveBench alone) in a FORMER_PREF_SCHEMA file are read as the current default.
+# Ability by default: Epoch AI's capability index and LMArena's text board (slot "artificial-analysis")
+# in equal parts.
 DEFAULTS = {"currency": "USD", "weights": {"artificial-analysis": 50, "epoch-ai": 50},
             "preset": "general", "ability_weight": 70, "cost_weight": 30,
             "input_ratio": 0.8, "stars": []}

@@ -122,11 +122,8 @@ def regular_price(model_id, pricing, payload, *, canonical_model_id=None):
 
 def enrich_records(records, fetch, *, prior_records=None, max_checks=None,
                    deadline_seconds=None, max_workers=4):
-    """Use the existing public transport/receipt writer supplied by the owner.
-
-    Unchanged endpoint evidence is reused for a bounded period. New, changed,
-    and expired entries are checked incrementally under one request/time budget;
-    a failed endpoint must never cancel unrelated quotes.
+    """Reuses unchanged endpoint evidence for a while and checks new, changed and expired entries within one
+    request and time budget; a failed endpoint never cancels other quotes.
     """
     records = deepcopy(records)
     quotes={r['model_id']:r['operational']['pricing'] for r in records if 'operational' in r}

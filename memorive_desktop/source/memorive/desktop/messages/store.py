@@ -1,10 +1,8 @@
-"""The message list of the desktop window, kept in message_projection_store.json.
-
-The file holds {schema_version, revision, updated_at, state, state_sha256}; the state holds the
-messages by id, the dedupe index (dedupe key -> message id, which follows from the messages)
-and the projection cursor with the fingerprints of projected events. Every message is checked
-as a MessageRecord and scanned for secrets when it is read or written. A file that cannot be
-read is moved aside as message_projection.corrupt.<hash>.json and replaced by an empty list.
+"""The window's message list in message_projection_store.json: {schema_version, revision, updated_at,
+state, state_sha256}; state holds messages by id, the dedupe index (derived from them) and the
+projection cursor with projected event fingerprints. Messages are checked and secret-scanned on read
+and write; an unreadable file is moved aside as message_projection.corrupt.<hash>.json and an empty
+list starts.
 """
 from __future__ import annotations
 
@@ -175,11 +173,7 @@ class MessageStore:
         return MessageRecord.from_mapping(result)
 
     def delete_records(self, message_ids: list[str] | tuple[str, ...]) -> dict[str, Any]:
-        """Delete an exact message set atomically and return a narrow receipt.
-
-        This is not a general UI action: it removes stale projection rows (the dedupe index follows
-        from the messages that remain).
-        """
+        """Atomically deletes exactly these stale rows and returns a receipt; not a general UI action."""
 
         accepted = tuple(dict.fromkeys(str(value).strip() for value in message_ids))
         if not accepted or any(not value for value in accepted):

@@ -1,9 +1,7 @@
-"""Custom command-line models on the settings page: new, import, copy and export a template.
-
-prepare returns a draft and saves nothing. protect_references refuses a save that removes a model
-still used by the settings, the research workspace, a report workflow or a queued or running job;
-projection marks a model whose verification no longer matches its template. Nothing here runs a
-template: memorive/models/cli/templates.py defines them and template_execution.py runs them.
+"""Custom command-line models on the settings page: new, import, copy, export. prepare returns an
+unsaved draft; protect_references refuses removing a model still used by settings, the research
+workspace, a report workflow or a queued or running job; projection marks verifications that no
+longer match the template. Nothing here runs a template (models/cli/).
 """
 from copy import deepcopy
 import json

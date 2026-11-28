@@ -42,7 +42,6 @@ def _store_version(schema: Any) -> int:
 
 
 def file_from_newer_version(path: Path | str) -> bool:
-    """True when the settings file at path was written by a newer version of the app."""
     try:
         value = json.loads(Path(path).read_bytes().decode("utf-8"))
     except (OSError, ValueError):
@@ -108,9 +107,8 @@ class SettingsStore:
 
     @contextmanager
     def _transaction(self):
-        # All instances sharing a profile serialize the revision check and the
-        # replacement, including first creation, recovery and schema migration.
-        # The existing kernel primitive also excludes a second application process.
+        # All instances of a profile, and a second process (kernel lock), serialize the revision check and
+        # replace, including creation, recovery and migration.
         with self._thread_lock:
             kernel = KernelFileLock(self.profile_root / '.settings-write.lock')
             try:
@@ -136,18 +134,15 @@ class SettingsStore:
         }
 
     def write_json(self, path: Path, payload: Mapping[str, Any]) -> None:
-        """Write payload to path with write_json_atomic, through this store's fault injector. The other
-        settings files (exam and verification jobs, exports, external sources) are written through
-        here too."""
+        """write_json_atomic through this store's fault injector; the other settings files (jobs, exports,
+        external sources) are written here too.
+        """
         write_json_atomic(path, payload, before_replace=self.fault_injector)
 
     def _validate_envelope(self, value: Any) -> dict[str, Any]:
-        """Read a file of the current version.
-
-        The file is the user's: a value changed by hand or a field written by a
-        newer version is not damage. Unknown fields are left out, missing sections
-        and preferences get their defaults, and the checksum is not compared. It
-        is recomputed here and written again by the next save.
+        """Reads a current-version file. It is the user's: a hand-changed value or a newer version's field is
+        not damage. Unknown fields are dropped, missing sections get defaults, and the checksum is not
+        compared (recomputed and written at the next save).
         """
         if not isinstance(value, Mapping):
             raise SettingsCorrupt("SETTINGS_ENVELOPE_TYPE_INVALID")
@@ -396,14 +391,11 @@ __all__ = ["SettingsCorrupt", "SettingsFromNewerVersion", "SettingsStore", "file
 
 
 def follow_moved_data_folder(store: "SettingsStore", profile_root: Path, own: Mapping[str, Path]) -> list[str]:
-    """After the data folder was restored or moved elsewhere, point the workspace and artifact folders that were
-    recorded at their default place inside the old data folder to the same place inside this one.
-
-    own: {"workspace_root": ..., "artifact_root": ...}, this data folder's defaults. A recorded folder moves only
-    when the folder holding it was a data folder: it still holds a settings file where every data folder keeps
-    one, or it is gone and every role was recorded at its default name inside it (a layout only a data folder
-    has). A folder the user chose stays as it is, also one named workspace or artifacts. Called by
-    desktop/service/service_main.py at start; returns the roles changed.
+    """After the data folder moved, points workspace and artifact folders recorded at their defaults inside
+    the old one to the same places in this one. own: this data folder's defaults. A folder moves only if
+    its holder was a data folder (still has a settings file in the usual place, or is gone and every role
+    sat there under its default name); a user-chosen folder stays. Returns the changed roles; called by
+    service_main.py at start.
     """
     current = store.load()
     settings = deepcopy(current["settings"])

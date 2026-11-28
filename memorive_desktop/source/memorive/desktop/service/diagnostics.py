@@ -18,8 +18,6 @@ from memorive.platform.jobs.lifecycle import recovery_classification
 
 
 class DiagnosticCore:
-    """GUI-independent read-only diagnostic core. It never probes a network."""
-
     def __init__(
         self,
         *,

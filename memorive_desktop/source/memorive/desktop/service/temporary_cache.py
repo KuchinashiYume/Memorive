@@ -1,8 +1,5 @@
-"""Keep the temporary cache within the size chosen in Settings ("maximum cache").
-
-The temporary cache is the folder of staged batches: the copies made when files are picked for import. It is
-the same folder the "clear temporary cache" button empties. Files that reached the inbox live elsewhere and
-are never touched here.
+"""Keeps the temporary cache (staged import copies, emptied by "clear temporary cache") within the
+Settings "maximum cache" size. Files that reached the inbox are elsewhere and untouched.
 """
 from __future__ import annotations
 
@@ -16,11 +13,8 @@ SPARE_SECONDS = 60 * 60     # a batch staged within the last hour may still be o
 
 
 def limit(root: Path | str, limit_mb: int, *, now: float | None = None) -> dict[str, int]:
-    """Remove the oldest staged batches until the cache is no larger than ``limit_mb``.
-
-    Nothing happens unless ``limit_mb`` is a whole number in the range Settings accepts (128 to 102400).
-    Batches younger than an hour are kept even when the cache is over the limit. A batch that cannot be
-    removed is skipped; the next pass tries again.
+    """Removes the oldest staged batches until under limit_mb; nothing unless it is an int from 128 to
+    102400. Batches under an hour old stay; one that cannot be removed waits for the next pass.
     """
     result = {"bytes": 0, "removed": 0, "removed_bytes": 0}
     if isinstance(limit_mb, bool) or not isinstance(limit_mb, int) or not 128 <= limit_mb <= 102400:

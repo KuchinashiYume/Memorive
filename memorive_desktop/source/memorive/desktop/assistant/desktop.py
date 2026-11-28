@@ -1,18 +1,9 @@
-"""The desk assistant's desktop side: its window, its preferences and shortcuts, and the notices it
-shows. AssistantDesktop holds them; ProductApi (memorive/desktop/api/) builds it at start;
-api/assistant.py keeps the names that its window (product/desktop/desk_assistant), the main window's
-page and the research runtime call (assistant_bootstrap, assistant_move_window ...) as forwarders to it.
-
-  preferences   load_preferences, preference_get, preference_save; the file is
-                assistant_preferences_v3.json in the profile's UI state, upgraded from v1 and v2
-  shortcuts     shortcut, launch_target, target_status; default_shortcut_entries seeds a first run
-  the window    attach_window (product/desktop/desk_assistant/window.py), initial_placement,
-                move_window, and showing or hiding it
-  notices       bootstrap and ui_signal project the current state; claim_presentation_delivery
-                and record_presentation_receipt carry one notice to the window once
-
-The controller, placement, shortcut registry and delivery queue it uses are the other modules of
-this package.
+"""The desk assistant's desktop side (AssistantDesktop, built by ProductApi): preferences
+(assistant_preferences_v3.json in UI state, upgraded from v1 and v2), shortcuts, its window
+(product/desktop/desk_assistant/window.py) and notices, each carried to the window once
+(claim_presentation_delivery, record_presentation_receipt). api/assistant.py forwards the
+assistant_* names that window, the main page and the research runtime call. Controller, placement,
+shortcuts and delivery are the package's other modules.
 """
 from __future__ import annotations
 
@@ -92,11 +83,8 @@ def _local_assistant_projection(*, visible: bool, refresh_unavailable: bool) -> 
 def suppress_replayed_terminal_animation(
     presentation: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Static snapshots may describe a terminal state but never replay its motion.
-
-    SUCCESS/ERROR motion is reserved for a fresh durable transition delivery.
-    Periodic bootstrap, restart and cosmetic blink refreshes therefore retain the
-    terminal attention/base state while projecting a STATIC animation.
+    """SUCCESS and ERROR motion only plays for a fresh durable transition: periodic bootstrap, restart and
+    blink refreshes keep the terminal state but project a STATIC animation.
     """
 
     accepted = deepcopy(dict(presentation))
@@ -114,10 +102,9 @@ def suppress_replayed_terminal_animation(
 
 
 class AssistantDesktop:
-    """The desk assistant of one desktop run. ProductApi passes in what it shares: the control store,
-    the service, its lock, the messages and current-task controllers, the refinement task store, and
-    three of its own functions. ProductApi.attach_window sets main_window once the main window exists;
-    attach_window here attaches the assistant's own window."""
+    """ProductApi passes in what it shares. ProductApi.attach_window sets main_window; attach_window here
+    attaches the assistant's own window.
+    """
 
     # Class methods write the preferences file before an instance exists.
     write_json_file = staticmethod(write_json_indented)
@@ -254,8 +241,7 @@ class AssistantDesktop:
         self.areas = self._detect_work_areas(placement_module.WorkArea)
 
     def start_deliveries(self) -> None:
-        """The queue that carries each notice to the window once. It starts with every message that
-        already exists marked as known, so those are not delivered as new."""
+        """The queue that carries each notice once; messages that exist already count as known, not new."""
         from memorive.desktop.assistant.delivery import AssistantDeliveryQueue
         self.delivery_session = uuid.uuid4().hex
         self.deliveries = AssistantDeliveryQueue(self.ui_root / "assistant_deliveries_v1.json")
@@ -861,9 +847,8 @@ class AssistantDesktop:
     def _focus_main_window(self) -> dict[str, Any]:
         if self.main_window is None:
             raise RuntimeError("PRODUCT_WINDOW_NOT_ATTACHED")
-        # Restoring the native window is the primary action.  Route inspection
-        # is diagnostic only and must never keep a hidden main window hidden
-        # when WebView2 is suspended, unhealthy, or still resuming.
+        # Restoring the native window comes first; route inspection is diagnostic and must never keep the main
+        # window hidden when WebView2 is suspended, unhealthy or resuming.
         self.bring_main_window_to_foreground()
         route_projection: Any = None
         route_observation_status = "UNAVAILABLE"
@@ -990,10 +975,8 @@ class AssistantDesktop:
             presenter = self.presenter
             window_attached = self.window is not None
             move_count = self.move_count
-        # The native presenter writes its durable STARTED/COMPLETED receipt
-        # through this ProductApi.  Never invoke that external callback while
-        # holding ``self._lock`` or the receipt write will deadlock trying to
-        # reacquire the same lock from the WinForms UI thread.
+        # The native presenter writes its STARTED/COMPLETED receipt through this ProductApi, so it is never
+        # called while holding self._lock: the UI thread's receipt write would deadlock.
         native_presentation_status = "NOT_ATTACHED"
         if presenter is not None:
             try:
@@ -1026,8 +1009,6 @@ class AssistantDesktop:
         }
 
     def ui_signal(self, request: dict[str, Any]) -> dict[str, Any]:
-        """Project a bounded local UI acknowledgement through the existing pet presenter."""
-
         allowed = {"kind", "event_id", "reduced_motion"}
         if (
             not isinstance(request, dict)
@@ -1299,10 +1280,8 @@ class AssistantDesktop:
                     visible_height,
                 )
 
-        # pywebview/WinForms presenters can synchronously call back into this
-        # ProductApi to persist receipts.  Native window work must therefore
-        # happen after releasing ``self._lock``; otherwise the UI thread and
-        # the API worker can wait on one another indefinitely.
+        # Presenters can call back into ProductApi to save receipts, so native window work happens after
+        # self._lock is released, or UI thread and API worker could wait on each other.
         if action_id == "TOGGLE_DESKTOP_ASSISTANT":
             target_visible = not self._window_is_visible()
             with self.lock:
@@ -1339,10 +1318,8 @@ class AssistantDesktop:
             try:
                 projection = self.bootstrap({})
             except Exception:
-                # Showing/moving the already-created native window does not
-                # depend on Application Service.  Keep the successful local
-                # action and use a safe static projection until the event pump
-                # reconnects; never leak an internal IPC code to the product.
+                # Showing or moving the existing window does not need Application Service: keep the success with a
+                # static projection until the event pump reconnects, and never show an IPC code.
                 projection = _local_assistant_projection(
                     visible=True,
                     refresh_unavailable=True,

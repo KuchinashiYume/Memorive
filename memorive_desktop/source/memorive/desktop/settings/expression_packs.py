@@ -1,13 +1,8 @@
-"""Expression packs (表情包): the faces of the main window and the desk assistant come from the pack in use, which a
-person installs, switches and removes in Settings › 外观与辅助功能 › 表情包.
-
-A pack is a folder with pack.json and pictures, no program code. The kaomoji pack ships with Memorive
-(product/desktop/assets/expression_packs/kaomoji); a person's own packs are copied into the profile folder
-expression_packs. The format is written up for pack makers in
-product/desktop/assets/expression_packs/表情包制作说明.md.
-
-Called by desktop/api/expression_packs.py (the window methods behind the settings panel and the main window's
-faces), which product/desktop/desk_assistant asks for the desk assistant's faces, and at the program's start by
+"""Expression packs (表情包): the faces of the main window and desk assistant, installed, switched and
+removed in the settings. A pack is a folder with pack.json and pictures, no code. The kaomoji pack
+ships in product/desktop/assets/expression_packs/kaomoji; users' packs go in the profile's
+expression_packs. Format for pack makers: product/desktop/assets/expression_packs/表情包制作说明.md.
+Called by desktop/api/expression_packs.py (also for the desk assistant) and at start by
 product/desktop/update_startup.py (initialize_expressions).
 """
 from __future__ import annotations
@@ -100,8 +95,9 @@ def _variant(root: Path, position: str, value: Any, files: set[str]) -> dict[str
 
 
 def read_pack(folder: Path) -> dict[str, Any]:
-    """The pack in folder, checked: its name, text style and looks (each position a list of variants, each variant
-    {"text"} or {"image"} or {"frames", "ms", "loop"}). Fields this version does not know are left out."""
+    """The checked pack in folder: name, text style and looks (each position a list of variants {"text"},
+    {"image"} or {"frames", "ms", "loop"}). Unknown fields are left out.
+    """
     root = Path(folder)
     try:
         raw = json.loads((root / "pack.json").read_text(encoding="utf-8-sig"))
@@ -175,11 +171,10 @@ def to_recycle_bin(path: Path) -> None:
 
 
 class ExpressionPacks:
-    """The packs on this computer and the one in use.
-
-    builtin_root holds the packs shipped with Memorive (read-only; removing one only hides it), user_root the packs
-    the person installed (one folder each), choice_path the person's choice: the pack in use and the shipped packs
-    they removed. remove_folder takes a user pack's folder away (the Recycle Bin by default)."""
+    """The packs on this computer and the one in use. builtin_root: shipped packs (read-only; removing one
+    hides it); user_root: installed packs; choice_path: the pack in use and removed shipped packs;
+    remove_folder deletes a user pack (Recycle Bin by default).
+    """
 
     def __init__(self, builtin_root: Path, user_root: Path, choice_path: Path,
                  remove_folder: Callable[[Path], None] = to_recycle_bin):
@@ -188,14 +183,13 @@ class ExpressionPacks:
 
     @classmethod
     def of_profile(cls, source_root: Path, path_for: Callable[[str], Path]) -> ExpressionPacks:
-        """Those of a profile; path_for names its folders."""
         # Shipped packs: beside source/ in the packaged program, under product/desktop when run from source.
         base = Path(source_root).parent
         shipped = base / "assets" if getattr(sys, "frozen", False) else base / "product" / "desktop" / "assets"
         return cls(shipped / "expression_packs", path_for("EXPRESSION_PACKS"), path_for("UI_STATE") / "expression_pack_choice_v1.json")
 
     def not_unless_chosen(self) -> None:
-        """Use no pack, as long as the person has chosen none. The shipped one can be installed again in the settings."""
+        """Uses no pack while the person chose none; the shipped one can be installed again in settings."""
         if not self.choice_path.exists():
             self.remove(BUILTIN_DEFAULT)
 
