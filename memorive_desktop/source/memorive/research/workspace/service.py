@@ -125,6 +125,12 @@ class ResearchWorkspace:
             self.files_report = self.store.bring_up_to_files()
             self._log_files_report()
             self._recover_after_restart()
+        elif self.store.files is not None and not self.store.files.catalog.path.exists():
+            # A data folder that no start has brought up yet (the catalog is made by the first): an agent that
+            # opens it before the desktop does must not write before the records from before files are in files,
+            # or its records land in a project folder that has no project file yet.
+            self.files_report = self.store.bring_up_to_files()
+            self._log_files_report()
 
     def _log_files_report(self):
         """Write what the start found in the data files to the runtime log, when it found anything; ids and

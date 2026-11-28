@@ -263,3 +263,23 @@ def test_migrate_needs_a_backup_and_backup_runs_once(install):
     maintenance.backup(install.profile, install.operation)
     with pytest.raises(ValueError, match="UPDATE_BACKUP_ALREADY_EXISTS"):
         maintenance.backup(install.profile, install.operation)
+
+
+def test_the_migration_writes_research_records_from_before_files_to_files(tmp_path):
+    from memorive.research.workspace.service import ResearchWorkspace
+    from memorive.research.workspace.store import Store
+    workspace = tmp_path / "state" / "profile" / "workspace" / "research_workspace"
+    Store(workspace).put("memory", "mem_old", "default", {
+        "text": "Old note: report in Celsius.", "scope": "project", "project": "default", "active": True,
+        "confirmed_by": "user", "kind": "preference_or_project_context", "created_at": "2026-10-01T00:00:00Z"})
+    receipt = maintenance.migrate_contents(tmp_path / "state")
+    assert "research_records_to_files" in [m["kind"] for m in receipt["migrations"]]
+    memory_files = list((tmp_path / "state" / "profile" / "projects").rglob("memory.jsonl"))
+    assert [p for p in memory_files if "Old note: report in Celsius." in p.read_text(encoding="utf-8")]
+    for path in workspace.glob("research_workspace_v1.sqlite3*"):
+        path.unlink()
+    opened = ResearchWorkspace(workspace, catalog=lambda: [], recover=True)
+    try:
+        assert [m["text"] for m in opened.store.list("memory", "default")] == ["Old note: report in Celsius."]
+    finally:
+        opened.close()
