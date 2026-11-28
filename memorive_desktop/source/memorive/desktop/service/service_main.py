@@ -530,6 +530,12 @@ async def run(
     inbox_controller.job_state_provider = lambda job_id: {
         **facade.get_job(job_id), "pause_node_id":core_task_controls.pause_point(job_id)}
     from memorive.research.recommendations.interactions import record_analysis
+    # A paper processed again whose original stays in Zotero: renamed or moved there, it is found by its keys in
+    # what the window's last Zotero sync wrote (documents/storage/external.py where).
+    from memorive.documents.storage import external
+    from memorive.research.workspace.desktop_connections import zotero_path_in_file
+    research_database = folders.path_for("WORKSPACE") / "research_workspace" / "research_workspace_v1.sqlite3"
+    external.locate_with("zotero", lambda record: zotero_path_in_file(research_database, record))
     core_worker = CoreVerticalWorker(
         facade=facade,
         inbox=inbox_controller,

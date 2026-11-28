@@ -76,3 +76,19 @@ def test_an_attachment_zotero_no_longer_has_is_missing(ws, zotero, tmp_path):
     _synced(ws, other, library="2")  # the same key in another Zotero library is another attachment
 
     assert external.where(held) == (external.MISSING, first)
+
+
+def test_processing_again_finds_the_renamed_attachment_without_the_window(ws, tmp_path):
+    # The service process has no workspace: it reads what the window's last sync wrote, read only.
+    first = tmp_path / "Smith - 2024.pdf"
+    first.write_bytes(PDF)
+    held = _held(first)
+    renamed = tmp_path / "moved" / "Smith 2024.pdf"
+    renamed.parent.mkdir()
+    first.rename(renamed)
+    _synced(ws, renamed)
+    external.locate_with("zotero", lambda record: desktop_connections.zotero_path_in_file(ws.store.path, record))
+    try:
+        assert external.where(held) == (external.PRESENT, renamed)
+    finally:
+        external._LOCATORS.pop("zotero", None)

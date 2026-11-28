@@ -66,12 +66,28 @@ def zotero_path(workspace, record):
     keeps its library and attachment keys, and the last sync gave its new path. The caller checks the sha256."""
     if record.get('held_by') != 'zotero' or not record.get('attachment'):
         return None
-    library_id = str(record.get('library') or '1')
     with workspace.store.read() as db:
-        rows = db.execute("SELECT body FROM objects WHERE kind='connector_document' "
-                          "AND json_extract(body,'$.attachment_key')=? ORDER BY updated DESC", (record['attachment'],)).fetchall()
-    for row in rows:
-        document = json.loads(row['body'])
+        return _zotero_path_in(db, record)
+
+
+def zotero_path_in_file(database, record):
+    """zotero_path for the service process, which has no workspace: the workspace's database read only. The window
+    process writes it; a database that cannot be opened now finds nothing."""
+    if record.get('held_by') != 'zotero' or not record.get('attachment') or not Path(database).is_file():
+        return None
+    db = sqlite3.connect(Path(database).as_uri() + '?mode=ro', uri=True, timeout=5)
+    try:
+        return _zotero_path_in(db, record)
+    finally:
+        db.close()
+
+
+def _zotero_path_in(db, record):
+    library_id = str(record.get('library') or '1')
+    rows = db.execute("SELECT body FROM objects WHERE kind='connector_document' "
+                      "AND json_extract(body,'$.attachment_key')=? ORDER BY updated DESC", (record['attachment'],)).fetchall()
+    for (body,) in rows:
+        document = json.loads(body)
         if str(document.get('library_id') or '1') == library_id and document.get('path'):
             return document['path']
     return None
