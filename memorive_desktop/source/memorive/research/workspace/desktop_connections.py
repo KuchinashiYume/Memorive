@@ -93,12 +93,32 @@ def _zotero_path_in(db, record):
     return None
 
 
+def zotero_version_to_process(workspace, record):
+    """For a changed original held by Zotero: the attachment's document as the last sync gave it, when its bytes are
+    not those memo processed. memo.connection_queue (kind process, with these ids) processes that version as a paper
+    of its own; the paper processed before stays. None while Zotero has not been synced to another version."""
+    if record.get('held_by') != 'zotero' or not record.get('attachment'):
+        return None
+    library_id = str(record.get('library') or '1')
+    with workspace.store.read() as db:
+        rows = db.execute("SELECT body FROM objects WHERE kind='connector_document' "
+                          "AND json_extract(body,'$.attachment_key')=? ORDER BY updated DESC", (record['attachment'],)).fetchall()
+    for (body,) in rows:
+        document = json.loads(body)
+        if (str(document.get('library_id') or '1') == library_id and document.get('state') == 'active' and document.get('file_hash')
+                and str(document['file_hash']).upper() != str(record.get('sha256') or '').upper()):
+            return {'connection_id': document['connection_id'], 'source_id': document['source_id']}
+    return None
+
+
 def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     """Give the workspace's connections the desktop's inbox: a connected app's document is staged
     (stage_inbox_paths), imported and dispatched through the inbox methods (desktop_call), and its
     results are read from the library and the job's state from the service."""
     from memorive.documents.storage import external
     external.locate_with('zotero', lambda record: zotero_path(workspace, record))
+    if hasattr(library, 'reprocess_for'):
+        library.reprocess_for = lambda record: zotero_version_to_process(workspace, record)
 
     def submit(document, request_id):
         existing = document.get('processing') or {}

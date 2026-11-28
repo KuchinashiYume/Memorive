@@ -106,6 +106,9 @@ class LibraryProductController:
         # bibliography: the papers' bibliographies and short names (bibliography.py, library/bibliography.jsonl).
         self.bibliography = bibliography
         self.service = service
+        # Where a sync of Zotero has brought a changed original: (held record) -> {connection_id, source_id} or None
+        # (research/workspace/desktop_connections.py bind).
+        self.reprocess_for: Callable[[Mapping[str, Any]], Mapping[str, str] | None] | None = None
         self.control_store = control_store
         self.contract_root = contract_root.resolve()
         self.fixture_root = fixture_root.resolve()
@@ -310,6 +313,12 @@ class LibraryProductController:
                 "source_file_name": source_file_name,
                 "source_file_exists": source_file_exists,
                 "source_error_code": source_error_code,
+                # An original that stays in Zotero or Obsidian (storage/external.py): present, missing or changed. A
+                # changed one that a sync of the app has brought: what memo.connection_queue (kind process) takes.
+                **({"source_held_by": str(raw["source_held_by"]), "source_state": str(raw.get("source_state") or "")}
+                   if raw.get("source_held_by") else {}),
+                **({"reprocess": reprocess} if raw.get("source_state") == "changed" and self.reprocess_for is not None
+                   and (reprocess := self.reprocess_for(raw.get("source_held") or {})) else {}),
                 "projection_status": projection_status,
                 "products": [product["file_name"] for product in product_files],
                 "product_files": deepcopy(product_files),
