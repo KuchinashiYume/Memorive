@@ -155,6 +155,11 @@ class WorkRecordFiles(_ByMonth):
     own_kind = False
     folder_name = 'records'
 
+    @staticmethod
+    def catalog_fields(entry):
+        """The excerpts a record rests on (evidence) are its basis in the catalog."""
+        return {'basis': [{'ref': e['id']} for e in entry.body.get('evidence') or () if isinstance(e, dict) and e.get('id')]}
+
 
 class WorkVersionFiles(_ByMonth):
     kind = 'work_version'
