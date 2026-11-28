@@ -458,14 +458,20 @@
       if (isRefinement || isPaper) {
         const confirmed = card.dataset.reviewConfirmed === 'true';
         const opened = card.dataset.reviewOpened === 'true';
+        // A ✓ icon; what it needs or does is its tip (yume 11-28): what to open first, then "confirm review", and once
+        // confirmed when. aria-disabled rather than disabled, so that the tip shows on hover (bridge.js ignores the click).
         const confirm = q('#library-refinement-confirm');
-        confirm.disabled = !opened || confirmed;
-        confirm.textContent = confirmed ? '复核通过' : '确认复核';
-        q('#library-refinement-review-help').textContent = confirmed
-          ? `已确认 · ${formatLibraryCardTime(card.dataset.reviewConfirmedAt)}`
+        const ready = opened && !confirmed;
+        const tip = confirmed
+          ? `复核通过 · ${formatLibraryCardTime(card.dataset.reviewConfirmedAt)}`
           : opened
-            ? '成品已打开，可以确认复核'
+            ? '确认复核'
             : isPaper ? (card.dataset.reviewFilesValid==='false'?'文件已变化或不可用，请重新核对当前版本':'请先打开 Card.md 和 Analysis.md') : '请先打开结果';
+        confirm.setAttribute('aria-disabled', String(!ready));
+        confirm.setAttribute('aria-pressed', String(confirmed));
+        confirm.setAttribute('aria-label', tip);
+        confirm.dataset.desktopTip = tip;
+        q('#library-refinement-review-help').textContent = tip;
       }
 
       const external = q('#library-external');

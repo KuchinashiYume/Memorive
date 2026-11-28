@@ -3642,7 +3642,7 @@
   & .desktop-library-file-missing strong { color:var(--red-text); font-size:var(--memo-size-small); font-weight:400; }
   /* "Source changed" and the icon that processes the new version, on one line. */
   & .desktop-library-file-state { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  & .desktop-library-file-state .icon-button[aria-disabled="true"] { opacity:.52; cursor:not-allowed; }
+  & :is(.desktop-library-file-state, .desktop-library-review-row) .icon-button[aria-disabled="true"] { opacity:.52; cursor:not-allowed; }
 }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
