@@ -224,8 +224,14 @@ class RefinementQueueMixin:
                         },
                     )
                     self._notify_refinement_queue_projection(item_id)
-                except Exception:
-                    pass
+                except Exception as second:  # the card stays as it was
+                    try:
+                        from memorive.platform.logs import log_error
+                        log_error("RefinementQueue", "精炼失败后写回收件箱也失败(卡片保持原样)",
+                                  context={"step": "inbox.complete_session_refinement",
+                                           "error": type(second).__name__})
+                    except Exception:  # a log that cannot be written changes nothing of the queue
+                        pass
             finally:
                 with self._refinement_lock:
                     self._refinement_queue_items.discard(item_id)
