@@ -24,12 +24,12 @@ def kinds():
     from memorive.research.workspace.knowledge_files import KnowledgeFiles, MemoryFiles
     from memorive.research.workspace.project_files import ProjectFiles
     from memorive.research.workspace.row_files import RowFiles
-    from memorive.research.workspace.work_files import WorkFiles, WorkRecordFiles, WorkVersionFiles
+    from memorive.research.workspace.work_files import WorkFiles, WorkInboxFiles, WorkRecordFiles, WorkVersionFiles
     from memorive.research.workspace import chat_files
     projects = ProjectFiles()
     return ([projects, ArtifactFiles(projects), KnowledgeFiles(), MemoryFiles()]
             + [RowFiles(kind, projects) for kind in ROW_KINDS] + chat_files.kinds(projects)
-            + [WorkFiles(), WorkRecordFiles(), WorkVersionFiles()])
+            + [WorkFiles(), WorkRecordFiles(), WorkVersionFiles(), WorkInboxFiles()])
 
 
 def data_files(workspace_root):

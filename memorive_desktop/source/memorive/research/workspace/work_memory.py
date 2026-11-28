@@ -21,14 +21,16 @@ that in which things were first written: reading, repeating or rewording a recor
 a search goes by the words alone.
 """
 from datetime import datetime
+from pathlib import Path
 
 from memorive.research.workspace.store import now, uid
-from memorive.research.workspace.work_files import empty_inbox, inbox_notes, state_after_commit, user_conventions
+from memorive.research.workspace.work_files import INBOX, empty_inbox, inbox_notes, state_after_commit, user_conventions
 
 KINDS = ('progress', 'assessment', 'decision', 'discussion', 'convention', 'lesson')
 STATUSES = ('active', 'paused', 'done')
 APPLIES = ('conversation', 'action', 'always')
-FORMATS = {'work': 'MemoWork-v1', 'work_record': 'MemoWorkRecord-v1', 'work_version': 'MemoWorkVersion-v1'}
+FORMATS = {'work': 'MemoWork-v1', 'work_record': 'MemoWorkRecord-v1', 'work_version': 'MemoWorkVersion-v1',
+           'work_inbox': 'MemoWorkInbox-v1'}
 PAGE_CHARS = 16000  # of records in one answer: an agent takes about 25,000 tokens, and a Chinese character is about one
 BEFORE_YOU_ACT = 'This project has conventions for doing things. Before you merge, push, delete or publish, call memo_work_search with before_action.'
 
@@ -75,7 +77,8 @@ SCHEMAS = {
         'status': _choice(STATUSES, 'active: being done. paused: put aside. done: finished.'),
         'next_step': {'type': 'string', 'maxLength': 1000, 'description': 'So that someone else can begin with it.'},
         'records': {'type': 'array', 'items': _RECORD, 'maxItems': 20},
-        'inbox_filed': _text(64, 'The inbox sha256 from memo_work_resume, once its notes are written down in this call: the inbox is emptied.')},
+        'inbox_filed': _text(64, 'The inbox sha256 from memo_work_resume, once its notes are written down as records of this call: the inbox is emptied. '
+                              'Passing it again gives the records written the first time.')},
         'project'),
     'memo.work_search': _spec({
         'project': _PROJECT, 'query': _text(1000, 'The question, or with before_action what you are about to do.'),
@@ -235,8 +238,23 @@ class WorkMemory:
 
     def update(self, project, by, work_id=None, version=None, name=None, status=None, next_step=None, records=(), inbox_filed=None):
         """by: who writes, {'client_id', 'name'}. All of one call is written, or nothing. inbox_filed: the sha256 of inbox.md
-        whose notes this call wrote down; it is emptied afterwards, if nobody changed it meanwhile."""
+        whose notes this call writes down as records; it is emptied afterwards, if nobody changed it meanwhile. Its notes
+        are kept with the records they became (work_inbox, work/inbox/), so emptying loses nothing, and the same sha256
+        again (a call after an emptying that failed or a crash) gives those records instead of writing them twice."""
+        if inbox_filed is not None and not records:
+            raise ValueError('INBOX_FILED_NEEDS_RECORDS')
         at = now()
+        with self.store.tx() as db:
+            filed = self.store.get('work_inbox', inbox_filed, db=db) if inbox_filed is not None else None
+            if filed is not None and filed['project'] == project:
+                work = self._work(project, filed['work_id'], db)
+                out = {'work': _shown_work(work), 'records': filed['records'], 'inbox_filed_before': True}
+            else:
+                filed = None
+        if filed is not None:
+            folder = self._folder(project)
+            out['inbox_emptied'] = folder is not None and empty_inbox(folder, inbox_filed)
+            return out
         with self.store.tx() as db:
             change = {k: v for k, v in (('name', name), ('status', status), ('next_step', next_step)) if v is not None}
             if work_id is None:
@@ -258,6 +276,8 @@ class WorkMemory:
                 changed = changed or new
             if changed:
                 work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
+            if inbox_filed is not None:
+                self._keep_inbox(project, inbox_filed, work_id, written, by, at, db)
         if self.store.files is not None and self.store.files.keeps('work'):
             state_after_commit(self.store.files, project)
         out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
@@ -265,6 +285,22 @@ class WorkMemory:
             folder = self._folder(project)
             out['inbox_emptied'] = folder is not None and empty_inbox(folder, inbox_filed)
         return out
+
+    def _keep_inbox(self, project, sha256, work_id, written, by, at, db):
+        """The notes of inbox.md that this call wrote down, kept with the records they became before the inbox is
+        emptied; only while inbox.md is still the file of that sha256 (else nothing is emptied either)."""
+        import hashlib
+        folder = self._folder(project)
+        try:
+            data = (Path(folder) / INBOX).read_bytes() if folder is not None else b''
+        except OSError:
+            return
+        if hashlib.sha256(data).hexdigest() != sha256:
+            return
+        notes, _sha = inbox_notes(folder)
+        self.store.put('work_inbox', sha256, project, {
+            'schema_version': FORMATS['work_inbox'], 'project': project, 'work_id': work_id, 'notes': notes,
+            'records': [{'record_id': r['id'], 'version': r['version']} for r in written], 'by': by, 'at': at}, db=db)
 
     def _write_record(self, project, work_id, given, mine, by, at, db):
         if 'record_id' in given:
