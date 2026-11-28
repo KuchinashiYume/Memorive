@@ -53,15 +53,19 @@
       }).format(parsed).replaceAll('/', '-');
     };
 
-    // The library's statuses are four characters long, so that the capsules line up: the service's "待人工复核" is
-    // shown as "等待复核" (shared/words.js translates it).
-    const statusLabel = (status) => ({'待人工复核':'等待复核'})[status] || status;
+    // The library's statuses are four characters long, so that the capsules line up: the services' shorter or
+    // longer ones are shown so here (shared/words.js translates them). 执行异常, 复核通过 and 部分完成 are already so.
+    const STATUS_LABELS = Object.freeze({
+      '待人工复核':'等待复核', '待复核':'等待复核', '处理中':'正在处理', '已暂停':'任务暂停', '已取消':'任务取消',
+      '源文件不可用':'原件丢失', '已完成':'全部完成',
+    });
+    const statusLabel = (status) => STATUS_LABELS[status] || status;
 
     const libraryStatusTone = (status) => {
       const value = String(status || '');
       if (value === '待复核' || value.includes('待') || value === 'pending') return 'yellow';
       if (value === '复核通过' || value.includes('完成') || value === 'complete') return 'green';
-      if (value.includes('异常') || value === 'error') return 'red';
+      if (value.includes('异常') || value === 'error' || value === '源文件不可用') return 'red';
       return 'neutral';
     };
 
