@@ -184,3 +184,18 @@ def test_a_finding_keeps_its_own_kind_in_data_jsonl(made):
     _publish(reviews, products, report)
     finding = read_lines(_paper(products) / "checks" / "data.jsonl").records[1]
     assert (finding["kind"], finding["finding_kind"]) == ("finding", "CONDITIONAL_NUMERIC_INCONSISTENCY")
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="a file held open without delete sharing is a Windows case")
+def test_a_newer_check_that_cannot_replace_data_md_leaves_both_current_files_as_they_were(made):
+    reviews, products = made
+    first = _report("job_1", "The percentages of row 3 do not add up.")
+    _publish(reviews, products, first)
+    checks = _paper(products) / "checks"
+    before = {name: (checks / name).read_bytes() for name in ("data.md", "data.jsonl")}
+
+    with (checks / "data.md").open("rb"), pytest.raises(OSError):  # a viewer has it open: it can be read, not replaced
+        _publish(reviews, products, _report("job_1", "Table 2 counts 41 patients, the text says 40."))
+
+    assert {name: (checks / name).read_bytes() for name in before} == before
+    assert reviews.get("job_1")["data_report_id"] == first["report_id"]

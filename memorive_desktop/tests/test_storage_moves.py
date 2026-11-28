@@ -991,3 +991,44 @@ def test_papers_on_their_way_to_a_location_that_is_removed_stay(desk):
     desk.busy.clear()
     desk.mover.look(PAPER)
     assert desk.work_off() is None and desk.products() == WHOLE
+
+
+def test_a_copy_cut_off_before_its_name_reached_the_disk_is_made_again_from_where_it_came_from(desk, monkeypatch):
+    """The register says the paper is on the drive, the products are still in the data, and the copy there is short."""
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.mover, "_clear", lambda *_: None)  # the power went before the data was cleared
+        desk.move()
+    lose_the_names(desk.places.products("job-1"))
+    (remain,) = [p for p in desk.drive.iterdir() if p.name.endswith(".moving")]
+    cut = sorted((remain / FOLDER).iterdir())[0]
+    cut.write_bytes(cut.read_bytes()[: len(cut.read_bytes()) // 2])
+
+    desk.mover.remove_remains()
+
+    assert desk.products() == WHOLE
+    assert not [p for p in desk.drive.iterdir() if p.name.endswith(".moving")]
+
+
+def test_a_move_whose_register_cannot_be_put_back_keeps_the_copy_and_the_next_start_takes_it(desk, monkeypatch):
+    """The commit fails after library/locations.json was written, and the disk is too full to put the file back."""
+    import sqlite3
+    from memorive.platform.records import lines
+
+    real_listing = desk.storage.write_listing
+
+    def written_then_commit_fails(db):
+        real_listing(db)
+        raise sqlite3.OperationalError("disk I/O error")
+
+    def full(*_args, **_kwargs):
+        raise OSError("the data drive is full")
+
+    desk.mover.send([PAPER], desk.location.id)
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.storage, "write_listing", written_then_commit_fails)
+        patch.setattr(lines, "write_atomic", full)  # what would put the file back
+        assert desk.work_off()["error"] == "STORAGE_LISTING_AHEAD"
+    assert (desk.drive / "job-1").is_dir()  # what the file says is kept
+
+    assert desk.storage.bring_up_to_file() == "restored"
+    assert desk.places.products("job-1").samefile(desk.drive / "job-1") and desk.products() == WHOLE

@@ -16,7 +16,7 @@ import time
 from typing import Any, Mapping
 
 from memorive.documents.storage.copies import PaperCopies
-from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, final_name, remove_folder
+from memorive.documents.storage.files import TEMPORARY, clear, copy_folder, files_in, final_name, remove_folder, sha256_of
 from memorive.documents.storage.papers import ENDED, PaperJobs
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, StorageError
 
@@ -226,12 +226,14 @@ class PaperMover:
             for job, folder in moving.items():
                 self._copy(sha256, job, folder, targets[job])
             self._switch(sha256, target, sizes)
+        except StorageError as error:
+            if error.code != "STORAGE_LISTING_AHEAD":
+                self._undo_copies(sha256, target, jobs, moving, targets)
+            # Else the register's file says the products are at the target and the next start takes it: the
+            # copies stay where the file says, and the former place is cleared only after that start.
+            raise
         except Exception:  # what was brought there before would stay
-            for job, folder in moving.items():
-                if self._location(job) != target:
-                    clear(targets[job], [folder])
-            if target == BUILT_IN:
-                self.copies.clear(sha256, jobs)
+            self._undo_copies(sha256, target, jobs, moving, targets)
             raise
         self._settled(sha256, target)
         again = self._clear(sha256, jobs)
@@ -240,6 +242,14 @@ class PaperMover:
         except Exception:  # the move is done; the copies stay as they are
             pass
         return again
+
+    def _undo_copies(self, sha256: str, target: str, jobs: Mapping[str, str], moving: Mapping[str, Path],
+                     targets: Mapping[str, Path]) -> None:
+        for job, folder in moving.items():
+            if self._location(job) != target:
+                clear(targets[job], [folder])
+        if target == BUILT_IN:
+            self.copies.clear(sha256, jobs)
 
     def _switch(self, sha256: str, target: str, sizes: Mapping[str, int]) -> None:
         """Write to the register that the products of these jobs are at the target."""
@@ -326,13 +336,31 @@ class PaperMover:
         final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
             # The register was written after the copy was whole; its name, and that of the file copied last, did not
-            # reach the disk before the power went or the drive was pulled. It may be all there is of the paper.
+            # reach the disk before the power went or the drive was pulled. While the products are still where they
+            # came from, the copy becomes them only with every file of that folder, the same bytes; else it is made
+            # again from it. Where they came from was cleared only once each of its files was here with the same
+            # bytes (files.clear): then this is all there is of the paper, and it is taken.
+            source = self._former_folder(job, location)
+            if source is not None and not _same_files(folder, source):
+                remove_folder(folder)
+                copy_folder(source, final, lambda _size: None)
+                return
             for file in files_in(folder).values():
                 if file.name.endswith(TEMPORARY) and not final_name(file).exists():
                     file.rename(final_name(file))
             folder.rename(final)
         else:
             remove_folder(folder)
+
+    def _former_folder(self, job: str, location: str) -> Path | None:
+        """The products of a job where they were before the move to location, if they are there whole now."""
+        for cleared_job, former in self.storage.register().cleanups:
+            if cleared_job != job or former == location or (former != BUILT_IN and not self._reachable(former)):
+                continue
+            folder = self._folder(job, former)
+            if folder.is_dir():
+                return folder
+        return None
 
     def _known_jobs(self) -> set[str]:
         return {job for jobs in self.papers.all().values() for job in jobs}
@@ -365,3 +393,16 @@ class PaperMover:
         if target == self.storage.register().papers.get(sha256):
             with self.storage.writing() as db:
                 db.execute("DELETE FROM papers WHERE sha256=? AND location=?", (sha256, target))
+
+
+def _same_files(copy: Path, source: Path) -> bool:
+    """Whether an interrupted copy holds every file of its source by name, size and sha256, and nothing else."""
+    try:
+        made = {(Path(name).parent / final_name(file).name).as_posix() if file.name.endswith(TEMPORARY) else name: file
+                for name, file in files_in(copy).items()}
+        wanted = files_in(source)
+        return made.keys() == wanted.keys() and all(
+            made[name].stat().st_size == file.stat().st_size and sha256_of(made[name]) == sha256_of(file)
+            for name, file in wanted.items())
+    except OSError:
+        return False

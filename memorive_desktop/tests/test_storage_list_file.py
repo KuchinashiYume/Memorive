@@ -129,3 +129,14 @@ def test_a_file_that_reads_but_holds_no_register_is_left_and_the_database_used(p
     assert _register(paths).bring_up_to_file() == "unreadable"
     assert paths[1].read_text(encoding="utf-8") == text and _tables(paths[0]) == tables
     assert first.id in _register(paths).register().locations
+
+
+def test_a_file_that_names_products_not_there_is_not_taken(paths, tmp_path):
+    register = _register(paths)
+    first = register.add(_drive(tmp_path, "D"))
+    listed = json.loads(paths[1].read_text(encoding="utf-8"))
+    listed["products"]["job-1"] = {"sha256": "A" * 64, "location": first.id, "bytes": 10}  # no folder job-1 on D
+    paths[1].write_text(json.dumps(listed), encoding="utf-8")
+
+    assert _register(paths).bring_up_to_file() == "products_not_there"
+    assert _register(paths).register().products == {}
