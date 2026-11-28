@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 
 from memorive.platform.records.lines import remove_file, undo_on_error, write_atomic
 from memorive.research.workspace.store import now
@@ -54,21 +55,42 @@ def part(import_from: str | None = None) -> str:
     return '\n'.join(lines + [END])
 
 
+def _line_end(text: str) -> str:
+    """The line end memo's part is written with: the file's own (CRLF when it has one), LF for a new file."""
+    return '\r\n' if '\r\n' in text else '\n'
+
+
 def merged(text: str, new: str) -> str:
-    """text with memo's part replaced by new, or new added at the end; text and new with '\\n' line ends."""
+    """text with memo's part replaced by new, or new added at the end after a blank line. The user's text is left as
+    it is, its line ends too; only the part is written with the file's line end."""
+    nl = _line_end(text)
+    new = new.replace('\n', nl)
     start, end = _span(text)
-    if start is None:
-        return (text.rstrip('\n') + '\n\n' if text.strip() else '') + new + '\n'
-    return text[:start] + new + text[end:]
+    if start is not None:
+        return text[:start] + new + text[end:]
+    if not text:
+        return new + nl
+    return text + ('' if text.endswith('\n') else nl) + nl + new + nl
+
+
+def _blank_line_cut(text: str) -> str:
+    """text without its last line end, if that line end only made an empty line."""
+    for ending in ('\r\n', '\n'):
+        if text.endswith(ending):
+            rest = text[:-len(ending)]
+            return rest if rest == '' or rest.endswith('\n') else text
+    return text
 
 
 def removed(text: str) -> str:
-    """text without memo's part (and the blank line before it)."""
+    """text without memo's part, its line end and the blank line merged() put before it: after a bind and an unbind
+    the file is as it was, except that a file which had no final line end gets one."""
     start, end = _span(text)
     if start is None:
         return text
-    before, after = text[:start].rstrip('\n'), text[end:].lstrip('\n')
-    return before + ('\n\n' + after if before and after else '\n' if before else after)
+    after = text[end:]
+    after = after[2:] if after.startswith('\r\n') else after[1:] if after.startswith('\n') else after
+    return _blank_line_cut(text[:start]) + after
 
 
 def _span(text):
@@ -97,11 +119,8 @@ def _read(path: Path) -> tuple[bytes | None, str | None]:
 
 
 def _encoded(text: str, like: bytes | None) -> bytes:
-    """text with the line ends and byte order mark of the file it replaces."""
-    if like is not None and b'\r\n' in like:
-        text = text.replace('\n', '\r\n')
+    """text with the byte order mark of the file it replaces; its line ends are already the file's."""
     return (b'\xef\xbb\xbf' if like is not None and like.startswith(b'\xef\xbb\xbf') else b'') + text.encode('utf-8')
-
 
 def _sha(data):
     return hashlib.sha256(data).hexdigest() if data is not None else ''
@@ -126,7 +145,8 @@ def _git_exclude(folder: Path):
                 common = (own / (own / 'commondir').read_text(encoding='utf-8').strip()).resolve()
         else:
             continue
-        inside = folder.relative_to(top).as_posix()
+        # git reads [ ] * ? and \\ as patterns: a folder named "[P-4F2A] Thesis" must be matched as it is.
+        inside = re.sub(r'([\\\[\]*?])', r'\\\1', folder.relative_to(top).as_posix())
         return common / 'info' / 'exclude', '/' + (inside + '/' if inside != '.' else '') + '.memorive/'
     return None
 
@@ -162,8 +182,9 @@ class ProjectFolders:
         return path
 
     def plan(self, project, folder, action='bind'):
-        """The changes binding (or unbinding) makes: each file with its role, its bytes now and as they will be
-        (None: there is none / it is removed), and the part memo keeps where it is one of the instruction files."""
+        """The changes binding (or unbinding) makes, in the order they are written: the git exclude first (the link
+        holds local paths), then the link, then the instruction files. Each with its role, its bytes now and as
+        they will be (None: there is none / it is removed), and the part memo keeps where it is an instruction file."""
         if action not in ACTIONS:
             raise ValueError('PROJECT_FOLDER_ACTION_INVALID')
         row, path = self._project(project), self._folder(folder, action)
@@ -181,6 +202,18 @@ class ProjectFolders:
                 named = None
             if named != row['id'] and action == 'bind':
                 raise ValueError('PROJECT_FOLDER_BOUND_ELSEWHERE')  # unbind it from that project first
+        if action == 'unbind' and text is not None and named != row['id']:
+            # The folder is another project's now: its part and link are that project's; only this row lets it go.
+            return row, path, memory, changes
+        exclude = _git_exclude(path) if action == 'bind' else None
+        if exclude is not None:
+            target, line = exclude
+            before_exclude, text_exclude = _read(target)
+            current = text_exclude or ''
+            if line not in current.replace('\r\n', '\n').split('\n'):
+                nl = _line_end(current)
+                after = current + ('' if not current or current.endswith('\n') else nl) + line + nl
+                changes.append(('git_exclude', target, before_exclude, _encoded(after, before_exclude), None))
         if action == 'bind':
             payload = {'schema': 1, 'kind': 'memorive_project', 'project': row['id'], 'name': row.get('name', ''),
                        'memory_folder': str(memory), 'state': str(memory / STATE), 'conventions': str(memory / CONVENTIONS),
@@ -190,42 +223,51 @@ class ProjectFolders:
                 changes.append(('link', link, before, after, None))
         elif named == row['id']:
             changes.append(('link', link, before, None, None))
-        for role, name in (('agents', AGENTS), ('claude', self._claude_file(path))):
-            if name is None:
-                continue
+        if action == 'bind':
+            claude, make = self._claude_file(path)
+            targets = [('agents', AGENTS, True)] + ([('claude', claude, make)] if claude else [])
+        else:  # every instruction file that holds the part, whichever Claude Code would read now
+            targets = [('agents', AGENTS, False)] + [('claude', name, False) for name in CLAUDE]
+        for role, name, make in targets:
             target = path / name
             before, text = _read(target)
-            if text is None and (action == 'unbind' or role == 'claude'):
+            if text is None and not make:
                 continue
-            plain = (text or '').replace('\r\n', '\n')
+            current = text or ''
             if action == 'bind':
                 new = part(os.path.relpath(link, target.parent).replace(os.sep, '/') if role == 'claude' else None)
-                after = merged(plain, new)
+                after = merged(current, new)
             else:
-                new, after = None, removed(plain)
-            if after != plain or text is None:
-                changes.append((role, target, before, _encoded(after, before), new))
-        exclude = _git_exclude(path) if action == 'bind' else None
-        if exclude is not None:
-            target, line = exclude
-            before, text = _read(target)
-            lines = (text or '').replace('\r\n', '\n').split('\n')
-            if line not in lines:
-                plain = (text or '').replace('\r\n', '\n')
-                after = (plain if not plain or plain.endswith('\n') else plain + '\n') + line + '\n'
-                changes.append(('git_exclude', target, before, _encoded(after, before), None))
+                new, after = None, removed(current)
+            if after == current and text is not None:
+                continue
+            # A file that only held the part (memo made it) goes with it.
+            changes.append((role, target, before, None if action == 'unbind' and not after.strip() else _encoded(after, before), new))
         return row, path, memory, changes
 
     def _claude_file(self, folder: Path):
-        """The CLAUDE.md file Claude Code reads in this folder, or None: none there (AGENTS.md is read then), or it
-        imports AGENTS.md already."""
+        """(The CLAUDE.md file Claude Code reads for this folder, whether memo makes it), or (None, False).
+        Claude Code reads AGENTS.md only where no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md is in the folder
+        or above it (code.claude.com/docs/en/memory). So: the folder's own one, unless it already brings AGENTS.md
+        in (an import, or the same file: a symlink, or the one-line file Git for Windows checks a symlink out as);
+        none here but one above (a repository's CLAUDE.md over the bound subfolder): memo makes CLAUDE.md here,
+        which takes nothing away, AGENTS.md being off already. The user's own ~/.claude/CLAUDE.md does not count."""
+        agents = folder / AGENTS
         for name in CLAUDE:
             data, text = _read(folder / name)
             if text is None:
                 continue
-            imports = {line.strip() for line in text.splitlines()}
-            return None if imports & {'@AGENTS.md', '@./AGENTS.md', '@../AGENTS.md'} else name
-        return None
+            lines = {line.strip() for line in text.splitlines() if line.strip()}
+            same = agents.exists() and os.path.samefile(folder / name, agents)
+            if same or lines & {'@AGENTS.md', '@./AGENTS.md'} or lines == {AGENTS}:
+                return None, False
+            return name, False
+        home = Path.home().resolve()
+        for top in folder.parents:
+            for name in CLAUDE:
+                if (top / name).is_file() and not (top == home and name == '.claude/CLAUDE.md'):
+                    return CLAUDE[0], True
+        return None, False
 
     @staticmethod
     def _token(project, path, action, changes):
