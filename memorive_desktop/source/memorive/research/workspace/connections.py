@@ -31,7 +31,12 @@ PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
 DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connections_waiting memo.connection_waiting memo.connection_dismiss memo.connection_remove'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
-             'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem'}
+             'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem',
+             'creators','short_title','date'}
+# creators: Zotero's own, {creatorType, lastName, firstName} or {creatorType, name} (one field: an institution), which
+# the paper's short name takes the first author's family name from (platform/naming.py); an older companion sends only
+# authors, strings that join the names.
+CREATOR_FIELDS={'creatorType','lastName','firstName','name'}
 MAX_ANNOTATIONS,MAX_ANNOTATION_CHARS=2000,8000
 MAX_FILE_BYTES=24*1024*1024
 MAX_NOTE_CHARS=2*1024*1024
@@ -125,6 +130,7 @@ class Connections:
         self.processing_submit = None
         self.processing_status = None
         self.processing_retry = None
+        self.processing_bibliography = None  # a processed paper's bibliography changed in the app: its short name follows
         self.on_waiting = None  # called by the desktop's pump when an app sent papers to look through (product_api.py)
         self.said_online, self.said_waiting = float('-inf'), set()
 
@@ -235,8 +241,16 @@ class Connections:
         row['title'] = shortened(row.get('title', ''), 1000, warnings).strip()
         if not row['title']:
             raise ValueError('CONNECTOR_TITLE_REQUIRED')
-        for field, maximum in [('abstract', 40000), ('doi', 300), ('year', 40), ('citation_key', 200)]:
+        for field, maximum in [('abstract', 40000), ('doi', 300), ('year', 40), ('citation_key', 200),
+                               ('short_title', 300), ('date', 100)]:
             row[field] = shortened(row.get(field, ''), maximum, warnings)
+        creators = row.get('creators', [])
+        if not isinstance(creators, list) or any(not isinstance(c, dict) or set(c) - CREATOR_FIELDS
+                                                 or any(not isinstance(v, str) for v in c.values()) for c in creators):
+            raise ValueError('CONNECTOR_CREATORS_INVALID')
+        if len(creators) > 100:
+            warnings.append('FIELD_SHORTENED')
+        row['creators'] = [{k: shortened(v, 500, warnings) for k, v in c.items()} for c in creators[:100]]
         for field, maximum in [('authors', 100), ('tags', 60)]:
             values = row.get(field, [])
             if not isinstance(values, list):
@@ -493,6 +507,8 @@ class Connections:
             processing = (old or {}).get('processing') if old and old.get('file_hash') == row['file_hash'] else None
             value = dict(row, connection_id=connection['id'], project=connection['project'], document_id=document_id,
                          state='active', artifact_ids=list(ids), needs_ocr=needs_ocr, processing=processing, updated_at=now())
+            if processing and self.processing_bibliography:
+                self.processing_bibliography(value)  # its file first, like every file this transaction writes
             return self.store.put('connector_document', row['source_id'], connection['project'], value, db=db)
 
     @staticmethod

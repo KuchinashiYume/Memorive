@@ -474,6 +474,8 @@ def test_a_paper_is_added_with_its_notes_and_annotations_in_zotero(desk):
     assert set(found) == {"ITEM0001:PDF00001", "ITEM0001:note:NOTE0001"}
     paper = found["ITEM0001:PDF00001"]
     assert (paper["authors"], paper["year"], paper["doi"], paper["citation_key"]) == (["Ada Example"], "2024", "10.1/x", "ada2024")
+    # The creators as Zotero holds them, for the short name: the family name is not cut out of a joined string.
+    assert paper["creators"] == [{"creatorType": "author", "lastName": "Example", "firstName": "Ada"}]
 
 
 def test_an_answer_and_results_become_child_notes(desk):

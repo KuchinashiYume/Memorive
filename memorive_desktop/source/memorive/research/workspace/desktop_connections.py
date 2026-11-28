@@ -53,6 +53,8 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             staged = workspace.store.put('connector_stage', identity, document['project'], result)
         batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker'})
         item = batch['items'][0]['item']
+        if item.get('state') != 'ERROR':
+            bibliography(document)  # also when the same PDF was in the library before
         if item['state'] == 'DEDUPLICATED':
             # The same file is already in the inbox: follow that item.
             item = desktop_call('inbox.item_detail', {'item_id': item['duplicate_of']})
@@ -62,6 +64,11 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             desktop_call('inbox.dispatch', {'item_id': item['item_id'], 'idempotency_key': identity})
         return {'item_id': item['item_id'], 'job_id': item.get('job_id'), 'state': item['state'], 'submitted_at': now(),
                 'route': 'inbox', 'execution': 'existing_mainline_with_saved_settings'}
+
+    def bibliography(document):
+        """The paper's bibliography from the app, which its short name in the library is made from
+        (documents/library/bibliography.py); a later change in the app updates it, the user's own short name stays."""
+        library.remember_bibliography(str(document['file_hash']).upper(), document)
 
     def status(document):
         previous = document.get('processing')
@@ -94,6 +101,7 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     workspace.connections.processing_submit = submit
     workspace.connections.processing_status = status
     workspace.connections.processing_retry = retry
+    workspace.connections.processing_bibliography = bibliography
 
     # Actions still running when the desktop stopped did not finish; the user checks before retrying.
     with workspace.store.tx() as db:

@@ -110,6 +110,7 @@ through `memorive/platform/records`.
 | Model snapshots, call attempts and results | `memorive/models/execution` (`research_chat_profiles/` and the like), the call ledger in `memorive/models/calls/ledger.py` |
 | Imported files and processing jobs | `memorive/documents/inbox`, `memorive/documents/workflow`, `memorive/platform/jobs` (job stores) |
 | A paper's product files: RawMD, CleanMD, chunks, cards, analyses | `memorive/documents/processing`, `memorive/documents/card_distillation`, `memorive/documents/card_states` (review state in the card); read through `memorive/documents/library` |
+| A paper's bibliography and short name ("Kim2021 Sleep and memory"), the user's own short name | `memorive/documents/library/bibliography.py` (`library/bibliography.jsonl`); the names are made by `memorive/platform/naming.py` |
 | Research conversations, answers, knowledge drafts | `memorive/research/workspace` (its own SQLite store) |
 | The vectors step 02 makes of a paper's chunks: in Chroma for step 06 of the same paper, and once more for the research search | `document_embed_embed.py` and `chunk_vectors.py` in `memorive/documents/processing` (`chunk_vectors.sqlite3` next to Chroma's folder) |
 | The vectors of a research project's excerpts, taken over from those of step 02 or made with a vector model the user chose; they can be made again | `memorive/research/ranking/piece_vectors.py` (`research_vectors.sqlite3` next to the research store) |
