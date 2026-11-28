@@ -185,12 +185,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.md",
       "destination": "help/zh-CN/design.md",
-      "sha256": "21e79bfcdddb8db314af28f04c6fb2d4c07223d13db0c5815f90967ed7f39157"
+      "sha256": "1f8548a1f6cc7c0829d433df202d0fa476520aa7af795df7f4a86dd6540d5cac"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.pdf",
       "destination": "help/zh-CN/design.pdf",
-      "sha256": "6279fb5a4b57dd8447da97f4a1f836b23a78ce09f1af3ca1f5e1a797ccda765b"
+      "sha256": "52e22a6ffd0104736a8ccc5315d40696dbf1ccedfbc3888e6d536816c3b3f7d8"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/index.html",
@@ -205,12 +205,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.md",
       "destination": "help/zh-CN/manual.md",
-      "sha256": "7f7377e4d482f038f719775b33bef333feb1670b0a3f180710f9768acaf489ee"
+      "sha256": "afb84e2888f1f662b9482cd97ea60dc151715402dee74df2dcbef2f7a13fc2f4"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",
       "destination": "help/zh-CN/manual.pdf",
-      "sha256": "12eb0e408491ce0498d14fb8aa82b9cb20e073ca831846bb9acc874618a993da"
+      "sha256": "c2bf59f894b283f1f750eb2b85c29aee7450bf0e9e0da977cc1bea942e1316ef"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/assets/billing.svg",
@@ -3375,7 +3375,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
       "destination": "help/site/content/zh-CN.js",
-      "sha256": "ac30bf5107734daa8ea0e57c5bf14fe6f2cd1e06daedf379f8c8fb5bfea55e7b"
+      "sha256": "53384e1db33a83f058580eeb29a62e37a75fd465eb0e6f5f6d128d0e73cf9fae"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/index.html",

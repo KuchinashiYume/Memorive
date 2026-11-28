@@ -483,6 +483,11 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
   .memorive-update.lock            资料的共享锁
   data-owner.json                  这份资料属于哪个安装
   …/profile/
+    README.md  AGENTS.md           给人和给 Agent 的说明，每次启动按界面语言重写
+    projects/[P-…] 项目名/         一个研究项目：资料、对话和回答、知识、记忆、工作记忆
+    library/sessions/[S-…] 标题/   导入的 AI 对话；library/locations.json 是存储位置
+    global/  ledger/               所有项目共用的记忆；忘掉过什么（无原文）
+    index/                         记录在哪个文件的目录，每次启动重做
     inbox/  inbox_source/          留存的原件、登记、暂存批次
     core_jobs/<任务>/              一个论文任务一个文件夹
       core_checkpoint.json         完成到哪个节点
@@ -508,6 +513,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 逻辑文件夹 | `ProfileFolderManager.path_for` |
 | 任务文件、产物 | `MaterialPlaces` |
 | 研究资料的文件现在在哪 | `memorive/research/workspace/material_files.py` |
+
+**资料就是文件**（`DATA_FILES.md` 定格式，这里不重复）。研究项目、对话和回答、知识、记忆、工作记忆、导入的对话、存储位置、对核查的意见，都以文件为准，数据库是它们的索引。两种文件：只增的 `.jsonl`，一行一条，同一个编号以最后一行为准；一条一个文件的 Markdown，开头每行一个 `键: JSON 值`。文件夹名是 `[种类-四位] 题名`，方括号里是编号哈希的前几位，真编号写在文件里，改名不改文件夹。写的次序是先文件后库：一个事务改到的记录先写文件，写不成整个事务回滚；启动时库落后于文件的补上，文件落后于库的导出，catalog 重做。只有一种重写：忘掉的内容从每一行抹掉，`ledger/redactions.jsonl` 记下编号、时间和原因。设置、任务、运行状态、能重算的东西不进文件。
 
 ### 10.3 定位符、存储位置、更改位置
 
@@ -778,7 +785,9 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 13.2 备份和恢复
 
-没有自动备份。退出后复制资料文件夹和每个存储位置就是备份，放回去就是恢复；密钥不在里面。能这样做，是因为资料自足、位置一处算、产物用定位符、登记各在自己的库里。开着复制会缺锁文件旁的几份，恢复后服务可能拒绝启动。
+没有定期备份。退出后复制资料文件夹和每个存储位置就是备份，放回去就是恢复；密钥不在里面。能这样做，是因为资料自足、位置一处算、产物用定位符、登记各在自己的库里。开着复制会缺锁文件旁的几份，恢复后服务可能拒绝启动。
+
+从旧版升级后第一次导出前，研究库用 `VACUUM INTO` 整份留一份 `research_workspace_v1.before-files.sqlite3`，以后不再写；重建时坏的库改名 `research_workspace_v1.damaged-<数字>.sqlite3` 留着。忘掉内容的事务把这些留着的库里同一条也改成事务后的样子再压缩；打不开的那份每次启动报告，由用户删。
 
 ### 13.3 已知的限制
 

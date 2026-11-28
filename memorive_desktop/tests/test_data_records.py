@@ -213,3 +213,15 @@ def test_a_reserved_name_may_not_be_given_to_a_folder():
     payload["profile_directories"]["TRASH"] = "trash"
     with pytest.raises(ValueError, match="FOLDER_POLICY_RESERVED_DIRECTORY_TAKEN"):
         _validate_policy(payload)
+
+
+# README.md and AGENTS.md of the data root
+
+def test_the_guides_are_written_in_the_interface_language_and_again_when_changed(tmp_path):
+    from memorive.platform.records.guides import AGENTS, README, write_guides
+    assert write_guides(tmp_path, "zh-CN") == []
+    assert (tmp_path / "README.md").read_text("utf-8") == README["zh-CN"]
+    assert (tmp_path / "AGENTS.md").read_text("utf-8") == AGENTS["zh-CN"]
+    (tmp_path / "README.md").write_text("edited", "utf-8")
+    write_guides(tmp_path, "ja-JP")  # a language without its text yet gets the Chinese one
+    assert (tmp_path / "README.md").read_text("utf-8") == README.get("ja-JP", README["zh-CN"])
