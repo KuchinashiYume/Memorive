@@ -60,7 +60,7 @@ A paper folder is found through its job, as before; a later version gathers them
 Paper folders stay as they are inside. The two reports the library shows as `数据分析摘要.md` and
 `逻辑分析报告.md` are `checks/data.md` and `checks/logic.md` in the folder, written again when a newer one is
 published; reports published before were saved beside the products as `<report id>.md` and are still read there.
-`data.jsonl` has one line for the report and one per finding (each with its rule). A note of the user on a
+`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A note of the user on a
 finding is a line of `review.jsonl` (written before its row in the review database); the review service's start
 gives the database the notes the files hold and writes the files for notes only the database holds.
 

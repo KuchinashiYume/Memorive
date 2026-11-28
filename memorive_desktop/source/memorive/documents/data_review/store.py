@@ -25,6 +25,8 @@ from memorive.documents.data_review.engine import digest
 from memorive.platform.records.lines import append, encode_line, read_lines, undo_on_error, write_atomic
 
 CHECKS, HISTORY, NOTES = 'checks', 'history', 'review.jsonl'
+NOTE_SCHEMA = 1
+_NOTE_OWN = ('id', 'kind', 'schema', 'at', 'by')  # fields of a line of review.jsonl (DATA_FILES.md, "Line records")
 
 def now():return datetime.now(timezone.utc).isoformat()
 def packed(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
@@ -234,7 +236,9 @@ class ReviewStore:
         return value
     @staticmethod
     def write_note(folder,value):
-        append(folder/NOTES,dict(value,id=value['operation_id'],kind='disposition'))
+        # A line record: the disposition as the database keeps it, with the fields every line has.
+        append(folder/NOTES,dict(value,id=value['operation_id'],kind='disposition',schema=NOTE_SCHEMA,at=value['created_at'],
+                                 by={'as':'user','who':'user'}))
     def bring_up_notes(self,products_of):
         """The database as the review.jsonl files say, and those files written for notes only the database holds.
         products_of(job_id): the products folder of a job; one that cannot be reached now (a storage location
@@ -257,7 +261,7 @@ class ReviewStore:
             with self.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for line in found.records:
-                    value={k:v for k,v in line.items() if k not in ('id','kind')}
+                    value={k:v for k,v in line.items() if k not in _NOTE_OWN}
                     if db.execute('INSERT OR IGNORE INTO review_dispositions VALUES(?,?,?,?)',
                                   (line['id'],value['report_id'],value['created_at'],packed(value))).rowcount:
                         restored+=1
