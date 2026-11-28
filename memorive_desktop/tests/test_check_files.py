@@ -85,6 +85,8 @@ def test_a_note_on_a_finding_goes_to_review_jsonl_before_its_row(made, monkeypat
                         evidence="Table 2 rounds to one decimal.", operation_id="op_1", products=products)
     (line,) = read_lines(_paper(products) / "review.jsonl").records
     assert (line["id"], line["kind"], line["action"], line["reason"]) == ("op_1", "disposition", "EXPLAINED", "Rounding")
+    # The fields every line record has (DATA_FILES.md): written by the user, when the row was.
+    assert (line["schema"], line["by"], line["at"]) == (1, {"as": "user", "who": "user"}, line["created_at"])
 
     def full(path, record):
         raise OSError(28, "No space left on device")
