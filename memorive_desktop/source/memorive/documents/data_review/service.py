@@ -475,7 +475,13 @@ class ReviewService:
             if offline is not None:  # the note goes to the paper's folder there: nothing is written elsewhere instead
                 from memorive.platform.folders.storage import StorageOffline
                 raise StorageOffline(offline)
-            return self.store.disposition(**params,products=self.worker.places.products(report['source_id']))
+            # Not while the paper's files are moved (storage/mover.py holds the paper at rest): a note written to the
+            # folder being left would not be in the one it moves to.
+            sha256=str((self.store.get(report['source_id']) or {}).get('source_sha256') or '').upper()
+            with self.worker.paper_at_rest(sha256) as at_rest:
+                if not at_rest:
+                    raise ValueError('REVIEW_PAPER_BUSY')
+                return self.store.disposition(**params,products=self.worker.places.products(report['source_id']))
         if method=='review.control':
             return self.control(**params)
         raise ValueError('REVIEW_METHOD_NOT_ALLOWLISTED')
