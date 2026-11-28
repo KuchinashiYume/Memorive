@@ -25,7 +25,7 @@ The companions find Memorive and their connection by themselves. For a portable 
 - **Card and analysis**: shown in the panel once the paper is processed; they can be written into a results note.
 - **Writing back**: answers are saved as notes, results go into the note Memorive keeps. Your own text stays. If you edited the part Memorive keeps, it is not overwritten: a new note is made.
 
-**Memory folder**: "Memory folder" at the top of the Obsidian panel (or "Open this project's memory folder" in the command palette) opens this project's folder in Memorive: its confirmed knowledge (`knowledge/`), background memory (`memory.jsonl`), research conversations and answers (`chats/`) and working memory (`work/`). To read them in Obsidian, either:
+**Memory folder**: "Memory folder" at the top of the Obsidian panel (or "Open this project's memory folder" in the command palette) opens this project's folder in Memorive: its confirmed knowledge (`knowledge/`), background memory (`memory.jsonl`), research conversations and answers (`chats/`) and working memory (`work/`). To read them in Obsidian:
 
 choose the folder under "Open another vault → Open folder as vault" in Obsidian, to open it as a vault of its own. Knowledge is Markdown with properties, so Bases can list it. These files are Memorive's own records and cannot be added to a project as material.
 
