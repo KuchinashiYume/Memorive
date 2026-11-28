@@ -30,11 +30,11 @@
   // missing edit/confirm/cancel/export/preview shapes use the supplied r0.5 SVG.
   const actions={
     'settings-local-model-refresh':['refresh','发现本地模型'],
-    'settings-local-model-add':['file-plus','添加本机服务'],
-    'settings-add-api':['file-plus','添加 API 模型'],
+    'settings-local-model-add':['plus','添加本机服务'],
+    'settings-add-api':['plus','添加 API 模型'],
     'settings-validate-draft':['save','安全保存新模型'],
     'settings-api-readiness-check':['search','检查调用准备'],
-    'settings-browser-companion-setup':['sliders','连接浏览器'],
+    'settings-browser-companion-setup':['external','连接浏览器'],
     'memo-bridge-copy-folder':['copy','复制插件路径'],
     'memo-bridge-open-folder':['folder-open','打开插件文件夹'],
     'memo-bridge-check':['verify','检查插件连接'],
@@ -44,7 +44,7 @@
     'settings-export-support':['export','导出诊断包'],
     'settings-export-settings':['export','导出设置'],
     'settings-import-settings':['import','导入设置'],
-    'settings-shortcuts':['code','查看快捷键'],
+    'settings-shortcuts':['keyboard','查看快捷键'],
     'settings-project-page':['external','在浏览器中打开'],
     'settings-adjust-model':['edit','调整模型'],
     'settings-adjust-fallback':['edit','调整备用模型'],
@@ -97,7 +97,7 @@
       if(!match && node.closest('[data-panel]')){
         if(['验证','再次验证','重新验证','测试','检测','保存并验证'].includes(text))match=['search',text];
         else if(['修改','编辑','调整'].includes(text))match=['edit',text];
-        else if(['添加','＋ 添加','+ 添加'].includes(text))match=['file-plus',text];
+        else if(['添加','＋ 添加','+ 添加'].includes(text))match=['plus',text];
         else if(['⟳','更新数据','刷新'].includes(text))match=['refresh',node.getAttribute('aria-label')||'更新数据'];
         else if(['打开','定位'].includes(text))match=['external',text];
       }

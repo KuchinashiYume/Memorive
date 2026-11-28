@@ -57,7 +57,7 @@
 .desktop-accounting-panel button { cursor: pointer; }
 .desktop-accounting-panel button:disabled { cursor: default; opacity: .52; }
 .desktop-accounting-panel svg { display: block; width: 18px; height: 18px; fill: none; }
-.desktop-accounting-panel svg:not([role="img"]) { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.desktop-accounting-panel svg:not([role="img"]) { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .desktop-accounting-panel .desktop-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .desktop-accounting-toolbar {

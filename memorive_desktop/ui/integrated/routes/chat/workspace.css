@@ -214,7 +214,7 @@
 #memo-chat-page :is(.memo-project-count,.memo-thread small,.memo-project-crumb,.memo-empty-project,#memo-model-label,.memo-message header,.memo-status){font-size:var(--memo-size-small)}
 #memo-chat-page .memo-chat-toolbar h3{font-size:var(--memo-size-body)}
 #memo-chat-page .memo-empty{font-size:var(--memo-size-small)}
-#memo-chat-page .memo-send-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#memo-chat-page .memo-send-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #memo-chat-page .memo-menu-item[role=menuitemcheckbox]{display:flex;justify-content:space-between;gap:12px}
 #memo-chat-page .memo-menu-item[role=menuitemcheckbox]::after{content:"";width:12px}
 #memo-chat-page .memo-menu-item[aria-checked=true]::after{content:"✓"}
@@ -256,7 +256,8 @@
 #memo-chat-page .memo-composer{position:relative}
 #memo-chat-page .memo-composer-bar{gap:8px}
 #memo-chat-page .memo-composer-tools{display:flex;gap:7px;align-items:center;min-width:0;flex:1}
-#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
+#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
+.memo-add-file.desktop-toolbar-icon{--desktop-toolbar-size:30px}
 #memo-chat-page .memo-model-button{display:flex;flex:0 1 auto;align-items:center;gap:7px;border:0;border-radius:7px;background:transparent;min-width:0;padding:6px;font:inherit;font-size:var(--memo-size-small);cursor:pointer;color:var(--text-secondary)}
 #memo-chat-page .memo-model-button:hover,#memo-chat-page .memo-add-file:hover{background:var(--nav-hover,var(--desktop-surface-hover))}
 #memo-chat-page .memo-model-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -542,7 +543,7 @@
 #memo-chat-page .memo-message-footer .memo-answer-actions{display:flex;align-items:center;gap:2px;margin-left:-6px}
 #memo-chat-page .memo-message-footer .memo-message-icon{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;margin:0;border-radius:8px;opacity:1;color:var(--desktop-text-secondary)}
 #memo-chat-page .memo-message-footer .memo-message-icon:hover{background:var(--nav-hover);color:var(--desktop-text-primary)}
-#memo-chat-page .memo-message-footer .memo-message-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#memo-chat-page .memo-message-footer .memo-message-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #memo-chat-page .memo-message-meta{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-left:8px}
 #memo-chat-page .memo-message .memo-context-details{margin:12px 0 0;color:var(--desktop-text-secondary)}
 #memo-chat-page .memo-context-details > :is(p,ul,ol,pre,div,details){margin:6px 0 0}

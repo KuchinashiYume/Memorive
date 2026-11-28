@@ -130,7 +130,6 @@
       const star = card.querySelector('.desktop-messages-star');
       star.setAttribute('aria-pressed', String(on));
       star.setAttribute('aria-label', on ? '取消星标' : '添加星标');
-      star.textContent = on ? '★' : '☆';
     };
     const ensureHistoryLabel = (card) => {
       let label = card.querySelector('.desktop-messages-history');
@@ -272,11 +271,10 @@
         check.dataset.wordsLabel = 'message';
         check.setAttribute('aria-label', `选择消息：${card.dataset.title}`);
         const star = document.createElement('button');
-        star.className = 'desktop-messages-star';
+        star.className = 'desktop-messages-star desktop-action-star';
         star.type = 'button';
         star.setAttribute('aria-pressed', String(row.starred === true));
         star.setAttribute('aria-label', row.starred === true ? '取消星标' : '添加星标');
-        star.textContent = row.starred === true ? '★' : '☆';
         starCell.append(check, star);
 
         const copy = document.createElement('button');
