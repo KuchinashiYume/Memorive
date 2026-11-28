@@ -802,6 +802,20 @@
       ],
       "additionalProperties": false
     },
+    "memo.work_report": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "The id of the project, from memo_work_list or memo_projects."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "memo.work_search": {
       "type": "object",
       "properties": {

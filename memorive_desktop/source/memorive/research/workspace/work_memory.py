@@ -83,6 +83,7 @@ SCHEMAS = {
         'inbox_filed': _text(64, 'The inbox sha256 from memo_work_resume, once its notes are written down as records of this call: the inbox is emptied. '
                               'Passing it again gives the records written the first time.')},
         'project'),
+    'memo.work_report': _spec({'project': _PROJECT}),
     'memo.work_search': _spec({
         'project': _PROJECT, 'query': _text(1000, 'The question, or with before_action what you are about to do.'),
         'limit': {'type': 'integer', 'minimum': 1, 'maximum': 24},
@@ -92,7 +93,7 @@ SCHEMAS = {
 INSTRUCTIONS = ('This is also where the working memory of the projects is (beta). When the user goes on with something from before ("continue", '
                 '"yesterday"), begin with memo_work_list; write down with memo_work_update where a work stands. Before you merge, push, delete or '
                 'publish, also when the user tells you to, call memo_work_search with before_action: it gives the conventions of the user for that.')
-READ_ONLY = frozenset({'memo.work_list', 'memo.work_resume', 'memo.work_search'})
+READ_ONLY = frozenset({'memo.work_list', 'memo.work_resume', 'memo.work_search', 'memo.work_report'})
 DESCRIPTIONS = {
     'memo.work_list':
         'Working memory (beta). Call it first when the user wants to go on with something from before ("continue", "yesterday"), before looking '
@@ -110,6 +111,10 @@ DESCRIPTIONS = {
         'records, or a change of a record that is there (record_id, and the version you read). Write when something was ruled out, found or '
         'decided, and before you stop. Change the record that already says it instead of adding one that says it again; the earlier version is '
         'kept. WORK_VERSION_CONFLICT or RECORD_VERSION_CONFLICT: it was changed since you read it, or the version is missing; read it again.',
+    'memo.work_report':
+        'Working memory (beta): numbers only, no names, texts or ids, for a report the user attaches to an issue about the working memory: how '
+        'many works and records of each kind, how many records rest on excerpts that changed or are gone, and how many characters '
+        'memo_work_resume gives for each work not done. Call it only when the user asks for this report, and give it to them as it is.',
     'memo.work_search':
         'Working memory (beta). Call it with before_action before you merge, push, delete or publish, also when the user tells you to, and say '
         'what you are about to do: it gives the conventions the user set for that. Otherwise it finds the records, of all works of a project, that '
@@ -307,6 +312,29 @@ class WorkMemory:
         self.store.put('work_inbox', sha256, project, {
             'schema_version': FORMATS['work_inbox'], 'project': project, 'work_id': work_id, 'notes': notes,
             'records': [{'record_id': r['id'], 'version': r['version']} for r in written], 'by': by, 'at': at}, db=db)
+
+    def report(self, projects):
+        """Numbers of the working memory of these projects, for a report a user attaches to an issue (H3): nothing of
+        what was written, no name and no id."""
+        import json
+        works, kinds, resting, changed, gone, sizes = {s: 0 for s in STATUSES}, {}, 0, 0, 0, []
+        for project in projects:
+            with self.store.read() as db:
+                found, records = self._works(project, db), self._records(project, db)
+            for work in found:
+                works[work['status']] += 1
+            for record in records:
+                kinds[record['kind']] = kinds.get(record['kind'], 0) + 1
+            for shown in self._shown(project, [r for r in records if r['evidence']]):
+                resting += 1
+                changed += bool(shown.get('evidence_changed'))
+                gone += bool(shown.get('evidence_gone'))
+            sizes += [len(json.dumps(self.resume(project, w['id']), ensure_ascii=False)) for w in found if w['status'] != 'done']
+        sizes.sort()
+        return {'projects': len(projects), 'works': works, 'records': dict(sorted(kinds.items())),
+                'records_resting_on_excerpts': resting, 'resting_on_changed_excerpts': changed, 'resting_on_excerpts_gone': gone,
+                'resume_characters': {'works': len(sizes), 'smallest': sizes[0] if sizes else 0,
+                                      'median': sizes[len(sizes) // 2] if sizes else 0, 'largest': sizes[-1] if sizes else 0}}
 
     def _write_record(self, project, work_id, given, mine, by, at, db):
         if 'record_id' in given:

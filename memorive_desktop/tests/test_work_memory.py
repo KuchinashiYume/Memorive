@@ -275,3 +275,21 @@ def test_a_record_whose_excerpt_is_gone_says_so(desk, claude):
 
     record = claude.do("memo_work_resume", work_id=work_id)["records"][0]
     assert record["evidence"][0]["state"] == "gone" and record["evidence_gone"] == 1
+
+
+def test_the_report_for_an_issue_has_numbers_and_nothing_that_was_written(desk, claude):
+    work_id = _resting_on_the_meeting(claude)
+    claude.do("memo_work_update", work_id=work_id, records=[{"kind": "convention", "text": "Answer in Chinese.", "applies": "conversation"}])
+    begin(claude, name="Paused one", status="paused")
+    (desk.vault / "meeting.md").write_text("# Meeting\n\nThe pressure rise of 1.8 kPa is confirmed.\n", encoding="utf-8")
+
+    report = claude.do("memo_work_report")
+
+    assert report["works"] == {"active": 1, "paused": 1, "done": 0}
+    assert report["records"] == {"assessment": 1, "convention": 1}
+    assert (report["records_resting_on_excerpts"], report["resting_on_changed_excerpts"], report["resting_on_excerpts_gone"]) == (1, 1, 0)
+    sizes = report["resume_characters"]
+    assert sizes["works"] == 2 and 0 < sizes["smallest"] <= sizes["median"] <= sizes["largest"]
+    said = json.dumps(report, ensure_ascii=False)
+    for written in ("rise was doubted", "Answer in Chinese", "Paused one", "Measure again", work_id, "Claude"):
+        assert written not in said
