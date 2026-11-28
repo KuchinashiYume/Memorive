@@ -212,6 +212,7 @@ def start_following(ws):
                 'problems': [d['problem'].split(':', 1)[0] for d in done if 'problem' in d][:20]})
 
     thread = threading.Thread(target=follow, name='memo-bound-folders', daemon=True)
+    ws.following = thread  # the workspace's close waits for it: a data move needs every file of the data closed
     thread.start()
     return thread
 
@@ -338,7 +339,10 @@ class ProjectFolders:
             return []
         present = self.inbox_present() if present is None else present
         done = []
+        stop = getattr(self.ws, 'connector_stop', None)
         for row in self.store.list('project'):
+            if stop is not None and stop.is_set():  # the workspace is closing: the rest waits for the next start
+                break
             if not row.get('folders'):
                 continue
             memory, had = self._memory_folder(row), present.get(row['id'], set())

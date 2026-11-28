@@ -676,6 +676,9 @@ class ResearchWorkspace:
 
     def close(self):
         self.connector_stop.set()
+        following = getattr(self, 'following', None)  # project_folders.start_following: it holds files of the data
+        if following is not None:
+            following.join(timeout=30)
         self.vectors.close()
         with self.lock:
             self.closed = True
