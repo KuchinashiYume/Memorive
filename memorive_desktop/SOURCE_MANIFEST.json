@@ -7127,8 +7127,8 @@
     },
     {
       "path": "source/memorive/platform/records/datafiles.py",
-      "sha256": "b0c56da02c915a0731c92b21b912bd3a908145243ea117cbbc8274db0b62cacc",
-      "bytes": 12765
+      "sha256": "5c89d6dc1208656340f4d9f3816749e218f5488a4b9c0f4f9d2986b97a3f92fe",
+      "bytes": 12848
     },
     {
       "path": "source/memorive/platform/records/guides.py",
@@ -8132,8 +8132,8 @@
     },
     {
       "path": "source/memorive/research/workspace/rebuild.py",
-      "sha256": "0a65788884cb5a1630b79a5f2674332b4f9f69ad2dd1abb4b389184f9954511b",
-      "bytes": 6479
+      "sha256": "0d001bc9b27b566ea49ef6911fab7b5869e9fbfd40426cd070b1e119c3bc5249",
+      "bytes": 7071
     },
     {
       "path": "source/memorive/research/workspace/research_settings.py",
@@ -8157,8 +8157,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "c29fbd9a4e59b30cc408de0b58b4ee296838428cd5f41c957cd267edc7f81196",
-      "bytes": 47761
+      "sha256": "5fd98a70cf061ece75304c81d53a6e3825dc738757a6002d650830295ac88d7a",
+      "bytes": 47932
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",

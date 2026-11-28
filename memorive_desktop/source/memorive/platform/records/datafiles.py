@@ -103,8 +103,9 @@ class DataFiles:
         self._problems: list[str] = []
         self.transaction = None  # while write_files runs: the database connection of the transaction it writes
         # evidence_state(project, evidence): '' while an excerpt a record rests on is the one it was written from,
-        # else changed or gone. The research workspace sets it once its search is made; pages made from records
-        # (STATE.md) use it when they are made again at a start or a rebuild, as after an update.
+        # else changed or gone. The research workspace sets it once its search is made, and a rebuild from the
+        # command line sets it too (rebuild.py); pages made from records (STATE.md) use it when they are made again
+        # after records came from the files, as after an update.
         self.evidence_state = None
 
     def keeps(self, kind: str, body: Mapping[str, Any] | None = None, db=None) -> bool:

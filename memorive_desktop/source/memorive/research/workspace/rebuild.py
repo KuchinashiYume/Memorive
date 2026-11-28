@@ -66,6 +66,15 @@ def _move_aside(root):
     return target.name
 
 
+def _check_evidence_with(store):
+    """Give the data files the check of excerpts the research workspace gives them (WorkMemory.evidence_state): a
+    rebuild makes STATE.md again, and the page says which records rest on excerpts that changed or are gone."""
+    from types import SimpleNamespace
+    from memorive.research.workspace.evidence import EvidenceIndex
+    from memorive.research.workspace.work_memory import WorkMemory
+    store.files.evidence_state = WorkMemory(SimpleNamespace(store=store, index=EvidenceIndex(store))).evidence_state
+
+
 def run(data_root, *, check=False):
     root = _workspace(data_root)
     if check:
@@ -91,6 +100,7 @@ def run(data_root, *, check=False):
     # A new database takes the records from the files as it is made (Store.__init__); a write a crash stopped in
     # its middle is settled first, as at a start.
     store = Store(root, files=data_files(root))
+    _check_evidence_with(store)
     store.bring_up_to_files()
     result = store.rebuild_from_files()
     return dict(result, damaged_moved_aside=moved) if moved else result
