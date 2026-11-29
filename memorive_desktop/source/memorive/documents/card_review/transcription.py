@@ -605,9 +605,11 @@ def _parse_batch_response(
             )
         key = (row["location"], row["item_index"])
         if (
-            key not in expected_item_keys
+            not isinstance(row["location"], str)
+            or type(row["item_index"]) is not int
+            or key not in expected_item_keys
             or key in actual_reviews
-            or row["status"] not in {"supported", "violation"}
+            or row["status"] not in ("supported", "violation")
         ):
             raise DecisionError(
                 f"EVIDENCE_REVIEW 整批 item_reviews[{index}] location / item_index / status 非法"
