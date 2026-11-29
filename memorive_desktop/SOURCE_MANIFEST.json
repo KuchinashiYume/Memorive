@@ -3257,8 +3257,8 @@
     },
     {
       "path": "source/memorive/documents/registry/adapters.py",
-      "sha256": "d69a715231e7a298fff7fa176951e0380ba524118c206c9acd856dcaa58f4851",
-      "bytes": 25111
+      "sha256": "5ebd2cb9b2e893cf550421778028cba277e2553673385670d86d2f201aa921a1",
+      "bytes": 25190
     },
     {
       "path": "source/memorive/documents/registry/analysis_compatibility.py",

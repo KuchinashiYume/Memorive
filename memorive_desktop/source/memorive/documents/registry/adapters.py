@@ -369,7 +369,7 @@ class P1LegacyAdapter:
                 evidence_refs=[str(files["Analysis"])],
             ),
         ]
-        if not missing_context_ids:
+        if context_ids and not missing_context_ids:
             analysis_links.append(
                 parent_link(
                     parent_artifact_id=ids["Chunks"],
@@ -440,7 +440,7 @@ class P1LegacyAdapter:
             "card_quote_mismatches": quote_mismatches,
             "analysis_context_chunk_ids": context_ids,
             "analysis_missing_context_chunk_ids": missing_context_ids,
-            "resolved_relations": 4,
+            "resolved_relations": sum(len(envelope["parent_artifacts"]) for envelope in envelopes),
             "overall_lineage": "partial",
         }
         return AdaptationResult(envelopes=envelopes, mapping_summary=summary)
