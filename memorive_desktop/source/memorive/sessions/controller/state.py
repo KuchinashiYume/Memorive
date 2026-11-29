@@ -146,15 +146,20 @@ class SessionStateMixin:
     @staticmethod
     def _write_private_json(path: Path, payload: Mapping[str, Any]) -> None:
         temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.next")
+        stream = temporary.open("x", encoding="utf-8", newline="\n")
         try:
-            with temporary.open("x", encoding="utf-8", newline="\n") as handle:
+            with stream as handle:
                 handle.write(
                     json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
                     + "\n"
                 )
             temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        except BaseException:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
 
     def _load_refinement_settings(self) -> dict[str, Any]:
         try:
