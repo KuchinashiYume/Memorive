@@ -642,8 +642,8 @@ class RefinementTasksMixin:
         with self._refinement_lock:
             if job_id in self._refinement_workers:
                 raise SessionProductError("SESSION_REFINEMENT_TASK_ALREADY_STARTING")
+            worker.start()
             self._refinement_workers[job_id] = worker
-        worker.start()
         return {
             "schema_version": "DesktopSessionRefinementStartReceipt-v1",
             "local_projection_id": projection_id,
