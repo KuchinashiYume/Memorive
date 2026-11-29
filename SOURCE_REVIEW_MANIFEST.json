@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4ee2c3ce2e8063ba179fd5ba4a7f044893d071a9450c8339d22e7764f80f5b8b",
+      "sha256": "82e71641739e1cd284d33687560d119bb334beaebacf85cb8cd5a4193ae72f78",
       "bytes": 271185
     },
     {
@@ -5741,8 +5741,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/adapters.py",
-      "sha256": "ec2665579c32fd3bbde7c8510eb765b3bb3b33caaf807498e23d36edce837777",
-      "bytes": 25043
+      "sha256": "d69a715231e7a298fff7fa176951e0380ba524118c206c9acd856dcaa58f4851",
+      "bytes": 25111
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/analysis_compatibility.py",
@@ -6371,8 +6371,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
-      "sha256": "95b15dea52d1e3326ed954cbdd0564ecd14b9df36eaa2f503aa125401229d5ac",
-      "bytes": 75374
+      "sha256": "ee60ffdcf43128f018e696b5639e6cf7bb15a627ce4973fde35cff7d8fb158eb",
+      "bytes": 75373
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",

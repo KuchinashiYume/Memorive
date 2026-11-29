@@ -513,7 +513,7 @@ class CorePipelineExecutor:
 
     def _load_chunks(self, folder: Path, paper_id: str) -> tuple[list[dict[str, Any]], dict[str, str]]:
         rows = []
-        for line in self._one(folder, "[Chunks]", ".jsonl").read_text(encoding="utf-8").splitlines():
+        for line in self._one(folder, "[Chunks]", ".jsonl").read_text(encoding="utf-8").split("\n"):
             if line.strip():
                 row = json.loads(line)
                 if row.get("paper_id") != paper_id or not row.get("chunk_id") or not row.get("text"):
