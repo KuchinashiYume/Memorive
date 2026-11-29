@@ -632,12 +632,13 @@ def _deterministic_key_data_reanchor(
     if not isinstance(current, dict) or current.get("paper_id") != paper_id:
         return None
 
-    value_numbers = _number_signature(entry.get("value"))
+    value_numbers = set(_number_signature(entry.get("value")))
+    unit = entry.get("unit")
     quote = str(entry.get("quote") or "")
     if (
         not value_numbers
-        or not set(value_numbers).issubset(_number_signature(quote))
-        or not _unit_present(entry.get("unit"), quote)
+        or not value_numbers.issubset(_number_signature(quote))
+        or not _unit_present(unit, quote)
     ):
         return None
 
@@ -659,9 +660,9 @@ def _deterministic_key_data_reanchor(
             sentence = sentence.strip()
             if not sentence:
                 continue
-            if not set(value_numbers).issubset(_number_signature(sentence)):
+            if not value_numbers.issubset(_number_signature(sentence)):
                 continue
-            if not _unit_present(entry.get("unit"), sentence):
+            if not _unit_present(unit, sentence):
                 continue
             sentence_anchors = _lexical_anchors(sentence)
             if len(metric_anchors & sentence_anchors) < 2:

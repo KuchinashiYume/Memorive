@@ -2427,8 +2427,8 @@
     },
     {
       "path": "source/memorive/documents/card_distillation/distill.py",
-      "sha256": "748fd6d698f5e658ce348b0c7003a83d62011aa05634b691a733709508b14d3e",
-      "bytes": 78788
+      "sha256": "02d34b504a4e3ae5fe3305ca2ac39c8b25e588e9ef46b106857858528fa0cbd8",
+      "bytes": 78787
     },
     {
       "path": "source/memorive/documents/card_distillation/errors.py",
