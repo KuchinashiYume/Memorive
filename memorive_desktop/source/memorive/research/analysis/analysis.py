@@ -198,12 +198,14 @@ def build_payload(
     output_language: str | None = None,
 ) -> dict:
     """The gateway payload; max_tokens comes from the analysis slot only."""
-    template = (_prompt_template(output_language=output_language)
-                .replace("__QUESTION__", question)
-                .replace("__OUTPUT_LANGUAGE__", language_display_name(output_language)))
+    template = _prompt_template(output_language=output_language).replace(
+        "__OUTPUT_LANGUAGE__", language_display_name(output_language)
+    )
     rendered = _render_blocks(context_pack)
     prompt = (source_first(template, "__BLOCKS__", rendered)
               if rendered.strip() else template.replace("__BLOCKS__", ""))
+    # The source prefix may itself quote a placeholder. Fill only the slots in the task suffix.
+    prompt = question.join(prompt.rsplit("__QUESTION__", template.count("__QUESTION__")))
     from memorive.research.retrieval.review_qualifications import render_review_context
     review_context = render_review_context(getattr(context_pack, "card_review_qualifications", ()) or ())
     if review_context:
