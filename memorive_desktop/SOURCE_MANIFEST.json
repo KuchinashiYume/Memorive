@@ -5387,8 +5387,8 @@
     },
     {
       "path": "source/memorive/platform/jobs/capabilities.py",
-      "sha256": "5d84e46e06ceb03dfd247c6454cacf3a4c3c5af60af300e45c333581a80b1b56",
-      "bytes": 4783
+      "sha256": "85f7f5e5d0b5275601aec1e547038c8fb21be9bb2e767bc572a10df85844dc9a",
+      "bytes": 4710
     },
     {
       "path": "source/memorive/platform/jobs/contracts.py",
