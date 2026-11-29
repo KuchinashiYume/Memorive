@@ -20,8 +20,7 @@ class ConsoleServiceAdapter:
 
     def _job(self,jid):
         # Native service store belongs exclusively to the verified DATA_ROOT.
-        job=self.facade.get_job(jid)
-        return job
+        return self.facade.get_job(jid)
 
     def _execute_pending(self):
         try:

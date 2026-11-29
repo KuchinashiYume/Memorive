@@ -983,8 +983,9 @@ class WorkLogProductController:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         export_bytes = export_path.read_bytes()
         text = export_bytes.decode("utf-8")
-        canary_hits = sum(text.casefold().count(str(value).casefold()) for value in self._canaries["values"])
-        forbidden_key_hits = sum(len(re.findall(rf'"[^"\\n]*{re.escape(key)}[^"\\n]*"\s*:', text.casefold())) for key in FORBIDDEN_EXPORT_KEYS)
+        scan = text.casefold()
+        canary_hits = sum(scan.count(str(value).casefold()) for value in self._canaries["values"])
+        forbidden_key_hits = sum(len(re.findall(rf'"[^"\\n]*{re.escape(key)}[^"\\n]*"\s*:', scan)) for key in FORBIDDEN_EXPORT_KEYS)
         absolute_path_hits = len(re.findall(r'"[A-Za-z]:[\\/]|"\\\\', text))
         checks = {
             "manifest_schema": manifest.get("schema_version") == "WorkLogWorkLogPublicExportManifest-v1",
