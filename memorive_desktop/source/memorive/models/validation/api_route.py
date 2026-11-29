@@ -398,7 +398,7 @@ def _api_failure_evidence(
     body: bytes,
 ) -> tuple[str | None, Mapping[str, Any], Mapping[str, Any]]:
     body_sha256 = hashlib.sha256(body).hexdigest().upper()
-    if b"data:" in body:
+    if body.lstrip().startswith((b"data:", b"event:", b"id:", b"retry:", b":")):
         try:
             returned, text, usage, stop_reason, message_stop_seen = (
                 _anthropic_stream_projection(body)
