@@ -55,10 +55,7 @@ _NON_MESSAGE_LABELS = {
 def _clean_text(value: Any) -> str:
     if not isinstance(value, str):
         return ""
-    rendered = "\n".join(line.strip() for line in value.replace("\x00", " ").splitlines() if line.strip())
-    if not rendered:
-        return ""
-    return rendered
+    return "\n".join(line.strip() for line in value.replace("\x00", " ").splitlines() if line.strip())
 
 
 def _clean_message_text(value: Any) -> str:
@@ -279,7 +276,7 @@ class EdgeDeepSeekVisibleUIReader:
                 text = _clean_message_text(str(element.Current.Name or ""))
             except Exception:
                 continue
-            if not text or text.casefold() in _NON_MESSAGE_LABELS:
+            if not text:
                 continue
             if len(text) < 2 and not text.isalnum():
                 continue

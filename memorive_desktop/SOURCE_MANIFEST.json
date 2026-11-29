@@ -6907,8 +6907,8 @@
     },
     {
       "path": "source/memorive/sessions/edge_visible_ui.py",
-      "sha256": "d639dc36af7c8ec21a267220cc2ab2c25d2248c8427ffea12d4ab4704e225380",
-      "bytes": 25652
+      "sha256": "353f40f9ae1a5e8492a9bfca87fa1558f3f1979b9a4c945e64e4042a618f8be9",
+      "bytes": 25544
     },
     {
       "path": "source/memorive/sessions/refinement/__init__.py",
@@ -6927,8 +6927,8 @@
     },
     {
       "path": "source/memorive/sessions/refinement/contracts.py",
-      "sha256": "5a085737615d48b16e99563161bea2647e5acbacce8959cec377177b717c2ce1",
-      "bytes": 28959
+      "sha256": "5c3d5108150f032c7332e2d17871fa1753b1fd2d452682d84a43e0a261157d3f",
+      "bytes": 28781
     },
     {
       "path": "source/memorive/sessions/refinement/decision.py",
