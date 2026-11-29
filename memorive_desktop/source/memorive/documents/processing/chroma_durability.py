@@ -112,7 +112,8 @@ def inspect_chroma_restart_durability(target: str = "sandbox", *, root: Path | N
 
 
 def _load_chunks(chunks_path: Path) -> tuple[str, dict[str, str], str]:
-    rows = [json.loads(line) for line in chunks_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    with chunks_path.open(encoding="utf-8") as lines:
+        rows = [json.loads(line) for line in lines if line.strip()]
     if not rows:
         raise ValueError("CHUNKS_EMPTY")
     paper_id = rows[0].get("paper_id")

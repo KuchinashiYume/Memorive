@@ -353,8 +353,10 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
         raise DocumentProcessingError(f"Chunks 不存在: {p}")
     source = p.read_bytes()
     source_sha256 = hashlib.sha256(source).hexdigest().upper()
-    recs = [json.loads(line) for line in source.decode("utf-8").splitlines() if line.strip()]
-    del source
+    from io import StringIO
+    with StringIO(source.decode("utf-8"), newline=None) as lines:
+        del source
+        recs = [json.loads(line) for line in lines if line.strip()]
     if not recs:
         log_error("M1e", "Chunks 为空", context={
             "step": "embed", "error": f"Chunks 为空、无可嵌: {p}", "source": str(p)})

@@ -2932,8 +2932,8 @@
     },
     {
       "path": "source/memorive/documents/processing/chroma_durability.py",
-      "sha256": "d0bd871a9daaec0e688f802e029d93f564822168a57a4ca347e67475d5e9de98",
-      "bytes": 14482
+      "sha256": "b5f0df7ac82c0110865deaf4f513dab862b50ae40018876c34bdc152f876fa9c",
+      "bytes": 14494
     },
     {
       "path": "source/memorive/documents/processing/chunk_vectors.py",
@@ -3007,8 +3007,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_embed_embed.py",
-      "sha256": "a000aa1a799d954283d6ba9231f7acfe3ffc403645748fcb888f416c98535034",
-      "bytes": 27395
+      "sha256": "626314c5ba1765da5f7d09c113fce57462f1070e82aed831d5377d030cfc8d36",
+      "bytes": 27469
     },
     {
       "path": "source/memorive/documents/processing/document_ingest_ingest.py",
@@ -3197,8 +3197,8 @@
     },
     {
       "path": "source/memorive/documents/processing/pipeline.py",
-      "sha256": "63f7d9fb76a4e437693ee219a68a0cb5c73efec59053568e3cfa00ee7c213553",
-      "bytes": 24290
+      "sha256": "97cda46ca1959fcf2ab914ae3ea57009bb1cf025410e28e82d37855b533072dc",
+      "bytes": 24256
     },
     {
       "path": "source/memorive/documents/processing/registration.py",

@@ -257,11 +257,8 @@ def embed_from_chunks(chunks_path, *, target: str = "sandbox") -> PipelineResult
     paper_id = None
     doc_type = None
     try:
-        records = [
-            json.loads(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
+        with path.open(encoding="utf-8") as lines:
+            records = [json.loads(line) for line in lines if line.strip()]
         if not records:
             raise DocumentProcessingError(f"Chunks 为空: {path}")
         paper_id = records[0].get("paper_id")
