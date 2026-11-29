@@ -51,3 +51,15 @@ def test_adjacent_headings_preserve_old_wrapped_paragraph_anchor(tmp_path, monke
     assert by_id[PAPER + "#c0001"] == "甲乙"
     assert [(row["section_path"], row["text"]) for row in rows if row["text"] == "新增。"] == [
         ("Discussion", "新增。")]
+
+
+def test_body_literal_hash_lines_survive_recovery(tmp_path, monkeypatch):
+    folder = tmp_path / folder_name(PAPER, "Title")
+    folder.mkdir()
+    monkeypatch.setattr(chunking, "library_root", lambda target: tmp_path)
+    clean = folder / "clean.md"
+    clean.write_text("---\npaper_id: " + PAPER + "\ntitle: Title\n---\n"
+                     "## Results\n#sample-tag\nmeasured 72\n~~~text\n# literal heading\n~~~\n",
+                     encoding="utf8")
+    rows = [json.loads(line) for line in chunking.chunk(clean).read_text("utf8").splitlines()]
+    assert [r["text"] for r in rows] == ["#sample-tag\nmeasured 72\n~~~text\n# literal heading\n~~~"]

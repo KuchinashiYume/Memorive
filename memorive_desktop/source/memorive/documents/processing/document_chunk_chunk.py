@@ -171,7 +171,17 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             continue
         groups.append(lines[:1])
         following = []
+        fence = ""
         for line in lines[1:]:
+            if fence:
+                following.append(line)
+                closing = line.strip()
+                if len(closing) >= len(fence) and not closing.strip(fence[0]):
+                    fence = ""
+                continue
+            opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+            if opening:
+                fence = opening.group(1)
             if re.match(r"^\s*#{1,6}(?:\s|$)", line):
                 if following:
                     recovered.add(len(groups))
@@ -189,8 +199,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
         # Two-column text may give a subsection before its parent title, so Chinese numbered ancestors are
         # looked up in this document.
         chinese_titles = {}
-        for _, lines in numbered_groups:
-            if _blocktype(lines) == 'heading':
+        for order, lines in numbered_groups:
+            if order not in recovered and _blocktype(lines) == 'heading':
                 h = re.sub(r'[*_]', '', _strip(lines[0].lstrip('#').strip(), keep_br=False)).strip()
                 m = re.match(r'^(\d+(?:\.\d+)*)\.?\s+(.+)', h)
                 if m and re.search(r'[\u3400-\u9fff]', h) and not is_running_heading(h):
@@ -211,6 +221,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
 
         for order, lines in numbered_groups:
             t = _blocktype(lines)
+            if order in recovered and t == "heading":
+                t = "paragraph"  # literal hash text inside a recovered body
             if t == "pagemarker":
                 page = int(PAGE_MARKER.match(lines[0]).group(1))
                 continue
