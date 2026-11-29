@@ -225,6 +225,8 @@ class MessageProjectionEngine:
             }
         )
         if upgraded:
+            if severity in {"RED", "YELLOW"}:
+                raw["protected_bulk_read"] = True
             raw["notification_state"] = "NOT_EVALUATED"
             if existing.collection_state == "HISTORY":
                 raw.update(
