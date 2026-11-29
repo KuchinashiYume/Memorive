@@ -3447,8 +3447,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/model_bridge.py",
-      "sha256": "d2a88904f17aa0134db1a0e3f4acac43d3976f4d04a9601442754f07a30937fd",
-      "bytes": 51382
+      "sha256": "756be49c4d68c93d65dea40b5af9f14cafc7e2f7b4259a71ef78b1a2a6e9fec9",
+      "bytes": 51550
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",

@@ -977,8 +977,10 @@ class CoreModelBridge:
                     'response_sha256': receipt['response_sha256'], 'request_id': receipt['execution_id'],
                     'execution_receipt': receipt}
                 binding = {**page_binding, 'profile_sha256': _sha256(profile)}
-                _atomic_json(self.evidence_root / 'ocr_pages' / (_sha256(binding)+'.json'),
+                checkpoint = self.evidence_root / 'ocr_pages' / (_sha256(binding) + '.json')
+                _atomic_json(checkpoint,
                     {'binding': binding, 'response': response, 'response_payload_sha256': _sha256(response)})
+                self._ocr_results.setdefault(_sha256(_without_picture(binding)), []).append((checkpoint, response['text']))
                 _atomic_json(state_path, state)
                 return response
             _atomic_json(state_path, state)
