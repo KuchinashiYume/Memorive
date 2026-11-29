@@ -6882,8 +6882,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/local_cli.py",
-      "sha256": "5badd83cdd9f7faddc701e990cc19d177830e1c383c6ab0db7c8cb5b223aa9f8",
-      "bytes": 25392
+      "sha256": "37d145f0117ebabfed1618d0ab3ac25b847bbf610b8f2b83b13d270369c5f72b",
+      "bytes": 25398
     },
     {
       "path": "source/memorive/sessions/controller/product_controller.py",
