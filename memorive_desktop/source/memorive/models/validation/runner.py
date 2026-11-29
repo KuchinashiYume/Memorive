@@ -1309,7 +1309,8 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 events_accepted = (event_error is None and isinstance(event_summary, Mapping)
                     and event_summary.get("finish_status") == "SUCCESS"
                     and event_summary.get("model_identity_grade") != "CONFLICT")
-            continuation.complete(process, _structured_document_from_output(process.stdout), attempt.response_schema,
+            attempt.response = _structured_document_from_output(process.stdout)
+            continuation.complete(process, attempt.response, attempt.response_schema,
                 events_accepted=events_accepted)
             attempt.transport_diagnostic = {**dict(attempt.transport_diagnostic or {}), **continuation.diagnostic}
         return process, continuation
@@ -1395,7 +1396,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             and adapter_id != "codex_cli"
         ):
             return attempt.tool_failed("CLI_RETURNED_MODEL_EVIDENCE_MISSING")
-        attempt.response = _structured_document_from_output(process.stdout) or {}
         if continuation.enabled:
             attempt.response = attempt.response.get("payload") if isinstance(attempt.response, dict) and set(attempt.response) == {"payload"} else {}
         if not attempt.response:
