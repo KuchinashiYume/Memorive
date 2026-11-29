@@ -454,10 +454,8 @@ class BaseOfflineConnector:
         expected_start = 0 if cursor_payload is None else cursor_payload["start_index"]
         if normalized_payload["start_index"] != expected_start:
             raise ConnectorError("INVALID_CURSOR", self.connector_id, False, "TOTAL")
-        if (
-            not normalized_payload["records"]
-            and expected_start < normalized_payload["total_results"]
-        ):
+        source_count = len(normalized_payload["records"]) + len(normalized_payload.get("skipped_records", []))
+        if source_count == 0 and expected_start < normalized_payload["total_results"]:
             raise ConnectorError("SOURCE_SCHEMA_DRIFT", self.connector_id, False, "TOTAL")
         snapshot = make_snapshot(
             connector_id=self.connector_id,
@@ -482,7 +480,7 @@ class BaseOfflineConnector:
             cached.page["cache_status"] = "HIT"
             return cached
         observations = [make_observation(self.connector_id, snapshot, record) for record in normalized_payload["records"]]
-        consumed = normalized_payload["start_index"] + len(normalized_payload["records"])
+        consumed = expected_start + source_count
         next_cursor = None
         if consumed < normalized_payload["total_results"]:
             next_cursor = encode_cursor(
