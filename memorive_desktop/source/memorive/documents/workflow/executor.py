@@ -917,7 +917,7 @@ class CorePipelineExecutor:
         """04 and 05: cross-check the card, admit it and keep the admitted card."""
         if not {"04_CARD_CROSS_CHECK", "05_CARD_ADMISSION"}.issubset(run.completed):
             run.start("04_CARD_CROSS_CHECK")
-            from memorive.documents.workflow.card_review import review_card_revision
+            from memorive.documents.workflow.card_review import _publish, review_card_revision
             seed = run.stage_root / "03_card_seed.md"
             review_input = seed if seed.is_file() else run.card_path
             # Keep the original Card basename for the core readers.
@@ -936,12 +936,17 @@ class CorePipelineExecutor:
             run.card_path = review_card_revision(review_input, run.folder, run.stage_root,
                                             reviewer=reviewer, before_publish=before_admission)
             admitted_seed = run.stage_root / "05_admitted_card.md"
+            receipt = json.loads((run.stage_root / "04_05_review_admission.json").read_text(encoding="utf-8"))
+            admitted = run.card_path.read_bytes()
+            expected = receipt["card_sha256"]
+            if hashlib.sha256(admitted).hexdigest().upper() != expected:
+                raise RuntimeError("Core_ADMITTED_CARD_CHECKPOINT_CONFLICT")
             if not admitted_seed.exists():
-                shutil.copy2(run.card_path, admitted_seed)
-            if _sha256_file(admitted_seed) != _sha256_file(run.card_path):
+                _publish(admitted, admitted_seed)
+            elif _sha256_file(admitted_seed) != expected:
                 raise RuntimeError("Core_ADMITTED_CARD_CHECKPOINT_CONFLICT")
             _atomic_json(run.stage_root / "05_admitted_card_binding.json", {
-                "sha256": _sha256_file(admitted_seed), "source_sha256": run.context.source_sha256,
+                "sha256": expected, "source_sha256": run.context.source_sha256,
                 "node_id": "05_CARD_ADMISSION", "job_id": run.context.job_id})
             run.mark("04_CARD_CROSS_CHECK")
             run.mark("05_CARD_ADMISSION")

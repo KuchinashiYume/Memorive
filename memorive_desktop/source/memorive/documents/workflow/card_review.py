@@ -11,7 +11,7 @@ def _publish(source, destination):
     temporary=destination.with_name('.'+destination.name+'.'+uuid.uuid4().hex+'.tmp')
     try:
         with temporary.open('xb') as stream:
-            stream.write(Path(source).read_bytes())
+            stream.write(source if isinstance(source, bytes) else Path(source).read_bytes())
             stream.flush()
             os.fsync(stream.fileno())
         execution_checkpoint()
@@ -72,5 +72,8 @@ def review_card_revision(card_path, source_folder, stage_root, *, reviewer=None,
     if len(destinations)>1:
         raise ValueError('CARD_REVIEW_PUBLICATION_TARGET_AMBIGUOUS')
     destination=destinations[0] if destinations else source_folder/card_path.name
-    _publish(draft,destination)
+    admitted = draft.read_bytes()
+    if hashlib.sha256(admitted).hexdigest().upper() != receipt['card_sha256']:
+        raise ValueError('CARD_REVIEW_RECEIPT_BINDING_MISMATCH')
+    _publish(admitted,destination)
     return draft
