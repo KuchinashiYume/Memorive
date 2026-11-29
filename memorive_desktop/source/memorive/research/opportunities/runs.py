@@ -182,7 +182,12 @@ class Opportunities:
                                        model_calls=0, paid_model_calls=0, group_id=group and group['group_id'],
                                        group_name=group and group['name'])
             self.r.thread = threading.Thread(target=self.execute, args=(identity, params), name='desktop-research-opportunities', daemon=True)
-            self.r.thread.start()
+            try:
+                self.r.thread.start()
+            except RuntimeError:
+                self.r.update_state(identity, status='FAILED', stage='STOPPED', failed_stage='WAITING',
+                                    error_code='OPPORTUNITIES_EXECUTION_FAILED', finished_at=now())
+                raise
             return item
 
     def _ask(self, run_id, number, group, params, check):

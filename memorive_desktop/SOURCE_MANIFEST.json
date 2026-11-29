@@ -5762,8 +5762,8 @@
     },
     {
       "path": "source/memorive/research/briefing/jobs.py",
-      "sha256": "1ad6905f8ac33211d339ec8d31957dfa0b85f9601273e79e6da887386e453ed3",
-      "bytes": 26990
+      "sha256": "c925245e8fa2a230bb2e5a0072cd9ef33f921cbb5d6ee90f41e62752eed95c77",
+      "bytes": 27264
     },
     {
       "path": "source/memorive/research/briefing/prompt.py",
@@ -5987,8 +5987,8 @@
     },
     {
       "path": "source/memorive/research/opportunities/runs.py",
-      "sha256": "6da66ad3393f056c26785a847d745132495271f65cf745b10f34f3fec92658b3",
-      "bytes": 17510
+      "sha256": "7052765bf47761b5bcd87749aacb9066e579215731be3abff9cac91400974e0d",
+      "bytes": 17795
     },
     {
       "path": "source/memorive/research/ranking/__init__.py",
@@ -6447,8 +6447,8 @@
     },
     {
       "path": "source/memorive/research/runtime.py",
-      "sha256": "d4ca747ce318df49b228e2385908e7f12a20255528c5f7f4334a099408d260e7",
-      "bytes": 50316
+      "sha256": "00db1d380844a665667fc77753f95c7215e40be3ac7646800ac035861a648871",
+      "bytes": 50572
     },
     {
       "path": "source/memorive/research/task_projection.py",

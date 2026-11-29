@@ -268,7 +268,12 @@ class AIBriefing:
                 status='QUEUED',stage='WAITING',created_at=now(),request_sha256=sha(params),report_model=frozen,
                 model_calls=0,paid_model_calls=0,window=window)
             self.r.thread=threading.Thread(target=self.execute,args=(identity,params),name='desktop-ai-briefing',daemon=True)
-            self.r.thread.start()
+            try:
+                self.r.thread.start()
+            except RuntimeError:
+                self.r.update_state(identity, status='FAILED', stage='STOPPED', failed_stage='WAITING',
+                                    error_code='AI_EXECUTION_FAILED', finished_at=now())
+                raise
             return item
     def _deliver_cached(self,run_id,check=lambda:None):
         """Complete this request against the original artifact; never rewrite its owner."""

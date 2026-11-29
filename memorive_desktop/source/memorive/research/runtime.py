@@ -487,7 +487,12 @@ class ResearchRuntime:
                 report_revision=revision,regenerate_from=regenerate_from,report_model=params.get('report_model'))
         write(path/'request.json',sealed(params))
         self.thread=threading.Thread(target=self._execute,args=(run_id,params),name='desktop-research',daemon=True)
-        self.thread.start()
+        try:
+            self.thread.start()
+        except RuntimeError:
+            self.update_state(run_id, status='FAILED', stage='STOPPED', failed_stage='WAITING',
+                                error_code='RESEARCH_EXECUTION_FAILED', finished_at=now())
+            raise
         return item
 
     def run_sync(self,kind,request_id,**kwargs):
