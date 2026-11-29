@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "34b2ccdba408c3b0d898098abc74ced57e1f20fa62e392966525ef68fde74472",
+      "sha256": "488f1e88bd69da1036118b283b42da5efd283fa7558740b6a20cb55329bb3f90",
       "bytes": 271185
     },
     {
@@ -8131,8 +8131,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/briefing/jobs.py",
-      "sha256": "8afb1e088ee4171c2b1e0bd3f5d80ebbf10a9ecf5235e6851f8a3ca9a467fb44",
-      "bytes": 27271
+      "sha256": "7a9842edae84edb57cbb23176a6cdff15e44c342c34722e9ad77025f6afd4506",
+      "bytes": 27296
     },
     {
       "path": "memorive_desktop/source/memorive/research/briefing/prompt.py",

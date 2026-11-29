@@ -91,7 +91,7 @@ def mapped_report(response,collection,window,style,language_context=None):
         if any(not isinstance(item[k],str) or not item[k].strip() or len(item[k])>4000 for k in ('title','what','why')):
             raise ValueError('AI_REPORT_TEXT_INVALID')
         ids=item['source_ids']
-        if not isinstance(ids,list) or not ids or len(ids)!=len(set(ids)) or any(s not in allowed for s in ids):
+        if not isinstance(ids,list) or not ids or any(not isinstance(s,str) or s not in allowed for s in ids) or len(ids)!=len(set(ids)):
             raise ValueError('AI_REPORT_CITATION_INVALID')
         if any(re.search(r'https?://|www\.',item[k],re.I) for k in ('title','what','why')) :
             raise ValueError('AI_REPORT_MODEL_URL_FORBIDDEN')
