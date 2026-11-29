@@ -2632,8 +2632,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/opportunity_verification.py",
-      "sha256": "07228d1b3e4bb454c079696ae7471c459f28afb3506ffa9ae7902207ff1ea069",
-      "bytes": 66040
+      "sha256": "2c8d5abe0be7a0f2045443c05650989c3a84f755f25ee5662c1f5d082f0eac6e",
+      "bytes": 66340
     },
     {
       "path": "source/memorive/documents/card_review/ownership_binding.py",
