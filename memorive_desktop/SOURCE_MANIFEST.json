@@ -5657,8 +5657,8 @@
     },
     {
       "path": "source/memorive/platform/records/catalog.py",
-      "sha256": "278637150106090c3b52b8c684cd07500f483fe559077936e919ae5befd8795c",
-      "bytes": 4187
+      "sha256": "aa3f317b2b026bdbef8460118e1924eaf57bdf3185fc45ae67eade5965520276",
+      "bytes": 4210
     },
     {
       "path": "source/memorive/platform/records/datafiles.py",
