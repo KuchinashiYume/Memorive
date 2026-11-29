@@ -1837,8 +1837,8 @@
     },
     {
       "path": "source/memorive/desktop/api/inbox_files.py",
-      "sha256": "93b21d7c341be80a36d3b003ce1a0ee3fc20fdeae29bf140381b76c5beef46b6",
-      "bytes": 13474
+      "sha256": "27b4a15bff1120b96e7749bb10198746252e08fbbb2cea8099a1b1b6858a7a13",
+      "bytes": 13517
     },
     {
       "path": "source/memorive/desktop/api/links.py",

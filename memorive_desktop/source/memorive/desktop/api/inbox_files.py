@@ -219,9 +219,13 @@ class InboxFilesMixin:
         }
         if extension in {".docx", ".pptx", ".xlsx"}:
             return {**common, "mode": "PROPERTY_ONLY", "mime_type": None}
+        if extension not in {".txt", ".md", ".json", ".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+            return {**common, "mode": "UNSUPPORTED", "mime_type": None}
+        raw = windows_io_path(path).read_bytes()
+        if hashlib.sha256(raw).hexdigest().upper() != detail["content_sha256"]:
+            raise ValueError("INBOX_ITEM_HASH_MISMATCH")
         if extension in {".txt", ".md", ".json"}:
             maximum = 256 * 1024
-            raw = windows_io_path(path).read_bytes()
             decoded = raw[:maximum].decode("utf-8-sig", errors="replace")
             return {
                 **common,
@@ -231,22 +235,18 @@ class InboxFilesMixin:
                 "truncated": len(raw) > maximum,
             }
         if extension == ".pdf":
-            raw = windows_io_path(path).read_bytes()
             return {
                 **common,
                 "mode": "PDF",
                 "mime_type": "application/pdf",
                 "data_base64": base64.b64encode(raw).decode("ascii"),
             }
-        if extension in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
-            raw = windows_io_path(path).read_bytes()
-            return {
-                **common,
-                "mode": "IMAGE",
-                "mime_type": mimetypes.guess_type(path.name)[0] or "application/octet-stream",
-                "data_base64": base64.b64encode(raw).decode("ascii"),
-            }
-        return {**common, "mode": "UNSUPPORTED", "mime_type": None}
+        return {
+            **common,
+            "mode": "IMAGE",
+            "mime_type": mimetypes.guess_type(path.name)[0] or "application/octet-stream",
+            "data_base64": base64.b64encode(raw).decode("ascii"),
+        }
 
     def locate_inbox_item(self, item_id: str) -> dict[str, Any]:
         detail, path = self._inbox_item_path(item_id)
