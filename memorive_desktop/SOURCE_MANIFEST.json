@@ -2902,8 +2902,8 @@
     },
     {
       "path": "source/memorive/documents/library/core_products.py",
-      "sha256": "77e088b14adec56ba64326b8797867c0c378a17daefd9fda5f68213c631c15dc",
-      "bytes": 31296
+      "sha256": "414d1d3315b7934a422cc5b214df6ab74eae9056184cc4505fb5f407309b8bfd",
+      "bytes": 31301
     },
     {
       "path": "source/memorive/documents/library/paper_review.py",
