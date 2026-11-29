@@ -449,6 +449,8 @@
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
 /* 预览排序: the question and the preview icon on one row. */
 #desktop-settings-preview #memo-weights-page .memo-weight-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+/* Toolbar icons centre themselves with !important (toolbar-icons.css); this one sits on the line of the box. */
+#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{align-self:end!important}
 #memo-weight-preview-result { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px; }
 #memo-weight-preview-result ol { padding-inline-start:22px; }
 #memo-weight-preview-result li { padding-block:6px;overflow-wrap:anywhere; }
@@ -507,7 +509,7 @@
 #memo-weights-page #memo-weight-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #desktop-settings-preview #memo-weights-page .memo-weight-preset{min-height:0;padding:13px 14px}
 #desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled{cursor:not-allowed}
-#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled:hover{background:var(--surface)}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled:not([aria-pressed=true]):hover{background:var(--surface)}
 #memo-weights-page .memo-weight-strip{display:flex;gap:2px;width:100%;height:8px;margin-bottom:6px;border-radius:3px;overflow:hidden}
 #memo-weights-page .memo-weight-strip>i{min-width:2px}
 #memo-weights-page .memo-weight-strip>i:nth-child(1){background:var(--blue-indicator)}

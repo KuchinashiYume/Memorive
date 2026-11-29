@@ -45,7 +45,6 @@
 #desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench{margin:0;display:grid}
 #desktop-settings-preview #memo-settings-page #memo-rs-code-diff{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
 #desktop-settings-preview #memo-settings-page #memo-rs-code[readonly]{cursor:not-allowed}
-#desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench>.memo-actions{margin:0;padding:10px 12px}
 /* The advanced tabs have one layer of frames: the rows'. */
 #desktop-settings-preview #memo-settings-page :is([data-memo-developer],[data-memo-skill],.memo-connections){display:grid;gap:10px;min-width:0;padding-top:4px}
 #desktop-settings-preview #memo-settings-page .memo-dev-heading{margin-block:0}
