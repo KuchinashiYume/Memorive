@@ -2727,8 +2727,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/source_units.py",
-      "sha256": "3f867d8b702570c004a93d3f4189234ee94972fc7909af5b4db9fee86c463917",
-      "bytes": 8117
+      "sha256": "7c04bf367b46024094036bce90f28d6a6cb82708280f8c969c19c9eb0a0cc913",
+      "bytes": 8062
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",

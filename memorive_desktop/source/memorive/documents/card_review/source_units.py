@@ -115,24 +115,22 @@ def denominator_conflicts(claim, sources):
                        if item['value'] == other['value']]
         peers = [(cid, other) for cid, other in same_scalar
                  if item['prefix'] == other['prefix']]
-        if same_scalar and not peers and not any(other['uncertain_suffix'] for _, other in same_scalar):
-            equivalent = any(
-                other['denominator'] == item['denominator']
-                and other['value'] * _MOLAR_SCALE[other['prefix']] ==
-                    item['value'] * _MOLAR_SCALE[item['prefix']]
-                for _, other in source_quantities)
-            if not equivalent:
-                cid, other = same_scalar[0]
-                yield {'card_quote': item['quote'], 'source_quote': other['quote'],
-                       'chunk_id': cid, 'reason': 'SOURCE_HAS_NO_CLAIMED_MOLAR_PREFIX'}
+        missing_prefix = same_scalar and not peers and not any(other['uncertain_suffix'] for _, other in same_scalar)
+        missing_denominator = item['denominator'] and peers and not any(
+            other['denominator'] or other['uncertain_suffix'] for _, other in peers)
+        if not (missing_prefix or missing_denominator):
             continue
-        if not item['denominator']:
+        equivalent = any(
+            other['denominator'] == item['denominator']
+            and other['value'] * _MOLAR_SCALE[other['prefix']] ==
+                item['value'] * _MOLAR_SCALE[item['prefix']]
+            for _, other in source_quantities)
+        if equivalent:
             continue
-        if not peers or any(other['denominator'] or other['uncertain_suffix'] for _, other in peers):
-            continue
-        cid, other = peers[0]
-        yield {'card_quote': item['quote'], 'source_quote': other['quote'],
-               'chunk_id': cid, 'reason': 'SOURCE_HAS_NO_CLAIMED_MOLAR_DENOMINATOR'}
+        cid, other = same_scalar[0] if missing_prefix else peers[0]
+        yield {'card_quote': item['quote'], 'source_quote': other['quote'], 'chunk_id': cid,
+               'reason': 'SOURCE_HAS_NO_CLAIMED_MOLAR_PREFIX' if missing_prefix
+                         else 'SOURCE_HAS_NO_CLAIMED_MOLAR_DENOMINATOR'}
 
 
 def augment_review_rows(rows, subjects, chunk_texts, item_texts):
