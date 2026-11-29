@@ -241,8 +241,8 @@ class LocalModelProductController:
                 if not model_name:
                     continue
                 model_detail = details_by_name.get(model_name, {})
-                raw_digest = _safe_text(model_detail.get("model_digest"), 64)
-                model_digest = raw_digest.upper() if _HEX64.fullmatch(raw_digest) else None
+                raw_digest = model_detail.get("model_digest")
+                model_digest = raw_digest.upper() if isinstance(raw_digest, str) and _HEX64.fullmatch(raw_digest) else None
                 identity = f"{endpoint['endpoint_id']}\x00{model_name}"
                 profile_ref = f"local:{hashlib.sha256(identity.encode('utf-8')).hexdigest()[:24]}"
                 if profile_ref in seen:
@@ -312,11 +312,11 @@ class LocalModelProductController:
             if not name or name in seen:
                 continue
             seen.add(name)
-            digest = _safe_text(value.get("digest"), 64) if kind == "ollama" else ""
+            digest = value.get("digest") if kind == "ollama" else None
             models.append(
                 {
                     "model_name": name,
-                    "model_digest": digest.upper() if _HEX64.fullmatch(digest) else None,
+                    "model_digest": digest.upper() if isinstance(digest, str) and _HEX64.fullmatch(digest) else None,
                 }
             )
         return models

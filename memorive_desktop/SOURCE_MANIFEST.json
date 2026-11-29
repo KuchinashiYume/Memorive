@@ -5197,8 +5197,8 @@
     },
     {
       "path": "source/memorive/models/local/product_controller.py",
-      "sha256": "d0cef05116c519d9c0c3c0eaaf0abce3e26de05f2c3a768806bdc0cf31d41700",
-      "bytes": 22077
+      "sha256": "2ba5ac8d66f201ed19874ca757e4b9921fd61b71469d08299204c535bcd39104",
+      "bytes": 22107
     },
     {
       "path": "source/memorive/models/output_limits.py",
