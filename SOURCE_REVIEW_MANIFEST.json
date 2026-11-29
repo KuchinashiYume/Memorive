@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "df570b526da3b05b14303174a5f3598a2147f0225a8ad928c50de521bd579aec",
+      "sha256": "1d878186a09c064e1292ab362fac6fee3c40be12cf0864ac87c325dd4cdd1f54",
       "bytes": 271185
     },
     {
@@ -6211,8 +6211,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/segmented_distill_repair.py",
-      "sha256": "441a392abc650eb4855a86d0bdb623f0ea5fc30c78205d158b0b114a236df634",
-      "bytes": 11516
+      "sha256": "dbb1435b224398474675f709fe320ee6bec8c6953f7dc7b8d24c2fcee9e0c139",
+      "bytes": 11590
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/source_units.py",
