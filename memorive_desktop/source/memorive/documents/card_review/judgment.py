@@ -132,10 +132,11 @@ def build_gpt_payload(
 ) -> dict:
     """Only the cited chunks, even when chunk_texts holds the whole paper; never the reasoning."""
     cited = {cid: chunk_texts.get(cid, "") for cid in conclusion.cited_chunk_ids}
-    template = (_prompt_template(output_language=output_language)
-                .replace("__CONCLUSION__", conclusion.text)
-                .replace("__OUTPUT_LANGUAGE__", language_display_name(output_language)))
+    template = _prompt_template(output_language=output_language).replace(
+        "__OUTPUT_LANGUAGE__", language_display_name(output_language)
+    )
     prompt = source_first(template, "__CITED_CHUNKS__", _render_cited(cited))
+    prompt = conclusion.text.join(prompt.rsplit("__CONCLUSION__", template.count("__CONCLUSION__")))
     payload = {"messages": [{"role": "user", "content": prompt}], "max_tokens": 4096, "timeout": 90}
     if output_language is not None:
         payload['response_contract'] = 'judgment_source_language_v1'
