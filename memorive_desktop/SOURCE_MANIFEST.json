@@ -6672,8 +6672,8 @@
     },
     {
       "path": "source/memorive/research/workspace/research_settings.py",
-      "sha256": "e4b2f358b85b49ed0fe1301dbcf66d31b0e837aaebd8a899a9122e83f1d942dc",
-      "bytes": 5219
+      "sha256": "99224f2e31892f469ba80d985492f114ed620e12f238e0a342cf6c9685435885",
+      "bytes": 5326
     },
     {
       "path": "source/memorive/research/workspace/response_contract.py",

@@ -21,18 +21,20 @@ class ResearchSettings:
         self.developer = workspace.developer
 
     def _document(self):
+        from copy import deepcopy
         settings, automation, clients = self.ws.settings(), self.developer.automation(), self.store.list('developer_client')
         return {
             'conversation': {k: settings[k] for k in CONVERSATION},
-            'agent': {k: settings.get(k, UNSET.get(k)) for k in AGENT},
+            'agent': {k: settings[k] if k in settings else deepcopy(UNSET.get(k)) for k in AGENT},
             'clients': [dict({k: c.get(k, '') for k in CLIENT_FIELDS}, id=c['id']) for c in clients],
             'automation': {k: automation[k] for k in ('enabled', 'max_queued')},
         }, {'settings': settings['revision'], 'interests': settings['use_recent_interests'], 'automation': automation['revision'], 'clients': {c['id']: c['revision'] for c in clients}}
 
     def read(self):
+        from copy import deepcopy
         config, revision = self._document()
         return {'schema_version': SCHEMA, 'config': config, 'revision': revision,
-                'presets': {'answers': list(ANSWER_PRESETS), 'access': list(ACCESS_PRESETS)},
+                'presets': deepcopy({'answers': list(ANSWER_PRESETS), 'access': list(ACCESS_PRESETS)}),
                 'names': {'projects': {p['id']: p['name'] for p in self.store.list('project')},
                           'connections': {c['id']: c['name'] for c in self.store.list('connection')}}}
 
