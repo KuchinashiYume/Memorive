@@ -801,7 +801,7 @@ Claude Code 查一个错查到一半，第二天打开 Codex 说“继续”，�
 | 旧话题会不会冒出来 | 在同一个项目里做一件不相关的事，看它会不会把旧记录里的事扯进来 |
 | “依据已变”标得对不对 | 让它记一条以项目里某篇笔记的一段话为依据的判断。在 Obsidian 或 Zotero 里改那篇笔记，接着做时看它有没有说这条依据已变；把笔记删掉，看它有没有说依据不在了。没动过的笔记，对应的记录不该被标。下一次让 Agent 记工作以后，项目的 `STATE.md` 里没做完的工作下面会写有几条依据变了、几条不在了 |
 
-结果不对，用 GitHub 上的[报问题模板](https://github.com/KuchinashiYume/Memorive/issues/new?template=memory-beta.yml)告诉作者：做了什么、想要什么、实际怎样、用的是哪两个 Agent。别贴 API Key、密码和私人内容，记录里有私人的东西，用自己的话说它写了什么就行。
+结果不对，用 GitHub 上的[报问题模板](https://github.com/KuchinashiYume/Memorive/issues/new?template=memory-beta.yml)告诉作者：做了什么、想要什么、实际怎样、用的是哪两个 Agent。模板里「本机报告」一栏可以不填：让 Agent 调 `memo_work_report`，把结果原样贴进去，里面只有几件工作、几条记录、几条依据变了这样的数字，没有名字和正文。别贴 API Key、密码和私人内容，记录里有私人的东西，用自己的话说它写了什么就行。
 
 ### 8.5 在研究问答里把问题交给 Agent
 

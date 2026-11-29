@@ -72,6 +72,13 @@ body:
       required: true
 
   - type: textarea
+    id: report
+    attributes:
+      label: "Local report · 本机报告 · ローカルレポート"
+      description: "Optional: ask the agent to call memo_work_report and paste what it gives as it is. It holds only numbers, no names or text. 可选：让 Agent 调 memo_work_report，把结果原样贴进来。里面只有数字，没有名字和正文。任意：Agentに memo_work_report を呼ばせ、結果をそのまま貼ってください。数字だけで、名前や本文は含まれません。"
+      render: json
+
+  - type: textarea
     id: more
     attributes:
       label: "Anything else · 其他 · その他"
