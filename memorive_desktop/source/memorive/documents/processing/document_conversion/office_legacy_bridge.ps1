@@ -117,17 +117,6 @@ finally {
         $ownedResidual = @($afterCleanup | Where-Object { $_ -notin $before })
         if ($ownedResidual.Count -eq 0) { break }
     }
-    if ($ownedResidual.Count -ne 0) {
-        # All Office PIDs were absent before this bridge call, so this exact
-        # residual set is bridge-owned. Force-close only that bounded set.
-        Stop-Process -Id $ownedResidual -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 500
-        $stillPresent = @(Get-Process -Id $ownedResidual -ErrorAction SilentlyContinue)
-        if ($stillPresent.Count -ne 0) {
-            throw "OFFICE_OWNED_PROCESS_RESIDUAL:$($ownedResidual -join ',')"
-        }
-        $ownedResidual = @()
-    }
 }
 
 if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {

@@ -2987,8 +2987,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/office_legacy_bridge.ps1",
-      "sha256": "e017ecf79e8862ee0412f8012882df6007f379d69be085e7a4d5f7dc0e279960",
-      "bytes": 6494
+      "sha256": "6609721a9dbb46426bd1618cbcbb9ae86df6c20ab9c7906c042412b4ce21f287",
+      "bytes": 5926
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/office_legacy_bridge.py",
