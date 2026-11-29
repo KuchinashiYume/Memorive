@@ -107,6 +107,8 @@ class ChannelLedgerStore(LedgerStore):
         return self.append(record)
 
     def read_records(self) -> list[dict[str, Any]]:
+        from io import StringIO
+
         records: list[dict[str, Any]] = []
         seen: set[str] = set()
         for path in self._year_files():
@@ -117,9 +119,9 @@ class ChannelLedgerStore(LedgerStore):
                 text = raw.decode("utf-8")
             except UnicodeDecodeError as exc:
                 self._raise_corruption(path, raw, f"invalid UTF-8: {exc}")
-            for line_no, line in enumerate(text.splitlines(), start=1):
+            for line_no, line in enumerate(StringIO(text, newline=None), start=1):
                 try:
-                    record = json.loads(line)
+                    record = json.loads(line.removesuffix("\n"))
                     validate_channel_record(record)
                 except (json.JSONDecodeError, ChannelEvidenceError) as exc:
                     self._raise_corruption(path, raw, f"invalid line {line_no}: {exc}")

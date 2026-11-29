@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "456b4d15d18df794f19d3240cc152c8703efbce8700ee66e07bb552b8970f7dd",
+      "sha256": "9b8a9f409a195e6763804bcdf1683007a9c5fada5680d774769de819b5e2810a",
       "bytes": 271185
     },
     {
@@ -7981,8 +7981,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/ledger/recovery.py",
-      "sha256": "4ef65a2bb0c5216c8b028a81232f1435f903473d1d776af4264522f43f657051",
-      "bytes": 14649
+      "sha256": "620dd16ecce8bd8b5af3019f5bc239c93e6ec3c5b86bc46aca83f5e34f7e6b74",
+      "bytes": 14710
     },
     {
       "path": "memorive_desktop/source/memorive/platform/ledger/run_closure.py",
@@ -8006,8 +8006,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/ledger/store.py",
-      "sha256": "7cc6e93bbd90d163c51bfb708de60ecf73d390d47157006c8b98a74fba39b88e",
-      "bytes": 12634
+      "sha256": "0f2d75bf3a07d7b069c98ec50db50afdd6a8334e30930be19b51c6c12e84244b",
+      "bytes": 12699
     },
     {
       "path": "memorive_desktop/source/memorive/platform/ledger/writer_lock.py",
@@ -8096,8 +8096,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/channels/store.py",
-      "sha256": "d281e65e8a5cb55a36beb4f4e5e35bd6e849768f86c36b83d1187a72bbd6351b",
-      "bytes": 8761
+      "sha256": "c597234eff900dff432b0dc2ef8af3edf77e809a264da7bde702d59cbaf33e7d",
+      "bytes": 8826
     },
     {
       "path": "memorive_desktop/source/memorive/models/cost_routing/__init__.py",

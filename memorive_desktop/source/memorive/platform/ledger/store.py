@@ -260,6 +260,8 @@ class LedgerStore:
         )
 
     def _read_year(self, path: Path) -> list[dict[str, Any]]:
+        from io import StringIO
+
         raw = path.read_bytes()
         if raw and not raw.endswith(b"\n"):
             self._raise_corruption(
@@ -273,9 +275,9 @@ class LedgerStore:
         except UnicodeDecodeError as exc:
             self._raise_corruption(path, raw, f"invalid UTF-8: {exc}")
         records: list[dict[str, Any]] = []
-        for line_no, line in enumerate(text.splitlines(), start=1):
+        for line_no, line in enumerate(StringIO(text, newline=None), start=1):
             try:
-                record = json.loads(line)
+                record = json.loads(line.removesuffix("\n"))
                 validate_record(record)
             except (json.JSONDecodeError, SchemaValidationError) as exc:
                 self._raise_corruption(

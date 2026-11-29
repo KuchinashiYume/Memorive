@@ -64,6 +64,8 @@ def _ledger_bytes(root: Path) -> dict[str, bytes]:
 
 
 def _validate_ledger(root: Path) -> tuple[str, ...]:
+    from io import StringIO
+
     seen: set[str] = set()
     problems: list[str] = []
     for path in sorted(root.glob("*.jsonl"), key=lambda item: item.name):
@@ -72,13 +74,13 @@ def _validate_ledger(root: Path) -> tuple[str, ...]:
             problems.append(f"{path.name}:TRUNCATED_TAIL")
             continue
         try:
-            lines = raw.decode("utf-8").splitlines()
+            lines = StringIO(raw.decode("utf-8"), newline=None)
         except UnicodeDecodeError:
             problems.append(f"{path.name}:INVALID_UTF8")
             continue
         for line_no, line in enumerate(lines, start=1):
             try:
-                row = json.loads(line)
+                row = json.loads(line.removesuffix("\n"))
             except json.JSONDecodeError:
                 problems.append(f"{path.name}:{line_no}:INVALID_JSON")
                 continue
