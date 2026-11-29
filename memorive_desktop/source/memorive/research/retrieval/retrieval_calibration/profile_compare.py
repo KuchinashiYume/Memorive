@@ -144,6 +144,8 @@ def run_profile(
             )
     elif score_rows is not None or ranked_candidate_ids is not None:
         raise ValueError("OFF_OR_STRUCTURE_RANKING_OUTPUT_FORBIDDEN")
+    else:
+        ordered = deepcopy(ordered)
     traces = []
     for final_rank, row in enumerate(ordered, 1):
         row["final_rank"] = final_rank
