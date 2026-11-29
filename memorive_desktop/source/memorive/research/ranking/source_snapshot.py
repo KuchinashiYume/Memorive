@@ -219,6 +219,7 @@ def build_source_snapshot(
     source_snapshot_id = "ss1_" + sha256_bytes(canonical_json_bytes(snapshot_identity)).lower()
     observed_at = max(
         (item["observed_at"] for item in accepted),
+        key=lambda value: (_parse_utc(value), value),
         default=cutoff,
     )
     payload = {

@@ -6147,8 +6147,8 @@
     },
     {
       "path": "source/memorive/research/ranking/source_snapshot.py",
-      "sha256": "10617cfff289a32725246e793e2e372fdede85c1db5eeca342250651e3855a51",
-      "bytes": 10305
+      "sha256": "ad8c41a08e581317a6beca6cd9e0b3fbd9484bf6ff8895ecdc1b303aaa6f00d2",
+      "bytes": 10360
     },
     {
       "path": "source/memorive/research/ranking/structural_candidate.py",
