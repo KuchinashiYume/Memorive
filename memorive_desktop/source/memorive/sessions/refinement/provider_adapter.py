@@ -189,7 +189,10 @@ def validate_provider_export(value: Mapping[str, Any]) -> dict[str, Any]:
             raise ConversationContractError("ATTACHMENTS_MUST_BE_ARRAY")
     if ids != sorted(set(ids)):
         raise ConversationContractError("CONVERSATIONS_MUST_BE_SORTED_UNIQUE")
-    members = [_safe_member_name(item) for item in result["archive_members"]]
+    archive_members = result["archive_members"]
+    if isinstance(archive_members, (str, bytes)) or not isinstance(archive_members, Sequence):
+        raise ConversationContractError("ARCHIVE_MEMBERS_MUST_BE_ARRAY")
+    members = [_safe_member_name(item) for item in archive_members]
     if members != sorted(set(members)):
         raise ConversationContractError("ARCHIVE_MEMBERS_MUST_BE_SORTED_UNIQUE")
     return result
