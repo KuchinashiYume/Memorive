@@ -1947,8 +1947,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/product_controller.py",
-      "sha256": "214bae88c89fcee05b4933f113cd2777ffee544345277fe7e9abf9ae65d8a10a",
-      "bytes": 88483
+      "sha256": "79fd5a795792a9e08954551948806b31d7761f8649c8af4124f339832857c83e",
+      "bytes": 88534
     },
     {
       "path": "source/memorive/desktop/current_task/projection.py",

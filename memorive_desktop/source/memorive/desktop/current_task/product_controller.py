@@ -414,7 +414,7 @@ class CurrentTaskProductController:
             or self._is_core_job(job_id)
         ):
             return job_id
-        if allow_selected:
+        if allow_selected and "job_id" not in params and "run" not in params:
             selected = self.session.view()["job_id"]
             if isinstance(selected, str) and (
                 selected in self._jobs_by_run.values()
