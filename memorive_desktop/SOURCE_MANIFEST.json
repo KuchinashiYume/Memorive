@@ -6902,8 +6902,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/state.py",
-      "sha256": "d611737cfaa0d13e177f5e42a9ff7f9959ecb3adad2c968ecfba5e214b8b4736",
-      "bytes": 10097
+      "sha256": "a0799501e2ac05bf9aa29534123505f6c9bfe7e391b55eb95369ec545fe0ddd8",
+      "bytes": 9657
     },
     {
       "path": "source/memorive/sessions/edge_visible_ui.py",

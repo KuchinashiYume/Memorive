@@ -137,21 +137,10 @@ class SessionStateMixin:
     def _save(self, state: dict[str, Any]) -> None:
         state["revision"] = int(state.get("revision", -1)) + 1
         self._validate_state(state)
-        temporary = self.state_path.with_name(
-            f".{self.state_path.name}.{uuid.uuid4().hex}.next"
-        )
-        try:
-            with temporary.open("x", encoding="utf-8", newline="\n") as handle:
-                handle.write(
-                    json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True)
-                    + "\n"
-                )
-            temporary.replace(self.state_path)
-        finally:
-            # Only the unique temporary created by this call may be removed.
-            # COMPATIBILITY (兼容): a fixed-name .next file of an earlier version is left untouched and cannot
-            # block the durable state projection anymore.
-            temporary.unlink(missing_ok=True)
+        # Publish through a randomly named temporary file in the same directory.
+        # COMPATIBILITY (兼容): a fixed-name .next file of an earlier version is left untouched and cannot
+        # block the durable state projection anymore.
+        self._write_private_json(self.state_path, state)
         self._metrics["local_projection_writes"] += 1
 
     @staticmethod
