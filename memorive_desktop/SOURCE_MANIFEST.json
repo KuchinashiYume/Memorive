@@ -3247,8 +3247,8 @@
     },
     {
       "path": "source/memorive/documents/processing/vector_generation.py",
-      "sha256": "74fbd25f92b2591e6156e5622baaea23900312700c8f1627626e6454f5617454",
-      "bytes": 21021
+      "sha256": "907978a8a1c428f33793bde8667e3acfca559dff96fdff386bc92255b8088c15",
+      "bytes": 21177
     },
     {
       "path": "source/memorive/documents/registry/__init__.py",

@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "c7ca1df82e678f6716f5d372a76ee41c1f71dd39129e29a92758de0d002d683e",
+      "sha256": "40a46cc764c731557bd24f0d721a2f1ad2e3e6276d9e90afd6868054dcdea064",
       "bytes": 271185
     },
     {
@@ -5726,8 +5726,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/vector_generation.py",
-      "sha256": "74fbd25f92b2591e6156e5622baaea23900312700c8f1627626e6454f5617454",
-      "bytes": 21021
+      "sha256": "907978a8a1c428f33793bde8667e3acfca559dff96fdff386bc92255b8088c15",
+      "bytes": 21177
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/evidence_package.py",
