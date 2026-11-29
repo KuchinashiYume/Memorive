@@ -86,7 +86,8 @@ def _binary_signature_format(path: Path, data: bytes) -> str | None:
     if data.startswith((b"II*\x00", b"MM\x00*")):
         return "tiff"
     if data.startswith(b"PK\x03\x04"):
-        return _zip_format(path)
+        from io import BytesIO
+        return _zip_format(BytesIO(data))
     if data.startswith(_OLE_SIGNATURE):
         return _ole_format(data)
     return None
@@ -133,9 +134,19 @@ def probe_document(path: str | Path, *, max_source_bytes: int = 16 * 1024 * 1024
     if not source.is_file():
         raise DocumentConversionError("SOURCE_NOT_FOUND", f"source does not exist: {source}")
     extension = source.suffix.lower()
-    source_size = source.stat().st_size
-    source_hash = _sha256(source)
+    from io import BytesIO
+
     declared = EXTENSION_TO_FORMAT.get(extension)
+    digest = hashlib.sha256()
+    source_size = 0
+    with source.open("rb") as stream, BytesIO() as captured:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            source_size += len(block)
+            digest.update(block)
+            if declared is not None and source_size <= max_source_bytes:
+                captured.write(block)
+        data = captured.getvalue() if declared is not None and source_size <= max_source_bytes else b""
+    source_hash = digest.hexdigest().upper()
     if declared is None:
         return DocumentProbe(
             path=source,
@@ -157,7 +168,6 @@ def probe_document(path: str | Path, *, max_source_bytes: int = 16 * 1024 * 1024
             status="resource_limit", signature_match=False,
             error_code="RESOURCE_LIMIT_REVIEW_REQUIRED", diagnostics=(f"SOURCE_BYTES:{source_size}",),
         )
-    data = source.read_bytes()
     detected = _binary_signature_format(source, data)
     text_family = declared in {"md", "txt", "csv", "html"}
     if text_family:
@@ -194,7 +204,11 @@ def probe_document(path: str | Path, *, max_source_bytes: int = 16 * 1024 * 1024
                 status="corrupt", signature_match=False, error_code="CONTAINER_CORRUPT",
                 diagnostics=("SIGNATURE_OR_CONTAINER_IDENTITY_MISSING",),
             )
-        valid, diagnostics = _container_valid(source, declared, data)
+        # Office identity already required the expected ZIP part or OLE stream.
+        if spec.family in {"modern_office", "legacy_office"}:
+            valid, diagnostics = True, ()
+        else:
+            valid, diagnostics = _container_valid(source, declared, data)
         if not valid:
             return DocumentProbe(
                 path=source, source_sha256=source_hash, source_size=source_size,

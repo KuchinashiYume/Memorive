@@ -2997,8 +2997,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/registry.py",
-      "sha256": "adb84a35c9c5ae5440aab64ae7d18a3d7329ff49fc844c702b3f7948b2681702",
-      "bytes": 9186
+      "sha256": "40c366ab54fbc8490f8b0ed341ef592fe2dd29916e33349e2a7ba05f77c0bb6d",
+      "bytes": 9873
     },
     {
       "path": "source/memorive/documents/processing/document_convert_convert.py",
