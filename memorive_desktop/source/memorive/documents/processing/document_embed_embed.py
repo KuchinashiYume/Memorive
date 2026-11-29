@@ -292,6 +292,10 @@ def _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_i
             log_error("M1e", "回滚失败(需人工按 run_id 清理)", context={
                 "step": "embed/回滚", "paper_id": str(paper_id),
                 "error": f"写失败后按 run_id={run_id} 回滚亦失败:{type(del_exc).__name__}: {del_exc}"})
+            raise VectorWriteVerifyError(
+                f"[{paper_id}] 写入失败({type(exc).__name__})，回滚失败({type(del_exc).__name__})；"
+                f"请按 embedding_run_id={run_id} 核查残留向量。"
+            ) from del_exc
         if not isinstance(exc, DocumentProcessingError):                       # a Chroma exception: logged, then raised as this package's error
             log_error("M1e", "写入失败(已回滚),转受控", context={
                 "step": "embed/写入", "paper_id": str(paper_id),
@@ -481,8 +485,14 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     except Exception as exc:
         try:
             col.delete(where={"embedding_run_id": run_id})
-        except Exception:
-            pass
+        except Exception as del_exc:
+            message = (
+                f"[{paper_id}] 嵌入完成检查点落盘失败({type(exc).__name__})，回滚失败({type(del_exc).__name__})；"
+                f"请按 embedding_run_id={run_id} 核查残留向量。"
+            )
+            log_error("M1e", "完成检查点失败后未能回滚", context={
+                "step": "embed/回滚", "paper_id": str(paper_id), "error": message})
+            raise VectorWriteVerifyError(message) from del_exc
         raise VectorWriteVerifyError(
             f"[{paper_id}] 嵌入完成检查点落盘失败，本批已回滚:{type(exc).__name__}"
         ) from exc
