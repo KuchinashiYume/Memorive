@@ -72,9 +72,14 @@ def parse_ref(text: str) -> Ref:
     rest, version = text, None
     if "@" in rest:
         rest, number = rest.split("@", 1)
-        if not number.isdigit() or int(number) < 1:
+        if not number.isdecimal():
             raise ValueError("RECORD_REF_INVALID")
-        version = int(number)
+        try:
+            version = int(number)
+        except ValueError:
+            raise ValueError("RECORD_REF_INVALID") from None
+        if version < 1:
+            raise ValueError("RECORD_REF_INVALID")
     part = None
     if "#" in rest:
         rest, part = rest.split("#", 1)
