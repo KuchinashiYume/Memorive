@@ -5417,8 +5417,8 @@
     },
     {
       "path": "source/memorive/platform/json_files.py",
-      "sha256": "4c51e8a30849d52bb7448f0a4d935249c96aa15a18f570afaa96af1e984f32ba",
-      "bytes": 3216
+      "sha256": "7dfd193f89687ee282ce597223a3f6c918f84a7d672ee18d63620157a5f35bf8",
+      "bytes": 3497
     },
     {
       "path": "source/memorive/platform/language/__init__.py",
