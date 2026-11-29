@@ -476,7 +476,13 @@ class ProjectFolders:
     @staticmethod
     def write_changes(changes):
         """The files in the user's folder, each written whole (temporary file, then moved over)."""
-        for _role, target, _before, after, _new in changes:
+        for _role, target, before, after, _new in changes:
+            try:
+                current = target.read_bytes()
+            except FileNotFoundError:
+                current = None
+            if current != before:
+                raise ValueError('PROJECT_FOLDER_CHANGED')
             if after is None:
                 remove_file(target)
             else:
