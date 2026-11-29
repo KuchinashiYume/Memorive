@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "e89210362d504b83abfdcef84bb5f0bb6356765b122f941a751bd76b6aa29aca",
+      "sha256": "77837ceb546120136305be0494a2cbdcbf3f62fb0df371a84e9706f4313b5907",
       "bytes": 271185
     },
     {
@@ -6376,8 +6376,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",
-      "sha256": "88d761b2ad53db8ba8263cec8e813863c60350915c5924e8b95bda78f5c3dc7d",
-      "bytes": 52383
+      "sha256": "fbbaa04eb5e952a00fcc615559877a91d25be92950ad3e64fdf613f0f7495194",
+      "bytes": 51581
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/scheduling.py",

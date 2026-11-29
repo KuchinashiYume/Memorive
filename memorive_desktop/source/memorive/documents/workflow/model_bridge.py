@@ -490,28 +490,6 @@ class CoreModelBridge:
             if isinstance(maximum, int) and not isinstance(maximum, bool) and maximum > 0
             else _TASK_SUGGESTED_OUTPUT_TOKENS.get(task_type)
         )
-        capacity = describe_capacity(
-            profile_kind=node["profile_kind"],
-            execution_profile=execution_profile,
-            node_requested_output_tokens=requested_output_tokens,
-        )
-        effective_capacity = capacity.get("effective_capacity")
-        resolved_output_tokens = (
-            effective_capacity.get("output_tokens")
-            if isinstance(effective_capacity, Mapping)
-            else None
-        )
-        max_output_tokens = (
-            None
-            if node["profile_kind"] == "CLI"
-            else (
-                resolved_output_tokens
-                if isinstance(resolved_output_tokens, int)
-                and not isinstance(resolved_output_tokens, bool)
-                and resolved_output_tokens > 0
-                else None
-            )
-        )
         from memorive.models.gateway.resource_limits import resolve_call_limits
 
         limits = resolve_call_limits(
@@ -519,6 +497,7 @@ class CoreModelBridge:
             service=execution_profile['service'], model=execution_profile['model'],
             requested_output_tokens=requested_output_tokens,
         )
+        capacity = limits['capacity']
         max_output_tokens = limits['max_output_tokens']
         timeout_seconds = limits['timeout_seconds']
         # CLI profiles do not expose a per-model timeout in Settings.  Keep a
