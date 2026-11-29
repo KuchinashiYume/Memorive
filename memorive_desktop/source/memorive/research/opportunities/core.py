@@ -536,8 +536,12 @@ def make_source_snapshot(
     seen: set[str] = set()
     clusters: list[dict[str, Any]] = []
     placement: dict[str, tuple[str, int]] = {}
+    cluster_ids: set[str] = set()
     for cluster_id in sorted(cluster_topk):
         clean_id = _required_text(cluster_id, "CLUSTER_ID_REQUIRED")
+        if clean_id in cluster_ids:
+            raise SourceRejected("SOURCE_CLUSTER_ID_INVALID_OR_DUPLICATE")
+        cluster_ids.add(clean_id)
         ordered = list(cluster_topk[cluster_id])
         if not ordered or len(ordered) > limits["max_cards_per_cluster"]:
             raise SourceRejected("CLUSTER_CARD_COUNT_OUTSIDE_FROZEN_LIMIT")
@@ -645,9 +649,14 @@ def validate_source_snapshot(
     if len(expected_cards) != len(members) or expected_cards != set(cards_by_id) or expected_cards != set(chunks_by_card):
         raise SourceRejected("SOURCE_MEMBER_EXACT_SET_MISMATCH")
     placement: dict[str, tuple[str, int]] = {}
+    cluster_ids: set[str] = set()
     for cluster in clusters:
         if not isinstance(cluster, dict) or set(cluster) != {"cluster_id", "ordered_card_ids"}:
             raise SourceRejected("SOURCE_CLUSTER_CONTRACT_INVALID")
+        cluster_id = cluster["cluster_id"]
+        if not isinstance(cluster_id, str) or not cluster_id.strip() or cluster_id in cluster_ids:
+            raise SourceRejected("SOURCE_CLUSTER_ID_INVALID_OR_DUPLICATE")
+        cluster_ids.add(cluster_id)
         ordered = cluster["ordered_card_ids"]
         if not isinstance(ordered, list) or not ordered or len(ordered) > limits["max_cards_per_cluster"]:
             raise SourceRejected("SOURCE_CLUSTER_ORDER_INVALID")
