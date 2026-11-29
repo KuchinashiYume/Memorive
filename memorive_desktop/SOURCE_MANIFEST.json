@@ -2712,8 +2712,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/reviewer_contract.py",
-      "sha256": "089dcd1e13b9f0742d91670dbab2ba77e5ad198b06ae848bdb4372bb28835994",
-      "bytes": 16054
+      "sha256": "c8cbe17debf9dba92616fddb2d8349b3188d642519a1abed3fc142b47177fc9d",
+      "bytes": 16520
     },
     {
       "path": "source/memorive/documents/card_review/reviewer_routing.py",
