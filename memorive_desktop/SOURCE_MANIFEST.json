@@ -6887,8 +6887,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/product_controller.py",
-      "sha256": "c7550a4670caac59cc698472c91ce10891b7aa2144f0e3754d2d2b364508e477",
-      "bytes": 29495
+      "sha256": "247d9cec26c6004ca0163430184c497dda775856935c899a7883131257df2ac9",
+      "bytes": 29812
     },
     {
       "path": "source/memorive/sessions/controller/refinement_queue.py",

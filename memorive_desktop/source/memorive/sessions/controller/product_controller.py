@@ -495,21 +495,9 @@ class SessionsProductController(
     def _delete_local(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"local_projection_id"})
         projection_id = str(accepted["local_projection_id"])
-        self._get_internal(projection_id)
-        state = self._load()
-        hidden = set(state["hidden_projection_ids"])
-        hidden.add(projection_id)
-        state["hidden_projection_ids"] = sorted(hidden)
-        self._save(state)
-        return {
-            "schema_version": "SessionsDeleteReceipt-v2",
-            "local_projection_id": projection_id,
-            "local_projection_hidden": True,
-            "local_projection_deleted": False,
-            "source_record_deleted": False,
-            "remote_session_mutated": False,
-            "status": "PASS",
-        }
+        if not projection_id:
+            raise SessionProductError("SESSION_NOT_FOUND")
+        return self._bulk_delete_local({"local_projection_ids": [projection_id]})["receipts"][0]
 
     def _bulk_delete_local(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"local_projection_ids"})
@@ -521,7 +509,24 @@ class SessionsProductController(
             or len(values) != len(set(values))
         ):
             raise SessionProductError("SESSION_IDS_INVALID")
-        receipts = [self.call("sessions.delete_local", {"local_projection_id": value}) for value in values]
+        state = self._load()
+        hidden = set(state["hidden_projection_ids"])
+        receipts = []
+        for projection_id in values:
+            row = state["sessions"].get(projection_id)
+            if not row or row.get("deleted") or projection_id in hidden:
+                raise SessionProductError("SESSION_NOT_FOUND")
+            receipts.append({
+                "schema_version": "SessionsDeleteReceipt-v2",
+                "local_projection_id": projection_id,
+                "local_projection_hidden": True,
+                "local_projection_deleted": False,
+                "source_record_deleted": False,
+                "remote_session_mutated": False,
+                "status": "PASS",
+            })
+        state["hidden_projection_ids"] = sorted(hidden.union(values))
+        self._save(state)
         return {
             "schema_version": "SessionsBulkDeleteReceipt-v2",
             "selected_count": len(values),
