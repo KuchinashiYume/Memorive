@@ -5922,8 +5922,8 @@
     },
     {
       "path": "source/memorive/research/knowledge_feedback/eligibility.py",
-      "sha256": "be05e229b8c7ae1d1cc9d11c1aa95665e90626c98ef46787c4957862b7a0d8dd",
-      "bytes": 15545
+      "sha256": "29cd53bb92c94763157214c5c5ebc904f2e0dbb1f25180059f476f7db656b34b",
+      "bytes": 15033
     },
     {
       "path": "source/memorive/research/knowledge_feedback/errors.py",
@@ -5942,8 +5942,8 @@
     },
     {
       "path": "source/memorive/research/knowledge_feedback/research_ingest.py",
-      "sha256": "6efe0666d00ff51c7e568175b255ceb4ac7e573f9b05376085596ff27a782f89",
-      "bytes": 16208
+      "sha256": "c40f0eef7154fa810028882d3b7f5162226a20584c92de71b8c5b29df2d28394",
+      "bytes": 16247
     },
     {
       "path": "source/memorive/research/opportunities/__init__.py",
@@ -5957,8 +5957,8 @@
     },
     {
       "path": "source/memorive/research/opportunities/core.py",
-      "sha256": "5b2afeb63aa93cca06306aa1458e25d6a30992c5bf1c159911e0798fa569fb48",
-      "bytes": 83361
+      "sha256": "0ad5d77a8ce407aedc5b5dc6d0c7fdf3f77b0075ae8c797b065c17549d7d7463",
+      "bytes": 83347
     },
     {
       "path": "source/memorive/research/opportunities/errors.py",

@@ -276,7 +276,7 @@ def _values(value: Any) -> list[str]:
 
 
 def _unique_values(values: Sequence[str]) -> list[str]:
-    return sorted({normalize_text(value) for value in values if normalize_text(value)})
+    return sorted({text for text in map(normalize_text, values) if text})
 
 
 def _text_contains(haystack: str, needle: str) -> bool:
