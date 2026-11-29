@@ -290,9 +290,7 @@ class DeepSeekOfficialImporter:
         selected_path = max(paths, key=path_score)
         result: list[NormalizedMessage] = []
         for node_id in selected_path:
-            node = mapping.get(node_id)
-            if not isinstance(node, dict):
-                raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
+            node = mapping[node_id]
             message = node.get("message")
             if isinstance(message, dict):
                 occurred_at = _iso_timestamp(

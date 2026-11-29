@@ -524,9 +524,7 @@ class SessionListingMixin:
                         "refine": True,
                         "delete": False,
                         "remote_mutation": False,
-                        "available": bool(
-                            status.get(_UNIVERSAL_PROVIDER_ID, {}).get("record_count")
-                        ),
+                        "available": True,
                     }
                 ]
                 if int(status.get(_UNIVERSAL_PROVIDER_ID, {}).get("record_count", 0)) > 0
