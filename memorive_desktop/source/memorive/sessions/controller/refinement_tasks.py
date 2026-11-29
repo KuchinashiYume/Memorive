@@ -405,8 +405,14 @@ class RefinementTasksMixin:
                         model_calls=model_calls,
                     )
                     self._notify_refinement_lifecycle(job_id)
-            except Exception:
-                pass
+            except Exception as second:
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error("RefinementTasks", "精炼执行失败后的任务收尾发生错误",
+                              context={"step": "_run_refinement_task/记为失败",
+                                       "error": type(second).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the task
+                    pass
         finally:
             if admitted:
                 gate.__exit__(None, None, None)
