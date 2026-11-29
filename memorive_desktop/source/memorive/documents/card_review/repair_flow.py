@@ -1392,6 +1392,7 @@ def repair_and_admit(
         omissions=omissions,
     )
 
+    verify_provider, verify_model = _tx._verify_slot()
     trace = {
         "flow": "distill__whole_card_review__batch_repair__changed_item_review__tombstone",
         "card": str(card_path),
@@ -1399,8 +1400,8 @@ def repair_and_admit(
         "initial_report_id": initial_report.report_id,
         "final_report_id": final_report_id,
         "verify_calls": counts["verify"],
-        "verify_provider": _tx._verify_slot()[0],
-        "verify_model": _tx._verify_slot()[1],
+        "verify_provider": verify_provider,
+        "verify_model": verify_model,
         "distill_repair_calls": counts["distill"],
         "repair_batch_count": repair_batch_count,
         "repair_batch_failures": repair_batch_failures,
