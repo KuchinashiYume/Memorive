@@ -351,7 +351,10 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
         log_error("M1e", "Chunks 不存在", context={
             "step": "embed", "error": f"Chunks jsonl 不存在: {p}", "source": str(p)})
         raise DocumentProcessingError(f"Chunks 不存在: {p}")
-    recs = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    source = p.read_bytes()
+    source_sha256 = hashlib.sha256(source).hexdigest().upper()
+    recs = [json.loads(line) for line in source.decode("utf-8").splitlines() if line.strip()]
+    del source
     if not recs:
         log_error("M1e", "Chunks 为空", context={
             "step": "embed", "error": f"Chunks 为空、无可嵌: {p}", "source": str(p)})
@@ -384,7 +387,6 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     run_id = uuid.uuid4().hex          # all 128 bits: rollback deletes by run_id, so a short one could delete another run's vectors
     embedded_at = _now_minute()
     vectors, provider_ids = [], set()
-    source_sha256 = hashlib.sha256(p.read_bytes()).hexdigest().upper()
     spool_root = _spool_root(target, str(paper_id), source_sha256)
     spool_root.mkdir(parents=True, exist_ok=True)
     _atomic_json(

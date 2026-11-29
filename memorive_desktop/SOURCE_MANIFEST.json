@@ -3007,8 +3007,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_embed_embed.py",
-      "sha256": "98ddb53f7f39d4d8cf09217827951f14888d213264224ce04bdb60f254a470ec",
-      "bytes": 27365
+      "sha256": "a000aa1a799d954283d6ba9231f7acfe3ffc403645748fcb888f416c98535034",
+      "bytes": 27395
     },
     {
       "path": "source/memorive/documents/processing/document_ingest_ingest.py",
