@@ -2952,8 +2952,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_clean_clean.py",
-      "sha256": "650623b96f268b2e3e5695860c503715a5f000412662083829651ef0e559d16e",
-      "bytes": 11101
+      "sha256": "d837a28f5bd3f11451440714cecf33ea73db727f1126aa700ff5bd4577a43021",
+      "bytes": 11032
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/__init__.py",
