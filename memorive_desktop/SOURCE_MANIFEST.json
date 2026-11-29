@@ -6172,8 +6172,8 @@
     },
     {
       "path": "source/memorive/research/recommendations/discovery_channels_research_recommendations_multichannel_slate.py",
-      "sha256": "e52b318f10438288dba32f28f833a9f62b72a21dcacf08ab4e096ef7230018ff",
-      "bytes": 36062
+      "sha256": "a042ed44182941e94162ee2cb54ead8a64fb50c5be6137bad46f9781ba93878e",
+      "bytes": 36067
     },
     {
       "path": "source/memorive/research/recommendations/exposure_feedback.py",
