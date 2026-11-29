@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d062266085ab1eb0c4947b3ba40a6889b86bb85fa88f637e0184fb13495b4a00",
+      "sha256": "6116ef57bcf9365b2b0136bbba8eb92956f3086323a6787309ff459f0af04d7d",
       "bytes": 271185
     },
     {
@@ -6636,8 +6636,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/knowledge_feedback/lineage.py",
-      "sha256": "151e6977a8aa4a5b59ee3b7daf089963349fb55bc9c077ffc274284f4ed43bb7",
-      "bytes": 12900
+      "sha256": "0736e31ef162486cce005a5e44a08292f3709e95d1f44bc845a3d91c6aa659fb",
+      "bytes": 13105
     },
     {
       "path": "memorive_desktop/source/memorive/research/knowledge_feedback/penalty.py",
