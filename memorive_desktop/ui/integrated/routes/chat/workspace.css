@@ -425,11 +425,30 @@
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading{padding-top:8px}
 #desktop-settings-preview #memo-weight-inherit-row{border:0;background:none;padding:6px 0;min-height:34px}
 
-#memo-weights-page .memo-weight-row { margin-block: 12px 14px; gap:4px; }
-#memo-weights-page .memo-weight-label { display: flex; justify-content: space-between; gap: 16px; }
+/* A slider: its name, the track and the value on one row (the range is in the hover text). */
+#desktop-settings-preview #memo-weights-page .memo-weight-row{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;align-items:center;column-gap:14px;min-height:34px;margin:0}
+#desktop-settings-preview #memo-weights-page .memo-weight-row>output{text-align:right}
+#desktop-settings-preview #memo-weights-page #memo-weight-sliders,#desktop-settings-preview #memo-weights-page #memo-weight-penalties{display:grid;gap:2px}
 #memo-weights-page .form-range, .memo-metadata .form-range { width:100%; accent-color:var(--accent); cursor:pointer; }
 #memo-weights-page output { font-variant-numeric:tabular-nums; }
-#memo-weight-total[data-error="true"] { color:var(--danger,#b14d42); }
+/* The heading of 排序权重 with the total beside it; 衍生知识 with what its numbers are. */
+#desktop-settings-preview #memo-weights-page .memo-weight-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}
+#desktop-settings-preview #memo-weights-page :is(.memo-weight-head small,.memo-weight-summary-note){color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
+#desktop-settings-preview #memo-weights-page .memo-weight-summary-note{margin-left:10px}
+#desktop-settings-preview #memo-weights-page #memo-weight-total[data-error="true"]{color:var(--danger,#b14d42)}
+/* The scope: its name and a narrow list on one row. */
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label>span:first-child{white-space:nowrap}
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label>:not(span:first-child){width:260px;max-width:60%;flex:0 0 auto}
+/* Numbers: a narrow box on the row of its name. Switches start where the other names start. */
+#desktop-settings-preview #memo-weights-page .memo-weight-number{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#desktop-settings-preview #memo-weights-page .memo-weight-number>input{width:110px;flex:0 0 110px}
+#desktop-settings-preview #memo-weights-page .memo-settings-disclosure-body>.switch-row{padding-left:0;padding-right:0}
+/* 检索模型: the three models are rows of its frame. */
+#desktop-settings-preview #memo-weight-models .desktop-settings-model-setting{margin:0;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
+#desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
+/* 预览排序: the question and the preview icon on one row. */
+#desktop-settings-preview #memo-weights-page .memo-weight-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
 #memo-weight-preview-result { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px; }
 #memo-weight-preview-result ol { padding-inline-start:22px; }
 #memo-weight-preview-result li { padding-block:6px;overflow-wrap:anywhere; }
@@ -483,19 +502,22 @@
 
 #memo-weights-page #memo-weight-editable{padding:0;margin:0;border:0;min-width:0}
 #memo-weights-page [data-weight-mode=advanced]{display:grid;gap:10px}
-#memo-weights-page #memo-weight-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#memo-weights-page .memo-weight-preset{position:relative;display:grid;gap:5px;min-height:78px;padding:13px 32px 13px 14px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);text-align:left;color:var(--text-primary);font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease}
-#memo-weights-page .memo-weight-preset strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
-#memo-weights-page .memo-weight-preset span{font-size:var(--memo-size-small);color:var(--text-secondary);line-height:1.4}
-#memo-weights-page .memo-weight-preset small{display:none}
-#memo-weights-page .memo-weight-preset:hover:not(:disabled){background:var(--nav-hover,var(--surface-hover))}
-#memo-weights-page .memo-weight-preset[aria-pressed=true]{background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
-#memo-weights-page .memo-weight-preset[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:14px;color:var(--brand)}
+/* The presets are the cards of 研究问答与连接 (memo-rs-tile, research-settings/modes.css), four in a row; the strip on top
+   shows the six weights in the status colours, in the order of the sliders. */
+#memo-weights-page #memo-weight-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset{min-height:0;padding:13px 14px}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled{cursor:not-allowed}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled:hover{background:var(--surface)}
+#memo-weights-page .memo-weight-strip{display:flex;gap:2px;width:100%;height:8px;margin-bottom:6px;border-radius:3px;overflow:hidden}
+#memo-weights-page .memo-weight-strip>i{min-width:2px}
+#memo-weights-page .memo-weight-strip>i:nth-child(1){background:var(--blue-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(2){background:var(--green-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(3){background:var(--yellow-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(4){background:var(--brand)}
+#memo-weights-page .memo-weight-strip>i:nth-child(5){background:var(--border-control,#8E877E)}
+#memo-weights-page .memo-weight-strip>i:nth-child(6){background:var(--red-indicator)}
 #memo-weight-editable:disabled{opacity:.62}
 #memo-weight-custom{margin-top:10px!important}
-#memo-weights-page .memo-weight-track{display:grid;grid-template-columns:32px minmax(0,1fr) 36px;align-items:center;gap:10px}
-#memo-weights-page .memo-weight-track small{color:var(--text-secondary);font-size:var(--memo-size-small);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
-#memo-weights-page .memo-weight-track small:last-child{text-align:right}
 #memo-weights-page .form-range{height:28px;background:linear-gradient(to right,var(--brand) 0 var(--range-fill,0%),var(--border-strong) var(--range-fill,0%) 100%) center / 100% 6px no-repeat;border-radius:5px}
 #memo-weights-page .form-range::-webkit-slider-thumb{width:18px;height:18px;margin-top:5px;border:2px solid var(--surface-raised);background:var(--brand);box-shadow:0 0 0 1px var(--brand),0 2px 4px rgba(0,0,0,.18)}
 #memo-weights-page .form-range:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
@@ -503,8 +525,8 @@
 #memo-weights-page #memo-weight-code-diff-body{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
 #desktop-settings-preview #memo-weights-page .desktop-settings-code-workbench{margin:0;display:grid}
 #memo-weights-page #memo-weights-status:not([hidden]){margin:0 15px 10px;font-size:var(--memo-size-small);line-height:1.4}
+@container(max-width:760px){#memo-weights-page #memo-weight-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:560px){#memo-weights-page #memo-weight-presets{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){#memo-weights-page .memo-weight-preset{transition:none}}
 
 /* Only layout rules; controls, glyphs, fonts and selection colors are shared. */
 #desktop-settings-preview [data-memo-developer]{min-width:0;font:inherit}

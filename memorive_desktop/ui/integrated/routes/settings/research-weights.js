@@ -84,12 +84,10 @@
      n.closest('.memo-weight-row').querySelector('output').textContent=v+'%';
    });
  }
+ // One row: the name, the track, the value; the range shows on hover.
  function slider(host,key,label,value,group,limits){
   const row=el('label',null,'field-label memo-weight-row'),
-    head=el('span',null,'memo-weight-label'),
-    out=el('output',Math.round(value*100)+'%'),
-    bar=el('span',null,'memo-weight-track');
-  head.append(el('span',label),out);
+    out=el('output',Math.round(value*100)+'%');
   const input=el('input',null,'form-range');
   input.type='range';
   input.min=limits[0];
@@ -98,13 +96,13 @@
   input.dataset.weightKey=key;
   input.dataset.weightGroup=group;
   input.setAttribute('aria-label',t(label));
+  input.dataset.desktopTip=t(label)+'  '+limits[0]+'%–'+limits[1]+'%';
   setRange(input,Math.round(value*100));
   input.oninput=()=>{
     if(group==='weights')draft.weights=Memorive.weightControls.allocate(draft.weights,key,Number(input.value),entry.limits,entry.relevance_limits);else draft.penalties[key]=Number(input.value)/100;
     mark();
   };
-  bar.append(el('small',limits[0]+'%'),input,el('small',limits[1]+'%'));
-  row.append(head,bar);
+  row.append(el('span',label),input,out);
   host.append(row);
  }
  function modelControl(host,key,title,options){
@@ -178,14 +176,21 @@
   host.replaceChildren();
   let matched=false;
   for(const preset of entry.presets){
-   const b=el('button',null,'memo-weight-preset');
+   const b=el('button',null,'memo-rs-tile memo-weight-preset');
    b.type='button';
    b.dataset.preset=preset.id;
    const selected=Object.keys(labels).every((k,i)=>Math.abs(draft.weights[k]*100-preset.weights[i])<1e-6);
    matched||=selected;
    b.setAttribute('aria-pressed',String(selected));
    b.disabled=inherited();
-   b.append(el('strong',preset.label),el('span',preset.description));
+   const strip=el('span',null,'memo-weight-strip');
+   strip.dataset.desktopTip=Object.values(labels).map((name,i)=>t(name)+' '+preset.weights[i]+'%').join(' · ');
+   for(const share of preset.weights){
+     const part=el('i');
+     part.style.flexGrow=share;
+     strip.append(part);
+   }
+   b.append(strip,el('strong',preset.label),el('small',preset.description));
    b.onclick=()=>{
      draft.weights=Object.fromEntries(Object.keys(labels).map((k,i)=>[k,preset.weights[i]/100]));
      mark();
@@ -217,6 +222,7 @@
   for(const [id,key] of [['review','review_days'],['interest-days','interest_days'],['interest-half','interest_half_life']])q('#memo-weight-'+id).value=draft[key];
   q('#memo-weight-counter').checked=draft.keep_counterevidence;
   setRange(q('#memo-weight-interest-boost'),Math.round(draft.interest_boost*100));
+  q('#memo-weight-interest-boost').dataset.desktopTip=t('兴趣加成上限')+'  0%–20%';
   q('#memo-weight-interest-value').textContent=Math.round(draft.interest_boost*100)+'%';
   q('#memo-weight-enrichment').checked=draft.rule_enrichment;
   q('#memo-weight-metric-env').value=draft.rule_credential_env;
@@ -270,9 +276,10 @@
    for(const item of result.items||[]){
      const row=el('div',null,'memo-interest-row'),text=el('span',item.label);
      text.setAttribute('data-desktop-no-translate','');
-     const remove=el('button','×','icon-button');
+     const remove=el('button',null,'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash');
      remove.type='button';
      remove.setAttribute('aria-label',t('不再参考')+' '+item.label);
+     remove.dataset.desktopTip=t('不再参考');
      remove.onclick=async()=>{
        await call('memo.interest_remove',{project:scope,identity:item.id});
        showInterests(await call('memo.interests',{project:scope}));
@@ -349,9 +356,10 @@
    codeText='';
    renderCode();
  };
- q('#memo-weight-code-diff').onclick=()=>{
+ q('#memo-weight-code-diff-toggle').onclick=()=>{
   const body=q('#memo-weight-code-diff-body');
   body.hidden=!body.hidden;
+  q('#memo-weight-code-diff-toggle').setAttribute('aria-expanded',String(!body.hidden));
   if(body.hidden)return;
   const before=JSON.stringify({schema_version:'MemoResearchWeights-v2',config:entry.config},null,2),
     after=q('#memo-weight-code').value;
@@ -363,6 +371,11 @@
     body.append(row);
   }
  };
+ q('#memo-weight-query').addEventListener('keydown',e=>{
+   if(e.key!=='Enter'||e.isComposing)return;
+   e.preventDefault();
+   q('#memo-weight-preview').click();
+ });
  q('#memo-weight-preview').onclick=async()=>{
    const b=q('#memo-weight-preview');
    b.disabled=true;
