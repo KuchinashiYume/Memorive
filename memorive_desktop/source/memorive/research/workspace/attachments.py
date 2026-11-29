@@ -128,9 +128,15 @@ class Attachments:
             raise ValueError('SOURCE_LINK_REJECTED')
         if path.suffix.lower() not in SUPPORTED:
             raise ValueError('ATTACHMENT_FORMAT_UNSUPPORTED')
-        if io_path.stat().st_size > MAX_FILE_BYTES:
+        size = io_path.stat().st_size
+        if size > MAX_FILE_BYTES:
             raise ValueError('SOURCE_TOO_LARGE')
-        raw = io_path.read_bytes()
+        with io_path.open('rb') as stream:
+            raw = stream.read(size + 1)
+            if len(raw) > size:
+                raw += stream.read(MAX_FILE_BYTES + 1 - len(raw))
+        if len(raw) > MAX_FILE_BYTES:
+            raise ValueError('SOURCE_TOO_LARGE')
         if not raw:
             raise ValueError('ATTACHMENT_EMPTY')
         if path.suffix.lower() == '.json':
