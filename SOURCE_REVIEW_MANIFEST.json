@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "7dd22dff5ec8b5b591cd4ac5dbf2954ed408579e1e66205ab378115f9e5ae1c5",
+      "sha256": "376f8e543a0c4cff0adddbe00133e67381ecdc46717098db02748018e7a7ffb8",
       "bytes": 271185
     },
     {
@@ -6736,8 +6736,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/counterevidence.py",
-      "sha256": "7675449e3249b8829c3709d5101889c809b6000d2350fa54ccf9752f556cca3b",
-      "bytes": 15711
+      "sha256": "9f7484c860e1d6ee9f7ada6fac20e9aaade144560ddf5eda97265214ff34271d",
+      "bytes": 15838
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/derived_penalty.py",
