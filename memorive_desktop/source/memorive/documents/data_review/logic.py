@@ -146,7 +146,7 @@ def segments(text,max_chars=18000,*,full_document_budget=None,packed_document_bu
     return result
 
 def global_segment(text,parts,responses,*,max_chars,packed_max_chars=None):
-    lines=text.splitlines()
+    lines=body_text(text).splitlines()
     selected=set()
     inventory=[]
     limitations=[]
@@ -332,7 +332,7 @@ def validate_response(value,*,text,segment):
     if value['completed'] is not True:
         raise ValueError('LOGIC_OUTPUT_INCOMPLETE')
     value=deepcopy(value)
-    lines=text.splitlines()
+    lines=body_text(text).splitlines()
     findings=[]
     def verify_citation(citation):
         line=citation['line']
