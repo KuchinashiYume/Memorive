@@ -436,7 +436,7 @@ class ArtifactRegistry:
             if payload.get("artifact_id") != artifact_id:
                 continue
             if event["event_type"] == "lineage_resolution_event":
-                current = copy.deepcopy(payload["new_envelope"])
+                current = copy.deepcopy({**payload["new_envelope"], "locator": current["locator"]})
             elif event["event_type"] == "artifact_location_event":
                 current["locator"] = copy.deepcopy(payload["locator"])
             elif event["event_type"] == "lineage_resolution":

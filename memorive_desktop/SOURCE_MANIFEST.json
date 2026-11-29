@@ -3302,8 +3302,8 @@
     },
     {
       "path": "source/memorive/documents/registry/migration.py",
-      "sha256": "b007260c0780fa4701f9337caba044127914c6a9d1c4563e6e0d194e69b90176",
-      "bytes": 39038
+      "sha256": "0e65fbcec2012bb007122e5102f6ad7cf235db58245e6d4c91d2b945867365b6",
+      "bytes": 39127
     },
     {
       "path": "source/memorive/documents/registry/migration_contracts.py",
@@ -3322,8 +3322,8 @@
     },
     {
       "path": "source/memorive/documents/registry/registry_v2.py",
-      "sha256": "c89d48d858800cf2c32c2cb733edd01c98b9e99b98f540fc1bb26d9c1d4fde55",
-      "bytes": 29331
+      "sha256": "64ff2fb1bf1c041d9dca2c8656128c4e224999f592e4a4c6c1055a20658ac201",
+      "bytes": 29366
     },
     {
       "path": "source/memorive/documents/registry/routing_evidence_adapter.py",

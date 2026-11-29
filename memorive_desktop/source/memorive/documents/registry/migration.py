@@ -809,7 +809,8 @@ def _artifact_maps(
             base[payload["artifact_id"]] = copy.deepcopy(payload)
             effective[payload["artifact_id"]] = copy.deepcopy(payload)
         elif event_type == "lineage_resolution_event":
-            effective[payload["artifact_id"]] = copy.deepcopy(payload["new_envelope"])
+            artifact_id = payload["artifact_id"]
+            effective[artifact_id] = copy.deepcopy({**payload["new_envelope"], "locator": effective[artifact_id]["locator"]})
         elif event_type == "artifact_location_event":
             effective[payload["artifact_id"]]["locator"] = copy.deepcopy(payload["locator"])
         elif event_type == "lineage_resolution":
