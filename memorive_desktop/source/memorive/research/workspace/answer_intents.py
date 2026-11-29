@@ -74,7 +74,7 @@ def _selection(text,quotes):
     text=text.strip()
     if text in quotes:
         return {'quote':_unquote(quotes[text])}
-    if text in {'这句','这句话','this sentence','この文'}:
+    if text.casefold() in {'这句','这句话','this sentence','この文'}:
         return {'unresolved':True}
     return target(text)
 
