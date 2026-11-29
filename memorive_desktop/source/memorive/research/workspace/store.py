@@ -282,8 +282,9 @@ class Store:
     def forgetting(self,db):
         """Marks a transaction that makes the user's text go (a forgotten memory or conversation): its records
         keep no earlier line in their files, and the database copies kept aside (BACKUP_NAME, damaged ones a
-        rebuild moved) get the records as it leaves them, nothing else. secure_delete zeroes freed pages here
-        and there, and the WAL is emptied after commit, so no old text stays in free space.
+        rebuild moved) get the records as it leaves them, nothing else; a copy that cannot be opened or written
+        keeps what it held (_scrub_backups). secure_delete zeroes freed pages here and there, and the WAL is
+        emptied after commit, so no old text stays in free space.
         """
         db.forgetting=True
         db.execute('PRAGMA secure_delete=ON')
@@ -313,10 +314,16 @@ class Store:
                         copy.execute('PRAGMA wal_checkpoint(TRUNCATE)')
                 finally:
                     copy.close()
-            except (sqlite3.DatabaseError,OSError):
-                # A copy too damaged to open keeps what it held; every start reports it (bring_up_to_files), so the
-                # user can delete it.
-                pass
+            except (sqlite3.DatabaseError,OSError) as error:
+                # A copy this cannot change keeps what it held. Every start reports one too damaged to open
+                # (bring_up_to_files), so the user can delete it; one that opens but cannot be written (read-only, held
+                # by another program) is reported only here, in the runtime log.
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error('ResearchStore','遗忘后未能清理留存的数据库副本(副本可能仍有旧内容)',
+                              context={'step':'scrub_backups','error':type(error).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the forgetting
+                    pass
 
     def _unreadable_copies(self):
         found=[]
