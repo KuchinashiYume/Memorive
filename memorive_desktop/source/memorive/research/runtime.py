@@ -47,7 +47,6 @@ class ResearchRuntime:
         self.index_stop=threading.Event()
         from memorive.research.discovery.indexing import loop as index_loop
         self.index_thread=threading.Thread(target=index_loop,args=(self,),name='desktop-work-identity-index',daemon=True)
-        self.index_thread.start()
         self.report_clock=None
         self.scheduler_stop = threading.Event()
         self.scheduler = None
@@ -64,7 +63,12 @@ class ResearchRuntime:
                     # overwritten.
                     self.update_state(item['run_id'],notification_error='RESEARCH_EXISTING_RESULT_NEEDS_REVIEW',status='PARTIAL')
         self.scheduler = threading.Thread(target=self._schedule_loop, name='desktop-passive-discovery', daemon=True)
-        self.scheduler.start()
+        self.index_thread.start()
+        try:
+            self.scheduler.start()
+        except BaseException:
+            self.close()
+            raise
 
     def library_rows(self):
         from memorive.research.reports.library_projection import rows
