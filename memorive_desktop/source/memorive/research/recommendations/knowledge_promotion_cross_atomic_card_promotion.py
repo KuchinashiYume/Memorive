@@ -337,8 +337,11 @@ class AtomicCardPromotionCoordinator:
             RECEIPT_SCHEMA: self.contract_root
             / "Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_schema_candidate001.json",
         }
+        root = self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约"
+        if not root.exists():
+            root = self.repo_root / "contracts" / "Discovery_文献发现" / "10_模块契约"
         failure_candidates = list(
-            (self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约").glob(
+            root.glob(
                 "*PromotionFailureReceipt*r0.1.schema.json"
             )
         )

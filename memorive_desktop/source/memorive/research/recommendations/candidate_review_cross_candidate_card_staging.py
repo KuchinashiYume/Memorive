@@ -234,8 +234,11 @@ class CandidateCardStager:
         self._registry_path = self.space_root / "receipts" / "candidate_paper_registry.json"
 
     def _contract_schema(self, token: str, revision: str) -> dict[str, Any]:
+        root = self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约"
+        if not root.exists():
+            root = self.repo_root / "contracts" / "Discovery_文献发现" / "10_模块契约"
         matches = list(
-            (self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约").glob(
+            root.glob(
                 f"*{token}*{revision}.schema.json"
             )
         )
