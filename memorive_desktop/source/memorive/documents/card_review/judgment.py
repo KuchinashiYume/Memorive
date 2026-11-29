@@ -465,14 +465,14 @@ def verify_research_analysis(analysis_result, chunk_texts: dict, *, data_ownersh
                       "resolved": resolved})
     picked, rulings, deferred, failures = [], [], [], []
     active_candidates = list(candidates)
-    selected_units = [i for i,c in enumerate(claims) if (selected_indexes is None or i in selected_indexes) and trace[i]["resolved"] and (selected_indexes is not None or _has_number_or_causal(getattr(c,"text","")))][:max_gpt]
+    selected_units = [i for i,c in enumerate(claims) if (selected_indexes is None or i in selected_indexes) and trace[i]["resolved"] and (selected_indexes is not None or conclusions[i].has_number_or_causal)][:max_gpt]
     with scope('JUDGMENT_REVIEW', selected_units) as node_units:
         for i, c in enumerate(claims):
             if len(picked) >= max_gpt:
                 break
             if selected_indexes is not None and i not in selected_indexes:
                 continue
-            if trace[i]["resolved"] and (selected_indexes is not None or _has_number_or_causal(getattr(c, "text", ""))):
+            if trace[i]["resolved"] and (selected_indexes is not None or conclusions[i].has_number_or_causal):
                 picked.append(i)
                 if active_candidates:
                     res, selected, attempt_failures = _verify_with_candidates(

@@ -2617,8 +2617,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/judgment.py",
-      "sha256": "d709a2e5afa083a52f7474655b0399c97fb45febd32e4e2015f1c0ed88224fa1",
-      "bytes": 27982
+      "sha256": "bbaf11deac1148078a47324995186c75725b8c5d09ce9181b75044f674d68634",
+      "bytes": 27964
     },
     {
       "path": "source/memorive/documents/card_review/judgment_debt.py",
