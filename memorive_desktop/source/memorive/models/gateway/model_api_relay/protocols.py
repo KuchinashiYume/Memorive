@@ -416,12 +416,12 @@ class RelayProtocolRegistry:
         except UnicodeDecodeError as exc:
             raise RelayContractError("STREAM_UTF8_INVALID") from exc
         events = []
-        for block in text.replace("\r\n", "\n").split("\n\n"):
+        for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
             if not block.strip():
                 continue
             event_type = None
             data_lines = []
-            for line in block.splitlines():
+            for line in block.rstrip("\n").split("\n"):
                 if line.startswith("event:"):
                     event_type = line[6:].strip()
                 elif line.startswith("data:"):
