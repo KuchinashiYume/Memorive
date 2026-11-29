@@ -176,11 +176,13 @@ class BrowserCompanionDesktop:
                     for path in folder.glob("memorive-browser-companion-identity-*.json")
                     if path.is_file()
                 )
-        for path in sorted(
-            candidates,
-            key=lambda value: (value.stat().st_mtime_ns, value.name),
-            reverse=True,
-        ):
+        dated = []
+        for path in candidates:
+            try:
+                dated.append((path.stat().st_mtime_ns, path.name, path))
+            except FileNotFoundError:
+                continue
+        for _, _, path in sorted(dated, key=lambda row: row[:2], reverse=True):
             try:
                 stat_result = path.stat()
                 if stat_result.st_size <= 0 or stat_result.st_size > 1024 * 1024:
@@ -710,7 +712,13 @@ class BrowserCompanionDesktop:
         imported_sessions = 0
         retained_files: set[Path] = set()
         failures: list[dict[str, str]] = []
-        for source in sorted(candidates, key=lambda value: (windows_io_path(value).stat().st_mtime_ns, value.name)):
+        dated = []
+        for source in candidates:
+            try:
+                dated.append((windows_io_path(source).stat().st_mtime_ns, source.name, source))
+            except FileNotFoundError:
+                continue
+        for _, _, source in sorted(dated, key=lambda row: row[:2]):
             try:
                 source_io = windows_io_path(source)
                 size = source_io.stat().st_size
