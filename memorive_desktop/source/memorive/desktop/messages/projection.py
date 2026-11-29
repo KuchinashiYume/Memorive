@@ -265,12 +265,15 @@ class MessageProjectionEngine:
         stale_count = 0
         out_of_order = False
         sequences: list[int] = []
+        pending = self._pending.copy()
+        pending_fingerprints = self._pending_fingerprints.copy()
+        new_sequences = []
         for raw in source:
             event = _validate_event(raw, synthetic_only=self.synthetic_only)
             sequence = event["sequence"]
             sequences.append(sequence)
             fingerprint = canonical_sha256(event)
-            prior = self._pending_fingerprints.get(sequence) or persisted_fingerprints.get(sequence)
+            prior = pending_fingerprints.get(sequence) or persisted_fingerprints.get(sequence)
             if prior is not None:
                 if prior != fingerprint:
                     raise ProjectionIntegrityError("SAME_SEQUENCE_CONFLICT")
@@ -279,9 +282,10 @@ class MessageProjectionEngine:
             if sequence <= cursor:
                 stale_count += 1
                 continue
-            self._pending[sequence] = event
-            self._pending_fingerprints[sequence] = fingerprint
-        if len(self._pending) > self.max_buffer:
+            new_sequences.append(sequence)
+            pending[sequence] = event
+            pending_fingerprints[sequence] = fingerprint
+        if len(pending) > self.max_buffer:
             raise ProjectionIntegrityError("MESSAGE_EVENT_BUFFER_OVERFLOW")
         if sequences:
             out_of_order = sequences != sorted(sequences)
@@ -289,9 +293,9 @@ class MessageProjectionEngine:
         accepted_events: list[dict[str, Any]] = []
         next_cursor = cursor
         working_fingerprints = dict(persisted_fingerprints)
-        while next_cursor + 1 in self._pending:
-            event = self._pending.pop(next_cursor + 1)
-            fingerprint = self._pending_fingerprints.pop(next_cursor + 1)
+        while next_cursor + 1 in pending:
+            event = pending.pop(next_cursor + 1)
+            fingerprint = pending_fingerprints.pop(next_cursor + 1)
             accepted_events.append(event)
             next_cursor += 1
             working_fingerprints[next_cursor] = fingerprint
@@ -308,6 +312,13 @@ class MessageProjectionEngine:
             return actions
 
         _, actions = self.store.transaction(apply)
+        for sequence in new_sequences:
+            if sequence in pending:
+                self._pending[sequence] = pending[sequence]
+                self._pending_fingerprints[sequence] = pending_fingerprints[sequence]
+        for event in accepted_events:
+            self._pending.pop(event["sequence"], None)
+            self._pending_fingerprints.pop(event["sequence"], None)
         return {
             "schema_version": "MessagesMessageProjectionReceipt-v1",
             "input_count": len(source),
