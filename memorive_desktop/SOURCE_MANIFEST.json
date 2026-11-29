@@ -6737,8 +6737,8 @@
     },
     {
       "path": "source/memorive/research/workspace/work_memory.py",
-      "sha256": "1ef649319a39214079fae73e9e9bb99d29409028a73f8f43bc5aefc538fb1859",
-      "bytes": 26177
+      "sha256": "59563ed50205b1d96284b53e76f37e589e349d8c05462419ac5e08fe1e26c31f",
+      "bytes": 26045
     },
     {
       "path": "source/memorive/sessions/__init__.py",

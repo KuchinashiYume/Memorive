@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "72428624407765e19ad64883a6b2bb580e4c199449c785fe5a382ab2d2ed9717",
+      "sha256": "47628eee083dd75d5d5b575e3708255d9b04df77d847fe971ca531128de9a517",
       "bytes": 271185
     },
     {
@@ -7361,8 +7361,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/work_memory.py",
-      "sha256": "1ef649319a39214079fae73e9e9bb99d29409028a73f8f43bc5aefc538fb1859",
-      "bytes": 26177
+      "sha256": "59563ed50205b1d96284b53e76f37e589e349d8c05462419ac5e08fe1e26c31f",
+      "bytes": 26045
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_pdf.py",

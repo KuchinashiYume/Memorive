@@ -291,15 +291,12 @@ class WorkMemory:
         """Keeps the filed inbox.md notes with their records before it is emptied, only while it still has that
         sha256.
         """
-        import hashlib
         folder = self._folder(project)
-        try:
-            data = (Path(folder) / INBOX).read_bytes() if folder is not None else b''
-        except OSError:
+        if folder is None:
             return
-        if hashlib.sha256(data).hexdigest() != sha256:
+        notes, actual = inbox_notes(folder)
+        if not actual or actual != sha256:
             return
-        notes, _sha = inbox_notes(folder)
         self.store.put('work_inbox', sha256, project, {
             'schema_version': FORMATS['work_inbox'], 'project': project, 'work_id': work_id, 'notes': notes,
             'records': [{'record_id': r['id'], 'version': r['version']} for r in written], 'by': by, 'at': at}, db=db)
