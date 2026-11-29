@@ -960,17 +960,21 @@ class CorePipelineExecutor:
             understood = understand_query(run.question)
             # Document analysis needs the paper's methods, results, conclusions and source qualifications.
             rows, chunk_texts = self._load_chunks(run.folder, run.paper_id)
-            from memorive.research.retrieval.candidate_retrieval import _read_frontmatter
+            from memorive.research.retrieval.candidate_retrieval import _frontmatter_from_bytes
             from memorive.research.retrieval.document_context import (
                 bind_document_card, document_candidates,
                 document_candidates_from_sidecar,
             )
-            card_for_context = _read_frontmatter(run.card_path)
+            try:
+                card_bytes = run.card_path.read_bytes()
+            except OSError as exc:
+                raise RuntimeError('Core_CONTEXT_CARD_UNREADABLE') from exc
+            card_for_context = _frontmatter_from_bytes(card_bytes)
             if not card_for_context:
                 raise RuntimeError('Core_CONTEXT_CARD_UNREADABLE')
             card_for_context = bind_document_card(
                 card_for_context, run.paper_id,
-                hashlib.sha256(run.card_path.read_bytes()).hexdigest(),
+                hashlib.sha256(card_bytes).hexdigest(),
             )
             try:
                 candidates = retrieve_candidates(
