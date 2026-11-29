@@ -3567,8 +3567,8 @@
     },
     {
       "path": "source/memorive/exams/card_distiller/executor.py",
-      "sha256": "f767ea1ea4fcf4352783905c885a4fe8d68d5ae16cbc9dd48e74f3f4e0a2b2da",
-      "bytes": 80252
+      "sha256": "0f789847ce00fdee9a94b26353a581b82a0ca5e389f3806180ef9321da266603",
+      "bytes": 80573
     },
     {
       "path": "source/memorive/exams/card_distiller/language_bank_executor.py",

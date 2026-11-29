@@ -482,6 +482,8 @@ class QualityCardDistillerExamExecutor:
         profile_kind = str(target["kind"])
         is_api = profile_kind == "API"
         is_local = profile_kind == "LOCAL"
+        if is_api and "stage_cost_ceiling_cny" in state and state["estimated_cost_cny"] >= state["stage_cost_ceiling_cny"]:
+            raise ValueError("WORKFLOW_MODEL_EXAM_STAGE_COST_CAP_EXCEEDED")
         request_timeout_seconds = self._request_timeout_seconds(profile_kind)
         if not 30 <= request_timeout_seconds <= 3_600:
             raise ValueError("WORKFLOW_MODEL_EXAM_TIMEOUT_PROFILE_INVALID")
@@ -1133,6 +1135,8 @@ class QualityCardDistillerExamExecutor:
         state["stage_calls"] = 0
         state["stage_call_cap"] = _distiller_call_bound(forms, str(target['kind']))
         stage_cost_before = state["estimated_cost_cny"]
+        if target["kind"] == "API":
+            state["stage_cost_ceiling_cny"] = stage_cost_before + budget_cap_cny
         # Coverage views can retain different atomic packs in A and B. Each
         # response must satisfy its own exact form, not the other form's size.
         schemas_by_form = {fid: protocol.output_schema(

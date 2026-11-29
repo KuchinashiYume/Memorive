@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1c028a4e9c0d1403f3f7780104b46f94c4e590a28573b1189484f59a537e9a7f",
+      "sha256": "81affb31d70068948cb921e5af479aa39e6120a70736781e50b305432fe1a4bb",
       "bytes": 271185
     },
     {
@@ -8226,8 +8226,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/exams/card_distiller/executor.py",
-      "sha256": "f767ea1ea4fcf4352783905c885a4fe8d68d5ae16cbc9dd48e74f3f4e0a2b2da",
-      "bytes": 80252
+      "sha256": "0f789847ce00fdee9a94b26353a581b82a0ca5e389f3806180ef9321da266603",
+      "bytes": 80573
     },
     {
       "path": "memorive_desktop/source/memorive/exams/card_distiller/language_bank_executor.py",
