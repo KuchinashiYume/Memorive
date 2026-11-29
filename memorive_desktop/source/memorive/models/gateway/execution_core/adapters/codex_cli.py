@@ -812,7 +812,7 @@ class CodexCliAdapter:
             error_code = "PROCESS_TIMEOUT"
         elif receipt.get("extensions", {}).get("raw_truncated"):
             error_code = "RAW_OUTPUT_TRUNCATED"
-        elif receipt.get("exit_code") != 0:
+        elif receipt.get("error_code") or receipt.get("exit_code") != 0:
             error_code = receipt.get("error_code") or "PROCESS_EXIT_NONZERO"
         elif not path.is_file():
             error_code = "FINAL_MESSAGE_MISSING"

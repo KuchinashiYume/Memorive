@@ -306,7 +306,7 @@ class CommandLineAdapter:
             error_code = "PROCESS_TIMEOUT"
         elif process.get("extensions", {}).get("raw_truncated"):
             error_code = "RAW_OUTPUT_TRUNCATED"
-        elif process.get("exit_code") != 0:
+        elif process.get("error_code") or process.get("exit_code") != 0:
             error_code = process.get("error_code") or "PROCESS_EXIT_NONZERO"
         elif event_summary.get("finish_status") != self.RESULT_SUCCESS_STATUS:
             error_code = self._code(self.RESULT_ERROR_SUFFIX)
