@@ -640,9 +640,9 @@
   }
   Object.assign(copy,{'独立核查文献数据与逻辑':['Review data and logic independently','データと論理の独立確認'],'已选的模型':['Chosen model','選択したモデル'],'节点状态与操作':['Node status and controls','ノードの状態と操作'],'已设置暂停点':['Pause point set','一時停止位置を設定済み'],'处理中':['Processing','処理中']});
   // A queued file that waits for the models of the workflow (inbox projection, waiting_for_models) gets the reason
-  // beside its state, as a pause point does; the words are those the companions show for the same refusal
+  // beside its state, as a pause point does; the companions show the same words for the same refusal
   // (INBOX_WORKFLOW_NOT_READY in integrations/shared/strings.js).
-  Object.assign(copy,{'请先在设置里给处理流程的每一步选好模型、存好密钥':['Choose a model for every step of processing, with its key saved, in settings first','先に設定で処理の各ステップのモデルを選び、キーを保存してください']});
+  Object.assign(copy,{'请先给流程配好模型和密钥':['Set up the workflow’s models and keys first','先に処理のモデルとキーを設定してください']});
   function renderInboxState(status,row){
     status.replaceChildren();
     status.classList.toggle('has-pause-hint',row.execution_state==='PAUSE_SCHEDULED');
@@ -652,7 +652,7 @@
       hint.dataset.words='node';
       status.append(hint);
     }else if(row.waiting_for_models){
-      status.append(el('span',t('请先在设置里给处理流程的每一步选好模型、存好密钥'),'desktop-inbox-wait-note'));
+      status.append(el('span',t('请先给流程配好模型和密钥'),'desktop-inbox-wait-note'));
     }
     status.append(el('span',t(row.execution_state==='PAUSE_SCHEDULED'?'处理中':row.display_state||row.state)));
   }
