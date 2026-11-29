@@ -2156,21 +2156,18 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
             raise ValueError(
                 "ANALYSIS_PANEL_COHORT_REUSE_SOURCE_INCOMPLETE"
             )
-        source_panel = max(
-            completed_records,
-            key=lambda record: int(record["sample_slot"]),
-        )
-        source_run_id = str(source_panel["panel_id"])
-        source_run_root = (
-            self.scratch_root / "workflow_exams" / source_run_id
-        )
-        source_cohort_path = (
-            source_run_root
-            / "panel_scores"
-            / "cohort_result.json"
-        )
+        for record in reversed(completed_records):
+            source_run_id = str(record["panel_id"])
+            source_run_root = self.scratch_root / "workflow_exams" / source_run_id
+            source_cohort_path = source_run_root / "panel_scores" / "cohort_result.json"
+            try:
+                source_cohort = _load_json(source_cohort_path)
+            except FileNotFoundError:
+                continue
+            break
+        else:
+            raise ValueError("ANALYSIS_PANEL_COHORT_REUSE_SOURCE_INCOMPLETE")
         source_result_path = source_run_root / "exam_result.json"
-        source_cohort = _load_json(source_cohort_path)
         stored_cohort_hash = source_cohort.get(
             "cohort_result_sha256"
         )
