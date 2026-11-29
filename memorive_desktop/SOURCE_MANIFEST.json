@@ -4162,8 +4162,8 @@
     },
     {
       "path": "source/memorive/models/gateway/execution_core/handoff.py",
-      "sha256": "b925b28b7bc6f4353c02df6b468f7a5e4ab0e09a0c76d3619a16710617e5d4c2",
-      "bytes": 16701
+      "sha256": "edda9c1141978ee0e7c3c58eb926c558441034f67df3ad2f861e992c3087aafc",
+      "bytes": 16734
     },
     {
       "path": "source/memorive/models/gateway/execution_core/normalization.py",
