@@ -97,6 +97,8 @@ def make_destination_projection(
     decision = validate_refinement_decision_receipt(decision_receipt)
     if decision["item_hash"] != checked_item["content_hash"]:
         raise ConversationContractError("DESTINATION_DECISION_ITEM_HASH_MISMATCH")
+    if decision["item_id"] != checked_item["item_id"] or decision["item_revision"] != checked_item["revision"]:
+        raise ConversationContractError("REFINEMENT_DECISION_ITEM_BINDING_MISMATCH")
     if decision["decision"] != "ACCEPT" or decision["accepted_for_projection"] is not True:
         raise ConversationContractError("DESTINATION_REQUIRES_ACCEPT")
     destination = TYPE_DESTINATION[checked_item["refinement_type"]]
