@@ -2257,8 +2257,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/leaderboard.py",
-      "sha256": "cc1cbe3ffd353927b3a845d049227da8fe19da731d89d6c17689ade92125bf30",
-      "bytes": 32240
+      "sha256": "4d76d14a9407cf8a5b1791f1eee06d6f48a215a4eef61022f1fb484133be32bf",
+      "bytes": 32068
     },
     {
       "path": "source/memorive/desktop/settings/leaderboard_fx.py",

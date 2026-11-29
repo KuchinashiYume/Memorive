@@ -313,9 +313,7 @@ def project_rows(sources, preferences):
         if available and model["id"] in cohort_ids:
             total = 0
             for key, weight in available.items():
-                values, value = distributions[key], model["quality"][key]
-                percentile = 100 * (bisect_left(values, value) + bisect_right(values, value)) / (2 * len(values))
-                total += percentile * weight
+                total += breakdown[key]["percentile"] * weight
             ability = total / sum(available.values())
         cost = model["mixed_usd"]
         economy = 100 / (1 + cost / reference_cost) if cost is not None and cost > 0 and reference_cost else None
