@@ -1777,7 +1777,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                     if attempt.profile_kind == "CLI"
                     else (
                         "OLLAMA_EXACT_NAME_DIGEST_AND_RESPONSE_MODEL"
-                        if attempt.profile_kind == "LOCAL"
+                        if attempt.route == "OLLAMA_LOOPBACK"
                         else "PROVIDER_RESPONSE_MODEL_FIELD"
                     )
                 ),
