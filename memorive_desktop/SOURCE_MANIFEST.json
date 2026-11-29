@@ -6227,8 +6227,8 @@
     },
     {
       "path": "source/memorive/research/reports/canonical.py",
-      "sha256": "e719605fbc7380c7383dba173afb805627a708cbe47a39b4768cdf18d3da9586",
-      "bytes": 6502
+      "sha256": "a07123c0d7a62ef63157ceae55c6750d335141596baef2f5c4df285b7ee3bad3",
+      "bytes": 4736
     },
     {
       "path": "source/memorive/research/reports/cli.py",
