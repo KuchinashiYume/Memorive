@@ -6817,8 +6817,8 @@
     },
     {
       "path": "source/memorive/sessions/companion/extension/content.js",
-      "sha256": "bb501ae0a8afe2fceac24eb4a288e030438ba6b20989e9472ca9a08aa3a7c257",
-      "bytes": 29468
+      "sha256": "10b5b66bf9e0280dc32642f63eed6c4a10aaea65ca677b504518f5bcebed14fd",
+      "bytes": 29478
     },
     {
       "path": "source/memorive/sessions/companion/extension/i18n.js",

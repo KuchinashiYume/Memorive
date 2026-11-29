@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4a98a50c443cefa407c0bd962717c4f9b07a83541a83a8dd9ed91a3981ceb5cf",
+      "sha256": "4d66f99b1caf2f149f831cb94810188dbe76d39f9c62f1f377408a7771a37fdf",
       "bytes": 271185
     },
     {
@@ -5296,8 +5296,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/content.js",
-      "sha256": "bb501ae0a8afe2fceac24eb4a288e030438ba6b20989e9472ca9a08aa3a7c257",
-      "bytes": 29468
+      "sha256": "10b5b66bf9e0280dc32642f63eed6c4a10aaea65ca677b504518f5bcebed14fd",
+      "bytes": 29478
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/manifest.json",
