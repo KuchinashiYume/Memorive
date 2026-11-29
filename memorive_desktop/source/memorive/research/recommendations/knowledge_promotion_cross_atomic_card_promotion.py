@@ -1686,13 +1686,18 @@ class AtomicCardPromotionCoordinator:
                             promotion_id=promotion_id,
                         )
             return None
-        result.transaction_state = str(existing.get("state") or "PRECHECK_BLOCKED")
         intent_path = target / "transactions" / promotion_id / "intent.json"
         if not intent_path.is_file():
             result.error_code = "UNFINISHED_JOURNAL_BLOCKED"
             result.error_message = "bound promotion is missing immutable original intent"
             return result
-        original_intent = read_json(intent_path)
+        try:
+            original_intent = read_json(intent_path)
+        except (OSError, ValueError) as exc:
+            result.error_code = "UNFINISHED_JOURNAL_BLOCKED"
+            result.error_message = f"bound promotion cannot read immutable original intent: {exc}"
+            return result
+        result.transaction_state = str(existing.get("state") or "PRECHECK_BLOCKED")
         result.intent_hash = original_intent.get("content_hash")
         try:
             self._validate_schema(INTENT_SCHEMA, original_intent)
