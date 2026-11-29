@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "84a087e6e78c5f78c8954cfb8c3bc462286db2d4d38460872462fd31bbd0dba1",
+      "sha256": "e7100737f32e2c782eb24c12163262bb405a40ab8a540cfdfc516964ee8f2f4c",
       "bytes": 271185
     },
     {
@@ -5681,8 +5681,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/pipeline.py",
-      "sha256": "4d26a1022be1ed54a49551a69e7c03d196f891a942f8fa312afe00d18a307a20",
-      "bytes": 24035
+      "sha256": "63f7d9fb76a4e437693ee219a68a0cb5c73efec59053568e3cfa00ee7c213553",
+      "bytes": 24290
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/schemas/document_formats_conversion_amendment_v1.schema.json",

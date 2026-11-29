@@ -460,8 +460,11 @@ def _restore_from_snapshot(col, paper_id, doc_type, target, snap_obj, snap_path,
         if pre:
             raise RuntimeError(f"清净失败:delete 后仍剩 {pre} 条")
         if old_ids:
-            col.add(ids=old_ids, embeddings=snap_obj["embeddings"],
-                    metadatas=snap_obj["metadatas"], documents=snap_obj["documents"])
+            from memorive.documents.processing.document_embed_embed import _MAX_ADD_BATCH
+            for start in range(0, len(old_ids), _MAX_ADD_BATCH):
+                batch = slice(start, start + _MAX_ADD_BATCH)
+                col.add(ids=old_ids[batch], embeddings=snap_obj["embeddings"][batch],
+                        metadatas=snap_obj["metadatas"][batch], documents=snap_obj["documents"][batch])
         restored = len(col.get(where={"paper_id": paper_id}).get("ids") or [])
         if restored != len(old_ids):
             raise RuntimeError(f"恢复条数不符:期望 {len(old_ids)}、实得 {restored}")
