@@ -567,11 +567,12 @@ def _identifier_conflicts(claims):
 def _bibliographic_identities(object_ids, by_token, conflicted_refs, unresolved_refs, claims_by_ref, producer):
     """Observations sharing an identifier become one manifestation with its bibliographic identity."""
     observation_dsu = _DisjointSet(object_ids)
+    excluded_refs = conflicted_refs | unresolved_refs
     for token_claims in by_token.values():
         eligible_refs = sorted(
             claim["observation_ref"]
             for claim in token_claims
-            if claim["observation_ref"] not in conflicted_refs | unresolved_refs
+            if claim["observation_ref"] not in excluded_refs
         )
         for ref in eligible_refs[1:]:
             observation_dsu.union(eligible_refs[0], ref)
@@ -1004,6 +1005,7 @@ def _candidate_projections(bibliographic_identities, manifestations, work_cluste
             origin = "SYNTHETIC_FIXTURE"
         if origin not in {"KEYWORD_SEARCH", "CITATION_CHAIN", "SYNTHETIC_FIXTURE"}:
             origin = "SYNTHETIC_FIXTURE"
+        aliases = sorted(_observation_alias(ref) for ref in observation_refs)
         projection = _finalize_content_hash({
             "schema_version": "discovery.service_contracts.candidate-record-identity-projection.0.1",
             "object_type": "CandidateRecord",
@@ -1012,14 +1014,14 @@ def _candidate_projections(bibliographic_identities, manifestations, work_cluste
             "producer": CANDIDATE_WRITER,
             "consumers": ["RESEARCH_RECOMMENDATIONS.SLATE_BUILDER", "NOVELTY-ASSESSMENT/CROSS"],
             "single_writer": CANDIDATE_WRITER,
-            "parents": sorted(_observation_alias(ref) for ref in observation_refs),
+            "parents": aliases,
             "supersedes": None,
             "immutable_fields": [
                 "candidate_id", "source_observation_refs", "identity_evidence_refs",
                 "bibliographic_identity_refs", "work_cluster_id", "manifestation_ids"
             ],
             "candidate_id": candidate_id,
-            "source_observation_refs": sorted(_observation_alias(ref) for ref in observation_refs),
+            "source_observation_refs": list(aliases),
             "identity_evidence_refs": observation_refs,
             "bibliographic_identity_refs": identity_refs,
             "work_cluster_id": cluster_id,

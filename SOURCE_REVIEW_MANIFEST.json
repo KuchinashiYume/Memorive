@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "44ae97b7f33fc81cb6147e5d36e4036a9e539cc7cb168a592d4c0fd2fb8a2d28",
+      "sha256": "4f48d8e5cda3dea87b7899aee0829ea851f22c11977ca81eaa3c66c57caf2c78",
       "bytes": 271185
     },
     {
@@ -6511,8 +6511,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/bibliographic_identity_literature_discovery_bibliographic_identity.py",
-      "sha256": "13437e6eb75427f637f8e70eaa868ba9343100e113fead08a3cb17a42460435c",
-      "bytes": 55166
+      "sha256": "d1ae5a7fd4217fe069be19a6dcc205584c52dad68c44c34482589d6025b6a71d",
+      "bytes": 55182
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/connector_framework.py",

@@ -5797,8 +5797,8 @@
     },
     {
       "path": "source/memorive/research/discovery/bibliographic_identity_literature_discovery_bibliographic_identity.py",
-      "sha256": "13437e6eb75427f637f8e70eaa868ba9343100e113fead08a3cb17a42460435c",
-      "bytes": 55166
+      "sha256": "d1ae5a7fd4217fe069be19a6dcc205584c52dad68c44c34482589d6025b6a71d",
+      "bytes": 55182
     },
     {
       "path": "source/memorive/research/discovery/connector_framework.py",
