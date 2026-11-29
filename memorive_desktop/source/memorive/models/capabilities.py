@@ -37,9 +37,9 @@ def infer_api_model_capability(provider: object, model_name: object) -> str:
         or "/bge-m3:" in model
     ):
         return EMBEDDING
-    if "reranker" in model or model.endswith("/bce-reranker-base_v1"):
+    if "reranker" in model:
         return RERANKER
-    if model.endswith("deepseek-ai/deepseek-ocr") or model.endswith("deepseek-ocr"):
+    if model.endswith("deepseek-ocr"):
         return VISION_OCR
     return CHAT
 

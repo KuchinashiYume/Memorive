@@ -3897,8 +3897,8 @@
     },
     {
       "path": "source/memorive/models/capabilities.py",
-      "sha256": "1a6f78e03dbdafa6a245aeb66d753faf752857544c1533f5c7497021ed164db3",
-      "bytes": 2357
+      "sha256": "f86a0fa8e229817770e11c96dde3e662534dee3c2efca98fabbae17d92933fdc",
+      "bytes": 2268
     },
     {
       "path": "source/memorive/models/channels/__init__.py",
