@@ -144,13 +144,13 @@ def build_bundle(source,rawmd,destination,config,*,interrupt=None,progress=None)
         _json(temp/'bundle.json',receipt)
         verify(temp)
         os.replace(temp,destination)
-        if progress:
-            progress('review',{'status':'CANDIDATE_NOT_ADMITTED'})
-        return receipt
     except BaseException as error:
         _json(temp/'FAILED.json',{'status':'FAIL','error_type':type(error).__name__,'error':str(error)[:2000]})
         os.replace(temp,temp.with_name(temp.name.replace('.pending','.failed')))
         raise
+    if progress:
+        progress('review',{'status':'CANDIDATE_NOT_ADMITTED'})
+    return receipt
 
 def _sha(value):
     if not isinstance(value,str) or not re.fullmatch(r'[a-fA-F0-9]{64}',value):
