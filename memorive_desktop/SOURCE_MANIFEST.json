@@ -2212,8 +2212,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/cli_template_management.py",
-      "sha256": "e400ac1a7318d26f714d9eac64247b11955995a10f1410723868db4ff1c7aae0",
-      "bytes": 6317
+      "sha256": "3bd5d606f209f29e8ec8f817dc3cf2cc9d1cbd45b00688e7a3c7f8e54aa122cf",
+      "bytes": 6337
     },
     {
       "path": "source/memorive/desktop/settings/cli_verification_jobs.py",

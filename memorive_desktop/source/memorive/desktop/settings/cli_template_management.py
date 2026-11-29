@@ -78,7 +78,7 @@ def protect_references(controller,before,after):
                 value=json.loads(path.read_text(encoding='utf8'))
             except (OSError,ValueError):
                 continue
-            if value.get('status') in {'QUEUED','RUNNING','CANCELLING'} and contains(value,removed):
+            if value.get('state', value.get('status')) in {'QUEUED','RUNNING','CANCELLING'} and contains(value,removed):
                 raise ValueError('CLI_PROFILE_QUEUED_OR_ACTIVE:'+name)
 
 def prepare(controller,*,action,payload=None,config_id=None):
