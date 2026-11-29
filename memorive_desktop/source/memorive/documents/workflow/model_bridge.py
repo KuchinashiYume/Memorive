@@ -315,7 +315,28 @@ class CoreModelBridge:
                 raise GatewayError(f"Core_NODE_OVERRIDE_INVALID:{node_id}")
             node.update(deepcopy(dict(override)))
         if not isinstance(node, dict) or node.get("enabled") is not True:
+            if node_id == '01_DOCUMENT_INGEST':
+                raise OcrResultInvalid('Core_PAGE_OCR_NODE_MISSING')
             raise GatewayError(f"Core_NODE_DISABLED_OR_MISSING:{node_id}")
+        if node_id == '01_DOCUMENT_INGEST':
+            fallback = node.get('fallback_profile')
+            if node.get('fallback_profile_ref') and not isinstance(fallback, Mapping):
+                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_MISSING')
+            if fallback is not None and (
+                not isinstance(fallback, Mapping)
+                or fallback.get('profile_ref') == node.get('profile_ref')
+                or fallback.get('profile_ref') != node.get('fallback_profile_ref')
+                or fallback.get('profile_kind') not in {'API', 'CLI', 'LOCAL'}
+                or not isinstance(fallback.get('execution_profile'), Mapping)
+                or set(fallback['execution_profile']) != {'service', 'model'}
+                or not isinstance(fallback['execution_profile'].get('model'), Mapping)
+                or not fallback['execution_profile']['model'].get('model_name')
+            ):
+                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_INVALID')
+            if node.get('profile_ref') == 'PARSER_PROFILE':
+                if fallback is None:
+                    raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_REQUIRED_FOR_LOCAL_PARSER')
+                return node
         profile_kind = node.get("profile_kind")
         execution_profile = node.get("execution_profile")
         if profile_kind not in {"API", "CLI", "LOCAL"} or not isinstance(execution_profile, Mapping):
@@ -803,18 +824,10 @@ class CoreModelBridge:
 
     @property
     def page_ocr_ready(self) -> bool:
-        node = self.nodes.get('01_DOCUMENT_INGEST')
-        if not isinstance(node, Mapping) or node.get('enabled') is not True:
+        try:
+            self._node('01_DOCUMENT_INGEST')
+        except GatewayError:
             return False
-        if node.get('profile_ref') == 'PARSER_PROFILE':
-            fallback = node.get('fallback_profile')
-            if not isinstance(fallback, Mapping):
-                return False
-        else:
-            try:
-                self._node('01_DOCUMENT_INGEST')
-            except GatewayError:
-                return False
         return callable(getattr(self.validation_runner, 'execute_ocr_image', None))
 
     def ocr(
@@ -835,30 +848,13 @@ class CoreModelBridge:
             raise OcrResultInvalid('Core_PAGE_OCR_SOURCE_BINDING_INVALID')
         from memorive.documents.processing.ocr_page_rescue import _ocr_text_error
         node_id = '01_DOCUMENT_INGEST'
-        configured = self.nodes.get(node_id)
-        if not isinstance(configured, Mapping) or configured.get('enabled') is not True:
-            raise OcrResultInvalid('Core_PAGE_OCR_NODE_MISSING')
+        configured = self._node(node_id)
         fallback = configured.get('fallback_profile')
-        if configured.get('fallback_profile_ref') and not isinstance(fallback, Mapping):
-            raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_MISSING')
-        if fallback is not None and (
-            not isinstance(fallback, Mapping)
-            or fallback.get('profile_ref') == configured.get('profile_ref')
-            or fallback.get('profile_ref') != configured.get('fallback_profile_ref')
-            or fallback.get('profile_kind') not in {'API', 'CLI', 'LOCAL'}
-            or not isinstance(fallback.get('execution_profile'), Mapping)
-            or set(fallback['execution_profile']) != {'service', 'model'}
-            or not isinstance(fallback['execution_profile'].get('model'), Mapping)
-            or not fallback['execution_profile']['model'].get('model_name')
-        ):
-            raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_INVALID')
         if configured.get('profile_ref') == 'PARSER_PROFILE':
-            if fallback is None:
-                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_REQUIRED_FOR_LOCAL_PARSER')
             primary = {**dict(fallback), 'retry_count': configured.get('retry_count', 0)}
             fallback = None
         else:
-            primary = self._node(node_id)
+            primary = configured
         from memorive.models.gateway.prompts import PROMPT_DIR
         prompt_path = PROMPT_DIR / 'ocr/v6.md'
         prompt = prompt_path.read_text(encoding='utf-8')
