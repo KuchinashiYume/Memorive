@@ -935,12 +935,14 @@ def _conflicts_and_reviews(observation_to_manifestation, manifestation_to_cluste
         cluster_id = observation_to_cluster[claim["observation_ref"]]
         titles_by_cluster[cluster_id].add(claim["metadata_signature"]["title"])
         refs_by_cluster[cluster_id].add(claim["observation_ref"])
-    cluster_ids = sorted(titles_by_cluster)
-    for index, left_id in enumerate(cluster_ids):
-        for right_id in cluster_ids[index + 1:]:
+    clusters_by_title: dict[str, set[str]] = defaultdict(set)
+    for cluster_id, titles in titles_by_cluster.items():
+        for title in titles:
+            clusters_by_title[title].add(cluster_id)
+    for left_id in sorted(titles_by_cluster):
+        peers = {peer for title in titles_by_cluster[left_id] for peer in clusters_by_title[title] if peer > left_id}
+        for right_id in sorted(peers):
             shared_titles = sorted(titles_by_cluster[left_id] & titles_by_cluster[right_id])
-            if not shared_titles:
-                continue
             refs = sorted(refs_by_cluster[left_id] | refs_by_cluster[right_id])
             review_id = _stable_id(
                 "identity_review_",
