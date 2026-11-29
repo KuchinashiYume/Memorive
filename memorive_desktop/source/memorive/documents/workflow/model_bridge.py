@@ -315,7 +315,28 @@ class CoreModelBridge:
                 raise GatewayError(f"Core_NODE_OVERRIDE_INVALID:{node_id}")
             node.update(deepcopy(dict(override)))
         if not isinstance(node, dict) or node.get("enabled") is not True:
+            if node_id == '01_DOCUMENT_INGEST':
+                raise OcrResultInvalid('Core_PAGE_OCR_NODE_MISSING')
             raise GatewayError(f"Core_NODE_DISABLED_OR_MISSING:{node_id}")
+        if node_id == '01_DOCUMENT_INGEST':
+            fallback = node.get('fallback_profile')
+            if node.get('fallback_profile_ref') and not isinstance(fallback, Mapping):
+                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_MISSING')
+            if fallback is not None and (
+                not isinstance(fallback, Mapping)
+                or fallback.get('profile_ref') == node.get('profile_ref')
+                or fallback.get('profile_ref') != node.get('fallback_profile_ref')
+                or fallback.get('profile_kind') not in {'API', 'CLI', 'LOCAL'}
+                or not isinstance(fallback.get('execution_profile'), Mapping)
+                or set(fallback['execution_profile']) != {'service', 'model'}
+                or not isinstance(fallback['execution_profile'].get('model'), Mapping)
+                or not fallback['execution_profile']['model'].get('model_name')
+            ):
+                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_INVALID')
+            if node.get('profile_ref') == 'PARSER_PROFILE':
+                if fallback is None:
+                    raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_REQUIRED_FOR_LOCAL_PARSER')
+                return node
         profile_kind = node.get("profile_kind")
         execution_profile = node.get("execution_profile")
         if profile_kind not in {"API", "CLI", "LOCAL"} or not isinstance(execution_profile, Mapping):
@@ -490,28 +511,6 @@ class CoreModelBridge:
             if isinstance(maximum, int) and not isinstance(maximum, bool) and maximum > 0
             else _TASK_SUGGESTED_OUTPUT_TOKENS.get(task_type)
         )
-        capacity = describe_capacity(
-            profile_kind=node["profile_kind"],
-            execution_profile=execution_profile,
-            node_requested_output_tokens=requested_output_tokens,
-        )
-        effective_capacity = capacity.get("effective_capacity")
-        resolved_output_tokens = (
-            effective_capacity.get("output_tokens")
-            if isinstance(effective_capacity, Mapping)
-            else None
-        )
-        max_output_tokens = (
-            None
-            if node["profile_kind"] == "CLI"
-            else (
-                resolved_output_tokens
-                if isinstance(resolved_output_tokens, int)
-                and not isinstance(resolved_output_tokens, bool)
-                and resolved_output_tokens > 0
-                else None
-            )
-        )
         from memorive.models.gateway.resource_limits import resolve_call_limits
 
         limits = resolve_call_limits(
@@ -519,6 +518,7 @@ class CoreModelBridge:
             service=execution_profile['service'], model=execution_profile['model'],
             requested_output_tokens=requested_output_tokens,
         )
+        capacity = limits['capacity']
         max_output_tokens = limits['max_output_tokens']
         timeout_seconds = limits['timeout_seconds']
         # CLI profiles do not expose a per-model timeout in Settings.  Keep a
@@ -824,18 +824,10 @@ class CoreModelBridge:
 
     @property
     def page_ocr_ready(self) -> bool:
-        node = self.nodes.get('01_DOCUMENT_INGEST')
-        if not isinstance(node, Mapping) or node.get('enabled') is not True:
+        try:
+            self._node('01_DOCUMENT_INGEST')
+        except GatewayError:
             return False
-        if node.get('profile_ref') == 'PARSER_PROFILE':
-            fallback = node.get('fallback_profile')
-            if not isinstance(fallback, Mapping):
-                return False
-        else:
-            try:
-                self._node('01_DOCUMENT_INGEST')
-            except GatewayError:
-                return False
         return callable(getattr(self.validation_runner, 'execute_ocr_image', None))
 
     def ocr(
@@ -856,30 +848,13 @@ class CoreModelBridge:
             raise OcrResultInvalid('Core_PAGE_OCR_SOURCE_BINDING_INVALID')
         from memorive.documents.processing.ocr_page_rescue import _ocr_text_error
         node_id = '01_DOCUMENT_INGEST'
-        configured = self.nodes.get(node_id)
-        if not isinstance(configured, Mapping) or configured.get('enabled') is not True:
-            raise OcrResultInvalid('Core_PAGE_OCR_NODE_MISSING')
+        configured = self._node(node_id)
         fallback = configured.get('fallback_profile')
-        if configured.get('fallback_profile_ref') and not isinstance(fallback, Mapping):
-            raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_MISSING')
-        if fallback is not None and (
-            not isinstance(fallback, Mapping)
-            or fallback.get('profile_ref') == configured.get('profile_ref')
-            or fallback.get('profile_ref') != configured.get('fallback_profile_ref')
-            or fallback.get('profile_kind') not in {'API', 'CLI', 'LOCAL'}
-            or not isinstance(fallback.get('execution_profile'), Mapping)
-            or set(fallback['execution_profile']) != {'service', 'model'}
-            or not isinstance(fallback['execution_profile'].get('model'), Mapping)
-            or not fallback['execution_profile']['model'].get('model_name')
-        ):
-            raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_BINDING_INVALID')
         if configured.get('profile_ref') == 'PARSER_PROFILE':
-            if fallback is None:
-                raise OcrResultInvalid('Core_PAGE_OCR_FALLBACK_REQUIRED_FOR_LOCAL_PARSER')
             primary = {**dict(fallback), 'retry_count': configured.get('retry_count', 0)}
             fallback = None
         else:
-            primary = self._node(node_id)
+            primary = configured
         from memorive.models.gateway.prompts import PROMPT_DIR
         prompt_path = PROMPT_DIR / 'ocr/v6.md'
         prompt = prompt_path.read_text(encoding='utf-8')
@@ -1002,8 +977,10 @@ class CoreModelBridge:
                     'response_sha256': receipt['response_sha256'], 'request_id': receipt['execution_id'],
                     'execution_receipt': receipt}
                 binding = {**page_binding, 'profile_sha256': _sha256(profile)}
-                _atomic_json(self.evidence_root / 'ocr_pages' / (_sha256(binding)+'.json'),
+                checkpoint = self.evidence_root / 'ocr_pages' / (_sha256(binding) + '.json')
+                _atomic_json(checkpoint,
                     {'binding': binding, 'response': response, 'response_payload_sha256': _sha256(response)})
+                self._ocr_results.setdefault(_sha256(_without_picture(binding)), []).append((checkpoint, response['text']))
                 _atomic_json(state_path, state)
                 return response
             _atomic_json(state_path, state)
@@ -1022,11 +999,12 @@ class CoreModelBridge:
     def _page_read_from_another_picture(self, binding: Mapping[str, Any]) -> Path | None:
         """The result of this page by the same model and prompt, if all such results say the same."""
         if self._ocr_results is None:
-            self._ocr_results = {}
+            results = {}
             for path in sorted((self.evidence_root / 'ocr_pages').glob('*.json')):
                 cached = json.loads(path.read_text(encoding='utf-8'))
-                self._ocr_results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
+                results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
                     (path, cached.get('response', {}).get('text')))
+            self._ocr_results = results
         found = self._ocr_results.get(_sha256(_without_picture(binding)), [])
         return found[0][0] if len({text for _, text in found}) == 1 else None
 

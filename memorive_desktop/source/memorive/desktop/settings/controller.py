@@ -919,6 +919,8 @@ class SettingsController:
         ]
         if len(matches) != 1:
             raise ValueError("CREDENTIAL_REFERENCE_NOT_FOUND")
+        if current["revision"] != expected_revision:
+            raise ValueError(f"SETTINGS_REVISION_CONFLICT:{expected_revision}:{current['revision']}")
         prior = matches[0]
         metadata = self.credentials.bind(
             provider=prior["provider"],
@@ -992,8 +994,11 @@ class SettingsController:
             if row["credential_ref"] != credential_ref
         ]
         for node in settings["workflow"]["nodes"]:
+            if node.get("fallback_profile_ref") in removed_config_ids:
+                node["fallback_profile_ref"] = None
             if node["profile_ref"] in removed_config_ids:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
+                node["test_score"] = None
         saved = self.store.save(settings, expected_revision=expected_revision)
         deletion = self.credentials.delete(credential_ref)
         return {
@@ -1017,6 +1022,8 @@ class SettingsController:
             row for row in settings["model_services"] if row["config_id"] != config_id
         ]
         for node in settings["workflow"]["nodes"]:
+            if node.get("fallback_profile_ref") == config_id:
+                node["fallback_profile_ref"] = None
             if node["profile_ref"] == config_id:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
                 node["test_score"] = None
@@ -1108,8 +1115,9 @@ class SettingsController:
             or suggested_model not in normalized_available_models
         ):
             raise ValueError("MODEL_VALIDATION_SUGGESTED_MODEL_INVALID")
+        from memorive.models.capabilities import MODEL_CAPABILITIES
         model_capability = result.get("model_capability")
-        if model_capability is not None and model_capability not in {"CHAT", "EMBEDDING", "VISION_OCR"}:
+        if model_capability is not None and model_capability not in MODEL_CAPABILITIES:
             raise ValueError("MODEL_VALIDATION_CAPABILITY_INVALID")
         validation_endpoint_kind = result.get("validation_endpoint_kind")
         if validation_endpoint_kind is not None and validation_endpoint_kind != "MODEL_CATALOG":
@@ -1825,11 +1833,7 @@ class SettingsController:
                 receipt.update(exam_tier=immutable(result["exam_tier"]), attempt_score=None,
                                existing_score_preserved=True,
                                tier_result_is_provisional=result["exam_tier"].get("tier") != "FULL")
-            diagnostic = result.get('current_panel_score_diagnostic')
-            if (result.get('reason') == 'ANALYSIS_PRIMARY_PANEL_COMPLETED_COHORT_PENDING'
-                    and result.get('execution_outcome') == 'COMPLETED'
-                    and result.get('panel_evidence_only') is True
-                    and isinstance(diagnostic, (int,float)) and not isinstance(diagnostic,bool) and 0 <= diagnostic <= 100):
+            if completed_panel:
                 receipt.update(execution_completed=True, assessment_status='COHORT_PENDING',
                     diagnostic_score=float(diagnostic), cohort_panel_count=result.get('cohort_panel_count',1),
                     existing_score_preserved=True, stable_score_cache_eligible=False,

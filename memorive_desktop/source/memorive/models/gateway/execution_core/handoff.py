@@ -220,11 +220,12 @@ class HandoffContract:
         blocked = "route_block" in types
         if blocked and any(name in types for name in ("workspace", "process", "model", "schema")):
             raise HandoffViolation("HANDOFF_BLOCKED_ROUTE_STARTED_PROCESS")
-        allowed_success_sets = (
+        allowed_sequences = (
+            ["selection", "route_block", "terminal"],
             ["selection", "workspace", "process", "schema", "terminal"],
             ["selection", "workspace", "process", "model", "schema", "terminal"],
         )
-        if not blocked and types not in allowed_success_sets:
+        if types not in allowed_sequences:
             raise HandoffViolation("HANDOFF_EXECUTION_EVENT_SET_INVALID")
         for event in events:
             if event["attempt_id"] != accepted["attempt_id"]:

@@ -50,14 +50,19 @@ def current_task(runtime, method, params, current_task_call):
     research runs added as research_bindings.
     """
     if method == 'current_task.select_task':
-        runtime.selected_run = params.get('run') if str(params.get('run', '')).startswith('research-') else None
+        run = params.get('run')
+        if not str(run).startswith('research-'):
+            return None
+        result = view(runtime, run)
+        runtime.selected_run = run
+        return result
     selected = runtime.selected_run
     if method in {'current_task.list', 'current_task.refresh'}:
         result = current_task_call(method, params)
         if isinstance(result, dict):
             result['research_bindings'] = bindings(runtime)
         return result
-    if selected and method in {'current_task.select_task', 'current_task.select_node', 'current_task.view'}:
+    if selected and method in {'current_task.select_node', 'current_task.view'}:
         return view(runtime, selected)
     if selected and method == 'current_task.close_all':
         runtime.selected_run = None

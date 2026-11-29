@@ -264,11 +264,11 @@ def _epoch_rows(source: Mapping[str, Any], payload: bytes) -> list[dict[str, Any
                                 source_as_of=item.get("Release date") or None,
                                 date_semantics="MODEL_RELEASE_NOT_EVALUATION", identity_scope="MODEL_CAPABILITY_UPPER_ENVELOPE"))
         # Individual metrics retain their native scale and own attribution.
-        if "benchmark_metadata.csv" in archive.namelist():
+        if "benchmark_metadata.csv" in names:
             metadata = csv.DictReader(io.StringIO(archive.read("benchmark_metadata.csv").decode("utf-8-sig")))
             for spec in metadata:
                 filename, column = spec.get("source_file"), spec.get("score_column")
-                if filename not in archive.namelist() or not column:
+                if filename not in names or not column:
                     continue
                 if not any(x in str(spec.get("benchmark", "")).lower() for x in ("gpqa", "critpt", "hle", "simpleqa", "long", "context", "mmmu")):
                     continue
@@ -435,25 +435,27 @@ def _reference_matches(target: Mapping[str, Any], rows: list[Mapping[str, Any]])
     suffix = _EFFORT_SUFFIX
     exact, envelopes, catalog, livebench = [], [], [], []
     for value in rows:
-        row = deepcopy(dict(value))
-        names = {str(row.get(k) or "").casefold() for k in ("model_id", "model_slug", "model_name")}
-        identifier = str(row.get("model_id") or "").casefold()
-        if (row.get("source_id") == "epoch-ai" and "eci" in row.get("metrics", {})
+        names = {str(value.get(k) or "").casefold() for k in ("model_id", "model_slug", "model_name")}
+        identifier = str(value.get("model_id") or "").casefold()
+        if (value.get("source_id") == "epoch-ai" and "eci" in value.get("metrics", {})
                 and suffix.sub("", identifier) in wanted_names and identifier not in wanted_names):
-            row["match_kind"] = "MODEL_ENVELOPE_REFERENCE"
-            envelopes.append(row)
-        elif row.get('upstream_source')=='livebench' and row.get('model_slug') in wanted_names:
-            row['match_kind']='SOURCE_BASE_MODEL_REFERENCE'
-            row['effort_mismatch']=bool(effort and row.get('benchmark_effort') and effort!=row['benchmark_effort'])
-            livebench.append(row)
+            bucket, match_kind = envelopes, "MODEL_ENVELOPE_REFERENCE"
+        elif value.get("upstream_source") == "livebench" and value.get("model_slug") in wanted_names:
+            bucket, match_kind = livebench, "SOURCE_BASE_MODEL_REFERENCE"
         elif wanted_names & names:
-            row["match_kind"] = "EXACT_SOURCE_ID"
-            exact.append(row)
-        elif row.get("source_id") == "openrouter" and "/" in identifier:
+            bucket, match_kind = exact, "EXACT_SOURCE_ID"
+        elif value.get("source_id") == "openrouter" and "/" in identifier:
             provider, model = identifier.split("/", 1)
-            if provider in {"openai", "anthropic", "deepseek", "qwen", "moonshotai"} and model in wanted_names:
-                row["match_kind"] = "OFFICIAL_PROVIDER_PREFIX"
-                catalog.append(row)
+            if provider not in {"openai", "anthropic", "deepseek", "qwen", "moonshotai"} or model not in wanted_names:
+                continue
+            bucket, match_kind = catalog, "OFFICIAL_PROVIDER_PREFIX"
+        else:
+            continue
+        row = deepcopy(dict(value))
+        row["match_kind"] = match_kind
+        if bucket is livebench:
+            row["effort_mismatch"] = bool(effort and row.get("benchmark_effort") and effort != row["benchmark_effort"])
+        bucket.append(row)
     preferred = [row for row in envelopes if row["model_id"].casefold() in {name + "_" + effort for name in wanted_names}]
     if preferred:
         envelopes = preferred
@@ -732,11 +734,13 @@ class ExternalDataSources:
     def _is_due(self, config, now):
         identity = self._source_identity(config)
         with self.activity_lock:
-            if identity in self.failed_automatic_sources:
-                return False
+            failed_here = identity in self.failed_automatic_sources
         times = []
         schedule = self._schedule()["sources"].get(config["source_id"], {})
         if schedule.get("identity") == identity:
+            if (schedule.get("status") == "ERROR" or (failed_here and "status" not in schedule)) and schedule.get("attempted_at"):
+                attempted = datetime.fromisoformat(schedule["attempted_at"].replace("Z", "+00:00"))
+                return (now - attempted).total_seconds() >= AUTO_REFRESH_INTERVAL_DAYS * 86400
             if schedule.get("status") == "RATE_LIMITED":
                 try:
                     retry_at = datetime.fromisoformat(schedule["retry_after"].replace("Z", "+00:00"))
@@ -1178,7 +1182,8 @@ class ExternalDataSources:
     def references(self, role: str, target: Mapping[str, Any], *, internal_exam_score: Any = None) -> dict[str, Any]:
         rows = []
         unavailable = []
-        for source in self._load()["sources"]:
+        sources = self._load()["sources"]
+        for source in sources:
             if source["format"] == "ECB_FX_XML":
                 continue
             try:
@@ -1194,6 +1199,6 @@ class ExternalDataSources:
                     row["stale"] = (datetime.now(timezone.utc) - date).total_seconds() > source["ttl_days"] * 86400
                     rows.append(row)
         result = role_references(role, target, rows, internal_exam_score=internal_exam_score)
-        result['source_slots']=[{k:source[k] for k in ('source_id','display_name','format')} for source in self._load()['sources'] if source['format'] != 'ECB_FX_XML']
+        result['source_slots']=[{k:source[k] for k in ('source_id','display_name','format')} for source in sources if source['format'] != 'ECB_FX_XML']
         result["unavailable_sources"] = unavailable
         return result

@@ -63,7 +63,7 @@ def build_registry_snapshot_envelope(
         artifact_id=new_artifact_id(),
         artifact_type="registry_snapshot",
         schema_ref="memorive://artifact_registry/registry-snapshot/v1",
-        content_hash=sha256_file(target),
+        content_hash=hashlib.sha256(encoded).hexdigest(),
         locator_path=target,
         registered_at=registered_at,
         run_ref=run_ref,
@@ -85,11 +85,12 @@ def verify_registry_snapshot(
     path = Path(envelope["locator"]["path"])
     if not path.is_file():
         raise ArtifactConflictError(f"registry_snapshot payload is missing: {path}")
-    actual_artifact_hash = sha256_file(path)
+    raw = path.read_bytes()
+    actual_artifact_hash = hashlib.sha256(raw).hexdigest()
     if actual_artifact_hash != envelope["content_hash"]["value"]:
         raise ArtifactConflictError("registry_snapshot Artifact bytes changed")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise EnvelopeValidationError("registry_snapshot payload is invalid JSON") from exc
     expected_fields = {

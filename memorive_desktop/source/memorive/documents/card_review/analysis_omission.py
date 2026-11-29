@@ -8,9 +8,8 @@ from memorive.documents.card_review.ownership_binding import build_ownership_rev
 
 def finalize_delta(previous, revised, pack, initial, receipt, delta):
     """Retain disputed content in tombstones; never convert a missing review into approval."""
-    build_ownership_review_task(previous, legacy_data_ownership='self')
-    build_ownership_review_task(revised, legacy_data_ownership='self')
     initial_task = build_ownership_review_task(previous, legacy_data_ownership='self')
+    revised_task = build_ownership_review_task(revised, legacy_data_ownership='self')
     expected_targets = {row['i'] for row in initial.get('rulings', [])
                         if row.get('gpt_sent') is True and row.get('agrees') is False}
     target_list = receipt['target_indexes']
@@ -73,7 +72,9 @@ def finalize_delta(previous, revised, pack, initial, receipt, delta):
             quality_metrics=_analysis_quality_metrics(claims, blocks, pack),
             coverage_status='not_assessed', answer_complete=False,
             coverage_assessment_ref=None, coverage_assessment_hash=None))
-    task = build_ownership_review_task(final, legacy_data_ownership='self')
+        task = build_ownership_review_task(final, legacy_data_ownership='self')
+    else:
+        task = revised_task
     mapping = {old: new for new, old in enumerate(kept)}
     retained = []
     for row in initial['rulings']:

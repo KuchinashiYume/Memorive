@@ -137,11 +137,12 @@ class ReviewService:
         if len(raw)>MAX_BYTES:
             raise ValueError('REVIEW_RAW_MD_SIZE_BUDGET_EXCEEDED')
         text=raw.decode('utf-8-sig')
-        sha=digest(text.encode('utf-8'))
+        encoded=text.encode('utf-8')
+        sha=digest(encoded)
         if state.get('raw_sha256') and state['raw_sha256']!=sha:
             raise ValueError('REVIEW_RAW_VERSION_CHANGED_REQUIRES_NEW_JOB')
         saved=self.raw_path(context.job_id)
-        atomic(saved,text.encode('utf-8'))
+        atomic(saved,encoded)
         changes={'raw_path':str(saved),'raw_sha256':sha,'raw_artifact_sha256':digest(raw),'language_context':source_language_context(text),'source_language_evidence':source_language_evidence(text)}
         if state['logic_selected'] and state['logic_state']=='WAITING_INPUT':
             try:
@@ -232,13 +233,22 @@ class ReviewService:
         omissions=metadata.get('omissions',[]) if isinstance(metadata,dict) else []
         if not omissions:
             return
-        old=self.store.report(state['data_report_id'])
-        rules=deepcopy(old.get('rule_bindings',state['config'].get('literature_review',{}).get('data_bindings',[])))
-        receipt_key=digest({'card_sha256':digest(card_bytes),'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
+        card_sha256=digest(card_bytes)
+        receipt_key=digest({'card_sha256':card_sha256,'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
         if state.get('card_assist_key')==receipt_key:
             return
-        checks={c['rule_id']:c for c in old['checks']}
+        old=self.store.report(state['data_report_id'])
         raw=self.raw_path(context.job_id).read_bytes().decode('utf-8')
+        configured=state['config'].get('literature_review',{}).get('data_bindings',[])
+        base=old
+        if old.get('card_assistance'):
+            # The previous card's rule inputs can name records from that card alone.
+            key=digest({'raw':state['raw_sha256'],'rules':configured,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION})
+            base=self.store.cache(key)
+            if base is None:
+                base=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=configured,checkpoint=execution_checkpoint)
+        rules=deepcopy(base.get('rule_bindings',configured))
+        checks={c['rule_id']:c for c in base['checks']}
         records=[]
         attempts=[]
         anchor_raw=raw.replace('\r\n','\n').replace('\r','\n')
@@ -290,7 +300,7 @@ class ReviewService:
             return
         report=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=rules,supplemental_records=records,checkpoint=execution_checkpoint)
         report['language_context']=state.get('language_context') or source_language_context(raw)
-        report.update(predecessor_report_id=old['report_id'],card_sha256=digest(card_bytes),card_assistance=attempts,
+        report.update(predecessor_report_id=old['report_id'],card_sha256=card_sha256,card_assistance=attempts,
             automatic_card_associations=associations,original_document_sha256=context.source_sha256,
             raw_artifact_sha256=state.get('raw_artifact_sha256',state['raw_sha256']))
         report.pop('report_sha256',None)
@@ -372,26 +382,29 @@ class ReviewService:
                             if part.get('mode')!='LOCAL_SEGMENT':
                                 node_units.close()
                             execution_checkpoint()
-                            if part.get('pending_inventory') or (part.get('mode')=='GLOBAL_RELATIONS' and part.get('input_contract')!=GLOBAL_INPUT_CONTRACT):
-                                part=global_segment(text,parts[:index],responses,
-                                    max_chars=segment_budget('GLOBAL_RELATIONS',**budget),
-                                    packed_max_chars=segment_budget('GLOBAL_RELATIONS',packed=True,**budget))
-                                parts[index]=part
-                                self.store.update(job_id,'GLOBAL_SOURCE_PACKET_PREPARED',{'segments':parts})
-                            if part.get('not_run_reason'):
-                                responses.append({'not_run_reason':part['not_run_reason']})
-                                self.store.update(job_id,'GLOBAL_REVIEW_NOT_RUN',{'logic_state':'RUNNING','responses':responses,'completed_segments':len(responses),'reason_code':part['not_run_reason']})
-                                continue
-                            data=self.store.report(state['data_report_id']) if state.get('data_report_id') else None
                             source_prompt=None
                             retry_limit=max(0,min(8,int(node.get('retry_count',0))))
                             for safe_retry in range(retry_limit+1):
                                 request_id=f'{job_id}:logic:{state["logic_attempt"]}:{part["segment_id"]}:{safe_retry}'
                                 response_path=context.run_root/'logic_responses'/f'{state["logic_attempt"]}-{part["segment_id"]}-{safe_retry}.json'
-                                if response_path.is_file():
+                                saved_response=response_path.is_file()
+                                needs_prompt=not saved_response and source_prompt is None and not part.get('not_run_reason')
+                                if part.get('pending_inventory') or (part.get('mode')=='GLOBAL_RELATIONS' and
+                                        (part.get('input_contract')!=GLOBAL_INPUT_CONTRACT or needs_prompt)):
+                                    # Rebuild from the frozen body before sending. A saved reply belongs to its original packet.
+                                    prepared=global_segment(text,parts[:index],responses,
+                                        max_chars=segment_budget('GLOBAL_RELATIONS',**budget),
+                                        packed_max_chars=segment_budget('GLOBAL_RELATIONS',packed=True,**budget))
+                                    if prepared!=part:
+                                        parts[index]=part=prepared
+                                        self.store.update(job_id,'GLOBAL_SOURCE_PACKET_PREPARED',{'segments':parts})
+                                if part.get('not_run_reason'):
+                                    break
+                                if saved_response:
                                     result=json.loads(response_path.read_text(encoding='utf-8'))
                                 else:
                                     if source_prompt is None:
+                                        data=self.store.report(state['data_report_id']) if state.get('data_report_id') else None
                                         source_prompt=prompt(part,data_report=data,**budget)
                                         if len(source_prompt.encode('utf-8'))>budget['max_chars']:
                                             raise ValueError('LOGIC_FULL_PROMPT_EXCEEDS_PLANNED_CAPACITY')
@@ -410,6 +423,10 @@ class ReviewService:
                                     continue
                                 self.store.update(job_id,'REQUEST_FAILED',{'logic_state':'FAILED' if known_zero or _local(state) else 'UNCERTAIN','reason_code':result.get('reason','LOGIC_REQUEST_FAILED')})
                                 return self.store.public(job_id)
+                            if part.get('not_run_reason'):
+                                responses.append({'not_run_reason':part['not_run_reason']})
+                                self.store.update(job_id,'GLOBAL_REVIEW_NOT_RUN',{'logic_state':'RUNNING','responses':responses,'completed_segments':len(responses),'reason_code':part['not_run_reason']})
+                                continue
                             response=result.get('response')
                             validate_response(response,text=text,segment=part)
                             receipt=result.get('execution_receipt')

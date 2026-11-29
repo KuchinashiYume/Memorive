@@ -165,7 +165,7 @@ class SafeRelayClient:
         elif capability == "rerank":
             expected_count = len(payload.get("documents") or [])
         parsed = self.protocols.parse_response(
-            profile["protocol_family"], profile, status, content_type, raw,
+            profile["protocol_family"], {**profile, "max_response_bytes": limit}, status, content_type, raw,
             expected_count=expected_count,
             response_headers=response_headers,
             output_schema=payload.get("output_schema") or payload.get("response_schema"),

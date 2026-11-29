@@ -87,10 +87,8 @@ def evaluate_preflight(snapshot: Mapping[str, Any], *, now: datetime | None = No
     degradations = []
     for item in capabilities:
         accepted = _validate_state(item)
-        if accepted["requirement"] == "required" and not accepted["effective_enabled"]:
-            blockers.append(accepted["capability_id"])
-        elif accepted["requirement"] == "optional" and not accepted["effective_enabled"]:
-            degradations.append(accepted["capability_id"])
+        if not accepted["effective_enabled"]:  # _validate_state lets only required and optional through
+            (blockers if accepted["requirement"] == "required" else degradations).append(accepted["capability_id"])
     return {
         "status": "BLOCKED" if blockers else "PASS",
         "blockers": sorted(blockers),

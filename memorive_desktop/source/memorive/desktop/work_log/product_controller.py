@@ -779,7 +779,7 @@ class WorkLogProductController:
             "forbidden_key_hits": forbidden_key_hits,
             "absolute_path_hits": absolute_path_hits,
             "row_count": projection["row_count"],
-            "status": "PASS" if canary_hits == forbidden_key_hits == absolute_path_hits == 0 and redaction_count >= 9 else "FAIL",
+            "status": "PASS" if canary_hits == forbidden_key_hits == absolute_path_hits == 0 and (not self.include_synthetic_projection or redaction_count >= 9) else "FAIL",
         }
         if audit["status"] != "PASS":
             raise WorkLogProductError(f"WORK_LOG_REDACTION_FAILED:{audit}")
@@ -904,9 +904,10 @@ class WorkLogProductController:
         state = self._load()
         for key, value in accepted.items():
             state[key] = value
+        self._validate_state(state)
+        projection = self._list(accepted)
         self._save(state)
-        projection = self._list({})
-        return {"schema_version": "WorkLogWorkLogFilterReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "row_count": projection["row_count"], "revision": self._load()["revision"], "status": "PASS"}
+        return {"schema_version": "WorkLogWorkLogFilterReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "row_count": projection["row_count"], "revision": state["revision"], "status": "PASS"}
 
     def _resolve_job_locator(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"job_locator"})
@@ -982,8 +983,9 @@ class WorkLogProductController:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         export_bytes = export_path.read_bytes()
         text = export_bytes.decode("utf-8")
-        canary_hits = sum(text.casefold().count(str(value).casefold()) for value in self._canaries["values"])
-        forbidden_key_hits = sum(len(re.findall(rf'"[^"\\n]*{re.escape(key)}[^"\\n]*"\s*:', text.casefold())) for key in FORBIDDEN_EXPORT_KEYS)
+        scan = text.casefold()
+        canary_hits = sum(scan.count(str(value).casefold()) for value in self._canaries["values"])
+        forbidden_key_hits = sum(len(re.findall(rf'"[^"\\n]*{re.escape(key)}[^"\\n]*"\s*:', scan)) for key in FORBIDDEN_EXPORT_KEYS)
         absolute_path_hits = len(re.findall(r'"[A-Za-z]:[\\/]|"\\\\', text))
         checks = {
             "manifest_schema": manifest.get("schema_version") == "WorkLogWorkLogPublicExportManifest-v1",

@@ -45,7 +45,7 @@ class PriceCatalog:
         for name in ("snapshot_id", "revision", "source", "profiles"):
             if name not in self.raw:
                 raise AccountingContractError(f"price catalog missing {name}")
-        seen: set[tuple[str, str, str, str, str, str]] = set()
+        context_bands: dict[tuple, list[tuple[int, int | None]]] = {}
         for tariff in self.raw["profiles"]:
             required = {
                 "profile_id", "revision", "returned_model", "currency", "region",
@@ -70,9 +70,16 @@ class PriceCatalog:
                 tariff["currency"], tariff["region"], tariff["service_tier"],
                 tariff["effective_from"], tariff["effective_until"],
             )
-            if key in seen:
-                raise AccountingContractError(f"ambiguous duplicate tariff key: {key}")
-            seen.add(key)
+            bands = context_bands.setdefault(key, [])
+            lower = tariff["context_min_tokens"]
+            upper = tariff["context_max_tokens"]
+            for prior_lower, prior_upper in bands:
+                if (lower, upper) == (prior_lower, prior_upper) or (
+                    (prior_upper is None or lower < prior_upper)
+                    and (upper is None or prior_lower < upper)
+                ):
+                    raise AccountingContractError(f"ambiguous duplicate tariff key: {key}")
+            bands.append((lower, upper))
         profile_keys = {
             (item["profile_id"], item["revision"], item["returned_model"])
             for item in self.raw["profiles"]

@@ -148,7 +148,14 @@ class ModelGateway:
             task_type, slot, lambda: self._dispatch_with_region_receipt(task_type, slot, region_receipt, payload))
         result["prompt_version"] = prompt_version
         if result.get("text"):               # only successful, non-empty replies are cached
-            self.cache.put(key, result)
+            try:
+                self.cache.put(key, result)
+            except OSError as exc:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Could not write model response cache for %s (%s, errno=%s)",
+                    task_type, type(exc).__name__, exc.errno,
+                )
         return self.cost.record(task_type, result, slot, prompt_version, retries=retries, cache_hit=False)
 
     # ── embeddings: the same slot, retries and cost record as call() ──

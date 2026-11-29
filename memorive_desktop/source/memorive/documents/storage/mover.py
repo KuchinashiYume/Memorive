@@ -331,19 +331,39 @@ class PaperMover:
     def _remove_remain(self, folder: Path, job: str, location: str) -> None:
         final = final_name(folder)
         if self._location(job) == location and not final.exists() and job in self._known_jobs():
-            # The register was written after the copy was whole, but the copy's name (and the last file's) may not
-            # have reached the disk before a power cut or a pulled drive. While the old products are still there,
-            # the copy replaces them only if every file matches byte for byte, else it is copied again. The old
-            # place was cleared only after every file matched here (files.clear), so if it is gone, this copy is
-            # all there is.
-            source = self._former_folder(job, location)
-            if source is not None and not _same_files(folder, source):
-                remove_folder(folder)
-                copy_folder(source, final, lambda _size: None)
-                return
+            # Old-location cleanup is per file: the former folder can still exist when
+            # the only copies of several products are already in this staging folder.
             for file in files_in(folder).values():
                 if file.name.endswith(TEMPORARY) and not final_name(file).exists():
                     file.rename(final_name(file))
+            source = self._former_folder(job, location)
+            if source is not None:
+                from memorive.documents.storage.files import copy_file, remove_file
+
+                recorded = {path.relative_to(final.resolve()).as_posix(): digest
+                            for path, digest in self.papers.products(job).values() if digest}
+                former = files_in(source)
+                for name in sorted(former.keys() | recorded.keys()):
+                    current = folder / name
+                    expected = recorded.get(name)
+                    old = former.get(name)
+                    if current.is_file():
+                        current_hash = sha256_of(current)
+                        if expected and current_hash == expected:
+                            continue
+                        if not expected:
+                            if current_hash == sha256_of(old):
+                                continue
+                            # There is no binding to decide between two different user files.
+                            self._failed(self.papers.paper_of(job), StorageError("STORAGE_COPY_DIFFERS"))
+                            return
+                    if old is None or (expected and sha256_of(old) != expected):
+                        # Neither copy supplies this registered product. Keep both for recovery.
+                        self._failed(self.papers.paper_of(job), StorageError("STORAGE_COPY_DIFFERS"))
+                        return
+                    if current.exists() and not remove_file(current):
+                        raise PermissionError(current)
+                    copy_file(old, current, expected)
             folder.rename(final)
         else:
             remove_folder(folder)

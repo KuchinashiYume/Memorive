@@ -36,8 +36,9 @@ class ModelGatewayOcrEngine(ConvertEngine):
             data_ownership=raw.meta.data_ownership,
         )
         text = resp.get("text", "")
+        model = resp.get("model") or "deepseek-ai/DeepSeek-OCR"
         report = ConvertReport(
-            engine=f"{self.name}+deepseek_ocr",
+            engine=f"{self.name}+deepseek_ocr" if model == "deepseek-ai/DeepSeek-OCR" else self.name,
             pages_total=1,
             pages_failed=[],
             warnings=[],
@@ -50,7 +51,7 @@ class ModelGatewayOcrEngine(ConvertEngine):
                 ).hexdigest(),
                 "ocr_response_sha256": resp["response_sha256"],
                 "ocr_request_id": resp.get("request_id"),
-                "selected_engine": "deepseek-ai/DeepSeek-OCR",
+                "selected_engine": model,
                 "selection_reason": "image_requires_ocr",
             }],
         )

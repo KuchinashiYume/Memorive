@@ -104,6 +104,7 @@ class NotificationPlanner:
             }
         state = "NOT_ELIGIBLE"
         toast: dict[str, Any] | None = None
+        emitted = False
         if not self._eligible(message):
             state = "IN_APP_ONLY"
         elif not self.preferences.enabled:
@@ -114,7 +115,8 @@ class NotificationPlanner:
             state = "BLOCKED_UNAVAILABLE"
         else:
             toast = self.bridge.emit(message, language=self.language_get())
-            state = "TOAST_SENT" if toast["status"] == "SYNTHETIC_TOAST_EMITTED" else "TOAST_SENT"
+            emitted = toast["status"] != "DUPLICATE_SUPPRESSED"
+            state = "TOAST_SENT"
         updated = self.store.update_record(
             message_id,
             lambda raw: raw.update({"notification_state": state}),
@@ -126,7 +128,7 @@ class NotificationPlanner:
             "notification_state": state,
             "blocked_reason": self.preferences.blocked_reason if state == "BLOCKED_UNAVAILABLE" else None,
             "in_app_message_preserved": True,
-            "toast_emitted": toast is not None,
+            "toast_emitted": emitted,
             "toast_receipt_sha256": canonical_sha256(toast) if toast is not None else None,
             "private_body_included": False,
             "os_api_calls": self.bridge.os_api_calls,

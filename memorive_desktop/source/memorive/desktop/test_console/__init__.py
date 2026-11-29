@@ -496,10 +496,8 @@ class ConsoleBridge:
                     return 200, {
                         "session_id": self.launch.session_id,
                         "events": [
-                            dict(row)
-                            for row in self._events
-                            if row["sequence"] > after
-                        ][:limit],
+                            dict(row) for row in self._events[after:after + limit]
+                        ],
                     }
                 prefix = "/commands/"
                 if route.startswith(prefix) and not parsed.query:
@@ -537,8 +535,6 @@ class ConsoleBridge:
                     return 200, self._start_session(body)
                 if route == "/commands":
                     return 200, self._command(body)
-                if route == "/session/end":
-                    return 200, self._end_session(body)
                 raise ConsoleBridgeError("NOT_FOUND", 404)
             except ConsoleBridgeError as error:
                 return self._error(error.code, error.status)

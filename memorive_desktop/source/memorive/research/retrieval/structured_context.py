@@ -386,6 +386,8 @@ def _neighbor_candidate(
         verified_by_evidence_review=seed.verified_by_evidence_review,
         credibility=seed.credibility,
         rerank_score=seed.rerank_score,
+        ranking_rank=(getattr(seed, "ranking_rank", None)
+                      if chunk["chunk_id"] == seed.chunk_id and chunk.get("text") == seed.text else None),
         section_path=chunk.get("section_path"),
         block_type=chunk.get("block_type"),
         page_start=chunk.get("page_start"),
@@ -1026,11 +1028,13 @@ def _dedupe(candidates: Iterable[Candidate]) -> tuple[Candidate, ...]:
 def _missing_facets(
     candidates: Iterable[Candidate], facets: tuple[QueryFacet, ...]
 ) -> tuple[str, ...]:
-    counts = {
-        facet.id: sum(facet.id in candidate.facet_ids for candidate in candidates)
-        for facet in facets
-        if facet.required
-    }
+    counts = {facet.id: 0 for facet in facets if facet.required}
+    if not counts:
+        return ()
+    for candidate in candidates:
+        for facet_id in counts:
+            if facet_id in candidate.facet_ids:
+                counts[facet_id] += 1
     return tuple(
         facet.id
         for facet in facets
@@ -1158,6 +1162,14 @@ def build_structured_context_pack(
 
     spans = build_logical_spans(candidates)
     span_candidates = tuple(_span_candidate(span) for span in spans)
+    # Listwise ranks describe the exact excerpts shown to the model, not a new span or a sidecar neighbor.
+    ranks = {(c.paper_id, c.chunk_id, c.text): c.ranking_rank for c in candidate_set.candidates
+             if getattr(c, "ranking_rank", None) is not None}
+    if ranks:
+        span_candidates = tuple(
+            replace(c, ranking_rank=ranks.get((c.paper_id, c.chunk_id, c.text)))
+            if len(c.member_chunk_ids) == 1 else c for c in span_candidates
+        )
     packed_set = CandidateSet(
         candidates=span_candidates,
         target_active_count=max(candidate_set.target_active_count, len(span_candidates)),

@@ -220,6 +220,7 @@ class DeepSeekOfficialImporter:
 
         generated_at = max(
             (conversation.updated_at for conversation in conversations),
+            key=lambda stamp: stamp.removesuffix("Z"),
             default=_utc_now(),
         )
         return ImportBatch(
@@ -246,33 +247,36 @@ class DeepSeekOfficialImporter:
         paths: list[list[str]] = []
 
         def visit(node_id: str, path: list[str], active: set[str]) -> None:
-            if node_id in active:
-                raise ArchiveInputError("DEEPSEEK_MAPPING_CYCLE")
-            if len(path) >= 20000 or len(paths) >= 10000:
-                raise ArchiveInputError("DEEPSEEK_MAPPING_LIMIT_EXCEEDED")
-            node = mapping.get(node_id)
-            if not isinstance(node, dict):
-                raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
-            children_value = node.get("children")
-            children = (
-                [str(child) for child in children_value]
-                if isinstance(children_value, list)
-                else []
-            )
-            next_path = [*path, node_id]
-            if not children:
-                paths.append(next_path)
-                return
-            next_active = {*active, node_id}
-            for child in children:
-                visit(child, next_path, next_active)
+            # Each iterator resumes its siblings after the current branch finishes.
+            pending = [iter((node_id,))]
+            while pending:
+                current = next(pending[-1], None)
+                if current is None:
+                    pending.pop()
+                    if path:
+                        active.remove(path.pop())
+                    continue
+                if current in active:
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_CYCLE")
+                if len(path) >= 20000 or len(paths) >= 10000:
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_LIMIT_EXCEEDED")
+                node = mapping.get(current)
+                if not isinstance(node, dict):
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
+                children = node.get("children")
+                if isinstance(children, list) and children:
+                    path.append(current)
+                    active.add(current)
+                    pending.append(map(str, children))
+                else:
+                    paths.append([*path, current])
 
         visit(root_id, [], set())
         if not paths:
             raise ArchiveInputError("DEEPSEEK_MAPPING_LEAF_MISSING")
 
         def path_score(path: list[str]) -> tuple[str, int, str]:
-            latest = fallback_time
+            latest = fallback_time.removesuffix("Z")
             for candidate_id in path:
                 candidate = mapping[candidate_id]
                 message = candidate.get("message")
@@ -280,15 +284,13 @@ class DeepSeekOfficialImporter:
                     occurred_at = _iso_timestamp(
                         message.get("inserted_at"), "message.inserted_at"
                     )
-                    latest = max(latest, occurred_at)
+                    latest = max(latest, occurred_at.removesuffix("Z"))
             return latest, len(path), path[-1]
 
         selected_path = max(paths, key=path_score)
         result: list[NormalizedMessage] = []
         for node_id in selected_path:
-            node = mapping.get(node_id)
-            if not isinstance(node, dict):
-                raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
+            node = mapping[node_id]
             message = node.get("message")
             if isinstance(message, dict):
                 occurred_at = _iso_timestamp(
@@ -351,12 +353,13 @@ class GeminiTakeoutImporter:
 
         conversations: list[NormalizedConversation] = []
         for conversation_id, activities in grouped.items():
-            activities.sort(key=lambda item: str(item.get("time", "")))
+            dated = [(_iso_timestamp(item.get("time"), "time"), item) for item in activities]
+            # UTC text without its final Z sorts a whole second before its fractions.
+            dated.sort(key=lambda entry: entry[0].removesuffix("Z"))
             messages: list[NormalizedMessage] = []
             incomplete = False
             first_prompt = ""
-            for activity_index, activity in enumerate(activities):
-                occurred_at = _iso_timestamp(activity.get("time"), "time")
+            for activity_index, (occurred_at, activity) in enumerate(dated):
                 request_values: list[str] = []
                 response_values: list[str] = []
                 details = activity.get("details")
@@ -404,8 +407,8 @@ class GeminiTakeoutImporter:
 
             if not messages:
                 continue
-            created_at = _iso_timestamp(activities[0].get("time"), "time")
-            updated_at = _iso_timestamp(activities[-1].get("time"), "time")
+            created_at = dated[0][0]
+            updated_at = dated[-1][0]
             conversations.append(
                 NormalizedConversation(
                     provider="gemini",
@@ -427,6 +430,7 @@ class GeminiTakeoutImporter:
             source_kind="GEMINI_TAKEOUT_ACTIVITY",
             generated_at=max(
                 (conversation.updated_at for conversation in conversations),
+                key=lambda stamp: stamp.removesuffix("Z"),
                 default=_utc_now(),
             ),
             expected_count=len(grouped),
@@ -760,7 +764,7 @@ class BrowserLibraryImporter:
                 raise ArchiveInputError("BROWSER_CONVERSATION_RECENCY_UNPROVEN")
         elif sync_scope == "CURRENT_PAGE":
             if (
-                item.get("selection_basis") != "CURRENT_PAGE_USER_GESTURE"
+                selection_basis != "CURRENT_PAGE_USER_GESTURE"
                 or source_recency_rank != 0
             ):
                 raise ArchiveInputError("BROWSER_CURRENT_PAGE_SELECTION_PROOF_INVALID")

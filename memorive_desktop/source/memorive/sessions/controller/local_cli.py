@@ -86,7 +86,7 @@ class LocalCliSessionsMixin:
         if not database.is_file():
             return False
         try:
-            connection = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True, timeout=1.5)
+            connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True, timeout=1.5)
             try:
                 connection.execute("PRAGMA query_only=ON")
                 record = connection.execute(
@@ -136,12 +136,14 @@ class LocalCliSessionsMixin:
         size = path_io.stat().st_size
         pieces: list[tuple[int, bytes]] = []
         with path_io.open("rb") as handle:
-            head = handle.read(head_bytes)
-            pieces.append((0, head))
-            if size > head_bytes:
-                offset = max(head_bytes, size - tail_bytes)
-                handle.seek(offset)
-                pieces.append((offset, handle.read(tail_bytes)))
+            if size <= head_bytes + tail_bytes:
+                pieces.append((0, handle.read(size)))
+            else:
+                pieces.append((0, handle.read(head_bytes)))
+                if tail_bytes:
+                    offset = size - tail_bytes
+                    handle.seek(offset)
+                    pieces.append((offset, handle.read(tail_bytes)))
         rows: list[dict[str, Any]] = []
         seen: set[bytes] = set()
         for offset, payload in pieces:
@@ -300,7 +302,7 @@ class LocalCliSessionsMixin:
             return False
 
     def _scan_codex_database(self, database: Path) -> list[dict[str, Any]]:
-        connection = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True, timeout=2.0)
+        connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True, timeout=2.0)
         connection.row_factory = sqlite3.Row
         try:
             connection.execute("PRAGMA query_only=ON")

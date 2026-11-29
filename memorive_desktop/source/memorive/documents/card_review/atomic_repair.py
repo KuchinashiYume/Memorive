@@ -182,7 +182,8 @@ def build_atomic_repair_bundle(
     paper_id = _paper_id(card)
     if full_view.get("paper_id") != paper_id:
         raise AtomicRepairContractError("Full review paper_id does not match Card")
-    if full_view.get("card_sha256") != canonical_hash(card):
+    card_sha256 = canonical_hash(card)
+    if full_view.get("card_sha256") != card_sha256:
         raise AtomicRepairContractError("Full review authoritative Card hash does not match")
     chunk_by_id = _chunk_map(chunks, paper_id)
     claims = {
@@ -381,7 +382,7 @@ def build_atomic_repair_bundle(
     return {
         "contract_version": "atomic-targeted-repair-v1",
         "paper_id": paper_id,
-        "authoritative_card_sha256": canonical_hash(card),
+        "authoritative_card_sha256": card_sha256,
         "full_review_receipt_sha256": canonical_hash(payload),
         "rules": {
             "single_consolidated_repair": True,
@@ -657,7 +658,8 @@ def apply_atomic_repairs(
     bundle: dict[str, Any],
     repairs: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    if canonical_hash(card) != bundle.get("authoritative_card_sha256"):
+    card_sha256 = canonical_hash(card)
+    if card_sha256 != bundle.get("authoritative_card_sha256"):
         raise AtomicRepairContractError("Card changed after the Full-review freeze")
     targets = {target["target_id"]: target for target in bundle.get("targets", [])}
     working = copy.deepcopy(card)
@@ -727,7 +729,7 @@ def apply_atomic_repairs(
     )
     return {
         "card": working,
-        "before_card_sha256": canonical_hash(card),
+        "before_card_sha256": card_sha256,
         "after_card_sha256": canonical_hash(working),
         "authoritative_diff": authoritative_diff,
         "changes": changes,
@@ -758,6 +760,8 @@ def build_atomic_delta_view(
     if application.get("before_card_sha256") != canonical_hash(before_card):
         raise AtomicRepairContractError("repair application before hash mismatch")
     current_view = build_atomic_review_view(after_card, chunks)
+    if current_view["card_sha256"] != application["after_card_sha256"]:
+        raise AtomicRepairContractError("repair application after hash mismatch")
     targets = {target["target_id"]: target for target in bundle.get("targets", [])}
     selected: dict[str, dict[str, Any]] = {}
     claim_target_map: dict[str, list[str]] = defaultdict(list)
@@ -775,7 +779,7 @@ def build_atomic_delta_view(
             claim_type = str(claim.get("claim_type") or "")
             take = False
             if kind in ("scalar", "field_anchor") and field is not None:
-                take = claim_path == field or claim_type == f"{field}_source_anchor"
+                take = _claim_field(claim) == field
             elif kind in ("list_item", "append_list_item"):
                 take = claim_path == realized_path or (field is not None and claim_type == f"{field}_source_anchor")
             elif kind == "key_data":
@@ -834,11 +838,12 @@ def build_atomic_delta_view(
         for chunk_id in target.get("candidate_chunk_ids", []):
             if chunk_id not in source_ids:
                 source_ids.append(chunk_id)
-    chunk_by_id = _chunk_map(chunks, _paper_id(after_card))
+    paper_id = _paper_id(after_card)
+    chunk_by_id = _chunk_map(chunks, paper_id)
     return {
         "schema_version": "atomic-delta-view-v2",
         "review_contract_id": "card-review-atomic-v2",
-        "paper_id": _paper_id(after_card),
+        "paper_id": paper_id,
         "whole_card_scope": False,
         "second_full_review_forbidden": True,
         "before_card_sha256": application["before_card_sha256"],

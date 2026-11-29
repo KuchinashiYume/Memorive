@@ -126,7 +126,7 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
     cannot let data through.
     """
     recs = []
-    for i, l in enumerate(chunks_path.read_text(encoding="utf-8").splitlines(), 1):
+    for i, l in enumerate(chunks_path.read_text(encoding="utf-8").split("\n"), 1):
         if not l.strip():
             continue
         try:
@@ -136,7 +136,7 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
                   "distill/读Chunks", paper_id=paper_id_cm, source=str(chunks_path))
     if not recs:
         _fail(SourceNotFoundError, f"Chunks 为空、无可蒸馏: {chunks_path}", "distill/读Chunks", paper_id=paper_id_cm)
-    pids, owns = set(), set()
+    pids, owns, chunk_ids = set(), set(), set()
     for r in recs:
         cid, pid, own, txt = r.get("chunk_id"), r.get("paper_id"), r.get("data_ownership"), r.get("text")
         if not (isinstance(cid, str) and cid.strip()):
@@ -146,6 +146,10 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
             _fail(SourceInvalidError, "有 chunk 缺 paper_id;挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
         if not (isinstance(txt, str) and txt.strip()):     # an empty text invites the model to make content up
             _fail(SourceInvalidError, "有 chunk 的 text 缺失/空;无内容可蒸馏,挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
+        if cid in chunk_ids:
+            _fail(SourceInvalidError, f"重复的 chunk_id {cid!r} 无法唯一定位原文。", "distill/校验Chunks",
+                  paper_id=paper_id_cm, source=str(chunks_path))
+        chunk_ids.add(cid)
         pids.add(pid)
         owns.add(own if isinstance(own, str) and own.strip() else None)
     if len(pids) > 1 or (paper_id_cm not in pids):
@@ -399,26 +403,11 @@ def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
     meta = {r["chunk_id"]: r for r in recs}
     fields, by_field, cited = {}, {}, []
     for f in CONTENT_FIELDS:
-        node = obj.get(f)
-        if not (isinstance(node, dict) and "value" in node and "anchors" in node):
-            _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 缺失或结构不符(需 {{value, anchors}})。",
-                  "distill/结构校验", paper_id=paper_id)
+        node = obj[f]
         value, anchors = node["value"], node["anchors"]
-        if f in LIST_FIELDS:
-            if not (isinstance(value, list) and value and all(isinstance(x, str) and x.strip() for x in value)):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 应为非空字符串列表。", "distill/结构校验", paper_id=paper_id)
-        else:
-            if not (isinstance(value, str) and value.strip()):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 应为非空字符串。", "distill/结构校验", paper_id=paper_id)
-        if not (isinstance(anchors, list) and anchors):
-            _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 的 anchors 应为非空对象列表 [{{chunk_id, quote}}]。",
-                  "distill/结构校验", paper_id=paper_id)
         seen, built = set(), []
         for a in anchors:
-            cid = a.get("chunk_id") if isinstance(a, dict) else None
-            if not (isinstance(cid, str) and cid.strip()):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 的 anchor 缺 chunk_id(需 {{chunk_id, quote}})。",
-                      "distill/结构校验", paper_id=paper_id)
+            cid = a["chunk_id"]
             if cid in seen:
                 continue
             seen.add(cid)
@@ -643,12 +632,13 @@ def _deterministic_key_data_reanchor(
     if not isinstance(current, dict) or current.get("paper_id") != paper_id:
         return None
 
-    value_numbers = _number_signature(entry.get("value"))
+    value_numbers = set(_number_signature(entry.get("value")))
+    unit = entry.get("unit")
     quote = str(entry.get("quote") or "")
     if (
         not value_numbers
-        or not set(value_numbers).issubset(_number_signature(quote))
-        or not _unit_present(entry.get("unit"), quote)
+        or not value_numbers.issubset(_number_signature(quote))
+        or not _unit_present(unit, quote)
     ):
         return None
 
@@ -670,9 +660,9 @@ def _deterministic_key_data_reanchor(
             sentence = sentence.strip()
             if not sentence:
                 continue
-            if not set(value_numbers).issubset(_number_signature(sentence)):
+            if not value_numbers.issubset(_number_signature(sentence)):
                 continue
-            if not _unit_present(entry.get("unit"), sentence):
+            if not _unit_present(unit, sentence):
                 continue
             sentence_anchors = _lexical_anchors(sentence)
             if len(metric_anchors & sentence_anchors) < 2:
@@ -885,17 +875,18 @@ def _recover_key_data_once(
     recovery = PromptRegistry(_PROMPTS_ROOT).get(
         KEY_DATA_RECOVERY_PROMPT_MODULE
     )
-    recovery_prompt = (
-        recovery.body
-        .replace("{label_block}", _key_data_label_block(card_lang))
-        .replace("{output_language}", language_display_name(card_lang))
-        .replace("{key_results}", _key_results_prompt_text(core_fields))
-        .replace(
-            "{previous_key_data}",
-            json.dumps(previous_obj, ensure_ascii=False, indent=2),
-        )
-        .replace("{reason}", str(reason))
-        .replace("{input}", chunk_text)
+    values = {
+        "label_block": _key_data_label_block(card_lang),
+        "output_language": language_display_name(card_lang),
+        "key_results": _key_results_prompt_text(core_fields),
+        "previous_key_data": json.dumps(previous_obj, ensure_ascii=False, indent=2),
+        "reason": str(reason),
+        "input": chunk_text,
+    }
+    recovery_prompt = re.sub(
+        r"\{(label_block|output_language|key_results|previous_key_data|reason|input)\}",
+        lambda match: values[match[1]],
+        recovery.body,
     )
     log(_MODULE, event_name, data={
         "paper_id": paper_id,
@@ -1091,6 +1082,7 @@ def _validate_key_data(
         return []
     L = key_data_labels(card_lang)
     out = []
+    source_text = None
     for no, e in enumerate(items, 1):                                 # no = 1-based entry number for people; idx = 0-based
         idx = no - 1
         if not isinstance(e, dict):
@@ -1152,13 +1144,15 @@ def _validate_key_data(
         _warn_value_absent(value, vquote, paper_id, f"key_data[{idx}]")
         from memorive.platform.language.source_preservation import (detect_source_language,
             validate_generated_language, SourceLanguageDriftError)
-        source_text = "\n".join(chunk_texts.values())
         try:
+            if source_text is None:
+                source_text = "\n".join(chunk_texts.values())
+                source_language = detect_source_language(source_text)
             validate_generated_language(
                 source_text=source_text,
                 generated_text=json.dumps({"value": value, "unit": unit, "metric": metric,
                     "sample": sample, "stat": stat, "quote": vquote}, ensure_ascii=False),
-                source_language=detect_source_language(source_text), artifact_name="key_data")
+                source_language=source_language, artifact_name="key_data")
         except SourceLanguageDriftError as error:
             _fail(KeyDataInvalidError, str(error), "distill/key_data语言校验", paper_id=paper_id)
         out.append({"value": value, "unit": unit, "metric": metric, "sample": sample, "stat": stat,
@@ -1293,9 +1287,19 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
     def drop(block, reason):
         dropped.setdefault(block, []).append(reason)
 
+    collections = {key: obj.get(key) for key in ("comparison_context", "terms", "citations")}
+    source = obj.get("author_limitations_outlook")
+    for kind in ("limitations", "outlook"):
+        collections[f"alo/{kind}"] = source.get(kind) if isinstance(source, dict) else None
+    for key, value in collections.items():
+        if not isinstance(value, list):
+            if value is not None:
+                drop(key, "应为列表")
+            collections[key] = []
+
     # (1) comparison_context, fields in the schema's order
     cc = []
-    for e in (obj.get("comparison_context") or []):
+    for e in collections["comparison_context"]:
         if not isinstance(e, dict):
             drop("comparison_context", "非对象")
             continue
@@ -1311,35 +1315,33 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
 
     # (2) author_limitations_outlook (strict)
     alo = {"limitations": [], "outlook": []}
-    src = obj.get("author_limitations_outlook")
-    if isinstance(src, dict):
-        for kind in ("limitations", "outlook"):
-            for e in (src.get(kind) or []):
-                if not isinstance(e, dict):
-                    drop(f"alo/{kind}", "非对象")
-                    continue
-                if set(e.keys()) != {"quote", "chunk_id"}:
-                    drop(f"alo/{kind}", f"字段集非{{quote,chunk_id}}:{sorted(e.keys())}")
-                    continue
-                q, c = e.get("quote"), e.get("chunk_id")
-                if not _is_content(q):
-                    drop(f"alo/{kind}", "quote 空/占位")
-                    continue
-                if not (isinstance(c, str) and c.strip()):
-                    drop(f"alo/{kind}", "chunk_id 空")
-                    continue
-                if c not in real_ids:
-                    drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
-                    continue
-                sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
-                if not any(w in q.lower() for w in sig):
-                    drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
-                    continue
-                alo[kind].append({"quote": q.strip(), "chunk_id": c})
+    for kind in ("limitations", "outlook"):
+        for e in collections[f"alo/{kind}"]:
+            if not isinstance(e, dict):
+                drop(f"alo/{kind}", "非对象")
+                continue
+            if set(e.keys()) != {"quote", "chunk_id"}:
+                drop(f"alo/{kind}", f"字段集非{{quote,chunk_id}}:{sorted(e.keys())}")
+                continue
+            q, c = e.get("quote"), e.get("chunk_id")
+            if not _is_content(q):
+                drop(f"alo/{kind}", "quote 空/占位")
+                continue
+            if not (isinstance(c, str) and c.strip()):
+                drop(f"alo/{kind}", "chunk_id 空")
+                continue
+            if c not in real_ids:
+                drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
+                continue
+            sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
+            if not any(w in q.lower() for w in sig):
+                drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
+                continue
+            alo[kind].append({"quote": q.strip(), "chunk_id": c})
 
     # (3) terms
     terms = []
-    for e in (obj.get("terms") or []):
+    for e in collections["terms"]:
         if isinstance(e, dict) and _is_content(e.get("term")) and _is_content(e.get("definition")):
             terms.append({"term": e["term"].strip(), "definition": e["definition"].strip()})
         else:
@@ -1347,7 +1349,7 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
 
     # (4) citations
     cites = []
-    for e in (obj.get("citations") or []):
+    for e in collections["citations"]:
         if isinstance(e, dict) and _is_content(e.get("ref")) and _is_content(e.get("relation")):
             cites.append({"ref": e["ref"].strip(), "relation": e["relation"].strip()})
         else:

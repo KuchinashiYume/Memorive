@@ -654,7 +654,7 @@ class CodexCliAdapter:
         except UnicodeDecodeError as exc:
             raise CodexAdapterViolation("CODEX_JSONL_UTF8_INVALID", [str(exc.start)]) from exc
         events: list[dict[str, Any]] = []
-        for line_no, line in enumerate(text.splitlines(), start=1):
+        for line_no, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
             if not line.strip():
                 continue
             try:
@@ -812,7 +812,7 @@ class CodexCliAdapter:
             error_code = "PROCESS_TIMEOUT"
         elif receipt.get("extensions", {}).get("raw_truncated"):
             error_code = "RAW_OUTPUT_TRUNCATED"
-        elif receipt.get("exit_code") != 0:
+        elif receipt.get("error_code") or receipt.get("exit_code") != 0:
             error_code = receipt.get("error_code") or "PROCESS_EXIT_NONZERO"
         elif not path.is_file():
             error_code = "FINAL_MESSAGE_MISSING"

@@ -199,11 +199,20 @@ def atomic_write_lease(root: Path, lease: LockLease) -> bytes:
     path = root / LEASE_FILENAME
     encoded = (canonical_json(lease.as_dict()) + "\n").encode("utf-8")
     temporary = root / f".{LEASE_FILENAME}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
-    with temporary.open("xb") as stream:
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, path)
+    stream = temporary.open("xb")
+    try:
+        with stream:
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            # Preserve the write, callback or publication error that caused cleanup.
+            pass
+        raise
     return encoded
 
 

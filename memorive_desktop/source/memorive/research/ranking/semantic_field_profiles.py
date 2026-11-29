@@ -232,7 +232,8 @@ def validate_semantic_field_profile(profile: Mapping[str, Any]) -> dict[str, Any
     returned_identity = require_non_empty_string(
         identity["returned_identity"], "returned_model_identity.returned_identity"
     )
-    if not returned_identity.casefold().startswith(MODEL_ID):
+    returned_model = returned_identity.partition("@")[0].partition(":")[0]
+    if returned_model.casefold() != MODEL_ID:
         raise EmbeddingProfileError("returned identity does not bind bge-m3")
     if identity["endpoint_scope"] != "LOOPBACK_ONLY":
         raise EmbeddingProfileError("returned model endpoint must remain loopback-only")
@@ -406,13 +407,11 @@ def validate_semantic_field_embedding_overlay(
     records = result["records"]
     if isinstance(records, (str, bytes)) or not isinstance(records, Sequence) or not records:
         raise ContractViolation("semantic overlay records must be a non-empty array")
-    if result["record_count"] != _positive_int(result["record_count"], "record_count"):
-        raise ContractViolation("semantic overlay record_count is invalid")
+    _positive_int(result["record_count"], "record_count")
     if result["record_count"] != len(records):
         raise ContractViolation("semantic overlay record_count mismatch")
 
     observed_ids: list[str] = []
-    checked_records: list[dict[str, Any]] = []
     for ordinal, raw_record in enumerate(records):
         record = _mapping(raw_record, f"records[{ordinal}]")
         _exact_keys(record, _OVERLAY_RECORD_KEYS, f"records[{ordinal}]")
@@ -446,7 +445,6 @@ def validate_semantic_field_embedding_overlay(
         if record["overlay_vector_id"] != expected_vector_id:
             raise IdentityConflict("semantic overlay vector identity mismatch")
         observed_ids.append(field_id)
-        checked_records.append(record)
 
     if observed_ids != sorted(observed_ids) or len(observed_ids) != len(set(observed_ids)):
         raise ContractViolation("semantic overlay records must be field_id-sorted and unique")

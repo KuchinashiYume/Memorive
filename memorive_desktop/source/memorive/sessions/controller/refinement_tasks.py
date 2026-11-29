@@ -123,9 +123,13 @@ class RefinementTasksMixin:
                 raise SessionProductError("SESSION_REFINEMENT_LOCAL_IDENTITY_REFRESH_FAILED")
         canonical_ref = _text(selected.get("profile_ref"), 192)
         if accepted_settings.get("profile_ref") != canonical_ref:
+            with self._state_lock:
+                current = self._load_refinement_settings()
+                if current.get("profile_ref") == accepted_settings.get("profile_ref"):
+                    current["profile_ref"] = canonical_ref
+                    self._write_private_json(self._refinement_settings_path, current)
+                    self._metrics["local_projection_writes"] += 1
             accepted_settings["profile_ref"] = canonical_ref
-            self._write_private_json(self._refinement_settings_path, accepted_settings)
-            self._metrics["local_projection_writes"] += 1
         return accepted_settings, selected
 
     def _refinement_settings_projection(self) -> dict[str, Any]:
@@ -401,8 +405,14 @@ class RefinementTasksMixin:
                         model_calls=model_calls,
                     )
                     self._notify_refinement_lifecycle(job_id)
-            except Exception:
-                pass
+            except Exception as second:
+                try:
+                    from memorive.platform.logs import log_error
+                    log_error("RefinementTasks", "精炼执行失败后的任务收尾发生错误",
+                              context={"step": "_run_refinement_task/记为失败",
+                                       "error": type(second).__name__})
+                except Exception:  # a log that cannot be written changes nothing of the task
+                    pass
         finally:
             if admitted:
                 gate.__exit__(None, None, None)
@@ -642,8 +652,8 @@ class RefinementTasksMixin:
         with self._refinement_lock:
             if job_id in self._refinement_workers:
                 raise SessionProductError("SESSION_REFINEMENT_TASK_ALREADY_STARTING")
+            worker.start()
             self._refinement_workers[job_id] = worker
-        worker.start()
         return {
             "schema_version": "DesktopSessionRefinementStartReceipt-v1",
             "local_projection_id": projection_id,
@@ -760,14 +770,15 @@ class RefinementTasksMixin:
         if channel != "synthetic_offline_d38":
             raise SessionProductError("SESSION_CAPTURE_CHANNEL_UNKNOWN")
         state = self._load()
-        job_id = f"synthetic-capture-{len(state['capture_jobs']) + 1:04d}"
+        number = len(state["capture_jobs"]) + 1
+        job_id = f"synthetic-capture-{number:04d}"
         state["capture_jobs"][job_id] = {
             "job_id": job_id,
             "channel": channel,
             "status": "WAITING",
             "progress": 0,
             "retry_count": 0,
-            "receipt_id": f"capture-receipt-{len(state['capture_jobs']) + 1:04d}",
+            "receipt_id": f"capture-receipt-{number:04d}",
         }
         self._save(state)
         return {

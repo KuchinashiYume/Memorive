@@ -208,6 +208,14 @@ class LocalMultimodalRankerAdapter:
                 "external_egress": False,
                 "synthetic_relevance_scores": False,
             }
+            expected_images = [
+                image["sha256"]
+                for batch in request["batches"]
+                for document in batch["documents"]
+                for image in document["images"]
+            ]
+            if projection["image_sha256s"] != expected_images:
+                raise LocalMultimodalRankerViolation("IMAGE_HASH_MISMATCH")
             projection["projection_sha256"] = canonical_sha256(projection)
             started = self._clock()
             chat_req = urllib.request.Request(

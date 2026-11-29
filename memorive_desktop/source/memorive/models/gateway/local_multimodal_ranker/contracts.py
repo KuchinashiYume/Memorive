@@ -293,7 +293,7 @@ def validate_rankings(value: Any, request: Mapping[str, Any]) -> tuple[dict[str,
         if (
             not isinstance(candidate_ids, list)
             or len(candidate_ids) != len(expected[query_id])
-            or len(set(candidate_ids)) != len(candidate_ids)
+            or any(not isinstance(candidate_id, str) for candidate_id in candidate_ids)
             or set(candidate_ids) != set(expected[query_id])
         ):
             raise LocalMultimodalRankerViolation("RANKING_CANDIDATE_EXACT_SET_INVALID")

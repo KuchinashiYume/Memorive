@@ -20,7 +20,8 @@ def inspect_runtime(root, *, verify=True):
     lock=root/'RUNTIME_LOCK.json'
     if not lock.is_file():
         raise ValueError('MARKER_RUNTIME_LOCK_MISSING')
-    value=json.loads(lock.read_text('utf-8'))
+    raw=lock.read_bytes()
+    value=json.loads(raw.decode('utf-8'))
     if value.get('schema')!='MemoriveMarkerRuntime-v1':
         raise ValueError('MARKER_RUNTIME_LOCK_INVALID')
     if verify:
@@ -31,7 +32,7 @@ def inspect_runtime(root, *, verify=True):
     python=root/'venv/Scripts/python.exe'
     if not python.is_file():
         raise ValueError('MARKER_RUNTIME_PYTHON_MISSING')
-    return {'root':str(root),'python':str(python),'lock_sha256':file_sha(lock),
+    return {'root':str(root),'python':str(python),'lock_sha256':hashlib.sha256(raw).hexdigest(),
             'marker':'2.0.0','profiles':['fast_no_ocr','fast_ocr','balanced_ocr'],
             'license':'APACHE_CODE_SEPARATE_MODEL_LICENSE','verified':verify}
 

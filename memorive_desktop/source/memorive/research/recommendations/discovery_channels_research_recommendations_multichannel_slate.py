@@ -574,7 +574,7 @@ def compose_slate(
                 }
                 continue
             for dimension, values in rules.cap_values(fact).items():
-                for value in values:
+                for value in set(values):
                     counters[dimension][value] += 1
             selected_by_channel[channel] += 1
             selected.append(

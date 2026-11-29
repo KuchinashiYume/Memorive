@@ -178,7 +178,6 @@ def to_html(markdown):
             out.append('<hr>')
             at += 1
         elif point.match(line):
-            first = point.match(line)
             stack, items = [], []
             while at < len(lines) and (point.match(lines[at]) or lines[at].startswith('  ') and lines[at].strip()):
                 found = point.match(lines[at])
@@ -187,7 +186,6 @@ def to_html(markdown):
                 else:
                     items[-1][2] += ' ' + lines[at].strip()
                 at += 1
-            del first
             for depth, numbered, text in items:
                 depth = min(depth, len(stack))
                 while len(stack) > depth + 1:

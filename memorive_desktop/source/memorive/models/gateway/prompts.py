@@ -83,16 +83,33 @@ class PromptRegistry:
         created = datetime.now().isoformat(timespec="seconds")
         d = self._dir(module)
         d.mkdir(parents=True, exist_ok=True)
-        fm = {"module": module, "version": nxt, "created_at": created, "note": note}
-        text = (
-            "---\n"
-            + yaml.safe_dump(fm, allow_unicode=True, sort_keys=False)
-            + "---\n"
-            + body.rstrip("\n")
-            + "\n"
-        )
-        (d / f"v{nxt}.md").write_text(text, encoding="utf-8")
-        return PromptTemplate(module, nxt, created, note, body.strip("\n"))
+        import os
+        import uuid
+
+        staged = d / f".prompt-{uuid.uuid4().hex}.tmp"
+        try:
+            while True:
+                fm = {"module": module, "version": nxt, "created_at": created, "note": note}
+                text = (
+                    "---\n"
+                    + yaml.safe_dump(fm, allow_unicode=True, sort_keys=False)
+                    + "---\n"
+                    + body.rstrip("\n")
+                    + "\n"
+                )
+                staged.write_text(text, encoding="utf-8")
+                target = d / f"v{nxt}.md"
+                try:
+                    if os.name == "nt":
+                        staged.rename(target)
+                    else:
+                        os.link(staged, target)
+                except FileExistsError:
+                    nxt += 1
+                    continue
+                return PromptTemplate(module, nxt, created, note, body.strip("\n"))
+        finally:
+            staged.unlink(missing_ok=True)
 
     def history(self, module: str) -> list[PromptTemplate]:
         return [self._read(module, v) for v in self._versions(module)]

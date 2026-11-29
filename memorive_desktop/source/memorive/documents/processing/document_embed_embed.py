@@ -148,6 +148,11 @@ def _validate_records(recs: list, chunk_ids: list, paper_id, src: str):
                 "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
                 "error": f"chunk {cid} 的 paper_id 缺失/非字符串:{pid!r};挡下。"})
             raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 paper_id 缺失/非法。")
+        if pid != paper_id:
+            log_error("M1e", "同一批 chunks 属于不同文献", context={
+                "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
+                "error": f"chunk 的 paper_id 为 {pid!r}，与本批 {paper_id!r} 不一致。"})
+            raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 paper_id 不一致，未开始嵌入。")
         txt = r.get("text")
         if not (isinstance(txt, str) and txt.strip()):
             log_error("M1e", "chunk text 缺失/空,挡下", context={
@@ -287,6 +292,10 @@ def _write_atomic(col, chunk_ids, vectors, metadatas, documents, run_id, paper_i
             log_error("M1e", "回滚失败(需人工按 run_id 清理)", context={
                 "step": "embed/回滚", "paper_id": str(paper_id),
                 "error": f"写失败后按 run_id={run_id} 回滚亦失败:{type(del_exc).__name__}: {del_exc}"})
+            raise VectorWriteVerifyError(
+                f"[{paper_id}] 写入失败({type(exc).__name__})，回滚失败({type(del_exc).__name__})；"
+                f"请按 embedding_run_id={run_id} 核查残留向量。"
+            ) from del_exc
         if not isinstance(exc, DocumentProcessingError):                       # a Chroma exception: logged, then raised as this package's error
             log_error("M1e", "写入失败(已回滚),转受控", context={
                 "step": "embed/写入", "paper_id": str(paper_id),
@@ -342,7 +351,12 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
         log_error("M1e", "Chunks 不存在", context={
             "step": "embed", "error": f"Chunks jsonl 不存在: {p}", "source": str(p)})
         raise DocumentProcessingError(f"Chunks 不存在: {p}")
-    recs = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    source = p.read_bytes()
+    source_sha256 = hashlib.sha256(source).hexdigest().upper()
+    from io import StringIO
+    with StringIO(source.decode("utf-8"), newline=None) as lines:
+        del source
+        recs = [json.loads(line) for line in lines if line.strip()]
     if not recs:
         log_error("M1e", "Chunks 为空", context={
             "step": "embed", "error": f"Chunks 为空、无可嵌: {p}", "source": str(p)})
@@ -375,7 +389,6 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     run_id = uuid.uuid4().hex          # all 128 bits: rollback deletes by run_id, so a short one could delete another run's vectors
     embedded_at = _now_minute()
     vectors, provider_ids = [], set()
-    source_sha256 = hashlib.sha256(p.read_bytes()).hexdigest().upper()
     spool_root = _spool_root(target, str(paper_id), source_sha256)
     spool_root.mkdir(parents=True, exist_ok=True)
     _atomic_json(
@@ -476,8 +489,17 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
     except Exception as exc:
         try:
             col.delete(where={"embedding_run_id": run_id})
-        except Exception:
-            pass
+        except Exception as del_exc:
+            message = (
+                f"[{paper_id}] 嵌入完成检查点落盘失败({type(exc).__name__})，回滚失败({type(del_exc).__name__})；"
+                f"请按 embedding_run_id={run_id} 核查残留向量。"
+            )
+            try:
+                log_error("M1e", "完成检查点失败后未能回滚", context={
+                    "step": "embed/回滚", "paper_id": str(paper_id), "error": message})
+            except Exception:
+                pass
+            raise VectorWriteVerifyError(message) from del_exc
         raise VectorWriteVerifyError(
             f"[{paper_id}] 嵌入完成检查点落盘失败，本批已回滚:{type(exc).__name__}"
         ) from exc

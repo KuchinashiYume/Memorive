@@ -149,8 +149,8 @@ def validate_full_review(
     if payload.get("coverage_complete") is not True:
         errors.append("COVERAGE_NOT_COMPLETE")
     coverage = payload.get("coverage")
-    core_fields = list(contract["core_fields"])
-    if not isinstance(coverage, dict) or list(coverage) != core_fields:
+    coverage_complete = isinstance(coverage, dict) and coverage.keys() == set(contract["core_fields"])
+    if not coverage_complete:
         errors.append("COVERAGE_FIELDS_INCOMPLETE")
     else:
         for status in coverage.values():
@@ -170,6 +170,8 @@ def validate_full_review(
             errors.append("SUPPORTED_ATOM_GROUP_NOT_OBJECT")
             continue
         evidence_ids = group.get("evidence_chunk_ids")
+        if evidence_ids == []:
+            errors.append("EVIDENCE_CHUNK_NOT_FOUND")
         errors.extend(_evidence_errors(evidence_ids, chunk_by_id, paper_id))
         atom_ids = group.get("atom_ids")
         if not isinstance(atom_ids, list) or not atom_ids:
@@ -208,7 +210,8 @@ def validate_full_review(
             errors.append("ATOM_STATUS_INVALID")
         errors.extend(_evidence_errors(review.get("evidence_chunk_ids"), chunk_by_id, paper_id))
         reviewed[atom_id] = review
-    if set(reviewed) != set(required):
+    reviewed_all = set(reviewed) == set(required)
+    if not reviewed_all:
         errors.append("REQUIRED_ATOM_UNREVIEWED")
 
     missing_claims = payload.get("missing_claims")
@@ -225,10 +228,10 @@ def validate_full_review(
         else:
             errors.append("ISSUE_NOT_OBJECT")
 
-    all_supported = bool(required) and set(reviewed) == set(required) and all(
+    all_supported = bool(required) and reviewed_all and all(
         review.get("status") == "SUPPORTED" for review in reviewed.values()
     )
-    coverage_supported = isinstance(coverage, dict) and list(coverage) == core_fields and all(
+    coverage_supported = coverage_complete and all(
         value == "SUPPORTED" for value in coverage.values()
     )
     model_pass = not errors and all_supported and coverage_supported and not missing_claims and not conflicts
@@ -317,6 +320,7 @@ def validate_delta_review(
             if isinstance(atom, dict) and atom.get("required") is True and isinstance(atom.get("atom_id"), str)
         }
         actual_atoms: dict[str, dict[str, Any]] = {}
+        valid_atom_evidence = True
         atom_reviews = review.get("atom_reviews")
         if not isinstance(atom_reviews, list):
             errors.append("DELTA_ATOMS_NOT_LIST")
@@ -334,7 +338,13 @@ def validate_delta_review(
                 continue
             if atom_review.get("status") not in contract["atom_statuses"]:
                 errors.append("DELTA_ATOM_STATUS_INVALID")
-            errors.extend(_evidence_errors(atom_review.get("evidence_chunk_ids"), chunk_by_id, claim_paper_id))
+            evidence_ids = atom_review.get("evidence_chunk_ids")
+            evidence_errors = _evidence_errors(evidence_ids, chunk_by_id, claim_paper_id)
+            if atom_review.get("status") == "SUPPORTED" and evidence_ids == []:
+                evidence_errors.append("EVIDENCE_CHUNK_NOT_FOUND")
+            if evidence_errors:
+                valid_atom_evidence = False
+                errors.extend(evidence_errors)
             actual_atoms[atom_id] = atom_review
         complete = set(actual_atoms) == set(expected_atoms)
         if not complete:
@@ -352,7 +362,7 @@ def validate_delta_review(
         if final_status not in contract["delta_statuses"]:
             errors.append("DELTA_FINAL_STATUS_INVALID")
         all_supported = bool(expected_atoms) and complete and all(item.get("status") == "SUPPORTED" for item in actual_atoms.values())
-        safe_to_resolve = all_supported and not conflicts
+        safe_to_resolve = all_supported and valid_atom_evidence and not conflicts
         if final_status == "RESOLVED" and not safe_to_resolve:
             false_resolved += 1
             errors.append("FALSE_RESOLVED")

@@ -158,12 +158,12 @@ class InboxStore:
             row = connection.execute("SELECT record_json FROM items WHERE item_id=?", (item_id,)).fetchone()
         if row is None:
             raise InboxError("INBOX_ITEM_NOT_FOUND")
-        return deepcopy(self._decode(row["record_json"]))
+        return self._decode(row["record_json"])
 
     def list_items(self) -> list[dict[str, Any]]:
         with closing(self._connect()) as connection:
             rows = connection.execute("SELECT record_json FROM items ORDER BY item_id").fetchall()
-        return [deepcopy(self._decode(row["record_json"])) for row in rows]
+        return [self._decode(row["record_json"]) for row in rows]
 
     def find_by_content(self, content_sha256: str, *, exclude_item_id: str | None = None) -> dict[str, Any] | None:
         query = (
@@ -177,12 +177,12 @@ class InboxStore:
         query += " ORDER BY item_id LIMIT 1"
         with closing(self._connect()) as connection:
             row = connection.execute(query, parameters).fetchone()
-        return None if row is None else deepcopy(self._decode(row["record_json"]))
+        return None if row is None else self._decode(row["record_json"])
 
     def active_content_items(self, content_sha256: str, *, exclude_item_id: str) -> list[dict[str, Any]]:
         with closing(self._connect()) as connection:
             rows=connection.execute("SELECT record_json FROM items WHERE content_sha256=? AND item_id!=? AND state NOT IN ('TRASHED','DELETED','DEDUPLICATED') ORDER BY item_id",(content_sha256,exclude_item_id)).fetchall()
-        return [deepcopy(self._decode(row['record_json'])) for row in rows]
+        return [self._decode(row['record_json']) for row in rows]
 
     def update_item(self, item_id: str, event_type: str, mutator: Mutator) -> dict[str, Any]:
         with closing(self._connect()) as connection:
@@ -241,7 +241,7 @@ class InboxStore:
             row = connection.execute("SELECT record_json FROM outbox WHERE idempotency_key=?", (idempotency_key,)).fetchone()
         if row is None:
             raise InboxError("INBOX_DISPATCH_INTENT_NOT_FOUND")
-        return deepcopy(self._decode(row["record_json"]))
+        return self._decode(row["record_json"])
 
     def update_intent(self, idempotency_key: str, state: str, receipt: Mapping[str, Any]) -> tuple[dict[str, Any], bool]:
         with closing(self._connect()) as connection:
@@ -276,7 +276,7 @@ class InboxStore:
         query = "SELECT record_json FROM outbox" + (" WHERE state=?" if state else "") + " ORDER BY intent_id"
         with closing(self._connect()) as connection:
             rows = connection.execute(query, (state,) if state else ()).fetchall()
-        return [deepcopy(self._decode(row["record_json"])) for row in rows]
+        return [self._decode(row["record_json"]) for row in rows]
 
     def has_pending_intent(self, item_id: str) -> bool:
         with closing(self._connect()) as connection:
@@ -303,7 +303,7 @@ class InboxStore:
                 "SELECT record_json FROM operations WHERE operation_id=?",
                 (operation_id,),
             ).fetchone()
-        return None if row is None else deepcopy(self._decode(row["record_json"]))
+        return None if row is None else self._decode(row["record_json"])
 
     def latest_operation(
         self,
@@ -321,7 +321,7 @@ class InboxStore:
                 f"SELECT record_json FROM operations WHERE {where} ORDER BY sequence {order} LIMIT 1",
                 (state,),
             ).fetchone()
-        return None if row is None else deepcopy(self._decode(row["record_json"]))
+        return None if row is None else self._decode(row["record_json"])
 
     def discard_user_operations(self, state: str) -> int:
         with closing(self._connect()) as connection:
@@ -362,8 +362,7 @@ class InboxStore:
 
     def clear_operation_history(self) -> int:
         with closing(self._connect()) as connection:
-            count = int(connection.execute("SELECT COUNT(*) FROM operations").fetchone()[0])
-            connection.execute("DELETE FROM operations")
+            count = connection.execute("DELETE FROM operations").rowcount
             connection.commit()
         return count
 
@@ -380,6 +379,7 @@ class InboxStore:
         sequence number.
         """
         with closing(self._connect()) as connection:
+            connection.execute("BEGIN")
             events = connection.execute(
                 "SELECT sequence,item_id FROM events WHERE sequence>? ORDER BY sequence LIMIT ?", (after_sequence, limit)
             ).fetchall()
@@ -392,7 +392,7 @@ class InboxStore:
     def get_setting(self, setting_key: str, default: Mapping[str, Any]) -> dict[str, Any]:
         with closing(self._connect()) as connection:
             row = connection.execute("SELECT record_json FROM settings WHERE setting_key=?", (setting_key,)).fetchone()
-        return deepcopy(dict(default)) if row is None else deepcopy(self._decode(row["record_json"]))
+        return deepcopy(dict(default)) if row is None else self._decode(row["record_json"])
 
     def set_setting(self, setting_key: str, record: Mapping[str, Any]) -> dict[str, Any]:
         accepted = deepcopy(dict(record))

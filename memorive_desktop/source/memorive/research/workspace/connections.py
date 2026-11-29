@@ -339,8 +339,10 @@ class Connections:
         values, bindings = [], []
         if bibliography:
             path = self._path(connection, bibliography)
-            values = parse(path)
-            bindings.append({'path': str(path), 'hash': digest(path.read_bytes())})
+            with path.open('rb') as stream:
+                data = stream.read(8 * 1024 * 1024 + 1)
+            values = parse((path, data))
+            bindings.append({'path': str(path), 'hash': digest(data)})
             mappings = attachment_map or {}
             for value in values:
                 if value['source_key'] in mappings:
@@ -507,6 +509,8 @@ class Connections:
                 kept = self.store.get('artifact', identity, db=db)
                 if kept and kept['state'] == 'active':
                     self.store.put('artifact', identity, connection['project'], dict(kept, state='unavailable'), db=db)
+            if old and old.get('file_hash') != row['file_hash']:
+                self.store.delete('connector_result', row['source_id'], db)
             processing = (old or {}).get('processing') if old and old.get('file_hash') == row['file_hash'] else None
             value = dict(row, connection_id=connection['id'], project=connection['project'], document_id=document_id,
                          state='active', artifact_ids=list(ids), needs_ocr=needs_ocr, processing=processing, updated_at=now())
@@ -703,18 +707,22 @@ class Connections:
         """Keep what was seen of a document's processing, when it changed. True when it has its first results."""
         if not status:
             return False
-        before = self.results_of(document)
-        if status['results'] and status['results'] != before:
-            self.store.put('connector_result', document['id'], document['project'], {'items': status['results']})
-        if status['processing'] != document.get('processing') or 'result_items' in document:
-            with self.store.tx() as db:
-                fresh = self.store.get('connector_document', document['id'], db=db)
-                if fresh:
-                    if fresh.pop('result_items', None) and not self.store.get('connector_result', document['id'], db=db):
-                        self.store.put('connector_result', document['id'], document['project'], {'items': before}, db=db)
-                    self.store.put('connector_document', document['id'], document['project'],
-                                   dict(fresh, processing=status['processing']), db=db)
-        return bool(status['results'] and not before)
+        with self.store.tx() as db:
+            fresh = self.store.get('connector_document', document['id'], db=db)
+            if (not fresh or fresh.get('file_hash') != document.get('file_hash')
+                    or fresh.get('processing') != document.get('processing')):
+                return False
+            cached = self.store.get('connector_result', document['id'], db=db)
+            previous = cached['items'] if cached else fresh.get('result_items') or []
+            if status['results'] and status['results'] != previous:
+                self.store.put('connector_result', document['id'], document['project'], {'items': status['results']}, db=db)
+            elif not cached and fresh.get('result_items'):
+                self.store.put('connector_result', document['id'], document['project'], {'items': previous}, db=db)
+            if status['processing'] != fresh.get('processing') or 'result_items' in fresh:
+                fresh.pop('result_items', None)
+                self.store.put('connector_document', document['id'], document['project'],
+                               dict(fresh, processing=status['processing']), db=db)
+        return bool(status['results'] and not previous)
 
     def document(self, connection, source_id):
         document = self.store.get('connector_document', source_id)
@@ -796,8 +804,9 @@ class Connections:
             raise ValueError('MANAGED_BLOCK_INVALID')
         match = re.search(re.escape(begin) + r'(.*?)' + re.escape(end), existing_text, re.S)
         # A plan already made for this exact note text: the app is retrying the same write.
+        existing_hash = digest(existing_text)
         recovered = next((p for p in self.store.list('connector_writeback_plan', connection['project'])
-                          if p['writeback_id'] == identity and p['text_hash'] == digest(existing_text)), None)
+                          if p['writeback_id'] == identity and p['text_hash'] == existing_hash), None)
 
         def conflict(reason):
             return {'status': 'CONFLICT', 'reason': reason, 'proposed_markdown': body, 'existing_text': existing_text,
@@ -807,7 +816,7 @@ class Connections:
         if match and (not old or digest(match.group(1)) != old['managed_hash']) and not recovered:
             return conflict('USER_EDITED_MANAGED_BLOCK')
         value = {'connection_id': connection['id'], 'project': connection['project'], 'source_id': source_id,
-                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': digest(existing_text),
+                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': existing_hash,
                  'output_ids': output_ids or ['source-summary'], 'source_fingerprint': document['fingerprint'],
                  'created_at': now(), 'status': 'PREPARED', 'format': format}
         if format == 'html':

@@ -132,10 +132,22 @@ class MetadataClient:
         profile.update(endpoint=endpoint,credential_env=credential_env)
         key=sha({'provider':provider,'query':query,'endpoint':endpoint,'credential_env':credential_env,'normalizer':'E6NormalizedMetadata-v1'})
         cache=self.root/'cache'/(key+'.json')
+
+        def set_wos_page(result):
+            # The source paginates raw hits, including entries without a usable title or ID.
+            size = len(result['records']) + len(result.get('skipped_records', []))
+            page = int(cursor or 1)
+            total = result.get('total_results')
+            result['raw_count'] = size
+            result['next_cursor'] = page + 1 if size >= count and (total is None or page * count < total) else None
+
         if cache.exists():
             cached=read(cache)
             if time.time()-cached['stored_epoch']<86400:
-                return dict(cached['result'],cache_hit=True,external_call_performed=False)
+                result = dict(cached['result'], cache_hit=True, external_call_performed=False)
+                if provider == 'WEB-OF-SCIENCE' and result.get('skipped_records'):
+                    set_wos_page(result)
+                return result
         request_dir=self.root/'runs'/run_id/'requests'
         request_dir.mkdir(parents=True,exist_ok=True)
         pre=sealed({'schema_version':'DesktopDesktopMetadataAttempt-v1','phase':'Desktop','task':'Shared','module':'CROSS','run_id':run_id,'attempt_id':run_id,'call_id':call_id,'request_attempt_id':call_id,'recorded_at':now(),'stage':'PRE_SEND','profile':profile,'profile_sha256':sha(profile),'route':route,'route_sha256':sha(route),'role':'NON_MODEL_SCHOLARLY_METADATA_RETRIEVAL','evidence_class':'Desktop_DESKTOP_USER_REQUEST','requested_model':'N/A_NON_MODEL_API','returned_model':None,'input_sha256':sha(query),'output_schema_sha256':sha('DesktopDesktopMetadataResult-v1'),'request':{'method':'GET','url':url,'query_sha256':sha(query)},'authorization':'EXPLICIT_MANUAL_DESKTOP_REQUEST','budget':{'request_limit':'SOURCE_PAGINATION_AND_USER_READING_TARGET','automatic_retries':0,'paid_model_calls':0},'receipt_path':str((request_dir/(call_id+'.result.json')).relative_to(self.root)),'status':'NOT_STARTED','external_call_performed':False})
@@ -167,8 +179,6 @@ class MetadataClient:
                 parsed=wos.parse(response.body) if provider=='WEB-OF-SCIENCE' else (parse_arxiv if provider=='ARXIV' else parse_crossref)(response.body)
                 if len(parsed['records'])>count:
                     raise ValueError('SOURCE_RECORD_ENVELOPE_EXCEEDED')
-                rawpath=request_dir/(call_id+'.response')
-                rawpath.write_bytes(response.body)
                 result={'schema_version':'DesktopDesktopMetadataResult-v1','provider':provider,'captured_at':now(),'records':parsed['records'],'skipped_records':parsed.get('skipped_records',[]),'response_sha256':sha(response.body),'request_id':call_id,'cache_hit':False,'external_call_performed':True,'source_schema':'ARXIV_ATOM_API' if provider=='ARXIV' else 'CROSSREF_REST_WORKS_JSON'}
                 result.update(raw_count=parsed.get('raw_count',len(parsed['records'])),normalization_schema='E6NormalizedMetadata-v1',effective_query=query)
                 terminal.update(status='SUCCEEDED',record_count=len(parsed['records']),raw_record_count=result['raw_count'])
@@ -195,10 +205,9 @@ class MetadataClient:
                     result['next_cursor']=following if result['raw_count'] and (not total or following<int(total)) else None
                 else:
                     document=json.loads(response.body)
-                    total=document.get('metadata',{}).get('total')
-                    result['total_results']=total
-                    following=int(cursor or 1)+1
-                    result['next_cursor']=following if len(parsed['records'])>=count and (total is None or (following-1)*count<total) else None
+                    result['total_results'] = document.get('metadata', {}).get('total')
+                    set_wos_page(result)
+                    terminal['raw_record_count'] = result['raw_count']
                 write(cache,sealed({'stored_epoch':time.time(),'result':result}))
                 return result
             except Exception as exc:

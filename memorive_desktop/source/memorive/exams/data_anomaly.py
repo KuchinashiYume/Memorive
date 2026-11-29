@@ -20,11 +20,20 @@ SCHEMA=obj({'answers':{'type':'array','items':obj({'case_id':STRING,
 def assets():
     root=Path(__file__).with_name('assets')/'data_anomaly'
     manifest=json.loads((root/'manifest_v3.json').read_text(encoding='utf-8'))
-    for name,sha in manifest['members'].items():
-        if Path(name).name!=name or digest((root/name).read_bytes())!=sha:
+    verified = {}
+    for name, expected in manifest['members'].items():
+        if Path(name).name != name:
             raise ValueError('E2_EXAM_ASSET_HASH_MISMATCH')
-    read=lambda n:json.loads((root/n).read_text(encoding='utf-8'))
-    return manifest,read('reference_pack_v1.json'),read('answer_key_v3.json'),read('scoring_protocol_v3.json')
+        data = (root / name).read_bytes()
+        if digest(data) != expected:
+            raise ValueError('E2_EXAM_ASSET_HASH_MISMATCH')
+        verified[name] = data
+    try:
+        pack, key, protocol = (json.loads(verified[name].decode('utf-8')) for name in
+                               ('reference_pack_v1.json', 'answer_key_v3.json', 'scoring_protocol_v3.json'))
+    except KeyError as error:
+        raise ValueError('E2_EXAM_ASSET_HASH_MISMATCH') from error
+    return manifest, pack, key, protocol
 
 def score_answers(cases,answers,key):
     import jsonschema
@@ -122,6 +131,8 @@ class DataAnomalyExamExecutor:
         if reason:
             return {'status':'NOT_RUN','reason':reason,'score':None,'external_model_calls':0}
         manifest,pack,key,protocol=assets()
+        if digest(manifest) != plan['exam_tier']['source_binding']:
+            return {'status':'NOT_RUN','reason':'E2_EXAM_ASSET_HASH_MISMATCH','score':None,'external_model_calls':0}
         ids=set(plan['exam_tier']['selected_ids'])
         cases=[c for c in pack['cases'] if c['case_id'] in ids]
         run_id='workflow-exam-'+uuid.uuid4().hex

@@ -189,7 +189,12 @@ def _require_plain_path(path: Path, *, code: str) -> None:
 
 
 def _iter_directory(source: Path) -> Iterator[tuple[Path, list[str], list[str]]]:
-    for current, directory_names, file_names in os.walk(source, topdown=True, followlinks=False):
+    def directory_error(error: OSError) -> None:
+        raise SecureStorageError(
+            "SOURCE_DIRECTORY_UNREADABLE", locator=error.filename, reason=type(error).__name__
+        ) from error
+
+    for current, directory_names, file_names in os.walk(source, topdown=True, onerror=directory_error, followlinks=False):
         current_path = Path(current)
         directory_names.sort()
         file_names.sort()

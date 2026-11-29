@@ -156,7 +156,7 @@ def build_url(provider: str, query: Mapping[str, Any], policy: TransportPolicy) 
     endpoint = ALLOWED_ENDPOINTS[provider]["base_endpoint"]
     # Quoted arXiv phrases must carry percent-encoded quotes.  Leaving a raw
     # double quote in the request target is rejected by the live endpoint.
-    url = endpoint + "?" + urllib.parse.urlencode(normalized, doseq=False, safe=":()[]+-_.*")
+    url = endpoint + "?" + urllib.parse.urlencode(normalized, doseq=False, safe=":()[]-_.*")
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname != ALLOWED_ENDPOINTS[provider]["host"]:
         raise LiveTransportError("ENDPOINT_NOT_ALLOWED", url)
@@ -210,9 +210,13 @@ def _atomic_write_exclusive(path: Path, data: bytes) -> None:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        if path.exists():
-            raise LiveTransportError("IMMUTABLE_RESPONSE_PATH_EXISTS", str(path))
-        os.replace(temp, path)
+        try:
+            if os.name == "nt":
+                os.rename(temp, path)
+            else:
+                os.link(temp, path)
+        except FileExistsError as exc:
+            raise LiveTransportError("IMMUTABLE_RESPONSE_PATH_EXISTS", str(path)) from exc
     finally:
         if temp.exists():
             temp.unlink()
@@ -451,10 +455,11 @@ def execute_get(
             if not 200 <= protocol_status <= 299:
                 retryable = protocol_status == 429 or 500 <= protocol_status <= 599
                 raise LiveTransportError(f"HTTP_{protocol_status}", "non-success status", retryable=retryable)
-            raw = _read_bounded(response, policy.max_response_bytes)
+            received = _read_bounded(response, policy.max_response_bytes)
             provider_request = header_projection.get("x-request-id") or header_projection.get("x-correlation-id")
             provider_request_hash = sha256_bytes(provider_request.encode("utf-8")) if provider_request else None
-        _atomic_write_exclusive(target, raw)
+        _atomic_write_exclusive(target, received)
+        raw = received
         try:
             parsed = parser(raw)
             parser_output_hash = canonical_sha256(parsed)

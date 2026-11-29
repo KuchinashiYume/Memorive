@@ -152,8 +152,8 @@ def _common_change_digest(
         "parent_refs": parent_refs,
         "provenance_refs": evidence_refs,
         "supersedes": supersedes_digest_id,
-        "immutable_fields": IMMUTABLE_FIELDS,
-        "failure_semantics": FAILURE_SEMANTICS,
+        "immutable_fields": list(IMMUTABLE_FIELDS),
+        "failure_semantics": dict(FAILURE_SEMANTICS),
         "change_scope": list(builder.change_scope),
         "summary": f"Deterministic RESEARCH_REPORTS {kind} change log; domain details are source-backed.",
         "evidence_refs": evidence_refs,
@@ -331,7 +331,7 @@ def build_digest(
                 issues.append(issue)
             elif proof:
                 late_events.append(event)
-                late = _item(event)
+                late = deepcopy(_item(event))
                 late.update(
                     {
                         "original_window_ref": original_ref,
@@ -386,7 +386,7 @@ def build_digest(
         "cutoff_at": cutoff.isoformat(),
         "input_manifest_sha256": snapshot["manifest_sha256"],
         "generator_version": builder.generator_version,
-        "source_snapshot_refs": snapshot["members"],
+        "source_snapshot_refs": deepcopy(snapshot["members"]),
         "report_status": report_status,
         "authority_status": "shadow_non_authoritative",
         "sections": sections,

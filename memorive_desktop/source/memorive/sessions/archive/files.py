@@ -191,11 +191,12 @@ class SessionFiles:
             key = (provider, identity)
             folder = self.known().get(key)
             if db.execute('SELECT 1 FROM conversations WHERE provider=? AND provider_conversation_id=?', key).fetchone():
-                last = db.execute('SELECT MAX(revision_id) FROM revisions WHERE provider=? AND provider_conversation_id=?',
-                                  key).fetchone()[0]
                 if folder is not None:
-                    kept = [line for line in self.lines(folder / REVISIONS) if last is not None and line.get('revision_id', 0) <= last]
-                    write_atomic(folder / REVISIONS, b''.join(encode_line(line) for line in kept))
+                    held = {line.get('revision_id'): line for line in self.lines(folder / REVISIONS)}
+                    committed = db.execute('SELECT * FROM revisions WHERE provider=? AND provider_conversation_id=? '
+                                           'ORDER BY revision_id', key)
+                    write_atomic(folder / REVISIONS, b''.join(
+                        encode_line(held.get(row['revision_id']) or self._revision_line(row)) for row in committed))
                 self.write_session(db, *key)
             elif folder is not None:
                 shutil.rmtree(windows_io_path(folder))
@@ -228,7 +229,9 @@ class SessionFiles:
                 continue
             try:
                 payload = json.loads(path.read_text(encoding='utf-8-sig'))
-                if payload.get('kind') != 'session' or any(c not in payload for c in CONVERSATION_COLUMNS):
+                if (not isinstance(payload, dict) or payload.get('kind') != 'session'
+                        or any(c not in payload for c in CONVERSATION_COLUMNS)
+                        or not isinstance(payload['provider'], str) or not isinstance(payload['provider_conversation_id'], str)):
                     raise ValueError
             except (OSError, ValueError):
                 self.problems.append('SESSION_FILE_INVALID:' + folder.name)
@@ -292,9 +295,11 @@ class SessionFiles:
                     continue
                 if now is not None and (now == wanted or not whole):
                     # Not committed (or changed by hand): the database's version is the conversation's.
-                    keep = last.get(key)
-                    kept = [line for line in revisions if keep is not None and line.get('revision_id', 0) <= keep]
-                    write_atomic(folder / REVISIONS, b''.join(encode_line(line) for line in kept))
+                    held = {line.get('revision_id'): line for line in revisions}
+                    committed = db.execute('SELECT * FROM revisions WHERE provider=? AND provider_conversation_id=? '
+                                           'ORDER BY revision_id', key)
+                    write_atomic(folder / REVISIONS, b''.join(
+                        encode_line(held.get(row['revision_id']) or self._revision_line(row)) for row in committed))
                     self.write_session(db, *key)
                     repaired += 1
                     if now != wanted:

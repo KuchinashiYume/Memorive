@@ -128,9 +128,15 @@ class Attachments:
             raise ValueError('SOURCE_LINK_REJECTED')
         if path.suffix.lower() not in SUPPORTED:
             raise ValueError('ATTACHMENT_FORMAT_UNSUPPORTED')
-        if io_path.stat().st_size > MAX_FILE_BYTES:
+        size = io_path.stat().st_size
+        if size > MAX_FILE_BYTES:
             raise ValueError('SOURCE_TOO_LARGE')
-        raw = io_path.read_bytes()
+        with io_path.open('rb') as stream:
+            raw = stream.read(size + 1)
+            if len(raw) > size:
+                raw += stream.read(MAX_FILE_BYTES + 1 - len(raw))
+        if len(raw) > MAX_FILE_BYTES:
+            raise ValueError('SOURCE_TOO_LARGE')
         if not raw:
             raise ValueError('ATTACHMENT_EMPTY')
         if path.suffix.lower() == '.json':
@@ -144,12 +150,13 @@ class Attachments:
             return dict(reused, name=path.name)
         dest = self.root / (content_hash + path.suffix.lower())
         io_dest = windows_io_path(dest)
-        if io_dest.exists():  # added before: the copy on disk must still be that content
-            if digest(io_dest.read_bytes()) != content_hash:
-                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
-        else:
-            with io_dest.open('xb') as output:
-                output.write(raw)
+        from memorive.research.workspace.skill_bridge import _snapshot
+        try:
+            _snapshot(io_dest, raw)
+        except ValueError as exc:
+            if str(exc) == 'SKILL_SNAPSHOT_CONFLICT':
+                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT') from exc
+            raise
         with self.store.tx() as db:
             old = self.store.get('artifact', identity, db=db)
             reusable = bool(old and old['state'] == 'active')
@@ -206,8 +213,9 @@ class Attachments:
             with self._locks_guard:
                 lock = self._locks.setdefault(item['id'], threading.Lock())
             lock.acquire()
-            artifact = self.store.get('artifact', item['id'])
+            artifact = None
             try:
+                artifact = self.store.get('artifact', item['id'])
                 if artifact['state'] == 'active':  # another job prepared the same file meanwhile
                     item['status'] = 'READY'
                     continue
@@ -215,7 +223,8 @@ class Attachments:
                 item['status'] = 'READY'
             except Exception as exc:
                 item.update(status='ERROR', error=str(exc)[:180])
-                self.store.put('artifact', artifact['id'], artifact['project'], dict(artifact, state='error', error=item['error']))
+                if artifact is not None:
+                    self.store.put('artifact', artifact['id'], artifact['project'], dict(artifact, state='error', error=item['error']))
             finally:
                 lock.release()
             self.store.put('attachment_job', job_id, job['project'], job)
@@ -245,6 +254,8 @@ class Attachments:
         vision model of the conversation; each call's receipt is kept."""
         path = self.files.path(artifact)
         raw = windows_io_path(path).read_bytes()
+        if 'content_hash' in artifact and digest(raw) != artifact['content_hash']:
+            raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
         suffix = path.suffix.lower()
         receipts = []
 

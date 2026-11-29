@@ -29,14 +29,17 @@ def bind(workspace, library):
         if not isinstance(artifacts, list) or not 1 <= len(artifacts) <= MAX_FILES_PER_ADD:
             raise ValueError('LIBRARY_SELECTION_REQUIRED')
         offered = offered_files()
-        added, failures = [], []
+        selected = []
         for choice in artifacts:
             artifact_id = choice['id']
             record = offered.get(artifact_id)
             # The file changed or went away after the list was shown: the user chooses again.
             if record is None or choice.get('content_hash') != record['content_sha256']:
                 raise ValueError('LIBRARY_SELECTION_STALE')
-            path = library.resolve_core_private_artifact(artifact_id)
+            selected.append((artifact_id, record, library.resolve_core_private_artifact(artifact_id)))
+
+        added, failures = [], []
+        for artifact_id, record, path in selected:
             try:
                 source_hash = document_hash(record)
                 row = workspace.index.add_library_file(

@@ -811,22 +811,25 @@ def propagation_receipt(
         errors = (exc.code,)
         effective = None
         digest = None
+    from copy import deepcopy
+    chain = deepcopy(dict(subject_chain))
+    check_names = tuple(checks)
     payload = {
-        "subject_chain": dict(subject_chain),
+        "subject_chain": chain,
         "ownership_contract_version": OWNERSHIP_CONTRACT_VERSION,
         "effective_data_ownership": effective,
         "ownership_digest": digest,
-        "checks": list(checks),
+        "checks": check_names,
         "result": result,
         "error_codes": list(errors),
     }
     return OwnershipPropagationReceipt(
         receipt_id=f"OPR-{stable_sha256(payload).removeprefix('sha256:')[:24]}",
-        subject_chain=dict(subject_chain),
+        subject_chain=chain,
         ownership_contract_version=OWNERSHIP_CONTRACT_VERSION,
         effective_data_ownership=effective,
         ownership_digest=digest,
-        checks=tuple(checks),
+        checks=check_names,
         result=result,
         error_codes=errors,
     )

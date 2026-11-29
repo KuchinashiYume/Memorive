@@ -535,6 +535,11 @@ class CoreVerticalWorker:
         temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
         try:
             shutil.copyfile(windows_io_path(original), windows_io_path(temporary))
+            # An external sync can change the attachment after the locator returns.
+            # Keep failed restores out of the inbox so a later attempt can fetch it again.
+            from memorive.documents.storage.files import sha256_of
+            if sha256_of(windows_io_path(temporary)) != str(held["sha256"]).upper():
+                raise ValueError("Core_BOUND_SOURCE_HASH_MISMATCH")
             os.replace(windows_io_path(temporary), windows_io_path(path))
         finally:
             if temporary.exists():
@@ -544,16 +549,30 @@ class CoreVerticalWorker:
         """A paper whose original stays in Zotero or Obsidian keeps no copy once its job has succeeded: the inbox's
         goes, unless the app's file is no longer the one processed, or the same PDF was also given to memo itself."""
         from memorive.documents.storage import external
-        from memorive.documents.storage.files import remove_file
+        from memorive.documents.storage.files import remove_file, sha256_of
         held = item.get("held_elsewhere")
-        if not held or external.where(held)[0] != external.PRESENT:
+        if not held:
             return
         sha256 = str(item.get("content_sha256") or "").upper()
         if any(not row.get("held_elsewhere") for row in self.inbox.store.active_content_items(sha256, exclude_item_id=item["item_id"])):
             return
         path = self.inbox.path_of(str(item.get("bound_locator") or ""))
-        if path.is_file():
-            remove_file(path)
+        if not path.is_file():
+            return
+        original = windows_io_path(Path(held["path"]))
+        try:
+            if not original.is_file():
+                state, located = external.where(held)
+                if state != external.PRESENT:
+                    return
+                original = windows_io_path(located)
+            # A synced replacement can keep both size and modification time. A listing's
+            # cached digest cannot establish that the processed original still exists.
+            if sha256_of(original) != sha256:
+                return
+        except OSError:  # The external drive or file became unavailable during the check.
+            return
+        remove_file(path)
 
     def bind_artifact(self, context: CoreExecutionContext, artifact: CoreArtifact) -> None:
         """Record a file a step wrote in the job folder as the job's artifact, checked against its hash (also used by data review)."""
@@ -740,9 +759,10 @@ class CoreVerticalWorker:
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
             job = self.facade.get_job(job_id)
-        if self.mover is not None:
-            self.mover.copies.fetch(str(item.get('content_sha256') or ''))
-        source_path = self.source_path(item)
+        if job["control_state"] != "CANCELLED":
+            if self.mover is not None:
+                self.mover.copies.fetch(str(item.get('content_sha256') or ''))
+            source_path = self.source_path(item)
         if job["control_state"] == "QUEUED":
             status = self.facade.mark_running(job_id, expected_version=job["version"])
             status = self.facade.set_safe_checkpoint(

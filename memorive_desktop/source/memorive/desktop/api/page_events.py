@@ -112,9 +112,9 @@ class PageEventsMixin:
         accepted = dict(request or {})
         if accepted:
             raise ValueError("Core_EVENT_POLL_PARAMS_INVALID")
-        snapshot = self._core_event_snapshot()
-        fingerprint = _sha256_json(snapshot)
         with self._core_event_lock:
+            snapshot = self._core_event_snapshot()
+            fingerprint = _sha256_json(snapshot)
             previous = self._core_event_fingerprint
             previous_snapshot = getattr(self, "_core_event_previous_snapshot", None)
             changed = previous is not None and previous != fingerprint

@@ -567,11 +567,12 @@ def _identifier_conflicts(claims):
 def _bibliographic_identities(object_ids, by_token, conflicted_refs, unresolved_refs, claims_by_ref, producer):
     """Observations sharing an identifier become one manifestation with its bibliographic identity."""
     observation_dsu = _DisjointSet(object_ids)
+    excluded_refs = conflicted_refs | unresolved_refs
     for token_claims in by_token.values():
         eligible_refs = sorted(
             claim["observation_ref"]
             for claim in token_claims
-            if claim["observation_ref"] not in conflicted_refs | unresolved_refs
+            if claim["observation_ref"] not in excluded_refs
         )
         for ref in eligible_refs[1:]:
             observation_dsu.union(eligible_refs[0], ref)
@@ -935,12 +936,14 @@ def _conflicts_and_reviews(observation_to_manifestation, manifestation_to_cluste
         cluster_id = observation_to_cluster[claim["observation_ref"]]
         titles_by_cluster[cluster_id].add(claim["metadata_signature"]["title"])
         refs_by_cluster[cluster_id].add(claim["observation_ref"])
-    cluster_ids = sorted(titles_by_cluster)
-    for index, left_id in enumerate(cluster_ids):
-        for right_id in cluster_ids[index + 1:]:
+    clusters_by_title: dict[str, set[str]] = defaultdict(set)
+    for cluster_id, titles in titles_by_cluster.items():
+        for title in titles:
+            clusters_by_title[title].add(cluster_id)
+    for left_id in sorted(titles_by_cluster):
+        peers = {peer for title in titles_by_cluster[left_id] for peer in clusters_by_title[title] if peer > left_id}
+        for right_id in sorted(peers):
             shared_titles = sorted(titles_by_cluster[left_id] & titles_by_cluster[right_id])
-            if not shared_titles:
-                continue
             refs = sorted(refs_by_cluster[left_id] | refs_by_cluster[right_id])
             review_id = _stable_id(
                 "identity_review_",
@@ -1002,6 +1005,7 @@ def _candidate_projections(bibliographic_identities, manifestations, work_cluste
             origin = "SYNTHETIC_FIXTURE"
         if origin not in {"KEYWORD_SEARCH", "CITATION_CHAIN", "SYNTHETIC_FIXTURE"}:
             origin = "SYNTHETIC_FIXTURE"
+        aliases = sorted(_observation_alias(ref) for ref in observation_refs)
         projection = _finalize_content_hash({
             "schema_version": "discovery.service_contracts.candidate-record-identity-projection.0.1",
             "object_type": "CandidateRecord",
@@ -1010,14 +1014,14 @@ def _candidate_projections(bibliographic_identities, manifestations, work_cluste
             "producer": CANDIDATE_WRITER,
             "consumers": ["RESEARCH_RECOMMENDATIONS.SLATE_BUILDER", "NOVELTY-ASSESSMENT/CROSS"],
             "single_writer": CANDIDATE_WRITER,
-            "parents": sorted(_observation_alias(ref) for ref in observation_refs),
+            "parents": aliases,
             "supersedes": None,
             "immutable_fields": [
                 "candidate_id", "source_observation_refs", "identity_evidence_refs",
                 "bibliographic_identity_refs", "work_cluster_id", "manifestation_ids"
             ],
             "candidate_id": candidate_id,
-            "source_observation_refs": sorted(_observation_alias(ref) for ref in observation_refs),
+            "source_observation_refs": list(aliases),
             "identity_evidence_refs": observation_refs,
             "bibliographic_identity_refs": identity_refs,
             "work_cluster_id": cluster_id,

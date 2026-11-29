@@ -836,6 +836,9 @@ def derive_facet_coverage_inputs(
 
     results: list[FacetCoverageInput] = []
     all_ids = [facet.facet_id for facet in facets]
+    # _facet_token strips -ed, -es and -ing from increased/decreases/increasing.
+    result_signals = _RESULT_SIGNAL_TOKENS | {'increas', 'decreas'}
+    member_vocab = None
     for facet in facets:
         sibling_tokens: set[str] = set()
         for other_id in all_ids:
@@ -890,7 +893,7 @@ def derive_facet_coverage_inputs(
                 continue
             if not matched_bigrams:
                 continue
-            if not (unit_tokens & _RESULT_SIGNAL_TOKENS):
+            if not (unit_tokens & result_signals):
                 continue
             numeric = bool(_NUMERIC_EVIDENCE.search(evidence_text))
             new_bigrams = matched_bigrams - seen_bigrams
@@ -932,14 +935,19 @@ def derive_facet_coverage_inputs(
                 ):
                     support.append(member.chunk_ref)
         else:
+            if member_vocab is None:
+                member_vocab = [
+                    _facet_tokens(
+                        member.content,
+                        token_pattern=token_pattern,
+                        minimum_token_length=minimum_token_length,
+                        stopwords=normalized_stopwords,
+                    )
+                    for member in ordered
+                ]
             support = [
-                member.chunk_ref for member in ordered
-                if any(token in _facet_tokens(
-                    member.content,
-                    token_pattern=token_pattern,
-                    minimum_token_length=minimum_token_length,
-                    stopwords=normalized_stopwords,
-                ) for token in matched_terms)
+                member.chunk_ref for member, tokens in zip(ordered, member_vocab)
+                if not tokens.isdisjoint(matched_terms)
             ]
 
         distinct_count = len({item[2] for item in distinctive_matches})

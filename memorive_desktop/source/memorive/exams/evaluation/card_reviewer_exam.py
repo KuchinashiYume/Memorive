@@ -172,9 +172,15 @@ def resolve_json_pointer(value: Any, pointer: Any) -> tuple[bool, Any]:
                 return False, POINTER_MISSING
             current = current[part]
         elif isinstance(current, list):
-            if not part.isdigit() or int(part) >= len(current):
+            if not part.isdigit():
                 return False, POINTER_MISSING
-            current = current[int(part)]
+            try:
+                index = int(part)
+            except ValueError:
+                return False, POINTER_MISSING
+            if index >= len(current):
+                return False, POINTER_MISSING
+            current = current[index]
         else:
             return False, POINTER_MISSING
     return True, current
@@ -407,16 +413,8 @@ def audit_response(
             )
             repair_ids.add(case_id)
 
-    observed_order: list[str] = []
-    seen: set[str] = set()
-    for row in rows:
-        if not isinstance(row, Mapping):
-            continue
-        case_id = row.get("case_id")
-        if case_id in expected_set and case_id not in seen:
-            observed_order.append(case_id)
-            seen.add(case_id)
-    expected_observed_order = [case_id for case_id in expected_ids if case_id in seen]
+    observed_order = [case_id for case_id in grouped if case_id in expected_set]
+    expected_observed_order = [case_id for case_id in expected_ids if case_id in grouped]
     if observed_order != expected_observed_order:
         findings.append(
             finding(

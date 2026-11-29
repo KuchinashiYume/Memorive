@@ -445,17 +445,18 @@ def _render_prompt(module: str, replacements: Mapping[str, Any]) -> str:
         body = _PROMPTS.get(module).body
     except (KeyError, OSError) as exc:
         raise CrossAnalysisReviewError(f"PROMPT_UNAVAILABLE:{module}") from exc
-    rendered = body
-    for marker, value in replacements.items():
-        if rendered.count(marker) != 1:
+    for marker in replacements:
+        if body.count(marker) != 1:
             raise CrossAnalysisReviewError(f"PROMPT_MARKER_INVALID:{module}:{marker}")
-        rendered = rendered.replace(
-            marker,
-            json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-        )
-    if "__" in rendered:
+    markers = re.compile("|".join(map(re.escape, replacements)))
+    if "__" in markers.sub("", body):
         raise CrossAnalysisReviewError(f"PROMPT_UNRESOLVED_MARKER:{module}")
-    return rendered
+    if not replacements:
+        return body
+    return markers.sub(
+        lambda match: json.dumps(replacements[match.group()], ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        body,
+    )
 
 
 def _parse_json_object(raw: Any) -> dict[str, Any]:
@@ -877,7 +878,7 @@ def _apply_repairs(
                 "reason": row["reason"],
             }
         )
-    for path, _target, _row in sorted(delete_rows, key=lambda item: item[0], reverse=True):
+    for path, _target, _row in sorted(delete_rows, key=lambda item: int(item[0].rsplit("/", 1)[1]), reverse=True):
         _delete_pointer(candidate, path)
     if _protected_projection(candidate) != _protected_projection(analysis):
         raise CrossAnalysisReviewError("REPAIR_PROTECTED_FIELD_CHANGED")
@@ -981,15 +982,12 @@ def _finalize(
         if review["status"] != "RESOLVED":
             to_delete.append(target)
             dispositions[target["target_id"]] = "OPTIONAL_UNRESOLVED_AFTER_DELTA"
-    for target in sorted(
-        to_delete,
-        key=lambda item: item.get("deletion_path") or item["target_path"],
-        reverse=True,
-    ):
-        deletion_path = target.get("deletion_path")
-        if not deletion_path:
+    if to_delete:
+        if any(not target.get("deletion_path") for target in to_delete):
             raise CrossAnalysisReviewError("DELETE_TARGET_NOT_OPTIONAL_ITEM")
-        _delete_pointer(final, deletion_path)
+        omitted_item_ids = {target["claim_id"].removeprefix("section_item:") for target in to_delete}
+        for section in final["sections"]:
+            section["items"] = [item for item in section["items"] if item["item_id"] not in omitted_item_ids]
     omitted = [
         target
         for target in delta_view["targets"]

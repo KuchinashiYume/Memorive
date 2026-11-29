@@ -116,6 +116,8 @@ class StorageLocations:
         state = (str(database), found.st_mtime_ns, found.st_size)
         if self._read is None or self._read[0] != state:
             with closing(sqlite3.connect(database, timeout=15)) as db:
+                # Locations and the products that refer to them belong to one committed register.
+                db.execute("BEGIN")
                 locations = {i: Location(i, name, Path(path), bool(removed)) for i, name, path, removed in
                              db.execute("SELECT id, name, path, removed FROM locations ORDER BY rowid")}
                 choices = dict(db.execute("SELECT name, location FROM choices").fetchall())

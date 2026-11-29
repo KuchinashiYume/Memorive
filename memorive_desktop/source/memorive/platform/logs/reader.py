@@ -17,23 +17,29 @@ def extract_module_logs(module: str, *, log_path: Path | str | None = None,
 
     src = Path(log_path) if log_path else get_log_path()
     dst = Path(out_path) if out_path is not None else None
-    if dst is not None and dst.resolve() == src.resolve():
-        raise ValueError(
-            "out_path 不能等于源 log.txt(避免把正式日志覆盖成抽取子集;守 append-only 红线)"
-        )
+    if dst is not None:
+        try:
+            same_log = dst.samefile(src)
+        except FileNotFoundError:
+            same_log = dst.resolve() == src.resolve()
+        if same_log:
+            raise ValueError(
+                "out_path 不能等于源 log.txt(避免把正式日志覆盖成抽取子集;守 append-only 红线)"
+            )
 
     picked: list[str] = []
     if src.exists():
-        with src.open("r", encoding="utf-8") as f:
-            for raw in f:
-                line = raw.strip()
-                if not line:
-                    continue
+        with src.open("rb") as f:
+            # Decode records separately and retain support for CR-only logs.
+            for raw in (row for block in f for row in block.splitlines()):
                 try:
+                    line = raw.decode("utf-8").strip()
+                    if not line:
+                        continue
                     entry = json.loads(line)
-                except json.JSONDecodeError:
-                    continue                            # a malformed line (normal writes make none)
-                if entry.get("module") == module:
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(entry, dict) and entry.get("module") == module:
                     picked.append(line)
 
     if dst is not None:

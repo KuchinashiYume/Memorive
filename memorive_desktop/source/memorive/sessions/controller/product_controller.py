@@ -122,16 +122,17 @@ class SessionsProductController(
         self._refinement_root = self.state_root / "refinement_private"
         self._refinement_root.mkdir(parents=True, exist_ok=True)
         self._refinement_settings_path = self.state_root / "refinement_settings_v1.json"
-        if not self._refinement_settings_path.exists():
-            self._write_private_json(
-                self._refinement_settings_path,
-                {
-                    "schema_version": "DesktopSessionRefinementSettings-v1",
-                    "profile_ref": "",
-                    "include_tasks": True,
-                    "include_risks": True,
-                },
-            )
+        with self._state_lock:
+            if not self._refinement_settings_path.exists():
+                self._write_private_json(
+                    self._refinement_settings_path,
+                    {
+                        "schema_version": "DesktopSessionRefinementSettings-v1",
+                        "profile_ref": "",
+                        "include_tasks": True,
+                        "include_risks": True,
+                    },
+                )
         self._metrics = {
             "synthetic_fixture_reads": 0,
             "local_projection_writes": 0,
@@ -157,29 +158,30 @@ class SessionsProductController(
             "refinement_lifecycle_projection_failures": 0,
             "refinement_queue_projection_failures": 0,
         }
-        if not self.state_path.exists():
-            self._save(
-                {
-                    "schema_version": "SessionsSessionProjectionState-v3",
-                    "revision": 0,
-                    "sessions": {},
-                    "capture_jobs": {},
-                    "fault_history": [],
-                    "last_filter": {
-                        "source": "all",
-                        "search": "",
-                        "limit_per_source": 30,
-                    },
-                    "source_status": {},
-                    "hidden_projection_ids": [],
-                }
-            )
-        else:
-            raw_state = json.loads(self.state_path.read_text(encoding="utf-8"))
-            migrated_state = self._migrate_state(raw_state)
-            if migrated_state != raw_state:
-                self._save(migrated_state)
-        self._validate_state(self._load())
+        with self._state_lock:
+            if not self.state_path.exists():
+                self._save(
+                    {
+                        "schema_version": "SessionsSessionProjectionState-v3",
+                        "revision": 0,
+                        "sessions": {},
+                        "capture_jobs": {},
+                        "fault_history": [],
+                        "last_filter": {
+                            "source": "all",
+                            "search": "",
+                            "limit_per_source": 30,
+                        },
+                        "source_status": {},
+                        "hidden_projection_ids": [],
+                    }
+                )
+            else:
+                raw_state = json.loads(self.state_path.read_text(encoding="utf-8"))
+                migrated_state = self._migrate_state(raw_state)
+                if migrated_state != raw_state:
+                    self._save(migrated_state)
+            self._validate_state(self._load())
 
     @property
     def session_archive(self) -> SessionArchive:
@@ -295,15 +297,15 @@ class SessionsProductController(
             page_offset=0,
             page_size=30,
         )
-        total_count = len(self._filtered_rows())
+        capabilities = self._source_capabilities()
         return {
             "schema_version": "SessionsSessionsBootstrapProjection-v2",
             "records": rows,
             "record_count": len(rows),
-            "total_count": total_count,
+            "total_count": pagination["page_available_count"],
             "discovery_window_days": self.discovery_window_days,
-            "source_capabilities": self._source_capabilities(),
-            "source_count": len(self._source_capabilities()),
+            "source_capabilities": capabilities,
+            "source_count": len(capabilities),
             "source_status": refresh["source_status"],
             "source_access_envelope_status": "ACTIVE_LOCAL_READ_ONLY",
             "real_source_channels_assessed": refresh["available_source_count"],
@@ -494,21 +496,9 @@ class SessionsProductController(
     def _delete_local(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"local_projection_id"})
         projection_id = str(accepted["local_projection_id"])
-        self._get_internal(projection_id)
-        state = self._load()
-        hidden = set(state["hidden_projection_ids"])
-        hidden.add(projection_id)
-        state["hidden_projection_ids"] = sorted(hidden)
-        self._save(state)
-        return {
-            "schema_version": "SessionsDeleteReceipt-v2",
-            "local_projection_id": projection_id,
-            "local_projection_hidden": True,
-            "local_projection_deleted": False,
-            "source_record_deleted": False,
-            "remote_session_mutated": False,
-            "status": "PASS",
-        }
+        if not projection_id:
+            raise SessionProductError("SESSION_NOT_FOUND")
+        return self._bulk_delete_local({"local_projection_ids": [projection_id]})["receipts"][0]
 
     def _bulk_delete_local(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"local_projection_ids"})
@@ -520,7 +510,24 @@ class SessionsProductController(
             or len(values) != len(set(values))
         ):
             raise SessionProductError("SESSION_IDS_INVALID")
-        receipts = [self.call("sessions.delete_local", {"local_projection_id": value}) for value in values]
+        state = self._load()
+        hidden = set(state["hidden_projection_ids"])
+        receipts = []
+        for projection_id in values:
+            row = state["sessions"].get(projection_id)
+            if not row or row.get("deleted") or projection_id in hidden:
+                raise SessionProductError("SESSION_NOT_FOUND")
+            receipts.append({
+                "schema_version": "SessionsDeleteReceipt-v2",
+                "local_projection_id": projection_id,
+                "local_projection_hidden": True,
+                "local_projection_deleted": False,
+                "source_record_deleted": False,
+                "remote_session_mutated": False,
+                "status": "PASS",
+            })
+        state["hidden_projection_ids"] = sorted(hidden.union(values))
+        self._save(state)
         return {
             "schema_version": "SessionsBulkDeleteReceipt-v2",
             "selected_count": len(values),

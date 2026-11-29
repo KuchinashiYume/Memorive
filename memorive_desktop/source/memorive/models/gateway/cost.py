@@ -94,16 +94,19 @@ class CostManager:
             )
             if not value
         ]
-        prompt_details = (usage_raw or {}).get("prompt_tokens_details") or {}
-        cache_evidence_present = bool(
-            prompt_details.get("cached_tokens")
-            or prompt_details.get("cache_creation_tokens")
-            or (usage_raw or {}).get("cache_read_input_tokens")
-            or (usage_raw or {}).get("cache_write_input_tokens")
-        )
         includes_cache = result.get("input_includes_cache")
-        if cache_evidence_present and not isinstance(includes_cache, bool):
-            missing.append("INPUT_CACHE_INCLUSION_SEMANTICS_MISSING")
+        if not isinstance(includes_cache, bool):
+            from memorive.models.gateway.prompt_cache import cache_usage
+
+            fields = usage_raw or {}
+            prompt_details = fields.get("prompt_tokens_details") or {}
+            reported = cache_usage(fields)
+            # Older provider fields also require an explicit basis before their counts are interpreted.
+            if (any(reported["evidence_fields"].values()) or reported["write_tokens"]
+                    or fields.get("cache_read_tokens") or prompt_details.get("cache_creation_tokens")
+                    or prompt_details.get("cached_tokens") or fields.get("cache_read_input_tokens")
+                    or fields.get("cache_write_input_tokens")):
+                missing.append("INPUT_CACHE_INCLUSION_SEMANTICS_MISSING")
         usage = None
         if not missing:
             usage = UsageObservation.from_provider_usage(

@@ -766,53 +766,13 @@ class LibraryProductController:
         )
 
     def resolve_refinement_private_artifact(self, artifact_id: str) -> Path:
-        entry = self._refinement_entries_by_artifact_id.get(str(artifact_id or ""))
-        if entry is None:
-            raise LibraryProductError("LIBRARY_REFINEMENT_ARTIFACT_NOT_FOUND")
-        private_file = entry.get("private_file")
-        if (
-            not isinstance(private_file, str)
-            or not private_file
-            or Path(private_file).is_absolute()
-            or Path(private_file).name != private_file
-            or any(part in {"", ".", ".."} for part in Path(private_file).parts)
-        ):
-            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_PATH_INVALID")
-        root = self.refinement_product_root.resolve(strict=True)
-        candidate = root / private_file
-        try:
-            attributes = candidate.lstat()
-            target = candidate.resolve(strict=True)
-        except OSError as error:
-            raise LibraryProductError(
-                "LIBRARY_REFINEMENT_PRIVATE_FILE_UNAVAILABLE"
-            ) from error
-        reparse_mask = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
-        if (
-            candidate.is_symlink()
-            or bool(getattr(attributes, "st_file_attributes", 0) & reparse_mask)
-            or not target.is_relative_to(root)
-            or not target.is_file()
-        ):
-            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_FILE_INVALID")
-        try:
-            payload = json.loads(target.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
-            raise LibraryProductError(
-                "LIBRARY_REFINEMENT_PRIVATE_FILE_UNREADABLE"
-            ) from error
-        if _sha256_json(payload) != entry["draft_sha256"]:
-            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_HASH_MISMATCH")
-        return target
+        return self._refinement_draft(artifact_id)[0]
 
     def resolve_refinement_readable_artifact(self, artifact_id: str) -> Path:
         from memorive.documents.library.refinement_markdown import readable_name, render
         with self._refinement_lock:
-            original = self.resolve_refinement_private_artifact(artifact_id)
-            payload = json.loads(original.read_text(encoding="utf-8"))
+            original, payload = self._refinement_draft(artifact_id)
             entry = self._refinement_entries_by_artifact_id[artifact_id]
-            if _sha256_json(payload) != entry["draft_sha256"]:
-                raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_HASH_MISMATCH")
             target = original.parent / readable_name(artifact_id, payload["display_name"])
             edits = self._refinement_history(artifact_id, payload)[-1]["edits"]
             content = render(payload, entry["draft_sha256"], edits).encode("utf-8")
@@ -878,8 +838,44 @@ class LibraryProductController:
         return [first, *self._load_refinement_edit_log().get(artifact_id, [])]
 
     def _refinement_draft(self, artifact_id: str) -> tuple[Path, dict[str, Any]]:
-        original = self.resolve_refinement_private_artifact(artifact_id)
-        return original, json.loads(original.read_text(encoding="utf-8"))
+        entry = self._refinement_entries_by_artifact_id.get(str(artifact_id or ""))
+        if entry is None:
+            raise LibraryProductError("LIBRARY_REFINEMENT_ARTIFACT_NOT_FOUND")
+        private_file = entry.get("private_file")
+        if (
+            not isinstance(private_file, str)
+            or not private_file
+            or Path(private_file).is_absolute()
+            or Path(private_file).name != private_file
+            or any(part in {"", ".", ".."} for part in Path(private_file).parts)
+        ):
+            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_PATH_INVALID")
+        root = self.refinement_product_root.resolve(strict=True)
+        candidate = root / private_file
+        try:
+            attributes = candidate.lstat()
+            target = candidate.resolve(strict=True)
+        except OSError as error:
+            raise LibraryProductError(
+                "LIBRARY_REFINEMENT_PRIVATE_FILE_UNAVAILABLE"
+            ) from error
+        reparse_mask = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        if (
+            candidate.is_symlink()
+            or bool(getattr(attributes, "st_file_attributes", 0) & reparse_mask)
+            or not target.is_relative_to(root)
+            or not target.is_file()
+        ):
+            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_FILE_INVALID")
+        try:
+            payload = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise LibraryProductError(
+                "LIBRARY_REFINEMENT_PRIVATE_FILE_UNREADABLE"
+            ) from error
+        if _sha256_json(payload) != entry["draft_sha256"]:
+            raise LibraryProductError("LIBRARY_REFINEMENT_PRIVATE_HASH_MISMATCH")
+        return target, payload
 
     @classmethod
     def _checked_item_edit(cls, edit: Any, kind: str) -> dict[str, Any] | None:
@@ -1604,9 +1600,10 @@ class LibraryProductController:
             state = self._load()
             for key, value in accepted.items():
                 state[key] = value
+            self._validate_state(state)
+            projection = self._list(accepted)
             self._save(state)
-            projection = self._list({})
-            return {"schema_version": "LibraryViewSnapshotChangedReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "revision": self._load()["revision"], "status": "PASS"}
+            return {"schema_version": "LibraryViewSnapshotChangedReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "revision": state["revision"], "status": "PASS"}
         if method == "library.select":
             self._require_keys(accepted, {"artifact_id"})
             requested_id = str(accepted["artifact_id"])

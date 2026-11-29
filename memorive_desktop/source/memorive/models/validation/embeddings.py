@@ -492,26 +492,16 @@ class _EmbeddingExecutionMixin:
             data = document.get("data")
             if not isinstance(data, list):
                 raise ValueError("EMBEDDING_RESPONSE_INVALID")
-            ordered = sorted(
-                data,
-                key=lambda row: (
-                    row.get("index")
-                    if isinstance(row, Mapping)
-                    and isinstance(row.get("index"), int)
-                    else -1
-                ),
-            )
-            batch_vectors = [
-                row.get("embedding")
-                for row in ordered
-                if isinstance(row, Mapping)
-            ]
-            if (
-                len(batch_vectors) != len(batch)
-                or any(not isinstance(row, list) for row in batch_vectors)
+            if len(data) != len(batch) or any(
+                not isinstance(row, Mapping) or not isinstance(row.get("embedding"), list) for row in data
             ):
                 raise ValueError("EMBEDDING_VECTOR_COUNT_INVALID")
-            attempt.vectors.extend(batch_vectors)
+            if any("index" in row for row in data):
+                indices = [row.get("index") for row in data]
+                if any(type(index) is not int for index in indices) or set(indices) != set(range(len(batch))):
+                    raise ValueError("EMBEDDING_VECTOR_INDEX_INVALID")
+                data.sort(key=lambda row: row["index"])
+            attempt.vectors.extend(row["embedding"] for row in data)
             raw_usage = (
                 document.get("usage")
                 if isinstance(document.get("usage"), Mapping)

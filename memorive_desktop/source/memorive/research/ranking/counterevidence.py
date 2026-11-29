@@ -284,6 +284,7 @@ def select_counterevidence_candidates(
     paper_counts: defaultdict[str, int] = defaultdict(int)
     diversity_skips: defaultdict[str, set[str]] = defaultdict(set)
 
+    similarities: dict[str, float] = {}
     while remaining and len(selected) < slots:
         scored: list[tuple[float, float, str, dict[str, Any]]] = []
         for candidate_id, candidate in remaining.items():
@@ -295,9 +296,10 @@ def select_counterevidence_candidates(
                 continue
             if selected:
                 maximum_similarity = max(
-                    1.0 - distances[candidate_id][chosen["candidate_id"]]
-                    for chosen in selected
+                    similarities.get(candidate_id, 0.0),
+                    1.0 - distances[candidate_id][selected[-1]["candidate_id"]],
                 )
+                similarities[candidate_id] = maximum_similarity
             else:
                 maximum_similarity = 0.0
             mmr_score = math.fsum(

@@ -106,7 +106,9 @@ def read_registry_events_without_side_effects(root: Path | str) -> list[dict[str
                 "SOURCE_CORRUPT_BLOCKED", f"truncated Registry tail: {path.name}"
             )
         try:
-            lines = raw.decode("utf-8").splitlines()
+            from io import StringIO
+
+            lines = StringIO(raw.decode("utf-8"), newline=None)
         except UnicodeDecodeError as exc:
             raise MigrationPreflightError(
                 "SOURCE_CORRUPT_BLOCKED", f"invalid Registry UTF-8: {path.name}"
@@ -809,7 +811,8 @@ def _artifact_maps(
             base[payload["artifact_id"]] = copy.deepcopy(payload)
             effective[payload["artifact_id"]] = copy.deepcopy(payload)
         elif event_type == "lineage_resolution_event":
-            effective[payload["artifact_id"]] = copy.deepcopy(payload["new_envelope"])
+            artifact_id = payload["artifact_id"]
+            effective[artifact_id] = copy.deepcopy({**payload["new_envelope"], "locator": effective[artifact_id]["locator"]})
         elif event_type == "artifact_location_event":
             effective[payload["artifact_id"]]["locator"] = copy.deepcopy(payload["locator"])
         elif event_type == "lineage_resolution":

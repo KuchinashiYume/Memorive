@@ -259,18 +259,26 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
         if self._successor_assets is not None:
             return self._successor_assets
         manifest = self._verify_successor_checksums()
-        production = _load_json(
-            self._reference_pack_root / "public" / "production_corpora.json"
-        )
-        gold_document = _load_json(
-            self._reference_pack_root / "gold" / "production_gold.json"
-        )
-        sample = _load_json(
-            self._reference_pack_root / "sampling" / "adversarial_sample.json"
-        )
-        protocol = _load_json(
-            self._reference_pack_root / "scoring" / "scoring_protocol.json"
-        )
+        import io
+        import json
+
+        def read_member(relative: str) -> tuple[dict[str, Any], str]:
+            path = self._reference_pack_root / relative
+            raw = path.read_bytes()
+            checksum = hashlib.sha256(raw).hexdigest().upper()
+            declared = manifest["files"].get(relative)
+            if declared is not None and declared != checksum:
+                raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_SUCCESSOR_FILE_HASH_INVALID")
+            with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as text:
+                value = json.load(text)
+            if not isinstance(value, dict):
+                raise ValueError(f"WORKFLOW_MODEL_EXAM_JSON_OBJECT_REQUIRED:{path.name}")
+            return value, checksum
+
+        production, _ = read_member("public/production_corpora.json")
+        gold_document, _ = read_member("gold/production_gold.json")
+        sample, _ = read_member("sampling/adversarial_sample.json")
+        protocol, scoring_protocol_sha256 = read_member("scoring/scoring_protocol.json")
         revision = manifest["pack_revision"]
         corpora = production.get("corpora")
         tasks = production.get("tasks")
@@ -439,6 +447,8 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
                 / "gold"
                 / f"form_{form_id}_gold.json"
             )["gold"]
+            if any(index < 1 or index > len(form_corpora) for index in indices):
+                raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_LEGACY_SAMPLE_INVALID")
             selected_corpora = [form_corpora[index - 1] for index in indices]
             selected_ids = {str(row["corpus_id"]) for row in selected_corpora}
             selected_tasks = [
@@ -468,6 +478,7 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             "corpus_by_id": corpus_by_id,
             "tasks_by_corpus": tasks_by_corpus,
             "protocol": protocol,
+            "scoring_protocol_sha256": scoring_protocol_sha256,
             "reference_pack_sha256": _file_sha256(
                 self._reference_pack_root / "SHA256SUMS.txt"
             ),
@@ -504,9 +515,7 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
         batch_size = self._batch_size(target)
         maximum_model_calls = self._physical_call_count(batch_size)
         manifest = assets["manifest"]
-        scoring_protocol_sha256 = _file_sha256(
-            self._reference_pack_root / "scoring" / "scoring_protocol.json"
-        )
+        scoring_protocol_sha256 = assets["scoring_protocol_sha256"]
         comparison_basis = {
             "exam_category_id": "Quality_NEW_EMBEDDING_PRODUCTION_RECALL_REFERENCE_REGRESSION",
             "role_id": "EMBEDDING_TEXT",
@@ -848,6 +857,9 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             collected: dict[str, list[float]] = {}
             batch_size = int(run.plan["maximum_inputs_per_model_request"])
             for start_index in range(0, len(rows), batch_size):
+                cap = run.plan.get("budget_cap_cny")
+                if cap is not None and (not run.state["cost_estimate_complete"] or run.state["estimated_cost_cny"] >= cap):
+                    raise ValueError("WORKFLOW_MODEL_EXAM_COST_CAP_NOT_VERIFIABLE_OR_EXCEEDED")
                 batch_rows = rows[start_index : start_index + batch_size]
                 inputs = [str(row["text"]) for row in batch_rows]
                 input_ids = [str(row["key"]) for row in batch_rows]

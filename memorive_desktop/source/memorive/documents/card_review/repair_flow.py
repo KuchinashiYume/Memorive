@@ -108,8 +108,14 @@ def _atomic_write(path: Path, data: bytes) -> None:
     except BaseException:
         try:
             os.unlink(tmp)
-        except OSError:
-            pass
+        except OSError as error:
+            # The temporary file stays beside the record; the write's own error is raised below.
+            try:
+                from memorive.platform.logs import log_error
+                log_error("EVIDENCE_REVIEW", "返修记录写入失败后未能删除临时文件(临时文件留在原处)",
+                          context={"step": "repair_atomic_write", "error": type(error).__name__})
+            except Exception:
+                pass
         raise
 
 
@@ -339,18 +345,18 @@ def _partition_repair_bundle(
     base = {key: copy.deepcopy(value) for key, value in bundle.items() if key != "targets"}
     targets = list(bundle.get("targets", []))
     signatures = []
+    signature_counts = defaultdict(int)
     for target in targets:
         sources = target.get("candidate_sources")
         if not isinstance(sources, list):
             raise RepairContractError("repair target candidate_sources must be a list")
-        signatures.append(tuple(sorted({
+        signature = tuple(sorted({
             row.get("chunk_id")
             for row in sources
             if isinstance(row, dict) and isinstance(row.get("chunk_id"), str)
-        })))
-    signature_counts = {
-        signature: signatures.count(signature) for signature in set(signatures)
-    }
+        }))
+        signatures.append(signature)
+        signature_counts[signature] += 1
     grouped: dict[tuple, list[dict]] = {}
     for target, signature in zip(targets, signatures):
         # Matching source scopes stay together even across fields; a one-off scope joins its siblings in the
@@ -364,7 +370,7 @@ def _partition_repair_bundle(
     batches = []
     for targets in grouped.values():
         for start in range(0, len(targets), max_targets):
-            batch_targets = copy.deepcopy(targets[start:start + max_targets])
+            batch_targets = targets[start:start + max_targets]
             source_by_id = {}
             for target in batch_targets:
                 for row in target["candidate_sources"]:
@@ -813,12 +819,17 @@ def _initial_review(
             try:
                 saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
                 if (
-                    saved.get("schema_version") == "MemoNode04BatchCheckpoint-v2"
+                    isinstance(saved, dict)
+                    and saved.get("schema_version") == "MemoNode04BatchCheckpoint-v2"
                     and saved.get("status") == "VALIDATED"
                     and saved.get("prompt_sha256") == prompt_sha256
                     and saved.get("expected_locations") == batch_expected_locations
                     and saved.get("expected_items") == batch_expected_items
                     and isinstance(saved.get("rows"), list)
+                    and all(isinstance(row, dict) and isinstance(row.get("location"), str)
+                            and type(row.get("item_index")) is int
+                            and row["item_index"] in batch_expected_items.get(row["location"], ())
+                            for row in saved["rows"])
                 ):
                     rows = saved["rows"]
                     problems = _tx._validate_batch_rows(
@@ -827,7 +838,7 @@ def _initial_review(
                     log_reason("EVIDENCE_REVIEW", "node04_batch_checkpoint_hit",
                         f"04 batch {batch_index + 1}/{len(batches)} reused validated checkpoint",
                         event_category="verify", target=str(card_path))
-            except (OSError, ValueError, TypeError, DecisionError):
+            except (OSError, ValueError, KeyError, TypeError, DecisionError):
                 rows = None
         if rows is None:
             rows, problems = _tx._run_batch_stage_with_one_contract_retry(
@@ -1381,6 +1392,7 @@ def repair_and_admit(
         omissions=omissions,
     )
 
+    verify_provider, verify_model = _tx._verify_slot()
     trace = {
         "flow": "distill__whole_card_review__batch_repair__changed_item_review__tombstone",
         "card": str(card_path),
@@ -1388,8 +1400,8 @@ def repair_and_admit(
         "initial_report_id": initial_report.report_id,
         "final_report_id": final_report_id,
         "verify_calls": counts["verify"],
-        "verify_provider": _tx._verify_slot()[0],
-        "verify_model": _tx._verify_slot()[1],
+        "verify_provider": verify_provider,
+        "verify_model": verify_model,
         "distill_repair_calls": counts["distill"],
         "repair_batch_count": repair_batch_count,
         "repair_batch_failures": repair_batch_failures,

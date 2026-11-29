@@ -294,7 +294,7 @@ class RefinementQueueMixin:
         for path in (self._refinement_draft_path(projection_id, job_id), self._refinement_root / f"{projection_id}.json"):
             try:
                 draft = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
                 continue
             if isinstance(draft, Mapping) and draft.get("task_id") == job_id:
                 return draft

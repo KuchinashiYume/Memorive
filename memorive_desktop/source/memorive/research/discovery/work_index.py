@@ -202,10 +202,11 @@ class WorkIndex:
                 wid=self._ensure(db,row)
                 if wid is None or not row.get('primary_direction_id'):
                     continue
-                if any(canonical_manifestation(r[0])==manifestation(row) for r in db.execute('SELECT manifestation FROM delivered WHERE work_id=? AND direction_id=?',(wid,row['primary_direction_id']))):
+                variant=manifestation(row)
+                if any(canonical_manifestation(r[0])==variant for r in db.execute('SELECT manifestation FROM delivered WHERE work_id=? AND direction_id=?',(wid,row['primary_direction_id']))):
                     continue
                 db.execute('INSERT OR IGNORE INTO delivered VALUES(?,?,?,?,?)',
-                    (wid,manifestation(row),row['primary_direction_id'],run_id,encode(row)))
+                    (wid,variant,row['primary_direction_id'],run_id,encode(row)))
             db.execute('INSERT OR REPLACE INTO indexed_inputs VALUES(?,?)',('history:'+run_id,fingerprint))
             db.commit()
 
@@ -228,15 +229,19 @@ class WorkIndex:
         record=dict(metadata,content_sha256=item.get('content_sha256'),item_id=item['item_id'])
         with self.lock,closing(self.connect()) as db:
             db.execute('BEGIN IMMEDIATE')
+            version = int(item.get('version', -1))
+            if not check_duplicate and version >= 0:
+                previous = db.execute(
+                    'SELECT work_id FROM files WHERE item_id=? AND source_version>=?',
+                    (item['item_id'], version),
+                ).fetchone()
+                if previous:
+                    db.commit()
+                    return {'status':'STALE_OR_REPLAY_IGNORED','work_id':previous[0],'duplicate_item_id':None}
             wid=self._ensure(db,record)
             if not wid:
                 db.commit()
                 return {'status':'UNRESOLVED','work_id':None,'duplicate_item_id':None}
-            version=int(item.get('version',-1))
-            previous=db.execute('SELECT source_version FROM files WHERE item_id=?',(item['item_id'],)).fetchone()
-            if not check_duplicate and previous and version>=0 and previous[0]>=version:
-                db.commit()
-                return {'status':'STALE_OR_REPLAY_IGNORED','work_id':wid,'duplicate_item_id':None}
             variant=manifestation(record)
             # Unknown manifestation is byte-specific, never an approximate title merge.
             if not record_identifiers(record):

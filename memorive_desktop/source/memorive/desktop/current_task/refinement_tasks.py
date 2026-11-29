@@ -139,7 +139,10 @@ class SessionRefinementTaskStore:
                 from memorive.platform.language import validate
                 validate(task["language_context"])
             nodes = task.get("nodes")
-            if not isinstance(nodes, list) or [row.get("node_id") for row in nodes if isinstance(row, Mapping)] != list(REFINEMENT_NODE_IDS):
+            if not isinstance(nodes, list) or len(nodes) != len(REFINEMENT_NODE_IDS) or any(
+                not isinstance(row, Mapping) or row.get("node_id") != expected
+                for row, expected in zip(nodes, REFINEMENT_NODE_IDS)
+            ):
                 raise RefinementTaskError("REFINEMENT_TASK_NODES_INVALID")
 
     def _mutate(self, callback: Any) -> Any:
@@ -244,12 +247,12 @@ class SessionRefinementTaskStore:
 
     def get_job(self, job_id: str) -> dict[str, Any]:
         with self._lock:
-            return deepcopy(self._task(self._read_state(), job_id))
+            return self._task(self._read_state(), job_id)
 
     def list_jobs(self) -> list[dict[str, Any]]:
         with self._lock:
-            values = list(self._read_state()["tasks"].values())
-        return sorted((deepcopy(row) for row in values), key=lambda row: row["created_at"], reverse=True)
+            values = self._read_state()["tasks"].values()
+        return sorted(values, key=lambda row: row["created_at"], reverse=True)
 
     def remove_tasks(self, job_ids: list[str] | tuple[str, ...]) -> dict[str, Any]:
         accepted = tuple(dict.fromkeys(_safe_text(value, 160) for value in job_ids))
@@ -315,7 +318,7 @@ class SessionRefinementTaskStore:
             ),
             None,
         )
-        return deepcopy(active or matches[0])
+        return active or matches[0]
 
     def is_cancelled(self, job_id: str) -> bool:
         return self.get_job(job_id)["control_state"] == "CANCELLED"
@@ -516,7 +519,7 @@ class SessionRefinementTaskStore:
                 "local_projection_id": task["local_projection_id"],
                 "selected_profile_ref": task["selected_profile_ref"],
                 "error_code": task["error_code"],
-                "workflow_nodes": deepcopy(task["nodes"]),
+                "workflow_nodes": task["nodes"],
                 "model_calls": task["model_calls"],
                 "external_model_calls": task["external_model_calls"],
                 "created_at": task["created_at"],
@@ -531,12 +534,13 @@ class SessionRefinementTaskStore:
 
     def project(self, job_id: str, *, selected_node_id: str | None = None) -> dict[str, Any]:
         task = self.get_job(job_id)
-        nodes = deepcopy(task["nodes"])
+        nodes = task["nodes"]
         for node in nodes:
             node["configuration_source"] = "SESSION_REFINEMENT_CREATION_SNAPSHOT"
             node["locator"] = f"memorive://step/{node['node_id']}?job_id={job_id}&attempt_id={task['attempt_id']}"
         accepted_selection = selected_node_id if selected_node_id in REFINEMENT_NODE_IDS else None
         completed = sum(row["state"] == "COMPLETED" for row in nodes)
+        presentation = state_presentation(task["control_state"])
         return {
             "schema_version": "CurrentTaskProjection-v1",
             "route": "current-task",
@@ -545,8 +549,8 @@ class SessionRefinementTaskStore:
             "attempt_id": task["attempt_id"],
             "job_locator": f"memorive://job/{job_id}",
             "attempt_locator": f"memorive://attempt/{task['attempt_id']}?job_id={job_id}",
-            "view_state": state_presentation(task["control_state"])["view_state"],
-            "state_presentation": state_presentation(task["control_state"]),
+            "view_state": presentation["view_state"],
+            "state_presentation": presentation,
             "state_axes": {
                 "job_control_state": task["control_state"],
                 "verification_result": "PASS" if task["control_state"] == "SUCCEEDED" else "NOT_ASSESSED",

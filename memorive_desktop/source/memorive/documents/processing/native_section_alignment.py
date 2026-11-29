@@ -50,12 +50,12 @@ def build_native_section_index(folder, source_sha256):
     matches = [p for p in Path(folder).glob('*.pdf') if p.name.startswith('[PDF]')]
     if len(matches) != 1 or not source_sha256:
         return {}, {'status': 'NOT_AVAILABLE'}
-    pdf = matches[0]
-    if hashlib.sha256(pdf.read_bytes()).hexdigest().upper() != source_sha256.upper():
+    pdf_bytes = matches[0].read_bytes()
+    if hashlib.sha256(pdf_bytes).hexdigest().upper() != source_sha256.upper():
         raise ValueError('CHINESE_SECTION_SOURCE_HASH_MISMATCH')
     index, headings, stack, previous_number = {}, [], [], None
     reference_started = False
-    with open_pdf(pdf) as document:
+    with open_pdf(pdf_bytes) as document:
         for page_number in range(1, document.page_count + 1):
             letters, labels = [], []
             all_letters, all_labels = [], []

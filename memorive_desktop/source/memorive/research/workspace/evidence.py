@@ -55,9 +55,17 @@ def tokens(text):
 
 def source_bytes(path):
     path_io = windows_io_path(path)
-    if path_io.stat().st_size > 24 * 1024 * 1024:
+    limit = 24 * 1024 * 1024
+    size = path_io.stat().st_size
+    if size > limit:
         raise ValueError('SOURCE_TOO_LARGE')
-    return path_io.read_bytes()
+    with path_io.open('rb') as stream:
+        raw = stream.read(size + 1)
+        if len(raw) > size:
+            raw += stream.read(limit + 1 - len(raw))
+    if len(raw) > limit:
+        raise ValueError('SOURCE_TOO_LARGE')
+    return raw
 
 
 def source_pages(path, raw):
@@ -209,6 +217,15 @@ class EvidenceIndex:
             structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash, job_id)
         snapshot = self._snapshot(raw, raw_hash, path.suffix.lower())
         identity = library_artifact(project, external_id)
+        def put_artifact(db, count):
+            artifact = {
+                'project': project, 'title': title, 'path': str(snapshot), 'root': str(snapshot.parent.resolve()),
+                'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': count,
+                'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
+                'source_content_hash': source_content_hash.lower() if source_content_hash else None,
+                'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
+            return self.store.put('artifact', identity, project, artifact, db=db)
+
         # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
         # saved answers cite them by id,
         # and an earlier version may have cut it otherwise (before page markers were read, or with another PDF
@@ -217,19 +234,12 @@ class EvidenceIndex:
             old = self.store.get('artifact', identity, db=db)
             kept = old and old['content_hash'] == raw_hash and db.execute(
                 'SELECT COUNT(*) FROM chunks WHERE artifact_id=?', (identity,)).fetchone()[0]
-        rows = [] if kept else excerpts_of(identity, project, raw, source_pages(path, raw))
-        artifact = {
-            'project': project, 'title': title, 'path': str(snapshot), 'root': str(snapshot.parent.resolve()),
-            'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': len(rows),
-            'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
-            'source_content_hash': source_content_hash.lower() if source_content_hash else None,
-            'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
-        with self.store.tx() as db:
             if kept:
-                artifact['chunks'] = kept
-            row = self.store.put('artifact', identity, project, artifact, db=db)
-            if not kept:
-                replace_excerpts(db, identity, rows)
+                return put_artifact(db, kept)
+        rows = excerpts_of(identity, project, raw, source_pages(path, raw))
+        with self.store.tx() as db:
+            row = put_artifact(db, len(rows))
+            replace_excerpts(db, identity, rows)
         return row
 
     def _page_layout_binding(self, root, structure_bundle, expected_hash, source_content_hash, job_id):
@@ -251,12 +261,27 @@ class EvidenceIndex:
         snapshot = self.files.snapshot(raw_hash, suffix)
         windows_io_path(snapshot.parent).mkdir(exist_ok=True)
         snapshot_io = windows_io_path(snapshot)
-        if snapshot_io.exists():
-            if digest(snapshot_io.read_bytes()) != raw_hash:
-                raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
-        else:
-            with snapshot_io.open('xb') as output:
-                output.write(raw)
+        if not snapshot_io.exists():
+            import tempfile
+
+            fd, name = tempfile.mkstemp(dir=snapshot_io.parent, suffix='.tmp')
+            temporary = Path(name)
+            try:
+                with os.fdopen(fd, 'wb') as output:
+                    output.write(raw)
+                try:
+                    if os.name == 'nt':
+                        os.rename(temporary, snapshot_io)
+                    else:
+                        os.link(temporary, snapshot_io)
+                except FileExistsError:
+                    pass
+                else:
+                    return snapshot
+            finally:
+                temporary.unlink(missing_ok=True)
+        if digest(snapshot_io.read_bytes()) != raw_hash:
+            raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
         return snapshot
 
     def refresh(self, project):
@@ -296,15 +321,16 @@ class EvidenceIndex:
                     except OSError:
                         seen.add(identity)
                         raise
+                    raw_hash = digest(raw)
                     old = self.store.get('artifact', identity)
-                    if old and old['content_hash'] == digest(raw) and old['state'] == 'active':
+                    if old and old['content_hash'] == raw_hash and old['state'] == 'active':
                         seen.add(identity)
                         indexed.append(identity)
                         continue
                     rows = excerpts_of(identity, project, raw, source_pages(path, raw))
                     seen.add(identity)
                     artifact = {'project': project, 'title': path.stem, 'path': str(path), 'root': str(root),
-                                'content_hash': digest(raw), 'state': 'active', 'kind': 'source', 'indexed_at': now(),
+                                'content_hash': raw_hash, 'state': 'active', 'kind': 'source', 'indexed_at': now(),
                                 'chunks': len(rows)}
                     with self.store.tx() as db:
                         self.store.put('artifact', identity, project, artifact, db=db)
@@ -327,7 +353,7 @@ class EvidenceIndex:
         expected_hash: the document version a citation was made from. seen: excerpts already on the
         way here, when a derived note's sources are read."""
         if db is None:
-            with self.store.tx() as conn:
+            with self.store.read() as conn:
                 return self.read(evidence_id, project, expected_hash=expected_hash, db=conn, seen=seen)
         seen = set() if seen is None else set(seen)
         if evidence_id in seen:

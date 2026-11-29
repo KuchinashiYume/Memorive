@@ -702,7 +702,11 @@ def _compare(expected: Any, observed: Any, path: str, rows: list[dict[str, Any]]
         if extras:
             rows.append({"field": f"{path}.__extra_fields__", "expected": [], "observed": extras, "pass": False})
         return
-    rows.append({"field": path, "expected": deepcopy(expected), "observed": deepcopy(observed), "pass": observed == expected})
+    matches = observed == expected and isinstance(observed, bool) == isinstance(expected, bool)
+    if matches and isinstance(expected, list):
+        from memorive.research.opportunities.canonical import canonical_json_bytes
+        matches = canonical_json_bytes(expected) == canonical_json_bytes(observed)
+    rows.append({"field": path, "expected": deepcopy(expected), "observed": deepcopy(observed), "pass": matches})
 
 
 def _check_source(

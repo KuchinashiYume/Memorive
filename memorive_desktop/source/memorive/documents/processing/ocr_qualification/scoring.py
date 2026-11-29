@@ -154,6 +154,19 @@ def _critical_kind_matches(expected: str, observed: str, value: str) -> bool:
 def _edit_distance(left: str, right: str) -> int:
     if len(left) < len(right):
         left, right = right, left
+    if left == right:
+        return 0
+    start = 0
+    length = len(right)
+    while start < length and left[start] == right[start]:
+        start += 1
+    suffix = 0
+    while start + suffix < length and left[-1 - suffix] == right[-1 - suffix]:
+        suffix += 1
+    if start + suffix == length:
+        return len(left) - length
+    left = left[start:len(left) - suffix]
+    right = right[start:length - suffix]
     previous = list(range(len(right) + 1))
     for index, left_char in enumerate(left, start=1):
         current = [index]

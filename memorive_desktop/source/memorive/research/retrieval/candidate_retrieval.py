@@ -215,7 +215,7 @@ def resolve_chunk_metadata(paper_id: str, chunk_id: str, lib_root: Path,
             ]
             if len(files) == 1:
                 try:
-                    for line in files[0].read_text(encoding="utf-8").splitlines():
+                    for line in files[0].read_text(encoding="utf-8").split("\n"):
                         if not line.strip():
                             continue
                         item = json.loads(line)
@@ -394,7 +394,11 @@ def _judge_verified(recs: list, evidence_review_value: str) -> bool:
         except (ValueError, TypeError):
             return False
         parsed.append((dt, r))
-    latest = max(dt for dt, _ in parsed)
+    try:
+        latest = max(dt for dt, _ in parsed)
+    except TypeError:
+        # Offset-free older entries cannot be ordered against an absolute instant.
+        return False
     newest = [r for dt, r in parsed if dt == latest]
     if len(newest) != 1:
         return False

@@ -269,7 +269,8 @@ def _columns(lines, body):
     for group in groups:
         if len(group) >= 3:
             lefts = collections.Counter(round(line.x0) for line in group)
-            left = min(x for x, count in lefts.items() if count >= max(2, .08 * len(group))) if max(lefts.values()) > 1 else group[0].x0
+            required = max(2, .08 * len(group))
+            left = min((x for x, count in lefts.items() if count >= required), default=group[0].x0)
             ends = sorted(line.x1 for line in group)
             columns.append((left, ends[int(.85 * (len(ends) - 1))]))
     return columns

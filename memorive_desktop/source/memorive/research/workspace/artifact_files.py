@@ -73,10 +73,18 @@ class ArtifactFiles:
         same = bool(rows) and held == excerpts
         excerpt_set = (held_set if same and held_set else 'set_' + uuid.uuid4().hex) if rows else None
         fingerprint = _fingerprint(entry) + (excerpt_set,)  # as _folder notes the last line of each material
-        if self._written.get(entry.id) != fingerprint:
+        from memorive.platform.records.lines import note_undo
+
+        previous = self._written.get(entry.id)
+        if previous != fingerprint:
             append(path, {'id': entry.id, 'kind': 'material', 'schema': SCHEMA, 'at': entry.updated, 'by': program(),
                           'project': entry.project, 'revision': entry.revision, 'updated': entry.updated,
                           'excerpts': excerpt_set, 'body': dict(entry.body)})
+            # A rolled-back line must not suppress the next attempt to write it.
+            if previous is None:
+                note_undo(lambda: self._written.pop(entry.id, None))
+            else:
+                note_undo(lambda: self._written.update({entry.id: previous}))
             self._written[entry.id] = fingerprint
         if not rows:
             remove_file(excerpts_path)

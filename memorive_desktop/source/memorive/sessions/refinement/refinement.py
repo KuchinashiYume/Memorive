@@ -451,7 +451,7 @@ def make_conflict_set(
     resolved = resolution not in {"BLOCK_UNRESOLVED", "REQUEST_EVIDENCE"}
     if resolved and not resolver:
         raise ConversationContractError("CONFLICT_RESOLVER_REQUIRED")
-    value = make_hashed_payload(
+    return make_hashed_payload(
         {
             "schema_version": "CONVERSATION_REFINEMENT_CONFLICT_SET_V1",
             "conflict_id": conflict_id,
@@ -465,7 +465,6 @@ def make_conflict_set(
             "history_overwritten": False,
         }
     )
-    return value
 
 
 __all__ = [

@@ -138,9 +138,16 @@ class Continuation:
         events = []
         for line in process.stdout.decode('utf-8', errors='replace').splitlines():
             try:
-                events.append(json.loads(line))
+                event = json.loads(line)
             except ValueError:
                 continue
+            if not isinstance(event, dict):
+                events_accepted = False
+                continue
+            if event.get('type') == 'thread.started' and event.get('thread_id') and not isinstance(event['thread_id'], str):
+                events_accepted = False
+                continue
+            events.append(event)
         thread_ids = {e['thread_id'] for e in events if e.get('type') == 'thread.started' and e.get('thread_id')}
         completed = [e for e in events if e.get('type') == 'turn.completed']
         status = 'FAILED'

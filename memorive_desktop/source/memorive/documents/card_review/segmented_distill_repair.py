@@ -143,7 +143,11 @@ def apply_targeted_repair(
         )
     expected = {item["target_pointer"]: item for item in repair_bundle["targets"]}
     replacements = repair_response.get("replacements")
-    if not isinstance(replacements, list) or {item.get("target_pointer") for item in replacements} != set(expected):
+    if (
+        not isinstance(replacements, list)
+        or len(replacements) != len(expected)
+        or {item.get("target_pointer") for item in replacements} != set(expected)
+    ):
         raise SegmentedRepairContractError(
             "REPAIR_TARGET_EXACT_SET_MISMATCH", "all and only frozen targets are required"
         )

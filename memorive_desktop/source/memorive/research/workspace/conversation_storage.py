@@ -99,9 +99,8 @@ def sync(db,kind,identity,project,body,revision,body_bytes,*,new,clock):
     if old is not None and old['body_revision']>revision:
         return
     messages=body.get('messages',[])
-    effective=overlay(db,identity,dict(archived=body.get('archived',False)))
-    archived=bool(effective['archived'])
-    state=db.execute('SELECT state_revision FROM conversation_access WHERE id=?',(identity,)).fetchone()
+    state=db.execute('SELECT archived_override,state_revision FROM conversation_access WHERE id=?',(identity,)).fetchone()
+    archived=bool(state['archived_override'] if state is not None and state['archived_override'] is not None else body.get('archived',False))
     public_revision=max(revision,state['state_revision'] if state else 0)
     sort_at=body.get('updated_at') or (messages[-1].get('created_at') if messages else None) or body.get('created_at') or ''
     db.execute('''INSERT INTO conversation_catalog VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)

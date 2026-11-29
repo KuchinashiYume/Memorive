@@ -35,7 +35,8 @@ class Archive:
                 fail('OFFICE_ARCHIVE_LIMIT','Encrypted or oversized archive')
     def xml(self,name):
         raw=self.z.read(name)
-        if b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():
+        upper=raw.upper()
+        if b'<!DOCTYPE' in upper or b'<!ENTITY' in upper:
             fail('OFFICE_XML_UNSAFE','Entity declarations rejected')
         return ET.fromstring(raw)
     def relations(self,part):

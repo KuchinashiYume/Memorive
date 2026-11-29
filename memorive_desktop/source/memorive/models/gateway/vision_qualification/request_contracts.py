@@ -206,10 +206,10 @@ def build_presend_receipt(
         raise VisionRequestContractError("PRE_SEND_BINDING_BLOCKED", readiness["blocker_codes"])
     page = _copy(page_subject_input)
     frozen_binding = _copy(binding)
-    seed = {"page_subject_input": page, "binding": frozen_binding}
+    binding_sha256 = canonical_sha256({"page_subject_input": page, "binding": frozen_binding})
     receipt = {
         "schema_version": "PageRecognitionVisionPreSendReceipt-v1",
-        "receipt_id": f"page_recognition-presend-{canonical_sha256(seed)[:24].lower()}",
+        "receipt_id": f"page_recognition-presend-{binding_sha256[:24].lower()}",
         "pack_id": page["pack_id"],
         "attempt_id": page["attempt_id"],
         "page_id": page["page_id"],
@@ -248,7 +248,7 @@ def build_presend_receipt(
         "credential_read_count": 0,
         "page_subject_input_sha256": canonical_sha256(page),
         "binding_metadata_sha256": canonical_sha256(frozen_binding),
-        "binding_sha256": canonical_sha256(seed),
+        "binding_sha256": binding_sha256,
     }
     receipt["receipt_sha256"] = canonical_sha256(receipt)
     return receipt

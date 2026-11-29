@@ -85,18 +85,18 @@ def mapped_report(response,collection,window,style,language_context=None):
     trend=statement(response['trend'])
     if mainline:
         text.extend([mainline,''])
-    for item in items:
+    for number,item in enumerate(items,1):
         if not isinstance(item,dict) or set(item)!={'title','what','why','source_ids'}:
             raise ValueError('AI_REPORT_SCHEMA_INVALID')
         if any(not isinstance(item[k],str) or not item[k].strip() or len(item[k])>4000 for k in ('title','what','why')):
             raise ValueError('AI_REPORT_TEXT_INVALID')
         ids=item['source_ids']
-        if not isinstance(ids,list) or not ids or len(ids)!=len(set(ids)) or any(s not in allowed for s in ids):
+        if not isinstance(ids,list) or not ids or any(not isinstance(s,str) or s not in allowed for s in ids) or len(ids)!=len(set(ids)):
             raise ValueError('AI_REPORT_CITATION_INVALID')
         if any(re.search(r'https?://|www\.',item[k],re.I) for k in ('title','what','why')) :
             raise ValueError('AI_REPORT_MODEL_URL_FORBIDDEN')
         # All rendered links come from immutable public source records, never the model.
-        text.extend(['## '+str(items.index(item)+1)+'. '+item['title'].strip(),'',item['what'].strip(),'',item['why'].strip(),''])
+        text.extend(['## '+str(number)+'. '+item['title'].strip(),'',item['what'].strip(),'',item['why'].strip(),''])
         for identity in ids:
             row=allowed[identity]
             url=source_url(row['source'],row['url'])
@@ -268,7 +268,12 @@ class AIBriefing:
                 status='QUEUED',stage='WAITING',created_at=now(),request_sha256=sha(params),report_model=frozen,
                 model_calls=0,paid_model_calls=0,window=window)
             self.r.thread=threading.Thread(target=self.execute,args=(identity,params),name='desktop-ai-briefing',daemon=True)
-            self.r.thread.start()
+            try:
+                self.r.thread.start()
+            except RuntimeError:
+                self.r.update_state(identity, status='FAILED', stage='STOPPED', failed_stage='WAITING',
+                                    error_code='AI_EXECUTION_FAILED', finished_at=now())
+                raise
             return item
     def _deliver_cached(self,run_id,check=lambda:None):
         """Complete this request against the original artifact; never rewrite its owner."""

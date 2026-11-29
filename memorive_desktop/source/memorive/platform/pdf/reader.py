@@ -131,9 +131,11 @@ class PdfReader:
     def box(self, page: int) -> PageBox:
         with LOCK:
             raw = self._page(page)
-            width, height = raw.get_size()
-            rotation = raw.get_rotation()
-            raw.close()
+            try:
+                width, height = raw.get_size()
+                rotation = raw.get_rotation()
+            finally:
+                raw.close()
         unrotated = (height, width) if rotation in (90, 270) else (width, height)
         return PageBox((0.0, 0.0, width, height), (0.0, 0.0, *unrotated), rotation)
 
@@ -150,18 +152,23 @@ class PdfReader:
         from memorive.platform.pdf.characters import has_pictures
         with LOCK:
             raw = self._page(page)
-            found = has_pictures(raw)
-            raw.close()
-        return found
+            try:
+                return has_pictures(raw)
+            finally:
+                raw.close()
 
     def png(self, page: int, *, dpi: int | None = None, scale: float = 1.0) -> bytes:
         """A picture of the page as it is shown, at so many dots per inch or so many times its size."""
         with LOCK:
             raw = self._page(page)
-            bitmap = raw.render(scale=dpi / 72 if dpi is not None else scale)
-            picture = bitmap.to_pil().convert("RGB")
-            bitmap.close()
-            raw.close()
+            try:
+                bitmap = raw.render(scale=dpi / 72 if dpi is not None else scale)
+                try:
+                    picture = bitmap.to_pil().convert("RGB")
+                finally:
+                    bitmap.close()
+            finally:
+                raw.close()
         out = io.BytesIO()
         picture.save(out, format="PNG")
         return out.getvalue()

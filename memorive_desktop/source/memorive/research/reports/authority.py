@@ -209,9 +209,15 @@ def _pointer(document: Any, pointer: str) -> Any:
     for raw_part in pointer[1:].split("/"):
         part = raw_part.replace("~1", "/").replace("~0", "~")
         if isinstance(current, list):
-            if not part.isdigit() or int(part) >= len(current):
+            if not part.isdecimal():
                 raise ManifestIntegrityError("JSON Pointer list step is unresolved")
-            current = current[int(part)]
+            try:
+                index = int(part)
+            except ValueError:
+                raise ManifestIntegrityError("JSON Pointer list step is unresolved") from None
+            if index >= len(current):
+                raise ManifestIntegrityError("JSON Pointer list step is unresolved")
+            current = current[index]
         elif isinstance(current, dict) and part in current:
             current = current[part]
         else:

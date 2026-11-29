@@ -57,7 +57,10 @@ class ExamScoreHistory:
                 paths = [folder / "plan.json", folder / "exam_result.json"]
                 if any(not p.is_file() or p.stat().st_size > 2_000_000 for p in paths):
                     continue
-                plan, result = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+                plan = json.loads(paths[0].read_text(encoding="utf-8"))
+                # The recovered score and its source digest describe the same saved result.
+                result_bytes = paths[1].read_bytes()
+                result = json.loads(result_bytes.decode("utf-8"))
                 digest = plan.get("plan_sha256")
                 if canonical_sha256({k:v for k,v in plan.items() if k != "plan_sha256"}) != digest:
                     continue
@@ -88,7 +91,7 @@ class ExamScoreHistory:
                     continue
                 recovered = {**result, "executor_ref":plan["executor_ref"], "exam_tier":tier,
                     "recovered_from_missing_executor_ref":True,
-                    "source_exam_result_sha256":hashlib.sha256(paths[1].read_bytes()).hexdigest().upper(),
+                    "source_exam_result_sha256":hashlib.sha256(result_bytes).hexdigest().upper(),
                     "source_plan_sha256":digest}
                 if self.record(node, target, recovered, active_executors):
                     return self.lookup(node, target, active_executors)

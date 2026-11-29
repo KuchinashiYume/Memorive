@@ -206,7 +206,7 @@ def _read_card_frontmatter(path: Path) -> dict[str, Any]:
 
 def _read_chunks(path: Path) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         item = json.loads(line)
@@ -337,8 +337,11 @@ class AtomicCardPromotionCoordinator:
             RECEIPT_SCHEMA: self.contract_root
             / "Memorive_KNOWLEDGE_PROMOTION_CROSS_PromotionReceipt_schema_candidate001.json",
         }
+        root = self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约"
+        if not root.exists():
+            root = self.repo_root / "contracts" / "Discovery_文献发现" / "10_模块契约"
         failure_candidates = list(
-            (self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约").glob(
+            root.glob(
                 "*PromotionFailureReceipt*r0.1.schema.json"
             )
         )
@@ -430,7 +433,7 @@ class AtomicCardPromotionCoordinator:
         try:
             raw_entries = [
                 json.loads(line)
-                for line in path.read_text(encoding="utf-8").splitlines()
+                for line in path.read_text(encoding="utf-8").split("\n")
                 if line
             ]
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -796,7 +799,7 @@ class AtomicCardPromotionCoordinator:
         try:
             events_actual = [
                 json.loads(line)
-                for line in events_path.read_text(encoding="utf-8").splitlines()
+                for line in events_path.read_text(encoding="utf-8").split("\n")
                 if line
             ] if events_path.is_file() else []
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -831,7 +834,7 @@ class AtomicCardPromotionCoordinator:
             try:
                 artifact_registry_events.extend(
                     json.loads(line)
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 )
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -1544,7 +1547,7 @@ class AtomicCardPromotionCoordinator:
             events_path = root / "knowledge_admission" / "events.jsonl"
             knowledge_admission_events = [
                 json.loads(line)
-                for line in events_path.read_text(encoding="utf-8").splitlines()
+                for line in events_path.read_text(encoding="utf-8").split("\n")
                 if line
             ]
             matching_knowledge_admission = []
@@ -1576,7 +1579,7 @@ class AtomicCardPromotionCoordinator:
             for path in sorted((root / "artifact_registry" / "registry").glob("*.jsonl")):
                 artifact_registry_events.extend(
                     json.loads(line)
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 )
             artifact_registry_head = canonical_sha256(artifact_registry_events)
@@ -1683,13 +1686,18 @@ class AtomicCardPromotionCoordinator:
                             promotion_id=promotion_id,
                         )
             return None
-        result.transaction_state = str(existing.get("state") or "PRECHECK_BLOCKED")
         intent_path = target / "transactions" / promotion_id / "intent.json"
         if not intent_path.is_file():
             result.error_code = "UNFINISHED_JOURNAL_BLOCKED"
             result.error_message = "bound promotion is missing immutable original intent"
             return result
-        original_intent = read_json(intent_path)
+        try:
+            original_intent = read_json(intent_path)
+        except (OSError, ValueError) as exc:
+            result.error_code = "UNFINISHED_JOURNAL_BLOCKED"
+            result.error_message = f"bound promotion cannot read immutable original intent: {exc}"
+            return result
+        result.transaction_state = str(existing.get("state") or "PRECHECK_BLOCKED")
         result.intent_hash = original_intent.get("content_hash")
         try:
             self._validate_schema(INTENT_SCHEMA, original_intent)
@@ -1911,7 +1919,7 @@ class AtomicCardPromotionCoordinator:
             try:
                 raw_entries = [
                     json.loads(line)
-                    for line in journal_path.read_text(encoding="utf-8").splitlines()
+                    for line in journal_path.read_text(encoding="utf-8").split("\n")
                     if line
                 ]
                 reported_state = raw_entries[-1].get("state") if raw_entries else None
@@ -1957,25 +1965,18 @@ class AtomicCardPromotionCoordinator:
         if injection.get("drift_after_lock"):
             drift = target / "formal_library" / "__concurrent_prestate_drift__.txt"
             self._write_bytes(drift, b"test-only concurrent drift\n", exclusive=True)
-        if effective_target_hash(target) != preflight["target_effective_hash"]:
-            self._release_known_locks(acquired)
-            result.error_code = "TARGET_PRESTATE_DRIFT"
-            result.error_message = "effective target changed after lock acquisition"
-            return result
         try:
+            if effective_target_hash(target) != preflight["target_effective_hash"]:
+                raise PromotionError("TARGET_PRESTATE_DRIFT", "effective target changed after lock acquisition")
             self._validate_prestate(target, target_namespace, prestate)
-        except PromotionError as exc:
+            effective_prestate_records, effective_prestate_blobs = self._capture_effective_state(target)
+            effective_prestate_hash = canonical_sha256(effective_prestate_records)
+            if effective_prestate_hash != preflight["target_effective_hash"]:
+                raise PromotionError("TARGET_PRESTATE_DRIFT", "captured effective target differs from frozen preflight")
+        except (PromotionError, OSError, ValueError, yaml.YAMLError) as exc:
             self._release_known_locks(acquired)
-            result.error_code = exc.code
-            result.error_message = exc.message
-            return result
-
-        effective_prestate_records, effective_prestate_blobs = self._capture_effective_state(target)
-        effective_prestate_hash = canonical_sha256(effective_prestate_records)
-        if effective_prestate_hash != preflight["target_effective_hash"]:
-            self._release_known_locks(acquired)
-            result.error_code = "TARGET_PRESTATE_DRIFT"
-            result.error_message = "captured effective target differs from frozen preflight"
+            result.error_code = exc.code if isinstance(exc, PromotionError) else "TARGET_PRESTATE_DRIFT"
+            result.error_message = exc.message if isinstance(exc, PromotionError) else str(exc)
             return result
 
         artifact_id = "art_" + hashlib.sha256(promotion_id.encode("utf-8")).hexdigest()[:32]
@@ -2147,7 +2148,7 @@ class AtomicCardPromotionCoordinator:
                 [
                     json.loads(line)
                     for path in sorted((target / "artifact_registry" / "registry").glob("*.jsonl"))
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 ]
             )

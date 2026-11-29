@@ -377,7 +377,9 @@ def load_jsonl_receipts(path: Path | str) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     previous_sha: str | None = None
     seen_ids: set[str] = set()
-    for line_number, line in enumerate(raw.decode("utf-8").splitlines(), start=1):
+    from io import StringIO
+
+    for line_number, line in enumerate(StringIO(raw.decode("utf-8"), newline=None), start=1):
         try:
             value = json.loads(line)
         except json.JSONDecodeError as exc:

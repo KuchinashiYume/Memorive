@@ -35,7 +35,11 @@ def load_json_observations(path: Path | str, *, allowed_root: Path | str) -> lis
 def load_csv_observations(path: Path | str, *, allowed_root: Path | str) -> list[SettlementObservation]:
     source = _inside(Path(path), Path(allowed_root))
     with source.open("r", encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames or []
+        if len(fields) != len(set(fields)):
+            raise AccountingContractError("duplicate settlement CSV column")
+        rows = list(reader)
     result: list[SettlementObservation] = []
     for row in rows:
         normalized = {key: (value if value != "" else None) for key, value in row.items()}

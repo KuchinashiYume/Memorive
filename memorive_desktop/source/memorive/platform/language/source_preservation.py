@@ -67,7 +67,6 @@ def validate_generated_language(
         return
     source = str(source_text or "")
     generated = str(generated_text or "")
-    compact_source = re.sub(r"\s+", "", source)
     spans = [match.group(0) for match in _HAN_RUN_RE.finditer(generated)]
     for match in _ESCAPED_UNICODE_RUN_RE.finditer(generated):
         try:
@@ -76,12 +75,11 @@ def validate_generated_language(
             continue
         spans.extend(item.group(0) for item in _HAN_RUN_RE.finditer(decoded))
 
-    violations: list[str] = []
-    for span in spans:
-        if span in source or span in compact_source:
-            continue
-        if span not in violations:
-            violations.append(span)
+    unmatched = [span for span in dict.fromkeys(spans) if span not in source]
+    if not unmatched:
+        return
+    compact_source = re.sub(r"\s+", "", source)
+    violations = [span for span in unmatched if span not in compact_source]
     if violations:
         preview = ", ".join(violations[:6])
         raise SourceLanguageDriftError(

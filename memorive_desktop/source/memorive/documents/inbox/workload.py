@@ -45,7 +45,8 @@ def workload_projection(path: Path, extension: str, size: int) -> dict[str, obje
     elif extension == ".png":
         label = "像素"
         try:
-            header = windows_io_path(path).read_bytes()[:24]
+            with windows_io_path(path).open("rb") as stream:
+                header = stream.read(24)
             value = f"{struct.unpack('>I', header[16:20])[0]}×{struct.unpack('>I', header[20:24])[0]}" if header[:8] == b"\x89PNG\r\n\x1a\n" else "—"
         except (OSError, struct.error):
             value = "—"

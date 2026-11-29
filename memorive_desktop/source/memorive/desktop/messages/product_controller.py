@@ -274,8 +274,7 @@ class MessagesProductController:
             "08_JUDGMENT_CROSS_CHECK": "核对分析",
             "09_HUMAN_FINAL": "人工判断",
         }
-        if str(failed_node_id).upper() in exact_node_labels:
-            node_label = exact_node_labels[str(failed_node_id).upper()]
+        node_label = exact_node_labels.get(str(failed_node_id).upper(), node_label)
         for needles, label in (
             (("02_CHUNK", "EMBED"), "向量化"),
             (("01_DOCUMENT",), "文档处理"),

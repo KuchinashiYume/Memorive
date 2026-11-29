@@ -60,12 +60,20 @@ class DirectoryPolicy:
                     override.get("free_bytes", self.minimum_free_bytes * 2)
                 ),
             }
+        from shutil import disk_usage
+
         target_io = windows_io_path(target)
-        return {
-            "exists": target_io.exists(),
-            "writable": target_io.exists() and target_io.is_dir() and os.access(target_io, os.W_OK),
-            "free_bytes": self.minimum_free_bytes * 2,
-        }
+        exists = target_io.exists()
+        writable = exists and target_io.is_dir() and os.access(target_io, os.W_OK)
+        free_bytes = 0
+        if writable:
+            try:
+                free_bytes = disk_usage(target_io).free
+            except FileNotFoundError:
+                exists = writable = False
+            except PermissionError:
+                writable = False
+        return {"exists": exists, "writable": writable, "free_bytes": free_bytes}
 
     def inspect(self, settings: Mapping[str, Any]) -> dict[str, Any]:
         directories = settings["directories"]

@@ -120,8 +120,13 @@ class ResearchFeedback:
         Raises if one of them was already replaced by another revision."""
         chain = []
         child = draft
+        seen = {draft['id']}
         while child.get('predecessor'):
-            prior = self.store.get('feedback', child['predecessor'], db=db)
+            predecessor = child['predecessor']
+            if predecessor in seen:
+                raise ValueError('FEEDBACK_REVISION_CYCLE')
+            seen.add(predecessor)
+            prior = self.store.get('feedback', predecessor, db=db)
             if not prior or prior['project'] != draft['project'] or prior.get('superseded_by') not in {None, child['id']}:
                 raise ValueError('FEEDBACK_REVISION_SUPERSEDED')
             chain.append(prior)
@@ -185,21 +190,22 @@ class ResearchFeedback:
         artifact_id = 'art_' + digest(draft['id'])[:32]
         text = note_text(draft, refs)
         raw = text.encode('utf-8')
+        content_hash = digest(raw)
         path = folder / (artifact_id + '.md')
         # Bytes of another note there were left by an earlier try that did not commit: nothing holds this note yet.
         _write_once(path, raw, 'FEEDBACK_ARTIFACT_CONFLICT',
                     leftover=lambda _old: self.store.get('artifact', artifact_id, db=db) is None)
         registry.register(build_envelope(
-            artifact_id=artifact_id, artifact_type='derived_knowledge_artifact', content_hash=digest(raw),
+            artifact_id=artifact_id, artifact_type='derived_knowledge_artifact', content_hash=content_hash,
             locator_path=path, registered_at=draft['created_at'], schema_ref='DesktopResearchFeedback-v1',
             run_ref=draft['id'], parent_artifacts=parents, legacy_import=False, evidence_refs=[r['id'] for r in refs],
             metadata={'human_confirmed': True, 'proposal_hash': draft['proposal_hash'], 'state_owner': 'M08',
                       'scientific_judgment': 'HUMAN_REVIEWED_WITH_LIMITATIONS'}))
         self.store.put('artifact', artifact_id, draft['project'], {
-            'project': draft['project'], 'title': draft['title'], 'path': str(path), 'content_hash': digest(raw),
+            'project': draft['project'], 'title': draft['title'], 'path': str(path), 'content_hash': content_hash,
             'state': 'active', 'kind': 'derived', 'derived_type': draft.get('derived_type', 'synthesis'),
             'parents': draft['parents'], 'indexed_at': draft['created_at'], 'feedback_id': draft['id']}, db=db)
-        evidence_id = 'ev_' + digest([artifact_id, digest(raw)])[:32]
+        evidence_id = 'ev_' + digest([artifact_id, content_hash])[:32]
         db.execute('INSERT OR IGNORE INTO chunks VALUES(?,?,?,?,?,?,?,?)',
                    (evidence_id, artifact_id, draft['project'], text, 1, len(text.splitlines()), None, digest(text)))
         return artifact_id, evidence_id

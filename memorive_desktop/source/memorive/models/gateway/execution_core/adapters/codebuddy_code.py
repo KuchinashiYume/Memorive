@@ -451,7 +451,7 @@ class CodeBuddyCodeAdapter(CommandLineAdapter):
         except UnicodeDecodeError as exc:
             raise CodeBuddyCodeViolation("CODEBUDDY_STREAM_UTF8_INVALID", [str(exc.start)]) from exc
         events: list[dict[str, Any]] = []
-        for line_number, line in enumerate(text.splitlines(), start=1):
+        for line_number, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
             if not line.strip():
                 continue
             try:
@@ -478,8 +478,6 @@ class CodeBuddyCodeAdapter(CommandLineAdapter):
             if any(value in {"tool", "tool_use", "tool_result"} for value in unknown_event_types):
                 raise CodeBuddyCodeViolation("CODEBUDDY_TOOL_EVENT_FORBIDDEN")
             raise CodeBuddyCodeViolation("CODEBUDDY_STREAM_EVENT_TYPE_UNKNOWN", unknown_event_types)
-        if any(x.get("type") in {"tool", "tool_use", "tool_result"} for x in events):
-            raise CodeBuddyCodeViolation("CODEBUDDY_TOOL_EVENT_FORBIDDEN")
 
         init = init_events[0]
         terminal = terminals[0]

@@ -148,21 +148,19 @@ def clean(rawmd_path, *, target: str = "sandbox") -> Path:
     # ── the top and bottom lines of each page (the only place headers and footers are removed) ──
     marker_pos = [i for i, l in enumerate(lines) if _PAGE_RE.match(l)]
     seg_bounds = marker_pos + [len(lines)]
+    from collections import Counter
+    counts = Counter()
     header_zone, footer_zone = set(), set()
     for k in range(len(marker_pos)):
         start, end = marker_pos[k] + 1, seg_bounds[k + 1]
         ne = [i for i in range(start, end) if lines[i].strip()]
-        for i in ne[:_ZONE]:
-            header_zone.add(i)
-        for i in ne[-_ZONE:]:
-            footer_zone.add(i)
+        top, bottom = ne[:_ZONE], ne[-_ZONE:]
+        header_zone.update(top)
+        footer_zone.update(bottom)
+        # A line at both ends of the same page is still evidence from one page.
+        counts.update({_norm(lines[i]) for i in top + bottom
+                       if len(lines[i].strip()) <= _HEADER_MAX_LEN and not _is_protected(lines[i])})
 
-    # ── lines repeated across pages (short, not protected, in those places) ──
-    from collections import Counter
-    zone_idx = header_zone | footer_zone
-    counts = Counter(_norm(lines[i]) for i in zone_idx
-                     if lines[i].strip() and not _is_protected(lines[i])
-                     and len(lines[i].strip()) <= _HEADER_MAX_LEN)
     n_pages = max(len(marker_pos), 1)
     thresh = max(2, (n_pages + 1) // 2)
     repeated = {k for k, c in counts.items() if c >= thresh and k}

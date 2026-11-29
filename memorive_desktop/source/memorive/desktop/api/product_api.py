@@ -154,16 +154,18 @@ class ProductApi(
         self._single_instance = instance_module.SingleInstanceCoordinator(ui_root)
         if not self._single_instance.acquire_primary():
             raise RuntimeError("DESKTOP_INSTANCE_ALREADY_ACTIVE")
-        self._service = ServiceProcessManager(
-            self._source_root,
-            profile_root,
-            self._state_dir / "service-runtime",
-            test_fixture_mode=test_fixture_mode,
-            startup_log_folder=startup_log_folder,
-        )
-        self._closed = False
+        service = None
         try:
-            self._service.start()
+            service = ServiceProcessManager(
+                self._source_root,
+                profile_root,
+                self._state_dir / "service-runtime",
+                test_fixture_mode=test_fixture_mode,
+                startup_log_folder=startup_log_folder,
+            )
+            self._service = service
+            self._closed = False
+            service.start()
             local_models_module = importlib.import_module("memorive.models.local.product_controller")
             self._local_models = local_models_module.LocalModelProductController(
                 self._state_dir / "local_models"
@@ -316,8 +318,11 @@ class ProductApi(
             if self._system_effects_enabled:
                 self._autostart_manager.renew()
         except Exception:
-            self._service.close()
-            self._single_instance.release()
+            try:
+                if service is not None:
+                    service.close()
+            finally:
+                self._single_instance.release()
             raise
 
     def _current_preferences(self) -> dict[str, Any]:
@@ -445,6 +450,8 @@ class ProductApi(
     def call(self, method: str, params: dict[str, Any] | None = None) -> Any:
         if self._data_moving and not str(method).startswith('data_location.'):
             raise RuntimeError('DATA_MOVE_UNDER_WAY')
+        if not isinstance(method, str):
+            raise ValueError("product method is not allowlisted")
         from update_service import METHODS as UPDATE_METHODS
         if method in UPDATE_METHODS:
             with self._lock:
@@ -490,7 +497,7 @@ class ProductApi(
                     else research_routes.current_task(research,method,dict(params or {}),self._current_task.call))
             if answer is not None:
                 return answer
-        if not isinstance(method, str) or method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
+        if method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
             raise ValueError("product method is not allowlisted")
         accepted = deepcopy(dict(params or {}))
         if any(str(key).startswith("_") for key in accepted):
@@ -509,7 +516,10 @@ class ProductApi(
             if method in REVIEW_METHODS:
                 return self._service.call(method,accepted)
             if method in CURRENT_TASK_METHODS:
-                return self._current_task.call(method, accepted)
+                result = self._current_task.call(method, accepted)
+                if method == "current_task.select_task" and research is not None:
+                    research.selected_run = None
+                return result
             if method in MESSAGES_METHODS:
                 if method == "messages.notification_deliver":
                     if set(accepted) != {"message_id"}:
@@ -631,11 +641,12 @@ class ProductApi(
                 and result.get("persistent_mutation") is False
             ):
                 try:
-                    workflow_snapshot = self._current_task.update_workflow_settings(
-                        self._service.call("settings.get_state", {})
-                    )
-                    preferences = self._current_preferences()
-                    runtime_receipt = self._apply_runtime_preferences(preferences)
+                    state = self._service.call("settings.get_state", {})
+                    workflow_snapshot = self._current_task.update_workflow_settings(state)
+                    preferences = state["settings"].get("preferences")
+                    if not isinstance(preferences, dict):
+                        raise RuntimeError("SETTINGS_PREFERENCES_UNAVAILABLE")
+                    runtime_receipt = self._apply_runtime_preferences(dict(preferences))
                 except Exception:
                     if method not in {"settings.save_cli_services", "settings.verify_cli_model"}:
                         raise

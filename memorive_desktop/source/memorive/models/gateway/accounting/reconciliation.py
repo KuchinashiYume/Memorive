@@ -84,7 +84,7 @@ def reconcile_observations(
         elif any(row.status == "NOT_ASSESSED" for row in rows):
             status = "NOT_ASSESSED"
             reasons.append("SOURCE_NOT_ASSESSED")
-        elif len(by_axis) < 2:
+        elif len(observed) < 2:
             status = "NOT_ASSESSED"
             reasons.append("SETTLEMENT_SOURCE_PENDING")
         else:
@@ -158,7 +158,9 @@ class DiscrepancyQueue:
         raw = self.path.read_bytes()
         if raw and not raw.endswith(b"\n"):
             raise AccountingContractError("truncated discrepancy queue")
+        from io import StringIO
+
         result: list[dict] = []
-        for line in raw.decode("utf-8").splitlines():
+        for line in StringIO(raw.decode("utf-8"), newline=None):
             result.append(json.loads(line))
         return result

@@ -195,12 +195,15 @@ class ResearchWorkspace:
         from memorive.research.workspace.answering import answer_job
         for job_id in self.interrupted_during_model_call:
             job = self.store.get('job', job_id)
-            kept = stored_result(job['model_snapshot'])
+            if not job or job['status'] != 'INTERRUPTED':
+                continue
+            snapshot = job['model_snapshot']
+            kept = stored_result(snapshot)
             if kept is None:
                 continue
             with self.store.tx() as db:
                 job = self.store.get('job', job_id, db=db)
-                if job['status'] != 'INTERRUPTED':
+                if not job or job['status'] != 'INTERRUPTED' or job.get('model_snapshot') != snapshot:
                     continue
                 queued = {key: value for key, value in job.items() if key != 'error'}
                 self.store.put('job', job_id, job['project'], dict(queued, status='QUEUED'), db=db)

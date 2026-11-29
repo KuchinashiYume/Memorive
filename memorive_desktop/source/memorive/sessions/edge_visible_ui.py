@@ -55,10 +55,7 @@ _NON_MESSAGE_LABELS = {
 def _clean_text(value: Any) -> str:
     if not isinstance(value, str):
         return ""
-    rendered = "\n".join(line.strip() for line in value.replace("\x00", " ").splitlines() if line.strip())
-    if not rendered:
-        return ""
-    return rendered
+    return "\n".join(line.strip() for line in value.replace("\x00", " ").splitlines() if line.strip())
 
 
 def _clean_message_text(value: Any) -> str:
@@ -279,7 +276,7 @@ class EdgeDeepSeekVisibleUIReader:
                 text = _clean_message_text(str(element.Current.Name or ""))
             except Exception:
                 continue
-            if not text or text.casefold() in _NON_MESSAGE_LABELS:
+            if not text:
                 continue
             if len(text) < 2 and not text.isalnum():
                 continue
@@ -479,12 +476,12 @@ class EdgeDeepSeekVisibleUIReader:
                     scrollable = bool(current.VerticallyScrollable)
                 except Exception as error:
                     raise VisibleUiCaptureError("DEEPSEEK_SCROLL_STATE_UNAVAILABLE") from error
-                if not scrollable or percent < 0 or percent >= 99.5:
+                if not scrollable or percent < 0 or percent >= 100.0:
                     break
                 attempts += 1
                 if attempts > 2_048:
                     raise VisibleUiCaptureError("DEEPSEEK_FULL_SCROLL_STEP_LIMIT_EXCEEDED")
-                step = max(1.0, min(80.0, view_size * 0.72))
+                step = min(80.0, view_size * 0.72)
                 target_percent = min(100.0, percent + step)
                 if target_percent <= percent + 0.01 or percent <= previous_percent + 0.01:
                     try:
@@ -501,7 +498,7 @@ class EdgeDeepSeekVisibleUIReader:
                     )
                 previous_percent = percent
                 time.sleep(0.12)
-            if scrollable and percent < 99.5:
+            if scrollable and percent < 100.0:
                 raise VisibleUiCaptureError("DEEPSEEK_FULL_SCROLL_BOTTOM_NOT_REACHED")
         finally:
             if original >= 0:

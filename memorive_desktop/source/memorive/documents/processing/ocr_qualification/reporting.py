@@ -33,6 +33,10 @@ def compare_page(
     card_by_candidate = {str(card.get("candidate_key")): deepcopy(dict(card)) for card in scorecards}
     if len(scorecards) != len(candidates) or len(card_by_candidate) != len(scorecards) or set(card_by_candidate) != set(candidates):
         raise OCRQualificationContractError("COMPARE_PAGE_SCORECARD_DENOMINATOR_MISMATCH")
+    for value in accepted_outputs:
+        card = card_by_candidate[value["candidate_key"]]
+        if any(key in card and card[key] != value[key] for key in ("page_id", "source_image_sha256")):
+            raise OCRQualificationContractError("COMPARE_PAGE_ANCHOR_MISMATCH")
     input_hashes_before = {value["candidate_key"]: canonical_sha256(value) for value in accepted_outputs}
     literal_hashes = {
         value["candidate_key"]: canonical_sha256(value["literal_text"])
@@ -93,7 +97,7 @@ def summarize_qualification_matrix(
         (
             cell["candidate_key"],
             cell["page_family"],
-            tuple(cell["modifiers"]),
+            tuple(sorted(cell["modifiers"])),
             cell["output_lane"],
         )
         for cell in cells
@@ -101,7 +105,10 @@ def summarize_qualification_matrix(
     duplicate_count = len(keys) - len(set(keys))
     if duplicate_count:
         raise OCRQualificationContractError("QUALIFICATION_MATRIX_KEY_DUPLICATE")
-    expected = {tuple(item) for item in (expected_exact_keys or [])}
+    expected = {
+        (candidate, family, tuple(sorted(modifiers)), lane)
+        for candidate, family, modifiers, lane in (expected_exact_keys or [])
+    }
     observed = set(keys)
     missing = sorted(expected - observed, key=repr)
     counts = Counter(cell["role_eligibility"] for cell in cells)

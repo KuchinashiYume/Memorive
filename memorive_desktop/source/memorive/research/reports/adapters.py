@@ -202,8 +202,7 @@ def _text_list(
     if not isinstance(value, list) or (not allow_empty and not value):
         _error("INVALID_LIST_FIELD", f"{field} must be a valid list", field)
     reader = _output_text if output_facing else _text
-    result = [reader(item, f"{field}[{index}]") for index, item in enumerate(value)]
-    return result
+    return [reader(item, f"{field}[{index}]") for index, item in enumerate(value)]
 
 
 def _aware(value: Any, field: str) -> str:
@@ -295,8 +294,8 @@ def _common_research_event(
         # authorities.
         "provenance_refs": common_refs,
         "supersedes": None,
-        "immutable_fields": IMMUTABLE_FIELDS,
-        "failure_semantics": FAILURE_SEMANTICS,
+        "immutable_fields": list(IMMUTABLE_FIELDS),
+        "failure_semantics": dict(FAILURE_SEMANTICS),
         "event_kind": event_kind,
         "occurred_at": occurred_at,
         "source_refs": common_refs,

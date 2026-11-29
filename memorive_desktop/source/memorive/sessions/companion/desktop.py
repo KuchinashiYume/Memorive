@@ -176,11 +176,13 @@ class BrowserCompanionDesktop:
                     for path in folder.glob("memorive-browser-companion-identity-*.json")
                     if path.is_file()
                 )
-        for path in sorted(
-            candidates,
-            key=lambda value: (value.stat().st_mtime_ns, value.name),
-            reverse=True,
-        ):
+        dated = []
+        for path in candidates:
+            try:
+                dated.append((path.stat().st_mtime_ns, path.name, path))
+            except FileNotFoundError:
+                continue
+        for _, _, path in sorted(dated, key=lambda row: row[:2], reverse=True):
             try:
                 stat_result = path.stat()
                 if stat_result.st_size <= 0 or stat_result.st_size > 1024 * 1024:
@@ -286,18 +288,22 @@ class BrowserCompanionDesktop:
         import_verified = bool(state.get("import_verified"))
         # A receipt counts only when saved after the package was prepared or updated. Old setup files carry no
         # timestamps; their own modification time is then the lower bound.
-        try:
-            state_file_mtime = int(path.stat().st_mtime)
-        except OSError:
-            state_file_mtime = None
         freshness_floor = max(
             (
                 value
                 for value in (state.get("prepared_at_unix"), state.get("package_updated_at_unix"))
                 if isinstance(value, int)
             ),
-            default=state_file_mtime,
+            default=None,
         )
+        if freshness_floor is None:
+            try:
+                freshness_floor = int(path.stat().st_mtime)
+            except OSError:
+                pass
+            else:
+                # Keep the legacy floor when a successful poll rewrites this file.
+                state["package_updated_at_unix"] = freshness_floor
         identity_receipt = self._latest_browser_companion_identity_receipt(
             current_extension_version=identity["extension_version"],
             expected_extension_id=(
@@ -532,19 +538,30 @@ class BrowserCompanionDesktop:
         managed_root = self._browser_session_managed_root()
         windows_io_path(managed_root).mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256(payload_bytes).hexdigest().lower()
-        destination = managed_root / source.name
-        destination_io = windows_io_path(destination)
-        if destination_io.is_file():
-            if hashlib.sha256(destination_io.read_bytes()).hexdigest().lower() == digest:
-                return destination
-            destination = managed_root / f"{source.stem}-{digest[:12]}{source.suffix}"
-            destination_io = windows_io_path(destination)
-        if not destination_io.exists():
-            temporary = managed_root / f".session.{uuid.uuid4().hex}.tmp"
-            temporary_io = windows_io_path(temporary)
-            temporary_io.write_bytes(payload_bytes)
-            os.replace(temporary_io, destination_io)
-        return destination
+        names = (source.name, f"{source.stem}-{digest[:12]}{source.suffix}")
+        temporary = None
+        try:
+            for name in names:
+                destination = managed_root / name
+                destination_io = windows_io_path(destination)
+                if not destination_io.exists():
+                    if temporary is None:
+                        temporary = windows_io_path(managed_root / f".session.{uuid.uuid4().hex}.tmp")
+                        temporary.write_bytes(payload_bytes)
+                    try:
+                        if os.name == "nt":
+                            os.rename(temporary, destination_io)
+                        else:
+                            os.link(temporary, destination_io)
+                        return destination
+                    except FileExistsError:
+                        pass  # A concurrent import published first; compare its completed copy.
+                if destination_io.is_file() and destination_io.read_bytes() == payload_bytes:
+                    return destination
+            raise FileExistsError("BROWSER_SESSION_MANAGED_COPY_CONFLICT")
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def _clear_retained_download(self, source: Path, retained: Path, payload_bytes: bytes) -> bool:
         """Removes a bridge file from Downloads once an identical copy is kept, so captures do not pile up. Only
@@ -556,7 +573,27 @@ class BrowserCompanionDesktop:
         if source.parent.name != "Memorive会话桥接" or source.is_relative_to(managed_root):
             return False
         try:
-            if windows_io_path(retained).read_bytes() != payload_bytes:
+            if os.name == "nt":
+                import _winapi
+                import ctypes
+                from contextlib import ExitStack
+                from ctypes import wintypes
+
+                # Hold both files against writes and renames until the verified download is deleted.
+                read, delete, share_read, open_existing = 0x80000000, 0x10000, 1, 3
+                with ExitStack() as handles:
+                    for path, access in ((retained, read), (source, read | delete)):
+                        handle = _winapi.CreateFile(str(windows_io_path(path)), access, share_read,
+                                                    0, open_existing, 0, 0)
+                        handles.callback(_winapi.CloseHandle, handle)
+                        contents, _ = _winapi.ReadFile(handle, len(payload_bytes) + 1)
+                        if contents != payload_bytes:
+                            return False
+                    remove = ctypes.c_ubyte(1)
+                    # FileDispositionInfo marks this open file, so a replacement name cannot be removed.
+                    return bool(ctypes.windll.kernel32.SetFileInformationByHandle(
+                        wintypes.HANDLE(handle), 4, ctypes.byref(remove), ctypes.sizeof(remove)))
+            if windows_io_path(retained).read_bytes() != payload_bytes or windows_io_path(source).read_bytes() != payload_bytes:
                 return False
             windows_io_path(source).unlink()
         except OSError:
@@ -675,7 +712,13 @@ class BrowserCompanionDesktop:
         imported_sessions = 0
         retained_files: set[Path] = set()
         failures: list[dict[str, str]] = []
-        for source in sorted(candidates, key=lambda value: (windows_io_path(value).stat().st_mtime_ns, value.name)):
+        dated = []
+        for source in candidates:
+            try:
+                dated.append((windows_io_path(source).stat().st_mtime_ns, source.name, source))
+            except FileNotFoundError:
+                continue
+        for _, _, source in sorted(dated, key=lambda row: row[:2]):
             try:
                 source_io = windows_io_path(source)
                 size = source_io.stat().st_size
@@ -700,7 +743,7 @@ class BrowserCompanionDesktop:
                         continue
                 retained = self._retain_browser_session_artifact(source, payload_bytes)
                 retained_files.add(retained)
-                receipt = self.sessions.import_session_file(source)
+                receipt = self.sessions.import_session_file(retained)
                 if receipt.get("status") != "PASS":
                     raise ValueError("BROWSER_SESSION_IMPORT_NOT_ACCEPTED")
                 moved_downloads += self._clear_retained_download(source, retained, payload_bytes)
@@ -792,14 +835,27 @@ class BrowserCompanionDesktop:
         source_io = windows_io_path(source)
         if not source_io.is_file() or source.suffix.casefold() != ".json":
             raise ValueError("BROWSER_SESSION_IMPORT_FILE_INVALID")
-        size = source_io.stat().st_size
-        if size <= 0 or size > 128 * 1024 * 1024:
+        from tempfile import TemporaryDirectory
+
+        limit = 128 * 1024 * 1024
+        with source_io.open("rb") as stream:
+            if not 0 < os.fstat(stream.fileno()).st_size <= limit:
+                raise ValueError("BROWSER_SESSION_IMPORT_SIZE_INVALID")
+            payload_bytes = stream.read(limit + 1)
+        size = len(payload_bytes)
+        if not 0 < size <= limit:
             raise ValueError("BROWSER_SESSION_IMPORT_SIZE_INVALID")
-        receipt = self.sessions.import_session_file(source)
+        digest = hashlib.sha256(payload_bytes).hexdigest().upper()
+        scratch = windows_io_path(self.profile_path("BROWSER_COMPANION"))
+        scratch.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=scratch) as folder:
+            snapshot = Path(folder) / source.name
+            snapshot.write_bytes(payload_bytes)
+            receipt = self.sessions.import_session_file(snapshot)
         setup_path = self._browser_companion_state_path()
         if receipt.get("status") == "PASS":
             retained_path = self._retain_browser_session_artifact(
-                source, source_io.read_bytes()
+                source, payload_bytes
             )
             _package, _required, package_sha256 = self._browser_companion_package()
             setup_path.parent.mkdir(parents=True, exist_ok=True)
@@ -819,7 +875,7 @@ class BrowserCompanionDesktop:
             imported_hashes = setup_state.get("imported_bundle_sha256s", [])
             if not isinstance(imported_hashes, list):
                 imported_hashes = []
-            imported_hashes.append(hashlib.sha256(source_io.read_bytes()).hexdigest().upper())
+            imported_hashes.append(digest)
             setup_state["imported_bundle_sha256s"] = sorted(
                 {value for value in imported_hashes if isinstance(value, str) and value}
             )[-256:]
@@ -833,6 +889,6 @@ class BrowserCompanionDesktop:
             "schema_version": "DesktopBrowserSessionFileImportReceipt-v1",
             **receipt,
             "source_name": source.name,
-            "source_sha256": hashlib.sha256(source_io.read_bytes()).hexdigest().upper(),
+            "source_sha256": digest,
             "source_bytes": size,
         }

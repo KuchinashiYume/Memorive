@@ -570,13 +570,14 @@ class SessionArchive:
             and existing["source_kind"]
             in BROWSER_CAPTURE_STRUCTURED_DOM_PREDECESSORS
         )
-        if (
+        # Normalized UTC timestamps can omit the fractional part at a whole second.
+        incoming_older = (
             existing is not None
-            and not capture_parser_successor
             and conversation.updated_at != "UNKNOWN"
             and existing["updated_at"] != "UNKNOWN"
-            and conversation.updated_at < existing["updated_at"]
-        ):
+            and conversation.updated_at.removesuffix("Z") < existing["updated_at"].removesuffix("Z")
+        )
+        if incoming_older and not capture_parser_successor:
             self._connection.execute(
                 """
                 INSERT INTO revisions (
@@ -690,12 +691,7 @@ class SessionArchive:
                         conversation.updated_at == "UNKNOWN"
                         and str(existing["updated_at"]) != "UNKNOWN"
                     )
-                    or (
-                        capture_parser_successor
-                        and conversation.updated_at != "UNKNOWN"
-                        and str(existing["updated_at"]) != "UNKNOWN"
-                        and conversation.updated_at < str(existing["updated_at"])
-                    )
+                    or (capture_parser_successor and incoming_older)
                     else conversation.updated_at
                 ),
             )
@@ -875,7 +871,7 @@ class SessionArchive:
             WHERE {' AND '.join(clauses)}
             ORDER BY
                 CASE WHEN updated_at = 'UNKNOWN' THEN 1 ELSE 0 END ASC,
-                updated_at DESC,
+                RTRIM(updated_at, 'Z') DESC,
                 provider ASC,
                 provider_conversation_id ASC
             LIMIT ?
@@ -902,7 +898,7 @@ class SessionArchive:
             WHERE {' AND '.join(clauses)}
             ORDER BY
                 CASE WHEN updated_at = 'UNKNOWN' THEN 1 ELSE 0 END ASC,
-                updated_at DESC,
+                RTRIM(updated_at, 'Z') DESC,
                 provider ASC,
                 provider_conversation_id ASC
             """,

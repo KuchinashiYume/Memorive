@@ -129,6 +129,8 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
             if not display_name.startswith("[本地]"):
                 display_name = f"[本地] {display_name or profile_ref}"
             model_digest = _text(local_model.get("model_digest"), 64)
+            endpoint_id = _text(local_model.get("endpoint_id"), 120)
+            model_name = _text(local_model.get("model_name"), 160)
             execution_eligible = bool(
                 local_model.get("execution_eligible") is True
                 and local_model.get("connection_status") == "AVAILABLE"
@@ -153,12 +155,9 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
                     else f"{display_name}（{reason}）"
                 ),
                 "profile_kind": "LOCAL",
-                "endpoint_id": _text(local_model.get("endpoint_id"), 120),
-                "model_name": _text(local_model.get("model_name"), 160),
-                "identity_refresh_supported": bool(
-                    _text(local_model.get("endpoint_id"), 120)
-                    and _text(local_model.get("model_name"), 160)
-                ),
+                "endpoint_id": endpoint_id,
+                "model_name": model_name,
+                "identity_refresh_supported": bool(endpoint_id and model_name),
                 "execution_eligible": execution_eligible,
                 "execution_status": (
                     "READY_LOCAL_STRUCTURED_CHAT"

@@ -79,8 +79,10 @@ class GatewayConfig:
         return sorted(self._slots)
 
     def price_for(self, model_id: str | None):
-        """Deprecated undated price: callers get unknown rather than a guess, because choosing a catalog price
-        needs date, region, tier and alias evidence (use AccountingKernel).
+        """Deprecated undated price (兼容). With a versioned price catalog configured it returns (None, None),
+        because choosing a catalog price needs date, region, tier and alias evidence (use AccountingKernel).
+        Without one it returns the input and output prices the undated pricing list gives for the model
+        (None where the list has none).
         """
         if self.price_catalog_path is not None:
             return None, None

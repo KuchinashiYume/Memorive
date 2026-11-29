@@ -624,7 +624,8 @@ def _check_tombstones(root, manifest, vector_ids):
         or any(not isinstance(item, str) or not item for item in predecessor_ids)
     ):
         raise LocatorError("predecessor_vector_ids must be a sorted unique string list")
-    known_predecessors = set(predecessor_ids) | set(vector_ids)
+    current_ids = set(vector_ids)
+    known_predecessors = set(predecessor_ids) | current_ids
     tombstone_anchors: list[dict[str, Any]] = []
     seen_tombstone_ids: set[str] = set()
     seen_predecessors: set[str] = set()
@@ -643,7 +644,7 @@ def _check_tombstones(root, manifest, vector_ids):
         if predecessor in seen_predecessors:
             raise LocatorError("duplicate tombstone transition for predecessor")
         if reason == "superseded":
-            if successor not in set(vector_ids) or successor == predecessor:
+            if successor not in current_ids or successor == predecessor:
                 raise LocatorError("superseded tombstone requires a current distinct successor")
         elif reason == "removed_from_source_snapshot":
             if successor is not None:

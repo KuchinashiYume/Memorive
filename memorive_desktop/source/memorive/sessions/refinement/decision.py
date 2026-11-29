@@ -59,9 +59,9 @@ def validate_refinement_decision_receipt(value: Mapping[str, Any]) -> dict[str, 
     for field in ("decision_id", "item_id", "decided_by", "reason"):
         if not isinstance(result[field], str) or not result[field].strip():
             raise ConversationContractError(f"REFINEMENT_DECISION_{field.upper()}_INVALID")
-    if result["revision"] < 1 or isinstance(result["revision"], bool):
+    if isinstance(result["revision"], bool) or not isinstance(result["revision"], int) or result["revision"] < 1:
         raise ConversationContractError("REFINEMENT_DECISION_REVISION_INVALID")
-    if result["item_revision"] < 1 or isinstance(result["item_revision"], bool):
+    if isinstance(result["item_revision"], bool) or not isinstance(result["item_revision"], int) or result["item_revision"] < 1:
         raise ConversationContractError("REFINEMENT_DECISION_ITEM_REVISION_INVALID")
     validate_hash_descriptor(result["item_hash"], "item_hash")
     if result["decision"] not in DECISION_STATES:

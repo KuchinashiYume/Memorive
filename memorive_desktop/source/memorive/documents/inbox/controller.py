@@ -490,12 +490,14 @@ class InboxController:
             or not 1 <= message_count <= 100_000
         ):
             raise InboxError("INBOX_REFINEMENT_MESSAGE_COUNT_INVALID")
+        snapshot_sha256 = source_snapshot_sha256.upper()
+        profile_ref = selected_profile_ref.strip()
         fingerprint = canonical_sha256(
             {
                 "local_projection_id": projection_id,
                 **({"language_context":language_context} if language_context is not None else {}),
-                "source_snapshot_sha256": source_snapshot_sha256.upper(),
-                "selected_profile_ref": selected_profile_ref.strip(),
+                "source_snapshot_sha256": snapshot_sha256,
+                "selected_profile_ref": profile_ref,
             }
         )
         item_id = f"inbox_refine_{hashlib.sha256(key.encode('utf-8')).hexdigest()[:20]}"
@@ -524,13 +526,13 @@ class InboxController:
                 "source_kind": "session_refinement",
                 "local_projection_id": projection_id,
                 **({"language_context":language_context} if language_context is not None else {}),
-                "source_snapshot_sha256": source_snapshot_sha256.upper(),
-                "selected_profile_ref": selected_profile_ref.strip(),
+                "source_snapshot_sha256": snapshot_sha256,
+                "selected_profile_ref": profile_ref,
                 "message_count": message_count,
                 "job_id": "",
                 "state": "QUEUED",
                 "display_state": "已排队",
-                "content_sha256": source_snapshot_sha256.upper(),
+                "content_sha256": snapshot_sha256,
                 "bound_locator": None,
                 "bytes": 0,
                 "extension": None,
@@ -548,8 +550,8 @@ class InboxController:
         if replayed:
             if (
                 item.get("local_projection_id") != projection_id
-                or item.get("source_snapshot_sha256") != source_snapshot_sha256.upper()
-                or item.get("selected_profile_ref") != selected_profile_ref.strip()
+                or item.get("source_snapshot_sha256") != snapshot_sha256
+                or item.get("selected_profile_ref") != profile_ref
             ):
                 raise InboxError("INBOX_REFINEMENT_IDEMPOTENCY_CONFLICT")
         return {
@@ -1029,7 +1031,7 @@ class InboxController:
             }
         )
         current = self.store.read_item(item_id)
-        if (
+        if intent["state"] == "PENDING" and (
             current.get("state") != "PROCESSING"
             or current.get("job_id") != successor_job_id
             or current.get("error") is not None
@@ -1272,7 +1274,9 @@ class InboxController:
                             raise InboxError("INBOX_UNDO_BOUND_CONFLICT")
                         if not remove_file(io_source):  # Verified redundant session-trash copy; live custody remains.
                             raise PermissionError(str(io_source))  # (read-only like every original; see remove_file)
-                elif io_source.exists():
+                else:
+                    if not io_source.is_file() or hashlib.sha256(io_source.read_bytes()).hexdigest().upper() != entry["content_sha256"]:
+                        raise InboxError("INBOX_UNDO_BOUND_CONFLICT")
                     os.replace(io_source, io_target)
             self.store.update_item(
                 entry["item_id"],

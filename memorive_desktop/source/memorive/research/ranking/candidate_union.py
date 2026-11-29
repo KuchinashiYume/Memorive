@@ -193,7 +193,6 @@ def build_unified_candidate_pool(
         if isinstance(raw_hits, (str, bytes)) or not isinstance(raw_hits, Sequence):
             raise ContractViolation(f"ranked_channels[{channel}] must be a sequence")
         eligible: list[dict[str, Any]] = []
-        observed_ranks: set[int] = set()
         prior_rank = 0
         channel_ids: set[str] = set()
         for raw_hit in raw_hits:
@@ -203,11 +202,10 @@ def build_unified_candidate_pool(
                 allowed_paper_ids=scope,
             )
             rank = hit["rank"]
-            if rank in observed_ranks or rank <= prior_rank:
+            if rank <= prior_rank:
                 raise ContractViolation(
                     f"channel {channel} ranks must be unique and strictly increasing"
                 )
-            observed_ranks.add(rank)
             prior_rank = rank
             if rejection is not None:
                 filter_counts[rejection] += 1

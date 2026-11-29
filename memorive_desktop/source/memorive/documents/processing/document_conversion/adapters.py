@@ -231,8 +231,13 @@ def _xlsx_adapter(path: Path) -> AdapterPayload:
                 cell_type = cell.attrib.get("t")
                 value_nodes = [node for node in cell if node.tag.rsplit("}", 1)[-1] in {"v", "is"}]
                 raw = "".join(_xml_texts(value_nodes[0], "t")) if value_nodes and value_nodes[0].tag.rsplit("}", 1)[-1] == "is" else (value_nodes[0].text or "" if value_nodes else "")
-                if cell_type == "s" and raw.isdigit() and int(raw) < len(shared):
-                    raw = shared[int(raw)]
+                if cell_type == "s" and raw.isdecimal():
+                    try:
+                        index = int(raw)
+                    except ValueError:
+                        index = len(shared)
+                    if index < len(shared):
+                        raw = shared[index]
                 if raw:
                     values.append(f"{cell.attrib.get('r', '?')}={raw}")
             output.extend((make_source_marker("sheet", ordinal, label=f"sheet{ordinal}"), " | ".join(values) or "[empty sheet]", ""))

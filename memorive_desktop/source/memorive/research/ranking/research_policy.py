@@ -102,7 +102,8 @@ class ResearchPolicy:
             local=self.store.get('weight_policy',project,db=db) if project else None
             row=local if local and not local.get('inherit') else global_row
             config=as_read(copy.deepcopy((row or {}).get('config',DEFAULT)))
-            return {'config':config,'revision':(local if project else global_row or {}).get('revision',0) if (local if project else global_row) else 0,
+            shown=local if project else global_row
+            return {'config':config,'revision':shown.get('revision',0) if shown else 0,
                     'global_revision':(global_row or {}).get('revision',0),'project':project,'inherited':bool(project and (not local or local.get('inherit'))),
                     'policy_hash':digest(config),'defaults':copy.deepcopy(DEFAULT),'limits':copy.deepcopy(WEIGHT_LIMITS),
                     'relevance_limits':list(RELEVANCE_LIMITS),'presets':copy.deepcopy(PRESETS)}

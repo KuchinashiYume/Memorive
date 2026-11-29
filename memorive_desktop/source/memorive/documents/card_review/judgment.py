@@ -132,10 +132,11 @@ def build_gpt_payload(
 ) -> dict:
     """Only the cited chunks, even when chunk_texts holds the whole paper; never the reasoning."""
     cited = {cid: chunk_texts.get(cid, "") for cid in conclusion.cited_chunk_ids}
-    template = (_prompt_template(output_language=output_language)
-                .replace("__CONCLUSION__", conclusion.text)
-                .replace("__OUTPUT_LANGUAGE__", language_display_name(output_language)))
+    template = _prompt_template(output_language=output_language).replace(
+        "__OUTPUT_LANGUAGE__", language_display_name(output_language)
+    )
     prompt = source_first(template, "__CITED_CHUNKS__", _render_cited(cited))
+    prompt = conclusion.text.join(prompt.rsplit("__CONCLUSION__", template.count("__CONCLUSION__")))
     payload = {"messages": [{"role": "user", "content": prompt}], "max_tokens": 4096, "timeout": 90}
     if output_language is not None:
         payload['response_contract'] = 'judgment_source_language_v1'
@@ -464,14 +465,14 @@ def verify_research_analysis(analysis_result, chunk_texts: dict, *, data_ownersh
                       "resolved": resolved})
     picked, rulings, deferred, failures = [], [], [], []
     active_candidates = list(candidates)
-    selected_units = [i for i,c in enumerate(claims) if (selected_indexes is None or i in selected_indexes) and trace[i]["resolved"] and (selected_indexes is not None or _has_number_or_causal(getattr(c,"text","")))][:max_gpt]
+    selected_units = [i for i,c in enumerate(claims) if (selected_indexes is None or i in selected_indexes) and trace[i]["resolved"] and (selected_indexes is not None or conclusions[i].has_number_or_causal)][:max_gpt]
     with scope('JUDGMENT_REVIEW', selected_units) as node_units:
         for i, c in enumerate(claims):
             if len(picked) >= max_gpt:
                 break
             if selected_indexes is not None and i not in selected_indexes:
                 continue
-            if trace[i]["resolved"] and (selected_indexes is not None or _has_number_or_causal(getattr(c, "text", ""))):
+            if trace[i]["resolved"] and (selected_indexes is not None or conclusions[i].has_number_or_causal):
                 picked.append(i)
                 if active_candidates:
                     res, selected, attempt_failures = _verify_with_candidates(

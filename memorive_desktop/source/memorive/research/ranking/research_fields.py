@@ -43,7 +43,8 @@ def ensure_fields(index,artifacts):
                     continue
                 index.read(first['id'],a['project'],db=db)
             raw=windows_io_path(index.files.path(a)).read_bytes()
-            if digest(raw)!=a['content_hash']:
+            raw_hash=digest(raw)
+            if raw_hash!=a['content_hash']:
                 raise ValueError('EVIDENCE_STALE')
             card=json.loads(raw)
             if not isinstance(card,dict) or card.get('schema_version')!=6:
@@ -66,7 +67,7 @@ def ensure_fields(index,artifacts):
                 rows.append((fid,text,field))
             with index.store.tx() as db:
                 current=index.store.get('artifact',aid,db=db)
-                if not current or current['state']!='active' or current['content_hash']!=digest(raw):
+                if not current or current['state']!='active' or current['content_hash']!=raw_hash:
                     raise ValueError('EVIDENCE_STALE')
                 for fid,text,field in rows:
                     db.execute('INSERT OR IGNORE INTO chunks VALUES(?,?,?,?,?,?,?,?)',(fid,aid,a['project'],text,1,1,None,digest(text)))

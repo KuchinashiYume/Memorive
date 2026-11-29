@@ -196,8 +196,11 @@ class AnswerJob:
         read = [r for r in self.pages_of_documents(in_full, unavailable) if r['id'] not in found_ids]
         if unavailable and not found and not read:
             coverage = answer_coverage.snapshot(self.store, coverage_plan, found, read, [])
-            self.store.put('job', self.job_id, self.job['project'],
-                           dict(self.ws.job_status(self.job_id), evidence_coverage=coverage))
+            with self.store.tx() as db:
+                current = self.store.get('job', self.job_id, db=db)
+                if not current:
+                    raise ValueError('JOB_NOT_FOUND')
+                self.store.put('job', self.job_id, current['project'], dict(current, evidence_coverage=coverage), db=db)
             raise ValueError('EVIDENCE_NO_CURRENT_SOURCE')
         cross_document = bool(CROSS_DOCUMENT.search(question))
         self.intent = self.question_intent()
@@ -419,8 +422,12 @@ class AnswerJob:
                 rules = instructions() + '\n' + CHAT_RULES + own
             self.response_schema = bind_evidence(base_schema, evidence_ids)
             response_contract = {'revision': REVISION, 'schema_sha256': digest(self.response_schema), 'evidence_ids': evidence_ids}
-        self.store.put('job', self.job_id, self.job['project'], dict(self.ws.job_status(self.job_id),
-                       evidence_coverage=self.coverage_snapshot, response_contract=response_contract))
+        with self.store.tx() as db:
+            current = self.store.get('job', self.job_id, db=db)
+            if not current:
+                raise ValueError('JOB_NOT_FOUND')
+            self.store.put('job', self.job_id, current['project'], dict(current, evidence_coverage=self.coverage_snapshot,
+                           response_contract=response_contract), db=db)
         # A retry's frozen evidence is never trimmed again, for instance after a style change.
         if len(packed(self.context)) > self.settings['context_chars']:
             raise ValueError('RETRY_CONTEXT_EXCEEDS_CONTEXT_BUDGET' if self.job.get('retry_of') else 'QUESTION_EXCEEDS_CONTEXT_BUDGET')
@@ -474,8 +481,9 @@ class AnswerJob:
                 'evidence_context': self.evidence_context, 'prompt': self.prompt}
         with self.store.tx() as db:
             job = self.store.get('job', self.job_id, db=db)
-            if job:
-                self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
+            if self.ws.closed or not job or job['status'] != 'RUNNING' or job.get('cancel_requested'):
+                raise ValueError('RESEARCH_CANCELLED')
+            self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
 
     def check_answer(self):
         """The answer must have text, and cite only excerpts the model was shown. Where it did not, the model was asked
@@ -518,9 +526,13 @@ class AnswerJob:
             'profile_ref': self.settings['profile_ref'],
         }
         pack['content_hash'] = digest(pack)
-        self.store.put('handoff', 'handoff_' + self.job_id, thread['project'], pack)
-        self.store.put('job', self.job_id, self.job['project'],
-                       dict(self.ws.job_status(self.job_id), handoff_id='handoff_' + self.job_id, progress='AGENT_RUNNING'))
+        with self.store.tx() as db:
+            job = self.store.get('job', self.job_id, db=db)
+            if not job or job['status'] != 'RUNNING' or job.get('cancel_requested'):
+                raise ValueError('RESEARCH_CANCELLED')
+            self.store.put('handoff', 'handoff_' + self.job_id, thread['project'], pack, db=db)
+            self.store.put('job', self.job_id, job['project'],
+                           dict(job, handoff_id='handoff_' + self.job_id, progress='AGENT_RUNNING'), db=db)
 
     # --- 5. save ----------------------------------------------------------------------------------
 

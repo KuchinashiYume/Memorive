@@ -102,7 +102,7 @@ def _completion_and_omissions(card: Mapping[str, Any]) -> list[Mapping[str, Any]
 
 def _is_omitted(field_root: str, omissions: list[Mapping[str, Any]]) -> bool:
     return any(
-        omission["location"] == field_root
+        omission["location"] in (field_root, "by_field." + field_root)
         or str(omission["location"]).startswith(field_root + "[")
         for omission in omissions
     )

@@ -89,8 +89,9 @@ def refresh(workspace,artifact_ids,client,sources,metrics=None,policy_config=Non
                 # Only the exact request locator owned by this client, including a cache hit.
                 cid=r['request_id']
                 raw=client.root/'runs'/cid/'requests'/(cid+'.response')
-                if raw.exists() and digest(raw.read_bytes()).upper()==r['response_sha256'].upper():
-                    record=next((x for x in json.loads(raw.read_bytes())['message']['items'] if str(x.get('DOI','')).lower()==doi),{})
+                response=raw.read_bytes() if raw.exists() else None
+                if response is not None and digest(response).upper()==r['response_sha256'].upper():
+                    record=next((x for x in json.loads(response)['message']['items'] if str(x.get('DOI','')).lower()==doi),{})
                     if type(record.get('is-referenced-by-count')) is int:
                         fields['cited_by']=record['is-referenced-by-count']
                     if record.get('container-title'):

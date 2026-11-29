@@ -176,11 +176,19 @@ class ChatFiles:
                       'project': entry.project,
                       'revision': entry.revision, 'updated': entry.updated, 'message_ids': [m['id'] for m in messages],
                       'body': body})
+        from memorive.platform.records.lines import note_undo
+
         for line in lines:
             key = (entry.id, line['id'])
             mark = _mark(line)
-            if self._written.get(key) != mark:
+            previous = self._written.get(key)
+            if previous != mark:
                 append(path, line)
+                # A rolled-back line must not suppress the next attempt to write it.
+                if previous is None:
+                    note_undo(lambda key=key: self._written.pop(key, None))
+                else:
+                    note_undo(lambda key=key, previous=previous: self._written.update({key: previous}))
                 self._written[key] = mark
         return path
 

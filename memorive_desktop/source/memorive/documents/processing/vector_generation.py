@@ -412,7 +412,7 @@ class IsolatedChromaGeneration:
             raise GenerationError("GENERATION_NOT_READY_FOR_ROLLBACK")
         before = self._collection_names(self._client)
         existed = self._collection_name in before
-        if existed:
+        if existed and self._collection is not None:
             self._client.delete_collection(name=self._collection_name)
         after = self._collection_names(self._client)
         if self._collection_name in after:
@@ -441,8 +441,9 @@ class IsolatedChromaGeneration:
         if self._client is not None:
             try:
                 before = self._collection_names(self._client)
-                if collection_name in before:
+                if collection_name in before and self._collection_name == collection_name and self._collection is not None:
                     self._client.delete_collection(name=collection_name)
+                    self._collection = None
                 after = self._collection_names(self._client)
             except Exception as rollback_exc:
                 rollback_error = type(rollback_exc).__name__

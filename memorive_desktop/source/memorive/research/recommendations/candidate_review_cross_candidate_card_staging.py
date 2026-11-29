@@ -176,7 +176,7 @@ def _read_card(path: Path) -> dict[str, Any]:
 
 def _load_chunks(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
         if not line.strip():
             continue
         value = json.loads(line)
@@ -234,8 +234,11 @@ class CandidateCardStager:
         self._registry_path = self.space_root / "receipts" / "candidate_paper_registry.json"
 
     def _contract_schema(self, token: str, revision: str) -> dict[str, Any]:
+        root = self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约"
+        if not root.exists():
+            root = self.repo_root / "contracts" / "Discovery_文献发现" / "10_模块契约"
         matches = list(
-            (self.repo_root / "项目文档" / "Discovery_文献发现" / "10_模块契约").glob(
+            root.glob(
                 f"*{token}*{revision}.schema.json"
             )
         )
@@ -343,10 +346,14 @@ class CandidateCardStager:
         fixture_path = safe_relative_path(self.fixture_root, descriptor.get("relative_path", ""))
         if not fixture_path.is_file():
             raise GuardDenied("FIXTURE_MISSING", str(fixture_path))
-        observed = file_sha256(fixture_path)
+        raw = fixture_path.read_bytes()
+        observed = hashlib.sha256(raw).hexdigest().upper()
         if observed != descriptor.get("sha256"):
             raise GuardDenied("FIXTURE_HASH_MISMATCH", f"{fixture_path.name}: {observed}")
-        return fixture_path, read_json(fixture_path)
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise GuardDenied("FIXTURE_INVALID", f"JSON root must be an object: {fixture_path}")
+        return fixture_path, value
 
     def _load_source_fixture(self, descriptor: dict[str, Any]) -> Path:
         if not isinstance(descriptor, dict):
@@ -577,19 +584,24 @@ class CandidateCardStager:
             return {**verified, "idempotent_replay": True, "input_fingerprint": fingerprint}
 
         preflight = self.preflight(request)
+        source_bytes = preflight["source_path"].read_bytes()
+        reservation_bytes = preflight["reservation_path"].read_bytes()
+        for role, data in (("source_fixture", source_bytes), ("reservation_fixture", reservation_bytes)):
+            if hashlib.sha256(data).hexdigest().upper() != request[role]["sha256"]:
+                raise GuardDenied("FIXTURE_HASH_MISMATCH", role)
         self._ensure_layout()
         source_target = safe_relative_path(
             self.space_root,
             Path("source") / request["candidate_id"] / request["source_revision"] / preflight["source_path"].name,
         )
-        _copy_atomic(preflight["source_path"], source_target)
+        atomic_write_bytes(source_target, source_bytes)
         self.counters.materializations += 1
         self._write_registry(preflight["registry_after"])
         receipt_target = safe_relative_path(
             self.space_root,
             Path("receipts") / request["candidate_id"] / "paper_identity_reservation_receipt.json",
         )
-        _copy_atomic(preflight["reservation_path"], receipt_target)
+        atomic_write_bytes(receipt_target, reservation_bytes)
 
         raw = ingest(source_target, data_ownership="self", doc_type="literature")
         converted = convert(
@@ -605,20 +617,19 @@ class CandidateCardStager:
         if len(chunks) != preflight["draft"].get("expected_chunk_count"):
             raise GuardDenied("CHUNK_COUNT_MISMATCH", f"observed {len(chunks)}")
 
-        result = self._write_revision(
+        return self._write_revision(
             request=request,
             draft=preflight["draft"],
             chunks_path=chunks_path,
             fingerprint=fingerprint,
-            approval_sha256=file_sha256(preflight["approval_path"]),
-            rights_sha256=file_sha256(preflight["rights_path"]),
-            reservation_sha256=file_sha256(preflight["reservation_path"]),
-            source_sha256=file_sha256(preflight["source_path"]),
+            approval_sha256=request["first_approval_fixture"]["sha256"],
+            rights_sha256=request["rights_fixture"]["sha256"],
+            reservation_sha256=request["reservation_fixture"]["sha256"],
+            source_sha256=request["source_fixture"]["sha256"],
             upstream_facts=preflight["upstream_facts"],
             repair_of=None,
             defect_kind=None,
         )
-        return result
 
     def stage_revision_from_existing(
         self,

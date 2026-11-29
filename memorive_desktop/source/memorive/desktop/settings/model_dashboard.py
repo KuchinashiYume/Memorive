@@ -61,12 +61,15 @@ def ranking_projection(catalog, history, external):
                 profile_identity=text(item.get("target_sha256") or item.get("model_digest")),
                 stale=False))
     for item in external:
+        percentiles = None
         for metric, label in METRICS.items():
             raw = item.get("metrics", {}).get(metric)
             score = raw.get("value") if isinstance(raw, Mapping) else raw
             if type(score) not in (int, float) or not math.isfinite(score):
                 continue
-            percent = _reference_percentiles(item, external).get(metric, {}).get("value")
+            if percentiles is None:
+                percentiles = _reference_percentiles(item, external)
+            percent = percentiles.get(metric, {}).get("value")
             identity = ("external", item.get("source_id"), item.get("upstream_source"), metric,
                         item.get("version"), item.get("snapshot_sha256"))
             g = group(identity, source=text(item.get("source_name") or item.get("source_id")),

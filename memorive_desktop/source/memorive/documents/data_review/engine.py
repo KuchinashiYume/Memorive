@@ -173,8 +173,9 @@ def extract(text: str, *, source_sha256: str, checkpoint: Callable[[],None]) -> 
     table=None
     previous=None
     from memorive.platform.progress import scope
-    with scope('RAW_EXTRACTION', range(1,len(text.splitlines())+1), 'PROCESSED_ITEMS') as node_units:
-        for line_no,line in enumerate(text.splitlines(),1):
+    lines=text.splitlines()
+    with scope('RAW_EXTRACTION', range(1,len(lines)+1), 'PROCESSED_ITEMS') as node_units:
+        for line_no,line in enumerate(lines,1):
             if line_no%128==0:
                 checkpoint()
             cells=[]
@@ -229,7 +230,7 @@ def extract(text: str, *, source_sha256: str, checkpoint: Callable[[],None]) -> 
                     table['rows'].append({'line':line_no,'cells':[c[2] for c in cells],'record_ids':row_ids})
             previous=cells if cells and not separator else None
             node_units.complete(line_no)
-    return dict(records=records,input_issues=issues,tables=tables,limited=False,processed_lines=len(text.splitlines()))
+    return dict(records=records,input_issues=issues,tables=tables,limited=False,processed_lines=len(lines))
 
 def table_bindings(parsed: dict, lines: list[str]) -> list[dict]:
     """Only exact count, denominator and percentage labels on one row. A bare n is never attached to SD or

@@ -103,6 +103,11 @@ def _span(text):
     end = text.find(END, start)
     if begins != 1 or ends != 1 or end < 0:
         raise ValueError('PROJECT_FOLDER_MARKERS_BROKEN')  # the user changed a marker line: not guessed
+    for offset, marker in ((start, BEGIN), (end, END)):
+        line_start = text.rfind('\n', 0, offset) + 1
+        line_end = text.find('\n', offset + len(marker))
+        if text[line_start:len(text) if line_end < 0 else line_end].strip(' \t\r') != marker:
+            raise ValueError('PROJECT_FOLDER_MARKERS_BROKEN')
     start = text.rfind('\n', 0, start) + 1
     end = end + len(END)
     return start, end
@@ -369,6 +374,8 @@ class ProjectFolders:
             return None  # not there now, or its link taken away by hand
         link = path / LINK
         before, text = _read(link)
+        if text is None:
+            return None
         try:
             named = json.loads(text)
         except ValueError:
@@ -469,7 +476,13 @@ class ProjectFolders:
     @staticmethod
     def write_changes(changes):
         """The files in the user's folder, each written whole (temporary file, then moved over)."""
-        for _role, target, _before, after, _new in changes:
+        for _role, target, before, after, _new in changes:
+            try:
+                current = target.read_bytes()
+            except FileNotFoundError:
+                current = None
+            if current != before:
+                raise ValueError('PROJECT_FOLDER_CHANGED')
             if after is None:
                 remove_file(target)
             else:

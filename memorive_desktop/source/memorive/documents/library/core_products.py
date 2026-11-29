@@ -223,7 +223,7 @@ class CoreProducts:
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
         files = self._find_files(job, products.resolve(strict=False))
-        if files.source_error is None:
+        if files.source_error is None and files.held is None:
             self._files[job_id] = (job.version, products, files)
         return files
 
@@ -265,9 +265,9 @@ class CoreProducts:
         held, held_state = (job.held_elsewhere if not originals else None), None
         if held:
             from memorive.documents.storage import external
-            held_state, _original = external.where(held)
+            held_state, held_path = external.where(held)
             if held_state != external.PRESENT:
-                missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), Path(held["path"])
+                missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), held_path
         elif not originals or not (current or review_only):
             in_inbox, missing, looked_for = self._original_in_inbox(job)
         projection = None
@@ -292,7 +292,7 @@ class CoreProducts:
             source, source_sha256 = Path(in_inbox["private_path"]), in_inbox["sha256"]
             source_root = Path(in_inbox["source_root"])
         if source is None and held_state == "present":
-            source, source_sha256 = Path(held["path"]), str(held["sha256"]).upper()
+            source, source_sha256 = held_path, str(held["sha256"]).upper()
             source_root = source.parent
 
         shown_by_id = (projection or {}).get("canonical_path_by_artifact_id", {})

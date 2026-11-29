@@ -35,12 +35,28 @@ def transport(workspace):
 
 
 def _snapshot(path, data):
-    if path.exists():
-        if path.read_bytes() != data:
-            raise ValueError('SKILL_SNAPSHOT_CONFLICT')
-    else:
-        with path.open('xb') as stream:
-            stream.write(data)
+    if not path.exists():
+        import os
+        import tempfile
+
+        fd, name = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
+        temporary = Path(name)
+        try:
+            with os.fdopen(fd, 'wb') as output:
+                output.write(data)
+            try:
+                if os.name == 'nt':
+                    os.rename(temporary, path)
+                else:
+                    os.link(temporary, path)
+            except FileExistsError:
+                pass
+            else:
+                return
+        finally:
+            temporary.unlink(missing_ok=True)
+    if path.read_bytes() != data:
+        raise ValueError('SKILL_SNAPSHOT_CONFLICT')
 
 
 def load_bundle(manifest):
@@ -149,8 +165,9 @@ class ResearchSkill:
                     if size >= 1800 or end == page['line_end']:
                         text = '\n'.join(buf)
                         if text.strip():
-                            eid = 'ev_' + digest([identity, page['page'], start, end, digest(text)])[:32]
-                            chunks.append((eid, identity, thread['project'], text, start, end, page['page'], digest(text)))
+                            text_hash = digest(text)
+                            eid = 'ev_' + digest([identity, page['page'], start, end, text_hash])[:32]
+                            chunks.append((eid, identity, thread['project'], text, start, end, page['page'], text_hash))
                         buf = []
                         size = 0
                         start = end + 1

@@ -77,10 +77,12 @@ class Catalog:
 
     def conflicts(self) -> list[dict]:
         """Ids that two or more records say they replace: both stay, a person decides."""
+        import json
+
         with self.tx() as db:
-            rows = db.execute("SELECT ref_id, group_concat(kind || ':' || id, ' ') AS records FROM refs"
+            rows = db.execute("SELECT ref_id, json_group_array(kind || ':' || id) AS records FROM refs"
                               " WHERE relation='replaces' GROUP BY ref_id HAVING count(*) > 1 ORDER BY ref_id")
-            return [{"replaced": row["ref_id"], "records": row["records"].split(" ")} for row in rows]
+            return [{"replaced": row["ref_id"], "records": json.loads(row["records"])} for row in rows]
 
 
 def replace_file(new: Path, target: Path) -> None:

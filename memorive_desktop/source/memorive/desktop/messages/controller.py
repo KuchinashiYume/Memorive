@@ -94,12 +94,12 @@ class MessageController:
         return {"closed_message_id": source, "confirmation_changed": False, "focus_return": source}
 
     def toggle_star(self, message_id: str) -> MessageRecord:
-        record = self.store.get(message_id)
-        next_value = not record.starred
-        stamp = utc_now() if next_value else None
         return self.store.update_record(
             message_id,
-            lambda raw: raw.update({"starred": next_value, "starred_at": stamp}),
+            lambda raw: raw.update({
+                "starred": not raw["starred"],
+                "starred_at": None if raw["starred"] else utc_now(),
+            }),
         )
 
     def confirm(self, message_id: str, *, from_detail: bool = False) -> MessageRecord:

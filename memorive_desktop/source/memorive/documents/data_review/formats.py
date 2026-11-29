@@ -90,12 +90,12 @@ def discover(text,parsed):
     missing=[]
     def record(line,column):
         return next((r['record_id'] for r in by_line.get(line,[]) if r['source']['column']==column+1),None)
+    # Literal p-value spelling or conventional explicitly marked p notation.
+    # A bare variable p is deliberately not classified as a probability.
+    probability=re.compile(r'(?:\bp[- ]value\b|p值|_p_|\$p\$)\s*(?:<=|>=|<|>|≤|≥|=)\s*('+NUM+r')(?!\w|\.\d)',re.I)
     for number,line in enumerate(lines,1):
         if number in bad:
             continue
-        # Literal p-value spelling or conventional explicitly marked p notation.
-        # A bare variable p is deliberately not classified as a probability.
-        probability=re.compile(r'(?:\bp[- ]value\b|p值|_p_|\$p\$)\s*(?:<=|>=|<|>|≤|≥|=)\s*('+NUM+r')(?!\w|\.\d)',re.I)
         for m in probability.finditer(line):
             identity=record(number,m.start(1))
             if identity:

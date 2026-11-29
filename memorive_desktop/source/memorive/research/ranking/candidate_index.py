@@ -702,15 +702,12 @@ def _materialize_candidate(
         _write_exclusive(output_root / SNAPSHOT_FILE, snapshot_bytes)
         _write_exclusive(output_root / TOMBSTONES_FILE, tombstone_bytes)
 
-        payload_tree_sha256 = _sha256(
-            canonical_json_bytes(
-                {
-                    RECORDS_FILE: _sha256(records_bytes),
-                    SNAPSHOT_FILE: _sha256(snapshot_bytes),
-                    TOMBSTONES_FILE: _sha256(tombstone_bytes),
-                }
-            )
-        )
+        member_hashes = {
+            RECORDS_FILE: _sha256(records_bytes),
+            SNAPSHOT_FILE: _sha256(snapshot_bytes),
+            TOMBSTONES_FILE: _sha256(tombstone_bytes),
+        }
+        payload_tree_sha256 = _sha256(canonical_json_bytes(member_hashes))
         manifest_core = {
             "schema_version": "1.0",
             "backend": BACKEND,
@@ -733,16 +730,16 @@ def _materialize_candidate(
             "record_count": len(deduplicated),
             "idempotent_duplicate_count": idempotent_duplicates,
             "record_exact_set": record_exact_set,
-            "record_exact_set_sha256": _exact_set_sha256(deduplicated),
+            "record_exact_set_sha256": _sha256(canonical_json_bytes(record_exact_set)),
             "predecessor_vector_ids": predecessor_exact_set,
             "payload_tree_sha256": payload_tree_sha256,
             "payload_tree_excludes": [MANIFEST_FILE, MARKER_FILE, SUMS_FILE],
             "records_file": RECORDS_FILE,
-            "records_sha256": _sha256(records_bytes),
+            "records_sha256": member_hashes[RECORDS_FILE],
             "source_snapshot_file": SNAPSHOT_FILE,
-            "source_snapshot_sha256": _sha256(snapshot_bytes),
+            "source_snapshot_sha256": member_hashes[SNAPSHOT_FILE],
             "tombstones_file": TOMBSTONES_FILE,
-            "tombstones_sha256": _sha256(tombstone_bytes),
+            "tombstones_sha256": member_hashes[TOMBSTONES_FILE],
             "tombstone_count": len(tombstones),
             "tombstone_exact_set": tombstone_exact_set,
             "tombstone_exact_set_sha256": _sha256(
@@ -763,10 +760,11 @@ def _materialize_candidate(
         manifest_bytes = _canonical_file_bytes(manifest_core)
         _write_exclusive(output_root / MANIFEST_FILE, manifest_bytes)
 
+        member_hashes[MANIFEST_FILE] = _sha256(manifest_bytes)
         marker = {
             "state": IMMUTABLE_STATE,
             "backend": BACKEND,
-            "manifest_sha256": _sha256(manifest_bytes),
+            "manifest_sha256": member_hashes[MANIFEST_FILE],
             "exclusive_create": True,
             "production_eligible": False,
             "activation": False,
@@ -774,23 +772,17 @@ def _materialize_candidate(
         marker_bytes = _canonical_file_bytes(marker)
         _write_exclusive(output_root / MARKER_FILE, marker_bytes)
 
-        sums_members = {
-            MANIFEST_FILE: manifest_bytes,
-            MARKER_FILE: marker_bytes,
-            RECORDS_FILE: records_bytes,
-            SNAPSHOT_FILE: snapshot_bytes,
-            TOMBSTONES_FILE: tombstone_bytes,
-        }
+        member_hashes[MARKER_FILE] = _sha256(marker_bytes)
         sums_bytes = b"".join(
-            _sha256(data).encode("ascii") + b"  " + name.encode("ascii") + b"\n"
-            for name, data in sorted(sums_members.items())
+            digest.encode("ascii") + b"  " + name.encode("ascii") + b"\n"
+            for name, digest in sorted(member_hashes.items())
         )
         _write_exclusive(output_root / SUMS_FILE, sums_bytes)
 
         locator = make_locator(output_root, owned_root)
         return validate_locator(locator, owned_root)
     except BaseException:
-        if output_root.exists():
+        if not precreated_empty and output_root.exists():
             _safe_remove_created_tree(output_root, owned_root)
         raise
 

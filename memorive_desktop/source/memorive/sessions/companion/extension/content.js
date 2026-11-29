@@ -403,7 +403,7 @@
       lastReadMethod = "GENERIC_LAYOUT";
     }
     const nested = prepared.filter((row) => !prepared.some((other) => (
-      other !== row && row.role === other.role && row.node.contains(other.node) &&
+      other.node !== row.node && row.role === other.role && row.node.contains(other.node) &&
       other.text.length >= Math.floor(row.text.length * 0.72) && row.text.includes(other.text)
     )));
     // What is left inside another marker of the same role (an answer body inside a message element that also

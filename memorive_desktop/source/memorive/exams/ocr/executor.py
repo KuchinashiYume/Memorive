@@ -407,14 +407,12 @@ class QualityOcrPageExamExecutor(_QualityOcrPageExamExecutorV1):
             generation = str(sample_row["generation"])
             form_id, case = run.form_case_by_id[case_id]
             form = run.forms[form_id]
-            prompt = (
-                self._reference_pack_root / str(form["prompt_ref"])
-            ).read_text(encoding="utf-8")
             visible = run.modules["protocol"].build_provider_visible_payload(
                 pack=self._reference_pack_root,
                 form=form,
                 case_id=case_id,
             )
+            prompt = visible["prompt_utf8"]
             image_bytes = __import__("base64").b64decode(
                 visible["image_base64"], validate=True
             )

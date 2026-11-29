@@ -67,7 +67,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _exact_request(request: Mapping[str, Any]) -> str:
     operation = request.get("operation")
-    if operation not in _REQUEST_KEYS:
+    if not isinstance(operation, str) or operation not in _REQUEST_KEYS:
         raise CLIContractError("request.operation must be build, migrate, or validate")
     expected = _REQUEST_KEYS[str(operation)]
     actual = set(request)
@@ -191,7 +191,7 @@ def execute_request(
     if previous is not None and not isinstance(previous, dict):
         raise CLIContractError("previous_locator must be null or an object")
     fail_at = request["fail_at"]
-    if fail_at is not None and fail_at not in FAIL_POINTS:
+    if fail_at is not None and (not isinstance(fail_at, str) or fail_at not in FAIL_POINTS):
         raise CLIContractError("fail_at is not a frozen injection point")
     receipt = migrate_candidate(
         records,

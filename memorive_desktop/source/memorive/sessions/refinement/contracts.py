@@ -664,8 +664,6 @@ def validate_context_capsule(value: Mapping[str, Any]) -> dict[str, Any]:
     for field in ("required_message_refs", "condition_refs", "negation_refs", "correction_refs", "failure_refs"):
         _sorted_unique_texts(result[field], field, allow_empty=field != "required_message_refs")
     _text(result["scope"], "scope")
-    if not isinstance(result["limitations"], Sequence) or isinstance(result["limitations"], (str, bytes)):
-        raise ConversationContractError("LIMITATIONS_MUST_BE_ARRAY")
     _sorted_unique_texts(result["limitations"], "limitations", allow_empty=True)
     if not isinstance(result["context_complete"], bool):
         raise ConversationContractError("CONTEXT_COMPLETE_MUST_BE_BOOLEAN")

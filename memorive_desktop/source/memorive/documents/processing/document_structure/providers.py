@@ -78,7 +78,7 @@ def marker_chunks(source: Path, source_sha: str, candidate: Path, *, allow_page_
     if not isinstance(chunks, dict):
         fail("STRUCTURE_CHUNKS_INVALID", "Envelope has no chunks object")
     with _pdf(source) as document:
-        page_count = len(document)
+        page_count = document.page_count
     info = chunks.get("page_info")
     if not isinstance(info, dict) or set(info) != {str(i) for i in range(page_count)}:
         fail("STRUCTURE_PAGE_MAPPING_INVALID", "Chunks must cover every physical PDF page")

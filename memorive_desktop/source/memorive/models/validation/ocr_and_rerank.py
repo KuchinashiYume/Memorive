@@ -246,9 +246,11 @@ class _SpecializedModelExecutionMixin:
             text=result.pop('response','')
             result.update(text=text,raw_text=text,normalization_revision='IDENTITY',normalization_applied=False,finish_reason='unknown',
                 physical_model_calls=result['external_model_calls'],external_budget_calls=result['external_model_calls'],local_model_calls=0,local_metadata_calls=0)
-            receipt=result['execution_receipt'];receipt.update(schema_version='SettingsOcrImageExecutionReceipt-v1',
-                image_sha256=hashlib.sha256(image_bytes).hexdigest().upper(),raw_text_sha256=hashlib.sha256(text.encode('utf8')).hexdigest().upper(),
-                normalized_text_sha256=hashlib.sha256(text.encode('utf8')).hexdigest().upper(),normalization_revision='IDENTITY',normalization_applied=False,
+            receipt=result['execution_receipt'];image_sha256=hashlib.sha256(image_bytes).hexdigest().upper()
+            text_sha256=hashlib.sha256(text.encode('utf8')).hexdigest().upper()
+            receipt.update(schema_version='SettingsOcrImageExecutionReceipt-v1',
+                image_sha256=image_sha256,raw_text_sha256=text_sha256,
+                normalized_text_sha256=text_sha256,normalization_revision='IDENTITY',normalization_applied=False,
                 model_identity_grade='CLI_REPORTED_MODEL' if receipt['returned_model'] else 'REQUEST_BOUND_RETURNED_UNKNOWN',
                 provider_event_model_identity_grade='EXACT_RETURNED' if receipt['returned_model'] else 'UNAVAILABLE')
             return result
@@ -741,6 +743,13 @@ class _SpecializedModelExecutionMixin:
             raise ValueError("OCR_RESPONSE_EMPTY_AFTER_NORMALIZATION")
         response_sha256 = hashlib.sha256(attempt.raw).hexdigest().upper()
         duration_ms = max(0, round((time.monotonic() - attempt.started) * 1000))
+        normalization_revision = (
+            DEEPSEEK_OCR_NORMALIZATION_REVISION
+            if attempt.requested_model == "deepseek-ai/DeepSeek-OCR"
+            else "IDENTITY"
+        )
+        normalization_applied = raw_text != attempt.content
+        finish_reason = str(attempt.finish_reason or "unknown")
         return {
             "schema_version": "SettingsOcrImageRunnerResult-v1",
             "status": "PASS",
@@ -749,13 +758,9 @@ class _SpecializedModelExecutionMixin:
             "returned_model": attempt.returned_model,
             "raw_text": raw_text,
             "text": attempt.content,
-            "normalization_revision": (
-                DEEPSEEK_OCR_NORMALIZATION_REVISION
-                if attempt.requested_model == "deepseek-ai/DeepSeek-OCR"
-                else "IDENTITY"
-            ),
-            "normalization_applied": raw_text != attempt.content,
-            "finish_reason": str(attempt.finish_reason or "unknown"),
+            "normalization_revision": normalization_revision,
+            "normalization_applied": normalization_applied,
+            "finish_reason": finish_reason,
             "duration_ms": duration_ms,
             "external_network_calls": attempt.model_calls if attempt.profile_kind == "API" else 0,
             "provider_calls": attempt.model_calls if attempt.profile_kind == "API" else 0,
@@ -804,13 +809,9 @@ class _SpecializedModelExecutionMixin:
                 "normalized_text_sha256": hashlib.sha256(
                     attempt.content.encode("utf-8")
                 ).hexdigest().upper(),
-                "normalization_revision": (
-                    DEEPSEEK_OCR_NORMALIZATION_REVISION
-                    if attempt.requested_model == "deepseek-ai/DeepSeek-OCR"
-                    else "IDENTITY"
-                ),
-                "normalization_applied": raw_text != attempt.content,
-                "finish_reason": str(attempt.finish_reason or "unknown"),
+                "normalization_revision": normalization_revision,
+                "normalization_applied": normalization_applied,
+                "finish_reason": finish_reason,
                 "latency_ms": duration_ms,
                 "token_usage": attempt.token_usage,
                 "actual_cost": None,

@@ -61,8 +61,8 @@ def regular_price(model_id, pricing, payload, *, canonical_model_id=None):
             accepted_ids.add(canonical_model_id)
         returned_model_id = data.get('id') if isinstance(data, dict) else None
         preview_successor = model_id[:-len('-preview')] if model_id.endswith('-preview') else None
-        exact_preview_redirect = returned_model_id == preview_successor
-        if (not isinstance(data, dict) or
+        exact_preview_redirect = preview_successor is not None and returned_model_id == preview_successor
+        if (not isinstance(returned_model_id, str) or
                 (returned_model_id not in accepted_ids and not exact_preview_redirect) or
                 not isinstance(data.get('endpoints'), list)):
             raise ValueError('REFERENCE_PRICE_MODEL_MISMATCH')
@@ -148,6 +148,11 @@ def enrich_records(records, fetch, *, prior_records=None, max_checks=None,
         old=prior.get(model_id)
         if not old or old.get('policy') not in COMPATIBLE_POLICIES:
             return None
+        if ((old.get('alias_evidence') == 'EXACT_PREVIEW_SUFFIX_SUCCESSOR_FROM_REQUESTED_ENDPOINT'
+                and not old.get('resolved_model_id')) or
+                (old.get('selection') == 'EXPLICIT_ZERO_PRICE_ROUTER_CATALOG'
+                 and not old.get('returned_model_id'))):
+            return None
         try:
             if old.get('catalog_quote_sha256') != quote_binding(pricing):
                 return None
@@ -215,14 +220,17 @@ def enrich_records(records, fetch, *, prior_records=None, max_checks=None,
             results[mid]=dict(policy=POLICY,status='UNVERIFIED',reason='REFERENCE_PRICE_ALIAS_TARGET_MISSING')
             continue
         try:
-            same_quote=quote_binding(quotes[mid]) == quote_binding(quotes[target])
+            alias_binding=quote_binding(quotes[mid])
+            target_binding=quote_binding(quotes[target])
         except ValueError:
-            same_quote=False
+            results[mid]=dict(policy=POLICY,status='UNVERIFIED',model_id=mid,
+                              resolved_model_id=target,reason='REFERENCE_PRICE_NUMBER_INVALID')
+            continue
         results[mid]={**deepcopy(resolved),'model_id':mid,'resolved_model_id':target,
                       'alias_evidence':'OFFICIAL_CATALOG_ALIAS_TARGET',
-                      'alias_catalog_quote_matches_target':same_quote,
-                      'resolved_catalog_quote_sha256':quote_binding(quotes[target]),
-                      'catalog_quote_sha256':quote_binding(quotes[mid])}
+                      'alias_catalog_quote_matches_target':alias_binding == target_binding,
+                      'resolved_catalog_quote_sha256':target_binding,
+                      'catalog_quote_sha256':alias_binding}
     for row in records:
         if 'operational' in row:
             row['operational']['regular_pricing']=results[row['model_id']]

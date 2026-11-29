@@ -250,40 +250,37 @@ class WorkMemory:
             if filed is not None and filed['project'] == project:
                 work = self._work(project, filed['work_id'], db)
                 out = {'work': _shown_work(work), 'records': filed['records'], 'inbox_filed_before': True}
+                may_empty = True
             else:
                 filed = None
-        if filed is not None:
-            folder = self._folder(project)
-            out['inbox_emptied'] = folder is not None and empty_inbox(folder, inbox_filed)
-            return out
-        with self.store.tx() as db:
-            change = {k: v for k, v in (('name', name), ('status', status), ('next_step', next_step)) if v is not None}
-            if work_id is None:
-                if name is None:
-                    raise ValueError('WORK_NAME_REQUIRED')
-                work_id, work, content = uid('work_')[:17], None, {'status': 'active', 'next_step': '', **change}
-            else:
-                work = self._work(project, work_id, db)
-                if change and version != work['version']:
-                    raise ValueError('WORK_VERSION_CONFLICT')
-                content = {**{k: work[k] for k in ('name', 'status', 'next_step')}, **change}
-            work, changed = self._save('work', work_id, project, work, content, by, at, db)
-            mine = {r['id']: r for r in self._records(project, db) if r['work_id'] == work_id}
-            written = []
-            for given in records:
-                record, new = self._write_record(project, work_id, given, mine, by, at, db)
-                mine[record['id']] = record
-                written.append(record)
-                changed = changed or new
-            if changed:
-                work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
-            if inbox_filed is not None:
-                self._keep_inbox(project, inbox_filed, work_id, written, by, at, db)
-        if self.store.files is not None and self.store.files.keeps('work'):
-            state_after_commit(self.store.files, project, self.evidence_state)
-        out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
+                change = {k: v for k, v in (('name', name), ('status', status), ('next_step', next_step)) if v is not None}
+                if work_id is None:
+                    if name is None:
+                        raise ValueError('WORK_NAME_REQUIRED')
+                    work_id, work, content = uid('work_')[:17], None, {'status': 'active', 'next_step': '', **change}
+                else:
+                    work = self._work(project, work_id, db)
+                    if change and version != work['version']:
+                        raise ValueError('WORK_VERSION_CONFLICT')
+                    content = {**{k: work[k] for k in ('name', 'status', 'next_step')}, **change}
+                work, changed = self._save('work', work_id, project, work, content, by, at, db)
+                mine = {r['id']: r for r in self._records(project, db) if r['work_id'] == work_id}
+                written = []
+                for given in records:
+                    record, new = self._write_record(project, work_id, given, mine, by, at, db)
+                    mine[record['id']] = record
+                    written.append(record)
+                    changed = changed or new
+                if changed:
+                    work = self.store.put('work', work_id, project, dict(work, last_by=by, last_at=at), db=db)
+                if inbox_filed is not None:
+                    may_empty = self._keep_inbox(project, inbox_filed, work_id, written, by, at, db)
+        if filed is None:
+            if self.store.files is not None and self.store.files.keeps('work'):
+                state_after_commit(self.store.files, project, self.evidence_state)
+            out = {'work': _shown_work(work), 'records': [{'record_id': r['id'], 'version': r['version']} for r in written]}
         if inbox_filed is not None:
-            folder = self._folder(project)
+            folder = self._folder(project) if may_empty else None
             out['inbox_emptied'] = folder is not None and empty_inbox(folder, inbox_filed)
         return out
 
@@ -291,18 +288,16 @@ class WorkMemory:
         """Keeps the filed inbox.md notes with their records before it is emptied, only while it still has that
         sha256.
         """
-        import hashlib
         folder = self._folder(project)
-        try:
-            data = (Path(folder) / INBOX).read_bytes() if folder is not None else b''
-        except OSError:
-            return
-        if hashlib.sha256(data).hexdigest() != sha256:
-            return
-        notes, _sha = inbox_notes(folder)
+        if folder is None:
+            return False
+        notes, actual = inbox_notes(folder)
+        if not actual or actual != sha256:
+            return False
         self.store.put('work_inbox', sha256, project, {
             'schema_version': FORMATS['work_inbox'], 'project': project, 'work_id': work_id, 'notes': notes,
             'records': [{'record_id': r['id'], 'version': r['version']} for r in written], 'by': by, 'at': at}, db=db)
+        return True
 
     def report(self, projects):
         """Numbers of these projects' working memory for a report attached to a public issue (H3): no text, name

@@ -71,8 +71,14 @@ def write_status(card_path: Path, new_status: str) -> None:
     except BaseException:
         try:
             os.unlink(tmp_path)
-        except OSError:
-            pass
+        except OSError as error:
+            # The temporary file stays beside the card; the write's own error is raised below.
+            try:
+                from memorive.platform.logs import log_error
+                log_error("KNOWLEDGE_ADMISSION", "卡片状态写入失败后未能删除临时文件(临时文件留在卡片旁)",
+                          context={"step": "write_status", "error": type(error).__name__})
+            except Exception:
+                pass
         raise
 
 

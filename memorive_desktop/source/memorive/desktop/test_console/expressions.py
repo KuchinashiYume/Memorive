@@ -95,15 +95,16 @@ class ExpressionController:
             if self.active is not None:
                 raise ValueError('EXPRESSION_BUSY')
             self.cancel_event=threading.Event()
-            self.active={'probe_id':'expression-'+uuid.uuid4().hex,'request_id':request_id,
+            probe={'probe_id':'expression-'+uuid.uuid4().hex,'request_id':request_id,
                 'event_id':event['event_id'],'target':event['target'],'state':'ACCEPTED',
                 'duration_ms':max(params['duration_ms'],event['motion_ms']+250),
                 'accepted_at':utc(),'displayed':False,'restored':False,'samples':[]}
+            worker=threading.Thread(target=self._run,args=(deepcopy(event),),daemon=True,name='console-expression')
+            worker.start()
+            self.worker=worker
+            self.active=probe
             self._event('ACCEPTED')
-            response=deepcopy(self.active)
-            self.worker=threading.Thread(target=self._run,args=(deepcopy(event),),daemon=True,name='console-expression')
-            self.worker.start()
-            return {'probe':response,'completed':False,'preview_only':True}
+            return {'probe':deepcopy(probe),'completed':False,'preview_only':True}
     def cancel(self):
         with self.lock:
             self.cancel_event.set()

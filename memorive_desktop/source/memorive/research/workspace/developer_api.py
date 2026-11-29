@@ -205,7 +205,17 @@ class DeveloperAPI:
             more=len(rows)>limit
             rows=rows[:limit]
             # Events of earlier versions name the material of temporary conversations.
-            told=[r for r in rows if not self.temporary(r['object_id'],db)]
+            told=[]
+            for row in rows:
+                if self.temporary(row['object_id'],db):
+                    continue
+                if row['event']=='MEMO_PUBLIC_JOB' and db.execute(
+                    """SELECT 1 FROM objects j JOIN objects t
+                       ON t.kind='thread' AND t.id=json_extract(j.body,'$.thread_id')
+                       WHERE j.kind='job' AND j.id=? AND json_extract(t.body,'$.temporary')""",
+                    (row['object_id'],)).fetchone():
+                    continue
+                told.append(row)
         return {'events':[{'cursor':r['seq'],'type':r['event'][12:].lower(),'id':r['object_id'],'at':r['at'],**json.loads(r['body'])} for r in told],
             'next_cursor':rows[-1]['seq'] if more else maximum,'has_more':more}
     def call(self,client_id,method,p=None):

@@ -288,15 +288,20 @@ class SettingsPageMixin:
             }
         source = Path(selected[0]).resolve(strict=False)
         source_io = windows_io_path(source)
-        if not source_io.is_file() or source_io.stat().st_size > 4 * 1024 * 1024:
+        if not source_io.is_file():
             raise ValueError("SETTINGS_IMPORT_FILE_INVALID")
-        payload = json.loads(source_io.read_text(encoding="utf-8"))
+        limit = 4 * 1024 * 1024
+        with source_io.open("rb") as handle:
+            raw = handle.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("SETTINGS_IMPORT_FILE_INVALID")
+        payload = json.loads(raw.decode("utf-8"))
         if not isinstance(payload, dict):
             raise ValueError("SETTINGS_IMPORT_OBJECT_REQUIRED")
         return {
             "schema_version": "DesktopAssistantSettingsFileImportProjection-v1",
             "payload": payload,
-            "source_sha256": hashlib.sha256(source_io.read_bytes()).hexdigest().upper(),
+            "source_sha256": hashlib.sha256(raw).hexdigest().upper(),
             "status": "SELECTED",
         }
 

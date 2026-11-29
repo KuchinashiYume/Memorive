@@ -703,7 +703,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                         result.update(status="AVAILABLE", reason="API_CATALOG_READ")
                         return result
                     result["reason"] = "API_MODEL_NOT_LISTED"
-                    result["available_models"] = available_models
                     result["suggested_model"] = _catalog_suggestion(
                         requested_model, available_models
                     )
@@ -1309,7 +1308,8 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                 events_accepted = (event_error is None and isinstance(event_summary, Mapping)
                     and event_summary.get("finish_status") == "SUCCESS"
                     and event_summary.get("model_identity_grade") != "CONFLICT")
-            continuation.complete(process, _structured_document_from_output(process.stdout), attempt.response_schema,
+            attempt.response = _structured_document_from_output(process.stdout)
+            continuation.complete(process, attempt.response, attempt.response_schema,
                 events_accepted=events_accepted)
             attempt.transport_diagnostic = {**dict(attempt.transport_diagnostic or {}), **continuation.diagnostic}
         return process, continuation
@@ -1395,7 +1395,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
             and adapter_id != "codex_cli"
         ):
             return attempt.tool_failed("CLI_RETURNED_MODEL_EVIDENCE_MISSING")
-        attempt.response = _structured_document_from_output(process.stdout) or {}
         if continuation.enabled:
             attempt.response = attempt.response.get("payload") if isinstance(attempt.response, dict) and set(attempt.response) == {"payload"} else {}
         if not attempt.response:
@@ -1496,7 +1495,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         if not isinstance(url, str) or not url.endswith("/v1/chat/completions"):
             raise ValueError("LOCAL_STRUCTURED_CHAT_PROFILE_INVALID")
         profile = _ApiProfile("OPENAI_COMPATIBLE", url[: -len("/chat/completions")] + "/models", "", {})
-        body = _api_chat_request(profile, model=attempt.requested_model, prompt=attempt.prompt_bytes.decode("utf-8"),
+        body = _api_chat_request(profile, model=attempt.requested_model, prompt=attempt.prompt,
                                  response_schema=attempt.response_schema,
                                  max_output_tokens=attempt.effective_max_output_tokens, model_config={})
         request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
@@ -1777,7 +1776,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                     if attempt.profile_kind == "CLI"
                     else (
                         "OLLAMA_EXACT_NAME_DIGEST_AND_RESPONSE_MODEL"
-                        if attempt.profile_kind == "LOCAL"
+                        if attempt.route == "OLLAMA_LOOPBACK"
                         else "PROVIDER_RESPONSE_MODEL_FIELD"
                     )
                 ),

@@ -47,7 +47,6 @@ class ResearchRuntime:
         self.index_stop=threading.Event()
         from memorive.research.discovery.indexing import loop as index_loop
         self.index_thread=threading.Thread(target=index_loop,args=(self,),name='desktop-work-identity-index',daemon=True)
-        self.index_thread.start()
         self.report_clock=None
         self.scheduler_stop = threading.Event()
         self.scheduler = None
@@ -64,7 +63,12 @@ class ResearchRuntime:
                     # overwritten.
                     self.update_state(item['run_id'],notification_error='RESEARCH_EXISTING_RESULT_NEEDS_REVIEW',status='PARTIAL')
         self.scheduler = threading.Thread(target=self._schedule_loop, name='desktop-passive-discovery', daemon=True)
-        self.scheduler.start()
+        self.index_thread.start()
+        try:
+            self.scheduler.start()
+        except BaseException:
+            self.close()
+            raise
 
     def library_rows(self):
         from memorive.research.reports.library_projection import rows
@@ -430,13 +434,13 @@ class ResearchRuntime:
         """
         item=read(path/'state.json')
         replay=dict(params)
-        frozen_language=read(path/'request.json').get('language_context')
+        frozen_request=read(path/'request.json')
+        frozen_language=frozen_request.get('language_context')
         if frozen_language is not None:
             replay['language_context']=frozen_language
         else:
             replay.pop('language_context',None)
         if kind=='discovery':
-            frozen_request=read(path/'request.json')
             requested=replay['discovery_options']
             frozen=frozen_request['discovery_options']
             same=all(requested.get(k)==frozen.get(k) for k in ('objective','direction_id','limits','method'))
@@ -445,17 +449,15 @@ class ResearchRuntime:
             if same:
                 replay['discovery_options']=frozen
         if kind=='report':
-            frozen_request=read(path/'request.json')
             for key in ('report_model','report_language'):
                 if key in frozen_request:
                     replay[key]=frozen_request[key]
         if implicit_report:
-            prior=read(path/'request.json')
             # A repeated click keeps the first request's frozen clock and source snapshot, even across midnight or
             # a restart.
             for key in ('report_window','report_cutoff','material_progress','report_model','report_language'):
-                if key in prior:
-                    replay[key]=prior[key]
+                if key in frozen_request:
+                    replay[key]=frozen_request[key]
                 else:
                     replay.pop(key,None)
         if item['request_sha256']!=sha(replay):
@@ -485,7 +487,12 @@ class ResearchRuntime:
                 report_revision=revision,regenerate_from=regenerate_from,report_model=params.get('report_model'))
         write(path/'request.json',sealed(params))
         self.thread=threading.Thread(target=self._execute,args=(run_id,params),name='desktop-research',daemon=True)
-        self.thread.start()
+        try:
+            self.thread.start()
+        except RuntimeError:
+            self.update_state(run_id, status='FAILED', stage='STOPPED', failed_stage='WAITING',
+                                error_code='RESEARCH_EXECUTION_FAILED', finished_at=now())
+            raise
         return item
 
     def run_sync(self,kind,request_id,**kwargs):
@@ -600,11 +607,13 @@ class ResearchRuntime:
         from memorive.research.discovery.readable import discovery_markdown
         bound=self.work_index.commit_batch(run_id,result['recommendations'])
         result=dict(result,**bound)
-        result['channel_allocations']=[dict(row,selected=sum(r['channel']==row['channel'] for r in result['recommendations']),
-            gap=max(0,row['target']-sum(r['channel']==row['channel'] for r in result['recommendations'])),
-            unused_positions=max(0,row['target']-sum(r['channel']==row['channel'] for r in result['recommendations'])),
-            status='FILLED' if row['target']==sum(r['channel']==row['channel'] for r in result['recommendations']) else 'CHANNEL_UNDERFILLED')
-            for row in result['channel_allocations']]
+        allocations=[]
+        for row in result['channel_allocations']:
+            selected=sum(r['channel']==row['channel'] for r in result['recommendations'])
+            allocations.append(dict(row,selected=selected,gap=max(0,row['target']-selected),
+                unused_positions=max(0,row['target']-selected),
+                status='FILLED' if row['target']==selected else 'CHANNEL_UNDERFILLED'))
+        result['channel_allocations']=allocations
         title=read(self.run_path(run_id)/'state.json')['title']
         result['markdown']=discovery_markdown(title,result['recommendations'],result['source_failures'],result,language=result.get('language_context'))
         return result
@@ -653,8 +662,9 @@ class ResearchRuntime:
             work_rows.extend(self.host.desktop_call('work_log.list_entries',{'time_range':'all','page':page,'page_size':500})['rows'])
         work['rows']=work_rows
         members.append({'source_system':'Desktop_WORK_LOG_PROJECTION','source_ref':'desktop-work-log','sha256':sha(work).upper()})
+        job_ids={j['job_id'] for j in jobs}
         for row in work.get('records',work.get('rows',[])):
-            if row.get('job_id') in {j['job_id'] for j in jobs}:
+            if row.get('job_id') in job_ids:
                 continue
             key=sha(row)
             stamp=row['event_time_utc']

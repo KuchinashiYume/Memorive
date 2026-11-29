@@ -346,6 +346,8 @@ class QueryProjectionBuilder:
         events: list[Mapping[str, Any]],
         artifacts: list[Mapping[str, Any]],
     ) -> None:
+        # A child can sort before its parent. Enforce the links when the complete snapshot commits.
+        connection.execute("PRAGMA defer_foreign_keys = ON")
         year_lines: dict[str, int] = {}
         for event in events:
             year = f"{datetime.fromisoformat(event['recorded_at'].replace('Z', '+00:00')).year:04d}.jsonl"
@@ -783,7 +785,7 @@ class _ConnectionContext:
 
 
 def _read_only_connection(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
 
 def _read_meta(connection: sqlite3.Connection) -> dict[str, Any]:

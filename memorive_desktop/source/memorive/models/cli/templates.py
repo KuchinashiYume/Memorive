@@ -375,7 +375,7 @@ def parse_output(template,stdout,*,result_file=None):
         except ValueError:
             raise ValueError('CLI_TEMPLATE_JSON_INVALID') from None
     elif out['mode'] in {'jsonl','file'} and (out['mode']=='jsonl' or termination['success'] or termination['failure'] or metadata):
-        for line in decoded.splitlines():
+        for line in re.split(r"\r\n?|\n", decoded):
             if not line.strip():
                 continue
             try:

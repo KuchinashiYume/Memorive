@@ -239,7 +239,7 @@ def _cli_user_presentation(text: str) -> str:
         "command-args",
         "local-command-stdout",
     )
-    while value:
+    while value.startswith(("<", "# AGENTS.md instructions for ")):
         previous = value
         value = re.sub(
             r"\A# AGENTS\.md instructions for [^\r\n]+\s+<INSTRUCTIONS>.*?</INSTRUCTIONS>\s*",
@@ -250,6 +250,8 @@ def _cli_user_presentation(text: str) -> str:
             "", value, count=1, flags=re.DOTALL,
         )
         for tag in runtime_envelopes:
+            if not value.startswith(f"<{tag}"):
+                continue
             value = re.sub(
                 rf"\A<{re.escape(tag)}(?:\s[^>]*)?>.*?</{re.escape(tag)}>\s*",
                 "", value, count=1, flags=re.DOTALL,
@@ -310,13 +312,13 @@ def _iso_timestamp(value: Any, fallback_ns: int = 0) -> str:
             if parsed.tzinfo is None:
                 parsed = parsed.replace(tzinfo=timezone.utc)
             return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        seconds = float(value)
-        if seconds > 10_000_000_000:
-            seconds /= 1000.0
         try:
+            seconds = float(value)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
             return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         except (OverflowError, OSError, ValueError):
             pass

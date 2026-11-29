@@ -97,6 +97,11 @@ def _validate_schema_shape(schema: Any, *, field: str) -> None:
     kind = schema.get("type")
     if kind not in {"object", "array", "string", "number", "integer", "boolean", "null"}:
         raise RelayContractError("STRUCTURED_SCHEMA_TYPE_INVALID", [field])
+    for key in ("minimum", "maximum"):
+        if key in schema:
+            bound = schema[key]
+            if type(bound) not in (int, float) or (isinstance(bound, float) and not math.isfinite(bound)):
+                raise RelayContractError("STRUCTURED_SCHEMA_INVALID", [f"{field}.{key}"])
     if kind == "object":
         properties = schema.get("properties")
         if not isinstance(properties, Mapping):
@@ -125,6 +130,11 @@ def _validate_instance(value: Any, schema: Mapping[str, Any], *, field: str = "o
     }.get(kind, False)
     if not correct:
         raise RelayContractError("STRUCTURED_OUTPUT_TYPE_INVALID", [field])
+    if kind in {"number", "integer"} and (
+        ("minimum" in schema and value < schema["minimum"])
+        or ("maximum" in schema and value > schema["maximum"])
+    ):
+        raise RelayContractError("STRUCTURED_OUTPUT_RANGE_INVALID", [field])
     if "enum" in schema and value not in schema["enum"]:
         raise RelayContractError("STRUCTURED_OUTPUT_ENUM_INVALID", [field])
     if kind == "object":
@@ -347,7 +357,8 @@ class RelayProtocolRegistry:
             items = data.get("data")
             if not isinstance(items, list) or expected_count is None or len(items) != expected_count:
                 raise RelayContractError("EMBEDDING_COUNT_INVALID")
-            if [item.get("index") for item in items if isinstance(item, Mapping)] != list(range(expected_count)):
+            if any(not isinstance(item, Mapping) or type(item.get("index")) is not int or item["index"] != i
+                   for i, item in enumerate(items)):
                 raise RelayContractError("EMBEDDING_ORDER_INVALID")
             vectors = [item.get("embedding") for item in items]
             if not vectors or any(not isinstance(vector, list) or not vector for vector in vectors):
@@ -367,7 +378,10 @@ class RelayProtocolRegistry:
             items = data.get("results")
             if not isinstance(items, list) or expected_count is None or len(items) != expected_count:
                 raise RelayContractError("RERANK_COUNT_INVALID")
-            if sorted(item.get("index") for item in items if isinstance(item, Mapping)) != list(range(expected_count)):
+            if any(not isinstance(item, Mapping) or type(item.get("index")) is not int for item in items):
+                raise RelayContractError("RERANK_ORDER_INVALID")
+            items = sorted(items, key=lambda item: item["index"])
+            if any(item["index"] != i for i, item in enumerate(items)):
                 raise RelayContractError("RERANK_ORDER_INVALID")
             for item in items:
                 score = item.get("relevance_score", item.get("score"))
@@ -376,7 +390,6 @@ class RelayProtocolRegistry:
                 score_range = profile.get("rerank_score_range")
                 if score_range is not None and not score_range[0] <= score <= score_range[1]:
                     raise RelayContractError("RERANK_SCORE_OUT_OF_RANGE")
-            items = sorted(items, key=lambda item: item["index"])
             usage = data.get("usage") or {}
             if not usage:
                 meta_tokens = (data.get("meta") or {}).get("tokens") or {}
@@ -416,12 +429,12 @@ class RelayProtocolRegistry:
         except UnicodeDecodeError as exc:
             raise RelayContractError("STREAM_UTF8_INVALID") from exc
         events = []
-        for block in text.replace("\r\n", "\n").split("\n\n"):
+        for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
             if not block.strip():
                 continue
             event_type = None
             data_lines = []
-            for line in block.splitlines():
+            for line in block.rstrip("\n").split("\n"):
                 if line.startswith("event:"):
                     event_type = line[6:].strip()
                 elif line.startswith("data:"):

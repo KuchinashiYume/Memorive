@@ -64,7 +64,13 @@ def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _read_previous_records(locator: Mapping[str, Any]) -> list[dict[str, Any]]:
     root = Path(str(locator["root"]))
+    manifest_bytes = (root / "manifest.json").read_bytes()
+    if _sha256(manifest_bytes) != locator["manifest_sha256"].upper():
+        raise IdentityConflict("previous candidate manifest changed before reading records")
+    manifest = json.loads(manifest_bytes)
     data = (root / "records.jsonl").read_bytes()
+    if _sha256(data) != manifest["records_sha256"].upper():
+        raise IdentityConflict("previous candidate records differ from the validated manifest")
     rows: list[dict[str, Any]] = []
     for ordinal, line in enumerate(data.splitlines()):
         if not line:
@@ -394,9 +400,11 @@ def migrate_candidate(
     record_exact_set = make_record_exact_set(validated_incoming)
     candidate_manifest_hash: str | None = None
     candidate_tree_hash: str | None = None
+    owns_staging = False
     try:
         _fail_if_requested(fail_at, "after_snapshot")
         staging.mkdir(exist_ok=False)
+        owns_staging = True
         _fail_if_requested(fail_at, "after_staging_create")
 
         staged_locator = _materialize_candidate(
@@ -465,7 +473,7 @@ def migrate_candidate(
         os.rename(staging, destination)
         return success_receipt
     except BaseException as exc:
-        staging_removed = _safe_remove_staging(staging, boundary) if staging.exists() else True
+        staging_removed = _safe_remove_staging(staging, boundary) if owns_staging else True
         unchanged, observed_tree, observed_manifest = _previous_unchanged(
             checked_previous, boundary, previous_tree, previous_manifest
         )

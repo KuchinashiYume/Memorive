@@ -235,6 +235,16 @@ def build_eligibility_report(
         if checked_decision is None
         else deepcopy(checked_decision["content_hash"])
     )
+    penalty_bound = (
+        checked_penalty["candidate_id"] == common["object_id"]
+        and checked_penalty["evidence_id"] == checked_candidate["derived_penalty_eligibility_ref"]
+        and checked_penalty["penalty_record_hash"] == checked_candidate["derived_penalty_record_hash"]
+    )
+    penalty_authority_only = (
+        checked_penalty["authority_only"] is True
+        and checked_penalty["relevance_subtotal_before"] == checked_penalty["relevance_subtotal_after"]
+    )
+    penalty_unblocked = checked_penalty["authority_blocked"] is False and checked_penalty["eligible"] is True
     rows = [
         _check("candidate_exact_contract", expected=True, observed=True, passed=True, reason_code="PASS", provenance_ref="candidate.content_hash"),
         _check("candidate_snapshot_binding", expected=True, observed=snapshot_binding, passed=snapshot_binding, reason_code=snapshot_reason, provenance_ref="candidate.source_snapshot_hash"),
@@ -256,28 +266,12 @@ def build_eligibility_report(
                 "evidence_id": checked_penalty["evidence_id"],
                 "penalty_record_hash": checked_penalty["penalty_record_hash"],
             },
-            passed=(
-                checked_penalty["candidate_id"] == common["object_id"]
-                and checked_penalty["evidence_id"]
-                == checked_candidate["derived_penalty_eligibility_ref"]
-                and checked_penalty["penalty_record_hash"]
-                == checked_candidate["derived_penalty_record_hash"]
-            ),
-            reason_code=(
-                "PASS"
-                if (
-                    checked_penalty["candidate_id"] == common["object_id"]
-                    and checked_penalty["evidence_id"]
-                    == checked_candidate["derived_penalty_eligibility_ref"]
-                    and checked_penalty["penalty_record_hash"]
-                    == checked_candidate["derived_penalty_record_hash"]
-                )
-                else "PENALTY_EXACT_CANDIDATE_BINDING_MISMATCH"
-            ),
+            passed=penalty_bound,
+            reason_code="PASS" if penalty_bound else "PENALTY_EXACT_CANDIDATE_BINDING_MISMATCH",
             provenance_ref="candidate.derived_penalty_record_hash+penalty_evidence.penalty_record_hash",
         ),
-        _check("penalty_authority_only", expected=True, observed=checked_penalty["authority_only"], passed=checked_penalty["authority_only"] is True and checked_penalty["relevance_subtotal_before"] == checked_penalty["relevance_subtotal_after"], reason_code="PASS" if checked_penalty["authority_only"] is True and checked_penalty["relevance_subtotal_before"] == checked_penalty["relevance_subtotal_after"] else "PENALTY_SCOPE_VIOLATION", provenance_ref="penalty_evidence.authority_only"),
-        _check("penalty_not_authority_blocked", expected=False, observed=checked_penalty["authority_blocked"], passed=checked_penalty["authority_blocked"] is False and checked_penalty["eligible"] is True, reason_code="PASS" if checked_penalty["authority_blocked"] is False and checked_penalty["eligible"] is True else "PENALTY_AUTHORITY_BLOCKED", provenance_ref="penalty_evidence.authority_blocked"),
+        _check("penalty_authority_only", expected=True, observed=checked_penalty["authority_only"], passed=penalty_authority_only, reason_code="PASS" if penalty_authority_only else "PENALTY_SCOPE_VIOLATION", provenance_ref="penalty_evidence.authority_only"),
+        _check("penalty_not_authority_blocked", expected=False, observed=checked_penalty["authority_blocked"], passed=penalty_unblocked, reason_code="PASS" if penalty_unblocked else "PENALTY_AUTHORITY_BLOCKED", provenance_ref="penalty_evidence.authority_blocked"),
     ]
     all_pass = all(row["pass"] for row in rows)
     return validate_eligibility_report(

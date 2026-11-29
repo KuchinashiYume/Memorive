@@ -628,8 +628,10 @@ class IsolatedJobRunner:
                 "attempt_id": spec.attempt_id,
                 "adapter_id": spec.adapter_id,
                 "argv_redacted": json.dumps(
-                    [Path(spec.argv[0]).name]
-                    + [f"<arg:{index}>" for index in range(1, len(spec.argv))],
+                    [
+                        Path(arg).name if index == 0 and isinstance(arg, str) else f"<arg:{index}>"
+                        for index, arg in enumerate(spec.argv or ())
+                    ],
                     ensure_ascii=False,
                     separators=(",", ":"),
                 ),

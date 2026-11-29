@@ -2017,12 +2017,15 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
                 str(row["case_id"]): deepcopy(row)
                 for row in replacement_rows
             }
-            response_form[artifact] = [
-                replacement_by_id.get(
-                    str(row.get("case_id")), deepcopy(row)
-                )
+            retained_by_id = {
+                row["case_id"]: row
                 for row in response_form.get(artifact, [])
-                if isinstance(row, Mapping)
+                if isinstance(row, Mapping) and isinstance(row.get("case_id"), str)
+            }
+            retained_by_id.update(replacement_by_id)
+            response_form[artifact] = [
+                retained_by_id[case_id] for case_id in chunk_ids
+                if case_id in retained_by_id
             ]
         return structural_retry_prompt_metrics
 
@@ -2107,7 +2110,8 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
                 "external_process_launches": run.state["external_process_launches"],
                 "token_usage": run.state["token_usage"],
                 "estimated_cost_cny": (
-                    round(run.state["estimated_cost_cny"], 9)
+                    (round(run.state["estimated_cost_cny"], 9)
+                     if run.state.get("cost_estimate_complete", True) else None)
                     if run.plan["profile_kind"] == "API"
                     else (0.0 if run.plan["profile_kind"] == "LOCAL" else None)
                 ),
@@ -2153,21 +2157,18 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
             raise ValueError(
                 "ANALYSIS_PANEL_COHORT_REUSE_SOURCE_INCOMPLETE"
             )
-        source_panel = max(
-            completed_records,
-            key=lambda record: int(record["sample_slot"]),
-        )
-        source_run_id = str(source_panel["panel_id"])
-        source_run_root = (
-            self.scratch_root / "workflow_exams" / source_run_id
-        )
-        source_cohort_path = (
-            source_run_root
-            / "panel_scores"
-            / "cohort_result.json"
-        )
+        for record in reversed(completed_records):
+            source_run_id = str(record["panel_id"])
+            source_run_root = self.scratch_root / "workflow_exams" / source_run_id
+            source_cohort_path = source_run_root / "panel_scores" / "cohort_result.json"
+            try:
+                source_cohort = _load_json(source_cohort_path)
+            except FileNotFoundError:
+                continue
+            break
+        else:
+            raise ValueError("ANALYSIS_PANEL_COHORT_REUSE_SOURCE_INCOMPLETE")
         source_result_path = source_run_root / "exam_result.json"
-        source_cohort = _load_json(source_cohort_path)
         stored_cohort_hash = source_cohort.get(
             "cohort_result_sha256"
         )

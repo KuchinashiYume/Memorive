@@ -369,7 +369,7 @@ class P1LegacyAdapter:
                 evidence_refs=[str(files["Analysis"])],
             ),
         ]
-        if not missing_context_ids:
+        if context_ids and not missing_context_ids:
             analysis_links.append(
                 parent_link(
                     parent_artifact_id=ids["Chunks"],
@@ -440,7 +440,7 @@ class P1LegacyAdapter:
             "card_quote_mismatches": quote_mismatches,
             "analysis_context_chunk_ids": context_ids,
             "analysis_missing_context_chunk_ids": missing_context_ids,
-            "resolved_relations": 4,
+            "resolved_relations": sum(len(envelope["parent_artifacts"]) for envelope in envelopes),
             "overall_lineage": "partial",
         }
         return AdaptationResult(envelopes=envelopes, mapping_summary=summary)
@@ -534,21 +534,22 @@ def build_successor_envelope(
 def _read_chunks(path: Path, *, expected_paper_id: str) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-        try:
-            value = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise AdapterError(f"invalid Chunks JSONL at line {line_no}: {path}") from exc
-        if not isinstance(value, dict):
-            raise AdapterError(f"Chunks line {line_no} is not an object: {path}")
-        for field in ("paper_id", "chunk_id", "source_file", "chunk_hash", "text"):
-            _required_text(value, field, path)
-        if value["paper_id"] != expected_paper_id:
-            raise AdapterError(f"Chunks paper_id mismatch at line {line_no}: {path}")
-        if value["chunk_id"] in seen_ids:
-            raise AdapterError(f"duplicate chunk_id {value['chunk_id']!r}: {path}")
-        seen_ids.add(value["chunk_id"])
-        records.append(value)
+    with path.open(encoding="utf-8") as lines:
+        for line_no, line in enumerate(lines, start=1):
+            try:
+                value = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise AdapterError(f"invalid Chunks JSONL at line {line_no}: {path}") from exc
+            if not isinstance(value, dict):
+                raise AdapterError(f"Chunks line {line_no} is not an object: {path}")
+            for field in ("paper_id", "chunk_id", "source_file", "chunk_hash", "text"):
+                _required_text(value, field, path)
+            if value["paper_id"] != expected_paper_id:
+                raise AdapterError(f"Chunks paper_id mismatch at line {line_no}: {path}")
+            if value["chunk_id"] in seen_ids:
+                raise AdapterError(f"duplicate chunk_id {value['chunk_id']!r}: {path}")
+            seen_ids.add(value["chunk_id"])
+            records.append(value)
     if not records:
         raise AdapterError(f"Chunks file is empty: {path}")
     return records

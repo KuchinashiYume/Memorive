@@ -19,13 +19,16 @@ def make_knowledge_feedback_candidate_preview(
     checked_projection = validate_destination_projection(projection)
     if checked_projection["item_hash"] != checked_item["content_hash"]:
         raise ConversationContractError("KNOWLEDGE_FEEDBACK_PREVIEW_ITEM_HASH_MISMATCH")
+    item_ref = object_ref(checked_item, id_field="item_id")
+    if checked_projection["item_ref"] != item_ref:
+        raise ConversationContractError("KNOWLEDGE_FEEDBACK_PREVIEW_ITEM_BINDING_MISMATCH")
     if checked_projection["destination"] != "knowledge_feedback_derived_knowledge_candidate":
         raise ConversationContractError("KNOWLEDGE_FEEDBACK_PREVIEW_DESTINATION_INELIGIBLE")
     return make_hashed_payload(
         {
             "schema_version": "CONVERSATION_REFINEMENT_KNOWLEDGE_FEEDBACK_DERIVED_KNOWLEDGE_CANDIDATE_PREVIEW_V1",
             "preview_id": preview_id,
-            "item_ref": object_ref(checked_item, id_field="item_id"),
+            "item_ref": item_ref,
             "item_hash": deepcopy(checked_item["content_hash"]),
             "projection_ref": object_ref(checked_projection, id_field="projection_id"),
             "projection_hash": deepcopy(checked_projection["content_hash"]),

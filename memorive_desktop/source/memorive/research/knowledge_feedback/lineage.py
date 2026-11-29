@@ -82,15 +82,19 @@ def _cycles(graph: Mapping[str, set[str]]) -> list[list[str]]:
     def visit(node: str) -> None:
         state[node] = 1
         stack.append(node)
-        for parent in sorted(graph.get(node, set())):
-            if state.get(parent, 0) == 0:
-                visit(parent)
-            elif state.get(parent) == 1:
+        pending = [iter(sorted(graph.get(node, ())))]
+        while pending:
+            parent = next(pending[-1], None)
+            if parent is None:
+                pending.pop()
+                state[stack.pop()] = 2
+            elif state.get(parent, 0) == 0:
+                state[parent] = 1
+                stack.append(parent)
+                pending.append(iter(sorted(graph.get(parent, ()))))
+            elif state[parent] == 1:
                 start = stack.index(parent)
-                cycle = stack[start:] + [parent]
-                found.add(tuple(cycle))
-        stack.pop()
-        state[node] = 2
+                found.add(tuple(stack[start:] + [parent]))
 
     for node in sorted(graph):
         if state.get(node, 0) == 0:
@@ -205,7 +209,6 @@ def validate_lineage_ledger(value: Mapping[str, Any]) -> dict[str, Any]:
         expected_issues.append("DUPLICATE_INGEST_KEY")
     if result["issue_codes"] != sorted(expected_issues):
         raise ContractRejected("LINEAGE_LEDGER_ISSUE_SET_DRIFT")
-    _ = allowed
     return result
 
 

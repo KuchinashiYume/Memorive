@@ -841,7 +841,7 @@ def evaluate_resurface(
 ) -> dict[str, Any]:
     assert_sealed(previous_decision, "PREVIOUS_DECISION_HASH_DRIFT")
     _scan_forbidden_keys(trigger_fact)
-    _parse_time(as_of)
+    when = _parse_time(as_of)
     for field in ("candidate_id", "work_cluster_id", "manifestation_id"):
         if not isinstance(candidate.get(field), str) or not candidate[field]:
             raise ExposureFeedbackError("RESURFACE_POLICY_BREACH", field)
@@ -893,7 +893,7 @@ def evaluate_resurface(
         allowed = False
         reason = "MINOR_OR_PRESENTATIONAL_DRIFT_FORBIDDEN"
     if allowed and previous_decision.get("cooldown_until") and trigger not in {"CORRECTION_OR_RETRACTION", "MANUAL_RESTORE"}:
-        if _parse_time(as_of) < _parse_time(previous_decision["cooldown_until"]):
+        if when < _parse_time(previous_decision["cooldown_until"]):
             allowed = False
             reason = "COOLDOWN_ACTIVE"
     return seal_object(

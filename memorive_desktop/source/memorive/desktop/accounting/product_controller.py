@@ -168,10 +168,11 @@ class AccountingProductController:
         if valid:
             for code in ("USD", "CNY", "JPY"):
                 value = _decimal(rates.get(code))
-                if value is None or Decimal(value) <= 0:
+                amount = None if value is None else Decimal(value)
+                if amount is None or amount <= 0:
                     valid = False
                     break
-                normalized[code] = int(Decimal(value)) if Decimal(value) == int(Decimal(value)) else float(Decimal(value))
+                normalized[code] = int(amount) if amount == int(amount) else float(amount)
         return {
             "id": _clean(raw.get("id"), 160) or None,
             "source": _clean(raw.get("source"), 160) or None,

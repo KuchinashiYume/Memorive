@@ -38,13 +38,22 @@ def write_json_atomic(path: Path, payload: Mapping[str, Any], before_replace: Ca
     encoded = canonical_json_bytes(dict(payload)) + b"\n"
     # Same folder, short name: Windows installations may still enforce MAX_PATH.
     temporary = path.parent / f".{uuid.uuid4().hex}.tmp"
-    with temporary.open("xb") as stream:
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
-    if before_replace is not None:
-        before_replace("before_replace", temporary)
-    os.replace(temporary, path)
+    stream = temporary.open("xb")
+    try:
+        with stream:
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if before_replace is not None:
+            before_replace("before_replace", temporary)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            # Preserve the write, callback or publication error that caused cleanup.
+            pass
+        raise
 
 
 def write_json_indented(path: Path, payload: dict[str, Any]) -> None:

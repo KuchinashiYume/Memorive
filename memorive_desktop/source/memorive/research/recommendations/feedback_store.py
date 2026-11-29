@@ -26,6 +26,8 @@ class FeedbackStore:
                     raise ValueError('RESEARCH_EVENT_IDEMPOTENCY_CONFLICT')
                 return next(e for e in state['events'] if e['event_id']==old['event_id'])
             event=factory(state)
+            if event is None:
+                return None
             accepted=state['events']+[event]
             engine.build_exposure_ledger(accepted)
             state['events']=accepted
