@@ -6112,8 +6112,8 @@
     },
     {
       "path": "source/memorive/research/ranking/research_rule.py",
-      "sha256": "c0acb77250d1e264153da2a845c57c4ca9ac33dfd61b8c43a7cc124d25748e4e",
-      "bytes": 7239
+      "sha256": "83444620e5e5423a9650f8fd113c865e860ffa6a4b93020716fd5ddd782a344e",
+      "bytes": 7300
     },
     {
       "path": "source/memorive/research/ranking/retrieval_calibration_block_role_calibration.py",
