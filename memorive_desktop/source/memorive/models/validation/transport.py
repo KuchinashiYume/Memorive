@@ -85,7 +85,11 @@ def _read_chat_stream(response, request_body: bytes | None, url: str = "") -> Ht
                     delta = event.get('delta') or {}
                     choices = event.get('choices') or []
                     if choices:
+                        if not isinstance(choices, list) or not isinstance(choices[0], Mapping):
+                            raise ValueError('API_STREAM_CHOICE_INVALID')
                         delta = choices[0].get('delta') or {}
+                    if not isinstance(delta, Mapping):
+                        raise ValueError('API_STREAM_DELTA_INVALID')
                     if delta.get('content') or delta.get('text') or delta.get('reasoning_content') or delta.get('thinking'):
                         diagnostic['progress_event_count'] += 1
                         diagnostic['last_progress_monotonic'] = time.monotonic()
