@@ -1600,9 +1600,10 @@ class LibraryProductController:
             state = self._load()
             for key, value in accepted.items():
                 state[key] = value
+            self._validate_state(state)
+            projection = self._list(accepted)
             self._save(state)
-            projection = self._list({})
-            return {"schema_version": "LibraryViewSnapshotChangedReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "revision": self._load()["revision"], "status": "PASS"}
+            return {"schema_version": "LibraryViewSnapshotChangedReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "revision": state["revision"], "status": "PASS"}
         if method == "library.select":
             self._require_keys(accepted, {"artifact_id"})
             requested_id = str(accepted["artifact_id"])

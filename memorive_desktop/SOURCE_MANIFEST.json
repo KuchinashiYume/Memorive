@@ -2912,8 +2912,8 @@
     },
     {
       "path": "source/memorive/documents/library/product_controller.py",
-      "sha256": "fdfccb68be5ec4d8771504e19330573302e9ba541b246a1001ee0b09d11b398a",
-      "bytes": 90841
+      "sha256": "d79980ee894d14841e823bbff6fb30bb2f474c404e814317e539e0796ff6ca74",
+      "bytes": 90881
     },
     {
       "path": "source/memorive/documents/library/refinement_markdown.py",
