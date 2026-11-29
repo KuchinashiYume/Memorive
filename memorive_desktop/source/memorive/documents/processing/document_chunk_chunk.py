@@ -27,7 +27,7 @@ from memorive.platform.naming import display_title, file_name, folder_name
 
 # The version of the chunk structure, defined here and copied into the vector metadata; it goes up
 # when the chunking rules or fields change, so a vector's chunk structure can be told.
-CHUNK_SCHEMA_VERSION = "7"
+CHUNK_SCHEMA_VERSION = "8"
 
 # A page marker line: the lines after it are on physical page N (from 1). The research index
 # (research/workspace/evidence.py) reads the same markers.
@@ -158,6 +158,30 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     if cur:
         raw.append(cur)
 
+    # Older rules used only the first line of a heading block. Keep the ordinal
+    # of every already published chunk when the missing body is added on demand.
+    groups = []
+    recovered = set()
+    for lines in raw:
+        if len(lines) == 1 or _blocktype(lines) != "heading":
+            groups.append(lines)
+            continue
+        groups.append(lines[:1])
+        following = []
+        for line in lines[1:]:
+            if re.match(r"^\s*#{1,6}(?:\s|$)", line):
+                if following:
+                    recovered.add(len(groups))
+                    groups.append(following)
+                    following = []
+                groups.append([line])
+            else:
+                following.append(line)
+        if following:
+            recovered.add(len(groups))
+            groups.append(following)
+    raw = groups
+
     # Two-column text may give a subsection before its parent title, so Chinese numbered ancestors are
     # looked up in this document.
     chinese_titles = {}
@@ -181,7 +205,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             return named
         return "Front Matter"
 
-    for lines in raw:
+    recovered_blocks = []
+    for order, lines in enumerate(raw):
         t = _blocktype(lines)
         if t == "pagemarker":
             page = int(PAGE_MARKER.match(lines[0]).group(1))
@@ -211,7 +236,9 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             # (3) any other heading (cover, statement, authors, affiliations, a chapter line) is not a
             #     section; section_path stays (Front Matter or the previous section)
             continue
-        blocks.append({
+        destination = recovered_blocks if order in recovered else blocks
+        destination.append({
+            "order": order,
             "type": t,
             "lines": lines,
             "page": page,
@@ -234,7 +261,7 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             if (a_rows and b_rows and _colcount(a_rows[0]) == _colcount(b_rows[0])
                     and _norm(b_rows[0]) == _norm(a_rows[0])):
                 add = b_rows[2:] if len(b_rows) > 2 else []         # drop the second half's repeated header and separator row
-                merged.append({"type": "table", "lines": b["lines"] + add,
+                merged.append({"type": "table", "order": b["order"], "lines": b["lines"] + add,
                                "page": b["page"], "page_end": nb["page_end"],
                                "section": b["section"],
                                "source_anchor": b.get("source_anchor")})
@@ -258,7 +285,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
         native_index, native_receipt = build_native_section_index(p.parent, fm.get('source_sha256'))
     section_corrections = []
     chunks, seq, created, srcname = [], 0, now_iso(), p.name
-    for b in merged:
+    orders = {}
+    for b in merged + recovered_blocks:
         txt = _strip("\n".join(b["lines"]), keep_br=(b["type"] == "table")).strip()
         if not txt:
             continue
@@ -299,12 +327,17 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
             "chunk_hash": hashlib.sha1(txt.encode("utf-8")).hexdigest()[:12],
             "text": txt,
         })
+        if recovered_blocks:
+            orders[chunks[-1]["chunk_id"]] = b["order"]
         if alignment:
             chunks[-1]['section_resolution'] = {
                 'method': 'EXACT_SOURCE_NATIVE_TEXT_ALIGNMENT',
                 'source_sha256': fm.get('source_sha256'),
                 'previous_section': b['section'], **alignment,
             }
+
+    if recovered_blocks:
+        chunks.sort(key=lambda row: orders[row["chunk_id"]])
 
     disp = display_title(fm["title"])
     out = library_root(target) / folder_name(paper_id, disp) / file_name(

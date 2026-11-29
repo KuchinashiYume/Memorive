@@ -2947,8 +2947,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_chunk_chunk.py",
-      "sha256": "63a08a25ae5049e31e23d9af344945fe6f5f8bfaa4a45a810d2ae01cfed751a4",
-      "bytes": 15463
+      "sha256": "7134534af0e91968895a31f59fa4fdda0172f06ffd7bb5178541c5c6afd1d73d",
+      "bytes": 16720
     },
     {
       "path": "source/memorive/documents/processing/document_clean_clean.py",
