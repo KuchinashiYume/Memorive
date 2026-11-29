@@ -1081,6 +1081,7 @@ def _validate_key_data(
         return []
     L = key_data_labels(card_lang)
     out = []
+    source_text = None
     for no, e in enumerate(items, 1):                                 # no = 1-based entry number for people; idx = 0-based
         idx = no - 1
         if not isinstance(e, dict):
@@ -1142,13 +1143,15 @@ def _validate_key_data(
         _warn_value_absent(value, vquote, paper_id, f"key_data[{idx}]")
         from memorive.platform.language.source_preservation import (detect_source_language,
             validate_generated_language, SourceLanguageDriftError)
-        source_text = "\n".join(chunk_texts.values())
         try:
+            if source_text is None:
+                source_text = "\n".join(chunk_texts.values())
+                source_language = detect_source_language(source_text)
             validate_generated_language(
                 source_text=source_text,
                 generated_text=json.dumps({"value": value, "unit": unit, "metric": metric,
                     "sample": sample, "stat": stat, "quote": vquote}, ensure_ascii=False),
-                source_language=detect_source_language(source_text), artifact_name="key_data")
+                source_language=source_language, artifact_name="key_data")
         except SourceLanguageDriftError as error:
             _fail(KeyDataInvalidError, str(error), "distill/key_data语言校验", paper_id=paper_id)
         out.append({"value": value, "unit": unit, "metric": metric, "sample": sample, "stat": stat,
