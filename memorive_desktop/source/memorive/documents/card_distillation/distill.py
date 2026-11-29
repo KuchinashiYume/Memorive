@@ -1279,9 +1279,19 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
     def drop(block, reason):
         dropped.setdefault(block, []).append(reason)
 
+    collections = {key: obj.get(key) for key in ("comparison_context", "terms", "citations")}
+    source = obj.get("author_limitations_outlook")
+    for kind in ("limitations", "outlook"):
+        collections[f"alo/{kind}"] = source.get(kind) if isinstance(source, dict) else None
+    for key, value in collections.items():
+        if not isinstance(value, list):
+            if value is not None:
+                drop(key, "应为列表")
+            collections[key] = []
+
     # (1) comparison_context, fields in the schema's order
     cc = []
-    for e in (obj.get("comparison_context") or []):
+    for e in collections["comparison_context"]:
         if not isinstance(e, dict):
             drop("comparison_context", "非对象")
             continue
@@ -1297,35 +1307,33 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
 
     # (2) author_limitations_outlook (strict)
     alo = {"limitations": [], "outlook": []}
-    src = obj.get("author_limitations_outlook")
-    if isinstance(src, dict):
-        for kind in ("limitations", "outlook"):
-            for e in (src.get(kind) or []):
-                if not isinstance(e, dict):
-                    drop(f"alo/{kind}", "非对象")
-                    continue
-                if set(e.keys()) != {"quote", "chunk_id"}:
-                    drop(f"alo/{kind}", f"字段集非{{quote,chunk_id}}:{sorted(e.keys())}")
-                    continue
-                q, c = e.get("quote"), e.get("chunk_id")
-                if not _is_content(q):
-                    drop(f"alo/{kind}", "quote 空/占位")
-                    continue
-                if not (isinstance(c, str) and c.strip()):
-                    drop(f"alo/{kind}", "chunk_id 空")
-                    continue
-                if c not in real_ids:
-                    drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
-                    continue
-                sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
-                if not any(w in q.lower() for w in sig):
-                    drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
-                    continue
-                alo[kind].append({"quote": q.strip(), "chunk_id": c})
+    for kind in ("limitations", "outlook"):
+        for e in collections[f"alo/{kind}"]:
+            if not isinstance(e, dict):
+                drop(f"alo/{kind}", "非对象")
+                continue
+            if set(e.keys()) != {"quote", "chunk_id"}:
+                drop(f"alo/{kind}", f"字段集非{{quote,chunk_id}}:{sorted(e.keys())}")
+                continue
+            q, c = e.get("quote"), e.get("chunk_id")
+            if not _is_content(q):
+                drop(f"alo/{kind}", "quote 空/占位")
+                continue
+            if not (isinstance(c, str) and c.strip()):
+                drop(f"alo/{kind}", "chunk_id 空")
+                continue
+            if c not in real_ids:
+                drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
+                continue
+            sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
+            if not any(w in q.lower() for w in sig):
+                drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
+                continue
+            alo[kind].append({"quote": q.strip(), "chunk_id": c})
 
     # (3) terms
     terms = []
-    for e in (obj.get("terms") or []):
+    for e in collections["terms"]:
         if isinstance(e, dict) and _is_content(e.get("term")) and _is_content(e.get("definition")):
             terms.append({"term": e["term"].strip(), "definition": e["definition"].strip()})
         else:
@@ -1333,7 +1341,7 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
 
     # (4) citations
     cites = []
-    for e in (obj.get("citations") or []):
+    for e in collections["citations"]:
         if isinstance(e, dict) and _is_content(e.get("ref")) and _is_content(e.get("relation")):
             cites.append({"ref": e["ref"].strip(), "relation": e["relation"].strip()})
         else:
