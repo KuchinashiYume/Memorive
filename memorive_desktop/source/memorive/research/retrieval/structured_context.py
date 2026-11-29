@@ -1028,11 +1028,13 @@ def _dedupe(candidates: Iterable[Candidate]) -> tuple[Candidate, ...]:
 def _missing_facets(
     candidates: Iterable[Candidate], facets: tuple[QueryFacet, ...]
 ) -> tuple[str, ...]:
-    counts = {
-        facet.id: sum(facet.id in candidate.facet_ids for candidate in candidates)
-        for facet in facets
-        if facet.required
-    }
+    counts = {facet.id: 0 for facet in facets if facet.required}
+    if not counts:
+        return ()
+    for candidate in candidates:
+        for facet_id in counts:
+            if facet_id in candidate.facet_ids:
+                counts[facet_id] += 1
     return tuple(
         facet.id
         for facet in facets
