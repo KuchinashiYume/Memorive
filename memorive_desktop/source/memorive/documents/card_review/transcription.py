@@ -730,6 +730,14 @@ def _validate_batch_rows(
                 _invalid_evidence_feedback(row, subject, chunk_texts,
                     "EVIDENCE_REVIEW 整批 violation.card_quote 不属于声明的 item_index")
             )
+        source_id = subject.chunk_ids[0] if subject.chunk_ids else None
+        if validated["source_quote"] is not None:
+            source_id = next((cid for cid in subject.chunk_ids
+                              if validated["source_quote"] in chunk_texts.get(cid, "")), None)
+            if source_id is None:
+                raise DecisionError(_invalid_evidence_feedback(
+                    row, subject, chunk_texts, "source_quote must come from a single anchored chunk"
+                ))
         evidence_quote = json.dumps({
             "item_index": item_index,
             "card_quote": validated["card_quote"],
@@ -742,7 +750,7 @@ def _validate_batch_rows(
             kind=validated["rule"],
             location=subject.location,
             field=subject.field,
-            chunk_id=subject.chunk_ids[0] if subject.chunk_ids else None,
+            chunk_id=source_id,
             detail=f"item_index={item_index}；{validated['detail']}",
             quote=evidence_quote,
         ))
@@ -962,7 +970,8 @@ def _propagate_literal_direct_conflicts(
                 chunk_texts.get(chunk_id, "")
                 for chunk_id in subject.chunk_ids
             ).strip()
-            if card_quote not in subject.value_text or source_quote not in chunk_text:
+            source_id = next((cid for cid in subject.chunk_ids if source_quote in chunk_texts.get(cid, "")), None)
+            if card_quote not in subject.value_text or source_id is None:
                 continue
             if (subject.location, source_quote) in occupied_direct_source:
                 continue
@@ -997,7 +1006,7 @@ def _propagate_literal_direct_conflicts(
                 kind=problem.kind,
                 location=subject.location,
                 field=subject.field,
-                chunk_id=subject.chunk_ids[0] if subject.chunk_ids else None,
+                chunk_id=source_id,
                 detail=(
                     "同卡跨字段逐字证据传播；" + normalized["detail"]
                 ),

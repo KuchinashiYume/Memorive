@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1a6495f18c646b1bed979ad74be81fc9958f5220cceb67aeeb02b8bb4b33f050",
+      "sha256": "a1de4abeaa1b3369ef800f18e8e8ea2daf9722e6681b97eaa4ef8d5593b50350",
       "bytes": 271185
     },
     {
@@ -6221,8 +6221,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/transcription.py",
-      "sha256": "b2c1ebbbac80dd79daf8d389762aeff79b79c8ed70298a10e2785f1b9d14ecc1",
-      "bytes": 58075
+      "sha256": "46b50b88ee8cbac4459b1ef445d452ed72075d8e0545824b22ef4f17448f51f4",
+      "bytes": 58600
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/decision_adapter.py",
