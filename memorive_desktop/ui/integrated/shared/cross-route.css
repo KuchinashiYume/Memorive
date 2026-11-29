@@ -286,6 +286,8 @@ body {
   height:auto; min-height:76px; box-sizing:border-box; padding:10px 24px;
 }
 .desktop-route-surface .page-header .desktop-page-heading-with-back { display:flex; align-items:center; gap:4px; min-width:0; }
+/* A title that is a switch (library, research Q&A) keeps its hover box, not only its text, clear of the back button. */
+.desktop-page-heading-with-back .desktop-page-title-switch { margin-left:0; }
 .desktop-route-surface .page-header .page-heading { display:block; height:auto; min-width:0; }
 .desktop-route-surface .page-header .page-heading > h2 {
   display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:2px; margin:0; overflow-wrap:anywhere;

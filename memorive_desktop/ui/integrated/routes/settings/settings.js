@@ -115,18 +115,6 @@
   const settingsDraftMode = () => settingsModeDraft ?? state?.settings?.mode ?? 'NORMAL';
   const SETTINGS_TRANSLATIONS = Object.freeze({
     'en-US': Object.freeze({
-      'category.api.help': 'Save providers, model names, and credential references',
-      'category.cli.help': 'Configure command-line tools and their available models',
-      'category.local-models.help': 'Discover local services and verify their model lists',
-      'category.workflow.help': 'Assign models to workflow nodes and review relationships',
-      'category.refinement.help': 'Choose a refinement model and reviewable draft rules',
-      'category.viewer.help': 'Storage locations and start folders',
-      'category.notice.help': 'Configure completion, error, and quiet-hour alerts',
-      'category.behavior.help': 'Configure launch, close confirmation, and view restoration',
-      'category.network.help': 'Configure proxy settings and test local and egress networks',
-      'category.privacy.help': 'Manage log retention, storage, and diagnostic exports',
-      'category.appearance.help': 'Set language, font size, hints, and desktop assistant behavior',
-      'category.update.help': 'Check versions, update channels, and installation status',
       'local.custom.title': 'Add another local service',
       'local.protocol.aria': 'View supported local model service protocols',
       'local.protocol.help': 'Memorive auto-detects common local model services. The three presets use two model-list protocols: native Ollama and OpenAI-compatible. llama.cpp is a dedicated OpenAI-compatible preset; compatible products are not limited to these brands.',
@@ -192,18 +180,6 @@
       'shortcut.name.placeholder': 'Up to 20 characters'
     }),
     'ja-JP': Object.freeze({
-      'category.api.help': 'サービス、モデル名、資格情報参照を保存します',
-      'category.cli.help': 'CLI ツールと利用可能なモデルを設定します',
-      'category.local-models.help': 'ローカルサービスを検出し、モデル一覧を検証します',
-      'category.workflow.help': 'フローノードのモデルと照合関係を設定します',
-      'category.refinement.help': '精製モデルとレビュー用下書きルールを選択します',
-      'category.viewer.help': '保存場所と開始フォルダーを設定します',
-      'category.notice.help': '完了、異常、サイレント時間の通知を設定します',
-      'category.behavior.help': '起動、終了確認、画面復元を設定します',
-      'category.network.help': 'プロキシを設定し、ローカル回線と出口を確認します',
-      'category.privacy.help': 'ログ保存期間、保存先、診断出力を管理します',
-      'category.appearance.help': '言語、文字サイズ、ヒント、デスクトップ助手を設定します',
-      'category.update.help': 'バージョン、更新チャネル、インストール状態を確認します',
       'local.custom.title': '別のローカルサービスを追加',
       'local.protocol.aria': '対応するローカルモデルサービスのプロトコルを表示',
       'local.protocol.help': 'Memorive は一般的なローカルモデルサービスを自動検出します。3 つのプリセットは、Ollama ネイティブと OpenAI 互換の 2 種類のモデル一覧プロトコルを使用します。llama.cpp は OpenAI 互換の専用プリセットで、対応製品はこの 3 ブランドに限定されません。',
@@ -288,24 +264,6 @@
     if (element) element.textContent = uiText(key, fallback);
   };
   const applySettingsLocale = () => {
-    const categoryFallbacks = {
-      api: '保存服务、模型名称与凭据引用',
-      'local-models': '发现本机服务并验证可用模型列表',
-      workflow: '配置流程节点使用的模型与校核关系',
-      refinement: '选择精炼模型与草稿保留规则',
-      viewer: '设置存储位置与默认打开的文件夹',
-      notice: '配置完成、异常与勿扰提醒',
-      behavior: '设置启动、关闭确认与界面恢复行为',
-      network: '配置代理并检查本地与出口网络',
-      privacy: '调整日志保留、存储位置与诊断导出',
-      appearance: '设置语言、字体、提示与桌宠行为',
-      update: '检查版本、更新通道与安装状态'
-    };
-    for (const [category, fallback] of Object.entries(categoryFallbacks)) {
-      const button = q(`[data-category="${category}"]`);
-      const helper = button?.querySelector('.desktop-settings-category-copy small');
-      const translated = uiText(`category.${category}.help`, fallback);
-    }
     setText('#settings-local-model-custom-title', 'local.custom.title', '添加其他本机服务');
     const protocolHelp = q('#settings-local-model-protocol-help');
     if (protocolHelp) protocolHelp.setAttribute('aria-label', uiText('local.protocol.aria', '查看支持的本机模型服务协议'));
