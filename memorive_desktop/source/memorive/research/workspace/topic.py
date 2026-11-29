@@ -60,14 +60,20 @@ class Topic:
                 or not isinstance(row.get('entries'),list) or not isinstance(row.get('cursors'),dict)
                 or not isinstance(row.get('last_sources'),list)):
             raise ValueError('TOPIC_STATE_INVALID')
-        ids=set()
+        entries={}
         for entry in row['entries']:
-            if (not isinstance(entry,dict) or not isinstance(entry.get('id'),str) or entry['id'] in ids
+            if (not isinstance(entry,dict) or not isinstance(entry.get('id'),str)
                     or entry.get('kind') not in KINDS or entry.get('state') not in STATES
                     or not isinstance(entry.get('text'),str) or not isinstance(entry.get('anchor'),dict)
                     or not isinstance(entry.get('parents'),list)):
                 raise ValueError('TOPIC_STATE_INVALID')
-            ids.add(entry['id'])
+            if entry['id'] in entries:
+                # Older answers could save the same proposed note twice.
+                if entry.get('origin')=='model_candidate' and entry==entries[entry['id']]:
+                    continue
+                raise ValueError('TOPIC_STATE_INVALID')
+            entries[entry['id']]=entry
+        row['entries']=list(entries.values())
         return row
 
     def get(self,project):
@@ -346,6 +352,9 @@ class Topic:
                 continue
             start=answer['text'].index(note['quote'])
             entry_id='topic_'+digest([thread['id'],answer['id'],note])[:20]
+            if entry_id in known:
+                continue
+            known.add(entry_id)
             row['entries'].append({'id':entry_id,'kind':note['kind'],'text':note['quote'],'state':'proposed','origin':'model_candidate',
                 'anchor':anchor(thread,answer,start,start+len(note['quote'])),
                 'parents':[{k:refs[i][k] for k in ('id','artifact_id','content_hash')} for i in dict.fromkeys(note['evidence_ids'])],
