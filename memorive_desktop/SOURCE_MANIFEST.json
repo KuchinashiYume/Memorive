@@ -6042,8 +6042,8 @@
     },
     {
       "path": "source/memorive/research/ranking/field_registry.py",
-      "sha256": "ca92214f86c25d3cf6f02aea07a8dc0b38da0c3234c612a0fecaac81720576ca",
-      "bytes": 14723
+      "sha256": "89c60b6f7ca0a5a60b3099fb01a72882ffbceec954b6deb1e5d44615d68e31e7",
+      "bytes": 14751
     },
     {
       "path": "source/memorive/research/ranking/field_search.py",
