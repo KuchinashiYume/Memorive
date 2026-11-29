@@ -339,7 +339,8 @@ def _pack(ce_pool, main_pool, ce_target, hard, review_tokens):
 
 
 def _bound_blocks(selected, _key, qualifications):
-    blocks = tuple(_ownership_block(row) for row in sorted(selected, key=_key))
+    ordered = sorted(selected, key=_key)
+    blocks = tuple(_ownership_block(row) for row in ordered)
     context_pack_ref, context_pack_hash = _context_pack_identity(blocks, qualifications)
     pack_snapshot = aggregate_blocks(blocks, subject_ref=context_pack_ref)
     receipt = propagation_receipt(
@@ -347,7 +348,7 @@ def _bound_blocks(selected, _key, qualifications):
         subject_chain={
             "selected_candidates": [
                 {"chunk_id": row["c"].chunk_id, "ownership_digest": row["c"].ownership_digest}
-                for row in sorted(selected, key=_key)
+                for row in ordered
             ],
             "context_blocks": [
                 {"block_ref": block.block_ref, "ownership_digest": block.ownership_digest}

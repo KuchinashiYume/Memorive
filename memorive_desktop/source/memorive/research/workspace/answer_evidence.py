@@ -286,14 +286,15 @@ class AnswerEvidence:
             'coverage':cov['hash'],'freshness':freshness,'contract':CONTRACT})
         display_language=freeze(self.ws.language_settings_get())
         claims=claims_for(message,display_language)
-        if message.get('review_binding')==binding and all(s=='CURRENT' for s in freshness.values()):
+        current=all(s=='CURRENT' for s in freshness.values())
+        if message.get('review_binding')==binding and current:
             reviewed={r['id']:r for r in message.get('claim_reviews',[])}
             for c in claims:
                 if c['id'] in reviewed:
                     c.update(copy.deepcopy(reviewed[c['id']]))
         else:
             for c in claims:
-                if any(s!='CURRENT' for s in freshness.values()):
+                if not current:
                     c['reason']=generated('来源已变化或暂时不可回查，需重新审核。',display_language)
         jobs=[j for j in self.ws.store.list('job',thread['project']) if j.get('kind')=='answer_review' and j.get('thread_id')==thread_id and j.get('reviewed_answer_id',j.get('answer_id'))==answer_id]
         latest=next((j for j in jobs if j.get('expected_binding')==binding),None)
@@ -301,7 +302,7 @@ class AnswerEvidence:
             'binding':r['binding'],'reviewed_claims':len(r['message'].get('claim_reviews',[]))} for r in self.ws.store.list('answer_history',thread['project']) if r.get('answer_id')==answer_id and r.get('thread_id')==thread_id]
         return {'schema_version':CONTRACT,'thread_id':thread_id,'answer_id':answer_id,'answer_version':message.get('answer_version',1),
             'binding':binding,'answer_hash':digest(message['text']),'question':question,'claims':claims,'coverage':cov,'retained_evidence':refs,
-            'freshness':'CURRENT' if all(v=='CURRENT' for v in freshness.values()) else 'STALE','source_states':freshness,
+            'freshness':'CURRENT' if current else 'STALE','source_states':freshness,
             'review_options':_review_options(self.ws,message) if self.ws.model else [],'review_state':(latest or {}).get('status','NOT_STARTED'),
             'review_job':{k:latest.get(k) for k in ('id','status','error','usage')} if latest else None,'history':history,
             'extraction_notice':generated('逐句列出待核对内容；主张拆分、表格含义与组合推论是否完整仍待人工核查。',display_language),
