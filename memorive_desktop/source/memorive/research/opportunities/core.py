@@ -1027,6 +1027,9 @@ def _projection_map(projection: Mapping[str, Any]) -> dict[str, Mapping[str, Any
                     "derived_claim_anchor",
                 } or not anchors:
                     raise EvidenceRejected("PROJECTION_ANCHORED_BINDING_INVALID")
+            elif status == "not_applicable":
+                if str(binding.get("value")).casefold() != "not_applicable" or kind is not None or anchors:
+                    raise EvidenceRejected("PROJECTION_BINDING_STATUS_INVALID")
             elif status == "unanchored":
                 if kind is not None or anchors:
                     raise EvidenceRejected("PROJECTION_UNANCHORED_BINDING_INVALID")
