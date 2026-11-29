@@ -474,8 +474,9 @@ class AnswerJob:
                 'evidence_context': self.evidence_context, 'prompt': self.prompt}
         with self.store.tx() as db:
             job = self.store.get('job', self.job_id, db=db)
-            if job:
-                self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
+            if self.ws.closed or not job or job['status'] != 'RUNNING' or job.get('cancel_requested'):
+                raise ValueError('RESEARCH_CANCELLED')
+            self.store.put('job', self.job_id, job['project'], dict(job, sent_request=copy.deepcopy(sent)), db=db)
 
     def check_answer(self):
         """The answer must have text, and cite only excerpts the model was shown. Where it did not, the model was asked
