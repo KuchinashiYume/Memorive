@@ -1399,7 +1399,9 @@ class AssistantDesktop:
             entries = dict(envelope.get("entries") or {})
             existing = entries.get(entry_key)
             if delivery_id.startswith('message:') and isinstance(existing, Mapping):
-                if existing.get('completed_at'):
+                if existing.get('completed_at') or (
+                    existing.get("last_event") == "STATIC" and existing.get("reduced_motion") is True
+                ):
                     self.deliveries.ack(delivery_id)
                 elif existing.get('delivery_session') != self.delivery_session:
                     # Only an unacknowledged message is recoverable after a
@@ -1562,10 +1564,6 @@ class AssistantDesktop:
                 entry["started_at"] = entry.get("started_at") or now
             elif event == "COMPLETED":
                 entry["completed_at"] = now
-                if delivery_id and hasattr(self, 'deliveries'):
-                    self.deliveries.ack(delivery_id)
-            elif event == "STATIC" and request["reduced_motion"] and delivery_id and hasattr(self, 'deliveries'):
-                self.deliveries.ack(delivery_id)
             elif event == "DEDUPLICATED":
                 entry["deduplicated_count"] = int(entry.get("deduplicated_count", 0)) + 1
             entry.update(
@@ -1595,6 +1593,10 @@ class AssistantDesktop:
                 }
             )
             self.write_json_file(self.presentation_receipt_path, envelope)
+            if delivery_id and hasattr(self, "deliveries") and (
+                event == "COMPLETED" or (event == "STATIC" and request["reduced_motion"])
+            ):
+                self.deliveries.ack(delivery_id)
             return {
                 "schema_version": "DesktopAssistantPresentationReceipt-v1",
                 "receipt_key": entry_key,

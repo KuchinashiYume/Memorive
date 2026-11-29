@@ -1897,8 +1897,8 @@
     },
     {
       "path": "source/memorive/desktop/assistant/desktop.py",
-      "sha256": "a610a1c1523ce901a1aa95324d0dafe87416757cc4bc4d9a65ef58e920b84524",
-      "bytes": 71167
+      "sha256": "f3bbb9b0ade149321a3810f039f2082f2fe900246eb1fe6002871d41155dc2aa",
+      "bytes": 71233
     },
     {
       "path": "source/memorive/desktop/assistant/models.py",
