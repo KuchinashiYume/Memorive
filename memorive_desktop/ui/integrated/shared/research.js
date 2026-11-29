@@ -283,7 +283,7 @@
       if(!select.value)return;
       const options={};
       if(select.value==='GLOBALLY_USELESS'){
-        if(!confirm('确认在所有研究方向中排除此文献？可以在反馈记录中撤销。'))return;
+        if(!Memorive.controls.confirmAction(send,'research-exclude-global','再次点击排除'))return;
         options.global_confirmation=true;
       }
       if(select.value==='SNOOZE'){
@@ -544,6 +544,10 @@
         addDirection();
         sync();
       });
+      add.className='icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-plus';
+      add.setAttribute('aria-label','添加研究方向');  // shared/app.js translates the Chinese of labels and tips
+      add.dataset.desktopTip='添加研究方向';
+      add.textContent='';
       directionHead.append(add);
       const policy=make('details',null,'desktop-research-advanced');
       policy.append(make('summary','视野与推荐偏好'));

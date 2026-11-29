@@ -273,7 +273,7 @@
         { profileRef: 'DISTILLATION_PROFILE', model: '尚未映射已配置模型', state: 'yellow', note: '请从已保存的 API 或 CLI 模型中选择' }
       ],
       'card-review': [
-        { profileRef: 'AUTO_HETEROGENEOUS', model: '按蒸馏模型自动选择异源校核者', state: 'yellow', note: '必须先配置至少两个异源模型', disabled: true }
+        { profileRef: 'AUTO_HETEROGENEOUS', model: '自动选另一家的模型核对', state: 'yellow', note: '必须先配置至少两个异源模型', disabled: true }
       ],
       admission: [
         { profileRef: '', model: '确定性状态机 / 不调用模型', state: 'green', note: '只读状态门', disabled: true }
@@ -1511,7 +1511,7 @@
       if (enabled) showToast(`${selectedNode.dataset.node}已重新启用。`);
       else {
         const meta = getBypassMetas().find((item) => item.key === selectedNode.dataset.step);
-        showToast(`${selectedNode.dataset.node}已禁用；${meta?.aria || '当前路径已更新'}。`);
+        showToast(`${selectedNode.dataset.node} 已禁用`);
       }
       setNodeDirty();
     });
@@ -1631,7 +1631,9 @@
       networkError=Boolean(invalid);
       refreshPageError();
     });
-    q('#settings-clear-cache').addEventListener('click', () => q('#settings-cache-confirm').hidden=false);
+    q('#settings-clear-cache').addEventListener('click', (event) => {
+      if (Memorive.controls.confirmAction(event.currentTarget, 'settings-clear-cache', '再次点击清理')) q('#settings-clear-confirm').click();
+    });
     q('#settings-clear-confirm').addEventListener('click', () => {
       q('#settings-cache-confirm').hidden=true;
       showToast('临时缓存清理请求已完成；正式资产未受影响。');
@@ -1651,7 +1653,7 @@
       workflowTemplateRevision += 1;
       updatePageSave();
       publishWorkflowTemplate();
-      showToast(`流程模板 v${workflowTemplateRevision} 已保存；仅之后新建任务使用，运行中任务保持原快照。`);
+      showToast(`已保存，新任务生效`);
     });
     q('#settings-toast-close').addEventListener('click', () => hideToast({ animate: true }));
 

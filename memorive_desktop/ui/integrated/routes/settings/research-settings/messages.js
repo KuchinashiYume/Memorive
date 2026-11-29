@@ -14,11 +14,10 @@ Memorive.i18n.define({
   'rs.custom': ['正在使用自定义配置', 'Using custom settings', 'カスタム設定を使用中'],
 
   // Normal mode: sources.
-  'rs.sources': ['资料从哪来', 'Where papers come from', '資料の取り込み元'],
+  'rs.sources': ['资料来源', 'Where papers come from', '資料の取り込み元'],
   'rs.sources.none': ['还没有连接', 'Nothing connected yet', 'まだ接続していません'],
   'rs.sources.count': ['已连接 {count} 个', '{count} connected', '{count} 件を接続中'],
   'rs.source.folder': ['文件夹', 'Folder', 'フォルダー'],
-  'rs.source.none': ['点一下连接', 'Click to connect', 'クリックして接続'],
   'rs.source.count': ['已连接 {count} 个', '{count} connected', '{count} 件を接続中'],
   'rs.source.paused': ['已暂停', 'Paused', '一時停止中'],
   'rs.source.add': ['再连接一个', 'Connect another', 'もう一つ接続'],
@@ -28,7 +27,6 @@ Memorive.i18n.define({
   'rs.agents': ['让 Agent 用上', 'For your agents', 'エージェントで使う'],
   'rs.agents.none': ['还没接入', 'No agent connected yet', 'まだ接続していません'],
   'rs.agents.some': ['已接入 {names}', 'Connected: {names}', '接続済み：{names}'],
-  'rs.agent.none': ['点一下接入', 'Click to connect', 'クリックして接続'],
   'rs.agent.on': ['已接入', 'Connected', '接続済み'],
   'rs.agent.off': ['已停用', 'Switched off', '停止中'],
   'rs.agent.other': ['先点一下 {name} 收起来', 'Click {name} to close it first', '先に {name} をクリックして閉じてください'],
@@ -92,7 +90,7 @@ Memorive.i18n.define({
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],
-  'rs.code.help': ['对话、常用 Agent、接入和自动化都在这一份里，保存前校验。AI 近况、研究机会的资料库、资料连接和密钥不在里面。', 'Chat, preferred agent, clients and automation in one document, checked before it is saved. AI updates, the library for research opportunities, connections and keys are not in it.', '会話、普段使うエージェント、接続、自動化をまとめた設定です。保存前に確認します。AI の最新動向、研究の機会用のライブラリ、資料接続、キーは含みません。'],
+  'rs.code.help': ['对话、Agent、接入、自动化', 'Chat, agents, clients, automation', '会話・エージェント・接続・自動化'],
   'rs.code.label': ['研究问答与连接 JSON', 'Research Chat & Connections JSON', '研究チャットと接続の JSON'],
   'rs.code.format': ['格式化', 'Format', '整形'],
   'rs.code.diff': ['查看修改', 'Review changes', '変更を確認'],
@@ -128,7 +126,7 @@ Memorive.i18n.define({
   'rs.folder.open': ['打开文件夹', 'Open the folder', 'フォルダーを開く'],
   'rs.folder.not-data': ['这里不是 Memorive 的资料文件夹，没有记忆文件', 'This is not a Memorive data folder: it has no memory files', 'ここは Memorive のデータフォルダーではないため、メモリファイルがありません'],
   'rs.folder.rebuild': ['重建索引', 'Rebuild the index', 'インデックスを再構築'],
-  'rs.folder.rebuild.help': ['以文件为准。改过或拷进文件以后，按文件重新整理 memo 的索引', 'The files are what counts. After files were changed or copied in, memo’s index is made again from them', 'ファイルが基準です。ファイルを変更・コピーした後、memo のインデックスをファイルから作り直します'],
+  'rs.folder.rebuild.help': ['按文件重建索引', 'Rebuild the index from the files', 'ファイルからインデックスを再構築'],
   'rs.folder.check': ['只检查', 'Check only', '確認のみ'],
   'rs.folder.rebuild.button': ['重建', 'Rebuild', '再構築'],
   'rs.folder.running': ['正在重建，其间保存可能要等', 'Rebuilding; saving may have to wait meanwhile', '再構築中です。その間の保存は待たされることがあります'],

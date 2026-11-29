@@ -30,11 +30,11 @@
   // missing edit/confirm/cancel/export/preview shapes use the supplied r0.5 SVG.
   const actions={
     'settings-local-model-refresh':['refresh','发现本地模型'],
-    'settings-local-model-add':['file-plus','添加本机服务'],
-    'settings-add-api':['file-plus','添加 API 模型'],
-    'settings-validate-draft':['save','安全保存新模型'],
+    'settings-local-model-add':['plus','添加本机服务'],
+    'settings-add-api':['plus','添加 API 模型'],
+    'settings-validate-draft':['save','保存'],
     'settings-api-readiness-check':['search','检查调用准备'],
-    'settings-browser-companion-setup':['sliders','连接浏览器'],
+    'settings-browser-companion-setup':['external','连接浏览器'],
     'memo-bridge-copy-folder':['copy','复制插件路径'],
     'memo-bridge-open-folder':['folder-open','打开插件文件夹'],
     'memo-bridge-check':['verify','检查插件连接'],
@@ -44,7 +44,7 @@
     'settings-export-support':['export','导出诊断包'],
     'settings-export-settings':['export','导出设置'],
     'settings-import-settings':['import','导入设置'],
-    'settings-shortcuts':['code','查看快捷键'],
+    'settings-shortcuts':['keyboard','查看快捷键'],
     'settings-project-page':['external','在浏览器中打开'],
     'settings-adjust-model':['edit','调整模型'],
     'settings-adjust-fallback':['edit','调整备用模型'],
@@ -53,13 +53,14 @@
     'settings-assistant-hide':['close','隐藏桌面助手'],
     'settings-reset-layout':['restore','恢复默认布局'],
     'settings-exam-plan-cancel':['cancel','取消考试计划'],
-    'settings-toast-close':['close','关闭提示']
-  };
-  const TEXT_ACTIONS={
-    'settings-network-test':'检查网络',
-    'settings-notification-test':'保存并发送测试通知',
-    'settings-assistant-show':'显示桌面助手','settings-assistant-hide':'隐藏桌面助手',
-    'settings-reset-layout':'恢复默认布局','settings-shortcuts':'查看快捷键'
+    'settings-toast-close':['close','关闭提示'],
+    'settings-avatar-upload':['edit','编辑头像'],
+    'settings-avatar-remove':['trash','移除头像'],
+    'settings-workspace-browse':['folder-open','选择文件夹'],
+    'settings-artifact-browse':['folder-open','选择文件夹'],
+    'settings-clear-cache':['trash','清理临时缓存'],
+    'memo-memory-folder-check':['verify','只检查索引'],
+    'memo-memory-folder-rebuild':['refresh','按文件重建索引']
   };
   function applyActions(){
     const root=document.getElementById('desktop-settings-preview');
@@ -68,17 +69,6 @@
     const sharedTrashClass='desktop-action-trash';
     for(const node of root.querySelectorAll('button')){
       if(node.getAttribute('role')==='switch')continue;
-      if(TEXT_ACTIONS[node.id]){
-        for(const cls of [...node.classList])if(cls.startsWith('desktop-action-')||['desktop-toolbar-icon','desktop-toolbar-soft','desktop-settings-action'].includes(cls))node.classList.remove(cls);
-        node.classList.add('soft-button','desktop-settings-text-action');
-        const label=Memorive.app?.translate?.(TEXT_ACTIONS[node.id])||TEXT_ACTIONS[node.id];
-        node.dataset.desktopNoTranslate='';
-        if(node.textContent!==label)node.textContent=label;
-        if(node.getAttribute('aria-label')!==label)node.setAttribute('aria-label',label);
-        node.removeAttribute('data-desktop-tip');
-        node.removeAttribute('title');
-        continue;
-      }
       if(/^settings-(api|cli|workflow)-code-save$/.test(node.id)){
         node.hidden=true;
         node.setAttribute('aria-hidden','true');
@@ -88,6 +78,8 @@
       let match=actions[node.id];
       if(node.matches('[data-validate-cli],[data-validate-api],[data-local-model-verify]'))match=['verify','验证模型'];
       if(node.matches('[data-list-api-models]'))match=['refresh','读取模型'];
+      if(node.matches('[data-update-action="check"]'))match=['refresh','检查更新'];
+      if(node.matches('[data-local-help="web"]'))match=['external','打开网页'];
       if(node.matches('[data-preview-api-request],#settings-api-code-preview'))match=['preview',node.textContent.trim()];
       const text=node.textContent.trim();
       if(text==='删除'||node.matches('[data-delete-model-service],[data-remove-cli-model],[data-delete-local-model],[data-research-delete-direction]'))match=['trash',node.getAttribute('aria-label')||'删除'];
@@ -97,7 +89,7 @@
       if(!match && node.closest('[data-panel]')){
         if(['验证','再次验证','重新验证','测试','检测','保存并验证'].includes(text))match=['search',text];
         else if(['修改','编辑','调整'].includes(text))match=['edit',text];
-        else if(['添加','＋ 添加','+ 添加'].includes(text))match=['file-plus',text];
+        else if(['添加','＋ 添加','+ 添加'].includes(text))match=['plus',text];
         else if(['⟳','更新数据','刷新'].includes(text))match=['refresh',node.getAttribute('aria-label')||'更新数据'];
         else if(['打开','定位'].includes(text))match=['external',text];
       }

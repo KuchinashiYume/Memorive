@@ -1,0 +1,10 @@
+/* Control sizes (yume 11-28, 審核乙's list batch 3): text buttons, fields and selects are one height, 38, the
+   height of the toolbar's icon buttons; icon buttons are 38 on a page and 30 in a panel's head or inside an input.
+   Loaded after every route's styles, so the heights here are the ones that count. */
+:is(.soft-button,.primary-button,.danger-button):not(.desktop-toolbar-icon) { min-height:var(--desktop-control) !important; padding-block:0 !important; }
+:is(input.field,select.field,.select,.search-field,.desktop-settings-select-trigger) { height:var(--desktop-control) !important; min-height:var(--desktop-control) !important; padding-block:0 !important; }
+.desktop-window .desktop-icon-button { width:var(--desktop-control); height:var(--desktop-control); }
+#desktop-settings-preview .desktop-settings-workflow-kind { width:var(--desktop-control); height:var(--desktop-control); }
+#desktop-settings-preview .memo-icon-action { width:var(--desktop-control); min-width:var(--desktop-control); height:var(--desktop-control); border-radius:var(--radius-control); }
+#memo-chat-page .memo-icon-action { width:30px; min-width:30px; height:30px; border-radius:var(--radius-control); }
+#desktop-messages-preview .desktop-messages-star { width:28px; min-width:28px; }

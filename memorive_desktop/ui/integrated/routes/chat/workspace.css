@@ -60,7 +60,7 @@
 #desktop-settings-preview #memo-settings-page .memo-connections-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-sidebar { min-width:0; }
 #desktop-settings-preview #memo-settings-page #memo-connections-list { display:grid; gap:4px; min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
+#desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item { display:grid; gap:4px; width:100%; min-width:0; margin:0; padding:10px 12px; border:1px solid transparent; border-radius:var(--radius-control); background:transparent; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item strong { font-size:var(--memo-size-small); font-weight:400; overflow-wrap:anywhere; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item small { color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.4; }
 #desktop-settings-preview :is(#memo-settings-page,.memo-rs-pane) .memo-connection-item[aria-current="true"] { border-color:var(--selection-border); background:var(--surface-selected); }
@@ -155,7 +155,7 @@
 #memo-chat-page .memo-message-body{font-size:var(--memo-size-small);line-height:1.9}
 .memo-copy-message{margin-left:auto;border:0;background:transparent;cursor:pointer;font-size:var(--memo-size-small);color:var(--desktop-text-secondary,#6E675E);opacity:0;padding:3px 6px}.memo-message:hover .memo-copy-message,.memo-copy-message:focus-visible{opacity:1}
 #memo-chat-page .memo-composer{border:0;padding:8px max(22px,calc((100% - 770px)/2)) 9px;background:transparent}
-.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:13px;background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
+.memo-input-shell{border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:var(--radius-panel);background:var(--desktop-surface-raised,#FFFDF9);box-shadow:0 3px 12px #2A272307;overflow:hidden}
 .memo-input-shell:focus-within{border-color:var(--desktop-selection-border,#D9D1C2);box-shadow:0 0 0 2px #A2603F12}
 #memo-chat-page .memo-composer textarea{border:0;background:transparent;border-radius:0;min-height:76px;max-height:200px;padding:15px 16px 6px;resize:none;field-sizing:content;box-shadow:none;outline:none;font-size:var(--memo-size-small)}
 #memo-chat-page .memo-composer-bar{padding:0 12px 10px;margin:0;font-size:var(--memo-size-small)}
@@ -214,7 +214,7 @@
 #memo-chat-page :is(.memo-project-count,.memo-thread small,.memo-project-crumb,.memo-empty-project,#memo-model-label,.memo-message header,.memo-status){font-size:var(--memo-size-small)}
 #memo-chat-page .memo-chat-toolbar h3{font-size:var(--memo-size-body)}
 #memo-chat-page .memo-empty{font-size:var(--memo-size-small)}
-#memo-chat-page .memo-send-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#memo-chat-page .memo-send-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #memo-chat-page .memo-menu-item[role=menuitemcheckbox]{display:flex;justify-content:space-between;gap:12px}
 #memo-chat-page .memo-menu-item[role=menuitemcheckbox]::after{content:"";width:12px}
 #memo-chat-page .memo-menu-item[aria-checked=true]::after{content:"✓"}
@@ -248,7 +248,7 @@
 #desktop-chat-preview .memo-material-toolbar{display:flex;justify-content:flex-end;padding:7px 12px 0}
 #desktop-chat-preview .memo-inline-error{color:var(--status-error,#A44236)}
 #desktop-chat-preview .memo-review{border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface-raised)}
-#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:9px;transition:background-color 140ms ease,box-shadow 140ms ease}
+#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:var(--radius-inset);transition:background-color 140ms ease,box-shadow 140ms ease}
 #memo-chat-page .memo-project-row:hover,#memo-chat-page .memo-project-row:focus-within,#memo-chat-page .memo-thread-row:not([aria-current=true]):hover,#memo-chat-page .memo-thread-row:not([aria-current=true]):focus-within{background:var(--nav-hover,var(--desktop-surface-hover))}
 #memo-chat-page .memo-project-row>.memo-icon-action{opacity:0;transition:opacity 140ms ease}
 #memo-chat-page .memo-project-row:hover>.memo-icon-action,#memo-chat-page .memo-project-row:focus-within>.memo-icon-action{opacity:1}
@@ -256,7 +256,8 @@
 #memo-chat-page .memo-composer{position:relative}
 #memo-chat-page .memo-composer-bar{gap:8px}
 #memo-chat-page .memo-composer-tools{display:flex;gap:7px;align-items:center;min-width:0;flex:1}
-#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
+#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
+.memo-add-file.desktop-toolbar-icon{--desktop-toolbar-size:30px}
 #memo-chat-page .memo-model-button{display:flex;flex:0 1 auto;align-items:center;gap:7px;border:0;border-radius:7px;background:transparent;min-width:0;padding:6px;font:inherit;font-size:var(--memo-size-small);cursor:pointer;color:var(--text-secondary)}
 #memo-chat-page .memo-model-button:hover,#memo-chat-page .memo-add-file:hover{background:var(--nav-hover,var(--desktop-surface-hover))}
 #memo-chat-page .memo-model-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -330,7 +331,7 @@
 /* The projects panel's collapse handle sits inside its right edge (the panel keeps room for it); the expand handle
    takes its place on the chat's left edge while the panel is collapsed. */
 #memo-chat-page .memo-conversations{padding-right:22px}   /* 14px of the panel's width are the handle's */
-#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:7px;background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
+#memo-chat-page .memo-panel-handle{position:absolute;top:50%;z-index:3;width:14px;height:44px;padding:0;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:var(--text-secondary);cursor:pointer;transform:translateY(-50%)}
 #memo-chat-page .memo-panel-handle::before{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;background:currentColor;-webkit-mask:var(--desktop-chevron-down) center/12px 12px no-repeat;mask:var(--desktop-chevron-down) center/12px 12px no-repeat;transform:rotate(90deg)}
 #memo-chat-page .memo-panel-handle:hover{background:var(--nav-hover);color:var(--text-primary)}
 #memo-chat-page .memo-panel-handle:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
@@ -424,11 +425,32 @@
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading{padding-top:8px}
 #desktop-settings-preview #memo-weight-inherit-row{border:0;background:none;padding:6px 0;min-height:34px}
 
-#memo-weights-page .memo-weight-row { margin-block: 12px 14px; gap:4px; }
-#memo-weights-page .memo-weight-label { display: flex; justify-content: space-between; gap: 16px; }
+/* A slider: its name, the track and the value on one row (the range is in the hover text). */
+#desktop-settings-preview #memo-weights-page .memo-weight-row{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;align-items:center;column-gap:14px;min-height:34px;margin:0}
+#desktop-settings-preview #memo-weights-page .memo-weight-row>output{text-align:right}
+#desktop-settings-preview #memo-weights-page #memo-weight-sliders,#desktop-settings-preview #memo-weights-page #memo-weight-penalties{display:grid;gap:2px}
 #memo-weights-page .form-range, .memo-metadata .form-range { width:100%; accent-color:var(--accent); cursor:pointer; }
 #memo-weights-page output { font-variant-numeric:tabular-nums; }
-#memo-weight-total[data-error="true"] { color:var(--danger,#b14d42); }
+/* The heading of 排序权重 with the total beside it; 衍生知识 with what its numbers are. */
+#desktop-settings-preview #memo-weights-page .memo-weight-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}
+#desktop-settings-preview #memo-weights-page :is(.memo-weight-head small,.memo-weight-summary-note){color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
+#desktop-settings-preview #memo-weights-page .memo-weight-summary-note{margin-left:10px}
+#desktop-settings-preview #memo-weights-page #memo-weight-total[data-error="true"]{color:var(--danger,#b14d42)}
+/* The scope: its name and a narrow list on one row. */
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label>span:first-child{white-space:nowrap}
+#desktop-settings-preview #memo-weights-page .memo-weight-scope>label.field-label>:not(span:first-child){width:260px;max-width:60%;flex:0 0 auto}
+/* Numbers: a narrow box on the row of its name. Switches start where the other names start. */
+#desktop-settings-preview #memo-weights-page .memo-weight-number{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#desktop-settings-preview #memo-weights-page .memo-weight-number>input{width:110px;flex:0 0 110px}
+#desktop-settings-preview #memo-weights-page .memo-settings-disclosure-body>.switch-row{padding-left:0;padding-right:0}
+/* 检索模型: the three models are rows of its frame. */
+#desktop-settings-preview #memo-weight-models .desktop-settings-model-setting{margin:0;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
+#desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
+/* 预览排序: the question and the preview icon on one row. */
+#desktop-settings-preview #memo-weights-page .memo-weight-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+/* Toolbar icons centre themselves with !important (toolbar-icons.css); this one sits on the line of the box. */
+#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{align-self:end!important}
 #memo-weight-preview-result { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px; }
 #memo-weight-preview-result ol { padding-inline-start:22px; }
 #memo-weight-preview-result li { padding-block:6px;overflow-wrap:anywhere; }
@@ -482,19 +504,22 @@
 
 #memo-weights-page #memo-weight-editable{padding:0;margin:0;border:0;min-width:0}
 #memo-weights-page [data-weight-mode=advanced]{display:grid;gap:10px}
-#memo-weights-page #memo-weight-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#memo-weights-page .memo-weight-preset{position:relative;display:grid;gap:5px;min-height:78px;padding:13px 32px 13px 14px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface);text-align:left;color:var(--text-primary);font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease}
-#memo-weights-page .memo-weight-preset strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
-#memo-weights-page .memo-weight-preset span{font-size:var(--memo-size-small);color:var(--text-secondary);line-height:1.4}
-#memo-weights-page .memo-weight-preset small{display:none}
-#memo-weights-page .memo-weight-preset:hover:not(:disabled){background:var(--nav-hover,var(--surface-hover))}
-#memo-weights-page .memo-weight-preset[aria-pressed=true]{background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
-#memo-weights-page .memo-weight-preset[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:14px;color:var(--brand)}
+/* The presets are the cards of 研究问答与连接 (memo-rs-tile, research-settings/modes.css), four in a row; the strip on top
+   shows the six weights in the status colours, in the order of the sliders. */
+#memo-weights-page #memo-weight-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset{min-height:0;padding:13px 14px}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled{cursor:not-allowed}
+#desktop-settings-preview #memo-weights-page .memo-weight-preset:disabled:not([aria-pressed=true]):hover{background:var(--surface)}
+#memo-weights-page .memo-weight-strip{display:flex;gap:2px;width:100%;height:8px;margin-bottom:6px;border-radius:3px;overflow:hidden}
+#memo-weights-page .memo-weight-strip>i{min-width:2px}
+#memo-weights-page .memo-weight-strip>i:nth-child(1){background:var(--blue-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(2){background:var(--green-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(3){background:var(--yellow-indicator)}
+#memo-weights-page .memo-weight-strip>i:nth-child(4){background:var(--brand)}
+#memo-weights-page .memo-weight-strip>i:nth-child(5){background:var(--border-control,#8E877E)}
+#memo-weights-page .memo-weight-strip>i:nth-child(6){background:var(--red-indicator)}
 #memo-weight-editable:disabled{opacity:.62}
 #memo-weight-custom{margin-top:10px!important}
-#memo-weights-page .memo-weight-track{display:grid;grid-template-columns:32px minmax(0,1fr) 36px;align-items:center;gap:10px}
-#memo-weights-page .memo-weight-track small{color:var(--text-secondary);font-size:var(--memo-size-small);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
-#memo-weights-page .memo-weight-track small:last-child{text-align:right}
 #memo-weights-page .form-range{height:28px;background:linear-gradient(to right,var(--brand) 0 var(--range-fill,0%),var(--border-strong) var(--range-fill,0%) 100%) center / 100% 6px no-repeat;border-radius:5px}
 #memo-weights-page .form-range::-webkit-slider-thumb{width:18px;height:18px;margin-top:5px;border:2px solid var(--surface-raised);background:var(--brand);box-shadow:0 0 0 1px var(--brand),0 2px 4px rgba(0,0,0,.18)}
 #memo-weights-page .form-range:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
@@ -502,8 +527,8 @@
 #memo-weights-page #memo-weight-code-diff-body{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
 #desktop-settings-preview #memo-weights-page .desktop-settings-code-workbench{margin:0;display:grid}
 #memo-weights-page #memo-weights-status:not([hidden]){margin:0 15px 10px;font-size:var(--memo-size-small);line-height:1.4}
+@container(max-width:760px){#memo-weights-page #memo-weight-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:560px){#memo-weights-page #memo-weight-presets{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){#memo-weights-page .memo-weight-preset{transition:none}}
 
 /* Only layout rules; controls, glyphs, fonts and selection colors are shared. */
 #desktop-settings-preview [data-memo-developer]{min-width:0;font:inherit}
@@ -542,7 +567,7 @@
 #memo-chat-page .memo-message-footer .memo-answer-actions{display:flex;align-items:center;gap:2px;margin-left:-6px}
 #memo-chat-page .memo-message-footer .memo-message-icon{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;margin:0;border-radius:8px;opacity:1;color:var(--desktop-text-secondary)}
 #memo-chat-page .memo-message-footer .memo-message-icon:hover{background:var(--nav-hover);color:var(--desktop-text-primary)}
-#memo-chat-page .memo-message-footer .memo-message-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#memo-chat-page .memo-message-footer .memo-message-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #memo-chat-page .memo-message-meta{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-left:8px}
 #memo-chat-page .memo-message .memo-context-details{margin:12px 0 0;color:var(--desktop-text-secondary)}
 #memo-chat-page .memo-context-details > :is(p,ul,ol,pre,div,details){margin:6px 0 0}

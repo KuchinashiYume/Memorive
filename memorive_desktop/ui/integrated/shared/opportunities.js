@@ -328,7 +328,7 @@
     };
     showKeywords();
     const bar = make('div', null, 'memo-composer-bar'), tools = make('div', null, 'memo-composer-tools'), acts = make('div', null, 'memo-actions');
-    const addPapers = make('button', '＋', 'icon-button memo-add-file');
+    const addPapers = make('button', '', 'icon-button memo-add-file desktop-toolbar-icon desktop-toolbar-ghost desktop-action-file-plus');
     addPapers.type = 'button';
     addPapers.setAttribute('aria-label', '添加论文');
     addPapers.dataset.desktopTip = '添加论文';

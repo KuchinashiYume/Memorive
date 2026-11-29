@@ -126,11 +126,16 @@
       updateBatch();
       return changed;
     };
+    // The action of a row: go to its task node, or confirm it; an icon whose words are its tip.
+    const glyph = (action, shape, words) => {
+      action.classList.remove('desktop-action-external', 'desktop-action-confirm');
+      action.classList.add('desktop-toolbar-icon', 'desktop-toolbar-soft', 'desktop-action-' + shape);
+      action.dataset.desktopTip = words;
+    };
     const setStar = (card, on) => {
       const star = card.querySelector('.desktop-messages-star');
       star.setAttribute('aria-pressed', String(on));
       star.setAttribute('aria-label', on ? '取消星标' : '添加星标');
-      star.textContent = on ? '★' : '☆';
     };
     const ensureHistoryLabel = (card) => {
       let label = card.querySelector('.desktop-messages-history');
@@ -164,6 +169,7 @@
           action.dataset.command = 'goto';
           action.textContent = '前往';
           action.setAttribute('aria-label', '前往对应任务节点');
+          glyph(action, 'external', '前往对应任务节点');
         } else {
           if (action) action.hidden = true;
           ensureHistoryLabel(card);
@@ -178,10 +184,12 @@
         action.dataset.command = 'goto';
         action.textContent = '前往';
         action.setAttribute('aria-label', '前往对应任务节点');
+        glyph(action, 'external', '前往对应任务节点');
       } else {
         action.dataset.command = 'confirm';
         action.textContent = '确认';
         action.setAttribute('aria-label', '确认消息');
+        glyph(action, 'confirm', '确认消息');
       }
     };
     const updateReadButton = () => {
@@ -272,11 +280,10 @@
         check.dataset.wordsLabel = 'message';
         check.setAttribute('aria-label', `选择消息：${card.dataset.title}`);
         const star = document.createElement('button');
-        star.className = 'desktop-messages-star';
+        star.className = 'desktop-messages-star desktop-action-star';
         star.type = 'button';
         star.setAttribute('aria-pressed', String(row.starred === true));
         star.setAttribute('aria-label', row.starred === true ? '取消星标' : '添加星标');
-        star.textContent = row.starred === true ? '★' : '☆';
         starCell.append(check, star);
 
         const copy = document.createElement('button');

@@ -262,7 +262,6 @@
       star.disabled = row.state === 'PROCESSING';
       star.setAttribute('aria-pressed', String(Boolean(row.starred)));
       star.setAttribute('aria-label', row.starred ? '取消星标' : '添加星标');
-      star.textContent = row.starred ? '★' : '☆';
     }
     if (check) {
       check.disabled = !['QUEUED', 'ERROR'].includes(row.state);
@@ -274,10 +273,9 @@
         || (row.item_kind === 'SESSION_REFINEMENT' && row.state === 'PROCESSING'));
     if (deleteCell && shouldDelete && !deleteCell.querySelector('.desktop-inbox-delete')) {
       const remove = document.createElement('button');
-      remove.className = 'desktop-inbox-delete';
+      remove.className = 'desktop-inbox-delete desktop-action-trash';
       remove.type = 'button';
       remove.setAttribute('aria-label', row.item_kind === 'SESSION_REFINEMENT' ? '取消精炼任务' : '从收件箱移除');
-      remove.textContent = '×';
       deleteCell.append(remove);
     } else if (deleteCell && !shouldDelete) {
       deleteCell.querySelector('.desktop-inbox-delete')?.remove();
@@ -314,12 +312,11 @@
     check.disabled = !row.selectable && row.state !== 'QUEUED' && row.state !== 'ERROR';
     check.setAttribute('aria-label', '选择 ' + row.name);
     const star = document.createElement('button');
-    star.className = 'desktop-inbox-star';
+    star.className = 'desktop-inbox-star desktop-action-star';
     star.type = 'button';
     star.disabled = row.state === 'PROCESSING';
     star.setAttribute('aria-pressed', String(Boolean(row.starred)));
     star.setAttribute('aria-label', row.starred ? '取消星标' : '添加星标');
-    star.textContent = row.starred ? '★' : '☆';
     starCell.append(check, star);
     const name = document.createElement('div');
     const strong = document.createElement('strong');
@@ -337,10 +334,9 @@
       || (row.item_kind === 'SESSION_REFINEMENT' && row.state === 'PROCESSING')
     )) {
       const remove = document.createElement('button');
-      remove.className = 'desktop-inbox-delete';
+      remove.className = 'desktop-inbox-delete desktop-action-trash';
       remove.type = 'button';
       remove.setAttribute('aria-label', row.item_kind === 'SESSION_REFINEMENT' ? '取消精炼任务' : '从收件箱移除');
-      remove.textContent = '×';
       deleteCell.append(remove);
     }
     card.append(starCell, name, stateCell, deleteCell);

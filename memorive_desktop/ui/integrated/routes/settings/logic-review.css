@@ -3,7 +3,7 @@
 .desktop-inbox-logic-label {display:flex;align-items:center;gap:8px;cursor:pointer;}
 .desktop-inbox-logic-label input {margin-left:auto;accent-color:var(--accent-color,#5f756a);}
 .desktop-inbox-logic-option p {font-size:var(--memo-size-small);line-height:1.6;margin:7px 0 0;opacity:.7;}
-.desktop-inbox-logic-label svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.desktop-inbox-logic-label svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
 #settings-flow-list [data-step="logic-review"] {margin-top:28px;}
 #settings-flow-list [data-step="human"]::after,#settings-flow-list [data-step="logic-review"]::before,#settings-flow-list [data-step="logic-review"]::after {display:none!important;}
 .paper-review-logic-task {margin:26px 14px 8px;padding:14px;border:1px solid var(--border-color,#a0a097);border-radius:12px;}

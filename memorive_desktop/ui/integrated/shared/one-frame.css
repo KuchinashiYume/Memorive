@@ -1,0 +1,52 @@
+/* One frame per block (yume 11-28, S1–S7; 審核乙 R5, C3). A block of settings has one frame: a 1px line and the panel
+   radius, no shadow, no fill of its own. Inside it rows are divided by a line, not framed one by one, and nothing
+   inside gets a second frame. Kept as cards, because each is a thing of its own you open or act on (yume: S4 and S5
+   stay): storage locations, memory folders, developer clients (.memo-dev-client) and saved memories (.memo-saved-memory).
+   Loaded after the routes' styles. */
+#desktop-settings-preview :is(.desktop-settings-refinement-section, .desktop-settings-form-group, .desktop-report-schedule,
+  .desktop-settings-api-card, .desktop-user-avatar-row) {
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-panel) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#desktop-settings-preview :is(.desktop-settings-control-row, .switch-row):not(.memo-dev-client) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#desktop-settings-preview :is(.desktop-settings-control-row, .switch-row):not(.memo-dev-client):last-child { border-bottom: 0 !important; }
+
+/* S2, S3, S7: what sat in a second frame inside a block is a part of it, set off by a line above. */
+#desktop-settings-preview :is(.desktop-settings-cli-command-card, .desktop-settings-status-card, .desktop-settings-cli-add-disclosure,
+  .desktop-settings-cli-add-inner, .desktop-settings-browser-disclosure, .desktop-settings-shortcut-entry) {
+  border: 0 !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* S6: the month's day picker looks like the time fields beside it. */
+#settings-report-month-picker { box-shadow: none !important; background: var(--surface-raised) !important; border-color: var(--border-control) !important; }
+
+/* C3: a flow step says its state with its dot and word, as every other list does; its frame and fill stay neutral. */
+:is(#desktop-settings-preview .desktop-settings-node, #desktop-tasks-preview .desktop-tasks-node) {
+  border-color: var(--border-subtle) !important;
+  background: var(--surface) !important;
+}
+:is(#desktop-settings-preview .desktop-settings-node-index, #desktop-tasks-preview .desktop-tasks-node-index) { border-color: var(--border-default) !important; }
+
+/* S5: cards you open or act on react alike: a hover tint and a stronger line; pressed, the selected tint. The saved
+   memories keep their cards, with room between them. */
+:is(.desktop-settings-category, .desktop-library-card, .desktop-inbox-card, .desktop-sessions-card, .memo-saved-memory):hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+:is(.desktop-settings-category, .desktop-library-card, .desktop-inbox-card, .desktop-sessions-card, .memo-saved-memory > summary):active {
+  background: var(--surface-selected);
+}
+#memo-memory-list { display: grid; gap: 8px; }
+#memo-memory-list > .memo-saved-memory { margin: 0; border-radius: var(--radius-control); }

@@ -23,7 +23,7 @@
 }
 
 /* The downward chevron that drawn dropdowns and disclosures show (as a mask, in the text colour). */
-:root { --desktop-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+:root { --desktop-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
 /* Typefaces, type sizes and weights: the type rule in typography.css (--memo-font-*, --memo-size-*). */
 
@@ -36,4 +36,8 @@
   --desktop-icon: calc(18px * var(--desktop-scale));
   --desktop-control: calc(38px * var(--desktop-scale));
   --desktop-control-compact: calc(34px * var(--desktop-scale));
+  /* Rounding: controls, list cards and pop-ups 10; panels 14; a box inside another within 8px of its edge 6. */
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-inset: 6px;
 }

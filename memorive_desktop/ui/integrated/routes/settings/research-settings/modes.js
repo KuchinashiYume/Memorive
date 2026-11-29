@@ -69,7 +69,7 @@
       level.dataset.level = LEVELS[preset.id];
       level.setAttribute('aria-hidden', 'true');
       level.append(make('i'), make('i'), make('i'));
-      const about = make('small', '', `rs.answers.${preset.id}.about`);
+      const about = null;
       const card = tile({
         icon: level, name: make('strong', '', 'rs.answers.' + preset.id), about, pressed: preset === chosen,
         choose: () => {
@@ -98,7 +98,7 @@
       const all = sources.filter((connection) => connection.provider === provider), on = all.filter((connection) => connection.enabled);
       const card = tile({
         icon: glyph(icon), name: sourceName(provider),
-        about: make('small', '', on.length ? 'rs.source.count' : all.length ? 'rs.source.paused' : 'rs.source.none', { count: on.length }),
+        about: all.length ? make('small', '', on.length ? 'rs.source.count' : 'rs.source.paused', { count: on.length }) : null,
         choose: () => pane?.name === provider ? closePane() : Memorive.researchConnections.openKind(provider, card),
       });
       card.dataset.provider = provider;
@@ -128,8 +128,8 @@
     q('#memo-rs-agents').replaceChildren(...AGENTS.map(([id, name]) => {
       const client = clientOf(id), other = agent !== null && agent !== id;
       const card = tile({
-        name: plain(make('strong'), name), pressed: agent === id,
-        about: make('small', '', client ? client.enabled ? 'rs.agent.on' : 'rs.agent.off' : 'rs.agent.none'),
+        name: plain(make('strong'), name),
+        about: client ? make('small', '', client.enabled ? 'rs.agent.on' : 'rs.agent.off') : null,
         choose: () => {
           if (other) return;
           agent = agent === id ? null : id;

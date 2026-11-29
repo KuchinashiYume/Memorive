@@ -155,7 +155,7 @@
         { model:'DeepSeek Flash', state:'yellow', note:'受控降档' }
       ],
       'card-review': [
-        { model:'按蒸馏模型自动选择异源校核者', state:'green', note:'默认异源路由' },
+        { model:'自动选另一家的模型核对', state:'green', note:'默认异源路由' },
         { model:'GPT-5 · 异源校核', state:'green', note:'任务级指定' },
         { model:'Claude Sonnet 5 · 异源校核', state:'green', note:'任务级指定' }
       ],
@@ -881,7 +881,7 @@
           q('#tasks-current-model').textContent = node.dataset.model;
           q('#tasks-model-dot').className = 'status-dot ' + (option?.state || 'green');
           q('#tasks-model-copy').textContent = '该模型节点未开始；替换只影响本任务，开始执行后自动锁定。';
-          q('#tasks-adjust-copy').textContent = '仅此任务';
+          q('#tasks-adjust-copy').textContent = '只改本任务';
           renderModelMenu(node, snapshot);
         } else {
           setModelMenu(false);
@@ -1062,10 +1062,10 @@
         q('#tasks-adjust-copy').textContent = parts.join('与') + '已更新';
       } else {
         q('#tasks-adjust-copy').textContent = toggleAllowed && modelAllowed
-          ? '仅此任务'
+          ? '只改本任务'
           : toggleAllowed
-            ? '仅此任务'
-            : '仅此任务';
+            ? '只改本任务'
+            : '只改本任务';
       }
       q('#tasks-restore-template').hidden = !overridden;
       q('#tasks-restore-template').disabled = !overridden;

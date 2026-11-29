@@ -19,7 +19,10 @@
 #desktop-settings-preview .memo-rs-tile small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
 #desktop-settings-preview .memo-rs-tile:hover:not([aria-disabled=true]){background:var(--nav-hover,var(--surface-hover))}
 #desktop-settings-preview .memo-rs-tile[aria-disabled=true]{opacity:.43;cursor:not-allowed}
-#desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[aria-expanded=true]){background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong);box-shadow:var(--shadow-soft)}
+/* Chosen or connected: pressed. Open (its pane below): a darker border. */
+#desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[data-on=true]){background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong)}
+#desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[aria-expanded=true]){box-shadow:var(--shadow-soft)}
+#desktop-settings-preview .memo-rs-tile[aria-expanded=true]{border-color:var(--text-secondary)}
 #desktop-settings-preview .memo-rs-choice .memo-rs-tile[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:13px;color:var(--brand)}
 #desktop-settings-preview .memo-rs-tile[data-on=true]:not([aria-disabled=true]) small{color:var(--green-text)}
 #desktop-settings-preview #memo-rs-agents .memo-rs-tile{min-height:0}
@@ -42,7 +45,6 @@
 #desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench{margin:0;display:grid}
 #desktop-settings-preview #memo-settings-page #memo-rs-code-diff{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
 #desktop-settings-preview #memo-settings-page #memo-rs-code[readonly]{cursor:not-allowed}
-#desktop-settings-preview #memo-settings-page .desktop-settings-code-workbench>.memo-actions{margin:0;padding:10px 12px}
 /* The advanced tabs have one layer of frames: the rows'. */
 #desktop-settings-preview #memo-settings-page :is([data-memo-developer],[data-memo-skill],.memo-connections){display:grid;gap:10px;min-width:0;padding-top:4px}
 #desktop-settings-preview #memo-settings-page .memo-dev-heading{margin-block:0}

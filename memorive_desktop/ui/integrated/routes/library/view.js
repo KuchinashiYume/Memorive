@@ -330,9 +330,9 @@
       const displayName = String(value.display_name || filename);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'desktop-library-file-action';
+      button.className = 'desktop-library-file-action desktop-link-external desktop-action-external';
       if (value.divider_before === true) button.classList.add('is-support-boundary');
-      button.textContent = `${displayName} ↗`;
+      button.textContent = displayName;
       button.dataset.wordsLabel = 'library';
       button.title = `${filename} · 在文件资源管理器中显示`;
       button.setAttribute('aria-label', `${displayName}，在文件资源管理器中显示`);
@@ -572,7 +572,7 @@
 
       const external = q('#library-external');
       external.hidden = isRefinement || !card.dataset.external;
-      external.textContent = card.dataset.external ? `${card.dataset.external} ↗` : '';
+      external.textContent = card.dataset.external || '';
       external.dataset.wordsLabel = 'library';
       external.title = card.dataset.external ? `在 ${card.dataset.external} 中打开` : '';
       q('#library-refinement-locate').hidden = !isRefinement;

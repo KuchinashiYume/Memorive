@@ -275,7 +275,7 @@
     if (String(raw).toLowerCase().startsWith('en')) return 'en-US';
     return 'zh-CN';
   };
-  const COPY_SETTINGS = Object.freeze({"browser.title":["网页录入", "Web recording", "ウェブ記録"],"browser.help.aria":["查看网页录入说明", "About web recording", "ウェブ記録について"],"browser.progress.aria":["网页录入插件状态", "Web recording extension status", "ウェブ記録の拡張機能の状態"],"browser.progress.not-started":["未开始", "Not started", "未開始"],"browser.progress.identity":["等待浏览器连接", "Waiting for the browser", "ブラウザーの接続を待っています"],"browser.progress.setup":["正在准备浏览器组件", "Preparing the browser component", "ブラウザー用コンポーネントを準備中"],"browser.progress.error":["连接失败，请重试。", "Connection failed; try again.", "接続できませんでした。もう一度お試しください。"],"browser.error.disconnected":["浏览器插件未连接，请确认扩展已启用后重试。", "The browser extension is not connected. Make sure it is enabled, then try again.", "ブラウザーの拡張機能が接続されていません。有効になっていることを確認してから、もう一度お試しください。"],"browser.badge.unconfigured":["未配置", "Not set up", "未設定"],"browser.badge.prepared":["待连接", "Awaiting connection", "接続待ち"],"browser.badge.connected":["已连接", "Connected", "接続済み"],"browser.badge.update":["可更新", "Update available", "更新あり"],"browser.badge.incomplete":["未完成", "Not finished", "未完了"],"browser.stage.prepared":["组件已准备", "Component ready", "コンポーネント準備済み"],"browser.stage.wait-prepared":["等待准备组件", "Waiting for the component", "コンポーネントの準備待ち"],"browser.stage.connected":["{browser} 已连接", "{browser} connected", "{browser} 接続済み"],"browser.stage.connected-short":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.toast.current":["已配置", "Already set up", "設定済み"],"browser.toast.load-plugin":["请在扩展页加载插件文件夹", "Load the extension folder on the extensions page", "拡張機能ページで拡張機能フォルダーを読み込んでください"],"browser.toast.prepared":["已准备组件文件夹；请在所选浏览器的扩展页加载一次。", "The component folder is ready; load it once on the chosen browser's extensions page.", "コンポーネントのフォルダーを準備しました。選んだブラウザーの拡張機能ページで一度読み込んでください。"],"browser.toast.updated":["插件文件夹已更新；请在扩展页重新加载插件。", "The extension folder is updated; reload the extension on the extensions page.", "拡張機能フォルダーを更新しました。拡張機能ページで再読み込みしてください。"],"browser.progress.manual-load":["待加载插件", "Load the extension", "拡張機能の読み込み待ち"],"browser.help":["首次在扩展页打开开发者模式并加载插件文件夹，完成后会自动确认连接。之后在 AI 网页上点插件按钮录入会话。插件更新后，在扩展页重新加载一次。", "Load the extension folder once on the browser's extensions page with developer mode on; the connection is then confirmed automatically. After that, record a conversation with the extension's button on the AI website. After an update, reload the extension there once.", "拡張機能ページでデベロッパーモードをオンにして拡張機能フォルダーを一度読み込むと、接続が自動で確認されます。その後は AI サイトで拡張機能のボタンから会話を記録します。更新後は拡張機能ページで一度再読み込みしてください。"],"local.protocol.help":["发现本机模型服务", "Discover local model services", "ローカルモデルサービスを検出"],"local.endpoint.help":["仅接受 127.0.0.1 或 ::1", "Only 127.0.0.1 or ::1", "127.0.0.1 または ::1 のみ"],"local.detect":["发现模型", "Discover models", "モデルを検出"],"local.verify":["验证", "Verify", "検証"],"refinement.model.help":["请先添加可用模型", "Add an available model first", "利用可能なモデルを追加してください"],"refinement.content.help":["", "", ""],"refinement.tasks.help":["", "", ""],"refinement.risks.help":["", "", ""],"refinement.status.ready":["就绪", "Ready", "準備完了"],"refinement.status.unselected":["未选择 · 请选择精炼模型", "Not selected · choose a refinement model", "未選択 · 精製モデルを選んでください"],"refinement.status.removed":["已移除 · 原来的模型已不在，请重新选择", "Removed · the chosen model is gone; choose another", "削除済み · 選んだモデルがありません。選び直してください"],"refinement.status.unavailable":["暂不可用 · 请检查模型服务", "Unavailable · check the model service", "一時的に利用不可 · モデルサービスを確認してください"],"refinement.saved.toast":["已保存", "Saved", "保存済み"],"browser.setup":["连接浏览器", "Connect browser", "ブラウザーに接続"],"browser.setup.continue":["继续连接", "Continue connecting", "接続を続ける"],"browser.setup.update":["更新浏览器扩展", "Update the extension", "拡張機能を更新"],"browser.setup.current":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.stage.wait-connected":["等待插件连接", "Waiting for the extension", "拡張機能の接続待ち"],"browser.toast.identity":["网页录入插件 {version} 已连接", "Web recording extension {version} connected", "ウェブ記録の拡張機能 {version} が接続されました"],"assistant.status.enabled":["已启用", "Enabled", "有効"],"assistant.status.disabled":["已关闭", "Disabled", "無効"],"assistant.saved.toast":["已保存", "Saved", "保存済み"]});
+  const COPY_SETTINGS = Object.freeze({"browser.title":["网页录入", "Web recording", "ウェブ記録"],"browser.help.aria":["查看网页录入说明", "About web recording", "ウェブ記録について"],"browser.progress.aria":["网页录入插件状态", "Web recording extension status", "ウェブ記録の拡張機能の状態"],"browser.progress.not-started":["未开始", "Not started", "未開始"],"browser.progress.identity":["等待浏览器连接", "Waiting for the browser", "ブラウザーの接続を待っています"],"browser.progress.setup":["正在准备浏览器组件", "Preparing the browser component", "ブラウザー用コンポーネントを準備中"],"browser.progress.error":["连接失败，请重试。", "Connection failed; try again.", "接続できませんでした。もう一度お試しください。"],"browser.error.disconnected":["浏览器插件未连接，请确认扩展已启用后重试。", "The browser extension is not connected. Make sure it is enabled, then try again.", "ブラウザーの拡張機能が接続されていません。有効になっていることを確認してから、もう一度お試しください。"],"browser.badge.unconfigured":["未配置", "Not set up", "未設定"],"browser.badge.prepared":["待连接", "Awaiting connection", "接続待ち"],"browser.badge.connected":["已连接", "Connected", "接続済み"],"browser.badge.update":["可更新", "Update available", "更新あり"],"browser.badge.incomplete":["未完成", "Not finished", "未完了"],"browser.stage.prepared":["组件已准备", "Component ready", "コンポーネント準備済み"],"browser.stage.wait-prepared":["等待准备组件", "Waiting for the component", "コンポーネントの準備待ち"],"browser.stage.connected":["{browser} 已连接", "{browser} connected", "{browser} 接続済み"],"browser.stage.connected-short":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.toast.current":["已配置", "Already set up", "設定済み"],"browser.toast.load-plugin":["请在扩展页加载插件文件夹", "Load the extension folder on the extensions page", "拡張機能ページで拡張機能フォルダーを読み込んでください"],"browser.toast.prepared":["已准备组件文件夹；请在所选浏览器的扩展页加载一次。", "The component folder is ready; load it once on the chosen browser's extensions page.", "コンポーネントのフォルダーを準備しました。選んだブラウザーの拡張機能ページで一度読み込んでください。"],"browser.toast.updated":["插件文件夹已更新；请在扩展页重新加载插件。", "The extension folder is updated; reload the extension on the extensions page.", "拡張機能フォルダーを更新しました。拡張機能ページで再読み込みしてください。"],"browser.progress.manual-load":["待加载插件", "Load the extension", "拡張機能の読み込み待ち"],"browser.help":["请在浏览器中加载插件文件夹", "Load the extension folder in your browser", "ブラウザーで拡張機能フォルダーを読み込んでください"],"local.protocol.help":["发现本机模型服务", "Discover local model services", "ローカルモデルサービスを検出"],"local.endpoint.help":["Ollama 使用 /api/tags；其余两类使用 /v1/models。", "Ollama uses /api/tags; the other two use /v1/models.", "Ollama は /api/tags、他の 2 種類は /v1/models を使います。"],"local.detect":["发现模型", "Discover models", "モデルを検出"],"local.verify":["验证", "Verify", "検証"],"refinement.model.help":["请先添加可用模型", "Add an available model first", "利用可能なモデルを追加してください"],"refinement.content.help":["", "", ""],"refinement.tasks.help":["", "", ""],"refinement.risks.help":["", "", ""],"refinement.status.ready":["就绪", "Ready", "準備完了"],"refinement.status.unselected":["未选择 · 请选择精炼模型", "Not selected · choose a refinement model", "未選択 · 精製モデルを選んでください"],"refinement.status.removed":["已移除 · 原来的模型已不在，请重新选择", "Removed · the chosen model is gone; choose another", "削除済み · 選んだモデルがありません。選び直してください"],"refinement.status.unavailable":["暂不可用 · 请检查模型服务", "Unavailable · check the model service", "一時的に利用不可 · モデルサービスを確認してください"],"refinement.saved.toast":["已保存", "Saved", "保存済み"],"browser.setup":["连接浏览器", "Connect browser", "ブラウザーに接続"],"browser.setup.continue":["继续连接", "Continue connecting", "接続を続ける"],"browser.setup.update":["更新浏览器扩展", "Update the extension", "拡張機能を更新"],"browser.setup.current":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.stage.wait-connected":["等待插件连接", "Waiting for the extension", "拡張機能の接続待ち"],"browser.toast.identity":["网页录入插件 {version} 已连接", "Web recording extension {version} connected", "ウェブ記録の拡張機能 {version} が接続されました"],"assistant.status.enabled":["已启用", "Enabled", "有効"],"assistant.status.disabled":["已关闭", "Disabled", "無効"],"assistant.saved.toast":["已保存", "Saved", "保存済み"]});
   const uiText = (key, fallback, params = {}) => {
     const language = settingsLanguage();
     const compact = COPY_SETTINGS[key];
@@ -305,8 +305,6 @@
       const button = q(`[data-category="${category}"]`);
       const helper = button?.querySelector('.desktop-settings-category-copy small');
       const translated = uiText(`category.${category}.help`, fallback);
-      if (helper) helper.textContent = translated;
-      if (button) button.dataset.desktopTip = translated;
     }
     setText('#settings-local-model-custom-title', 'local.custom.title', '添加其他本机服务');
     const protocolHelp = q('#settings-local-model-protocol-help');
@@ -315,7 +313,7 @@
     setText('#settings-local-model-name-label', 'local.name.label', '显示名称');
     setText('#settings-local-model-kind-label', 'local.kind.label', '服务类型');
     setText('#settings-local-model-endpoint-label', 'local.endpoint.label', '本机服务地址');
-    setText('#settings-local-model-endpoint-help', 'local.endpoint.help', 'Ollama 使用 /api/tags；其余两类使用 /v1/models。仅接受 127.0.0.1 或 ::1。');
+    setText('#settings-local-model-endpoint-help', 'local.endpoint.help', 'Ollama 使用 /api/tags；其余两类使用 /v1/models。');
     const localName = q('#settings-local-model-name');
     if (localName) localName.placeholder = uiText('local.name.placeholder', '例如 我的 LM Studio');
     const kind = q('#settings-local-model-kind');
@@ -334,7 +332,7 @@
     setText('#settings-browser-companion-title', 'browser.title', '网页录入');
     const browserHelp = q('#settings-browser-companion-help');
     if (browserHelp) browserHelp.setAttribute('aria-label', uiText('browser.help.aria', '查看网页录入说明'));
-    setText('#settings-browser-companion-tip', 'browser.help', '首次在扩展页打开开发者模式并加载插件文件夹，完成后会自动确认连接。之后在 AI 网页上点插件按钮录入会话。插件更新后，在扩展页重新加载一次。');
+    setText('#settings-browser-companion-tip', 'browser.help', '请在浏览器中加载插件文件夹');
     q('.desktop-settings-browser-stage-grid')?.setAttribute('aria-label', uiText('browser.progress.aria', '网页录入插件状态'));
     // The setup button's words depend on the extension's state.
     companion().rerender();
@@ -353,8 +351,8 @@
     // CONVERSATION-REFINEMENT detailed design sections 3-4: typed candidates with source context,
     // human decisions, no automatic execution/ingest and no invented conclusions.
     const helpCopy={
-      tasks:['找出对话里还没做完的事，列成待办候选，并记下出处。','Finds what is still to be done in a conversation and lists it as to-do candidates with where it came from.','会話の中でまだ終わっていない事柄を見つけ、出どころとともに ToDo 候補として並べます。'],
-      risks:['找出对话里提到的风险、限制和失败，记下上下文。','Finds the risks, limits and failures named in a conversation, with their context.','会話で挙がったリスク、制約、失敗を文脈とともに拾います。']
+      tasks:['记录待办项','Records to-dos','ToDo を記録します'],
+      risks:['记录风险和限制', 'Records risks and limits', 'リスクと制約を記録します']
     };
     for(const [name,row] of [['tasks',taskRow],['risks',riskRow]]){
       if(!row)continue;
@@ -1065,7 +1063,7 @@
     editor.append(connectionGrid);
     if (includeExamples) {
       const examples = create('div', 'desktop-settings-model-examples');
-      examples.append(create('small', '', '使用服务商提供的模型 ID'));
+      examples.append(create('small', '', '服务商的模型 ID'));
       editor.append(examples);
     }
     return editor;
@@ -1367,7 +1365,7 @@
       const inner = create('div', 'desktop-settings-api-detail-inner');
       const enableRow = create('div', 'switch-row');
       const enableCopy = create('span', 'switch-copy');
-      enableCopy.append(create('strong', '', '启用此 CLI'), create('span', '', service.display_name));
+      enableCopy.append(create('strong', '', '启用'), create('span', '', service.display_name));
       const enabled = create('button', 'switch');
       enabled.type = 'button';
       enabled.setAttribute('role', 'switch');
@@ -1381,10 +1379,10 @@
       executableInput.value = service.executable;
       executableInput.maxLength = 260;
       executableInput.autocomplete = 'off';
-      executableInput.placeholder = '可执行文件路径或系统 PATH 中的命令名';
+      executableInput.placeholder = '路径或命令名';
       executableInput.dataset.cliExecutable = '';
       executable.append(executableInput);
-      commandCard.append(executable, create('small', 'desktop-settings-cli-field-help', '配置命令位置与模型'));
+      commandCard.append(executable);
       if (service.adapter_id === 'command_template') {
         commandCard.prepend(createCliField('显示名称',service.display_name,'cliServiceDisplay',{mono:false,maxLength:80}));
         const actions=create('div','desktop-settings-code-actions');
@@ -1426,7 +1424,7 @@
       addSummary.setAttribute('aria-expanded', 'false');
       const addHead = create('span', 'desktop-settings-cli-model-head');
       const addHeading = create('span', 'desktop-settings-cli-model-heading');
-      addHeading.append(create('strong', '', '添加模型'), create('small', '', '一个 CLI 可保存多个模型'));
+      addHeading.append(create('strong', '', '添加模型'));
       addHead.append(addHeading);
       addSummary.append(addHead, create('span', 'desktop-settings-cli-add-chevron', '⌄'));
       const addDetail = create('div', 'desktop-settings-cli-add-detail');
@@ -3051,7 +3049,7 @@
     next.workflow.nodes = next.workflow.nodes.map((node) => ({ ...node, ...editedById.get(node.node_id) }));
     const receipt = await saveSettings(
       next,
-      '流程映射代码已校验并保存；仅之后新建任务使用。'
+      '已保存，新任务生效'
     );
     if (receipt?.status !== 'PASS' && receipt?.action !== 'SAVE') {
       throw developerError('DEVELOPER_SAVE_BLOCKED', receipt?.status || 'UNKNOWN');
@@ -4118,7 +4116,7 @@
       addSummary.nextElementSibling?.setAttribute('aria-hidden', 'true');
     }
     setCliDraftDirty(true);
-    showToast(`${model.display_name} 已加入草稿；保存后可用于流程映射。`);
+    showToast(`${model.display_name} 已加入草稿`);
   };
 
   const removeCliModel = (profileRef) => {

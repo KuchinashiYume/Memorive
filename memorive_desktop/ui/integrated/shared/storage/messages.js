@@ -12,7 +12,7 @@ Memorive.i18n.define({
   'storage.held.reprocess': ['重新处理：用 Zotero 里新的这一版另处理一篇，这一篇和它的卡片留着', 'Process again: the new version in Zotero becomes a paper of its own; this one and its cards stay', 'もう一度処理：Zotero の新しい版を別の文献として処理します。この文献とカードは残ります'],
   'storage.held.reprocess.queued': ['已排队重新处理。处理好以后是新的一篇，这一篇和它的卡片留着；进度在收件箱里看。', 'Queued to process again. The result is a new paper; this one and its cards stay. Follow it in the inbox.', 'もう一度処理するよう登録しました。処理後は新しい文献になり、この文献とカードは残ります。進み具合は受信箱で確認できます。'],
   'storage.held.reprocess.failed': ['没排上，请稍后再点一次', 'Not queued; try again in a moment', '登録できませんでした。少し待ってからもう一度お試しください'],
-  'storage.held.changed.ask': ['原件和处理时那一份不一样了。要用新的这一版，就重新处理一次；memo 不会自己处理。', 'The original differs from the one that was processed. Process it again to use the new version; memo does not do it by itself.', '原本は処理したときのものと違います。新しい版を使うには、もう一度処理してください。memo は自動では処理しません。'],
+  'storage.held.changed.ask': ['原件已变更，请用新版重新处理', 'The original has changed; process the new version again', '原本が変わりました。新しい版でもう一度処理してください'],
   'storage.location': ['存储位置', 'Storage location', '保存場所'],
   'storage.built-in': ['Memorive 自带（{drive}）', 'Memorive built-in ({drive})', 'Memorive 内蔵（{drive}）'],
   'storage.built-in.plain': ['Memorive 自带', 'Memorive built-in', 'Memorive 内蔵'],
@@ -162,9 +162,9 @@ Memorive.i18n.define({
   'storage.error.other': ['读写磁盘出错（{code}）', 'Disk error ({code})', 'ディスクエラー（{code}）'],
 
   // Merging the copies of the originals (storage.merge_originals; storage.list says how far it is).
-  'storage.merge': ['合并重复的原件：同一篇论文的原件在同一个盘上只留一份', 'Merge duplicate originals: one file of each paper’s original per drive', '重複した原本をまとめる：各論文の原本を同じドライブ上では 1 つに'],
+  'storage.merge': ['合并重复原件', 'Merge duplicate originals', '重複した原本をまとめる'],
   'storage.merge.confirm': ['再点一次开始合并', 'Click again to merge', 'もう一度クリックでまとめる'],
-  'storage.merge.warn': ['合并重复的原件，省出空间。合并以后论文文件夹里的 PDF 是只读的，用 Acrobat 加了批注要另存为新文件。再点一次开始合并', 'This merges duplicate originals to free space. Afterwards the PDFs in the paper folders are read-only: save annotations made in Acrobat as a new file. Click again to merge', '重複した原本をまとめて空き容量を増やします。その後、論文フォルダーの PDF は読み取り専用になります。Acrobat で注釈を付けたら別のファイルとして保存してください。もう一度クリックすると始まります'],
+  'storage.merge.warn': ['合并后 PDF 只读，批注请另存。再点一次开始', 'After merging the PDFs are read-only; save annotations as a new file. Click again to start', 'まとめた後の PDF は読み取り専用です。注釈は別ファイルに保存してください。もう一度クリックで開始'],
   'storage.merge.result': ['{main}{left}{busy}', '{main}{left}{busy}', '{main}{left}{busy}'],
   'storage.merge.waiting': ['等着开始…', 'Waiting to start…', '開始を待っています…'],
   'storage.merge.doing': ['正在合并：已看 {papers} 篇，省出 {size}', 'Merging: {papers} papers looked at, {size} freed', 'まとめています：{papers} 件を確認、{size} 空きました'],

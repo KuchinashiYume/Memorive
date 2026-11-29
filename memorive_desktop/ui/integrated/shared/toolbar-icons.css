@@ -183,7 +183,7 @@
 
 .desktop-action-capture { --desktop-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Crect%20x%3D'3'%20y%3D'4'%20width%3D'18'%20height%3D'13'%20rx%3D'2'%2F%3E%3Cpath%20d%3D'M8%2021h8'%2F%3E%3Cpath%20d%3D'M12%2017v4'%2F%3E%3Cpath%20d%3D'M12%208v5'%2F%3E%3Cpath%20d%3D'M9.5%2010.5%2012%2013l2.5-2.5'%2F%3E%3C%2Fsvg%3E"); }
 
-.desktop-action-import { --desktop-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%207h7l2%202h9v10a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2Z'%2F%3E%3Cpath%20d%3D'M12%2012v6'%2F%3E%3Cpath%20d%3D'm9.5%2015.5%202.5%202.5%202.5-2.5'%2F%3E%3C%2Fsvg%3E"); }
+.desktop-action-import { --desktop-action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 -2)'%3E%3Cpath d='M3 7h7l2 2h9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'/%3E%3Cpath d='M12 12v6'/%3E%3Cpath d='m9.5 15.5 2.5 2.5 2.5-2.5'/%3E%3C/g%3E%3C/svg%3E"); }
 
 .desktop-action-sync-code { --desktop-action-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M18%208H6'%2F%3E%3Cpath%20d%3D'm9%205-3%203%203%203'%2F%3E%3Cpath%20d%3D'M6%2016h12'%2F%3E%3Cpath%20d%3D'm15%2013%203%203-3%203'%2F%3E%3C%2Fsvg%3E"); }
 
@@ -200,7 +200,7 @@
 @container (max-width: 760px) {
   .desktop-toolbar-icon {
     --desktop-toolbar-size: var(--desktop-control-compact);
-    border-radius: 9px !important;
+    border-radius: var(--radius-control) !important;
   }
   .desktop-toolbar-icon::before { width: calc(16px * var(--desktop-scale)); height: calc(16px * var(--desktop-scale)); }
   .desktop-icon-segmented > .desktop-toolbar-icon { --desktop-toolbar-size: calc(var(--desktop-control-compact) - 6px); }
@@ -215,3 +215,7 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* An icon button waiting for its second click (Memorive.controls.confirmAction) shows the words instead of the icon. */
+.desktop-toolbar-icon[data-restart-armed="true"] { width:auto !important; min-width:152px !important; padding:0 12px !important; font-size:var(--memo-size-small) !important; white-space:nowrap; }
+.desktop-toolbar-icon[data-restart-armed="true"]::before { display:none; }
