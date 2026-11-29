@@ -18,19 +18,27 @@ def recover_gap(path,*,source_sha256,gap,cache,checkpoint=lambda:None,max_pages=
     pages=gap['pages']
     if not isinstance(pages,list) or not pages or len(set(pages))>max_pages or any(type(p)!=int or p<1 for p in pages):
         return {'status':'UNRESOLVED','reason':'LOCAL_PAGE_BUDGET_OR_LOCATOR_INVALID'}
-    key=digest({'kind':'RawPDFAssist-v4','source_sha256':source_sha256,'gap':gap,'max_pages':max_pages})
+    key=digest({'kind':'RawPDFAssist-v5','source_sha256':source_sha256,'gap':gap,'max_pages':max_pages})
     saved=cache(key)
     if saved:
         return {**saved,'cache_reused':True}
     start=time.monotonic()
     checkpoint()
     path=Path(path)
-    if path.suffix.casefold()!='.pdf' or path.stat().st_size>64*1024*1024 or digest(path.read_bytes())!=source_sha256.upper():
+    if path.suffix.casefold()!='.pdf':
+        return {'status':'UNRESOLVED','reason':'PDF_SOURCE_HASH_MISMATCH'}
+    with path.open('rb') as stream:
+        from os import fstat
+        size=fstat(stream.fileno()).st_size
+        if size>64*1024*1024:
+            return {'status':'UNRESOLVED','reason':'PDF_SOURCE_HASH_MISMATCH'}
+        source=stream.read(size+1)
+    if len(source)>size or digest(source)!=source_sha256.upper():
         return {'status':'UNRESOLVED','reason':'PDF_SOURCE_HASH_MISMATCH'}
     matches=[]
     read=[]
     try:
-        with open_pdf(path) as pdf:
+        with open_pdf(source) as pdf:
             from memorive.platform.progress import scope
             with scope('PDF_ASSIST', sorted(set(pages))) as node_units:
                 for page in sorted(set(pages)):
