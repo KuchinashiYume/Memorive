@@ -231,11 +231,11 @@ def _gated_message(slot, region: str) -> str:
     api = _slot_api(slot)
     model = getattr(slot, "model_id", None) or api
     return (
-        f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检:当前出口 IP 属中国大陆({region}),"
-        f"{api}({model})不对中国大陆开放,已挡下、未发起该 API 请求。"
-        f"请把所用代理(系统代理或 HTTPS_PROXY)的出口切到中国大陆以外(如日本 JP、新加坡 SG)后重试。"
-        f"只开 TUN 模式或直连时这里认不出出口,同样会被挡。"
-        f"(注:本门只判出口区域,区域通过 ≠ key 有效。)"
+        f"区域预检：当前出口 IP 属中国大陆（{region}），"
+        f"{api}（{model}）不对中国大陆开放，已挡下、未发起该 API 请求。"
+        f"请把所用代理（系统代理或 HTTPS_PROXY）的出口切到中国大陆以外（如日本 JP、新加坡 SG）后重试。"
+        f"只开 TUN 模式或直连时这里认不出出口，同样会被挡。"
+        f"（注：这一步只看出口地区，通过了也不代表 key 能用。）"
     )
 
 
@@ -248,13 +248,12 @@ def _pass_message(slot, region: str) -> str:
 
 def _unknown_message(slot) -> str:
     return (
-        f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检:未确认出口区域,已挡下、未发起该 API 请求。"
-        f"放行要同时满足:一,设环境变量 {_ENV_GEO_URL}={next(iter(_TRUSTED_GEO_SOURCES))}"
-        f"(地区查询地址,默认不设),设好后重启 Memorive;"
-        f"二,查询地址和该服务商地址走同一个显式代理(加速器或代理软件的系统代理模式,或 HTTPS_PROXY 环境变量),"
-        f"代理出口不在中国大陆。直连、只开 TUN 模式、PAC 分流或这两个地址被设成不走代理时,这里认不出出口,一律挡下。"
-        f"这里只核对两处用的是同一个代理,不核对代理是否按域名把它们分到不同出口。"
-        f"都已满足仍被挡,多半是地区查询没连上,稍后重试。"
+        f"区域预检：未确认出口区域，已挡下、未发起该 API 请求。要放行，请做好两件事："
+        f"一，新建环境变量 {_ENV_GEO_URL}，值填 {next(iter(_TRUSTED_GEO_SOURCES))} "
+        f"（这是查出口地区用的地址，默认没有设），设好后重启 Memorive；"
+        f"二，代理用系统代理模式或 HTTPS_PROXY 环境变量，代理出口不在中国大陆。"
+        f"直连、只开 TUN 模式、PAC 分流时这里认不出出口，会被挡下。"
+        f"都已满足仍被挡，多半是地区查询没连上，稍后重试。"
     )
 
 

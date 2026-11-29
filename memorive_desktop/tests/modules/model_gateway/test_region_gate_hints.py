@@ -44,7 +44,7 @@ def test_the_setting_the_unknown_exit_message_names_lets_the_call_through():
         with patch(PROXIES, return_value={}):  # a direct connection (or TUN), no geo source chosen
             blocked = preflight_for_slot(slot(), probe=lookup("JP"))
         assert blocked["reason"] == "region_unknown" and blocked["gated"]
-        named = re.findall(r"([A-Z][A-Z0-9_]+)=(https://[^\s(),;]+)", blocked["message"])
+        named = re.findall(r"([A-Z][A-Z0-9_]+)，值填 (https://[^\s（），；]+)", blocked["message"])
         assert named, blocked["message"]
         os.environ.update(dict(named))
         assert "HTTPS_PROXY" in blocked["message"]
