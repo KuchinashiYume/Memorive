@@ -1496,7 +1496,7 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
         if not isinstance(url, str) or not url.endswith("/v1/chat/completions"):
             raise ValueError("LOCAL_STRUCTURED_CHAT_PROFILE_INVALID")
         profile = _ApiProfile("OPENAI_COMPATIBLE", url[: -len("/chat/completions")] + "/models", "", {})
-        body = _api_chat_request(profile, model=attempt.requested_model, prompt=attempt.prompt_bytes.decode("utf-8"),
+        body = _api_chat_request(profile, model=attempt.requested_model, prompt=attempt.prompt,
                                  response_schema=attempt.response_schema,
                                  max_output_tokens=attempt.effective_max_output_tokens, model_config={})
         request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
