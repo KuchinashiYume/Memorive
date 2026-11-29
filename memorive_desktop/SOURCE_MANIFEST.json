@@ -6017,8 +6017,8 @@
     },
     {
       "path": "source/memorive/research/ranking/cli.py",
-      "sha256": "1b2fddd611ecdf2e26332c316285a3cd51d71880d9cb3100930f2ebafcc87480",
-      "bytes": 9604
+      "sha256": "d1f58ca30b3c845cd38d361a1d763f44249ae6bc67164c8be56a4692c60d48ce",
+      "bytes": 9672
     },
     {
       "path": "source/memorive/research/ranking/contracts.py",
