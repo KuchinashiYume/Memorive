@@ -41,7 +41,7 @@ def _load_chunk_ids(card_path: Path) -> tuple[set, str | None]:
     ids: set = set()
     store_paper: str | None = None
     try:
-        for line in matches[0].read_text(encoding="utf-8").splitlines():
+        for line in matches[0].read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if not line:
                 continue

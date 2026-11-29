@@ -126,7 +126,7 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
     cannot let data through.
     """
     recs = []
-    for i, l in enumerate(chunks_path.read_text(encoding="utf-8").splitlines(), 1):
+    for i, l in enumerate(chunks_path.read_text(encoding="utf-8").split("\n"), 1):
         if not l.strip():
             continue
         try:

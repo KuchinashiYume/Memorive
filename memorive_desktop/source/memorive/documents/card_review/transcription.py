@@ -72,7 +72,7 @@ def _load_chunk_texts(card_path: Path) -> dict:
         raise ChunkStoreError(f"卡同目录有多个 [Chunks]*.jsonl: {[m.name for m in matches]}")
     texts = {}
     try:
-        for line in matches[0].read_text(encoding="utf-8").splitlines():
+        for line in matches[0].read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if not line:
                 continue
