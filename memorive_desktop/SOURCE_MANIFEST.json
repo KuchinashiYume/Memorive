@@ -3047,8 +3047,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_structure/marker_runtime.py",
-      "sha256": "3927c93e4ed6f4980fa6f67f8758346c3f22094bf5ccb7f9887e278d15166d44",
-      "bytes": 8475
+      "sha256": "420e39d757aa1b20b0ffa889b3c46a4b7884b9e460511b7ed67aa759f63ec4de",
+      "bytes": 8514
     },
     {
       "path": "source/memorive/documents/processing/document_structure/marker_worker.py",
