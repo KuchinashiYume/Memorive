@@ -149,8 +149,8 @@ def validate_full_review(
     if payload.get("coverage_complete") is not True:
         errors.append("COVERAGE_NOT_COMPLETE")
     coverage = payload.get("coverage")
-    core_fields = list(contract["core_fields"])
-    if not isinstance(coverage, dict) or list(coverage) != core_fields:
+    coverage_complete = isinstance(coverage, dict) and coverage.keys() == set(contract["core_fields"])
+    if not coverage_complete:
         errors.append("COVERAGE_FIELDS_INCOMPLETE")
     else:
         for status in coverage.values():
@@ -228,7 +228,7 @@ def validate_full_review(
     all_supported = bool(required) and set(reviewed) == set(required) and all(
         review.get("status") == "SUPPORTED" for review in reviewed.values()
     )
-    coverage_supported = isinstance(coverage, dict) and list(coverage) == core_fields and all(
+    coverage_supported = coverage_complete and all(
         value == "SUPPORTED" for value in coverage.values()
     )
     model_pass = not errors and all_supported and coverage_supported and not missing_claims and not conflicts
