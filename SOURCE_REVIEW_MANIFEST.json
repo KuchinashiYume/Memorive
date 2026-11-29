@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "139a36b0457f3bdbc602f834769cc8622198684c6e05d9315f69fea4e5fb0a6e",
+      "sha256": "a91f140c9aabba510353a29cd04123a4a4fb12221a52e222ebf82c4e4bb89812",
       "bytes": 271185
     },
     {
@@ -8291,8 +8291,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/exams/reranker/new_text_executor.py",
-      "sha256": "d83cf98df6f77a42f9221c12ff57dee003b4544087c292f14ecb60f729756c18",
-      "bytes": 24081
+      "sha256": "0dc685725b4b4418d957d22055a8f651af305f7342394ea00a025380c7c1613f",
+      "bytes": 24129
     },
     {
       "path": "memorive_desktop/source/memorive/exams/reranker/production_executor.py",

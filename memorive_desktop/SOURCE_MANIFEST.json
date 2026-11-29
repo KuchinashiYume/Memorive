@@ -3802,8 +3802,8 @@
     },
     {
       "path": "source/memorive/exams/reranker/new_text_executor.py",
-      "sha256": "d83cf98df6f77a42f9221c12ff57dee003b4544087c292f14ecb60f729756c18",
-      "bytes": 24081
+      "sha256": "0dc685725b4b4418d957d22055a8f651af305f7342394ea00a025380c7c1613f",
+      "bytes": 24129
     },
     {
       "path": "source/memorive/exams/reranker/production_executor.py",

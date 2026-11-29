@@ -435,17 +435,24 @@ class QualityNewRerankerTextExamExecutor(QualityRerankerTextExamExecutor):
                 == 1,
                 "LOCAL_MODEL_CALL_COUNT",
             )
-        if validation_failures:
+        ranking_error = None
+        order: list[int] = []
+        if not validation_failures:
+            order = [response.get(f"rank_{rank:02d}") for rank in range(1, len(documents) + 1)]
+            if any(isinstance(value, bool) or not isinstance(value, int) for value in order):
+                ranking_error = "RERANKER_CLI_CANDIDATE_INDEX_INVALID"
+            elif set(order) != set(range(len(documents))):
+                ranking_error = "RERANKER_CLI_CANDIDATE_EXACT_SET_MISMATCH"
+        if validation_failures or ranking_error:
             consumed_calls = int(result.get("external_model_calls") or 0)
             transport_reason = str(
                 result.get("reason") or "STRUCTURED_CHAT_RESULT_INVALID"
             )
             return {
                 "status": "ERROR",
-                "reason": "RERANKER_STRUCTURED_RESULT_INVALID:"
-                + transport_reason
-                + ":"
-                + ",".join(validation_failures),
+                "reason": ranking_error or (
+                    "RERANKER_STRUCTURED_RESULT_INVALID:" + transport_reason + ":" + ",".join(validation_failures)
+                ),
                 "requested_model": result.get("requested_model"),
                 "returned_model": result.get("returned_model"),
                 "provider_calls": int(result.get("provider_calls") or 0),
@@ -461,14 +468,6 @@ class QualityNewRerankerTextExamExecutor(QualityRerankerTextExamExecutor):
                 ),
                 "execution_receipt": deepcopy(dict(receipt)),
             }
-        order: list[int] = []
-        for rank in range(1, len(documents) + 1):
-            value = response.get(f"rank_{rank:02d}")
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise ValueError("RERANKER_CLI_CANDIDATE_INDEX_INVALID")
-            order.append(value)
-        if len(order) != len(set(order)) or set(order) != set(range(len(documents))):
-            raise ValueError("RERANKER_CLI_CANDIDATE_EXACT_SET_MISMATCH")
         return {
             "status": "PASS",
             "requested_model": requested_model,
