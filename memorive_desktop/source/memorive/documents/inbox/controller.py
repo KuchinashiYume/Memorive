@@ -850,6 +850,12 @@ class InboxController:
         self.store.update_item(item["item_id"], "Core_CANCELLATION_RECONCILED", close_current)
         return True
 
+    @staticmethod
+    def _uses_workflow(item: Mapping[str, Any]) -> bool:
+        """A file the user added (picked, dropped, or sent by Zotero or Obsidian) is processed with the models of the
+        workflow; dispatch refuses it while a step has none (WorkflowNotReady), and its card says so."""
+        return item.get('item_kind') != 'SESSION_REFINEMENT' and item.get('source_kind') in {'picker', 'drop'}
+
     @_freeze_selection
     def dispatch(self, item_id: str, *, idempotency_key: str, failpoint: str | None = None) -> dict[str, Any]:
         key = require_identifier(idempotency_key, "idempotency_key")
@@ -874,7 +880,7 @@ class InboxController:
             "effect": "START_JOB_INTENT",
             "production_ingestion_performed": False,
         }
-        if item.get('item_kind')!='SESSION_REFINEMENT' and item.get('source_kind') in {'picker','drop'}:
+        if self._uses_workflow(item):
             provider=getattr(self,'workflow_snapshot_provider',None)
             if provider:
                 params['workflow_snapshot']=provider()
@@ -1370,6 +1376,12 @@ class InboxController:
             created_at = str(item["created_at"])
             return (group, _newest_first(created_at) if group == 3 else created_at, item["item_id"])
 
+        # A queued file waits for the models when a step of the workflow has none: dispatch would refuse it, the
+        # automatic run leaves it waiting, and before v2.00 its card only said "queued". Asked once per projection.
+        provider = getattr(self, "workflow_snapshot_provider", None)
+        models_missing = bool(provider) and any(
+            item["state"] == "QUEUED" and self._uses_workflow(item) for item in visible
+        ) and provider().get("configuration_ready") is not True
         cards = []
         for item in sorted(visible, key=key):
             state = item["state"]
@@ -1387,6 +1399,7 @@ class InboxController:
                     "state": state,
                     **self._execution_presentation(item),
                     "execution_waiting": bool(item.get('execution_waiting')),
+                    "waiting_for_models": models_missing and state == "QUEUED" and self._uses_workflow(item),
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),

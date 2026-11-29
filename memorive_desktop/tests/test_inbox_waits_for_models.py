@@ -80,6 +80,18 @@ def test_the_automatic_run_leaves_the_files_waiting_until_the_models_are_set(des
     assert sorted(desk.inbox.set_auto_run(True)["dispatched_item_ids"]) == sorted(item["item_id"] for item in desk.items())
 
 
+def test_the_card_of_a_waiting_file_says_it_waits_for_the_models(desk):
+    desk.inbox.set_auto_run(True)
+    desk.inbox.import_paths(desk.papers, request_id="import")
+    cards = desk.inbox.projection()["cards"]
+    assert [card["waiting_for_models"] for card in cards] == [True, True]
+    assert {card["state"] for card in cards} == {"QUEUED"}
+
+    desk.ready = True
+    desk.inbox.set_auto_run(True)
+    assert not any(card["waiting_for_models"] for card in desk.inbox.projection()["cards"])
+
+
 def test_its_code_reaches_the_window_and_the_companions():
     assert _safe_error(WorkflowNotReady())[:3] == ("INBOX_WORKFLOW_NOT_READY", "validation", True)
     strings = (Path(__file__).resolve().parents[1] / "integrations/shared/strings.js").read_text(encoding="utf-8")
