@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "85190da5978f9a03defd159557c46e15a16212711f816f412c0f3031e6b9d42e",
+      "sha256": "13973800e571d1457468e6b556fa0ffeed171abd0249d72ec1c7bbd9d0263628",
       "bytes": 271185
     },
     {
@@ -4076,8 +4076,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/accounting/contracts.py",
-      "sha256": "e1184238fb43c9d72332c801515edff60d5f93f9981144f83df69007a8dd17e1",
-      "bytes": 12089
+      "sha256": "fce286f0e42c5838597e3d906981d689a276c9a39c7c8272dabdbe83615a051f",
+      "bytes": 12304
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/accounting/kernel.py",

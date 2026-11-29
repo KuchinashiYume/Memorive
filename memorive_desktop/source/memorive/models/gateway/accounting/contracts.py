@@ -141,11 +141,15 @@ class UsageObservation:
         observed_cache = cache_usage(dict(usage))
         if observed_cache["status"] == "INCONSISTENT":
             raise AccountingContractError("conflicting provider cache usage")
+        has_input = "prompt_tokens" in usage or "input_tokens" in usage
+        has_output = "completion_tokens" in usage or "output_tokens" in usage
+        if not (has_input and has_output):
+            return None
         completion_details = usage.get("completion_tokens_details") or {}
         prompt_details = usage.get("prompt_tokens_details") or {}
         return cls(
-            input_tokens=usage.get("prompt_tokens", usage.get("input_tokens", 0)),
-            output_tokens=usage.get("completion_tokens", usage.get("output_tokens", 0)),
+            input_tokens=usage.get("prompt_tokens", usage.get("input_tokens")),
+            output_tokens=usage.get("completion_tokens", usage.get("output_tokens")),
             reasoning_tokens=completion_details.get(
                 "reasoning_tokens", usage.get("reasoning_tokens", 0)
             ),

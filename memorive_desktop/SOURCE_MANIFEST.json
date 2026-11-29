@@ -4022,8 +4022,8 @@
     },
     {
       "path": "source/memorive/models/gateway/accounting/contracts.py",
-      "sha256": "e1184238fb43c9d72332c801515edff60d5f93f9981144f83df69007a8dd17e1",
-      "bytes": 12089
+      "sha256": "fce286f0e42c5838597e3d906981d689a276c9a39c7c8272dabdbe83615a051f",
+      "bytes": 12304
     },
     {
       "path": "source/memorive/models/gateway/accounting/kernel.py",
