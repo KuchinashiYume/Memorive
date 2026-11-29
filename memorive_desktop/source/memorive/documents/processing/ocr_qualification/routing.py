@@ -68,7 +68,7 @@ def explain_route(
         cell = validate_page_family_qualification(raw)
         if (
             cell["page_family"] == diagnostic["page_family_primary"]
-            and cell["modifiers"] == sorted(set(diagnostic["modifiers"]))
+            and sorted(cell["modifiers"]) == base["modifiers"]
             and cell["output_lane"] == output_lane
         ):
             exact_cells.append(cell)

@@ -93,7 +93,7 @@ def summarize_qualification_matrix(
         (
             cell["candidate_key"],
             cell["page_family"],
-            tuple(cell["modifiers"]),
+            tuple(sorted(cell["modifiers"])),
             cell["output_lane"],
         )
         for cell in cells
@@ -101,7 +101,10 @@ def summarize_qualification_matrix(
     duplicate_count = len(keys) - len(set(keys))
     if duplicate_count:
         raise OCRQualificationContractError("QUALIFICATION_MATRIX_KEY_DUPLICATE")
-    expected = {tuple(item) for item in (expected_exact_keys or [])}
+    expected = {
+        (candidate, family, tuple(sorted(modifiers)), lane)
+        for candidate, family, modifiers, lane in (expected_exact_keys or [])
+    }
     observed = set(keys)
     missing = sorted(expected - observed, key=repr)
     counts = Counter(cell["role_eligibility"] for cell in cells)
