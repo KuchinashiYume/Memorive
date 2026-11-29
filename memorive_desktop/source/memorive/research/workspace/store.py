@@ -256,6 +256,10 @@ class Store:
             before['job_state']=((old or {}).get('processing') or {}).get('control_state')
             after['job_state']=(body.get('processing') or {}).get('control_state')
             if old is None or before!=after:
+                if kind=='job' and body.get('thread_id') and db.execute(
+                    "SELECT 1 FROM objects WHERE kind='thread' AND id=? AND json_extract(body,'$.temporary')",
+                    (body['thread_id'],)).fetchone():
+                    return dict(body,id=identity,revision=rev)
                 self.event('MEMO_PUBLIC_'+kind.upper(),identity,{'project':project,'kind':kind,
                     'state':body.get('state') or body.get('status'),'job_state':after['job_state'],'revision':rev},db)
         return dict(body,id=identity,revision=rev)
