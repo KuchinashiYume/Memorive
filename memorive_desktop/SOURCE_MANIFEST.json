@@ -5257,8 +5257,8 @@
     },
     {
       "path": "source/memorive/models/validation/embeddings.py",
-      "sha256": "6c7b74b6fa038f6970e2482f0f58acfcc66a8d4bd21ab29f906fee520878bd5e",
-      "bytes": 27446
+      "sha256": "ec7128c9a47fa9ff5c9fb4b84ba847b5b401267fda4154b4e9502a4e34660d07",
+      "bytes": 27369
     },
     {
       "path": "source/memorive/models/validation/ocr_and_rerank.py",
