@@ -72,10 +72,13 @@ def prompt(group: list[dict], *, focus: str, language_instruction: str, known: l
                'facts': [{'id': f['id'], 'field': f['field'], 'text': f['text'][:FACT_CHARS]} for f in paper['facts']]}
               for paper in group]
     template = PROMPTS.get(MODULE).body
-    return (template.replace('{{language_instruction}}', language_instruction)
-            .replace('{{focus}}', focus.strip() or '-')
-            .replace('{{known}}', json.dumps(list(known), ensure_ascii=False, indent=1) if known else '-')
-            .replace('{{papers}}', json.dumps(sheets, ensure_ascii=False, indent=1)))
+    values = {
+        'language_instruction': language_instruction,
+        'focus': focus.strip() or '-',
+        'known': json.dumps(list(known), ensure_ascii=False, indent=1) if known else '-',
+        'papers': json.dumps(sheets, ensure_ascii=False, indent=1),
+    }
+    return re.sub(r'{{(language_instruction|focus|known|papers)}}', lambda match: values[match[1]], template)
 
 
 # Numbers as written in facts and in the model's text: 1,200 / 0.05 / 12.5 / 30%
