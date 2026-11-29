@@ -1112,8 +1112,9 @@ class SettingsController:
             or suggested_model not in normalized_available_models
         ):
             raise ValueError("MODEL_VALIDATION_SUGGESTED_MODEL_INVALID")
+        from memorive.models.capabilities import MODEL_CAPABILITIES
         model_capability = result.get("model_capability")
-        if model_capability is not None and model_capability not in {"CHAT", "EMBEDDING", "VISION_OCR"}:
+        if model_capability is not None and model_capability not in MODEL_CAPABILITIES:
             raise ValueError("MODEL_VALIDATION_CAPABILITY_INVALID")
         validation_endpoint_kind = result.get("validation_endpoint_kind")
         if validation_endpoint_kind is not None and validation_endpoint_kind != "MODEL_CATALOG":
