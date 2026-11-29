@@ -304,15 +304,18 @@ class ExpressionPacks:
                 raise PackError("PACK_ID_TAKEN", pack["id"])
         target = self.user_root / pack["id"]
         if source != target.resolve():
-            staging = self.user_root / f".installing-{pack['id']}"
-            if staging.exists():
-                shutil.rmtree(staging)
-            for name in ["pack.json", *pack["files"]]:
-                (staging / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source / name, staging / name)
-            if target.exists():
-                self.remove_folder(target)
-            os.replace(staging, target)
+            from tempfile import TemporaryDirectory
+            self.user_root.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(prefix=".installing-", dir=self.user_root) as scratch:
+                staging = Path(scratch) / "pack"
+                for name in ["pack.json", *pack["files"]]:
+                    (staging / name).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source / name, staging / name)
+                if read_pack(staging) != pack:
+                    raise PackError("PACK_JSON_INVALID")
+                if target.exists():
+                    self.remove_folder(target)
+                os.replace(staging, target)
         state = self.use(pack["id"])
         return {**state, "installed": pack["id"]}
 
