@@ -165,8 +165,9 @@ class ResearchSkill:
                     if size >= 1800 or end == page['line_end']:
                         text = '\n'.join(buf)
                         if text.strip():
-                            eid = 'ev_' + digest([identity, page['page'], start, end, digest(text)])[:32]
-                            chunks.append((eid, identity, thread['project'], text, start, end, page['page'], digest(text)))
+                            text_hash = digest(text)
+                            eid = 'ev_' + digest([identity, page['page'], start, end, text_hash])[:32]
+                            chunks.append((eid, identity, thread['project'], text, start, end, page['page'], text_hash))
                         buf = []
                         size = 0
                         start = end + 1

@@ -321,15 +321,16 @@ class EvidenceIndex:
                     except OSError:
                         seen.add(identity)
                         raise
+                    raw_hash = digest(raw)
                     old = self.store.get('artifact', identity)
-                    if old and old['content_hash'] == digest(raw) and old['state'] == 'active':
+                    if old and old['content_hash'] == raw_hash and old['state'] == 'active':
                         seen.add(identity)
                         indexed.append(identity)
                         continue
                     rows = excerpts_of(identity, project, raw, source_pages(path, raw))
                     seen.add(identity)
                     artifact = {'project': project, 'title': path.stem, 'path': str(path), 'root': str(root),
-                                'content_hash': digest(raw), 'state': 'active', 'kind': 'source', 'indexed_at': now(),
+                                'content_hash': raw_hash, 'state': 'active', 'kind': 'source', 'indexed_at': now(),
                                 'chunks': len(rows)}
                     with self.store.tx() as db:
                         self.store.put('artifact', identity, project, artifact, db=db)
