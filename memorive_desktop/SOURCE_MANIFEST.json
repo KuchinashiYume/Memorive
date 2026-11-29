@@ -6192,8 +6192,8 @@
     },
     {
       "path": "source/memorive/research/recommendations/knowledge_promotion_cross_atomic_card_promotion.py",
-      "sha256": "07ae36e22cfeff7072f07184ecbec3de2fca0256f6fdbf89d095cc8886a67127",
-      "bytes": 119226
+      "sha256": "c5c75f28211cab4991fd6da1edc6fd845d13145add7fa6fdfc1d6e7e96558d84",
+      "bytes": 119219
     },
     {
       "path": "source/memorive/research/reports/__init__.py",

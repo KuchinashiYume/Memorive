@@ -433,7 +433,7 @@ class AtomicCardPromotionCoordinator:
         try:
             raw_entries = [
                 json.loads(line)
-                for line in path.read_text(encoding="utf-8").splitlines()
+                for line in path.read_text(encoding="utf-8").split("\n")
                 if line
             ]
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -799,7 +799,7 @@ class AtomicCardPromotionCoordinator:
         try:
             events_actual = [
                 json.loads(line)
-                for line in events_path.read_text(encoding="utf-8").splitlines()
+                for line in events_path.read_text(encoding="utf-8").split("\n")
                 if line
             ] if events_path.is_file() else []
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -834,7 +834,7 @@ class AtomicCardPromotionCoordinator:
             try:
                 artifact_registry_events.extend(
                     json.loads(line)
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 )
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -1547,7 +1547,7 @@ class AtomicCardPromotionCoordinator:
             events_path = root / "knowledge_admission" / "events.jsonl"
             knowledge_admission_events = [
                 json.loads(line)
-                for line in events_path.read_text(encoding="utf-8").splitlines()
+                for line in events_path.read_text(encoding="utf-8").split("\n")
                 if line
             ]
             matching_knowledge_admission = []
@@ -1579,7 +1579,7 @@ class AtomicCardPromotionCoordinator:
             for path in sorted((root / "artifact_registry" / "registry").glob("*.jsonl")):
                 artifact_registry_events.extend(
                     json.loads(line)
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 )
             artifact_registry_head = canonical_sha256(artifact_registry_events)
@@ -1919,7 +1919,7 @@ class AtomicCardPromotionCoordinator:
             try:
                 raw_entries = [
                     json.loads(line)
-                    for line in journal_path.read_text(encoding="utf-8").splitlines()
+                    for line in journal_path.read_text(encoding="utf-8").split("\n")
                     if line
                 ]
                 reported_state = raw_entries[-1].get("state") if raw_entries else None
@@ -2148,7 +2148,7 @@ class AtomicCardPromotionCoordinator:
                 [
                     json.loads(line)
                     for path in sorted((target / "artifact_registry" / "registry").glob("*.jsonl"))
-                    for line in path.read_text(encoding="utf-8").splitlines()
+                    for line in path.read_text(encoding="utf-8").split("\n")
                     if line
                 ]
             )
