@@ -84,7 +84,7 @@ def reconcile_observations(
         elif any(row.status == "NOT_ASSESSED" for row in rows):
             status = "NOT_ASSESSED"
             reasons.append("SOURCE_NOT_ASSESSED")
-        elif len(by_axis) < 2:
+        elif len(observed) < 2:
             status = "NOT_ASSESSED"
             reasons.append("SETTLEMENT_SOURCE_PENDING")
         else:

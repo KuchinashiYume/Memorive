@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4ecf24de9cf5dffa6007ed1fb72c54f2bb105fe3b859cb2e61d17c8de22d3399",
+      "sha256": "570c97fe0baa0bafe7b056ac95f18d9aa3c20485f27edff04a6628c2e6a759c2",
       "bytes": 271185
     },
     {
@@ -4101,8 +4101,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/accounting/reconciliation.py",
-      "sha256": "e14f08aef37eeebe0ca399c80fe91355807567702a7c574184119c3409f2631b",
-      "bytes": 6692
+      "sha256": "ac6fd4679737b2143063d7af206b64527b25686220d62e4004e36fb6d7818cff",
+      "bytes": 6693
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/cache.py",
