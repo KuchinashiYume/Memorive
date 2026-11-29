@@ -804,8 +804,9 @@ class Connections:
             raise ValueError('MANAGED_BLOCK_INVALID')
         match = re.search(re.escape(begin) + r'(.*?)' + re.escape(end), existing_text, re.S)
         # A plan already made for this exact note text: the app is retrying the same write.
+        existing_hash = digest(existing_text)
         recovered = next((p for p in self.store.list('connector_writeback_plan', connection['project'])
-                          if p['writeback_id'] == identity and p['text_hash'] == digest(existing_text)), None)
+                          if p['writeback_id'] == identity and p['text_hash'] == existing_hash), None)
 
         def conflict(reason):
             return {'status': 'CONFLICT', 'reason': reason, 'proposed_markdown': body, 'existing_text': existing_text,
@@ -815,7 +816,7 @@ class Connections:
         if match and (not old or digest(match.group(1)) != old['managed_hash']) and not recovered:
             return conflict('USER_EDITED_MANAGED_BLOCK')
         value = {'connection_id': connection['id'], 'project': connection['project'], 'source_id': source_id,
-                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': digest(existing_text),
+                 'external_note_id': external_note_id, 'writeback_id': identity, 'expected_text_hash': existing_hash,
                  'output_ids': output_ids or ['source-summary'], 'source_fingerprint': document['fingerprint'],
                  'created_at': now(), 'status': 'PREPARED', 'format': format}
         if format == 'html':
