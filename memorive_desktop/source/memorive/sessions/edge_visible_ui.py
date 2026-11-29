@@ -491,6 +491,16 @@ class EdgeDeepSeekVisibleUIReader:
                         )
                     except Exception as error:
                         raise VisibleUiCaptureError("DEEPSEEK_FULL_SCROLL_STALLED") from error
+                    for _ in range(3):
+                        time.sleep(0.12)
+                        try:
+                            current = scroll_element.GetCurrentPattern(api["ScrollPattern"].Pattern).Current
+                            if not current.VerticallyScrollable or float(current.VerticalScrollPercent) > percent:
+                                break
+                        except Exception as error:
+                            raise VisibleUiCaptureError("DEEPSEEK_SCROLL_STATE_UNAVAILABLE") from error
+                    else:
+                        raise VisibleUiCaptureError("DEEPSEEK_FULL_SCROLL_STALLED")
                 else:
                     scroll_pattern.SetScrollPercent(
                         api["ScrollPattern"].NoScroll,
