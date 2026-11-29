@@ -991,6 +991,8 @@ class SettingsController:
             if row["credential_ref"] != credential_ref
         ]
         for node in settings["workflow"]["nodes"]:
+            if node.get("fallback_profile_ref") in removed_config_ids:
+                node["fallback_profile_ref"] = None
             if node["profile_ref"] in removed_config_ids:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
                 node["test_score"] = None
@@ -1017,6 +1019,8 @@ class SettingsController:
             row for row in settings["model_services"] if row["config_id"] != config_id
         ]
         for node in settings["workflow"]["nodes"]:
+            if node.get("fallback_profile_ref") == config_id:
+                node["fallback_profile_ref"] = None
             if node["profile_ref"] == config_id:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
                 node["test_score"] = None
