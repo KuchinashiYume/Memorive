@@ -200,7 +200,7 @@ class ReviewOrchestrationOperator:
         if attempt_ordinal > spec["max_dispatch_attempts"]:
             raise ReviewOrchestrationContractError("DISPATCH_ATTEMPT_LIMIT_EXHAUSTED")
         attempt_id = f"{job_id}-ATTEMPT-{attempt_ordinal:03d}"
-        self.store.append(
+        _, replay = self.store.append(
             job_id=job_id,
             event_type="RUN_CLAIMED",
             expected_previous_head_hash=self.store.head(job_id),
@@ -212,6 +212,8 @@ class ReviewOrchestrationOperator:
             reason_code="SINGLE_BOUNDED_DISPATCH",
             attempt_id=attempt_id,
         )
+        if replay:
+            raise ReviewOrchestrationContractError("JOB_NOT_PENDING")
         try:
             outcome = dict(executor(deepcopy(spec), attempt_id))
         except Exception as exc:
