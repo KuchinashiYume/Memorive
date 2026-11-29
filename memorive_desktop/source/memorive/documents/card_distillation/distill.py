@@ -136,7 +136,7 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
                   "distill/读Chunks", paper_id=paper_id_cm, source=str(chunks_path))
     if not recs:
         _fail(SourceNotFoundError, f"Chunks 为空、无可蒸馏: {chunks_path}", "distill/读Chunks", paper_id=paper_id_cm)
-    pids, owns = set(), set()
+    pids, owns, chunk_ids = set(), set(), set()
     for r in recs:
         cid, pid, own, txt = r.get("chunk_id"), r.get("paper_id"), r.get("data_ownership"), r.get("text")
         if not (isinstance(cid, str) and cid.strip()):
@@ -146,6 +146,10 @@ def _read_chunks(chunks_path: Path, paper_id_cm: str, ownership_cm: str):
             _fail(SourceInvalidError, "有 chunk 缺 paper_id;挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
         if not (isinstance(txt, str) and txt.strip()):     # an empty text invites the model to make content up
             _fail(SourceInvalidError, "有 chunk 的 text 缺失/空;无内容可蒸馏,挡下。", "distill/校验Chunks", paper_id=paper_id_cm)
+        if cid in chunk_ids:
+            _fail(SourceInvalidError, f"重复的 chunk_id {cid!r} 无法唯一定位原文。", "distill/校验Chunks",
+                  paper_id=paper_id_cm, source=str(chunks_path))
+        chunk_ids.add(cid)
         pids.add(pid)
         owns.add(own if isinstance(own, str) and own.strip() else None)
     if len(pids) > 1 or (paper_id_cm not in pids):
