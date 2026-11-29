@@ -584,19 +584,24 @@ class CandidateCardStager:
             return {**verified, "idempotent_replay": True, "input_fingerprint": fingerprint}
 
         preflight = self.preflight(request)
+        source_bytes = preflight["source_path"].read_bytes()
+        reservation_bytes = preflight["reservation_path"].read_bytes()
+        for role, data in (("source_fixture", source_bytes), ("reservation_fixture", reservation_bytes)):
+            if hashlib.sha256(data).hexdigest().upper() != request[role]["sha256"]:
+                raise GuardDenied("FIXTURE_HASH_MISMATCH", role)
         self._ensure_layout()
         source_target = safe_relative_path(
             self.space_root,
             Path("source") / request["candidate_id"] / request["source_revision"] / preflight["source_path"].name,
         )
-        _copy_atomic(preflight["source_path"], source_target)
+        atomic_write_bytes(source_target, source_bytes)
         self.counters.materializations += 1
         self._write_registry(preflight["registry_after"])
         receipt_target = safe_relative_path(
             self.space_root,
             Path("receipts") / request["candidate_id"] / "paper_identity_reservation_receipt.json",
         )
-        _copy_atomic(preflight["reservation_path"], receipt_target)
+        atomic_write_bytes(receipt_target, reservation_bytes)
 
         raw = ingest(source_target, data_ownership="self", doc_type="literature")
         converted = convert(
@@ -617,10 +622,10 @@ class CandidateCardStager:
             draft=preflight["draft"],
             chunks_path=chunks_path,
             fingerprint=fingerprint,
-            approval_sha256=file_sha256(preflight["approval_path"]),
-            rights_sha256=file_sha256(preflight["rights_path"]),
-            reservation_sha256=file_sha256(preflight["reservation_path"]),
-            source_sha256=file_sha256(preflight["source_path"]),
+            approval_sha256=request["first_approval_fixture"]["sha256"],
+            rights_sha256=request["rights_fixture"]["sha256"],
+            reservation_sha256=request["reservation_fixture"]["sha256"],
+            source_sha256=request["source_fixture"]["sha256"],
             upstream_facts=preflight["upstream_facts"],
             repair_of=None,
             defect_kind=None,

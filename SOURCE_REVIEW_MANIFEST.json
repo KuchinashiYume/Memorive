@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "f188fd754ef3b77647cfcc60c56d0a18a124d7437575d57a5a7c35d8684619d3",
+      "sha256": "1c028a4e9c0d1403f3f7780104b46f94c4e590a28573b1189484f59a537e9a7f",
       "bytes": 271185
     },
     {
@@ -6876,8 +6876,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/recommendations/candidate_review_cross_candidate_card_staging.py",
-      "sha256": "00285ffe205ef8694195f585a54b5642bb54a573164ea73627445a4d6075f3df",
-      "bytes": 59094
+      "sha256": "8d2d460675f8916e44d5aadab6a44ea7523a677bde3ceff3a27a067f066fc608",
+      "bytes": 59472
     },
     {
       "path": "memorive_desktop/source/memorive/research/recommendations/discovery_channels_research_recommendations_multichannel_slate.py",
