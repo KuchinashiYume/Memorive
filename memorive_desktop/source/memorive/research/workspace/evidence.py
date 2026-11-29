@@ -261,12 +261,27 @@ class EvidenceIndex:
         snapshot = self.files.snapshot(raw_hash, suffix)
         windows_io_path(snapshot.parent).mkdir(exist_ok=True)
         snapshot_io = windows_io_path(snapshot)
-        if snapshot_io.exists():
-            if digest(snapshot_io.read_bytes()) != raw_hash:
-                raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
-        else:
-            with snapshot_io.open('xb') as output:
-                output.write(raw)
+        if not snapshot_io.exists():
+            import tempfile
+
+            fd, name = tempfile.mkstemp(dir=snapshot_io.parent, suffix='.tmp')
+            temporary = Path(name)
+            try:
+                with os.fdopen(fd, 'wb') as output:
+                    output.write(raw)
+                try:
+                    if os.name == 'nt':
+                        os.rename(temporary, snapshot_io)
+                    else:
+                        os.link(temporary, snapshot_io)
+                except FileExistsError:
+                    pass
+                else:
+                    return snapshot
+            finally:
+                temporary.unlink(missing_ok=True)
+        if digest(snapshot_io.read_bytes()) != raw_hash:
+            raise ValueError('LIBRARY_SOURCE_HASH_MISMATCH')
         return snapshot
 
     def refresh(self, project):
