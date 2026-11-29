@@ -918,6 +918,8 @@ class SettingsController:
         ]
         if len(matches) != 1:
             raise ValueError("CREDENTIAL_REFERENCE_NOT_FOUND")
+        if current["revision"] != expected_revision:
+            raise ValueError(f"SETTINGS_REVISION_CONFLICT:{expected_revision}:{current['revision']}")
         prior = matches[0]
         metadata = self.credentials.bind(
             provider=prior["provider"],
