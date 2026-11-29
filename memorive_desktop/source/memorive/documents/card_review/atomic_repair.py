@@ -758,6 +758,8 @@ def build_atomic_delta_view(
     if application.get("before_card_sha256") != canonical_hash(before_card):
         raise AtomicRepairContractError("repair application before hash mismatch")
     current_view = build_atomic_review_view(after_card, chunks)
+    if current_view["card_sha256"] != application["after_card_sha256"]:
+        raise AtomicRepairContractError("repair application after hash mismatch")
     targets = {target["target_id"]: target for target in bundle.get("targets", [])}
     selected: dict[str, dict[str, Any]] = {}
     claim_target_map: dict[str, list[str]] = defaultdict(list)
