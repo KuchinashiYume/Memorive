@@ -532,19 +532,30 @@ class BrowserCompanionDesktop:
         managed_root = self._browser_session_managed_root()
         windows_io_path(managed_root).mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256(payload_bytes).hexdigest().lower()
-        destination = managed_root / source.name
-        destination_io = windows_io_path(destination)
-        if destination_io.is_file():
-            if hashlib.sha256(destination_io.read_bytes()).hexdigest().lower() == digest:
-                return destination
-            destination = managed_root / f"{source.stem}-{digest[:12]}{source.suffix}"
-            destination_io = windows_io_path(destination)
-        if not destination_io.exists():
-            temporary = managed_root / f".session.{uuid.uuid4().hex}.tmp"
-            temporary_io = windows_io_path(temporary)
-            temporary_io.write_bytes(payload_bytes)
-            os.replace(temporary_io, destination_io)
-        return destination
+        names = (source.name, f"{source.stem}-{digest[:12]}{source.suffix}")
+        temporary = None
+        try:
+            for name in names:
+                destination = managed_root / name
+                destination_io = windows_io_path(destination)
+                if not destination_io.exists():
+                    if temporary is None:
+                        temporary = windows_io_path(managed_root / f".session.{uuid.uuid4().hex}.tmp")
+                        temporary.write_bytes(payload_bytes)
+                    try:
+                        if os.name == "nt":
+                            os.rename(temporary, destination_io)
+                        else:
+                            os.link(temporary, destination_io)
+                        return destination
+                    except FileExistsError:
+                        pass  # A concurrent import published first; compare its completed copy.
+                if destination_io.is_file() and destination_io.read_bytes() == payload_bytes:
+                    return destination
+            raise FileExistsError("BROWSER_SESSION_MANAGED_COPY_CONFLICT")
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def _clear_retained_download(self, source: Path, retained: Path, payload_bytes: bytes) -> bool:
         """Removes a bridge file from Downloads once an identical copy is kept, so captures do not pile up. Only
