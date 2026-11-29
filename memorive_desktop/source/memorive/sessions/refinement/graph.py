@@ -79,17 +79,21 @@ def _validate_node(raw: Mapping[str, Any], field: str) -> dict[str, Any]:
 
 def _cycle_nodes(nodes: Mapping[str, Mapping[str, Any]]) -> set[str]:
     cycle: set[str] = set()
+    finished: set[str] = set()
     for start in nodes:
+        if start in finished:
+            continue
         path: list[str] = []
         positions: dict[str, int] = {}
         current: str | None = start
-        while current is not None and current in nodes:
+        while current is not None and current in nodes and current not in finished:
             if current in positions:
                 cycle.update(path[positions[current] :])
                 break
             positions[current] = len(path)
             path.append(current)
             current = nodes[current]["parent_id"]
+        finished.update(path)
     return cycle
 
 
