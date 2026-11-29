@@ -4392,8 +4392,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_multimodal_ranker/adapter.py",
-      "sha256": "98857d7f6aedd08bd76e4cbdafeabb9c4ab0842b3dcfa2162f3f2290081ef0a8",
-      "bytes": 11555
+      "sha256": "9accaab8bda33af0a6ad68ca07b9def9fe48aaf9df2fe04c44725a9141b7988b",
+      "bytes": 11927
     },
     {
       "path": "source/memorive/models/gateway/local_multimodal_ranker/contracts.py",
