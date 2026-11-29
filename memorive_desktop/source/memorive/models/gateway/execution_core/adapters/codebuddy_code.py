@@ -451,7 +451,7 @@ class CodeBuddyCodeAdapter(CommandLineAdapter):
         except UnicodeDecodeError as exc:
             raise CodeBuddyCodeViolation("CODEBUDDY_STREAM_UTF8_INVALID", [str(exc.start)]) from exc
         events: list[dict[str, Any]] = []
-        for line_number, line in enumerate(text.splitlines(), start=1):
+        for line_number, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
             if not line.strip():
                 continue
             try:

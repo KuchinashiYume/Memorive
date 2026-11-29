@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1e902ac81bf7757335438642f667a4d8e1ade474e2f66cf22544b0e488f0babd",
+      "sha256": "edb98c34eae38cd3cd4569e67fb50ebf31ebf97ca2739771d741c134de0a6e06",
       "bytes": 271185
     },
     {
@@ -4161,13 +4161,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/claude_code.py",
-      "sha256": "bb00de7f991c0d97c3ca2ba4240a4e675d62e146c6058b78f8a4968fd302983e",
-      "bytes": 31227
+      "sha256": "59605727bea6bca97f84f3f058370703efff7f82d789eb2c49af8a30d9f172c2",
+      "bytes": 31237
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/codebuddy_code.py",
-      "sha256": "b9560e6778eb284441afa93bcd512e8c46d042e638570b21c7ebfcfc146c7b05",
-      "bytes": 26969
+      "sha256": "27bb4823366005f7ff80b5a80e9257d3a459be2f57676caa5597d009c875e5b4",
+      "bytes": 26979
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/codex_cli.py",
@@ -4176,23 +4176,23 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/gemini_cli.py",
-      "sha256": "cd235792b437226c879eb183c2d649b88748c3ec0d0a6b1cc32141bd301d2bb7",
-      "bytes": 22472
+      "sha256": "c024a227bbfc6d1fee71ff0276586851291e83bd3563f239ecb42f7b72832980",
+      "bytes": 22482
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/github_copilot_cli.py",
-      "sha256": "a9b15572d8e47062ad82debf2b4d731db8a7955843f08fecaa5b8547c639e95e",
-      "bytes": 31274
+      "sha256": "751bd0b4497b82e4110818625d87eca89a2da64df382fe22d87b89f5e127046b",
+      "bytes": 31284
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/kimi_code.py",
-      "sha256": "25ea5a9a909f39c80bc15a1265e130dea2ca309bc61a2b056c7b77f5c7a1c98a",
-      "bytes": 21926
+      "sha256": "fa34be820f0b2aa5c155edaf22157d137500830583b11a93b8b537addcdc53c7",
+      "bytes": 21936
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/qwen_code.py",
-      "sha256": "c67b9619fd29659a6f8ab9effd4e52604ccadb9986d2355f05badc33f14d5451",
-      "bytes": 23055
+      "sha256": "d0660428ad6ad2afe2286f9437c07cedc38a5d896919705c90f49971402ba36f",
+      "bytes": 23065
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/execution_core/adapters/cli_common.py",
