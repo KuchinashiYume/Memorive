@@ -999,11 +999,12 @@ class CoreModelBridge:
     def _page_read_from_another_picture(self, binding: Mapping[str, Any]) -> Path | None:
         """The result of this page by the same model and prompt, if all such results say the same."""
         if self._ocr_results is None:
-            self._ocr_results = {}
+            results = {}
             for path in sorted((self.evidence_root / 'ocr_pages').glob('*.json')):
                 cached = json.loads(path.read_text(encoding='utf-8'))
-                self._ocr_results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
+                results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
                     (path, cached.get('response', {}).get('text')))
+            self._ocr_results = results
         found = self._ocr_results.get(_sha256(_without_picture(binding)), [])
         return found[0][0] if len({text for _, text in found}) == 1 else None
 
