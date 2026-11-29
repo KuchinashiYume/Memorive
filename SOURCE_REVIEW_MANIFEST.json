@@ -831,8 +831,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "1da69a00f4683818c3acf90e36460267e55143f3249ffdcd59954cdd56233e8d",
-      "bytes": 79725
+      "sha256": "cceeaee4fd5185a84abbcb6616253c4fe0ad4913921b6a7a7c72c301c22f4375",
+      "bytes": 79782
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "5ac7dd8935c3a13017843fcdb1e418327129f430bb4f4536a6708402979b1baa",
-      "bytes": 2976250
+      "sha256": "3aa2723c9222b707447144a80fa1e1c3b08d9145581198dcb0d3bb0bb2ab8679",
+      "bytes": 2976322
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "207293fade24913d743b7496d932feaf65b9123d317d8e60f9b4634b59ab3e35",
+      "sha256": "65afd4f8badf08e5250831fdacfa219d7e5e37621a0b4bfafd05859dae566947",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6f41ed50e8a4645af578033afc858b7643b2ca320f9bdbb83d9ade61ac538127",
+      "sha256": "9be980c33e69a2c70f19a2ef6bde3788d9d581300f7aa6acbd78072c88b13d8b",
       "bytes": 271185
     },
     {
@@ -3356,8 +3356,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/review.js",
-      "sha256": "942ff2a6bd4284e94eec826700ff2a13cf108c5a7da4090e9d0dd9ea5bc13648",
-      "bytes": 55061
+      "sha256": "7a6cb0fff2122ea2cc4c490d4d4a9eadf922432e4a1b6e39cf8cabbabb585695",
+      "bytes": 55133
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/scrollbars.css",
@@ -9066,8 +9066,8 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
-      "sha256": "880cb1bb795f431cd465a2a5b0ed0ca531636b815e5486cd269feb604f1b1693",
-      "bytes": 26665
+      "sha256": "fca050a34eb6030b332e94f539d723c97720cf876d16e282f4f59e5865df8ee0",
+      "bytes": 26722
     },
     {
       "path": "memorive_desktop/integrations/shared/bridge.js",

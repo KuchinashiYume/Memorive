@@ -642,7 +642,7 @@
   // A queued file that waits for the models of the workflow (inbox projection, waiting_for_models) gets the reason
   // beside its state, as a pause point does; the words are those the companions show for the same refusal
   // (INBOX_WORKFLOW_NOT_READY in integrations/shared/strings.js).
-  Object.assign(copy,{'请先在设置里给处理流程的每一步选好模型':['Choose a model for every step of processing in settings first','先に設定で処理の各ステップのモデルを選んでください']});
+  Object.assign(copy,{'请先在设置里给处理流程的每一步选好模型、存好密钥':['Choose a model for every step of processing, with its key saved, in settings first','先に設定で処理の各ステップのモデルを選び、キーを保存してください']});
   function renderInboxState(status,row){
     status.replaceChildren();
     status.classList.toggle('has-pause-hint',row.execution_state==='PAUSE_SCHEDULED');
@@ -652,7 +652,7 @@
       hint.dataset.words='node';
       status.append(hint);
     }else if(row.waiting_for_models){
-      status.append(el('span',t('请先在设置里给处理流程的每一步选好模型'),'desktop-inbox-wait-note'));
+      status.append(el('span',t('请先在设置里给处理流程的每一步选好模型、存好密钥'),'desktop-inbox-wait-note'));
     }
     status.append(el('span',t(row.execution_state==='PAUSE_SCHEDULED'?'处理中':row.display_state||row.state)));
   }

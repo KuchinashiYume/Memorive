@@ -195,7 +195,7 @@ const MEMO_STRINGS = {
   'error.MEMO_IO_ERROR': ['Memo 现在读写不了资料，请稍后再试', 'Memo cannot read or write its data just now, try again', 'Memo が現在データを読み書きできません。しばらくしてからお試しください'],
   'error.EVIDENCE_NOT_FOUND': ['原版本当前无法定位', 'The version that was cited cannot be found now', '引用した版は現在見つかりません'],
   'error.MEMO_DESKTOP_PROCESSOR_REQUIRED': ['请先打开 Memo', 'Open Memo first', '先に Memo を開いてください'],
-  'error.INBOX_WORKFLOW_NOT_READY': ['请先在 Memo 的设置里给处理流程的每一步选好模型', 'Choose a model for every step of processing in Memo settings first', '先に Memo の設定で処理の各ステップのモデルを選んでください'],
+  'error.INBOX_WORKFLOW_NOT_READY': ['请先在 Memo 的设置里给处理流程的每一步选好模型、存好密钥', 'Choose a model for every step of processing, with its key saved, in Memo settings first', '先に Memo の設定で処理の各ステップのモデルを選び、キーを保存してください'],
   'error.UPDATE_MAINTENANCE_IN_PROGRESS': ['Memo 正在更新或搬资料，请稍后', 'Memo is being updated or is moving its data, try later', 'Memo は更新中かデータの移動中です。しばらくお待ちください'],
 };
 function memoTexts(language) {
