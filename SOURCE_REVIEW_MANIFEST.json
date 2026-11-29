@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "7d841c1081f3bbcab95e222a8a70b40d46848dfa8ade66a7bc5d7ce080bc0e01",
+      "sha256": "5b3067822582f251b88ae26040b1aa8aaf584ac0ed8841655e56e4b8c854a312",
       "bytes": 271185
     },
     {
@@ -6386,8 +6386,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/segmented_distill.py",
-      "sha256": "52d925929d4fc5bce8dc42240212a8c7dcbfc394c4e4b71ce7ac40b11ed9cbe1",
-      "bytes": 48094
+      "sha256": "8c967b5123f7aa664d89f4fbde6f537219f4e907f5301b0afbd75430a3637a2e",
+      "bytes": 48649
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/task_controls.py",

@@ -860,8 +860,16 @@ class CoreSegmentedDistiller:
                 card_path, receipt = self._distill_segment(
                     paper, profile, topology, segment, legacy_distill, target=target
                 )
+                card_bytes = card_path.read_bytes()
+                if hashlib.sha256(card_bytes).hexdigest().upper() != receipt.get("card_sha256"):
+                    raise RuntimeError(f"Capabilities_SEGMENT_REPLAY_CONFLICT:{segment['segment_id']}")
+                card_text = card_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+                parts = split_front_matter(card_text)
+                card = yaml.safe_load(parts[1]) if parts is not None else None
+                if not isinstance(card, dict):
+                    raise RuntimeError(f"Capabilities_SEGMENT_CARD_FRONTMATTER_INVALID:{card_path}")
                 _admit_segment(validator, ledger, paper.manifest, topology, segment, receipt)
-                cards.append(_frontmatter(card_path))
+                cards.append(card)
                 segment_receipts.append(receipt)
                 node_units.complete(segment["segment_id"])
 
@@ -912,7 +920,7 @@ class CoreSegmentedDistiller:
         existing_cards = sorted(paper_root.glob("[[]Card[]]*.md"))
         if receipt_path.is_file() and len(existing_cards) == 1:
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-            if receipt.get("input_identity") != input_identity or receipt.get("card_sha256") != _file_sha256(existing_cards[0]):
+            if receipt.get("input_identity") != input_identity:
                 raise RuntimeError(f"Capabilities_SEGMENT_REPLAY_CONFLICT:{segment['segment_id']}")
             return existing_cards[0], receipt
         if existing_cards or receipt_path.exists():
