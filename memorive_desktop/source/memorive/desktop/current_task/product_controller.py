@@ -312,9 +312,7 @@ class CurrentTaskProductController:
         """Bind the latest saved mapping to a new Core facade request."""
 
         accepted = deepcopy(dict(request))
-        if str(accepted.get("job_type") or "").casefold() not in {
-            "core", "memorive-core", "memorive_core"
-        }:
+        if not self._is_core_job_type(accepted.get("job_type")):
             return accepted
         snapshot = self._workflow_execution_snapshot
         if snapshot is None or snapshot["configuration_ready"] is not True:
@@ -1216,16 +1214,13 @@ class CurrentTaskProductController:
         history_at = completed_at + timedelta(
             seconds=retention_seconds
         )
+        history_text = history_at.isoformat(timespec="microseconds").replace("+00:00", "Z")
         common = {
             "completion_retention_seconds": retention_seconds,
-            "history_at": history_at.isoformat(timespec="microseconds").replace(
-                "+00:00", "Z"
-            ),
+            "history_at": history_text,
             # COMPATIBILITY (兼容): an alias for the task-view UI while the product now
-            # names the destination explicitly as History Tasks.
-            "removal_at": history_at.isoformat(timespec="microseconds").replace(
-                "+00:00", "Z"
-            ),
+            # names the destination explicitly as History Tasks; the same text as history_at.
+            "removal_at": history_text,
         }
         if elapsed >= retention_seconds:
             return {
@@ -1779,18 +1774,20 @@ class CurrentTaskProductController:
             if self._refinement_store is not None
             else []
         )
+        model_calls = sum(row["model_calls"] for row in refinement_jobs)
+        external_calls = sum(row["external_model_calls"] for row in refinement_jobs)
         return {
             "schema_version": "CurrentTaskCurrentTaskEffectMetrics-v1",
             "synthetic_jobs_started": len(self._jobs_by_run),
             "synthetic_action_receipts": self._action_receipts,
             "production_jobs_started": len(refinement_jobs),
             "session_refinement_jobs": len(refinement_jobs),
-            "session_refinement_model_calls": sum(row["model_calls"] for row in refinement_jobs),
+            "session_refinement_model_calls": model_calls,
             "production_job_access": len(refinement_jobs),
             "production_writes": len(refinement_jobs),
-            "external_network_calls": sum(row["external_model_calls"] for row in refinement_jobs),
-            "external_model_calls": sum(row["external_model_calls"] for row in refinement_jobs),
-            "provider_calls": sum(row["external_model_calls"] for row in refinement_jobs),
+            "external_network_calls": external_calls,
+            "external_model_calls": external_calls,
+            "provider_calls": external_calls,
             "credential_value_reads": 0,
             "real_user_files_imported": 0,
             "permanent_deletes": 0,
