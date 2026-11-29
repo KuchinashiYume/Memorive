@@ -1144,10 +1144,10 @@ def _validate_key_data(
         _warn_value_absent(value, vquote, paper_id, f"key_data[{idx}]")
         from memorive.platform.language.source_preservation import (detect_source_language,
             validate_generated_language, SourceLanguageDriftError)
+        if source_text is None:
+            source_text = "\n".join(chunk_texts.values())
+            source_language = detect_source_language(source_text)
         try:
-            if source_text is None:
-                source_text = "\n".join(chunk_texts.values())
-                source_language = detect_source_language(source_text)
             validate_generated_language(
                 source_text=source_text,
                 generated_text=json.dumps({"value": value, "unit": unit, "metric": metric,
