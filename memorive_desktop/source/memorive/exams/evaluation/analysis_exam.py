@@ -457,16 +457,8 @@ def audit_analysis_artifact(
             )
             repair_ids.add(case_id)
 
-    observed_known_order = []
-    seen_known = set()
-    for row in rows:
-        if not isinstance(row, Mapping):
-            continue
-        case_id = row.get("case_id")
-        if case_id in expected_set and case_id not in seen_known:
-            observed_known_order.append(case_id)
-            seen_known.add(case_id)
-    expected_observed_order = [case_id for case_id in expected_ids if case_id in seen_known]
+    observed_known_order = [case_id for case_id in rows_by_id if case_id in expected_set]
+    expected_observed_order = [case_id for case_id in expected_ids if case_id in rows_by_id]
     if observed_known_order != expected_observed_order:
         defects.append(
             _defect(
@@ -635,9 +627,7 @@ def audit_analysis_artifact(
         "expected_case_count": len(expected_ids),
         "observed_row_count": len(rows),
         "observed_bound_row_count": len(rows) - unbound_row_count,
-        "observed_unique_known_case_count": len(
-            [case_id for case_id in rows_by_id if case_id in expected_set]
-        ),
+        "observed_unique_known_case_count": len(observed_known_order),
         "missing_case_ids": missing_ids,
         "unknown_case_ids": unknown_ids,
         "identical_duplicate_case_ids": identical_duplicates,
