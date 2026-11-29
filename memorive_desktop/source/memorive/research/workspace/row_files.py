@@ -38,9 +38,18 @@ class RowFiles:
 
     def write(self, files, entry):
         path = self._path(files, entry.project)
-        if self._written.get(entry.id) != _fingerprint(entry):
+        from memorive.platform.records.lines import note_undo
+
+        fingerprint = _fingerprint(entry)
+        previous = self._written.get(entry.id)
+        if previous != fingerprint:
             append(path, self._line(entry, body=dict(entry.body)))
-            self._written[entry.id] = _fingerprint(entry)
+            # A rolled-back line must not suppress the next attempt to write it.
+            if previous is None:
+                note_undo(lambda: self._written.pop(entry.id, None))
+            else:
+                note_undo(lambda: self._written.update({entry.id: previous}))
+            self._written[entry.id] = fingerprint
         return path
 
     def forget_older(self, files, entry):
