@@ -4,6 +4,7 @@ inbox row and the dispatch intent that starts its processing job.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from pathlib import Path
 import re
@@ -36,6 +37,9 @@ from memorive.documents.inbox.workload import workload_projection
 
 class SimulatedCrash(RuntimeError):
     pass
+
+
+_LOG = logging.getLogger(__name__)
 
 
 def _newest_first(timestamp: str) -> tuple[int, ...]:
@@ -852,8 +856,9 @@ class InboxController:
 
     @staticmethod
     def _uses_workflow(item: Mapping[str, Any]) -> bool:
-        """A file the user added (picked, dropped, or sent by Zotero or Obsidian) is processed with the models of the
-        workflow; dispatch refuses it while a step has none (WorkflowNotReady), and its card says so."""
+        """A file imported with source_kind picker or drop (the Zotero and Obsidian connections import with the default,
+        picker) is processed with the models of the workflow; dispatch refuses it while a step has none
+        (WorkflowNotReady), and its card says so."""
         return item.get('item_kind') != 'SESSION_REFINEMENT' and item.get('source_kind') in {'picker', 'drop'}
 
     @_freeze_selection
@@ -1388,8 +1393,16 @@ class InboxController:
                 item["item_id"] for item in visible
                 if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending
             }
-            if waiting and provider().get("configuration_ready") is True:
-                waiting = set()
+            if waiting:
+                # The list only shows: when the workflow cannot be read (settings state, local models, document
+                # structure), the cards say "queued" as before and dispatch reports the error.
+                try:
+                    ready = provider().get("configuration_ready") is True
+                except Exception as error:  # noqa: BLE001
+                    _LOG.warning("inbox projection: workflow snapshot failed (%s)", type(error).__name__)
+                    ready = True
+                if ready:
+                    waiting = set()
         cards = []
         for item in sorted(visible, key=key):
             state = item["state"]

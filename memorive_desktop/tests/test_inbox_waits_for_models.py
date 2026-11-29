@@ -104,6 +104,18 @@ def test_a_file_already_dispatched_does_not_say_it_waits(desk):
     assert cards[items[1]["item_id"]]["waiting_for_models"]
 
 
+def test_the_list_still_opens_when_the_workflow_cannot_be_read(desk):
+    desk.inbox.import_paths(desk.papers, request_id="import")
+
+    def broken():
+        raise RuntimeError("Core_SETTINGS_STATE_UNAVAILABLE")
+
+    desk.inbox.workflow_snapshot_provider = broken
+    cards = desk.inbox.projection()["cards"]
+    assert [card["state"] for card in cards] == ["QUEUED", "QUEUED"]
+    assert not any(card["waiting_for_models"] for card in cards)
+
+
 def test_its_code_reaches_the_window_and_the_companions():
     assert _safe_error(WorkflowNotReady())[:3] == ("INBOX_WORKFLOW_NOT_READY", "validation", True)
     strings = (Path(__file__).resolve().parents[1] / "integrations/shared/strings.js").read_text(encoding="utf-8")
