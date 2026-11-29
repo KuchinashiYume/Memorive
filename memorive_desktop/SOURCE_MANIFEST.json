@@ -6007,8 +6007,8 @@
     },
     {
       "path": "source/memorive/research/ranking/candidate_index.py",
-      "sha256": "1d6eff32472aeef18b9915db6b90b173cbb22a138d905f49993a8c3e3dfcfce8",
-      "bytes": 35626
+      "sha256": "411661c8b65e1bc375a24e40c6ccb70b2015e797be124b7ef78f8ea9cfba8d9c",
+      "bytes": 35480
     },
     {
       "path": "source/memorive/research/ranking/candidate_union.py",
