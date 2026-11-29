@@ -4357,8 +4357,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_capability/secure_storage.py",
-      "sha256": "e4983fe084b4828e0a926e6571ba8459e6c59fe20d44dfc7e722fa0753303be6",
-      "bytes": 31686
+      "sha256": "05785cd75aaeab32b69a7f4511e0c3413f30346e90eb426ec5bf3c69d9e81f1b",
+      "bytes": 31916
     },
     {
       "path": "source/memorive/models/gateway/local_capability/types.py",
