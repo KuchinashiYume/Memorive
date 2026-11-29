@@ -3312,8 +3312,8 @@
     },
     {
       "path": "source/memorive/documents/registry/query_projection.py",
-      "sha256": "74041938acdfa97a1094fe4788670986169600ffda07763505f6407c4c49e313",
-      "bytes": 39426
+      "sha256": "b6b3070611159d83a18df007adfcc5e88c95f0d7edb2fc9405ffdba4164f174c",
+      "bytes": 39429
     },
     {
       "path": "source/memorive/documents/registry/registry.py",

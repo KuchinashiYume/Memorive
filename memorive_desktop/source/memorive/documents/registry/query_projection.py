@@ -785,7 +785,7 @@ class _ConnectionContext:
 
 
 def _read_only_connection(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
 
 def _read_meta(connection: sqlite3.Connection) -> dict[str, Any]:
