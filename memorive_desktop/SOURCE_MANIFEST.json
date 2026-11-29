@@ -1857,8 +1857,8 @@
     },
     {
       "path": "source/memorive/desktop/api/product_api.py",
-      "sha256": "d5074fc0e46b53eb6e7a25ae3e5bbb3fe2f8f8b0026ee4d934f6a7201f53ea30",
-      "bytes": 43836
+      "sha256": "b7cdea1bfecd3636ee96024ea9f0c0dd580d68338099ebb36de6b788b4faf44d",
+      "bytes": 43913
     },
     {
       "path": "source/memorive/desktop/api/research_memo.py",

@@ -450,6 +450,8 @@ class ProductApi(
     def call(self, method: str, params: dict[str, Any] | None = None) -> Any:
         if self._data_moving and not str(method).startswith('data_location.'):
             raise RuntimeError('DATA_MOVE_UNDER_WAY')
+        if not isinstance(method, str):
+            raise ValueError("product method is not allowlisted")
         from update_service import METHODS as UPDATE_METHODS
         if method in UPDATE_METHODS:
             with self._lock:
@@ -495,7 +497,7 @@ class ProductApi(
                     else research_routes.current_task(research,method,dict(params or {}),self._current_task.call))
             if answer is not None:
                 return answer
-        if not isinstance(method, str) or method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
+        if method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
             raise ValueError("product method is not allowlisted")
         accepted = deepcopy(dict(params or {}))
         if any(str(key).startswith("_") for key in accepted):
