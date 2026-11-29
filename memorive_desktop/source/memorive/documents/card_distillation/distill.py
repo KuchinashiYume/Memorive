@@ -885,17 +885,18 @@ def _recover_key_data_once(
     recovery = PromptRegistry(_PROMPTS_ROOT).get(
         KEY_DATA_RECOVERY_PROMPT_MODULE
     )
-    recovery_prompt = (
-        recovery.body
-        .replace("{label_block}", _key_data_label_block(card_lang))
-        .replace("{output_language}", language_display_name(card_lang))
-        .replace("{key_results}", _key_results_prompt_text(core_fields))
-        .replace(
-            "{previous_key_data}",
-            json.dumps(previous_obj, ensure_ascii=False, indent=2),
-        )
-        .replace("{reason}", str(reason))
-        .replace("{input}", chunk_text)
+    values = {
+        "label_block": _key_data_label_block(card_lang),
+        "output_language": language_display_name(card_lang),
+        "key_results": _key_results_prompt_text(core_fields),
+        "previous_key_data": json.dumps(previous_obj, ensure_ascii=False, indent=2),
+        "reason": str(reason),
+        "input": chunk_text,
+    }
+    recovery_prompt = re.sub(
+        r"\{(label_block|output_language|key_results|previous_key_data|reason|input)\}",
+        lambda match: values[match[1]],
+        recovery.body,
     )
     log(_MODULE, event_name, data={
         "paper_id": paper_id,
