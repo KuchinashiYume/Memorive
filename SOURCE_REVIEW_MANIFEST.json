@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "f09801313d33b455c70354f849534371f527c33a3001fa1ab0fbc3bfdae3f9f3",
+      "sha256": "6b818cc94a308f31b16985d855355ce302d3f81786a630dbeaa0a122d90be781",
       "bytes": 271185
     },
     {
@@ -5321,8 +5321,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/recording.js",
-      "sha256": "7dfcc7f92c51a14d3f17613475d3d0c494e00ba5a3b64b9d27c0f41510062a4b",
-      "bytes": 11677
+      "sha256": "b3acd7d0245e927ba9bc129f8b2ff68a0dad02d12cb5a046ee5dd5e67043b395",
+      "bytes": 11779
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/companion/extension/site_profiles.js",

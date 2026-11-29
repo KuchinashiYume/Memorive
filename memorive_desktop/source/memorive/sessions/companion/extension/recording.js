@@ -63,9 +63,13 @@
   const join = (record, window) => {
     const offsets = placements(record, window);
     if (!offsets.length) return null;
-    const results = offsets.map(offset => combine(record, window, offset));
-    const first = sequenceKey(results[0]);
-    return results.every(rows => sequenceKey(rows) === first) ? results[0] : "AMBIGUOUS";
+    const first = combine(record, window, offsets[0]);
+    if (offsets.length === 1) return first;
+    const firstKey = sequenceKey(first);
+    for (let i = 1; i < offsets.length; i += 1) {
+      if (sequenceKey(combine(record, window, offsets[i])) !== firstKey) return "AMBIGUOUS";
+    }
+    return first;
   };
   const createMerger = ({maxRows = 10000, maxCharacters = 10000000} = {}) => {
     let fragments = [], ambiguous = 0;

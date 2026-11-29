@@ -6847,8 +6847,8 @@
     },
     {
       "path": "source/memorive/sessions/companion/extension/recording.js",
-      "sha256": "7dfcc7f92c51a14d3f17613475d3d0c494e00ba5a3b64b9d27c0f41510062a4b",
-      "bytes": 11677
+      "sha256": "b3acd7d0245e927ba9bc129f8b2ff68a0dad02d12cb5a046ee5dd5e67043b395",
+      "bytes": 11779
     },
     {
       "path": "source/memorive/sessions/companion/extension/site_profiles.js",
