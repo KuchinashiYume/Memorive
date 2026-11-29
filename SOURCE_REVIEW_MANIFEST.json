@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "79a1c24e71f63dcf94ee0e9a383a2e0477791fa94e6449329cee0de858381cb3",
+      "sha256": "f0d689900d75130c8e7658b5c76a37209086b3d1866c8db57f395a618222e111",
       "bytes": 271184
     },
     {
@@ -8011,8 +8011,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/ledger/writer_lock.py",
-      "sha256": "cf47de814a423a3bec7446784b25e4b71c74490bc4a47d0e89148684b726a816",
-      "bytes": 14297
+      "sha256": "def864d435b80dd44c7b30966152ddc9bc25db2fd1d8e77762ddbce0d953d7ca",
+      "bytes": 14570
     },
     {
       "path": "memorive_desktop/source/memorive/platform/hashed_payloads.py",
