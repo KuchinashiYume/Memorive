@@ -617,7 +617,7 @@ class CandidateCardStager:
         if len(chunks) != preflight["draft"].get("expected_chunk_count"):
             raise GuardDenied("CHUNK_COUNT_MISMATCH", f"observed {len(chunks)}")
 
-        result = self._write_revision(
+        return self._write_revision(
             request=request,
             draft=preflight["draft"],
             chunks_path=chunks_path,
@@ -630,7 +630,6 @@ class CandidateCardStager:
             repair_of=None,
             defect_kind=None,
         )
-        return result
 
     def stage_revision_from_existing(
         self,

@@ -82,8 +82,7 @@ _LOCALIZED_TEXT = {
 
 
 def disclaimer_for(language: str | None) -> str:
-    key = "zh" if language is None else normalize_source_language(language)
-    return _LOCALIZED_TEXT.get(key, _LOCALIZED_TEXT["en"])["disclaimer"]
+    return _localized(language)["disclaimer"]
 
 
 def _localized(language: str | None) -> dict[str, str]:

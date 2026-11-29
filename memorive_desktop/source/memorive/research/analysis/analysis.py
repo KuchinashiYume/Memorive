@@ -700,13 +700,12 @@ def _bound_result(result, ownership_snapshot, ownership_envelope):
         },
         checks=("PACK_TO_ENVELOPE_MATCH", "ENVELOPE_TO_ANALYSIS_MATCH"),
     )
-    result = replace(
+    return replace(
         result,
         analysis_ref=analysis_ref,
         analysis_hash=analysis_hash,
         ownership_propagation_receipt=receipt.to_dict(),
     )
-    return result
 
 
 def _log_analysis(mode, analysis_model, lit, result, flagged, possibly_irrelevant, suppressed_literature_chunk_ids,
