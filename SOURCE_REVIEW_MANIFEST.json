@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "8570231e3509ba1e90efc703c579796bff4a7f3b0e375709a599741ca9fb78da",
+      "sha256": "2d170d6ff1fdde50d48c3b59bd5ae7b39de4c1cbf5577da9bd9589784bf4eabe",
       "bytes": 271184
     },
     {
@@ -6931,8 +6931,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/reports/authority.py",
-      "sha256": "5b1ceaa377e89f6ffcbb8b5572245683adc8a2d90156a29a537718e59096b219",
-      "bytes": 45607
+      "sha256": "01b2119c55fb85cbec311bcff68c75c45246671cda62b5f8d563d7acb8f8b66a",
+      "bytes": 45882
     },
     {
       "path": "memorive_desktop/source/memorive/research/reports/canonical.py",
