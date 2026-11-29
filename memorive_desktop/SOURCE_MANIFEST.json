@@ -6232,8 +6232,8 @@
     },
     {
       "path": "source/memorive/research/reports/cli.py",
-      "sha256": "b973fe366f0f2ddff9e902948d1abe4b08e8d2ed79a8c8a87614498c96ff362d",
-      "bytes": 18800
+      "sha256": "8bf0c22a2d1d11ab85f93a3f91a6f30ece6e60e64b128953c1c41d913d891570",
+      "bytes": 19489
     },
     {
       "path": "source/memorive/research/reports/digest.py",

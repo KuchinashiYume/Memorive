@@ -314,6 +314,19 @@ def run(args: argparse.Namespace) -> dict:
         snapshot=snapshot,
         prior_digest=prior_digest,
     )
+    consumed_hashes = {
+        "source_manifest": snapshot["manifest_sha256"],
+        "source_manifest_schema": snapshot["manifest_schema_sha256"],
+        "common_object_schema": common_schema_hash,
+        "evidence_review_authority": evidence_review_hash,
+        "actor_authority": actor_hash,
+        "common_reference_authority": common_ref_hash,
+        "prior_digest_authority": prior_hash,
+        "historical_cutoff_authority": historical_hash,
+    }
+    for role, consumed_hash in consumed_hashes.items():
+        if consumed_hash != context["input_anchors"][role]["sha256"]:
+            raise ManifestIntegrityError(f"input anchor {role} file binding mismatch")
     correction = args.revision == 2
     if correction and args.supersedes_digest_id != prior_digest["digest_id"]:
         raise ManifestIntegrityError("CLI supersedes ID differs from frozen prior authority")
