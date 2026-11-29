@@ -245,6 +245,8 @@ class Attachments:
         vision model of the conversation; each call's receipt is kept."""
         path = self.files.path(artifact)
         raw = windows_io_path(path).read_bytes()
+        if 'content_hash' in artifact and digest(raw) != artifact['content_hash']:
+            raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
         suffix = path.suffix.lower()
         receipts = []
 

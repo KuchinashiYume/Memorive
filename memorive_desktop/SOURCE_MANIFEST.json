@@ -6522,8 +6522,8 @@
     },
     {
       "path": "source/memorive/research/workspace/attachments.py",
-      "sha256": "8654b8b3f4d0d6c1ad14608bd5cd939ebae1d043e25abd3619bb4ddd4d7ef27d",
-      "bytes": 19781
+      "sha256": "705cc43f1011c08fcbb7acbfe8ef3ac6cf3667d4f30c11cdd89afe343aa42710",
+      "bytes": 19927
     },
     {
       "path": "source/memorive/research/workspace/bibliography.py",
