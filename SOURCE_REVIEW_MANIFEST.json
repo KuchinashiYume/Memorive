@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a29b48f27fcf62f245832f88a68d8ebdc7cc03699d4761a810164d6834e9e4dc",
+      "sha256": "de2649701e6fe5062b517807f4752677350463ad1248915d442539f1afa1b37e",
       "bytes": 271185
     },
     {
@@ -6856,8 +6856,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/piece_vectors.py",
-      "sha256": "a57036bb7868e2420b76c62cd52ea6dab5df03b9c825165cfebd494c406e4cc6",
-      "bytes": 18025
+      "sha256": "4db882b43aae9ccefd7344356790a89dcd40774c69fe7cbaa49da8defdc7c890",
+      "bytes": 18064
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/word_search.py",

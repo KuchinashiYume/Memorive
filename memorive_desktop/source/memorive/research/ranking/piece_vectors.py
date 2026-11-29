@@ -258,7 +258,7 @@ class PieceVectors:
         progress = self.progress[project]
         progress.update(total=len(texts), done=len(texts) - len(missing))
         for at in range(0, len(missing), BATCH):
-            while self.busy() and not self.closed:
+            while self.busy() and not self.closed and project not in self.stop_requested:
                 time.sleep(.2)
             if self.closed or project in self.stop_requested:
                 return 'STOPPED'

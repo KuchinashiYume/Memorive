@@ -6067,8 +6067,8 @@
     },
     {
       "path": "source/memorive/research/ranking/piece_vectors.py",
-      "sha256": "a57036bb7868e2420b76c62cd52ea6dab5df03b9c825165cfebd494c406e4cc6",
-      "bytes": 18025
+      "sha256": "4db882b43aae9ccefd7344356790a89dcd40774c69fe7cbaa49da8defdc7c890",
+      "bytes": 18064
     },
     {
       "path": "source/memorive/research/ranking/processed_vectors.py",
