@@ -4297,8 +4297,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_capability/receipts.py",
-      "sha256": "010dcf796f9dcd986fd1ee24f66540c214de88411e94dbf506f0b0787a085db7",
-      "bytes": 1469
+      "sha256": "0c041c6fa9a7f8386bc1c8e29b4d5b2f4b6ab3cfbd3f274c98fa72139bbc46c4",
+      "bytes": 1726
     },
     {
       "path": "source/memorive/models/gateway/local_capability/resource.py",

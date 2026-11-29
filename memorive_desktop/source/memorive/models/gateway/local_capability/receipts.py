@@ -15,8 +15,11 @@ class ReceiptLedger:
         self._hashes: dict[str, str] = {}
 
     def record(self, receipt: LocalExecutionReceipt) -> str:
-        validate_contract(receipt)
-        digest = canonical_sha256(receipt)
+        from dataclasses import replace
+
+        snapshot = validate_contract(receipt)
+        digest = canonical_sha256(snapshot)
+        receipt = replace(receipt, metrics=snapshot["metrics"], resource_peaks=snapshot["resource_peaks"])
         existing = self._hashes.get(receipt.receipt_id)
         if existing is not None and existing != digest:
             raise ReceiptConflict(receipt.receipt_id)
@@ -25,13 +28,17 @@ class ReceiptLedger:
         return digest
 
     def get(self, receipt_id: str) -> LocalExecutionReceipt | None:
-        return self._receipts.get(receipt_id)
+        from copy import deepcopy
+
+        return deepcopy(self._receipts.get(receipt_id))
 
     def hash_for(self, receipt_id: str) -> str | None:
         return self._hashes.get(receipt_id)
 
     def all(self) -> Iterable[LocalExecutionReceipt]:
-        return tuple(self._receipts[key] for key in sorted(self._receipts))
+        from copy import deepcopy
+
+        return tuple(deepcopy(self._receipts[key]) for key in sorted(self._receipts))
 
     def __len__(self) -> int:
         return len(self._receipts)
