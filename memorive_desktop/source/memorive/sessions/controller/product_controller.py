@@ -122,16 +122,17 @@ class SessionsProductController(
         self._refinement_root = self.state_root / "refinement_private"
         self._refinement_root.mkdir(parents=True, exist_ok=True)
         self._refinement_settings_path = self.state_root / "refinement_settings_v1.json"
-        if not self._refinement_settings_path.exists():
-            self._write_private_json(
-                self._refinement_settings_path,
-                {
-                    "schema_version": "DesktopSessionRefinementSettings-v1",
-                    "profile_ref": "",
-                    "include_tasks": True,
-                    "include_risks": True,
-                },
-            )
+        with self._state_lock:
+            if not self._refinement_settings_path.exists():
+                self._write_private_json(
+                    self._refinement_settings_path,
+                    {
+                        "schema_version": "DesktopSessionRefinementSettings-v1",
+                        "profile_ref": "",
+                        "include_tasks": True,
+                        "include_risks": True,
+                    },
+                )
         self._metrics = {
             "synthetic_fixture_reads": 0,
             "local_projection_writes": 0,
@@ -157,29 +158,30 @@ class SessionsProductController(
             "refinement_lifecycle_projection_failures": 0,
             "refinement_queue_projection_failures": 0,
         }
-        if not self.state_path.exists():
-            self._save(
-                {
-                    "schema_version": "SessionsSessionProjectionState-v3",
-                    "revision": 0,
-                    "sessions": {},
-                    "capture_jobs": {},
-                    "fault_history": [],
-                    "last_filter": {
-                        "source": "all",
-                        "search": "",
-                        "limit_per_source": 30,
-                    },
-                    "source_status": {},
-                    "hidden_projection_ids": [],
-                }
-            )
-        else:
-            raw_state = json.loads(self.state_path.read_text(encoding="utf-8"))
-            migrated_state = self._migrate_state(raw_state)
-            if migrated_state != raw_state:
-                self._save(migrated_state)
-        self._validate_state(self._load())
+        with self._state_lock:
+            if not self.state_path.exists():
+                self._save(
+                    {
+                        "schema_version": "SessionsSessionProjectionState-v3",
+                        "revision": 0,
+                        "sessions": {},
+                        "capture_jobs": {},
+                        "fault_history": [],
+                        "last_filter": {
+                            "source": "all",
+                            "search": "",
+                            "limit_per_source": 30,
+                        },
+                        "source_status": {},
+                        "hidden_projection_ids": [],
+                    }
+                )
+            else:
+                raw_state = json.loads(self.state_path.read_text(encoding="utf-8"))
+                migrated_state = self._migrate_state(raw_state)
+                if migrated_state != raw_state:
+                    self._save(migrated_state)
+            self._validate_state(self._load())
 
     @property
     def session_archive(self) -> SessionArchive:
