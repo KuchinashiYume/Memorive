@@ -1952,8 +1952,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/projection.py",
-      "sha256": "baa46cc032701c17ab9da9f59c535f9e0bd2decf6a78657a0ec8a4ff33350e07",
-      "bytes": 20285
+      "sha256": "2e300c7f3db8c83629de848a723bd7402a34d606cdb56dca36bc07b45e6d08a7",
+      "bytes": 20152
     },
     {
       "path": "source/memorive/desktop/current_task/recovery.py",

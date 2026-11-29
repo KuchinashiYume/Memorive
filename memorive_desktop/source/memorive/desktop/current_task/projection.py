@@ -304,10 +304,8 @@ class CurrentTaskProjector:
                 node_state = "FAILED"
             elif control_state in {"RUNNING", "PAUSE_REQUESTED", "RESUME_REQUESTED", "RECOVERY_REQUIRED", "RECOVERING"}:
                 node_state = "RUNNING"
-            elif control_state == "PAUSED":
-                node_state = "PAUSED"
             elif control_state in TERMINAL_CONTROL_STATES:
-                node_state = "COMPLETED" if control_state == "SUCCEEDED" else "FAILED"
+                node_state = "FAILED"
             else:
                 node_state = "NOT_STARTED"
             node_adjustable = node_state in {"NOT_STARTED", "DISABLED"} or (
