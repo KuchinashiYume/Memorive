@@ -3057,8 +3057,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_structure/office.py",
-      "sha256": "0f41b04c760c22fbe101092f3dabcc59b3a0581ae11b6b86e2df71892f8534da",
-      "bytes": 12321
+      "sha256": "7a3ef553b6e04da357377ea277efddaca0588d21a7b57dc1d160ce09a0113268",
+      "bytes": 12336
     },
     {
       "path": "source/memorive/documents/processing/document_structure/providers.py",
