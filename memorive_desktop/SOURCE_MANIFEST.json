@@ -6212,8 +6212,8 @@
     },
     {
       "path": "source/memorive/research/reports/api_briefing.py",
-      "sha256": "100c773ade369060746abf081483927c987cd44b849972c1b62ecfde040ab186",
-      "bytes": 22788
+      "sha256": "a377578757b86cfcf109416fbc7375462902b5efda5404f82771f36befc5acbf",
+      "bytes": 22815
     },
     {
       "path": "source/memorive/research/reports/artifact_registry_wire.py",

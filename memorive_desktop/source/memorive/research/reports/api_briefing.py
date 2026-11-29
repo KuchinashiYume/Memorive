@@ -173,17 +173,16 @@ def _render_prompt(kind: str, contract: Mapping[str, Any], schema=None) -> str:
         "__BRIEF_INPUT_JSON__": contract,
         "__BRIEF_OUTPUT_SCHEMA_JSON__": NARRATIVE_SCHEMA if schema is None else schema,
     }
-    rendered = body
-    for marker, value in replacements.items():
-        if rendered.count(marker) != 1:
+    for marker in replacements:
+        if body.count(marker) != 1:
             raise BriefingApiError(f"REPORT_PROMPT_MARKER_INVALID:{kind}:{marker}")
-        rendered = rendered.replace(
-            marker,
-            json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-        )
-    if "__BRIEF_" in rendered:
+    markers = re.compile("|".join(map(re.escape, replacements)))
+    if "__BRIEF_" in markers.sub("", body):
         raise BriefingApiError(f"REPORT_PROMPT_UNRESOLVED_MARKER:{kind}")
-    return rendered
+    return markers.sub(
+        lambda match: json.dumps(replacements[match.group()], ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        body,
+    )
 
 
 def _payload(
