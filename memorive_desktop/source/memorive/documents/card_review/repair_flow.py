@@ -364,7 +364,7 @@ def _partition_repair_bundle(
     batches = []
     for targets in grouped.values():
         for start in range(0, len(targets), max_targets):
-            batch_targets = copy.deepcopy(targets[start:start + max_targets])
+            batch_targets = targets[start:start + max_targets]
             source_by_id = {}
             for target in batch_targets:
                 for row in target["candidate_sources"]:
