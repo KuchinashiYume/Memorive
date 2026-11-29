@@ -63,9 +63,17 @@ def ancestry(thread, answer_id):
 
 def visible(thread):
     normalize(thread)
+    children_by_parent = {}
+    for message in thread['messages']:
+        key = parent_id(thread, message)
+        try:
+            children_by_parent.setdefault(key, []).append(message)
+        except TypeError:
+            # An old malformed parent cannot equal a hashable message id.
+            continue
     path, parent, seen = [], None, set()
     while True:
-        children = [m for m in thread['messages'] if parent_id(thread, m) == parent]
+        children = children_by_parent.get(parent)
         if not children:
             break
         chosen = thread['selected_answers'].get(parent)
@@ -120,13 +128,21 @@ def retry_style_override(thread, answer):
 def project(thread):
     """The conversation for the window: the visible path, each answer with its versions."""
     row = copy.deepcopy(thread)
-    normalize(row)
     all_messages = row['messages']
     messages = visible(row)
+    versions_by_parent = {parent_id(row, m): [] for m in messages if m['role'] == 'assistant'}
+    for candidate in all_messages:
+        if candidate['role'] == 'assistant':
+            try:
+                group = versions_by_parent.get(parent_id(row, candidate))
+            except TypeError:
+                continue
+            if group is not None:
+                group.append(candidate)
     for message in messages:
         if message['role'] != 'assistant':
             continue
-        versions = [m for m in all_messages if m['role'] == 'assistant' and parent_id(row, m) == parent_id(row, message)]
+        versions = versions_by_parent[parent_id(row, message)]
         message['answer_variants'] = [
             dict(id=m['id'], style_id=(m.get('generation') or {}).get('style', {}).get('style_id', answer_styles.DEFAULT_STYLE))
             for m in versions]
