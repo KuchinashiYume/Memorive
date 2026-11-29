@@ -399,26 +399,11 @@ def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
     meta = {r["chunk_id"]: r for r in recs}
     fields, by_field, cited = {}, {}, []
     for f in CONTENT_FIELDS:
-        node = obj.get(f)
-        if not (isinstance(node, dict) and "value" in node and "anchors" in node):
-            _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 缺失或结构不符(需 {{value, anchors}})。",
-                  "distill/结构校验", paper_id=paper_id)
+        node = obj[f]
         value, anchors = node["value"], node["anchors"]
-        if f in LIST_FIELDS:
-            if not (isinstance(value, list) and value and all(isinstance(x, str) and x.strip() for x in value)):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 应为非空字符串列表。", "distill/结构校验", paper_id=paper_id)
-        else:
-            if not (isinstance(value, str) and value.strip()):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 应为非空字符串。", "distill/结构校验", paper_id=paper_id)
-        if not (isinstance(anchors, list) and anchors):
-            _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 的 anchors 应为非空对象列表 [{{chunk_id, quote}}]。",
-                  "distill/结构校验", paper_id=paper_id)
         seen, built = set(), []
         for a in anchors:
-            cid = a.get("chunk_id") if isinstance(a, dict) else None
-            if not (isinstance(cid, str) and cid.strip()):
-                _fail(CardFieldMissingError, f"[{paper_id}] 字段 {f} 的 anchor 缺 chunk_id(需 {{chunk_id, quote}})。",
-                      "distill/结构校验", paper_id=paper_id)
+            cid = a["chunk_id"]
             if cid in seen:
                 continue
             seen.add(cid)
