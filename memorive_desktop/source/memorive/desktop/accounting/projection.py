@@ -205,7 +205,7 @@ def build_projection(
         rows = [row for row in rows if row["job_id"] == current_job_id]
 
     source_counts: defaultdict[str, int] = defaultdict(int)
-    native: defaultdict[str, dict[str, Any]] = defaultdict(lambda: {"actual": Decimal("0"), "estimated": Decimal("0"), "unpriced": 0})
+    native: defaultdict[str, dict[str, Decimal]] = defaultdict(dict)
     daily: defaultdict[tuple[date, str], dict[str, Any]] = defaultdict(
         lambda: {"actual": defaultdict(Decimal), "estimated": defaultdict(Decimal), "requests": 0, "input": 0, "output": 0, "unpriced": 0}
     )
@@ -227,8 +227,9 @@ def build_projection(
             bucket["unpriced"] += 1
             continue
         target = native[row["currency"]]
-        target["actual" if row["cost_status"] == "ACTUAL" else "estimated"] += row["cost_value"]
-        bucket["actual" if row["cost_status"] == "ACTUAL" else "estimated"][row["currency"]] += row["cost_value"]
+        category = "actual" if row["cost_status"] == "ACTUAL" else "estimated"
+        target[category] = target.get(category, Decimal("0")) + row["cost_value"]
+        bucket[category][row["currency"]] += row["cost_value"]
 
     conversion_statuses: set[str] = set()
 
@@ -242,9 +243,11 @@ def build_projection(
             total += value * factor
         return total
 
-    actual_display = convert({code: values["actual"] for code, values in native.items()}) if any(r['cost_status']=='ACTUAL' for r in rows) else None
-    estimated_display = convert({code: values["estimated"] for code, values in native.items()}) if any(r['cost_status']=='ESTIMATED' for r in rows) else None
-    assessable_display = convert({code:values['actual']+values['estimated'] for code,values in native.items()}) if native else None
+    actual = {code: values["actual"] for code, values in native.items() if "actual" in values}
+    estimated = {code: values["estimated"] for code, values in native.items() if "estimated" in values}
+    actual_display = convert(actual) if actual else None
+    estimated_display = convert(estimated) if estimated else None
+    assessable_display = convert({code: sum(values.values()) for code, values in native.items()}) if native else None
     if not native:
         conversion_status = "NOT_ASSESSED"
     elif any(item in {"EXPIRED", "MISSING", "INVALID"} for item in conversion_statuses):
@@ -278,7 +281,7 @@ def build_projection(
         series.append({"bucket": day.isoformat(), "measures": measures})
 
     reasons: list[str] = []
-    if any(values["estimated"] > 0 for values in native.values()):
+    if any(value > 0 for value in estimated.values()):
         reasons.append("ESTIMATE_PRESENT")
     if unpriced:
         reasons.append("UNPRICED_ATTEMPTS_PRESENT")
@@ -309,7 +312,9 @@ def build_projection(
             "fx_snapshot_id": None if conversion_status in {"NATIVE", "NOT_ASSESSED"} else context["fx_snapshot"].get("id"),
         },
         "native_cost_buckets": [
-            {"currency": code, "actual_cost": _decimal_text(values["actual"]), "estimated_cost": _decimal_text(values["estimated"]), "assessable_cost": _decimal_text(values["actual"] + values["estimated"]), "unpriced_attempt_count": unpriced if index == 0 else 0}
+            {"currency": code, "actual_cost": _decimal_text(values.get("actual", Decimal("0"))),
+             "estimated_cost": _decimal_text(values.get("estimated", Decimal("0"))),
+             "assessable_cost": _decimal_text(sum(values.values())), "unpriced_attempt_count": unpriced if index == 0 else 0}
             for index, (code, values) in enumerate(sorted(native.items()))
         ],
         "attempt_count": len(rows),

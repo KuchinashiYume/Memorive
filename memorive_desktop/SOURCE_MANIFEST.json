@@ -1802,8 +1802,8 @@
     },
     {
       "path": "source/memorive/desktop/accounting/projection.py",
-      "sha256": "ac4f383eb362e2c56568f527d5bb0a98e71159cc9447900c4dd1b8f6e8789366",
-      "bytes": 16703
+      "sha256": "99a454dcef6100a7b96a3cac9fba7ac53644dbc4fa8eedc2044d01ecc1e55495",
+      "bytes": 16688
     },
     {
       "path": "source/memorive/desktop/api/__init__.py",

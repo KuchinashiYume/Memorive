@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "001bbd1f21b2e2a4f0955531e5a800fd0cf665e5f37614159c0a57fa5d0f1289",
+      "sha256": "0c5b773e25635cc0a862bbf932cfd685edf089606babc6f7b05c00898a26d073",
       "bytes": 271185
     },
     {
@@ -7451,8 +7451,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/accounting/projection.py",
-      "sha256": "ac4f383eb362e2c56568f527d5bb0a98e71159cc9447900c4dd1b8f6e8789366",
-      "bytes": 16703
+      "sha256": "99a454dcef6100a7b96a3cac9fba7ac53644dbc4fa8eedc2044d01ecc1e55495",
+      "bytes": 16688
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/assistant/__init__.py",
