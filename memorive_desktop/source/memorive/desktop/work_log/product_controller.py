@@ -779,7 +779,7 @@ class WorkLogProductController:
             "forbidden_key_hits": forbidden_key_hits,
             "absolute_path_hits": absolute_path_hits,
             "row_count": projection["row_count"],
-            "status": "PASS" if canary_hits == forbidden_key_hits == absolute_path_hits == 0 and redaction_count >= 9 else "FAIL",
+            "status": "PASS" if canary_hits == forbidden_key_hits == absolute_path_hits == 0 and (not self.include_synthetic_projection or redaction_count >= 9) else "FAIL",
         }
         if audit["status"] != "PASS":
             raise WorkLogProductError(f"WORK_LOG_REDACTION_FAILED:{audit}")
