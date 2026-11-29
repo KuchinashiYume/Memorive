@@ -703,7 +703,6 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                         result.update(status="AVAILABLE", reason="API_CATALOG_READ")
                         return result
                     result["reason"] = "API_MODEL_NOT_LISTED"
-                    result["available_models"] = available_models
                     result["suggested_model"] = _catalog_suggestion(
                         requested_model, available_models
                     )
