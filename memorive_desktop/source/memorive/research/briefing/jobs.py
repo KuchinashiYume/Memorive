@@ -85,7 +85,7 @@ def mapped_report(response,collection,window,style,language_context=None):
     trend=statement(response['trend'])
     if mainline:
         text.extend([mainline,''])
-    for item in items:
+    for number,item in enumerate(items,1):
         if not isinstance(item,dict) or set(item)!={'title','what','why','source_ids'}:
             raise ValueError('AI_REPORT_SCHEMA_INVALID')
         if any(not isinstance(item[k],str) or not item[k].strip() or len(item[k])>4000 for k in ('title','what','why')):
@@ -96,7 +96,7 @@ def mapped_report(response,collection,window,style,language_context=None):
         if any(re.search(r'https?://|www\.',item[k],re.I) for k in ('title','what','why')) :
             raise ValueError('AI_REPORT_MODEL_URL_FORBIDDEN')
         # All rendered links come from immutable public source records, never the model.
-        text.extend(['## '+str(items.index(item)+1)+'. '+item['title'].strip(),'',item['what'].strip(),'',item['why'].strip(),''])
+        text.extend(['## '+str(number)+'. '+item['title'].strip(),'',item['what'].strip(),'',item['why'].strip(),''])
         for identity in ids:
             row=allowed[identity]
             url=source_url(row['source'],row['url'])

@@ -5762,8 +5762,8 @@
     },
     {
       "path": "source/memorive/research/briefing/jobs.py",
-      "sha256": "c925245e8fa2a230bb2e5a0072cd9ef33f921cbb5d6ee90f41e62752eed95c77",
-      "bytes": 27264
+      "sha256": "8afb1e088ee4171c2b1e0bd3f5d80ebbf10a9ecf5235e6851f8a3ca9a467fb44",
+      "bytes": 27271
     },
     {
       "path": "source/memorive/research/briefing/prompt.py",
