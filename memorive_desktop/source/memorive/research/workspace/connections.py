@@ -509,6 +509,8 @@ class Connections:
                 kept = self.store.get('artifact', identity, db=db)
                 if kept and kept['state'] == 'active':
                     self.store.put('artifact', identity, connection['project'], dict(kept, state='unavailable'), db=db)
+            if old and old.get('file_hash') != row['file_hash']:
+                self.store.delete('connector_result', row['source_id'], db)
             processing = (old or {}).get('processing') if old and old.get('file_hash') == row['file_hash'] else None
             value = dict(row, connection_id=connection['id'], project=connection['project'], document_id=document_id,
                          state='active', artifact_ids=list(ids), needs_ocr=needs_ocr, processing=processing, updated_at=now())
