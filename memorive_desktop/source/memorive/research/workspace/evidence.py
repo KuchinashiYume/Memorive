@@ -209,6 +209,15 @@ class EvidenceIndex:
             structure_binding = self._page_layout_binding(root, structure_bundle, expected_hash, source_content_hash, job_id)
         snapshot = self._snapshot(raw, raw_hash, path.suffix.lower())
         identity = library_artifact(project, external_id)
+        def put_artifact(db, count):
+            artifact = {
+                'project': project, 'title': title, 'path': str(snapshot), 'root': str(snapshot.parent.resolve()),
+                'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': count,
+                'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
+                'source_content_hash': source_content_hash.lower() if source_content_hash else None,
+                'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
+            return self.store.put('artifact', identity, project, artifact, db=db)
+
         # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
         # saved answers cite them by id,
         # and an earlier version may have cut it otherwise (before page markers were read, or with another PDF
@@ -217,19 +226,12 @@ class EvidenceIndex:
             old = self.store.get('artifact', identity, db=db)
             kept = old and old['content_hash'] == raw_hash and db.execute(
                 'SELECT COUNT(*) FROM chunks WHERE artifact_id=?', (identity,)).fetchone()[0]
-        rows = [] if kept else excerpts_of(identity, project, raw, source_pages(path, raw))
-        artifact = {
-            'project': project, 'title': title, 'path': str(snapshot), 'root': str(snapshot.parent.resolve()),
-            'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': len(rows),
-            'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
-            'source_content_hash': source_content_hash.lower() if source_content_hash else None,
-            'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
-        with self.store.tx() as db:
             if kept:
-                artifact['chunks'] = kept
-            row = self.store.put('artifact', identity, project, artifact, db=db)
-            if not kept:
-                replace_excerpts(db, identity, rows)
+                return put_artifact(db, kept)
+        rows = excerpts_of(identity, project, raw, source_pages(path, raw))
+        with self.store.tx() as db:
+            row = put_artifact(db, len(rows))
+            replace_excerpts(db, identity, rows)
         return row
 
     def _page_layout_binding(self, root, structure_bundle, expected_hash, source_content_hash, job_id):
