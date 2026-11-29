@@ -365,6 +365,8 @@ def convert(raw: RawObject, *, paper_id: str, title: str,
     else:
         shutil.copy2(raw.path, original_path)
     if _sha256(original_path) != source_sha256:
+        from memorive.documents.processing.errors import DocumentProcessingError
+
         raise DocumentProcessingError("原件存档 hash 与导入源不一致;已阻断 RawMD 投影")
 
     converted_at = now_iso()
