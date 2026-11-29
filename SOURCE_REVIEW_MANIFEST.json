@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "3910a6dec61d5257573d707aa95e7ae1181ec0ab35b668177d52c60a330dbd55",
+      "sha256": "05ae06b0cf3b2c54c9de902c381a154ba7a11683c1649caf10a50a7a2ad15e76",
       "bytes": 271185
     },
     {
@@ -6156,8 +6156,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/research_handoff_cross_analysis_review.py",
-      "sha256": "07790573662e7d817a03936c41787caf49bde4fb5ec913401e9e80a2a3632320",
-      "bytes": 50807
+      "sha256": "6891f3c59ba325a1fadf7f51701e7e3129758e90380053f2246e6aad8d6807a3",
+      "bytes": 50881
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/review_orchestration/__init__.py",

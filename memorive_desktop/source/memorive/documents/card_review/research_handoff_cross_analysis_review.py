@@ -445,17 +445,18 @@ def _render_prompt(module: str, replacements: Mapping[str, Any]) -> str:
         body = _PROMPTS.get(module).body
     except (KeyError, OSError) as exc:
         raise CrossAnalysisReviewError(f"PROMPT_UNAVAILABLE:{module}") from exc
-    rendered = body
-    for marker, value in replacements.items():
-        if rendered.count(marker) != 1:
+    for marker in replacements:
+        if body.count(marker) != 1:
             raise CrossAnalysisReviewError(f"PROMPT_MARKER_INVALID:{module}:{marker}")
-        rendered = rendered.replace(
-            marker,
-            json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-        )
-    if "__" in rendered:
+    markers = re.compile("|".join(map(re.escape, replacements)))
+    if "__" in markers.sub("", body):
         raise CrossAnalysisReviewError(f"PROMPT_UNRESOLVED_MARKER:{module}")
-    return rendered
+    if not replacements:
+        return body
+    return markers.sub(
+        lambda match: json.dumps(replacements[match.group()], ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        body,
+    )
 
 
 def _parse_json_object(raw: Any) -> dict[str, Any]:
