@@ -156,7 +156,7 @@ def build_url(provider: str, query: Mapping[str, Any], policy: TransportPolicy) 
     endpoint = ALLOWED_ENDPOINTS[provider]["base_endpoint"]
     # Quoted arXiv phrases must carry percent-encoded quotes.  Leaving a raw
     # double quote in the request target is rejected by the live endpoint.
-    url = endpoint + "?" + urllib.parse.urlencode(normalized, doseq=False, safe=":()[]+-_.*")
+    url = endpoint + "?" + urllib.parse.urlencode(normalized, doseq=False, safe=":()[]-_.*")
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname != ALLOWED_ENDPOINTS[provider]["host"]:
         raise LiveTransportError("ENDPOINT_NOT_ALLOWED", url)
