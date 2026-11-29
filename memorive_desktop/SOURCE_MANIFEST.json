@@ -3102,8 +3102,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/model_gateway_ocr_engine.py",
-      "sha256": "b080023eb4810fe4b792c85620a7da7e58cdc8b28f55658d9b95acaf016a627d",
-      "bytes": 2138
+      "sha256": "0a5432aa28801c57241d1e8074c5e9450c0559d25632df2d5c1aa83ebb1f36eb",
+      "bytes": 2236
     },
     {
       "path": "source/memorive/documents/processing/engines/passthrough_engine.py",
