@@ -1140,12 +1140,20 @@ class CurrentTaskProductController:
         if not isinstance(dismissed_at, datetime) or dismissed_at.tzinfo is None:
             raise ValueError("CURRENT_TASK_NOW_PROVIDER_INVALID")
         dismissed_at = dismissed_at.astimezone(timezone.utc)
+        previous = self._dismissed_jobs.get(job_id)
         self._dismissed_jobs[job_id] = {
             "control_state": "FAILED",
             "dismissed_at": dismissed_at.isoformat(timespec="microseconds").replace("+00:00", "Z"),
             "audit_record_preserved": True,
         }
-        self._persist_dismissed_jobs()
+        try:
+            self._persist_dismissed_jobs()
+        except (OSError, ValueError):
+            if previous is None:
+                del self._dismissed_jobs[job_id]
+            else:
+                self._dismissed_jobs[job_id] = previous
+            raise
         if self.session.view().get("job_id") == job_id:
             self.session.close_all()
         return {
