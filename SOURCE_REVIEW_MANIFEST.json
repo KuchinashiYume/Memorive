@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "2cd52efe0e9955599bd91c08463294026b59d429704a604ec74a333e7e0fd2df",
-      "bytes": 2976058
+      "sha256": "5ac7dd8935c3a13017843fcdb1e418327129f430bb4f4536a6708402979b1baa",
+      "bytes": 2976250
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "56a9eb16827b9547c965319495c780767f0f6d573c4a87b450a828436bde3f41",
+      "sha256": "207293fade24913d743b7496d932feaf65b9123d317d8e60f9b4634b59ab3e35",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "744ada7e6b962fc0745febf784d5e75225b77a77e0dd92d79a64215f7c298c8f",
+      "sha256": "92488f47f288e7e500dbb7108ab738269f037a271f5bb26bdfc7f92153f1a0ef",
       "bytes": 271185
     },
     {
@@ -3321,8 +3321,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "eac715d5a7076c967b763490f3f6e449ac5384a66d60ce7ac6dc743cfb87e9cf",
-      "bytes": 5378
+      "sha256": "8dd01dc00574eec25727dc49c18ef41cdb4092cfe4573858869dc6833c40178f",
+      "bytes": 5570
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",

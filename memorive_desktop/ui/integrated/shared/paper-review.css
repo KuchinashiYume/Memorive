@@ -25,6 +25,7 @@
 #desktop-tasks-preview .desktop-tasks-node-status .paper-review-pause-hint {order:-1;max-width:112px;overflow-wrap:anywhere;text-align:right;}
 /* A pause point, or the models a queued file waits for: the line beside the state, left of its dot. Waiting, the dot is yellow. */
 #desktop-inbox-preview .desktop-inbox-card:has(:is(.has-pause-hint,.has-wait-note)) {grid-template-columns:44px minmax(0,1fr) minmax(128px,38%) 44px;}
+#desktop-inbox-preview .desktop-inbox-list.bulk .desktop-inbox-card:not(.new-file):has(:is(.has-pause-hint,.has-wait-note)) {grid-template-columns:70px minmax(0,1fr) minmax(128px,38%) 44px;}
 #desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) {display:grid;grid-template-columns:minmax(0,1fr) 12px max-content;min-width:0;white-space:normal;}
 #desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note)::before {grid-column:2;grid-row:1;}
 #desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) :is(.paper-review-pause-hint,.desktop-inbox-wait-note) {grid-column:1;grid-row:1;text-align:right;overflow-wrap:anywhere;}
