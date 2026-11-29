@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "3bca5aa81c74b0d37e8dda7b4a60560d0c4f15f9febf6c2e31d6dfc2a58fd45d",
+      "sha256": "d98ec85dd0c8817382a3c89d44f85c8635711a3c940fc5720d3d9565840a746f",
       "bytes": 271185
     },
     {
@@ -5866,7 +5866,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_distillation/anchor_repair.py",
-      "sha256": "05eba43546c642cc257f3896c909776a0e0e103d3762ca10b6046e7aa41150e1",
+      "sha256": "c8656d917c2f24f37d184548cd1c4604448b4d642e4e0a0dbc664d97fe9050e7",
       "bytes": 20898
     },
     {

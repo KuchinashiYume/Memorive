@@ -338,7 +338,7 @@ def _validate_repairs(
             raise AnchorRepairContractError(f"repairs[{row_index}] target is unexpected or duplicated")
         actual.add(key)
         action = row["action"]
-        if action not in {"replace", "drop_anchor"}:
+        if action not in ("replace", "drop_anchor"):
             raise AnchorRepairContractError(f"repairs[{row_index}].action is invalid")
         reason = row["reason"]
         if not isinstance(reason, str) or not reason.strip():
