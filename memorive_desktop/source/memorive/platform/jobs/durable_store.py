@@ -407,10 +407,12 @@ class DurableJobStore:
 
     def integrity_report(self) -> dict[str, Any]:
         with closing(self._connect()) as connection:
+            connection.execute("BEGIN")
             integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
             event_rows = connection.execute("SELECT sequence, event_json FROM events ORDER BY sequence").fetchall()
             job_rows = connection.execute("SELECT job_id, version, payload_json FROM jobs ORDER BY job_id").fetchall()
             sequence_row = connection.execute("SELECT value FROM metadata WHERE key='event_sequence'").fetchone()
+            outbox_rows = connection.execute("SELECT record_json FROM outbox ORDER BY effect_id").fetchall()
         if integrity != "ok":
             raise CorruptEventLog(f"sqlite integrity check failed: {integrity}")
         sequences = [int(row["sequence"]) for row in event_rows]
@@ -424,6 +426,8 @@ class DurableJobStore:
             payload = self._decode(row["payload_json"])
             if payload.get("job_id") != row["job_id"] or payload.get("version") != row["version"]:
                 raise CorruptEventLog("job row projection mismatch")
+        for row in outbox_rows:
+            immutable_copy(self._decode(row["record_json"]))
         return {
             "status": "PASS",
             "schema_version": self.schema_version,
@@ -431,7 +435,7 @@ class DurableJobStore:
             "synchronous": "FULL",
             "event_count": len(event_rows),
             "job_count": len(job_rows),
-            "outbox_count": len(self.list_external_effects()),
+            "outbox_count": len(outbox_rows),
         }
 
 

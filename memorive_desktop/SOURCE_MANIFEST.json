@@ -5397,8 +5397,8 @@
     },
     {
       "path": "source/memorive/platform/jobs/durable_store.py",
-      "sha256": "9d6fe173760f2976fbf6e8a439eda9f6b6e0fdecc26930b06cc81f16dd65ffd7",
-      "bytes": 20317
+      "sha256": "00333e1427a48421d3914ca54d6e787cfc13efbe6a1e15a07114b5b3aee438f8",
+      "bytes": 20546
     },
     {
       "path": "source/memorive/platform/jobs/lifecycle.py",
