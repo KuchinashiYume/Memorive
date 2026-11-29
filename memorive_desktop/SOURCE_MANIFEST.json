@@ -5842,8 +5842,8 @@
     },
     {
       "path": "source/memorive/research/discovery/novelty_assessment_literature_discovery_library_relation_novelty.py",
-      "sha256": "4b6397672ef0041bc839a6f5fe4374d7ed0b47cf94018974c8ff96935802ba65",
-      "bytes": 49563
+      "sha256": "3de5222b95ea858b926d2b696b23f94e554c942244a1257ee4f0a4fe80e8f60a",
+      "bytes": 49537
     },
     {
       "path": "source/memorive/research/discovery/query_plan.py",

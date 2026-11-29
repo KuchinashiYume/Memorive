@@ -563,7 +563,7 @@ def make_relation(
         "local_title": record["title"],
         "relation_type": relation_type,
         "evidence_method": evidence_method,
-        "evidence_refs": sorted(set(str(value) for value in evidence_refs)),
+        "evidence_refs": payload["evidence_refs"],
         "similar_dimensions": sorted(set(str(value) for value in similar_dimensions)),
         "different_dimensions": sorted(set(str(value) for value in different_dimensions)),
         "evidence_level": evidence_level,
