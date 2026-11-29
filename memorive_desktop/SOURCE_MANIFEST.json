@@ -6207,8 +6207,8 @@
     },
     {
       "path": "source/memorive/research/reports/adapters.py",
-      "sha256": "360a6384cc4b21ca30d8383703511b95b2d8fdde3cc8881e84381ff50fc609f6",
-      "bytes": 36168
+      "sha256": "8ded70dc1a5ead54095168ae146c92016f5701a698e4621b16be88056bd122dc",
+      "bytes": 36180
     },
     {
       "path": "source/memorive/research/reports/api_briefing.py",
@@ -6237,8 +6237,8 @@
     },
     {
       "path": "source/memorive/research/reports/digest.py",
-      "sha256": "9c31af7e1a49daad5aafafd83616871a88fa5c599ae024960c5b341710c7ba08",
-      "bytes": 18063
+      "sha256": "e73cc083af49a7c3d4615ee42a7835974a6210fa70b39abade30e79f5cdd29dc",
+      "bytes": 18095
     },
     {
       "path": "source/memorive/research/reports/digest_builder.py",

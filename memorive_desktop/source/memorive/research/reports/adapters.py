@@ -295,8 +295,8 @@ def _common_research_event(
         # authorities.
         "provenance_refs": common_refs,
         "supersedes": None,
-        "immutable_fields": IMMUTABLE_FIELDS,
-        "failure_semantics": FAILURE_SEMANTICS,
+        "immutable_fields": list(IMMUTABLE_FIELDS),
+        "failure_semantics": dict(FAILURE_SEMANTICS),
         "event_kind": event_kind,
         "occurred_at": occurred_at,
         "source_refs": common_refs,
