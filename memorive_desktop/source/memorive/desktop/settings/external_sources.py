@@ -435,25 +435,27 @@ def _reference_matches(target: Mapping[str, Any], rows: list[Mapping[str, Any]])
     suffix = _EFFORT_SUFFIX
     exact, envelopes, catalog, livebench = [], [], [], []
     for value in rows:
-        row = deepcopy(dict(value))
-        names = {str(row.get(k) or "").casefold() for k in ("model_id", "model_slug", "model_name")}
-        identifier = str(row.get("model_id") or "").casefold()
-        if (row.get("source_id") == "epoch-ai" and "eci" in row.get("metrics", {})
+        names = {str(value.get(k) or "").casefold() for k in ("model_id", "model_slug", "model_name")}
+        identifier = str(value.get("model_id") or "").casefold()
+        if (value.get("source_id") == "epoch-ai" and "eci" in value.get("metrics", {})
                 and suffix.sub("", identifier) in wanted_names and identifier not in wanted_names):
-            row["match_kind"] = "MODEL_ENVELOPE_REFERENCE"
-            envelopes.append(row)
-        elif row.get('upstream_source')=='livebench' and row.get('model_slug') in wanted_names:
-            row['match_kind']='SOURCE_BASE_MODEL_REFERENCE'
-            row['effort_mismatch']=bool(effort and row.get('benchmark_effort') and effort!=row['benchmark_effort'])
-            livebench.append(row)
+            bucket, match_kind = envelopes, "MODEL_ENVELOPE_REFERENCE"
+        elif value.get("upstream_source") == "livebench" and value.get("model_slug") in wanted_names:
+            bucket, match_kind = livebench, "SOURCE_BASE_MODEL_REFERENCE"
         elif wanted_names & names:
-            row["match_kind"] = "EXACT_SOURCE_ID"
-            exact.append(row)
-        elif row.get("source_id") == "openrouter" and "/" in identifier:
+            bucket, match_kind = exact, "EXACT_SOURCE_ID"
+        elif value.get("source_id") == "openrouter" and "/" in identifier:
             provider, model = identifier.split("/", 1)
-            if provider in {"openai", "anthropic", "deepseek", "qwen", "moonshotai"} and model in wanted_names:
-                row["match_kind"] = "OFFICIAL_PROVIDER_PREFIX"
-                catalog.append(row)
+            if provider not in {"openai", "anthropic", "deepseek", "qwen", "moonshotai"} or model not in wanted_names:
+                continue
+            bucket, match_kind = catalog, "OFFICIAL_PROVIDER_PREFIX"
+        else:
+            continue
+        row = deepcopy(dict(value))
+        row["match_kind"] = match_kind
+        if bucket is livebench:
+            row["effort_mismatch"] = bool(effort and row.get("benchmark_effort") and effort != row["benchmark_effort"])
+        bucket.append(row)
     preferred = [row for row in envelopes if row["model_id"].casefold() in {name + "_" + effort for name in wanted_names}]
     if preferred:
         envelopes = preferred
