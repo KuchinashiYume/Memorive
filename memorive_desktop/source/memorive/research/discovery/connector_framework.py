@@ -861,7 +861,9 @@ def build_connector(capability: Mapping[str, Any]) -> BaseOfflineConnector | Not
 
 
 def _normalized_title(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+    import unicodedata
+
+    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKC", value).casefold()).strip()
 
 
 def apply_identifier_conflicts(observations: Iterable[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

@@ -5802,8 +5802,8 @@
     },
     {
       "path": "source/memorive/research/discovery/connector_framework.py",
-      "sha256": "fab2962e001a81abf5fd6a8fce547d09aee2a5afbe5fa0b528e0f3b73757b348",
-      "bytes": 46667
+      "sha256": "0a2fcb67defdf7bd45d9e1d6c5b673beb4389960f9305fb78487cb414c45aabe",
+      "bytes": 46723
     },
     {
       "path": "source/memorive/research/discovery/desktop.py",
