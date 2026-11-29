@@ -120,8 +120,13 @@ class ResearchFeedback:
         Raises if one of them was already replaced by another revision."""
         chain = []
         child = draft
+        seen = {draft['id']}
         while child.get('predecessor'):
-            prior = self.store.get('feedback', child['predecessor'], db=db)
+            predecessor = child['predecessor']
+            if predecessor in seen:
+                raise ValueError('FEEDBACK_REVISION_CYCLE')
+            seen.add(predecessor)
+            prior = self.store.get('feedback', predecessor, db=db)
             if not prior or prior['project'] != draft['project'] or prior.get('superseded_by') not in {None, child['id']}:
                 raise ValueError('FEEDBACK_REVISION_SUPERSEDED')
             chain.append(prior)
