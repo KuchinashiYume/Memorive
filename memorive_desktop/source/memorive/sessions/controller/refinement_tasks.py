@@ -123,9 +123,13 @@ class RefinementTasksMixin:
                 raise SessionProductError("SESSION_REFINEMENT_LOCAL_IDENTITY_REFRESH_FAILED")
         canonical_ref = _text(selected.get("profile_ref"), 192)
         if accepted_settings.get("profile_ref") != canonical_ref:
+            with self._state_lock:
+                current = self._load_refinement_settings()
+                if current.get("profile_ref") == accepted_settings.get("profile_ref"):
+                    current["profile_ref"] = canonical_ref
+                    self._write_private_json(self._refinement_settings_path, current)
+                    self._metrics["local_projection_writes"] += 1
             accepted_settings["profile_ref"] = canonical_ref
-            self._write_private_json(self._refinement_settings_path, accepted_settings)
-            self._metrics["local_projection_writes"] += 1
         return accepted_settings, selected
 
     def _refinement_settings_projection(self) -> dict[str, Any]:
