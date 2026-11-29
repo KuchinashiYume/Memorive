@@ -206,7 +206,7 @@ def _read_card_frontmatter(path: Path) -> dict[str, Any]:
 
 def _read_chunks(path: Path) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
         item = json.loads(line)

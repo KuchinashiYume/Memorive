@@ -6167,8 +6167,8 @@
     },
     {
       "path": "source/memorive/research/recommendations/candidate_review_cross_candidate_card_staging.py",
-      "sha256": "27feb44caffb7453bc6c43a19dcea1db24e57b494dceeaf378d356255b07c2e2",
-      "bytes": 58724
+      "sha256": "d392baee7d03008cf949adaa4b7ac9d951fbf162ecbf88ee1964d49fe6552e1f",
+      "bytes": 58723
     },
     {
       "path": "source/memorive/research/recommendations/discovery_channels_research_recommendations_multichannel_slate.py",
@@ -6192,8 +6192,8 @@
     },
     {
       "path": "source/memorive/research/recommendations/knowledge_promotion_cross_atomic_card_promotion.py",
-      "sha256": "52339cab867c50e9b38533156afaf39544b8ad53aa6c116f754f47fcb8c0c6e8",
-      "bytes": 118872
+      "sha256": "9e2204e25c680a5bf330c3ad6a7378e891dda6fdf894bd33e3333e9d2eba3f49",
+      "bytes": 118871
     },
     {
       "path": "source/memorive/research/reports/__init__.py",
@@ -6332,8 +6332,8 @@
     },
     {
       "path": "source/memorive/research/retrieval/candidate_retrieval.py",
-      "sha256": "6c22bbb7c4c8443afe8c6c02c7ed07e4c59ee9b4cef8de8b002098a7324bb569",
-      "bytes": 41291
+      "sha256": "c0aef6be3951aa8a783219f02dc396d75a32972edbdac20610715f9fc7dbf737",
+      "bytes": 41290
     },
     {
       "path": "source/memorive/research/retrieval/context_pack.py",

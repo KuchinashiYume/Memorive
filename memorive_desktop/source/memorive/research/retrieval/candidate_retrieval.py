@@ -215,7 +215,7 @@ def resolve_chunk_metadata(paper_id: str, chunk_id: str, lib_root: Path,
             ]
             if len(files) == 1:
                 try:
-                    for line in files[0].read_text(encoding="utf-8").splitlines():
+                    for line in files[0].read_text(encoding="utf-8").split("\n"):
                         if not line.strip():
                             continue
                         item = json.loads(line)

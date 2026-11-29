@@ -176,7 +176,7 @@ def _read_card(path: Path) -> dict[str, Any]:
 
 def _load_chunks(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
         if not line.strip():
             continue
         value = json.loads(line)
