@@ -732,11 +732,13 @@ class ExternalDataSources:
     def _is_due(self, config, now):
         identity = self._source_identity(config)
         with self.activity_lock:
-            if identity in self.failed_automatic_sources:
-                return False
+            failed_here = identity in self.failed_automatic_sources
         times = []
         schedule = self._schedule()["sources"].get(config["source_id"], {})
         if schedule.get("identity") == identity:
+            if (schedule.get("status") == "ERROR" or (failed_here and "status" not in schedule)) and schedule.get("attempted_at"):
+                attempted = datetime.fromisoformat(schedule["attempted_at"].replace("Z", "+00:00"))
+                return (now - attempted).total_seconds() >= AUTO_REFRESH_INTERVAL_DAYS * 86400
             if schedule.get("status") == "RATE_LIMITED":
                 try:
                     retry_at = datetime.fromisoformat(schedule["retry_after"].replace("Z", "+00:00"))

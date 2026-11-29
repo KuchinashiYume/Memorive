@@ -2252,8 +2252,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/external_sources.py",
-      "sha256": "9e68029f28f4e1b3e43cbed295a36c72e6edb84d1fb9db3e02cf613c43383fa6",
-      "bytes": 74465
+      "sha256": "2151e2630bccb2a0b8282b8d2a100be8312003f054634b29da1e51e6a23c0a7d",
+      "bytes": 74774
     },
     {
       "path": "source/memorive/desktop/settings/leaderboard.py",
