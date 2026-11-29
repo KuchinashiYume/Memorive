@@ -79,12 +79,17 @@ def merge_wrapped_paragraphs(blocks):
     out = []
     for block in blocks:
         prev = out[-1] if out else None
-        a = '\n'.join(prev['lines']).rstrip() if prev else ''
+        previous_end = ''
+        if prev:
+            for line in reversed(prev['lines']):
+                previous_end = line.rstrip()[-1:]
+                if previous_end:
+                    break
         b = '\n'.join(block['lines']).lstrip()
         if (prev and prev['type'] == block['type'] == 'paragraph'
                 and prev['section'] == block['section']
                 and prev['page_end'] <= block['page'] <= prev['page_end'] + 1
-                and re.search(fr'[{HAN}]$', a) and re.match(fr'[{HAN}]', b)
+                and re.search(fr'[{HAN}]$', previous_end) and re.match(fr'[{HAN}]', b)
                 and '参考文献' not in prev['section']):
             # Keep one Chinese clause across a converter's blank line or page break; its page range covers both.
             prev['lines'].extend(block['lines'])

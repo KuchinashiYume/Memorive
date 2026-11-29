@@ -2927,8 +2927,8 @@
     },
     {
       "path": "source/memorive/documents/processing/chinese_structure.py",
-      "sha256": "9c4710f41ca28bd1fe39a61d862e3a1b6791e2edf50004481d1aa3db4a841085",
-      "bytes": 4148
+      "sha256": "7a9e5ed166b3e31e5153554ace0c057fa3091331065d32c9d6966d3ebbff89bd",
+      "bytes": 4303
     },
     {
       "path": "source/memorive/documents/processing/chroma_durability.py",
