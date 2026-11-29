@@ -2327,8 +2327,8 @@
     },
     {
       "path": "source/memorive/desktop/test_console/__init__.py",
-      "sha256": "c533106f38818d19e4e6a726afe6be3411eb7badcbfeee08f6a485fae95502a9",
-      "bytes": 31819
+      "sha256": "0162e6d6d876e8668ffb862c6fcda575b7c54cc4108cac74b415e2633b08b9ad",
+      "bytes": 31747
     },
     {
       "path": "source/memorive/desktop/test_console/expressions.py",

@@ -496,10 +496,8 @@ class ConsoleBridge:
                     return 200, {
                         "session_id": self.launch.session_id,
                         "events": [
-                            dict(row)
-                            for row in self._events
-                            if row["sequence"] > after
-                        ][:limit],
+                            dict(row) for row in self._events[after:after + limit]
+                        ],
                     }
                 prefix = "/commands/"
                 if route.startswith(prefix) and not parsed.query:
