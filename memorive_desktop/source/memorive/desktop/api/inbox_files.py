@@ -146,10 +146,14 @@ class InboxFilesMixin:
         staged: list[str] = []
         hashes: list[str] = []
         used_names: set[str] = set()
+        original_names_preserved = True
         for index, (source, source_io) in enumerate(accepted):
             target_name = source.name
-            if target_name.casefold() in used_names:
-                target_name = f"{source.stem}_{index + 1}{source.suffix}"
+            suffix_number = index + 1
+            while target_name.casefold() in used_names:
+                original_names_preserved = False
+                target_name = f"{source.stem}_{suffix_number}{source.suffix}"
+                suffix_number += 1
             used_names.add(target_name.casefold())
             target = batch_root / target_name
             target_io = windows_io_path(target)
@@ -164,7 +168,7 @@ class InboxFilesMixin:
             "sha256s": hashes,
             "source_files_moved_or_deleted": 0,
             "source_allowlist_enforced_by_service": True,
-            "original_names_preserved": True,
+            "original_names_preserved": original_names_preserved,
             "status": "SELECTED",
         }
 
