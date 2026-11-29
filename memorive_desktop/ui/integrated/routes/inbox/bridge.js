@@ -248,6 +248,7 @@
     });
     card.classList.toggle('starred', Boolean(row.starred));
     card.classList.toggle('error', row.state === 'ERROR');
+    card.toggleAttribute('data-waiting-models', Boolean(row.waiting_for_models));
     const strong = card.querySelector('strong');
     const small = card.querySelector('small');
     const status = card.querySelector('.desktop-inbox-state');
@@ -289,6 +290,7 @@
     const card = document.createElement('article');
     card.className = 'desktop-inbox-card' + (row.starred ? ' starred' : '')
       + (row.state === 'ERROR' ? ' error' : '');
+    card.toggleAttribute('data-waiting-models', Boolean(row.waiting_for_models));
     card.tabIndex = 0;
     card.setAttribute('aria-selected', 'false');
     const kind = kindForExtension(row.extension);

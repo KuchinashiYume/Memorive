@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "838d176096e04c1627ab6183bbead9bb1c59246ecf8fda993ed7ec0fd4d4f85e",
-      "bytes": 2974680
+      "sha256": "2cd52efe0e9955599bd91c08463294026b59d429704a604ec74a333e7e0fd2df",
+      "bytes": 2976058
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "80b9877c26ee2d0e21a64b08429ac405ac27ae9ffba7f4fb7d6b3e74289410c7",
+      "sha256": "56a9eb16827b9547c965319495c780767f0f6d573c4a87b450a828436bde3f41",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d45d71219ea928f9f58eb159d4e9410f70f17b886af179800c1a5dc3bd32ba09",
+      "sha256": "f98a123e313b3d877ad372f0d8fdc94a6e4bac5c54af2b2ec72dcfecdaa08611",
       "bytes": 271185
     },
     {
@@ -2996,8 +2996,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/bridge.js",
-      "sha256": "17d510aa64bb657d74a475f71b147060ccada83b6d0b78faf7510949976d8ce1",
-      "bytes": 46975
+      "sha256": "64ee84fc86f9b50ad2d4f1d3530dd01e007c430fe25a2710b9a10420c75a1e44",
+      "bytes": 47141
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/markup.html",
@@ -3321,8 +3321,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "792c7d5ad1cebcec7f5532fdd7e302a1281010a11102bbac85a411befca35d0e",
-      "bytes": 4971
+      "sha256": "eac715d5a7076c967b763490f3f6e449ac5384a66d60ce7ac6dc743cfb87e9cf",
+      "bytes": 5378
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",
@@ -3356,8 +3356,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/review.js",
-      "sha256": "d8844795d54a44cd2152fc49cfc8d35eb4c6ba839cb242d642e6ccddc89d8d3a",
-      "bytes": 54256
+      "sha256": "942ff2a6bd4284e94eec826700ff2a13cf108c5a7da4090e9d0dd9ea5bc13648",
+      "bytes": 55061
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/scrollbars.css",

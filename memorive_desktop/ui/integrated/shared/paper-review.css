@@ -23,11 +23,13 @@
 .paper-review-panel {padding-top:16px;border-top:1px solid var(--border-default);min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:90px;}
 #desktop-tasks-preview .desktop-tasks-node-status {min-width:0;max-width:140px;white-space:normal;flex-wrap:wrap;justify-content:flex-end;}
 #desktop-tasks-preview .desktop-tasks-node-status .paper-review-pause-hint {order:-1;max-width:112px;overflow-wrap:anywhere;text-align:right;}
-#desktop-inbox-preview .desktop-inbox-card:has(.has-pause-hint) {grid-template-columns:44px minmax(0,1fr) minmax(128px,38%) 44px;}
-#desktop-inbox-preview .desktop-inbox-state.has-pause-hint {display:grid;grid-template-columns:minmax(0,1fr) 12px max-content;min-width:0;white-space:normal;}
-#desktop-inbox-preview .desktop-inbox-state.has-pause-hint::before {grid-column:2;grid-row:1;}
-#desktop-inbox-preview .desktop-inbox-state.has-pause-hint .paper-review-pause-hint {grid-column:1;grid-row:1;text-align:right;overflow-wrap:anywhere;}
-#desktop-inbox-preview .desktop-inbox-state.has-pause-hint > span:last-child {grid-column:3;grid-row:1;overflow-wrap:anywhere;}
+/* A pause point, or the models a queued file waits for: the line beside the state, left of its dot. Waiting, the dot is yellow. */
+#desktop-inbox-preview .desktop-inbox-card:has(:is(.has-pause-hint,.has-wait-note)) {grid-template-columns:44px minmax(0,1fr) minmax(128px,38%) 44px;}
+#desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) {display:grid;grid-template-columns:minmax(0,1fr) 12px max-content;min-width:0;white-space:normal;}
+#desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note)::before {grid-column:2;grid-row:1;}
+#desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) :is(.paper-review-pause-hint,.desktop-inbox-wait-note) {grid-column:1;grid-row:1;text-align:right;overflow-wrap:anywhere;}
+#desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) > span:last-child {grid-column:3;grid-row:1;overflow-wrap:anywhere;}
+#desktop-inbox-preview .desktop-inbox-card[data-waiting-models][data-state] .desktop-inbox-state::before {background:var(--yellow-indicator);}
 #desktop-tasks-preview .paper-review-logic-task p {margin:8px 0;font-size:var(--memo-size-small);}
 :is(.paper-review-dialog,.paper-review-panel) {box-sizing:border-box;font:inherit;line-height:1.65;background:var(--surface-primary,#FFFDF9);color:var(--text-primary,#33302A);}
 :is(.paper-review-dialog,.paper-review-panel)>.toolbar-group {display:flex;align-items:center;justify-content:space-between;gap:16px;}
