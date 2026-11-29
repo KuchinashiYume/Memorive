@@ -31,6 +31,7 @@
 #desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) :is(.paper-review-pause-hint,.desktop-inbox-wait-note) {grid-column:1;grid-row:1;text-align:right;overflow-wrap:anywhere;}
 #desktop-inbox-preview .desktop-inbox-state:is(.has-pause-hint,.has-wait-note) > span:last-child {grid-column:3;grid-row:1;overflow-wrap:anywhere;}
 #desktop-inbox-preview .desktop-inbox-card[data-waiting-models][data-state] .desktop-inbox-state::before {background:var(--yellow-indicator);}
+#desktop-inbox-preview .desktop-inbox-state.has-wait-note .desktop-inbox-wait-note {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #desktop-tasks-preview .paper-review-logic-task p {margin:8px 0;font-size:var(--memo-size-small);}
 :is(.paper-review-dialog,.paper-review-panel) {box-sizing:border-box;font:inherit;line-height:1.65;background:var(--surface-primary,#FFFDF9);color:var(--text-primary,#33302A);}
 :is(.paper-review-dialog,.paper-review-panel)>.toolbar-group {display:flex;align-items:center;justify-content:space-between;gap:16px;}
