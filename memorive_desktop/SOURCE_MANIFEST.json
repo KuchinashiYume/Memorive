@@ -2237,8 +2237,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/directory_policy.py",
-      "sha256": "7c0ac22165075ba2abf21a6371fa21e81b6677b40091fc6eef7fbe0981080efa",
-      "bytes": 4678
+      "sha256": "ae058e4b235ea3e4a72e842972867d8d93409ae796311ecc8bf08019b59b8992",
+      "bytes": 4967
     },
     {
       "path": "source/memorive/desktop/settings/export_bundle.py",
