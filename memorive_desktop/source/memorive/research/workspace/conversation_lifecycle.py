@@ -179,7 +179,15 @@ class ConversationLifecycle:
         return rows,[last['pinned'],last['sort_at'],last['id']] if last else None
 
     def _search_fields(self,value,text,answers,terms):
-        at=text.casefold().find(terms[0])
+        folded=text.casefold()
+        at=folded.find(terms[0])
+        if at>=0 and len(folded)!=len(text):
+            end=0
+            for index,char in enumerate(text):
+                end+=len(char.casefold())
+                if end>at:
+                    at=index
+                    break
         value['excerpt']=text[max(0,at-24):at+100].replace('\n',' ')
         value['matching_answer_ids']=[identity for identity,body in answers if any(term in body.casefold() for term in terms)]
 
