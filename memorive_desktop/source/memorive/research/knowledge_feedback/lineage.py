@@ -209,7 +209,6 @@ def validate_lineage_ledger(value: Mapping[str, Any]) -> dict[str, Any]:
         expected_issues.append("DUPLICATE_INGEST_KEY")
     if result["issue_codes"] != sorted(expected_issues):
         raise ContractRejected("LINEAGE_LEDGER_ISSUE_SET_DRIFT")
-    _ = allowed
     return result
 
 
