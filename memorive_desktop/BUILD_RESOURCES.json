@@ -165,12 +165,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.md",
       "destination": "help/zh-CN/manual.md",
-      "sha256": "8651de0c86db068bac3b99ad81cc69f19b18698ecec7d18013316908fbb22e60"
+      "sha256": "1e74bd6d192563ac2eab0ff8310e58f3094650cb97de9f7908e2af00a0953ed6"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",
       "destination": "help/zh-CN/manual.pdf",
-      "sha256": "922b4164a7e32ccb2663b74e1f119ba7f48813eb789efa8f8d55652c7b423ec8"
+      "sha256": "cba4b3c16ae5e86c43852161641c5a38bf6aaacbed36a30ea3fc48c9bf16228c"
     },
     {
       "source": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
@@ -1475,7 +1475,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
       "destination": "help/site/content/zh-CN.js",
-      "sha256": "e6c60661bd1ae0a5427805e0fe1a1eeb42b6df9ff596d51bdd05c0c956555328"
+      "sha256": "d9b31d014bad831e3d35a0e44e478fd9e0e117729748036a8b22e3ec5100082f"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/index.html",
