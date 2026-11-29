@@ -513,13 +513,12 @@ async def run(
         local_profiles = local_projection.get("recognized_models")
         if not isinstance(local_profiles, list):
             local_profiles = []
-        snapshot = build_core_execution_snapshot(
+        return build_core_execution_snapshot(
             settings,
             settings_revision=revision,
             local_model_profiles=local_profiles,
             document_structure_config=structure_controller.snapshot(),
         )
-        return snapshot
 
     inbox_controller.workflow_snapshot_provider = core_workflow_snapshot
     core_task_controls = TaskControlStore(folders.path_for("Core_TASK_CONTROLS"))

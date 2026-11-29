@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9a29a028e9232c121e678dc6663b550e961d85059c91b0e39f0726dbefe2f431",
+      "sha256": "45fdb7454a66bc7febd5eefa7a47dd827827cf81d105f8c99465f6c3a91dbd97",
       "bytes": 271185
     },
     {
@@ -7446,8 +7446,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/accounting/product_controller.py",
-      "sha256": "75bc2402ffaadefa3f0945ed88f7f887ec58879f096fea50184cccb264cce40e",
-      "bytes": 20875
+      "sha256": "b750607a2facb47345d26d9b0506680a37851e3c6fbe350e346ab1478e8b5003",
+      "bytes": 20904
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/accounting/projection.py",
@@ -7681,8 +7681,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/service_main.py",
-      "sha256": "de181eca83d5dbc3e00c5d544d436c76a53bf61fcc47a5b01df17750dd00565f",
-      "bytes": 29329
+      "sha256": "8bfc224dbba615c37046f16ad6ff27f9a3df30a58a9db19cf6ae88b3eb52d76a",
+      "bytes": 29301
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/single_instance.py",
@@ -7881,8 +7881,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/test_console/protocol.py",
-      "sha256": "295d641de4dca845841dc7e46aa3d37793b3446f3ea75a73fa153f2f9c0dc40e",
-      "bytes": 5477
+      "sha256": "4f233e5ef1c7219ef67fe3269439c70c1fc57325e0152c742549d9993d04f269",
+      "bytes": 5493
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/test_console/service_adapter.py",

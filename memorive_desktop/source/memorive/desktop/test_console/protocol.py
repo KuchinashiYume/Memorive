@@ -47,9 +47,10 @@ def validate_command(value):
         raise ValueError('PARAMETER_FIELDS_INVALID')
     if specification['model'] and value['allow_model_calls'] is not True:
         raise ValueError('MANUAL_MODEL_PERMISSION_REQUIRED')
-    if len(encode(params)) > 128 * 1024:
+    encoded = encode(params)
+    if len(encoded) > 128 * 1024:
         raise ValueError('PARAMETERS_TOO_LARGE')
-    if re.search(r'(?<![A-Za-z0-9_])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|Bearer\s+\S+)', encode(params).decode()):
+    if re.search(r'(?<![A-Za-z0-9_])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|Bearer\s+\S+)', encoded.decode()):
         raise ValueError('CREDENTIAL_VALUE_NOT_ALLOWED')
     if operation.startswith('expression.'):
         from memorive.desktop.test_console.expressions import BY_ID
