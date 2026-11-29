@@ -4467,8 +4467,8 @@
     },
     {
       "path": "source/memorive/models/gateway/model_api_relay/protocols.py",
-      "sha256": "c7988917bb009a10e0017a3db87806e6c96c04e25cf509b8b426ce8621585604",
-      "bytes": 33956
+      "sha256": "16ffb8c5d085d362feca80fda18c05018be59b82be78461aea2c353488850517",
+      "bytes": 34131
     },
     {
       "path": "source/memorive/models/gateway/model_api_relay/qualification.py",
