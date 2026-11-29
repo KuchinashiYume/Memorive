@@ -64,7 +64,13 @@ def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _read_previous_records(locator: Mapping[str, Any]) -> list[dict[str, Any]]:
     root = Path(str(locator["root"]))
+    manifest_bytes = (root / "manifest.json").read_bytes()
+    if _sha256(manifest_bytes) != locator["manifest_sha256"].upper():
+        raise IdentityConflict("previous candidate manifest changed before reading records")
+    manifest = json.loads(manifest_bytes)
     data = (root / "records.jsonl").read_bytes()
+    if _sha256(data) != manifest["records_sha256"].upper():
+        raise IdentityConflict("previous candidate records differ from the validated manifest")
     rows: list[dict[str, Any]] = []
     for ordinal, line in enumerate(data.splitlines()):
         if not line:
