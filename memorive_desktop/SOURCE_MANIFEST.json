@@ -3192,8 +3192,8 @@
     },
     {
       "path": "source/memorive/documents/processing/ocr_qualification/scoring.py",
-      "sha256": "0669fc76737554e860d73e2f1c9fe6b34a4124da702511425929b238cc117bff",
-      "bytes": 25150
+      "sha256": "a542d1e6686a325a8bf1b9244d63e1920fac6d5252468dd908cdf2df42d4dd64",
+      "bytes": 25581
     },
     {
       "path": "source/memorive/documents/processing/pipeline.py",
