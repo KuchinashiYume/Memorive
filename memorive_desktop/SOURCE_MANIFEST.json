@@ -6757,8 +6757,8 @@
     },
     {
       "path": "source/memorive/sessions/archive/importers.py",
-      "sha256": "898e107aa2cfb0b87a0b4fb1928c6116ec5de6c3312ec999f847f9ead812cfad",
-      "bytes": 34881
+      "sha256": "4f4003a04c0941ef741fd51331a042790f81b8f65b79375a67891f21f5f84741",
+      "bytes": 34869
     },
     {
       "path": "source/memorive/sessions/archive/models.py",
@@ -6867,8 +6867,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/browser.py",
-      "sha256": "ae757da2e3518cbf91d55b655b3beadb1b386ded1f1a6219e30d5895b7dfd107",
-      "bytes": 44523
+      "sha256": "ec547b64d593d5d63966a8a1beee56c0014567660dc77323989f2123a983b819",
+      "bytes": 44469
     },
     {
       "path": "source/memorive/sessions/controller/common.py",
@@ -6897,8 +6897,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/refinement_tasks.py",
-      "sha256": "f6e508e807c084127f73d2f2a3535c0953cc18ade6d07a48c84124c49c1719b5",
-      "bytes": 38098
+      "sha256": "d49072bcfaab005a9e23ef4e573c72652d8ac0e796bc6c344ded7f9fd2621a74",
+      "bytes": 38099
     },
     {
       "path": "source/memorive/sessions/controller/state.py",

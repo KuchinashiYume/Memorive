@@ -772,7 +772,7 @@ class BrowserSessionsMixin:
                 ),
                 captured_at=conversation.get("conversation_at", "UNKNOWN"),
                 local_dir="",
-                model={"deepseek": "DeepSeek Web", "gemini": "Gemini Web", "kimi": "Kimi Web"}[provider_id],
+                model=_VISIBLE_UI_MODELS[provider_id],
                 record_path=path.resolve(),
                 partial=capture_status != "COMPLETE",
                 source_format=(

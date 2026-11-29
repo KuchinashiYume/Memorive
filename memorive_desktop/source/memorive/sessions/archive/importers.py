@@ -764,7 +764,7 @@ class BrowserLibraryImporter:
                 raise ArchiveInputError("BROWSER_CONVERSATION_RECENCY_UNPROVEN")
         elif sync_scope == "CURRENT_PAGE":
             if (
-                item.get("selection_basis") != "CURRENT_PAGE_USER_GESTURE"
+                selection_basis != "CURRENT_PAGE_USER_GESTURE"
                 or source_recency_rank != 0
             ):
                 raise ArchiveInputError("BROWSER_CURRENT_PAGE_SELECTION_PROOF_INVALID")

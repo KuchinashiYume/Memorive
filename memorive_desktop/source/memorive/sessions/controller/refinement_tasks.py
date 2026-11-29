@@ -764,14 +764,15 @@ class RefinementTasksMixin:
         if channel != "synthetic_offline_d38":
             raise SessionProductError("SESSION_CAPTURE_CHANNEL_UNKNOWN")
         state = self._load()
-        job_id = f"synthetic-capture-{len(state['capture_jobs']) + 1:04d}"
+        number = len(state["capture_jobs"]) + 1
+        job_id = f"synthetic-capture-{number:04d}"
         state["capture_jobs"][job_id] = {
             "job_id": job_id,
             "channel": channel,
             "status": "WAITING",
             "progress": 0,
             "retry_count": 0,
-            "receipt_id": f"capture-receipt-{len(state['capture_jobs']) + 1:04d}",
+            "receipt_id": f"capture-receipt-{number:04d}",
         }
         self._save(state)
         return {
