@@ -33,6 +33,10 @@ def compare_page(
     card_by_candidate = {str(card.get("candidate_key")): deepcopy(dict(card)) for card in scorecards}
     if len(scorecards) != len(candidates) or len(card_by_candidate) != len(scorecards) or set(card_by_candidate) != set(candidates):
         raise OCRQualificationContractError("COMPARE_PAGE_SCORECARD_DENOMINATOR_MISMATCH")
+    for value in accepted_outputs:
+        card = card_by_candidate[value["candidate_key"]]
+        if any(key in card and card[key] != value[key] for key in ("page_id", "source_image_sha256")):
+            raise OCRQualificationContractError("COMPARE_PAGE_ANCHOR_MISMATCH")
     input_hashes_before = {value["candidate_key"]: canonical_sha256(value) for value in accepted_outputs}
     literal_hashes = {
         value["candidate_key"]: canonical_sha256(value["literal_text"])
