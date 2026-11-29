@@ -993,6 +993,7 @@ class SettingsController:
         for node in settings["workflow"]["nodes"]:
             if node["profile_ref"] in removed_config_ids:
                 node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
+                node["test_score"] = None
         saved = self.store.save(settings, expected_revision=expected_revision)
         deletion = self.credentials.delete(credential_ref)
         return {
