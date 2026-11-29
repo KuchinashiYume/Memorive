@@ -434,13 +434,13 @@ class ResearchRuntime:
         """
         item=read(path/'state.json')
         replay=dict(params)
-        frozen_language=read(path/'request.json').get('language_context')
+        frozen_request=read(path/'request.json')
+        frozen_language=frozen_request.get('language_context')
         if frozen_language is not None:
             replay['language_context']=frozen_language
         else:
             replay.pop('language_context',None)
         if kind=='discovery':
-            frozen_request=read(path/'request.json')
             requested=replay['discovery_options']
             frozen=frozen_request['discovery_options']
             same=all(requested.get(k)==frozen.get(k) for k in ('objective','direction_id','limits','method'))
@@ -449,17 +449,15 @@ class ResearchRuntime:
             if same:
                 replay['discovery_options']=frozen
         if kind=='report':
-            frozen_request=read(path/'request.json')
             for key in ('report_model','report_language'):
                 if key in frozen_request:
                     replay[key]=frozen_request[key]
         if implicit_report:
-            prior=read(path/'request.json')
             # A repeated click keeps the first request's frozen clock and source snapshot, even across midnight or
             # a restart.
             for key in ('report_window','report_cutoff','material_progress','report_model','report_language'):
-                if key in prior:
-                    replay[key]=prior[key]
+                if key in frozen_request:
+                    replay[key]=frozen_request[key]
                 else:
                     replay.pop(key,None)
         if item['request_sha256']!=sha(replay):
