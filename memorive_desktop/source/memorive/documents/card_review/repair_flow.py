@@ -108,8 +108,14 @@ def _atomic_write(path: Path, data: bytes) -> None:
     except BaseException:
         try:
             os.unlink(tmp)
-        except OSError:
-            pass
+        except OSError as error:
+            # The temporary file stays beside the record; the write's own error is raised below.
+            try:
+                from memorive.platform.logs import log_error
+                log_error("EVIDENCE_REVIEW", "返修记录写入失败后未能删除临时文件(临时文件留在原处)",
+                          context={"step": "repair_atomic_write", "error": type(error).__name__})
+            except Exception:
+                pass
         raise
 
 

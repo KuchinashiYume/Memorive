@@ -223,8 +223,14 @@ def apply_field_credibility(card_path: Path, field_cred: dict, key_data_cred: li
     except BaseException:
         try:
             os.unlink(tmp)
-        except OSError:
-            pass
+        except OSError as error:
+            # The temporary file stays beside the card; the write's own error is raised below.
+            try:
+                from memorive.platform.logs import log_error
+                log_error("EVIDENCE_EXTRACTION", "卡片可信度写入失败后未能删除临时文件(临时文件留在卡片旁)",
+                          context={"step": "apply_field_credibility", "error": type(error).__name__})
+            except Exception:
+                pass
         raise
     return card_path
 
@@ -375,7 +381,13 @@ def finalize_card_after_repair(
     except BaseException:
         try:
             os.unlink(tmp_path)
-        except OSError:
-            pass
+        except OSError as error:
+            # The temporary file stays beside the card; the write's own error is raised below.
+            try:
+                from memorive.platform.logs import log_error
+                log_error("EVIDENCE_EXTRACTION", "返修后的卡片写入失败后未能删除临时文件(临时文件留在卡片旁)",
+                          context={"step": "finalize_card_after_repair", "error": type(error).__name__})
+            except Exception:
+                pass
         raise
     return card_path
