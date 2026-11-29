@@ -55,9 +55,17 @@ def tokens(text):
 
 def source_bytes(path):
     path_io = windows_io_path(path)
-    if path_io.stat().st_size > 24 * 1024 * 1024:
+    limit = 24 * 1024 * 1024
+    size = path_io.stat().st_size
+    if size > limit:
         raise ValueError('SOURCE_TOO_LARGE')
-    return path_io.read_bytes()
+    with path_io.open('rb') as stream:
+        raw = stream.read(size + 1)
+        if len(raw) > size:
+            raw += stream.read(limit + 1 - len(raw))
+    if len(raw) > limit:
+        raise ValueError('SOURCE_TOO_LARGE')
+    return raw
 
 
 def source_pages(path, raw):
