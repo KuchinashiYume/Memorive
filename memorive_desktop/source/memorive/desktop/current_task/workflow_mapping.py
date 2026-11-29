@@ -66,33 +66,25 @@ def _api_services_and_models(accepted):
         }
         for row in accepted["model_services"]
     }
-    configured_models = [
-        {
+    stored_refs = {
+        ref["credential_ref"] for ref in accepted["credential_references"]
+        if ref["status"] == "STORED_UNVERIFIED"
+    }
+    configured_models = []
+    for row in accepted["model_services"]:
+        capability = infer_api_model_capability(row["provider"], row.get("model_name", ""))
+        stored = row["credential_ref"] in stored_refs
+        configured_models.append({
             "profile_ref": row["config_id"],
             "provider": row["provider"],
             "model": _model_descriptor(row),
             "connection_status": row["connection_status"],
-            "credential_reference_stored": any(
-                reference["credential_ref"] == row["credential_ref"]
-                and reference["status"] == "STORED_UNVERIFIED"
-                for reference in accepted["credential_references"]
-            ),
-            "capability": infer_api_model_capability(
-                row["provider"], row.get("model_name", "")
-            ),
+            "credential_reference_stored": stored,
+            "capability": capability,
             "embedding_eligible": (
-                infer_api_model_capability(row["provider"], row.get("model_name", ""))
-                == EMBEDDING
-                and row["connection_status"] == "AVAILABLE"
-                and any(
-                    reference["credential_ref"] == row["credential_ref"]
-                    and reference["status"] == "STORED_UNVERIFIED"
-                    for reference in accepted["credential_references"]
-                )
+                capability == EMBEDDING and row["connection_status"] == "AVAILABLE" and stored
             ),
-        }
-        for row in accepted["model_services"]
-    ]
+        })
     return services, configured_models
 
 

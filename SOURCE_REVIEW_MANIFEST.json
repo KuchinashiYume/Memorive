@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a79f79786e8ae3003ca308360e1990279d7603ef3a490a991a3030d77d2d10ba",
+      "sha256": "748f17c92b2a7a2da99badaf718cf34fc3880e0e67f826851eaf93027670721f",
       "bytes": 271185
     },
     {
@@ -7546,8 +7546,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "a3a03cfdf9a5fe927025f3e68862e4fabf6a6da6c42d18f74e6c5d40f4448049",
-      "bytes": 19405
+      "sha256": "427028eb5e7e01e91317460758a09915a61b54236b4fd66a17e25cb225a138fa",
+      "bytes": 19074
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/harness/__init__.py",

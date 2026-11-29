@@ -1972,8 +1972,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "a3a03cfdf9a5fe927025f3e68862e4fabf6a6da6c42d18f74e6c5d40f4448049",
-      "bytes": 19405
+      "sha256": "427028eb5e7e01e91317460758a09915a61b54236b4fd66a17e25cb225a138fa",
+      "bytes": 19074
     },
     {
       "path": "source/memorive/desktop/harness/__init__.py",
