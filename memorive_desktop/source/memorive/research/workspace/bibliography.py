@@ -23,7 +23,7 @@ def ris(text):
         if not fields:
             return
         val=lambda *keys:next((fields[k][0] for k in keys if fields.get(k)),'')
-        rows.append(record({'title':val('TI','Initialization','CT'),'authors':fields.get('AU',[])+fields.get('A1',[]),
+        rows.append(record({'title':val('TI','T1','CT'),'authors':fields.get('AU',[])+fields.get('A1',[]),
             'year':val('PY','Y1','DA'),'doi':val('DO'),'abstract':val('AB','N2'),
             'files':fields.get('L1',[])+fields.get('L4',[])},val('ID')))
     for line in text.splitlines():

@@ -6527,8 +6527,8 @@
     },
     {
       "path": "source/memorive/research/workspace/bibliography.py",
-      "sha256": "899ff15af7eb4a4a9ed3d35421b78118de40d796a87dd363c0c2d8a1ed614dcb",
-      "bytes": 6910
+      "sha256": "c914f49397e534e8690c189206034d6501cb4d8b295696526f136f7aae9b11fa",
+      "bytes": 6898
     },
     {
       "path": "source/memorive/research/workspace/chat_files.py",
