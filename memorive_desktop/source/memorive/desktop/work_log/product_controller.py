@@ -904,9 +904,10 @@ class WorkLogProductController:
         state = self._load()
         for key, value in accepted.items():
             state[key] = value
+        self._validate_state(state)
+        projection = self._list(accepted)
         self._save(state)
-        projection = self._list({})
-        return {"schema_version": "WorkLogWorkLogFilterReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "row_count": projection["row_count"], "revision": self._load()["revision"], "status": "PASS"}
+        return {"schema_version": "WorkLogWorkLogFilterReceipt-v1", "view_snapshot_id": projection["view_snapshot_id"], "row_count": projection["row_count"], "revision": state["revision"], "status": "PASS"}
 
     def _resolve_job_locator(self, accepted: dict[str, Any]) -> Any:
         self._require_keys(accepted, {"job_locator"})
