@@ -1982,8 +1982,8 @@
     },
     {
       "path": "source/memorive/desktop/harness/faults.py",
-      "sha256": "a95eceec5bb300b7bb9ec45a867bbdf847c1f6ba6b801fd1382ff17309a28230",
-      "bytes": 10500
+      "sha256": "dbc14a726043ec7639ca47502a40e3c01297780789f332f15dcecaafba72411b",
+      "bytes": 10563
     },
     {
       "path": "source/memorive/desktop/harness/fixture.py",

@@ -67,7 +67,8 @@ async def run_fault_matrix(
     if fault_root.exists():
         raise FileExistsError(fault_root)
     fault_root.mkdir(parents=True)
-    baseline = facade.get_job(job_id)
+    baseline = store.read_job(job_id)
+    display_baseline = facade.get_job(job_id)
     baseline_integrity = store.integrity_report()
     rows: list[dict[str, Any]] = []
 
@@ -81,7 +82,7 @@ async def run_fault_matrix(
         {
             "fault": "UI_CRASH",
             "status": "PASS_RECOVERED",
-            "durable_state_exact": restarted == baseline,
+            "durable_state_exact": restarted == display_baseline,
             "duplicate_effect_count": 0,
             "recovery": "RECREATE_UI_CONSUMER_FROM_DURABLE_STORE",
         }
@@ -94,7 +95,7 @@ async def run_fault_matrix(
         {
             "fault": "SERVICE_KILL",
             "status": "PASS_RECOVERED",
-            "durable_state_exact": before_service == after_service == baseline,
+            "durable_state_exact": before_service == after_service == display_baseline,
             "restart_count": service.restart_count,
             "duplicate_effect_count": 0,
         }
