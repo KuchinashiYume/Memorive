@@ -150,12 +150,13 @@ class Attachments:
             return dict(reused, name=path.name)
         dest = self.root / (content_hash + path.suffix.lower())
         io_dest = windows_io_path(dest)
-        if io_dest.exists():  # added before: the copy on disk must still be that content
-            if digest(io_dest.read_bytes()) != content_hash:
-                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
-        else:
-            with io_dest.open('xb') as output:
-                output.write(raw)
+        from memorive.research.workspace.skill_bridge import _snapshot
+        try:
+            _snapshot(io_dest, raw)
+        except ValueError as exc:
+            if str(exc) == 'SKILL_SNAPSHOT_CONFLICT':
+                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT') from exc
+            raise
         with self.store.tx() as db:
             old = self.store.get('artifact', identity, db=db)
             reusable = bool(old and old['state'] == 'active')
