@@ -5112,8 +5112,8 @@
     },
     {
       "path": "source/memorive/models/gateway/providers/ollama.py",
-      "sha256": "6747fc6ba2c0891187a243a57ad57acf1e836481a32d3abdaee0fe5ac53e88ce",
-      "bytes": 3528
+      "sha256": "a9dd4e1d4775822ce6b186d1ed2c102442ec8eaddd211f59e9b13256103f93c6",
+      "bytes": 3645
     },
     {
       "path": "source/memorive/models/gateway/providers/openai.py",

@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "e74e67014c07d4b2241e822b89fd2493478569220ca028dcdcb17992acd85107",
+      "sha256": "e89210362d504b83abfdcef84bb5f0bb6356765b122f941a751bd76b6aa29aca",
       "bytes": 271185
     },
     {
@@ -5146,8 +5146,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/providers/ollama.py",
-      "sha256": "6747fc6ba2c0891187a243a57ad57acf1e836481a32d3abdaee0fe5ac53e88ce",
-      "bytes": 3528
+      "sha256": "a9dd4e1d4775822ce6b186d1ed2c102442ec8eaddd211f59e9b13256103f93c6",
+      "bytes": 3645
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/providers/openai.py",

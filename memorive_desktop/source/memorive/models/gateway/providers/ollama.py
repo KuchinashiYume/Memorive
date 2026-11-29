@@ -58,7 +58,9 @@ class OllamaAdapter(ProviderAdapter):
         req = urllib.request.Request(probe, method="GET")      # no body, no text
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        have = {(m.get("model") or m.get("name") or "").split(":")[0]
-                for m in (data.get("models") or [])}           # compared without the :tag
-        return {"ready": slot.model_id in have, "want": slot.model_id,
-                "have": sorted(have), "probe": probe}
+        installed = {m.get("model") or m.get("name") or ""
+                     for m in (data.get("models") or [])}
+        wanted = slot.model_id.removesuffix(":latest")
+        ready = any(name.removesuffix(":latest") == wanted for name in installed)
+        return {"ready": ready, "want": slot.model_id,
+                "have": sorted({name.split(":")[0] for name in installed}), "probe": probe}
