@@ -208,6 +208,9 @@ class Opportunities:
                                                                    'response_schema': finder.SCHEMA})
         write(self.r.run_path(run_id) / f'model_result_{number}.json', sealed(response))
         calls = len((response.get('execution_receipt') or {}).get('physical_call_ids') or [])
+        previous = read(self.r.run_path(run_id) / 'state.json')
+        self.r.update_state(run_id, model_calls=previous['model_calls'] + calls,
+                            paid_model_calls=previous['paid_model_calls'] + (calls if snap['profile_kind'] == 'API' else 0))
         verified_result(response, snap)
         return (*finder.checked(response.get('response'), group), snap, calls)
 
@@ -247,20 +250,19 @@ class Opportunities:
                 write(path / 'papers.json', sealed({'papers': [{k: v for k, v in paper.items() if k != 'chunks'} for paper in papers]}))
                 groups = finder.groups(papers)
                 r.update_state(run_id, stage='COMPOSING', paper_count=len(papers), group_count=len(groups))
-                found, dropped, failed, calls, model = [], [], [], 0, None
+                found, dropped, failed, model = [], [], [], None
                 for number, group in enumerate(groups, 1):
                     check()
                     try:
-                        kept, lost, snap, used = self._ask(run_id, number, group, params, check)
+                        kept, lost, snap, _ = self._ask(run_id, number, group, params, check)
                     except Exception as exc:
                         failed.append({'group': number, 'papers': [p['title'] for p in group], 'error': str(exc)[:180]})
                         continue
-                    model = model or snap
-                    calls += used
+                    if model is None:
+                        model = snap
+                        r.update_state(run_id, report_model=model)
                     found += kept
                     dropped += [dict(row, group=number) for row in lost]
-                    r.update_state(run_id, report_model=model, model_calls=calls,
-                                   paid_model_calls=calls if model['profile_kind'] == 'API' else 0)
                 if len(failed) == len(groups):
                     raise ValueError(failed[0]['error'] if re.fullmatch('[A-Z0-9_: -]{1,180}', failed[0]['error']) else 'OPPORTUNITIES_MODEL_FAILED')
                 check()
@@ -269,6 +271,7 @@ class Opportunities:
                 # The result lists what is new; one found again stays in the ledger as it was.
                 earlier = read_ledger(r.root)['items']
                 new = [item for item in found if item['fingerprint'] not in earlier]
+                usage = read(path / 'state.json')
                 result = sealed({
                     'schema_version': 'ResearchOpportunities-v1', 'kind': 'opportunities', 'period': None,
                     'status': 'PARTIAL' if failed else 'SUCCEEDED', 'language_context': language, 'focus': params['focus'],
@@ -276,7 +279,7 @@ class Opportunities:
                     'card_sha256s': sorted(paper['card_sha256'] for paper in papers),
                     'opportunities': new, 'dropped': dropped, 'failed_groups': failed,
                     'model': {k: model[k] for k in ('model_name', 'display_name', 'profile_kind')},
-                    'model_calls': calls, 'paid_model_calls': calls if model['profile_kind'] == 'API' else 0,
+                    'model_calls': usage['model_calls'], 'paid_model_calls': usage['paid_model_calls'],
                     'markdown': finder.markdown(new, day=today(), paper_count=len(papers),
                                                 earlier=len(earlier), language=language)})
                 write(path / 'result.json', result)
