@@ -1377,11 +1377,19 @@ class InboxController:
             return (group, _newest_first(created_at) if group == 3 else created_at, item["item_id"])
 
         # A queued file waits for the models when a step of the workflow has none: dispatch would refuse it, the
-        # automatic run leaves it waiting, and before v2.00 its card only said "queued". Asked once per projection.
+        # automatic run leaves it waiting, and before v2.00 its card only said "queued". A file already dispatched
+        # (a pending intent, still queued while the worker is full) runs with the workflow its intent froze, so it
+        # waits for nothing. The workflow is asked once per projection.
         provider = getattr(self, "workflow_snapshot_provider", None)
-        models_missing = bool(provider) and any(
-            item["state"] == "QUEUED" and self._uses_workflow(item) for item in visible
-        ) and provider().get("configuration_ready") is not True
+        waiting: set[str] = set()
+        if provider:
+            pending = {intent["item_id"] for intent in self.store.list_intents("PENDING")}
+            waiting = {
+                item["item_id"] for item in visible
+                if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending
+            }
+            if waiting and provider().get("configuration_ready") is True:
+                waiting = set()
         cards = []
         for item in sorted(visible, key=key):
             state = item["state"]
@@ -1399,7 +1407,7 @@ class InboxController:
                     "state": state,
                     **self._execution_presentation(item),
                     "execution_waiting": bool(item.get('execution_waiting')),
-                    "waiting_for_models": models_missing and state == "QUEUED" and self._uses_workflow(item),
+                    "waiting_for_models": item["item_id"] in waiting,
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),
