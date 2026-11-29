@@ -509,7 +509,10 @@ class ProductApi(
             if method in REVIEW_METHODS:
                 return self._service.call(method,accepted)
             if method in CURRENT_TASK_METHODS:
-                return self._current_task.call(method, accepted)
+                result = self._current_task.call(method, accepted)
+                if method == "current_task.select_task" and research is not None:
+                    research.selected_run = None
+                return result
             if method in MESSAGES_METHODS:
                 if method == "messages.notification_deliver":
                     if set(accepted) != {"message_id"}:
