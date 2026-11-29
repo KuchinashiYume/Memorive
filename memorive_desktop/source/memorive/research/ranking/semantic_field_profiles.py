@@ -407,8 +407,7 @@ def validate_semantic_field_embedding_overlay(
     records = result["records"]
     if isinstance(records, (str, bytes)) or not isinstance(records, Sequence) or not records:
         raise ContractViolation("semantic overlay records must be a non-empty array")
-    if result["record_count"] != _positive_int(result["record_count"], "record_count"):
-        raise ContractViolation("semantic overlay record_count is invalid")
+    _positive_int(result["record_count"], "record_count")
     if result["record_count"] != len(records):
         raise ContractViolation("semantic overlay record_count mismatch")
 
