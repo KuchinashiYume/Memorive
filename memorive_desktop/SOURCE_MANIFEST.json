@@ -3692,8 +3692,8 @@
     },
     {
       "path": "source/memorive/exams/evaluation/card_reviewer_exam.py",
-      "sha256": "10de3eed44ea2b441157669caeb02dc0eb377984895f980b471272f4ac3c9567",
-      "bytes": 77115
+      "sha256": "bf7b0609a48e1a00811c619821e61902a35bb6443e5a17380f2db5f3f37300c7",
+      "bytes": 77300
     },
     {
       "path": "source/memorive/exams/evaluation/card_reviewer_exam_assets.py",

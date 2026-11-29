@@ -172,9 +172,15 @@ def resolve_json_pointer(value: Any, pointer: Any) -> tuple[bool, Any]:
                 return False, POINTER_MISSING
             current = current[part]
         elif isinstance(current, list):
-            if not part.isdigit() or int(part) >= len(current):
+            if not part.isdigit():
                 return False, POINTER_MISSING
-            current = current[int(part)]
+            try:
+                index = int(part)
+            except ValueError:
+                return False, POINTER_MISSING
+            if index >= len(current):
+                return False, POINTER_MISSING
+            current = current[index]
         else:
             return False, POINTER_MISSING
     return True, current
