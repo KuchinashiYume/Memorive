@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4f48d8e5cda3dea87b7899aee0829ea851f22c11977ca81eaa3c66c57caf2c78",
+      "sha256": "a3dd82b92fefb001d0c594a4f17475d37f3eb8a9880d8329ca160b88150dd89d",
       "bytes": 271185
     },
     {
@@ -6566,8 +6566,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/query_plan.py",
-      "sha256": "10240820e54639eac810c4727f43f289ac7ac5c85565c86ebdd6596d37e92038",
-      "bytes": 8688
+      "sha256": "3cdb52f0f35aa86084df052a9ab935d5220c900b7b5ac20cb62e8fb016d8b9bc",
+      "bytes": 8703
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/readable.py",
@@ -6596,8 +6596,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/work_index.py",
-      "sha256": "2a1df15074bd1bdee4d4351e9ea84af5425e8d7288f28180459ff9b4f1cb382f",
-      "bytes": 20095
+      "sha256": "3dae422ada3c7d370c91edd738a050db70a1a42b8dc292d685fa244c61b8a5df",
+      "bytes": 20117
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/wos.py",

@@ -202,10 +202,11 @@ class WorkIndex:
                 wid=self._ensure(db,row)
                 if wid is None or not row.get('primary_direction_id'):
                     continue
-                if any(canonical_manifestation(r[0])==manifestation(row) for r in db.execute('SELECT manifestation FROM delivered WHERE work_id=? AND direction_id=?',(wid,row['primary_direction_id']))):
+                variant=manifestation(row)
+                if any(canonical_manifestation(r[0])==variant for r in db.execute('SELECT manifestation FROM delivered WHERE work_id=? AND direction_id=?',(wid,row['primary_direction_id']))):
                     continue
                 db.execute('INSERT OR IGNORE INTO delivered VALUES(?,?,?,?,?)',
-                    (wid,manifestation(row),row['primary_direction_id'],run_id,encode(row)))
+                    (wid,variant,row['primary_direction_id'],run_id,encode(row)))
             db.execute('INSERT OR REPLACE INTO indexed_inputs VALUES(?,?)',('history:'+run_id,fingerprint))
             db.commit()
 

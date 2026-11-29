@@ -114,9 +114,10 @@ def assess(record,direction,seeds,options):
     context_required=bool(direction.get('keywords'))
     supported=bool(base and len(matched)>=needed and (not context_required or keywords))
     comparisons=[]
+    terms=base|set().union(*(tokens(k) for k in direction.get('keywords',[])))
     for seed in seeds:
         sb=seed.get('bibliographic',seed)
-        shared=sorted(tokens(sb.get('title','')+' '+(sb.get('abstract') or ''))&all_tokens&(base|set().union(*(tokens(k) for k in direction.get('keywords',[])))))
+        shared=sorted(tokens(sb.get('title','')+' '+(sb.get('abstract') or ''))&all_tokens&terms)
         if shared: comparisons.append({'seed_id':seed.get('seed_id'),'seed_title':sb.get('title'),
             'shared_terms':shared,'evidence_scope':'TITLE_AND_ABSTRACT' if abstract and sb.get('abstract') else 'TITLE_OR_PARTIAL_ABSTRACT',
             'relationship':'SHARED_TOPIC_TERMS_NOT_MECHANISM_PROOF'})
