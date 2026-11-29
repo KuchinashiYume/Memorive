@@ -3132,8 +3132,8 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/writing.py",
-      "sha256": "a31f84592640455d65e3d4b551b64c729c9491326b38cd3d98be0b5adb253c58",
-      "bytes": 16179
+      "sha256": "f54a1837b6a23a13e49b5e5ff82dad3d640a68b02b56b0c5b2cf0d2d545e0ad1",
+      "bytes": 16191
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium_engine.py",
