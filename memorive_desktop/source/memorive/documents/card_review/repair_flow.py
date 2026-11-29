@@ -339,18 +339,18 @@ def _partition_repair_bundle(
     base = {key: copy.deepcopy(value) for key, value in bundle.items() if key != "targets"}
     targets = list(bundle.get("targets", []))
     signatures = []
+    signature_counts = defaultdict(int)
     for target in targets:
         sources = target.get("candidate_sources")
         if not isinstance(sources, list):
             raise RepairContractError("repair target candidate_sources must be a list")
-        signatures.append(tuple(sorted({
+        signature = tuple(sorted({
             row.get("chunk_id")
             for row in sources
             if isinstance(row, dict) and isinstance(row.get("chunk_id"), str)
-        })))
-    signature_counts = {
-        signature: signatures.count(signature) for signature in set(signatures)
-    }
+        }))
+        signatures.append(signature)
+        signature_counts[signature] += 1
     grouped: dict[tuple, list[dict]] = {}
     for target, signature in zip(targets, signatures):
         # Matching source scopes stay together even across fields; a one-off scope joins its siblings in the
