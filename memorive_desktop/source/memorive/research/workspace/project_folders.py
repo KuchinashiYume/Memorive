@@ -374,6 +374,8 @@ class ProjectFolders:
             return None  # not there now, or its link taken away by hand
         link = path / LINK
         before, text = _read(link)
+        if text is None:
+            return None
         try:
             named = json.loads(text)
         except ValueError:
