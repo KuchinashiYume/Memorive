@@ -292,7 +292,8 @@ def empty_inbox(folder, sha256: str) -> bool:
     """
     import hashlib
     path = Path(folder) / INBOX
-    aside = path.with_name(f'{INBOX}.filing-{sha256[:12]}')
+    from uuid import uuid4
+    aside = path.with_name(f'{INBOX}.filing-{sha256[:12]}-{uuid4().hex}')
     try:
         os.replace(path, aside)
     except OSError:
