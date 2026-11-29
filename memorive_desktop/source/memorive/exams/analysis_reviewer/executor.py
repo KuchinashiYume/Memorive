@@ -1022,7 +1022,8 @@ class QualityAnalysisReviewerExamSuccessorExecutor(QualityCardReviewerExamExecut
                 "external_process_launches": run.state["external_process_launches"],
                 "token_usage": run.state["token_usage"],
                 "estimated_cost_cny": (
-                    round(run.state["estimated_cost_cny"], 9)
+                    (round(run.state["estimated_cost_cny"], 9)
+                     if run.state.get("cost_estimate_complete", True) else None)
                     if run.plan["profile_kind"] == "API"
                     else (0.0 if run.plan["profile_kind"] == "LOCAL" else None)
                 ),
