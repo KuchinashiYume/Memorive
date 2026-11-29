@@ -836,6 +836,8 @@ def derive_facet_coverage_inputs(
 
     results: list[FacetCoverageInput] = []
     all_ids = [facet.facet_id for facet in facets]
+    # _facet_token strips -ed, -es and -ing from increased/decreases/increasing.
+    result_signals = _RESULT_SIGNAL_TOKENS | {'increas', 'decreas'}
     member_vocab = None
     for facet in facets:
         sibling_tokens: set[str] = set()
@@ -891,7 +893,7 @@ def derive_facet_coverage_inputs(
                 continue
             if not matched_bigrams:
                 continue
-            if not (unit_tokens & _RESULT_SIGNAL_TOKENS):
+            if not (unit_tokens & result_signals):
                 continue
             numeric = bool(_NUMERIC_EVIDENCE.search(evidence_text))
             new_bigrams = matched_bigrams - seen_bigrams
