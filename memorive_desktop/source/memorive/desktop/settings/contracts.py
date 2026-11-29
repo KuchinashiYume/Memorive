@@ -740,15 +740,18 @@ def _validate_workflow(value: Any) -> dict[str, Any]:
         raise ValueError("WORKFLOW_TYPE_INVALID")
     _exact_fields(value, {"nodes"}, "WORKFLOW")
     nodes = value["nodes"]
-    if not isinstance(nodes, list) or [row.get("node_id") for row in nodes] != list(
-        WORKFLOW_IDS
-    ):
+    if not isinstance(nodes, list):
+        raise ValueError("WORKFLOW_NODE_DENOMINATOR_DRIFT")
+    node_ids = []
+    for row in nodes:
+        if not isinstance(row, Mapping):
+            raise ValueError("WORKFLOW_NODE_TYPE_INVALID")
+        node_ids.append(row.get("node_id"))
+    if node_ids != list(WORKFLOW_IDS):
         raise ValueError("WORKFLOW_NODE_DENOMINATOR_DRIFT")
     accepted = []
     definitions = {row[0]: row for row in WORKFLOW_DEFINITIONS}
     for row in nodes:
-        if not isinstance(row, Mapping):
-            raise ValueError("WORKFLOW_NODE_TYPE_INVALID")
         _exact_fields(
             {key: value for key, value in row.items() if key != "fallback_profile_ref"},
             {

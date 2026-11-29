@@ -2222,8 +2222,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/contracts.py",
-      "sha256": "f0acca1bcc75384a2299bf853c5eb0f4636a82e00671a3e4d4374102a8ef0a7f",
-      "bytes": 51119
+      "sha256": "08759cca73478018d36c92ec64ef7528cd1575c3de3d2f65ea5e1d4800738b2b",
+      "bytes": 51228
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
