@@ -108,15 +108,27 @@ class SkillTargets:
             skills = Path(folder)
             label = 'folder-' + hashlib.sha256(str(skills).encode()).hexdigest()[:8]
         target = skills / SKILL
-        if target.exists():
-            base = self.data / 'skill_backups' / (time.strftime('%Y%m%d-%H%M%S') + '-' + label)
-            backup, n = base, 1
-            while backup.exists():   # installed twice within a second
-                backup, n = base.with_name(f'{base.name}-{n}'), n + 1
-            backup.mkdir(parents=True)
-            shutil.move(str(target), str(backup / SKILL))
+        from tempfile import TemporaryDirectory
+
         skills.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(self.shipped, target, ignore=IGNORED)
+        with TemporaryDirectory(dir=skills) as staging:
+            replacement = Path(staging) / SKILL
+            shutil.copytree(self.shipped, replacement, ignore=IGNORED)
+            backup = None
+            if target.exists():
+                base = self.data / 'skill_backups' / (time.strftime('%Y%m%d-%H%M%S') + '-' + label)
+                backup, n = base, 1
+                while backup.exists():   # installed twice within a second
+                    backup, n = base.with_name(f'{base.name}-{n}'), n + 1
+                backup.mkdir(parents=True)
+                shutil.move(str(target), str(backup / SKILL))
+            try:
+                replacement.rename(target)
+            except OSError:
+                if backup is not None and not target.exists():
+                    shutil.move(str(backup / SKILL), str(target))
+                    backup.rmdir()
+                raise
         return self.targets()
 
     def forget(self, folder):

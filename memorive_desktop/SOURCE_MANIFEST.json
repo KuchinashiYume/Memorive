@@ -6707,8 +6707,8 @@
     },
     {
       "path": "source/memorive/research/workspace/skill_install.py",
-      "sha256": "28b7b35502e266d586f2ce41793d6ac6a7c6ca8c65ad3770a4f2066c8ab57e5f",
-      "bytes": 7030
+      "sha256": "0cbdddd1174b54bff0965ca2120e0096b8bd4ccdbd3e918565c9755174725b75",
+      "bytes": 7532
     },
     {
       "path": "source/memorive/research/workspace/skill_pdf.py",
