@@ -2332,8 +2332,8 @@
     },
     {
       "path": "source/memorive/desktop/test_console/expressions.py",
-      "sha256": "4e50eb83d5f3950591588b28420e1feb3c994acf13cedb2e4dddab53de0b260f",
-      "bytes": 9269
+      "sha256": "0884b85f8b289bfa769433c6984254a6b830980ef73d7c97cf45abe3b15853fb",
+      "bytes": 9279
     },
     {
       "path": "source/memorive/desktop/test_console/product_adapter.py",
