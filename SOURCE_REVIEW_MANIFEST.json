@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "05ae06b0cf3b2c54c9de902c381a154ba7a11683c1649caf10a50a7a2ad15e76",
+      "sha256": "24e2a9e8f3a27bb80e202ade8c13cef8ce31fe3b95e91d364886b0c6385f25d1",
       "bytes": 271185
     },
     {
@@ -6476,8 +6476,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/research_handoff_research_analysis_cross_topic_api_runner.py",
-      "sha256": "4cae1992d649cef217b09ab34f55e7621f9f3bd74134c0f081167308c195e053",
-      "bytes": 29108
+      "sha256": "7246f6e26dcc713a043d7e9f3fb88b4e7f1ebe2263f83b86ccadafcdffecd180",
+      "bytes": 29227
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/retrieval_quality_research_analysis_quality_artifacts.py",

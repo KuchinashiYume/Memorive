@@ -454,6 +454,10 @@ def run_cross_topic_analysis(
 
     _require_safe_id(expected_provider, "EXPECTED_PROVIDER")
     _require_safe_id(expected_model, "EXPECTED_MODEL")
+    if isinstance(output_schema, Mapping):
+        output_schema = deepcopy(dict(output_schema))
+    if isinstance(expected_execution, Mapping):
+        expected_execution = deepcopy(dict(expected_execution))
     payload = build_cross_topic_payload(
         request=request,
         artifacts=artifacts,
@@ -488,15 +492,12 @@ def run_cross_topic_analysis(
         raise CrossTopicRunnerError("STREAM_MODE_MISMATCH")
     raw_text = response.get("text")
     output = _parse_output(raw_text)
-    schema = _validate_output_schema(output_schema)
     try:
-        jsonschema.Draft202012Validator(schema).validate(output)
+        jsonschema.Draft202012Validator(output_schema).validate(output)
     except jsonschema.ValidationError as exc:
         raise CrossTopicRunnerError("MODEL_OUTPUT_SCHEMA_INVALID") from exc
-    if expected_execution is not None:
-        expected = dict(expected_execution)
-        if output.get("execution") != expected:
-            raise CrossTopicRunnerError("EXECUTION_BINDING_MISMATCH")
+    if expected_execution is not None and output.get("execution") != expected_execution:
+        raise CrossTopicRunnerError("EXECUTION_BINDING_MISMATCH")
     if semantic_validator is not None:
         try:
             semantic_validator(output)
