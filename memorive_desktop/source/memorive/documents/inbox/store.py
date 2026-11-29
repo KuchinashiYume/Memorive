@@ -379,6 +379,7 @@ class InboxStore:
         sequence number.
         """
         with closing(self._connect()) as connection:
+            connection.execute("BEGIN")
             events = connection.execute(
                 "SELECT sequence,item_id FROM events WHERE sequence>? ORDER BY sequence LIMIT ?", (after_sequence, limit)
             ).fetchall()
