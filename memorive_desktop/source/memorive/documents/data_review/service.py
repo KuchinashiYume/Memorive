@@ -137,11 +137,12 @@ class ReviewService:
         if len(raw)>MAX_BYTES:
             raise ValueError('REVIEW_RAW_MD_SIZE_BUDGET_EXCEEDED')
         text=raw.decode('utf-8-sig')
-        sha=digest(text.encode('utf-8'))
+        encoded=text.encode('utf-8')
+        sha=digest(encoded)
         if state.get('raw_sha256') and state['raw_sha256']!=sha:
             raise ValueError('REVIEW_RAW_VERSION_CHANGED_REQUIRES_NEW_JOB')
         saved=self.raw_path(context.job_id)
-        atomic(saved,text.encode('utf-8'))
+        atomic(saved,encoded)
         changes={'raw_path':str(saved),'raw_sha256':sha,'raw_artifact_sha256':digest(raw),'language_context':source_language_context(text),'source_language_evidence':source_language_evidence(text)}
         if state['logic_selected'] and state['logic_state']=='WAITING_INPUT':
             try:
@@ -232,7 +233,8 @@ class ReviewService:
         omissions=metadata.get('omissions',[]) if isinstance(metadata,dict) else []
         if not omissions:
             return
-        receipt_key=digest({'card_sha256':digest(card_bytes),'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
+        card_sha256=digest(card_bytes)
+        receipt_key=digest({'card_sha256':card_sha256,'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
         if state.get('card_assist_key')==receipt_key:
             return
         old=self.store.report(state['data_report_id'])
@@ -298,7 +300,7 @@ class ReviewService:
             return
         report=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=rules,supplemental_records=records,checkpoint=execution_checkpoint)
         report['language_context']=state.get('language_context') or source_language_context(raw)
-        report.update(predecessor_report_id=old['report_id'],card_sha256=digest(card_bytes),card_assistance=attempts,
+        report.update(predecessor_report_id=old['report_id'],card_sha256=card_sha256,card_assistance=attempts,
             automatic_card_associations=associations,original_document_sha256=context.source_sha256,
             raw_artifact_sha256=state.get('raw_artifact_sha256',state['raw_sha256']))
         report.pop('report_sha256',None)

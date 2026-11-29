@@ -170,14 +170,15 @@ def global_segment(text,parts,responses,*,max_chars,packed_max_chars=None):
         inventory.append({'segment_id':part['segment_id'],'start_line':part['start_line'],'end_line':part['end_line'],'context_start_line':part['context_start_line'],
             'local_pass_completed':checked['completed'],'complete':index.get('complete') is True,
             'limitations':list(index.get('limitations',[])),'items':items,'finding_lines':finding_lines})
+    ordered=sorted(selected)
     part={'segment_id':'global-relations','mode':'GLOBAL_RELATIONS','start_line':1,'end_line':len(lines),'context_start_line':1,
         'input_contract':GLOBAL_INPUT_CONTRACT,'whole_document_reread':False,
         'source_segment_ids':[p['segment_id'] for p in parts],'inventory':inventory,'input_limitations':list(dict.fromkeys(limitations)),
-        'allowed_lines':sorted(selected),'text':'\n'.join('L'+str(i)+': '+lines[i-1] for i in sorted(selected))}
+        'allowed_lines':ordered,'text':'\n'.join('L'+str(i)+': '+lines[i-1] for i in ordered)}
     if not selected:
         part['not_run_reason']='GLOBAL_RELATION_SOURCE_INVENTORY_EMPTY'
     else:
-        packed={**part,'text':'','source_packet':source_packet(lines,sorted(selected))}
+        packed={**part,'text':'','source_packet':source_packet(lines,ordered)}
         plain_space=max_chars-_json_bytes(part)
         packed_space=(max_chars if packed_max_chars is None else packed_max_chars)-_json_bytes(packed)
         if max(plain_space,packed_space)<0:
