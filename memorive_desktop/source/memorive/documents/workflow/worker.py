@@ -535,6 +535,11 @@ class CoreVerticalWorker:
         temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
         try:
             shutil.copyfile(windows_io_path(original), windows_io_path(temporary))
+            # An external sync can change the attachment after the locator returns.
+            # Keep failed restores out of the inbox so a later attempt can fetch it again.
+            from memorive.documents.storage.files import sha256_of
+            if sha256_of(windows_io_path(temporary)) != str(held["sha256"]).upper():
+                raise ValueError("Core_BOUND_SOURCE_HASH_MISMATCH")
             os.replace(windows_io_path(temporary), windows_io_path(path))
         finally:
             if temporary.exists():
