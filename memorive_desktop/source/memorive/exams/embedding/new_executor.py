@@ -848,6 +848,9 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             collected: dict[str, list[float]] = {}
             batch_size = int(run.plan["maximum_inputs_per_model_request"])
             for start_index in range(0, len(rows), batch_size):
+                cap = run.plan.get("budget_cap_cny")
+                if cap is not None and (not run.state["cost_estimate_complete"] or run.state["estimated_cost_cny"] >= cap):
+                    raise ValueError("WORKFLOW_MODEL_EXAM_COST_CAP_NOT_VERIFIABLE_OR_EXCEEDED")
                 batch_rows = rows[start_index : start_index + batch_size]
                 inputs = [str(row["text"]) for row in batch_rows]
                 input_ids = [str(row["key"]) for row in batch_rows]
