@@ -2872,8 +2872,8 @@
     },
     {
       "path": "source/memorive/documents/inbox/path_policy.py",
-      "sha256": "9bb77f80ce2d453309d22442786bc9b09171f295bcb3dd39a0ec501249149386",
-      "bytes": 5488
+      "sha256": "2356fe4ba10dda6874726d7efe0a5464bb24c7e157d0ddd29e362633a7a2570d",
+      "bytes": 6124
     },
     {
       "path": "source/memorive/documents/inbox/service_adapter.py",

@@ -100,7 +100,22 @@ class PathSecurityPolicy:
             raise InboxError("IMPORT_EMPTY_FILE")
         if size > self.maximum_bytes or override.get("oversize"):
             raise InboxError("IMPORT_FILE_OVERSIZE")
-        free_bytes = int(override.get("free_bytes", self.minimum_free_bytes * 4 + size))
+        if "free_bytes" in override:
+            free_bytes = int(override["free_bytes"])
+        else:
+            from shutil import disk_usage
+
+            target = windows_io_path(self.destination_root)
+            while True:
+                try:
+                    free_bytes = disk_usage(target).free
+                    break
+                except FileNotFoundError as exc:
+                    if target == target.parent:
+                        raise InboxError("IMPORT_DESTINATION_UNAVAILABLE", retryable=True) from exc
+                    target = target.parent
+                except OSError as exc:
+                    raise InboxError("IMPORT_DESTINATION_UNAVAILABLE", retryable=True) from exc
         if free_bytes < self.minimum_free_bytes + size:
             raise InboxError("IMPORT_DISK_SPACE_INSUFFICIENT", retryable=True)
         return {
