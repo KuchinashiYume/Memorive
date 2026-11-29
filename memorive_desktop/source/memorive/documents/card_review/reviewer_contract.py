@@ -210,7 +210,8 @@ def validate_full_review(
             errors.append("ATOM_STATUS_INVALID")
         errors.extend(_evidence_errors(review.get("evidence_chunk_ids"), chunk_by_id, paper_id))
         reviewed[atom_id] = review
-    if set(reviewed) != set(required):
+    reviewed_all = set(reviewed) == set(required)
+    if not reviewed_all:
         errors.append("REQUIRED_ATOM_UNREVIEWED")
 
     missing_claims = payload.get("missing_claims")
@@ -227,7 +228,7 @@ def validate_full_review(
         else:
             errors.append("ISSUE_NOT_OBJECT")
 
-    all_supported = bool(required) and set(reviewed) == set(required) and all(
+    all_supported = bool(required) and reviewed_all and all(
         review.get("status") == "SUPPORTED" for review in reviewed.values()
     )
     coverage_supported = coverage_complete and all(
