@@ -2067,8 +2067,8 @@
     },
     {
       "path": "source/memorive/desktop/service/adapters.py",
-      "sha256": "c02c513a2adde4664106a491e64bb02548053f6d7c77331d921b0505393206b6",
-      "bytes": 5628
+      "sha256": "647bcb792ac87f21c4cf655411fea3d60433eef52aecb7fa6863d4e167fe9858",
+      "bytes": 5613
     },
     {
       "path": "source/memorive/desktop/service/capability_adapters.py",

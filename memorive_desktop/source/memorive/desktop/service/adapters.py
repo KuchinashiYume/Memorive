@@ -83,16 +83,16 @@ class FacadeAdapter:
             if not isinstance(accepted, dict) or not isinstance(accepted.get("events"), list):
                 raise ProtocolViolation("WATCH_RESULT_SHAPE_INVALID")
             events = accepted["events"]
-            accepted["backpressure"] = {
-                "schema_version": "WatchBackpressure-v1",
-                "available_count": len(events),
-                "returned_count": min(len(events), self.watch_batch_max),
-                "truncated": len(events) > self.watch_batch_max,
-                "resume_after_sequence": accepted.get("next_sequence", params.get("after_sequence", 0)),
-            }
             accepted["events"] = events[: self.watch_batch_max]
             if accepted["events"]:
                 accepted["next_sequence"] = accepted["events"][-1]["sequence"]
+            accepted["backpressure"] = {
+                "schema_version": "WatchBackpressure-v1",
+                "available_count": len(events),
+                "returned_count": len(accepted["events"]),
+                "truncated": len(events) > self.watch_batch_max,
+                "resume_after_sequence": accepted.get("next_sequence", params.get("after_sequence", 0)),
+            }
         return accepted
 
     def parity_projection(self) -> dict[str, Any]:

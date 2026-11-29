@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a941cd37ee9850de484b743733ec0a97b7e8fff621f80241c072758f2e583d75",
+      "sha256": "6d2b444fa6fd3ba50ac0edb218860e6e0d798fa6d059bb82ee3e4ab201b8db80",
       "bytes": 271185
     },
     {
@@ -7641,8 +7641,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/adapters.py",
-      "sha256": "c02c513a2adde4664106a491e64bb02548053f6d7c77331d921b0505393206b6",
-      "bytes": 5628
+      "sha256": "647bcb792ac87f21c4cf655411fea3d60433eef52aecb7fa6863d4e167fe9858",
+      "bytes": 5613
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/client.py",
