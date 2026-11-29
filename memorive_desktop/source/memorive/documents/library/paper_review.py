@@ -53,9 +53,10 @@ class PaperReview:
         files = {key:value['content_sha256'] for key,value in children.items()}
         manifest = {'source_sha256':entry['source_content_sha256'], 'job_id':entry['job_id'], 'files':files}
         digest = hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()
-        if verify and not _held_and_gone(entry):
-            lib.read_core_entry_file(entry,root_field='source_root',path_field='source_private_path',
-                sha256_field='source_content_sha256',error_scope='SOURCE')
+        if verify:
+            if not _held_and_gone(entry):
+                lib.read_core_entry_file(entry,root_field='source_root',path_field='source_private_path',
+                    sha256_field='source_content_sha256',error_scope='SOURCE')
             for child in children.values():
                 lib.read_core_entry_file(child,root_field='artifact_root',path_field='private_path',
                     sha256_field='content_sha256',error_scope='ARTIFACT')
