@@ -775,7 +775,7 @@ def build_atomic_delta_view(
             claim_type = str(claim.get("claim_type") or "")
             take = False
             if kind in ("scalar", "field_anchor") and field is not None:
-                take = claim_path == field or claim_type == f"{field}_source_anchor"
+                take = _claim_field(claim) == field
             elif kind in ("list_item", "append_list_item"):
                 take = claim_path == realized_path or (field is not None and claim_type == f"{field}_source_anchor")
             elif kind == "key_data":
