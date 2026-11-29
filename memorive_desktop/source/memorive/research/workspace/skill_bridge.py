@@ -35,12 +35,28 @@ def transport(workspace):
 
 
 def _snapshot(path, data):
-    if path.exists():
-        if path.read_bytes() != data:
-            raise ValueError('SKILL_SNAPSHOT_CONFLICT')
-    else:
-        with path.open('xb') as stream:
-            stream.write(data)
+    if not path.exists():
+        import os
+        import tempfile
+
+        fd, name = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
+        temporary = Path(name)
+        try:
+            with os.fdopen(fd, 'wb') as output:
+                output.write(data)
+            try:
+                if os.name == 'nt':
+                    os.rename(temporary, path)
+                else:
+                    os.link(temporary, path)
+            except FileExistsError:
+                pass
+            else:
+                return
+        finally:
+            temporary.unlink(missing_ok=True)
+    if path.read_bytes() != data:
+        raise ValueError('SKILL_SNAPSHOT_CONFLICT')
 
 
 def load_bundle(manifest):

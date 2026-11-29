@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "bdd6738eb677c6fce0d3167d2df387124b099200fc61eb0fef5e11fd5cb2e06a",
+      "sha256": "85179dd73465ead50fec905bd1f387c0ce2904b094ee8f81045ef569bab81364",
       "bytes": 271185
     },
     {
@@ -7296,8 +7296,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_bridge.py",
-      "sha256": "6a9811eaf9ce1b820dbe425416df61cc14e36628e9f90c4d7c05176b555ae8da",
-      "bytes": 18853
+      "sha256": "5d93196c92ee5639550fe120f937e9396f342ac93f692769bbbe6f332eec9209",
+      "bytes": 19334
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_contract.py",
