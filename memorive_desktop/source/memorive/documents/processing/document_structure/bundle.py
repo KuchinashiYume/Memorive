@@ -38,6 +38,9 @@ def normalize_config(value,*,verify_runtime=True):
 def _calibrate(value,source):
     """PDFium/Marker page space to displayed PDF points; only compatible extents."""
     with open_pdf(source) as doc:
+        blocks_by_page={}
+        for block in value['blocks']:
+            blocks_by_page.setdefault(block['page_index'],[]).append(block)
         for page in value['pages']:
             native=doc.box(page['page_index']+1)
             box=page['bbox']
@@ -48,9 +51,7 @@ def _calibrate(value,source):
             page['pdf_display_bbox']=list(native.shown)
             page['pdf_rotation']=native.rotation
             page['overlay_status']='CALIBRATED_DISPLAY_POINTS' if supported else 'PAGE_ONLY'
-            for block in value['blocks']:
-                if block['page_index']!=page['page_index']:
-                    continue
+            for block in blocks_by_page.get(page['page_index'],()):
                 block_supported=supported and block.get('coordinate_status')!='PAGE_ONLY_OUTSIDE_PAGE'
                 if block_supported:
                     a,b,c,d=block['bbox']

@@ -3027,8 +3027,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_structure/bundle.py",
-      "sha256": "dd477b9fc1e08cac5a461e217c9f828b0882c07213c2accdb2e8f114215e9a6b",
-      "bytes": 19832
+      "sha256": "fecaca92442d6315a810d133cc377729ef864f879bbd9246cbff0d30470385d9",
+      "bytes": 19910
     },
     {
       "path": "source/memorive/documents/processing/document_structure/contract.py",
