@@ -607,11 +607,13 @@ class ResearchRuntime:
         from memorive.research.discovery.readable import discovery_markdown
         bound=self.work_index.commit_batch(run_id,result['recommendations'])
         result=dict(result,**bound)
-        result['channel_allocations']=[dict(row,selected=sum(r['channel']==row['channel'] for r in result['recommendations']),
-            gap=max(0,row['target']-sum(r['channel']==row['channel'] for r in result['recommendations'])),
-            unused_positions=max(0,row['target']-sum(r['channel']==row['channel'] for r in result['recommendations'])),
-            status='FILLED' if row['target']==sum(r['channel']==row['channel'] for r in result['recommendations']) else 'CHANNEL_UNDERFILLED')
-            for row in result['channel_allocations']]
+        allocations=[]
+        for row in result['channel_allocations']:
+            selected=sum(r['channel']==row['channel'] for r in result['recommendations'])
+            allocations.append(dict(row,selected=selected,gap=max(0,row['target']-selected),
+                unused_positions=max(0,row['target']-selected),
+                status='FILLED' if row['target']==selected else 'CHANNEL_UNDERFILLED'))
+        result['channel_allocations']=allocations
         title=read(self.run_path(run_id)/'state.json')['title']
         result['markdown']=discovery_markdown(title,result['recommendations'],result['source_failures'],result,language=result.get('language_context'))
         return result
@@ -660,8 +662,9 @@ class ResearchRuntime:
             work_rows.extend(self.host.desktop_call('work_log.list_entries',{'time_range':'all','page':page,'page_size':500})['rows'])
         work['rows']=work_rows
         members.append({'source_system':'Desktop_WORK_LOG_PROJECTION','source_ref':'desktop-work-log','sha256':sha(work).upper()})
+        job_ids={j['job_id'] for j in jobs}
         for row in work.get('records',work.get('rows',[])):
-            if row.get('job_id') in {j['job_id'] for j in jobs}:
+            if row.get('job_id') in job_ids:
                 continue
             key=sha(row)
             stamp=row['event_time_utc']

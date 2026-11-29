@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a3dd82b92fefb001d0c594a4f17475d37f3eb8a9880d8329ca160b88150dd89d",
+      "sha256": "0bd11af9b66c6b984203fc27946763e64111fc067485f5c59c773c18aeb8cc49",
       "bytes": 271185
     },
     {
@@ -8171,8 +8171,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/runtime.py",
-      "sha256": "00db1d380844a665667fc77753f95c7215e40be3ac7646800ac035861a648871",
-      "bytes": 50572
+      "sha256": "aa400988ff49737d17f7741b6cb40c4e146086c00d11dc48fafbbfb7bfa33522",
+      "bytes": 50506
     },
     {
       "path": "memorive_desktop/source/memorive/research/task_projection.py",
