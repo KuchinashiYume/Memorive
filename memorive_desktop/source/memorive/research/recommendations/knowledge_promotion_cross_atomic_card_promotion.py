@@ -1965,25 +1965,18 @@ class AtomicCardPromotionCoordinator:
         if injection.get("drift_after_lock"):
             drift = target / "formal_library" / "__concurrent_prestate_drift__.txt"
             self._write_bytes(drift, b"test-only concurrent drift\n", exclusive=True)
-        if effective_target_hash(target) != preflight["target_effective_hash"]:
-            self._release_known_locks(acquired)
-            result.error_code = "TARGET_PRESTATE_DRIFT"
-            result.error_message = "effective target changed after lock acquisition"
-            return result
         try:
+            if effective_target_hash(target) != preflight["target_effective_hash"]:
+                raise PromotionError("TARGET_PRESTATE_DRIFT", "effective target changed after lock acquisition")
             self._validate_prestate(target, target_namespace, prestate)
-        except PromotionError as exc:
+            effective_prestate_records, effective_prestate_blobs = self._capture_effective_state(target)
+            effective_prestate_hash = canonical_sha256(effective_prestate_records)
+            if effective_prestate_hash != preflight["target_effective_hash"]:
+                raise PromotionError("TARGET_PRESTATE_DRIFT", "captured effective target differs from frozen preflight")
+        except (PromotionError, OSError, ValueError, yaml.YAMLError) as exc:
             self._release_known_locks(acquired)
-            result.error_code = exc.code
-            result.error_message = exc.message
-            return result
-
-        effective_prestate_records, effective_prestate_blobs = self._capture_effective_state(target)
-        effective_prestate_hash = canonical_sha256(effective_prestate_records)
-        if effective_prestate_hash != preflight["target_effective_hash"]:
-            self._release_known_locks(acquired)
-            result.error_code = "TARGET_PRESTATE_DRIFT"
-            result.error_message = "captured effective target differs from frozen preflight"
+            result.error_code = exc.code if isinstance(exc, PromotionError) else "TARGET_PRESTATE_DRIFT"
+            result.error_message = exc.message if isinstance(exc, PromotionError) else str(exc)
             return result
 
         artifact_id = "art_" + hashlib.sha256(promotion_id.encode("utf-8")).hexdigest()[:32]
