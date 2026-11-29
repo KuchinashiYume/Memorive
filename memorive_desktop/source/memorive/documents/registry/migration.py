@@ -106,7 +106,9 @@ def read_registry_events_without_side_effects(root: Path | str) -> list[dict[str
                 "SOURCE_CORRUPT_BLOCKED", f"truncated Registry tail: {path.name}"
             )
         try:
-            lines = raw.decode("utf-8").splitlines()
+            from io import StringIO
+
+            lines = StringIO(raw.decode("utf-8"), newline=None)
         except UnicodeDecodeError as exc:
             raise MigrationPreflightError(
                 "SOURCE_CORRUPT_BLOCKED", f"invalid Registry UTF-8: {path.name}"

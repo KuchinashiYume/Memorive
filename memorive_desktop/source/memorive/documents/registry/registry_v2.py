@@ -571,7 +571,9 @@ class ArtifactRegistry:
         except UnicodeDecodeError as exc:
             self._raise_corruption(path, raw, f"invalid UTF-8: {exc}")
         events: list[dict[str, Any]] = []
-        for line_no, line in enumerate(text.splitlines(), start=1):
+        from io import StringIO
+
+        for line_no, line in enumerate(StringIO(text, newline=None), start=1):
             try:
                 event = json.loads(line)
                 validate_event(event)

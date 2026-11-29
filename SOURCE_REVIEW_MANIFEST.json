@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "625a1663e698311748c2dbc95c0d6837dbb52742e2835595e0cdb36ccbe81c9f",
+      "sha256": "1ca039f203445918576b31ea52e196784128a4bba8838ca4e230a8f235b8d057",
       "bytes": 271185
     },
     {
@@ -5786,8 +5786,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/migration.py",
-      "sha256": "0e65fbcec2012bb007122e5102f6ad7cf235db58245e6d4c91d2b945867365b6",
-      "bytes": 39127
+      "sha256": "93891a2d43522068d15addc272a15c52c97f12a0eb393f595a20a188135c6768",
+      "bytes": 39177
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/migration_contracts.py",
@@ -5801,13 +5801,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/registry.py",
-      "sha256": "e80642f88e020899f385093f07865ec0f7198b5d3d013361cec50f53ccc47764",
-      "bytes": 21682
+      "sha256": "a1e73949fe37353bb60fc1501854964bc43d60eccf96ef9625b97a70591a81a8",
+      "bytes": 21728
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/registry_v2.py",
-      "sha256": "64ff2fb1bf1c041d9dca2c8656128c4e224999f592e4a4c6c1055a20658ac201",
-      "bytes": 29366
+      "sha256": "e0ed86ce29e0960f66e96b87136b4b70bcdf895c641c611297e4a17ce96cd662",
+      "bytes": 29412
     },
     {
       "path": "memorive_desktop/source/memorive/documents/registry/routing_evidence_adapter.py",
