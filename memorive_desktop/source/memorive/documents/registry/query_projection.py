@@ -346,6 +346,8 @@ class QueryProjectionBuilder:
         events: list[Mapping[str, Any]],
         artifacts: list[Mapping[str, Any]],
     ) -> None:
+        # A child can sort before its parent. Enforce the links when the complete snapshot commits.
+        connection.execute("PRAGMA defer_foreign_keys = ON")
         year_lines: dict[str, int] = {}
         for event in events:
             year = f"{datetime.fromisoformat(event['recorded_at'].replace('Z', '+00:00')).year:04d}.jsonl"
