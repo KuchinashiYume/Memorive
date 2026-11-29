@@ -56,31 +56,36 @@ class TimelineReconciler:
         duplicate_count = 0
         stale_count = 0
         fresh: list[dict[str, Any]] = []
+        fingerprints: dict[int, str] = {}
         for raw in source:
             event = self._validate_event(raw)
             sequence = event["sequence"]
             fingerprint = canonical_sha256(event)
-            prior = self._fingerprints.get(sequence)
+            prior = fingerprints.get(sequence) or self._fingerprints.get(sequence)
             if prior is not None:
                 if prior != fingerprint:
                     raise EventIntegrityError("SAME_SEQUENCE_CONFLICT")
                 duplicate_count += 1
                 continue
-            self._fingerprints[sequence] = fingerprint
+            fingerprints[sequence] = fingerprint
             if sequence <= self.cursor:
                 stale_count += 1
                 continue
             fresh.append(event)
-        accepted_now: list[dict[str, Any]] = []
-        for event in sorted(fresh, key=lambda row: row["sequence"]):
+        accepted_now = sorted(fresh, key=lambda row: row["sequence"])
+        terminal = self._terminal_state
+        for event in accepted_now:
             state = event.get("control_state")
-            if self._terminal_state is not None and state not in {None, self._terminal_state}:
+            if terminal is not None and state not in {None, terminal}:
                 raise EventIntegrityError("TERMINAL_STATE_ROLLBACK")
             if state in TERMINAL_CONTROL_STATES:
-                self._terminal_state = state
-            self.cursor = event["sequence"]
-            self._accepted.append(event)
-            accepted_now.append(event)
+                terminal = state
+        # A rejected page can be requested again at the same cursor.
+        self._fingerprints.update(fingerprints)
+        self._terminal_state = terminal
+        if accepted_now:
+            self.cursor = accepted_now[-1]["sequence"]
+            self._accepted.extend(accepted_now)
         return {
             "schema_version": "CurrentTaskEventReconciliationReceipt-v1",
             "job_id": self.job_id,

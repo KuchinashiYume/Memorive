@@ -1937,8 +1937,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/events.py",
-      "sha256": "39b9ea9bf7acc65673f81122bb2eed01fa7ecafca48e27fba727260b3f7c3868",
-      "bytes": 6994
+      "sha256": "22613d848ca0e7d54d02d0132f414535e69fb9f5d6bfdc9cd31c8531c4fb6ffe",
+      "bytes": 7218
     },
     {
       "path": "source/memorive/desktop/current_task/locators.py",
