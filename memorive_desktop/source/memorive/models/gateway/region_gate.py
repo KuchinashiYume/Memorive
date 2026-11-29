@@ -241,8 +241,8 @@ def _gated_message(slot, region: str) -> str:
 
 def _pass_message(slot, region: str) -> str:
     return (
-        f"[MODEL_GATEWAY/region_gate/{_slot_task(slot)}] 区域预检通过(出口 {region},非中国大陆);"
-        f"注:区域通过 ≠ key 有效,key 是否可调由后续实测判定。"
+        f"区域预检通过：出口 {region}，不在中国大陆。"
+        f"这一步只看出口地区，通过了也不代表 key 能用，能不能调用要看后面的实际调用。"
     )
 
 
