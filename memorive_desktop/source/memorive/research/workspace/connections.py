@@ -707,18 +707,22 @@ class Connections:
         """Keep what was seen of a document's processing, when it changed. True when it has its first results."""
         if not status:
             return False
-        before = self.results_of(document)
-        if status['results'] and status['results'] != before:
-            self.store.put('connector_result', document['id'], document['project'], {'items': status['results']})
-        if status['processing'] != document.get('processing') or 'result_items' in document:
-            with self.store.tx() as db:
-                fresh = self.store.get('connector_document', document['id'], db=db)
-                if fresh:
-                    if fresh.pop('result_items', None) and not self.store.get('connector_result', document['id'], db=db):
-                        self.store.put('connector_result', document['id'], document['project'], {'items': before}, db=db)
-                    self.store.put('connector_document', document['id'], document['project'],
-                                   dict(fresh, processing=status['processing']), db=db)
-        return bool(status['results'] and not before)
+        with self.store.tx() as db:
+            fresh = self.store.get('connector_document', document['id'], db=db)
+            if (not fresh or fresh.get('file_hash') != document.get('file_hash')
+                    or fresh.get('processing') != document.get('processing')):
+                return False
+            cached = self.store.get('connector_result', document['id'], db=db)
+            previous = cached['items'] if cached else fresh.get('result_items') or []
+            if status['results'] and status['results'] != previous:
+                self.store.put('connector_result', document['id'], document['project'], {'items': status['results']}, db=db)
+            elif not cached and fresh.get('result_items'):
+                self.store.put('connector_result', document['id'], document['project'], {'items': previous}, db=db)
+            if status['processing'] != fresh.get('processing') or 'result_items' in fresh:
+                fresh.pop('result_items', None)
+                self.store.put('connector_document', document['id'], document['project'],
+                               dict(fresh, processing=status['processing']), db=db)
+        return bool(status['results'] and not previous)
 
     def document(self, connection, source_id):
         document = self.store.get('connector_document', source_id)
