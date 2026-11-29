@@ -4437,8 +4437,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_structured_chat.py",
-      "sha256": "33f4953ac1e59abb44af7123dccefd4b4addac4e5cc1ce9e4df836fcaf034dc3",
-      "bytes": 17333
+      "sha256": "d065e4ae5d13c54a417fa30787e1b90f67b1ebc7ff36156acedb7d49d774ab13",
+      "bytes": 17385
     },
     {
       "path": "source/memorive/models/gateway/model_api_relay/__init__.py",

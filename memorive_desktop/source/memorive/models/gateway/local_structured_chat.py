@@ -210,7 +210,10 @@ class LocalStructuredChatAdapter:
                 raise LocalStructuredChatViolation("PROMPT_INVALID")
             if not isinstance(schema, Mapping):
                 raise LocalStructuredChatViolation("SCHEMA_OBJECT_REQUIRED")
-            Draft202012Validator.check_schema(dict(schema))
+            from copy import deepcopy
+
+            schema_object = deepcopy(dict(schema))
+            Draft202012Validator.check_schema(schema_object)
             if not isinstance(purpose, str) or not purpose.strip():
                 raise LocalStructuredChatViolation("PURPOSE_INVALID")
 
@@ -243,7 +246,6 @@ class LocalStructuredChatAdapter:
                 raise LocalStructuredChatViolation("OLLAMA_VERSION_MISSING")
             ollama_version = version["version"]
 
-            schema_object = dict(schema)
             options = {
                 "temperature": 0,
                 "seed": accepted_binding["seed"],
