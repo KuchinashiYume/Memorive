@@ -1872,8 +1872,8 @@
     },
     {
       "path": "source/memorive/desktop/api/settings_page.py",
-      "sha256": "cee2105225d4d866d790ffc526f8292b547024561aadcb0b6ca2646f945b9015",
-      "bytes": 24328
+      "sha256": "75067b6059c525a33d210eb0416cbd9679b5f2777ab01a471c00b835bef67186",
+      "bytes": 24458
     },
     {
       "path": "source/memorive/desktop/api/window.py",
