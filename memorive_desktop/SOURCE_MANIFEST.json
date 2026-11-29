@@ -5177,8 +5177,8 @@
     },
     {
       "path": "source/memorive/models/gateway/vision_qualification/wrappers.py",
-      "sha256": "7bd5d2ea228d617d73603467e10192394f266f65094b159129ddd52a8a4713e4",
-      "bytes": 13504
+      "sha256": "2ba26e79918c23b0a8234cc7afdba9239cb948f97b0a5458e46f1fbe1668ffc2",
+      "bytes": 13522
     },
     {
       "path": "source/memorive/models/identity.py",
