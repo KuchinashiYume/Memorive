@@ -540,6 +540,7 @@ class SessionRefinementTaskStore:
             node["locator"] = f"memorive://step/{node['node_id']}?job_id={job_id}&attempt_id={task['attempt_id']}"
         accepted_selection = selected_node_id if selected_node_id in REFINEMENT_NODE_IDS else None
         completed = sum(row["state"] == "COMPLETED" for row in nodes)
+        presentation = state_presentation(task["control_state"])
         return {
             "schema_version": "CurrentTaskProjection-v1",
             "route": "current-task",
@@ -548,8 +549,8 @@ class SessionRefinementTaskStore:
             "attempt_id": task["attempt_id"],
             "job_locator": f"memorive://job/{job_id}",
             "attempt_locator": f"memorive://attempt/{task['attempt_id']}?job_id={job_id}",
-            "view_state": state_presentation(task["control_state"])["view_state"],
-            "state_presentation": state_presentation(task["control_state"]),
+            "view_state": presentation["view_state"],
+            "state_presentation": presentation,
             "state_axes": {
                 "job_control_state": task["control_state"],
                 "verification_result": "PASS" if task["control_state"] == "SUCCEEDED" else "NOT_ASSESSED",
