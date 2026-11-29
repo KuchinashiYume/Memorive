@@ -865,6 +865,7 @@ class LocalEmbeddingSeam:
                 request_body_sha256=request_body_sha256,
             )
         except LocalSeamViolation as exc:
+            vectors = ()
             semantic_error = exc.code
         success = semantic_error is None
         process_receipt = core_outcome.process_receipt

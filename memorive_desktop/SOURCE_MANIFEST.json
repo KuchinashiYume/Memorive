@@ -4377,8 +4377,8 @@
     },
     {
       "path": "source/memorive/models/gateway/local_embedding/seam.py",
-      "sha256": "9f808206790c9cfcaffa4111abd7ce1fbc2a05ca472911b5b7562ae737b4fe9d",
-      "bytes": 43468
+      "sha256": "beb0294a5a7b939bd02cd5c7798d1b39be9b78699908dada351e43c76d218e23",
+      "bytes": 43494
     },
     {
       "path": "source/memorive/models/gateway/local_embedding/worker.py",
