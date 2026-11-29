@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "0c8079560d977eb0d4fde4e6b4a789a52e5e7e20d61233f86c1762d551d46d5c",
+      "sha256": "5f06fa1b1bd442d6e32f5f8e044e7d59efdef99fac0347404911879029dfdd95",
       "bytes": 271184
     },
     {
@@ -6011,8 +6011,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/atomic_repair.py",
-      "sha256": "b4269c18654179d2cd69d109721b7a9748e096024feb63566557eaa45584cc4c",
-      "bytes": 55362
+      "sha256": "2fcbb0feecc596e81f3586f6661b7b24f5e4bd5aa4d04dc1435579d9a125f550",
+      "bytes": 55418
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_review/atomic_review.py",
