@@ -494,8 +494,11 @@ def embed(chunks_jsonl, *, target: str = "sandbox") -> dict:
                 f"[{paper_id}] 嵌入完成检查点落盘失败({type(exc).__name__})，回滚失败({type(del_exc).__name__})；"
                 f"请按 embedding_run_id={run_id} 核查残留向量。"
             )
-            log_error("M1e", "完成检查点失败后未能回滚", context={
-                "step": "embed/回滚", "paper_id": str(paper_id), "error": message})
+            try:
+                log_error("M1e", "完成检查点失败后未能回滚", context={
+                    "step": "embed/回滚", "paper_id": str(paper_id), "error": message})
+            except Exception:
+                pass
             raise VectorWriteVerifyError(message) from del_exc
         raise VectorWriteVerifyError(
             f"[{paper_id}] 嵌入完成检查点落盘失败，本批已回滚:{type(exc).__name__}"
