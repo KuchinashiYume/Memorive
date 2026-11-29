@@ -1021,7 +1021,7 @@ class InboxController:
             }
         )
         current = self.store.read_item(item_id)
-        if (
+        if intent["state"] == "PENDING" and (
             current.get("state") != "PROCESSING"
             or current.get("job_id") != successor_job_id
             or current.get("error") is not None
