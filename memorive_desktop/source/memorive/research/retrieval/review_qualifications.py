@@ -51,7 +51,10 @@ def review_limitations(qualifications, language):
               'この項目は審査後に除外され、未検証です。原文に存在しても指摘の解消を意味しません。採用前に原文と審査記録を確認してください。',
               '除外された内容', '審査記録'),
     }
-    heading, caution, content, report = labels.get(language, labels['en'])
+    from memorive.platform.language.source_preservation import normalize_source_language
+
+    key = "zh" if language is None else normalize_source_language(language)
+    heading, caution, content, report = labels.get(key, labels["en"])
     return tuple(f"{heading}: {row['paper_id']} / {row.get('location')}. {caution} "
                  f"{content}: {json.dumps(row.get('removed_claim'), ensure_ascii=False, sort_keys=True)}. "
                  f"{report}: {row.get('final_report_id') or row.get('initial_report_id') or 'unavailable'}."

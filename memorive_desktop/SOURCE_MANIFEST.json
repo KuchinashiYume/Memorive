@@ -5752,8 +5752,8 @@
     },
     {
       "path": "source/memorive/research/analysis/types.py",
-      "sha256": "7b4b74a77744e6f39b0b3b1bcc474c3fdd472fe87e2a7f53f1359d9d9e090172",
-      "bytes": 11197
+      "sha256": "e7112d54e8ddd5a9fbbf83cdd7a0b3cf3405ab3d348b30b4116fe37fd5221e65",
+      "bytes": 11277
     },
     {
       "path": "source/memorive/research/briefing/__init__.py",
@@ -6407,8 +6407,8 @@
     },
     {
       "path": "source/memorive/research/retrieval/review_qualifications.py",
-      "sha256": "8d5281c9ab7ec59ea07ee0416a6f0daa122e8dd2b306c279394aa1da83ebc755",
-      "bytes": 3552
+      "sha256": "5e314b9cb553ffd2174578769341b37e5ee19dafbe52ac9242cece72269101f2",
+      "bytes": 3716
     },
     {
       "path": "source/memorive/research/retrieval/schemas/data_ownership_ownership_amendment_v1.schema.json",

@@ -207,7 +207,8 @@ class AnalysisResult:
         )
         review_limits = getattr(self, "review_limitations", ()) or ()
         if review_limits:
-            heading = {"zh":"【未解决的卡片审核事项】", "ja":"【未解決のカード審査事項】"}.get(language, "【Unresolved Card review qualifications】")
+            key = "zh" if language is None else normalize_source_language(language)
+            heading = {"zh":"【未解决的卡片审核事项】", "ja":"【未解決のカード審査事項】"}.get(key, "【Unresolved Card review qualifications】")
             L += ["", heading] + _bullets(review_limits, labels["none"])
         if self.source_internal_inconsistencies:
             L += ["", labels["inconsistencies"]] + _bullets(
