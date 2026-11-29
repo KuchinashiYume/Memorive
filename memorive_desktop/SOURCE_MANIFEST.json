@@ -2862,8 +2862,8 @@
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "453f213fa681d2104d94cd90caf0f2965653400012e07a68f945879264648fc3",
-      "bytes": 72457
+      "sha256": "4bd6c2eac067f83e801391555468f4c11717785749bebec45b17ae6f4cdb02b2",
+      "bytes": 72456
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",

@@ -487,12 +487,14 @@ class InboxController:
             or not 1 <= message_count <= 100_000
         ):
             raise InboxError("INBOX_REFINEMENT_MESSAGE_COUNT_INVALID")
+        snapshot_sha256 = source_snapshot_sha256.upper()
+        profile_ref = selected_profile_ref.strip()
         fingerprint = canonical_sha256(
             {
                 "local_projection_id": projection_id,
                 **({"language_context":language_context} if language_context is not None else {}),
-                "source_snapshot_sha256": source_snapshot_sha256.upper(),
-                "selected_profile_ref": selected_profile_ref.strip(),
+                "source_snapshot_sha256": snapshot_sha256,
+                "selected_profile_ref": profile_ref,
             }
         )
         item_id = f"inbox_refine_{hashlib.sha256(key.encode('utf-8')).hexdigest()[:20]}"
@@ -521,13 +523,13 @@ class InboxController:
                 "source_kind": "session_refinement",
                 "local_projection_id": projection_id,
                 **({"language_context":language_context} if language_context is not None else {}),
-                "source_snapshot_sha256": source_snapshot_sha256.upper(),
-                "selected_profile_ref": selected_profile_ref.strip(),
+                "source_snapshot_sha256": snapshot_sha256,
+                "selected_profile_ref": profile_ref,
                 "message_count": message_count,
                 "job_id": "",
                 "state": "QUEUED",
                 "display_state": "已排队",
-                "content_sha256": source_snapshot_sha256.upper(),
+                "content_sha256": snapshot_sha256,
                 "bound_locator": None,
                 "bytes": 0,
                 "extension": None,
@@ -545,8 +547,8 @@ class InboxController:
         if replayed:
             if (
                 item.get("local_projection_id") != projection_id
-                or item.get("source_snapshot_sha256") != source_snapshot_sha256.upper()
-                or item.get("selected_profile_ref") != selected_profile_ref.strip()
+                or item.get("source_snapshot_sha256") != snapshot_sha256
+                or item.get("selected_profile_ref") != profile_ref
             ):
                 raise InboxError("INBOX_REFINEMENT_IDEMPOTENCY_CONFLICT")
         return {
