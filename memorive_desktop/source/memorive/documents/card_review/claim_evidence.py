@@ -641,7 +641,7 @@ def _unify_fact_ids(claims: list[dict[str, Any]], links: list[dict[str, Any]]) -
                     union(left_id, right_id)
                 elif same_numbers and len(common) >= 2 and containment >= 0.45:
                     union(left_id, right_id)
-                elif len(common) >= 3 and containment >= 0.8:
+                elif not left_numbers and not right_numbers and len(common) >= 3 and containment >= 0.8:
                     union(left_id, right_id)
 
     groups: dict[str, list[dict[str, Any]]] = {}
