@@ -782,7 +782,7 @@ def _materialize_candidate(
         locator = make_locator(output_root, owned_root)
         return validate_locator(locator, owned_root)
     except BaseException:
-        if output_root.exists():
+        if not precreated_empty and output_root.exists():
             _safe_remove_created_tree(output_root, owned_root)
         raise
 

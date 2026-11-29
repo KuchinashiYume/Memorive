@@ -394,9 +394,11 @@ def migrate_candidate(
     record_exact_set = make_record_exact_set(validated_incoming)
     candidate_manifest_hash: str | None = None
     candidate_tree_hash: str | None = None
+    owns_staging = False
     try:
         _fail_if_requested(fail_at, "after_snapshot")
         staging.mkdir(exist_ok=False)
+        owns_staging = True
         _fail_if_requested(fail_at, "after_staging_create")
 
         staged_locator = _materialize_candidate(
@@ -465,7 +467,7 @@ def migrate_candidate(
         os.rename(staging, destination)
         return success_receipt
     except BaseException as exc:
-        staging_removed = _safe_remove_staging(staging, boundary) if staging.exists() else True
+        staging_removed = _safe_remove_staging(staging, boundary) if owns_staging else True
         unchanged, observed_tree, observed_manifest = _previous_unchanged(
             checked_previous, boundary, previous_tree, previous_manifest
         )
