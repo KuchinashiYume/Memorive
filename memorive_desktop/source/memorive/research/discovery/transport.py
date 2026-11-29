@@ -167,8 +167,6 @@ class MetadataClient:
                 parsed=wos.parse(response.body) if provider=='WEB-OF-SCIENCE' else (parse_arxiv if provider=='ARXIV' else parse_crossref)(response.body)
                 if len(parsed['records'])>count:
                     raise ValueError('SOURCE_RECORD_ENVELOPE_EXCEEDED')
-                rawpath=request_dir/(call_id+'.response')
-                rawpath.write_bytes(response.body)
                 result={'schema_version':'DesktopDesktopMetadataResult-v1','provider':provider,'captured_at':now(),'records':parsed['records'],'skipped_records':parsed.get('skipped_records',[]),'response_sha256':sha(response.body),'request_id':call_id,'cache_hit':False,'external_call_performed':True,'source_schema':'ARXIV_ATOM_API' if provider=='ARXIV' else 'CROSSREF_REST_WORKS_JSON'}
                 result.update(raw_count=parsed.get('raw_count',len(parsed['records'])),normalization_schema='E6NormalizedMetadata-v1',effective_query=query)
                 terminal.update(status='SUCCEEDED',record_count=len(parsed['records']),raw_record_count=result['raw_count'])
