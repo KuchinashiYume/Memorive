@@ -1182,7 +1182,8 @@ class ExternalDataSources:
     def references(self, role: str, target: Mapping[str, Any], *, internal_exam_score: Any = None) -> dict[str, Any]:
         rows = []
         unavailable = []
-        for source in self._load()["sources"]:
+        sources = self._load()["sources"]
+        for source in sources:
             if source["format"] == "ECB_FX_XML":
                 continue
             try:
@@ -1198,6 +1199,6 @@ class ExternalDataSources:
                     row["stale"] = (datetime.now(timezone.utc) - date).total_seconds() > source["ttl_days"] * 86400
                     rows.append(row)
         result = role_references(role, target, rows, internal_exam_score=internal_exam_score)
-        result['source_slots']=[{k:source[k] for k in ('source_id','display_name','format')} for source in self._load()['sources'] if source['format'] != 'ECB_FX_XML']
+        result['source_slots']=[{k:source[k] for k in ('source_id','display_name','format')} for source in sources if source['format'] != 'ECB_FX_XML']
         result["unavailable_sources"] = unavailable
         return result
