@@ -232,13 +232,21 @@ class ReviewService:
         omissions=metadata.get('omissions',[]) if isinstance(metadata,dict) else []
         if not omissions:
             return
-        old=self.store.report(state['data_report_id'])
-        rules=deepcopy(old.get('rule_bindings',state['config'].get('literature_review',{}).get('data_bindings',[])))
         receipt_key=digest({'card_sha256':digest(card_bytes),'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
         if state.get('card_assist_key')==receipt_key:
             return
-        checks={c['rule_id']:c for c in old['checks']}
+        old=self.store.report(state['data_report_id'])
         raw=self.raw_path(context.job_id).read_bytes().decode('utf-8')
+        configured=state['config'].get('literature_review',{}).get('data_bindings',[])
+        base=old
+        if old.get('card_assistance'):
+            # The previous card's rule inputs can name records from that card alone.
+            key=digest({'raw':state['raw_sha256'],'rules':configured,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION})
+            base=self.store.cache(key)
+            if base is None:
+                base=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=configured,checkpoint=execution_checkpoint)
+        rules=deepcopy(base.get('rule_bindings',configured))
+        checks={c['rule_id']:c for c in base['checks']}
         records=[]
         attempts=[]
         anchor_raw=raw.replace('\r\n','\n').replace('\r','\n')
