@@ -362,8 +362,7 @@ class InboxStore:
 
     def clear_operation_history(self) -> int:
         with closing(self._connect()) as connection:
-            count = int(connection.execute("SELECT COUNT(*) FROM operations").fetchone()[0])
-            connection.execute("DELETE FROM operations")
+            count = connection.execute("DELETE FROM operations").rowcount
             connection.commit()
         return count
 
