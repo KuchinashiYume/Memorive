@@ -3372,8 +3372,8 @@
     },
     {
       "path": "source/memorive/documents/registry/snapshots.py",
-      "sha256": "801cd1ffa839b062e55a40ed40266ee5767939727d4a4516fe8f94d3b74666fb",
-      "bytes": 8910
+      "sha256": "7de81ddf18b53234f0c6f8a04577e81489db765fba5346cd51b445b0b799cc9f",
+      "bytes": 8956
     },
     {
       "path": "source/memorive/documents/storage/__init__.py",
