@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "e3d703fa8549eede5182b179ff4372b96d9988385209c47103f6025829bf353d",
+      "sha256": "8f38963f50aa6e755b1a8cd9d6c90860f4c9595471c400a4c14b086de958784e",
       "bytes": 271185
     },
     {
@@ -5131,8 +5131,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/providers/anthropic.py",
-      "sha256": "1c1235e41676e3205d11d688b57fec463d265f019ea9867d083e1e419ef02f3d",
-      "bytes": 21820
+      "sha256": "a371550483e85ba4f135acb580c8062c2989d009bd3031d623033bf7e098fd67",
+      "bytes": 22425
     },
     {
       "path": "memorive_desktop/source/memorive/models/gateway/providers/base.py",

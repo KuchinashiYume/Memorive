@@ -85,11 +85,18 @@ def _anthropic_output_schema(schema: dict) -> dict:
             return [visit(item) for item in value]
         if not isinstance(value, dict):
             return value
-        return {
-            key: visit(item)
-            for key, item in value.items()
-            if key not in _UNSUPPORTED_OUTPUT_SCHEMA_KEYWORDS
-        }
+        result = {}
+        for key, child in value.items():
+            if key in _UNSUPPORTED_OUTPUT_SCHEMA_KEYWORDS:
+                continue
+            if key in {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas", "dependencies"} and isinstance(child, dict):
+                child = {name: visit(subschema) for name, subschema in child.items()}
+            elif key in {"items", "prefixItems", "additionalItems", "contains", "additionalProperties",
+                         "propertyNames", "unevaluatedItems", "unevaluatedProperties", "allOf", "anyOf",
+                         "oneOf", "not", "if", "then", "else", "contentSchema"}:
+                child = visit(child)
+            result[key] = child
+        return result
 
     return visit(deepcopy(schema))
 

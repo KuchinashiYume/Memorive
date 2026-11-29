@@ -5097,8 +5097,8 @@
     },
     {
       "path": "source/memorive/models/gateway/providers/anthropic.py",
-      "sha256": "1c1235e41676e3205d11d688b57fec463d265f019ea9867d083e1e419ef02f3d",
-      "bytes": 21820
+      "sha256": "a371550483e85ba4f135acb580c8062c2989d009bd3031d623033bf7e098fd67",
+      "bytes": 22425
     },
     {
       "path": "source/memorive/models/gateway/providers/base.py",
