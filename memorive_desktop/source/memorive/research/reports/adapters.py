@@ -202,8 +202,7 @@ def _text_list(
     if not isinstance(value, list) or (not allow_empty and not value):
         _error("INVALID_LIST_FIELD", f"{field} must be a valid list", field)
     reader = _output_text if output_facing else _text
-    result = [reader(item, f"{field}[{index}]") for index, item in enumerate(value)]
-    return result
+    return [reader(item, f"{field}[{index}]") for index, item in enumerate(value)]
 
 
 def _aware(value: Any, field: str) -> str:

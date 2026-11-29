@@ -162,9 +162,7 @@ def _start_review(ws,identity,job,check,request,source,question):
 
 def _clarify(lang,request):
     prompts={'multiple':('这次包含多个操作。要先核对、补查，还是修订哪条结论？','This asks for several actions. Which should run first: review, evidence search, or a specific revision?','複数の操作があります。根拠の確認、追加検索、結論の修正のどれを先に行いますか？'),'target':('要处理上一回答的哪条结论？请指出序号或原句。','Which claim in the previous answer do you mean? Give its number or exact sentence.','前の回答のどの結論ですか？番号か原文を示してください。'),'facet':('要补查哪个方面：条件、方法、样本、结果，还是局限与反例？','Which aspect should I search: conditions, methods, samples, results, or limitations?','条件、方法、標本、結果、限界のどれを追加検索しますか？'),'many':('上一回答有超过 16 条待核对内容。这次先核对哪一条？','The previous answer has more than 16 claims. Which claim should I review first?','前の回答には16件を超える確認対象があります。最初にどれを確認しますか？')}
-    text=say(lang,*prompts[request.get('reason','target')])
-    refs=[]
-    return text,refs
+    return say(lang,*prompts[request.get('reason','target')]),[]
 
 
 def _probe(ws,check,request,thread,source,job,lang):

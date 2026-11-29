@@ -69,7 +69,6 @@ class _WorkLines:
         """Each record's last line; a deletion has no body. Of an id in two files (written before all lines went
         to one), the later file counts.
         """
-        from memorive.platform.records.datafiles import Entry
         root = files.path_for('PROJECTS')
         if not root.is_dir():
             return
@@ -79,11 +78,7 @@ class _WorkLines:
                 for line in self._lines(files, path):
                     found[line['id']] = (line, path)
             for identity, (line, path) in found.items():
-                if line.get(_DELETED):
-                    yield Entry(self.kind, identity, line['project'], None, line['revision'], line['updated']), path
-                    continue
-                body = {k: v for k, v in line.items() if k not in _OWN + (_DELETED,) + (('kind',) if self.own_kind else ())}
-                yield Entry(self.kind, identity, body['project'], body, line['revision'], line['updated']), path
+                yield self._entry(identity, line), path
 
     def _lines(self, files, path):
         """The lines of one file as they are now: the last line of each id."""
