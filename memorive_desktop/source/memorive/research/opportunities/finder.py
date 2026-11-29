@@ -55,10 +55,12 @@ def groups(papers: list[dict], size: int = GROUP_SIZE) -> list[list[dict]]:
     result = []
     while left:
         seed = left.pop(0)
+        seed_terms = terms[seed['paper']]
 
         def overlap(paper):
-            a, b = terms[seed['paper']], terms[paper['paper']]
-            return len(a & b) / len(a | b) if a | b else 0.0
+            other = terms[paper['paper']]
+            shared = len(seed_terms & other)
+            return shared / (len(seed_terms) + len(other) - shared) if shared else 0.0
         left.sort(key=overlap, reverse=True)
         result.append([seed, *left[:size - 1]])
         left = left[size - 1:]
