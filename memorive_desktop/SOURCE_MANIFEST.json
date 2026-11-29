@@ -3772,13 +3772,13 @@
     },
     {
       "path": "source/memorive/exams/ocr/executor.py",
-      "sha256": "444fd85e66d84e6766f21b7337239613bca8e3dd4288701dfb71d40b2963217d",
-      "bytes": 41035
+      "sha256": "c12cb2e3773adbea6a887dd8a9b6b226cb6a149a8a867566578ed86d2ea2568e",
+      "bytes": 40944
     },
     {
       "path": "source/memorive/exams/ocr/v1_executor.py",
-      "sha256": "3ba47e57c7eae20d044309400f45a3f9508c2dddde74482cb24e47d3219183e5",
-      "bytes": 23389
+      "sha256": "ebaed773cf67b8a31a15792a16b644f2afff50a96a82824daa0761f372063bf2",
+      "bytes": 23297
     },
     {
       "path": "source/memorive/exams/ocr_scoring.py",

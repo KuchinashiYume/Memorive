@@ -233,8 +233,6 @@ class _QualityOcrPageExamExecutorV1(_SpecializedExamBase):
             modules = self._quality()
             form_id = str(plan["form_id"])
             form = _load_json(self._reference_pack_root / "forms" / f"form_{form_id}.json")
-            prompt_path = self._reference_pack_root / str(form["prompt_ref"])
-            prompt = prompt_path.read_text(encoding="utf-8")
             outputs: list[dict[str, Any]] = []
             for logical_index, case in enumerate(form["cases"], start=1):
                 visible = modules["protocol"].build_provider_visible_payload(
@@ -242,6 +240,7 @@ class _QualityOcrPageExamExecutorV1(_SpecializedExamBase):
                     form=form,
                     case_id=case["case_id"],
                 )
+                prompt = visible["prompt_utf8"]
                 image_bytes = __import__("base64").b64decode(visible["image_base64"], validate=True)
                 request_max_output_tokens = (
                     target.get("local_exam_max_output_tokens")
