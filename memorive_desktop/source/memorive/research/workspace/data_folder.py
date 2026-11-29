@@ -59,11 +59,11 @@ class DataFolder:
         with self._lock:
             if self.rebuild and self.rebuild['state'] in {WAITING, RUNNING}:
                 return dict(self.rebuild)
-            self.rebuild = {'state': WAITING, 'check': bool(check), 'started': now(), 'finished': None, 'records': {},
-                            'duplicates': 0, 'problems': 0, 'files_behind': 0, 'damaged_moved_aside': None, 'reason': None}
-            result = dict(self.rebuild)
-        threading.Thread(target=self._run, args=(bool(check),), name='memo-rebuild-index', daemon=True).start()
-        return result
+            pending = {'state': WAITING, 'check': bool(check), 'started': now(), 'finished': None, 'records': {},
+                       'duplicates': 0, 'problems': 0, 'files_behind': 0, 'damaged_moved_aside': None, 'reason': None}
+            threading.Thread(target=self._run, args=(bool(check),), name='memo-rebuild-index', daemon=True).start()
+            self.rebuild = pending
+            return dict(pending)
 
     def _run(self, check):
         with self._lock:
