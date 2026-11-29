@@ -139,7 +139,10 @@ class SessionRefinementTaskStore:
                 from memorive.platform.language import validate
                 validate(task["language_context"])
             nodes = task.get("nodes")
-            if not isinstance(nodes, list) or [row.get("node_id") for row in nodes if isinstance(row, Mapping)] != list(REFINEMENT_NODE_IDS):
+            if not isinstance(nodes, list) or len(nodes) != len(REFINEMENT_NODE_IDS) or any(
+                not isinstance(row, Mapping) or row.get("node_id") != expected
+                for row, expected in zip(nodes, REFINEMENT_NODE_IDS)
+            ):
                 raise RefinementTaskError("REFINEMENT_TASK_NODES_INVALID")
 
     def _mutate(self, callback: Any) -> Any:
