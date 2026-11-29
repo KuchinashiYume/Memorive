@@ -813,12 +813,17 @@ def _initial_review(
             try:
                 saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
                 if (
-                    saved.get("schema_version") == "MemoNode04BatchCheckpoint-v2"
+                    isinstance(saved, dict)
+                    and saved.get("schema_version") == "MemoNode04BatchCheckpoint-v2"
                     and saved.get("status") == "VALIDATED"
                     and saved.get("prompt_sha256") == prompt_sha256
                     and saved.get("expected_locations") == batch_expected_locations
                     and saved.get("expected_items") == batch_expected_items
                     and isinstance(saved.get("rows"), list)
+                    and all(isinstance(row, dict) and isinstance(row.get("location"), str)
+                            and type(row.get("item_index")) is int
+                            and row["item_index"] in batch_expected_items.get(row["location"], ())
+                            for row in saved["rows"])
                 ):
                     rows = saved["rows"]
                     problems = _tx._validate_batch_rows(
@@ -827,7 +832,7 @@ def _initial_review(
                     log_reason("EVIDENCE_REVIEW", "node04_batch_checkpoint_hit",
                         f"04 batch {batch_index + 1}/{len(batches)} reused validated checkpoint",
                         event_category="verify", target=str(card_path))
-            except (OSError, ValueError, TypeError, DecisionError):
+            except (OSError, ValueError, KeyError, TypeError, DecisionError):
                 rows = None
         if rows is None:
             rows, problems = _tx._run_batch_stage_with_one_contract_retry(
