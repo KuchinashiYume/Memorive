@@ -3062,8 +3062,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_structure/providers.py",
-      "sha256": "c8a6c3aae0b00694ba4a702840aa08f1e403e82a5e8e132522746f83dc0e50a5",
-      "bytes": 11820
+      "sha256": "72c2557ccf151084a166254350d700eccf3bd832f40c63de591cc1d4a674cdd0",
+      "bytes": 11826
     },
     {
       "path": "source/memorive/documents/processing/document_structure/service.py",
