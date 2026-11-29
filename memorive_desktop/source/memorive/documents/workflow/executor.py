@@ -1239,8 +1239,6 @@ class CorePipelineExecutor:
             if (revision_root / "completed.json").is_file():
                 # Original 07/08 artifacts remain immutable; downstream
                 # packaging receives the reviewed successor explicitly.
-                analysis_pickle = revision_root / "analysis.pkl"
-                analysis_json = revision_root / "analysis.json"
                 run.analysis_md = revision_root / "analysis.md"
 
     def _write_human_review(self, run: _PaperRun) -> None:
