@@ -2292,8 +2292,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/model_dashboard.py",
-      "sha256": "59a4a097c2b4b477bbd677c4b9bdf4b53b4bcb5307ec4aaf33a86aae6ba94d13",
-      "bytes": 11345
+      "sha256": "8630790fbca3060210a1470dafb0d3ddfc3232752ca4ed1d8fae8c252a9baafd",
+      "bytes": 11453
     },
     {
       "path": "source/memorive/desktop/settings/public_defaults.py",
