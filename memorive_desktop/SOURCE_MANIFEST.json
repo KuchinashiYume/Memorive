@@ -3942,8 +3942,8 @@
     },
     {
       "path": "source/memorive/models/cli/templates.py",
-      "sha256": "b3780e99e4ccf81050f7ae03900db93ee3ae6352e229599332ddfb6048751f54",
-      "bytes": 24220
+      "sha256": "08f488539ac0fa91612507b00b111bf81425963afef4a18239e1f1b6f97db53c",
+      "bytes": 24230
     },
     {
       "path": "source/memorive/models/cli/verification_transport.py",
@@ -4122,8 +4122,8 @@
     },
     {
       "path": "source/memorive/models/gateway/execution_core/adapters/codex_cli.py",
-      "sha256": "d728f7d93d272b91a697ba8c6cf005a08719e8d5a9612c81333caaf3b079a2ab",
-      "bytes": 50572
+      "sha256": "5a20c1d00ce9216d447ac94f94b79c1f1a6d618b5e20038c54b974bcb9aab014",
+      "bytes": 50582
     },
     {
       "path": "source/memorive/models/gateway/execution_core/adapters/gemini_cli.py",

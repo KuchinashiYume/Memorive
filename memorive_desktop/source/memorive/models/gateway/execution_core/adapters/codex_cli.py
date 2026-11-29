@@ -654,7 +654,7 @@ class CodexCliAdapter:
         except UnicodeDecodeError as exc:
             raise CodexAdapterViolation("CODEX_JSONL_UTF8_INVALID", [str(exc.start)]) from exc
         events: list[dict[str, Any]] = []
-        for line_no, line in enumerate(text.splitlines(), start=1):
+        for line_no, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
             if not line.strip():
                 continue
             try:
