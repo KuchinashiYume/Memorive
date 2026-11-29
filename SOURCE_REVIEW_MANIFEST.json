@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "376f8e543a0c4cff0adddbe00133e67381ecdc46717098db02748018e7a7ffb8",
+      "sha256": "d879010bcb3dd8fc1ba22ce3abde0ed417bec13de4948c163cb337865b53db4c",
       "bytes": 271185
     },
     {
@@ -6826,8 +6826,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/semantic_field_profiles.py",
-      "sha256": "f4d7843cef26ee4d21f4a69348562e626757536c5b2467531da4b390a9c03d5a",
-      "bytes": 21889
+      "sha256": "5b47bd59c04f44209d310d481ff7a01f1d685fe4bb5d7a06a0f4a309015d7caa",
+      "bytes": 21949
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/semantic_field_search.py",

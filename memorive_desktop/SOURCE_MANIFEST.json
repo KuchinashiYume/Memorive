@@ -6127,8 +6127,8 @@
     },
     {
       "path": "source/memorive/research/ranking/semantic_field_profiles.py",
-      "sha256": "f4d7843cef26ee4d21f4a69348562e626757536c5b2467531da4b390a9c03d5a",
-      "bytes": 21889
+      "sha256": "5b47bd59c04f44209d310d481ff7a01f1d685fe4bb5d7a06a0f4a309015d7caa",
+      "bytes": 21949
     },
     {
       "path": "source/memorive/research/ranking/semantic_field_search.py",

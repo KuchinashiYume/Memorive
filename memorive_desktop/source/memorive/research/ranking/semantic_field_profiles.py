@@ -232,7 +232,8 @@ def validate_semantic_field_profile(profile: Mapping[str, Any]) -> dict[str, Any
     returned_identity = require_non_empty_string(
         identity["returned_identity"], "returned_model_identity.returned_identity"
     )
-    if not returned_identity.casefold().startswith(MODEL_ID):
+    returned_model = returned_identity.partition("@")[0].partition(":")[0]
+    if returned_model.casefold() != MODEL_ID:
         raise EmbeddingProfileError("returned identity does not bind bge-m3")
     if identity["endpoint_scope"] != "LOOPBACK_ONLY":
         raise EmbeddingProfileError("returned model endpoint must remain loopback-only")
