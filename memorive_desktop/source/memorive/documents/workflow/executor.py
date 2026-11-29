@@ -246,6 +246,11 @@ def render_human_review(
     synthetic: bool,
 ) -> str:
     labels = _review_labels(source_language)
+    # The notices below exist in zh, en and ja; a mixed or undetermined source gets the English ones, as its
+    # labels and its analysis do.
+    notice_language = normalize_source_language(source_language)
+    if notice_language not in ("zh", "ja"):
+        notice_language = "en"
     disputes = [row for row in judgment.get("rulings", []) if row.get("agrees") is False]
     omissions = judgment.get("omissions") or []
     prior_review_qualifications = tuple(getattr(analysis, "review_limitations", ()) or ())
@@ -280,17 +285,17 @@ def render_human_review(
             "VENDOR_UNKNOWN": {"zh": "核对分析的模型认不出是哪一家，不能确认与分析模型相互独立，请重点人工复核。",
                                "en": "The vendor of the checking model is not known, so its independence from the analysis model is not confirmed. Review it with care.",
                                "ja": "照合したモデルの提供元が不明なため、分析モデルとの独立性を確認できません。重点的に確認してください。"},
-        }[independence][source_language]
+        }[independence][notice_language]
         lines.extend(["", notice])
     if judgment.get("execution_status") == "SKIPPED":
         notice = {
             "zh": "核对分析已按设置跳过；尚未核验分析结论，须人工审核。",
             "en": "Analysis cross-check was disabled. The analysis remains unverified and requires human review.",
             "ja": "設定により分析の照合をスキップしました。分析結果は未検証であり、人による確認が必要です。",
-        }[source_language]
+        }[notice_language]
         lines.extend(["", notice])
     if disputes:
-        heading = {"zh": "待核对的审核异议", "en": "Review findings requiring human attention", "ja": "人による確認が必要なレビュー指摘"}[source_language]
+        heading = {"zh": "待核对的审核异议", "en": "Review findings requiring human attention", "ja": "人による確認が必要なレビュー指摘"}[notice_language]
         lines.extend(["", "## " + heading, ""])
         for row in disputes:
             lines.append(f"- [{row.get('i')}] {row.get('conclusion', '')}")
@@ -1110,7 +1115,7 @@ class CorePipelineExecutor:
                     "zh": "若需要更多证据，请为 Analysis 选择更大上下文的模型后，从 Context Pack 重新执行。",
                     "en": "If more evidence is needed, select an Analysis model with a larger context and rerun from Context Pack.",
                     "ja": "追加の証拠が必要な場合は、より大きなコンテキストを持つ Analysis モデルを選び、Context Pack から再実行してください。",
-                }[run.source_language]
+                }[{"zh": "zh", "ja": "ja"}.get(normalize_source_language(run.source_language), "en")]
                 if run.pack.truncated
                 else None
             ),

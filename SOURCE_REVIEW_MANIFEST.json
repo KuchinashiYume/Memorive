@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9cb09ef4f447b957635c4e1eb6ef1465a9fbf1f22e24129172726d332b99eda2",
+      "sha256": "a602f7fb20be6d9701c01182d5925df533e8360a8a4ce9f5c93980388dcb8a73",
       "bytes": 271185
     },
     {
@@ -6371,8 +6371,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
-      "sha256": "b78576d6320250f42f8da410bb9d0f2596f5c8114ddb5fda2470c3870ae74f6b",
-      "bytes": 75881
+      "sha256": "e6175aa55641bea5441683617b5ea199090883abe0b82a8cd064176ede9de0a2",
+      "bytes": 76232
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",
