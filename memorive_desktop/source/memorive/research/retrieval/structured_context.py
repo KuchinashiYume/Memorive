@@ -386,6 +386,8 @@ def _neighbor_candidate(
         verified_by_evidence_review=seed.verified_by_evidence_review,
         credibility=seed.credibility,
         rerank_score=seed.rerank_score,
+        ranking_rank=(getattr(seed, "ranking_rank", None)
+                      if chunk["chunk_id"] == seed.chunk_id and chunk.get("text") == seed.text else None),
         section_path=chunk.get("section_path"),
         block_type=chunk.get("block_type"),
         page_start=chunk.get("page_start"),
@@ -1158,6 +1160,14 @@ def build_structured_context_pack(
 
     spans = build_logical_spans(candidates)
     span_candidates = tuple(_span_candidate(span) for span in spans)
+    # Listwise ranks describe the exact excerpts shown to the model, not a new span or a sidecar neighbor.
+    ranks = {(c.paper_id, c.chunk_id, c.text): c.ranking_rank for c in candidate_set.candidates
+             if getattr(c, "ranking_rank", None) is not None}
+    if ranks:
+        span_candidates = tuple(
+            replace(c, ranking_rank=ranks.get((c.paper_id, c.chunk_id, c.text)))
+            if len(c.member_chunk_ids) == 1 else c for c in span_candidates
+        )
     packed_set = CandidateSet(
         candidates=span_candidates,
         target_active_count=max(candidate_set.target_active_count, len(span_candidates)),

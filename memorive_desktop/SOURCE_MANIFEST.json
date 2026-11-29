@@ -6432,8 +6432,8 @@
     },
     {
       "path": "source/memorive/research/retrieval/structured_context.py",
-      "sha256": "6e66b53f2977bd054f53feebfda6e74484835a602ef2d1a360c400df3709d8e4",
-      "bytes": 52931
+      "sha256": "12595a6e0dbc0483b1470bb553872202a1670b3ed1121a8dffc8adbc71ce7ef3",
+      "bytes": 53585
     },
     {
       "path": "source/memorive/research/retrieval/types.py",
