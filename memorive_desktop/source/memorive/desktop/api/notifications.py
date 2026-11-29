@@ -91,16 +91,18 @@ class NotificationsMixin:
         message_id = accepted.get("source_message_id")
         locator = accepted.get("activation_locator")
         navigation: dict[str, Any] | None = None
-        if message_id:
+        route = "messages"
+        if message_id and (locator or "activation_locator" not in accepted):
             navigation = self._messages.call(
                 "messages.notification_activate", {"message_id": str(message_id)}
             )
+            route = navigation.get("navigation", {}).get("route", route)
         elif locator:
             navigation = self._messages.call(
                 "messages.navigate", {"locator": str(locator)}
             )
+            route = navigation.get("route", route)
         self._bring_main_window_to_foreground()
-        route = "current-task" if locator and "/job/" in str(locator) else "messages"
         if self._window is not None:
             try:
                 self._window.evaluate_js(
