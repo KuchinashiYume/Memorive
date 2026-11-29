@@ -125,7 +125,10 @@ class PublicSources:
         values=[]
         for name,spec in SOURCES.items():
             path=self.root/(name+'.json')
-            c=read(path) if path.exists() else {}
+            try:
+                c=read(path) if path.exists() else {}
+            except (OSError, ValueError):
+                c={'status':'FAILED', 'error_code':'AI_SOURCE_CACHE_UNAVAILABLE'}
             values.append(dict(id=name,**spec,fetched_at=c.get('fetched_at'),checked_at=c.get('checked_at'),
                 item_count=len(c.get('items',[])),status=c.get('status','NOT_FETCHED'),error_code=c.get('error_code')))
         return values
@@ -168,7 +171,10 @@ class PublicSources:
         for source in enabled:
             checkpoint()
             path=self.root/(source+'.json')
-            old=read(path) if path.exists() else None
+            try:
+                old=read(path) if path.exists() else None
+            except (OSError, ValueError):
+                old=None
             cache=old
             fresh=bool(old and old.get('status')=='READY' and
                 (datetime.now(timezone.utc)-datetime.fromisoformat(old['checked_at'])).total_seconds()<21600)
