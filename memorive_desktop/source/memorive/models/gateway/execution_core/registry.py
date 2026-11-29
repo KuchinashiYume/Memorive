@@ -53,11 +53,13 @@ class AdapterRegistry:
         key = (adapter_id, revision)
         if key in self._records:
             raise RegistryViolation("ADAPTER_EXACT_KEY_DUPLICATE", adapter_id)
+        from memorive.models.gateway.execution_core.contracts import bytes_sha256
+
         encoded = canonical_json_bytes(accepted)
         record = AdapterRecord(
             adapter_id=adapter_id,
             revision=revision,
-            manifest_sha256=canonical_sha256(accepted),
+            manifest_sha256=bytes_sha256(encoded),
             enabled=bool(enabled),
             stale=bool(stale),
             _manifest_bytes=encoded,

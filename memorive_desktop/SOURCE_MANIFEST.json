@@ -4172,8 +4172,8 @@
     },
     {
       "path": "source/memorive/models/gateway/execution_core/registry.py",
-      "sha256": "530e1ef4162d01285f161e400c392428321685bfe8555f62f81c2a60443c0af3",
-      "bytes": 3144
+      "sha256": "3295f38c0e5046f312dd8308c9bf86ab5b2f198abcae56c88138b1a553d8ca6c",
+      "bytes": 3224
     },
     {
       "path": "source/memorive/models/gateway/execution_core/routing.py",
