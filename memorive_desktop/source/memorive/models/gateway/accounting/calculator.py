@@ -160,7 +160,9 @@ class DecimalCalculator:
         rates_per_million: dict[str, str],
         multiplier: str = "1",
     ) -> str:
-        """Compatibility helper; still delegates to the one Decimal formula."""
+        """Compatibility helper (兼容) with its own Decimal sum: count x rate / 1,000,000 for each component,
+        times the multiplier, rounded once to TOTAL_QUANTUM (half to even). Unlike calculate, the components
+        are not rounded one by one."""
         subtotal = Decimal("0")
         for component, count in counts.items():
             if isinstance(count, bool) or not isinstance(count, int) or count < 0:
