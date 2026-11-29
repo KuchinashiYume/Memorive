@@ -5967,8 +5967,8 @@
     },
     {
       "path": "source/memorive/research/opportunities/facts.py",
-      "sha256": "dddb248a5f4039ad5c1ec096569734d5693088e8cadc45c4ad54679e8c0e2410",
-      "bytes": 7360
+      "sha256": "8946e9b36a60403585eb314eecf5bc9deb6108c1386bd472ed28d716a875f4a7",
+      "bytes": 7474
     },
     {
       "path": "source/memorive/research/opportunities/finder.py",

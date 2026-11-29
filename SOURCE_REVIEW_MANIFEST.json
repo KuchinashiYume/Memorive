@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "4c6ae1f79638cf26b27c9f538711f50f423822523a3abde296c3ae94a200494c",
+      "sha256": "a79f79786e8ae3003ca308360e1990279d7603ef3a490a991a3030d77d2d10ba",
       "bytes": 271185
     },
     {
@@ -6681,8 +6681,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/opportunities/facts.py",
-      "sha256": "dddb248a5f4039ad5c1ec096569734d5693088e8cadc45c4ad54679e8c0e2410",
-      "bytes": 7360
+      "sha256": "8946e9b36a60403585eb314eecf5bc9deb6108c1386bd472ed28d716a875f4a7",
+      "bytes": 7474
     },
     {
       "path": "memorive_desktop/source/memorive/research/opportunities/finder.py",

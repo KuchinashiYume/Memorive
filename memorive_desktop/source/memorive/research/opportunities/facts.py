@@ -43,7 +43,8 @@ EMPTY = {'未给', 'None', 'null', 'Not given', 'not given', 'n/a', 'N/A'}
 
 def _clean(value) -> str:
     if isinstance(value, list):
-        return '；'.join(_clean(item) for item in value if _clean(item))
+        parts = (_clean(item) for item in value)
+        return '；'.join(part for part in parts if part)
     text = ' '.join(str(value or '').split())
     return '' if text in EMPTY else text
 
@@ -80,7 +81,11 @@ def sheet(number: int, card: dict, chunks: dict[str, dict]) -> list[dict]:
         anchored(field, card.get(field))
     for context in card.get('comparison_context') or []:
         if isinstance(context, dict):
-            parts = [f'{label}：{_clean(context.get(key))}' for key, label in CONTEXT_PARTS if _clean(context.get(key))]
+            parts = []
+            for key, label in CONTEXT_PARTS:
+                value = _clean(context.get(key))
+                if value:
+                    parts.append(f'{label}：{value}')
             add('comparison_context', '；'.join(parts))
     for item in card.get('key_data') or []:
         if not isinstance(item, dict):
