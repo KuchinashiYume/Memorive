@@ -2277,8 +2277,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/livebench_reference.py",
-      "sha256": "6bb973bcb2c8a0d7f2716d3b51336641f58792f0f4c4ff3c05ea2d944fd9ca6b",
-      "bytes": 3890
+      "sha256": "4298566c1fe4f982934f679e9d6ea9beae936d42266230b826f1030b5a6eef38",
+      "bytes": 4076
     },
     {
       "path": "source/memorive/desktop/settings/lmarena_reference.py",

@@ -45,11 +45,14 @@ def normalized_rows(bundle):
     if len(columns)!=len(set(columns)):
         raise ValueError('LIVEBENCH_TASK_COLUMN_DUPLICATE')
     table=csv.DictReader(io.StringIO(bundle['table_csv']))
-    if not table.fieldnames or set(table.fieldnames)!={'model',*columns}:
+    expected_fields = {'model', *columns}
+    if set(table.fieldnames or []) != expected_fields or len(table.fieldnames) != len(expected_fields):
         raise ValueError('LIVEBENCH_TABLE_SCHEMA_CHANGED')
     seen=set()
     results=[]
     for row in table:
+        if None in row or None in row.values():
+            raise ValueError('LIVEBENCH_TABLE_SCHEMA_CHANGED')
         model=row['model']
         if not model or model in seen:
             raise ValueError('LIVEBENCH_MODEL_DUPLICATE')
