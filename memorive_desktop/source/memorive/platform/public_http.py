@@ -33,7 +33,6 @@ def metadata_error_code(error):
         return 'EXTERNAL_METADATA_CONNECTION_FAILED'
     if isinstance(cause, ssl.SSLError):
         return "EXTERNAL_METADATA_TLS_CONNECTION"
-    import re
     if isinstance(error, ValueError) and re.fullmatch(r"[A-Z0-9_]+", str(error)):
         return str(error)
     return "EXTERNAL_METADATA_FETCH_FAILED"
