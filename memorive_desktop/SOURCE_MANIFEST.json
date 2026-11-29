@@ -6782,8 +6782,8 @@
     },
     {
       "path": "source/memorive/sessions/companion/desktop.py",
-      "sha256": "ef0fc9a8a998001beb501da1345f115df30ab06414343c5fdbf3454bbda1ecef",
-      "bytes": 43775
+      "sha256": "6b804ad6effd17d99543146a0e1a82160d389d901e998a31e6e6506c986c4634",
+      "bytes": 44323
     },
     {
       "path": "source/memorive/sessions/companion/extension/README.txt",

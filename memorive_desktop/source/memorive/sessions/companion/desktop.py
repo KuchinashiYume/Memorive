@@ -792,14 +792,27 @@ class BrowserCompanionDesktop:
         source_io = windows_io_path(source)
         if not source_io.is_file() or source.suffix.casefold() != ".json":
             raise ValueError("BROWSER_SESSION_IMPORT_FILE_INVALID")
-        size = source_io.stat().st_size
-        if size <= 0 or size > 128 * 1024 * 1024:
+        from tempfile import TemporaryDirectory
+
+        limit = 128 * 1024 * 1024
+        with source_io.open("rb") as stream:
+            if not 0 < os.fstat(stream.fileno()).st_size <= limit:
+                raise ValueError("BROWSER_SESSION_IMPORT_SIZE_INVALID")
+            payload_bytes = stream.read(limit + 1)
+        size = len(payload_bytes)
+        if not 0 < size <= limit:
             raise ValueError("BROWSER_SESSION_IMPORT_SIZE_INVALID")
-        receipt = self.sessions.import_session_file(source)
+        digest = hashlib.sha256(payload_bytes).hexdigest().upper()
+        scratch = windows_io_path(self.profile_path("BROWSER_COMPANION"))
+        scratch.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=scratch) as folder:
+            snapshot = Path(folder) / source.name
+            snapshot.write_bytes(payload_bytes)
+            receipt = self.sessions.import_session_file(snapshot)
         setup_path = self._browser_companion_state_path()
         if receipt.get("status") == "PASS":
             retained_path = self._retain_browser_session_artifact(
-                source, source_io.read_bytes()
+                source, payload_bytes
             )
             _package, _required, package_sha256 = self._browser_companion_package()
             setup_path.parent.mkdir(parents=True, exist_ok=True)
@@ -819,7 +832,7 @@ class BrowserCompanionDesktop:
             imported_hashes = setup_state.get("imported_bundle_sha256s", [])
             if not isinstance(imported_hashes, list):
                 imported_hashes = []
-            imported_hashes.append(hashlib.sha256(source_io.read_bytes()).hexdigest().upper())
+            imported_hashes.append(digest)
             setup_state["imported_bundle_sha256s"] = sorted(
                 {value for value in imported_hashes if isinstance(value, str) and value}
             )[-256:]
@@ -833,6 +846,6 @@ class BrowserCompanionDesktop:
             "schema_version": "DesktopBrowserSessionFileImportReceipt-v1",
             **receipt,
             "source_name": source.name,
-            "source_sha256": hashlib.sha256(source_io.read_bytes()).hexdigest().upper(),
+            "source_sha256": digest,
             "source_bytes": size,
         }
