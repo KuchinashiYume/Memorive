@@ -6662,8 +6662,8 @@
     },
     {
       "path": "source/memorive/research/workspace/project_folders.py",
-      "sha256": "197635d89ea83dbe4ba963a8d5b80bb849690d9c910721b56348fd1ebee77dfb",
-      "bytes": 27046
+      "sha256": "32a715415d189e63b3c04c262886c6ded37e5ae9b96bf741a913f7137b61d1cb",
+      "bytes": 27251
     },
     {
       "path": "source/memorive/research/workspace/rebuild.py",

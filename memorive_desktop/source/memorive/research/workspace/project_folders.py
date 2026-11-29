@@ -286,8 +286,13 @@ class ProjectFolders:
             targets = [('agents', AGENTS, True)] + ([('claude', claude, make)] if claude else [])
         else:  # every instruction file that holds the part, whichever Claude Code would read now
             targets = [('agents', AGENTS, False)] + [('claude', name, False) for name in CLAUDE]
+        seen_targets = set()
         for role, name, make in targets:
             target = path / name
+            identity = os.path.normcase(os.path.realpath(target))
+            if identity in seen_targets:
+                continue
+            seen_targets.add(identity)
             before, text = _read(target)
             if text is None and not make:
                 continue
