@@ -5172,8 +5172,8 @@
     },
     {
       "path": "source/memorive/models/gateway/vision_qualification/request_contracts.py",
-      "sha256": "2e04743966fe313d60758b6a535ab736a1afa7727cc633727578c882ba122425",
-      "bytes": 16477
+      "sha256": "cf9c78710828a6c2d3460994f5712138bb6a0aff9ef1ed29d51d49b750c87355",
+      "bytes": 16489
     },
     {
       "path": "source/memorive/models/gateway/vision_qualification/wrappers.py",
