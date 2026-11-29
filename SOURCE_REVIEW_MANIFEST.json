@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "e7100737f32e2c782eb24c12163262bb405a40ab8a540cfdfc516964ee8f2f4c",
+      "sha256": "7cd165a5f4f0f36e17676b24844a9bb8f77c86d7c6bea533d19a240aa8c0bf25",
       "bytes": 271185
     },
     {
@@ -3456,8 +3456,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/chroma_durability.py",
-      "sha256": "bcee104b7334edd847ddd0b32d91e20d0915d94c45590489b28d08a7568b3b30",
-      "bytes": 14431
+      "sha256": "d0bd871a9daaec0e688f802e029d93f564822168a57a4ca347e67475d5e9de98",
+      "bytes": 14482
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/config.py",

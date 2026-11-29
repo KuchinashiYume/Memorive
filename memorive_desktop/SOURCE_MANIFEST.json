@@ -2932,8 +2932,8 @@
     },
     {
       "path": "source/memorive/documents/processing/chroma_durability.py",
-      "sha256": "bcee104b7334edd847ddd0b32d91e20d0915d94c45590489b28d08a7568b3b30",
-      "bytes": 14431
+      "sha256": "d0bd871a9daaec0e688f802e029d93f564822168a57a4ca347e67475d5e9de98",
+      "bytes": 14482
     },
     {
       "path": "source/memorive/documents/processing/chunk_vectors.py",

@@ -145,7 +145,7 @@ def embedding_checkpoint_status(chunks_path: Path | str, *, target: str = "sandb
         return {"status": "MISSING", "paper_id": paper_id, "path": str(checkpoint)}
     try:
         value = json.loads(checkpoint.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return {"status": "INVALID", "paper_id": paper_id, "path": str(checkpoint)}
     expected = {
         "paper_id": paper_id,
@@ -153,7 +153,7 @@ def embedding_checkpoint_status(chunks_path: Path | str, *, target: str = "sandb
         "chunk_count": len(texts),
         "chunk_ids_sha256": _ids_sha256(texts),
     }
-    if any(value.get(key) != item for key, item in expected.items()):
+    if not isinstance(value, dict) or any(value.get(key) != item for key, item in expected.items()):
         return {"status": "INVALID", "paper_id": paper_id, "path": str(checkpoint)}
     active, *set_aside = _sqlite_candidates(target)
     stored = _stored_texts(active, target=target, paper_id=paper_id)
