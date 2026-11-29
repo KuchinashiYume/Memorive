@@ -447,6 +447,8 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
                 / "gold"
                 / f"form_{form_id}_gold.json"
             )["gold"]
+            if any(index < 1 or index > len(form_corpora) for index in indices):
+                raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_LEGACY_SAMPLE_INVALID")
             selected_corpora = [form_corpora[index - 1] for index in indices]
             selected_ids = {str(row["corpus_id"]) for row in selected_corpora}
             selected_tasks = [
