@@ -162,7 +162,10 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     # of every already published chunk when the missing body is added on demand.
     groups = []
     recovered = set()
+    original_orders = []
+    additional_headings = False
     for lines in raw:
+        original_orders.append(len(groups))
         if len(lines) == 1 or _blocktype(lines) != "heading":
             groups.append(lines)
             continue
@@ -175,77 +178,87 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
                     groups.append(following)
                     following = []
                 groups.append([line])
+                additional_headings = True
             else:
                 following.append(line)
         if following:
             recovered.add(len(groups))
             groups.append(following)
-    raw = groups
 
-    # Two-column text may give a subsection before its parent title, so Chinese numbered ancestors are
-    # looked up in this document.
-    chinese_titles = {}
-    for lines in raw:
-        if _blocktype(lines) == 'heading':
-            h = re.sub(r'[*_]', '', _strip(lines[0].lstrip('#').strip(), keep_br=False)).strip()
-            m = re.match(r'^(\d+(?:\.\d+)*)\.?\s+(.+)', h)
-            if m and re.search(r'[\u3400-\u9fff]', h) and not is_running_heading(h):
-                chinese_titles.setdefault(m.group(1), h)
+    def section_blocks(numbered_groups):
+        # Two-column text may give a subsection before its parent title, so Chinese numbered ancestors are
+        # looked up in this document.
+        chinese_titles = {}
+        for _, lines in numbered_groups:
+            if _blocktype(lines) == 'heading':
+                h = re.sub(r'[*_]', '', _strip(lines[0].lstrip('#').strip(), keep_br=False)).strip()
+                m = re.match(r'^(\d+(?:\.\d+)*)\.?\s+(.+)', h)
+                if m and re.search(r'[\u3400-\u9fff]', h) and not is_running_heading(h):
+                    chinese_titles.setdefault(m.group(1), h)
 
-    # ── type, page and section of each block (markers and headings only update the state) ──
-    blocks = []
-    page = 0
-    source_anchor = None
-    num_stack, named = [], None
+        # ── type, page and section of each block (markers and headings only update the state) ──
+        blocks = []
+        page = 0
+        source_anchor = None
+        num_stack, named = [], None
 
-    def cur_section():
-        if num_stack:
-            return " > ".join(t for _, t in num_stack)
-        if named:
-            return named
-        return "Front Matter"
+        def cur_section():
+            if num_stack:
+                return " > ".join(t for _, t in num_stack)
+            if named:
+                return named
+            return "Front Matter"
 
-    recovered_blocks = []
-    for order, lines in enumerate(raw):
-        t = _blocktype(lines)
-        if t == "pagemarker":
-            page = int(PAGE_MARKER.match(lines[0]).group(1))
-            continue
-        if t == "sourcemarker":
-            source_anchor = parse_source_marker(lines[0])
-            continue
-        if t == "heading":
-            htext = _strip(lines[0].lstrip("#").strip(), keep_br=False).strip()
-            htext = re.sub(r"[*_]", "", htext).strip()             # without emphasis marks (**2.2.1 AnMBR** -> 2.2.1 AnMBR), or the number would not match
-            if is_running_heading(htext):
+        for order, lines in numbered_groups:
+            t = _blocktype(lines)
+            if t == "pagemarker":
+                page = int(PAGE_MARKER.match(lines[0]).group(1))
                 continue
-            m = re.match(r"^(\d+(?:\.\d+)*)\.?\s+(.*)", htext)
-            if m and not ("." not in m.group(1) and len(m.group(1)) >= 4):   # (1) a numbered section (a bare number of 4 or more digits is a year or cover line)
-                num = m.group(1)
-                while num_stack and not _is_anc(num_stack[-1][0], num):
-                    num_stack.pop()
-                num_stack.append((num, htext))
-                named = None
-                if num in chinese_titles:
-                    parts_num = num.split('.')
-                    prefixes = ['.'.join(parts_num[:n]) for n in range(1,len(parts_num)+1)]
-                    num_stack = [(n,chinese_titles[n]) for n in prefixes if n in chinese_titles]
-            elif _NAMED_SECTION.match(htext) or _NAMED_SECTION_ZH.match(htext):   # (2) a listed unnumbered academic section (English or Chinese)
-                named = htext
-                num_stack = []
-            # (3) any other heading (cover, statement, authors, affiliations, a chapter line) is not a
-            #     section; section_path stays (Front Matter or the previous section)
-            continue
-        destination = recovered_blocks if order in recovered else blocks
-        destination.append({
-            "order": order,
-            "type": t,
-            "lines": lines,
-            "page": page,
-            "page_end": page,
-            "section": cur_section(),
-            "source_anchor": dict(source_anchor) if source_anchor else None,
-        })
+            if t == "sourcemarker":
+                source_anchor = parse_source_marker(lines[0])
+                continue
+            if t == "heading":
+                htext = _strip(lines[0].lstrip("#").strip(), keep_br=False).strip()
+                htext = re.sub(r"[*_]", "", htext).strip()             # without emphasis marks (**2.2.1 AnMBR** -> 2.2.1 AnMBR), or the number would not match
+                if is_running_heading(htext):
+                    continue
+                m = re.match(r"^(\d+(?:\.\d+)*)\.?\s+(.*)", htext)
+                if m and not ("." not in m.group(1) and len(m.group(1)) >= 4):   # (1) a numbered section (a bare number of 4 or more digits is a year or cover line)
+                    num = m.group(1)
+                    while num_stack and not _is_anc(num_stack[-1][0], num):
+                        num_stack.pop()
+                    num_stack.append((num, htext))
+                    named = None
+                    if num in chinese_titles:
+                        parts_num = num.split('.')
+                        prefixes = ['.'.join(parts_num[:n]) for n in range(1,len(parts_num)+1)]
+                        num_stack = [(n,chinese_titles[n]) for n in prefixes if n in chinese_titles]
+                elif _NAMED_SECTION.match(htext) or _NAMED_SECTION_ZH.match(htext):   # (2) a listed unnumbered academic section (English or Chinese)
+                    named = htext
+                    num_stack = []
+                # (3) any other heading (cover, statement, authors, affiliations, a chapter line) is not a
+                #     section; section_path stays (Front Matter or the previous section)
+                continue
+            blocks.append({
+                "order": order,
+                "type": t,
+                "lines": lines,
+                "page": page,
+                "page_end": page,
+                "section": cur_section(),
+                "source_anchor": dict(source_anchor) if source_anchor else None,
+            })
+        return blocks, chinese_titles
+
+    classified, chinese_titles = section_blocks(list(enumerate(groups)))
+    recovered_blocks = [b for b in classified if b["order"] in recovered]
+    blocks = [b for b in classified if b["order"] not in recovered]
+    sections = {}
+    if additional_headings:
+        # Paragraph wrapping depends on the section name. Group the previously
+        # published text with its original headings before assigning its new label.
+        sections = {b["order"]: b["section"] for b in blocks}
+        blocks, _ = section_blocks(list(zip(original_orders, raw)))
 
     blocks = merge_wrapped_paragraphs(blocks)
     # ── tables across pages: neighbouring table blocks (the second on a later page) with the same
@@ -287,6 +300,8 @@ def chunk(cleanmd_path, *, target: str = "sandbox") -> Path:
     chunks, seq, created, srcname = [], 0, now_iso(), p.name
     orders = {}
     for b in merged + recovered_blocks:
+        if b["order"] in sections:
+            b["section"] = sections[b["order"]]
         txt = _strip("\n".join(b["lines"]), keep_br=(b["type"] == "table")).strip()
         if not txt:
             continue

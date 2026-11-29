@@ -36,3 +36,18 @@ def test_chunk_preserves_the_body_immediately_after_a_markdown_heading(tmp_path,
     record_property("saved_sections_and_text", json.dumps(observed))
     assert observed == [("Results", "The measured score is 72."), ("Discussion", "The control score is 61.")]
     assert {row["chunk_schema_version"] for row in rows} == {"8"}
+
+
+def test_adjacent_headings_preserve_old_wrapped_paragraph_anchor(tmp_path, monkeypatch):
+    folder = tmp_path / folder_name(PAPER, "Title")
+    folder.mkdir()
+    monkeypatch.setattr(chunking, "library_root", lambda target: tmp_path)
+    clean = folder / "clean.md"
+    clean.write_text(
+        "---\npaper_id: " + PAPER + "\ntitle: Title\n---\n"
+        "## Results\n\n甲\n\n## Results\n## Discussion\n新增。\n\n乙\n", encoding="utf8")
+    chunking.chunk(clean)
+    rows, by_id = object.__new__(CorePipelineExecutor)._load_chunks(folder, PAPER)
+    assert by_id[PAPER + "#c0001"] == "甲乙"
+    assert [(row["section_path"], row["text"]) for row in rows if row["text"] == "新增。"] == [
+        ("Discussion", "新增。")]
