@@ -3307,8 +3307,8 @@
     },
     {
       "path": "source/memorive/documents/registry/migration_contracts.py",
-      "sha256": "e546ec87115d759c1d381c1624b8eb8512f0be74b8f11bdb9369dc198bd0f18a",
-      "bytes": 19512
+      "sha256": "e169e5c4d4a4196118b106d1c8ae46d1f0ddc1c8b69dac803b88393fa7040206",
+      "bytes": 19554
     },
     {
       "path": "source/memorive/documents/registry/query_projection.py",
