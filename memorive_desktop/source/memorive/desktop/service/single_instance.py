@@ -94,22 +94,27 @@ class SingleInstanceCoordinator:
         if not accepted:
             stream.close()
             return False
+        temporary = self.profile_root / f".{self.descriptor_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
+        try:
+            temporary.write_bytes(
+                canonical_json_bytes(
+                    {
+                        "schema_version": "DesktopSingleInstanceDescriptor-v1",
+                        "application_id": self.application_id,
+                        "primary_pid": os.getpid(),
+                        "secret_or_credential_present": False,
+                    }
+                )
+                + b"\n"
+            )
+            os.replace(temporary, self.descriptor_path)
+        except BaseException:
+            stream.close()
+            temporary.unlink(missing_ok=True)
+            raise
         self._stream = stream
         self._primary = True
         self._process_held.add(self._lock_key)
-        temporary = self.profile_root / f".{self.descriptor_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
-        temporary.write_bytes(
-            canonical_json_bytes(
-                {
-                    "schema_version": "DesktopSingleInstanceDescriptor-v1",
-                    "application_id": self.application_id,
-                    "primary_pid": os.getpid(),
-                    "secret_or_credential_present": False,
-                }
-            )
-            + b"\n"
-        )
-        os.replace(temporary, self.descriptor_path)
         return True
 
     def forward_activation(self, locator: str, *, activation_id: str | None = None) -> dict[str, Any]:
@@ -177,15 +182,16 @@ class SingleInstanceCoordinator:
     def release(self) -> None:
         if self._stream is None:
             return
-        self._unlock(self._stream)
-        self._stream.close()
-        self._stream = None
-        self._primary = False
-        self._process_held.discard(self._lock_key)
         try:
-            self.descriptor_path.unlink()
-        except FileNotFoundError:
-            pass
+            self.descriptor_path.unlink(missing_ok=True)
+        finally:
+            try:
+                self._unlock(self._stream)
+            finally:
+                self._stream.close()
+                self._stream = None
+                self._primary = False
+                self._process_held.discard(self._lock_key)
 
     def __enter__(self) -> "SingleInstanceCoordinator":
         if not self.acquire_primary():

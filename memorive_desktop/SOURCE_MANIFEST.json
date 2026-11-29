@@ -2162,8 +2162,8 @@
     },
     {
       "path": "source/memorive/desktop/service/single_instance.py",
-      "sha256": "2f34fb03570853057a5e750a66406a129769101d0392d83fc6dcb7da67eedda6",
-      "bytes": 7759
+      "sha256": "42497cd62e32e5d28427e1a7c0664c5b3a0d72337acf51ff31d77c7234aa094c",
+      "bytes": 8006
     },
     {
       "path": "source/memorive/desktop/service/support_bundle.py",
