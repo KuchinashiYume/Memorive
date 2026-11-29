@@ -229,7 +229,9 @@ class SessionFiles:
                 continue
             try:
                 payload = json.loads(path.read_text(encoding='utf-8-sig'))
-                if payload.get('kind') != 'session' or any(c not in payload for c in CONVERSATION_COLUMNS):
+                if (not isinstance(payload, dict) or payload.get('kind') != 'session'
+                        or any(c not in payload for c in CONVERSATION_COLUMNS)
+                        or not isinstance(payload['provider'], str) or not isinstance(payload['provider_conversation_id'], str)):
                     raise ValueError
             except (OSError, ValueError):
                 self.problems.append('SESSION_FILE_INVALID:' + folder.name)
