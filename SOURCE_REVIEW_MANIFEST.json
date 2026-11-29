@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ccefb2d423c5a184dab09b86628aaf8884671f5ea2f3e61258752843d958cbb8",
+      "sha256": "96b773d0ab2da51c98d44780f7ac2dd7e6f94c51593eec7cec77861cd9668fb3",
       "bytes": 271185
     },
     {
@@ -6266,8 +6266,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_states/knowledge_admission_log.py",
-      "sha256": "629ec00ad2edbd2efedd785196f7376528103ecc8037d8a9cb6d0fe9c93d2485",
-      "bytes": 2752
+      "sha256": "ebdd3f4af1fde01f6c83083d280b0a401b1bb658ad36d8005b7de4e5317cb1ef",
+      "bytes": 2796
     },
     {
       "path": "memorive_desktop/source/memorive/documents/card_states/knowledge_submission.py",

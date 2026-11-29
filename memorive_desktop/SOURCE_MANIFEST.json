@@ -2772,8 +2772,8 @@
     },
     {
       "path": "source/memorive/documents/card_states/knowledge_admission_log.py",
-      "sha256": "629ec00ad2edbd2efedd785196f7376528103ecc8037d8a9cb6d0fe9c93d2485",
-      "bytes": 2752
+      "sha256": "ebdd3f4af1fde01f6c83083d280b0a401b1bb658ad36d8005b7de4e5317cb1ef",
+      "bytes": 2796
     },
     {
       "path": "source/memorive/documents/card_states/knowledge_submission.py",
