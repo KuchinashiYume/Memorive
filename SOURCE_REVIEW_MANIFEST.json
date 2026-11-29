@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "0bd11af9b66c6b984203fc27946763e64111fc067485f5c59c773c18aeb8cc49",
+      "sha256": "d45e290d888edc943d22efab2ecd036b5293011af2a479f83548037f37010872",
       "bytes": 271185
     },
     {
@@ -6886,8 +6886,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/recommendations/exposure_feedback.py",
-      "sha256": "41c92db7b251db988b6a733cdcc8c2d6d078c1f74163295f7392d68b49f7a218",
-      "bytes": 53414
+      "sha256": "7bcd6b243dc61383d7f892c4f15fa356bfd052782bc66969d4dbea5cc9cb808a",
+      "bytes": 53407
     },
     {
       "path": "memorive_desktop/source/memorive/research/recommendations/knowledge_promotion_cross_atomic_card_promotion.py",
@@ -6921,8 +6921,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/reports/api_briefing.py",
-      "sha256": "a377578757b86cfcf109416fbc7375462902b5efda5404f82771f36befc5acbf",
-      "bytes": 22815
+      "sha256": "77201306cee5b0d9339b8ae95a0530863f637c32203af4200d19bf9b5eee453a",
+      "bytes": 22818
     },
     {
       "path": "memorive_desktop/source/memorive/research/reports/artifact_registry_wire.py",

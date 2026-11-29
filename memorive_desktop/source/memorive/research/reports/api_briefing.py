@@ -401,7 +401,8 @@ def prepare_mapped_briefing(digest,language=None):
     value = _safe_digest(digest)
     if value.get('report_status') != 'complete' or value.get('conflicts'):
         raise BriefingApiError('REPORT_INPUT_INCOMPLETE')
-    if not qualifying_library_change_ids(value):
+    qualifying = qualifying_library_change_ids(value)
+    if not qualifying:
         raise BriefingApiError('REPORT_NO_LIBRARY_CHANGE')
     aliases = _event_aliases(value)
     inverse = {event_id: alias for alias, event_id in aliases.items()}
@@ -418,7 +419,7 @@ def prepare_mapped_briefing(digest,language=None):
         'schema_version': 'memorive.research.research_reports.brief-input.v1', 'digest': projection,
         'event_reference_mode': 'LOCAL_EXACT_ALIAS_V1',
         'allowed_event_ids': list(aliases),
-        'qualifying_library_change_ids': [inverse[event_id] for event_id in qualifying_library_change_ids(value)],
+        'qualifying_library_change_ids': [inverse[event_id] for event_id in qualifying],
         'narrative_boundary': {'fact_authority': 'ChangeDigest only',
             'model_may_change_counts_hashes_or_status': False,
             'model_may_make_scientific_judgment': False, 'details_remain_deterministic': True},
