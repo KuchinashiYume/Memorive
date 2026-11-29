@@ -2182,8 +2182,8 @@
     },
     {
       "path": "source/memorive/desktop/service/watch.py",
-      "sha256": "8d6c1d5a6b6066420e64cf0794080c87011266007cde9258e87614d70139395a",
-      "bytes": 3575
+      "sha256": "84d1b6fcd66ff399a77d26d664236575a86e537b0400d3d8d692b9d04ac07fe4",
+      "bytes": 3550
     },
     {
       "path": "source/memorive/desktop/settings/__init__.py",
