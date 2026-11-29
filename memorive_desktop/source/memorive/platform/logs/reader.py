@@ -17,10 +17,15 @@ def extract_module_logs(module: str, *, log_path: Path | str | None = None,
 
     src = Path(log_path) if log_path else get_log_path()
     dst = Path(out_path) if out_path is not None else None
-    if dst is not None and dst.resolve() == src.resolve():
-        raise ValueError(
-            "out_path 不能等于源 log.txt(避免把正式日志覆盖成抽取子集;守 append-only 红线)"
-        )
+    if dst is not None:
+        try:
+            same_log = dst.samefile(src)
+        except FileNotFoundError:
+            same_log = dst.resolve() == src.resolve()
+        if same_log:
+            raise ValueError(
+                "out_path 不能等于源 log.txt(避免把正式日志覆盖成抽取子集;守 append-only 红线)"
+            )
 
     picked: list[str] = []
     if src.exists():
