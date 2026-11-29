@@ -19,7 +19,8 @@ class EventCursorReconciler:
         self.cursor = after_sequence
         self.max_buffer = max_buffer
         self._buffer: deque[dict[str, Any]] = deque()
-        self._seen: set[int] = set(range(1, after_sequence + 1))
+        # The cursor already covers the contiguous prefix. Only gaps need individual entries.
+        self._seen: set[int] = set()
 
     def ingest(self, events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         candidates: dict[int, dict[str, Any]] = {}
@@ -30,7 +31,7 @@ class EventCursorReconciler:
             sequence = raw.get("sequence")
             if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
                 raise ProtocolViolation("EVENT_SEQUENCE_INVALID")
-            if sequence in self._seen or sequence in candidates:
+            if sequence <= self.cursor or sequence in self._seen or sequence in candidates:
                 duplicate_count += 1
                 continue
             candidates[sequence] = deepcopy(dict(raw))
@@ -48,6 +49,7 @@ class EventCursorReconciler:
         contiguous = self.cursor
         while contiguous + 1 in self._seen:
             contiguous += 1
+            self._seen.remove(contiguous)
         gap_detected = bool(ordered and ordered[0]["sequence"] > self.cursor + 1)
         self.cursor = contiguous
         return {
