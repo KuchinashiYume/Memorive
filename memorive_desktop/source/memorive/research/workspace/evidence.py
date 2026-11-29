@@ -329,7 +329,7 @@ class EvidenceIndex:
         expected_hash: the document version a citation was made from. seen: excerpts already on the
         way here, when a derived note's sources are read."""
         if db is None:
-            with self.store.tx() as conn:
+            with self.store.read() as conn:
                 return self.read(evidence_id, project, expected_hash=expected_hash, db=conn, seen=seen)
         seen = set() if seen is None else set(seen)
         if evidence_id in seen:

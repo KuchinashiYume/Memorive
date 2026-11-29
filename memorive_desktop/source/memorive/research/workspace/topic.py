@@ -182,7 +182,7 @@ class Topic:
 
     def snapshot(self,thread,selected,*,db=None):
         if db is None:
-            with self.store.tx() as conn:
+            with self.store.read() as conn:
                 return self.snapshot(thread,selected,db=conn)
         thread=visible_thread(thread)
         if thread['temporary']:
