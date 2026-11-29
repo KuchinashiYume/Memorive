@@ -1176,13 +1176,13 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/manual.md",
-      "sha256": "4082d4a241099b4e8b12306500414ac8afdfff19ddddb58dcfeadae243a32e64",
-      "bytes": 101524
+      "sha256": "854b68925c7400945e699d09bc6e58c89ead23b6056fb21389c7b3366da5fb21",
+      "bytes": 101831
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",
-      "sha256": "5e81b367d40203ebe6696514c9f93657951cf6b8d25aad188375a392a03a1786",
-      "bytes": 8926585
+      "sha256": "498738f031bf477e1c74a9d67c40a8324fb34d245b84a19c08c9edd61aa2c9fe",
+      "bytes": 8924302
     },
     {
       "path": "memorive_desktop/product/desktop/install_health.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "80b9877c26ee2d0e21a64b08429ac405ac27ae9ffba7f4fb7d6b3e74289410c7",
+      "sha256": "17f0cdd954eb36f02d3524e2d5be566a98ced34f7d40f22ccaa949cce26001b7",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "dc13a4f66d1029e82d69c5b241baa44cdacd468bfbae25aade7ab7fb0e08d1b0",
+      "sha256": "2b77a65f3b48c9d83585245e3ec1a3183b19a6bb09fafbc03d04509aa77220e2",
       "bytes": 271185
     },
     {
@@ -10171,8 +10171,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
-      "sha256": "555a51c5033cbb7bf80756d60db391a76d6572fe8832562bb9bd09a64ab6c540",
-      "bytes": 516334
+      "sha256": "289cad11f089d1cf1a8c3fc412b22f5df839d8aab6820a7097533bf64e043fe3",
+      "bytes": 516686
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/codes.en-US.js",
