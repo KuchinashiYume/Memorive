@@ -639,11 +639,12 @@ class ProductApi(
                 and result.get("persistent_mutation") is False
             ):
                 try:
-                    workflow_snapshot = self._current_task.update_workflow_settings(
-                        self._service.call("settings.get_state", {})
-                    )
-                    preferences = self._current_preferences()
-                    runtime_receipt = self._apply_runtime_preferences(preferences)
+                    state = self._service.call("settings.get_state", {})
+                    workflow_snapshot = self._current_task.update_workflow_settings(state)
+                    preferences = state["settings"].get("preferences")
+                    if not isinstance(preferences, dict):
+                        raise RuntimeError("SETTINGS_PREFERENCES_UNAVAILABLE")
+                    runtime_receipt = self._apply_runtime_preferences(dict(preferences))
                 except Exception:
                     if method not in {"settings.save_cli_services", "settings.verify_cli_model"}:
                         raise
