@@ -80,6 +80,42 @@ def test_the_automatic_run_leaves_the_files_waiting_until_the_models_are_set(des
     assert sorted(desk.inbox.set_auto_run(True)["dispatched_item_ids"]) == sorted(item["item_id"] for item in desk.items())
 
 
+def test_the_card_of_a_waiting_file_says_it_waits_for_the_models(desk):
+    desk.inbox.set_auto_run(True)
+    desk.inbox.import_paths(desk.papers, request_id="import")
+    cards = desk.inbox.projection()["cards"]
+    assert [card["waiting_for_models"] for card in cards] == [True, True]
+    assert {card["state"] for card in cards} == {"QUEUED"}
+
+    desk.ready = True
+    desk.inbox.set_auto_run(True)
+    assert not any(card["waiting_for_models"] for card in desk.inbox.projection()["cards"])
+
+
+def test_a_file_already_dispatched_does_not_say_it_waits(desk):
+    # Dispatched while the models were set, it stays queued until the worker takes it, and runs with the workflow
+    # its intent froze, also if the settings change meanwhile.
+    items = [row["item"] for row in desk.inbox.import_paths(desk.papers, request_id="import")["items"]]
+    desk.ready = True
+    desk.inbox.dispatch(items[0]["item_id"], idempotency_key=start_key(items[0]["item_id"]))
+    desk.ready = False
+    cards = {card["item_id"]: card for card in desk.inbox.projection()["cards"]}
+    assert cards[items[0]["item_id"]]["state"] == "QUEUED" and not cards[items[0]["item_id"]]["waiting_for_models"]
+    assert cards[items[1]["item_id"]]["waiting_for_models"]
+
+
+def test_the_list_still_opens_when_the_workflow_cannot_be_read(desk):
+    desk.inbox.import_paths(desk.papers, request_id="import")
+
+    def broken():
+        raise RuntimeError("Core_SETTINGS_STATE_UNAVAILABLE")
+
+    desk.inbox.workflow_snapshot_provider = broken
+    cards = desk.inbox.projection()["cards"]
+    assert [card["state"] for card in cards] == ["QUEUED", "QUEUED"]
+    assert not any(card["waiting_for_models"] for card in cards)
+
+
 def test_its_code_reaches_the_window_and_the_companions():
     assert _safe_error(WorkflowNotReady())[:3] == ("INBOX_WORKFLOW_NOT_READY", "validation", True)
     strings = (Path(__file__).resolve().parents[1] / "integrations/shared/strings.js").read_text(encoding="utf-8")
