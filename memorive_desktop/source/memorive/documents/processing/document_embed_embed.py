@@ -148,6 +148,11 @@ def _validate_records(recs: list, chunk_ids: list, paper_id, src: str):
                 "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
                 "error": f"chunk {cid} 的 paper_id 缺失/非字符串:{pid!r};挡下。"})
             raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 paper_id 缺失/非法。")
+        if pid != paper_id:
+            log_error("M1e", "同一批 chunks 属于不同文献", context={
+                "step": "embed/字段校验", "paper_id": str(paper_id), "chunk_id": cid, "source": src,
+                "error": f"chunk 的 paper_id 为 {pid!r}，与本批 {paper_id!r} 不一致。"})
+            raise DocumentProcessingError(f"[{paper_id}] chunk {cid} 的 paper_id 不一致，未开始嵌入。")
         txt = r.get("text")
         if not (isinstance(txt, str) and txt.strip()):
             log_error("M1e", "chunk text 缺失/空,挡下", context={
