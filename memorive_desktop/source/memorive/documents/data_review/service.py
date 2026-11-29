@@ -380,26 +380,29 @@ class ReviewService:
                             if part.get('mode')!='LOCAL_SEGMENT':
                                 node_units.close()
                             execution_checkpoint()
-                            if part.get('pending_inventory') or (part.get('mode')=='GLOBAL_RELATIONS' and part.get('input_contract')!=GLOBAL_INPUT_CONTRACT):
-                                part=global_segment(text,parts[:index],responses,
-                                    max_chars=segment_budget('GLOBAL_RELATIONS',**budget),
-                                    packed_max_chars=segment_budget('GLOBAL_RELATIONS',packed=True,**budget))
-                                parts[index]=part
-                                self.store.update(job_id,'GLOBAL_SOURCE_PACKET_PREPARED',{'segments':parts})
-                            if part.get('not_run_reason'):
-                                responses.append({'not_run_reason':part['not_run_reason']})
-                                self.store.update(job_id,'GLOBAL_REVIEW_NOT_RUN',{'logic_state':'RUNNING','responses':responses,'completed_segments':len(responses),'reason_code':part['not_run_reason']})
-                                continue
-                            data=self.store.report(state['data_report_id']) if state.get('data_report_id') else None
                             source_prompt=None
                             retry_limit=max(0,min(8,int(node.get('retry_count',0))))
                             for safe_retry in range(retry_limit+1):
                                 request_id=f'{job_id}:logic:{state["logic_attempt"]}:{part["segment_id"]}:{safe_retry}'
                                 response_path=context.run_root/'logic_responses'/f'{state["logic_attempt"]}-{part["segment_id"]}-{safe_retry}.json'
-                                if response_path.is_file():
+                                saved_response=response_path.is_file()
+                                needs_prompt=not saved_response and source_prompt is None and not part.get('not_run_reason')
+                                if part.get('pending_inventory') or (part.get('mode')=='GLOBAL_RELATIONS' and
+                                        (part.get('input_contract')!=GLOBAL_INPUT_CONTRACT or needs_prompt)):
+                                    # Rebuild from the frozen body before sending. A saved reply belongs to its original packet.
+                                    prepared=global_segment(text,parts[:index],responses,
+                                        max_chars=segment_budget('GLOBAL_RELATIONS',**budget),
+                                        packed_max_chars=segment_budget('GLOBAL_RELATIONS',packed=True,**budget))
+                                    if prepared!=part:
+                                        parts[index]=part=prepared
+                                        self.store.update(job_id,'GLOBAL_SOURCE_PACKET_PREPARED',{'segments':parts})
+                                if part.get('not_run_reason'):
+                                    break
+                                if saved_response:
                                     result=json.loads(response_path.read_text(encoding='utf-8'))
                                 else:
                                     if source_prompt is None:
+                                        data=self.store.report(state['data_report_id']) if state.get('data_report_id') else None
                                         source_prompt=prompt(part,data_report=data,**budget)
                                         if len(source_prompt.encode('utf-8'))>budget['max_chars']:
                                             raise ValueError('LOGIC_FULL_PROMPT_EXCEEDS_PLANNED_CAPACITY')
@@ -418,6 +421,10 @@ class ReviewService:
                                     continue
                                 self.store.update(job_id,'REQUEST_FAILED',{'logic_state':'FAILED' if known_zero or _local(state) else 'UNCERTAIN','reason_code':result.get('reason','LOGIC_REQUEST_FAILED')})
                                 return self.store.public(job_id)
+                            if part.get('not_run_reason'):
+                                responses.append({'not_run_reason':part['not_run_reason']})
+                                self.store.update(job_id,'GLOBAL_REVIEW_NOT_RUN',{'logic_state':'RUNNING','responses':responses,'completed_segments':len(responses),'reason_code':part['not_run_reason']})
+                                continue
                             response=result.get('response')
                             validate_response(response,text=text,segment=part)
                             receipt=result.get('execution_receipt')
