@@ -339,8 +339,10 @@ class Connections:
         values, bindings = [], []
         if bibliography:
             path = self._path(connection, bibliography)
-            values = parse(path)
-            bindings.append({'path': str(path), 'hash': digest(path.read_bytes())})
+            with path.open('rb') as stream:
+                data = stream.read(8 * 1024 * 1024 + 1)
+            values = parse((path, data))
+            bindings.append({'path': str(path), 'hash': digest(data)})
             mappings = attachment_map or {}
             for value in values:
                 if value['source_key'] in mappings:

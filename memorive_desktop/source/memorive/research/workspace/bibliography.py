@@ -161,9 +161,15 @@ def endnote_xml(text):
     return rows
 
 def parse(path):
-    if path.stat().st_size>8*1024*1024:
+    # Preview supplies the bounded bytes it will bind to the selected rows.
+    if isinstance(path, tuple):
+        path, data = path
+    else:
+        with path.open('rb') as stream:
+            data = stream.read(8 * 1024 * 1024 + 1)
+    if len(data) > 8 * 1024 * 1024:
         raise ValueError('BIBLIOGRAPHY_TOO_LARGE')
-    text=path.read_text(encoding='utf-8-sig')
+    text = data.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
     reader={'.ris':ris,'.bib':bibtex,'.bibtex':bibtex,'.xml':endnote_xml}.get(path.suffix.lower())
     if reader is None:
         raise ValueError('BIBLIOGRAPHY_FORMAT_UNSUPPORTED')
