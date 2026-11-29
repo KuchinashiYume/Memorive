@@ -136,12 +136,14 @@ class LocalCliSessionsMixin:
         size = path_io.stat().st_size
         pieces: list[tuple[int, bytes]] = []
         with path_io.open("rb") as handle:
-            head = handle.read(head_bytes)
-            pieces.append((0, head))
-            if size > head_bytes:
-                offset = max(head_bytes, size - tail_bytes)
-                handle.seek(offset)
-                pieces.append((offset, handle.read(tail_bytes)))
+            if size <= head_bytes + tail_bytes:
+                pieces.append((0, handle.read(size)))
+            else:
+                pieces.append((0, handle.read(head_bytes)))
+                if tail_bytes:
+                    offset = size - tail_bytes
+                    handle.seek(offset)
+                    pieces.append((offset, handle.read(tail_bytes)))
         rows: list[dict[str, Any]] = []
         seen: set[bytes] = set()
         for offset, payload in pieces:
