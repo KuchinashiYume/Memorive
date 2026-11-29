@@ -2962,8 +2962,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/adapters.py",
-      "sha256": "e79d1c2dff6b2c32ea9fe39dba763c61a5538a34bba8116afc56bc10f75fd1a0",
-      "bytes": 18708
+      "sha256": "8a9a8f67e00814ee7e5ab4645d8c5672d6e95f17c9531871488137af3656c6c3",
+      "bytes": 18882
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/cli.py",
