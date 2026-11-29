@@ -380,10 +380,15 @@ class CoreEvidencePackageAdapter:
 
     @staticmethod
     def _verify_archive(path: Path, receipt: dict) -> None:
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != receipt.get("archive_sha256"):
+        digest = hashlib.sha256()
+        size = 0
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+                size += len(block)
+        if digest.hexdigest() != receipt.get("archive_sha256"):
             raise EvidenceConflictError("archive SHA-256 disagrees with receipt")
-        if path.stat().st_size != receipt.get("archive_size"):
+        if size != receipt.get("archive_size"):
             raise EvidenceConflictError("archive size disagrees with receipt")
 
 
