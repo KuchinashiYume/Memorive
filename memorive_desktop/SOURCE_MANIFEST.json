@@ -2022,8 +2022,8 @@
     },
     {
       "path": "source/memorive/desktop/messages/notifications.py",
-      "sha256": "a89b8e98ba897d835bc8e5122cf409dd10af23a459916268d6fafa6540314628",
-      "bytes": 7073
+      "sha256": "6cfe829e9b29f331a381ce84b9c9b5a9b8ef8fb123a42c1468c4a59f95d6aae7",
+      "bytes": 7087
     },
     {
       "path": "source/memorive/desktop/messages/privacy.py",
