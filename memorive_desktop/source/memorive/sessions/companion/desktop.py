@@ -286,18 +286,22 @@ class BrowserCompanionDesktop:
         import_verified = bool(state.get("import_verified"))
         # A receipt counts only when saved after the package was prepared or updated. Old setup files carry no
         # timestamps; their own modification time is then the lower bound.
-        try:
-            state_file_mtime = int(path.stat().st_mtime)
-        except OSError:
-            state_file_mtime = None
         freshness_floor = max(
             (
                 value
                 for value in (state.get("prepared_at_unix"), state.get("package_updated_at_unix"))
                 if isinstance(value, int)
             ),
-            default=state_file_mtime,
+            default=None,
         )
+        if freshness_floor is None:
+            try:
+                freshness_floor = int(path.stat().st_mtime)
+            except OSError:
+                pass
+            else:
+                # Keep the legacy floor when a successful poll rewrites this file.
+                state["package_updated_at_unix"] = freshness_floor
         identity_receipt = self._latest_browser_companion_identity_receipt(
             current_extension_version=identity["extension_version"],
             expected_extension_id=(
