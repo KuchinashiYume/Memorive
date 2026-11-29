@@ -556,7 +556,27 @@ class BrowserCompanionDesktop:
         if source.parent.name != "Memorive会话桥接" or source.is_relative_to(managed_root):
             return False
         try:
-            if windows_io_path(retained).read_bytes() != payload_bytes:
+            if os.name == "nt":
+                import _winapi
+                import ctypes
+                from contextlib import ExitStack
+                from ctypes import wintypes
+
+                # Hold both files against writes and renames until the verified download is deleted.
+                read, delete, share_read, open_existing = 0x80000000, 0x10000, 1, 3
+                with ExitStack() as handles:
+                    for path, access in ((retained, read), (source, read | delete)):
+                        handle = _winapi.CreateFile(str(windows_io_path(path)), access, share_read,
+                                                    0, open_existing, 0, 0)
+                        handles.callback(_winapi.CloseHandle, handle)
+                        contents, _ = _winapi.ReadFile(handle, len(payload_bytes) + 1)
+                        if contents != payload_bytes:
+                            return False
+                    remove = ctypes.c_ubyte(1)
+                    # FileDispositionInfo marks this open file, so a replacement name cannot be removed.
+                    return bool(ctypes.windll.kernel32.SetFileInformationByHandle(
+                        wintypes.HANDLE(handle), 4, ctypes.byref(remove), ctypes.sizeof(remove)))
+            if windows_io_path(retained).read_bytes() != payload_bytes or windows_io_path(source).read_bytes() != payload_bytes:
                 return False
             windows_io_path(source).unlink()
         except OSError:
@@ -700,7 +720,7 @@ class BrowserCompanionDesktop:
                         continue
                 retained = self._retain_browser_session_artifact(source, payload_bytes)
                 retained_files.add(retained)
-                receipt = self.sessions.import_session_file(source)
+                receipt = self.sessions.import_session_file(retained)
                 if receipt.get("status") != "PASS":
                     raise ValueError("BROWSER_SESSION_IMPORT_NOT_ACCEPTED")
                 moved_downloads += self._clear_retained_download(source, retained, payload_bytes)
