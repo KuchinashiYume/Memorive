@@ -3322,8 +3322,8 @@
     },
     {
       "path": "source/memorive/documents/registry/registry_v2.py",
-      "sha256": "e0ed86ce29e0960f66e96b87136b4b70bcdf895c641c611297e4a17ce96cd662",
-      "bytes": 29412
+      "sha256": "788fc6786baeca2892f2360ae31041de148788758d1ddc77091bf3107d8230c8",
+      "bytes": 29162
     },
     {
       "path": "source/memorive/documents/registry/routing_evidence_adapter.py",

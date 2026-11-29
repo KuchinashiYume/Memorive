@@ -110,7 +110,6 @@ class ArtifactRegistry:
         seen_event_ids: set[str] = set()
         registrations: dict[str, dict[str, Any]] = {}
         head_event_ids: dict[str, str] = {}
-        head_envelopes: dict[str, dict[str, Any]] = {}
         for path in self._year_files():
             raw = path.read_bytes()
             for event in self._read_year(path, raw):
@@ -128,8 +127,7 @@ class ArtifactRegistry:
                             raw,
                             f"duplicate physical artifact registration {artifact_id!r}",
                         )
-                    registrations[artifact_id] = copy.deepcopy(payload)
-                    head_envelopes[artifact_id] = copy.deepcopy(payload)
+                    registrations[artifact_id] = payload
                     head_event_ids[artifact_id] = event_id
                 elif event_type == "lineage_resolution_event":
                     artifact_id = payload["artifact_id"]
@@ -143,7 +141,6 @@ class ArtifactRegistry:
                         registrations[artifact_id]
                     ):
                         self._raise_corruption(path, raw, "lineage event changes artifact bytes")
-                    head_envelopes[artifact_id] = copy.deepcopy(payload["new_envelope"])
                     head_event_ids[artifact_id] = event_id
                 elif event_type == "artifact_location_event":
                     artifact_id = payload["artifact_id"]
@@ -158,7 +155,7 @@ class ArtifactRegistry:
                     if payload["artifact_id"] not in registrations:
                         self._raise_corruption(path, raw, "legacy domain event references unknown artifact")
                 events.append(event)
-        return copy.deepcopy(events)
+        return events
 
     def artifacts(self, *, effective: bool = True) -> list[dict[str, Any]]:
         events = self.read_events()
