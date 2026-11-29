@@ -355,6 +355,10 @@ def _one_row_per_section(rows, sections):
         ids = set(row["event_ids"])
         if ids:
             homes = [index for index, events in enumerate(allowed) if ids <= events]
+            if len(homes) > 1:
+                title = row["section_title"]
+                homes = [index for index in homes if title == sections[index]["title"]
+                         or title.endswith("-" + sections[index]["title"])]
             if len(homes) != 1:
                 raise BriefingApiError("NARRATIVE_SECTION_EVENT_REF_INVALID")
             if row["text"] == "NONE":
