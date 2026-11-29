@@ -96,18 +96,17 @@ class LedgerStore:
     ) -> list[dict[str, Any]]:
         """A malformed tail fails the whole read."""
         records: list[dict[str, Any]] = []
-        seen_ids: dict[str, str] = {}
+        seen_ids: set[str] = set()
         for path in self._year_files():
             for record in self._read_year(path):
                 record_id = record["record_id"]
-                canonical = canonical_json(record)
                 if record_id in seen_ids:
                     reason = (
                         f"duplicate physical record_id {record_id!r}; "
                         "idempotent submission must not append a second line"
                     )
                     self._raise_corruption(path, path.read_bytes(), reason)
-                seen_ids[record_id] = canonical
+                seen_ids.add(record_id)
                 if record_type is not None and record_type_of(record) != record_type:
                     continue
                 if ledger_type is not None and record.get("ledger_type") != ledger_type:

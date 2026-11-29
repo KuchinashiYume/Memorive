@@ -5522,8 +5522,8 @@
     },
     {
       "path": "source/memorive/platform/ledger/store.py",
-      "sha256": "0f2d75bf3a07d7b069c98ec50db50afdd6a8334e30930be19b51c6c12e84244b",
-      "bytes": 12699
+      "sha256": "c77c2cac14e4c0eb149a18571723fb5ce73a10a337359011564b61fc33c79bf2",
+      "bytes": 12636
     },
     {
       "path": "source/memorive/platform/ledger/writer_lock.py",
