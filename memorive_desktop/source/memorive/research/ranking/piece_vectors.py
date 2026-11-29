@@ -278,15 +278,16 @@ class PieceVectors:
         them stands in is marked as looked at, by an empty vector."""
         import numpy as np
         state = self.state_of(project)
-        pieces = {key_of(p.text): p for p in self.pieces_of(project)}
+        project_pieces = list(self.pieces_of(project))
+        papers = self.papers_of({p.source for p in project_pieces if p.source})
+        pieces = {key_of(p.text): p for p in project_pieces if p.source in papers}
         there = self._there(project, SPACE_OF_PROCESSING)
-        papers = self.papers_of({p.source for p in pieces.values() if p.source})
         missing = collections.defaultdict(list)
         for key, piece in pieces.items():
-            if piece.source in papers and key not in there:
+            if key not in there:
                 missing[papers[piece.source]].append(key)
         progress = self.progress[project]
-        total = sum(p.source in papers for p in pieces.values())
+        total = len(pieces)
         progress.update(total=total, done=total - sum(map(len, missing.values())))
         for paper, keys in missing.items():
             while self.busy() and not self.closed:
