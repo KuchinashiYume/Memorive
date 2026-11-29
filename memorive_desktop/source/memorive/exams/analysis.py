@@ -2017,12 +2017,15 @@ class QualityAnalysisExamExecutor(QualityCardReviewerExamSuccessorExecutor):
                 str(row["case_id"]): deepcopy(row)
                 for row in replacement_rows
             }
-            response_form[artifact] = [
-                replacement_by_id.get(
-                    str(row.get("case_id")), deepcopy(row)
-                )
+            retained_by_id = {
+                row["case_id"]: row
                 for row in response_form.get(artifact, [])
-                if isinstance(row, Mapping)
+                if isinstance(row, Mapping) and isinstance(row.get("case_id"), str)
+            }
+            retained_by_id.update(replacement_by_id)
+            response_form[artifact] = [
+                retained_by_id[case_id] for case_id in chunk_ids
+                if case_id in retained_by_id
             ]
         return structural_retry_prompt_metrics
 
