@@ -2972,8 +2972,8 @@
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/diagnostics.py",
-      "sha256": "45f4e75e4ccdb0edf4f9a91dcdf870d8cf47220c2f8f09aaba7e913bb93cf39b",
-      "bytes": 2753
+      "sha256": "35dd0883018336a7575971bf78eb4ebb52ece7d5e5c6b72132e8727302e2ab2a",
+      "bytes": 2762
     },
     {
       "path": "source/memorive/documents/processing/document_conversion/facade.py",

@@ -44,15 +44,15 @@ class TextDiagnostics:
 def analyze_text(text: str, *, replacement_fail_ratio: float = 0.20, control_fail_ratio: float = 0.20) -> TextDiagnostics:
     value = text or ""
     content = re.sub(r"<!--\s*memorive:(?:page|source).*?-->", "", value, flags=re.S)
-    nonspace = [char for char in content if not char.isspace()]
-    denominator = max(len(nonspace), 1)
+    nonspace_count = sum(not char.isspace() for char in content)
+    denominator = max(nonspace_count, 1)
     replacements = content.count("\ufffd")
     controls = sum(unicodedata.category(char) == "Cc" and char not in "\t\r\n" for char in content)
     replacement_ratio = replacements / denominator
     control_ratio = controls / denominator
     failures: list[str] = []
     degradation: list[str] = []
-    if not nonspace:
+    if not nonspace_count:
         failures.append("EMPTY_TEXT_OUTPUT")
     if replacement_ratio >= replacement_fail_ratio:
         failures.append("TEXT_REPLACEMENT_RATIO_EXCEEDED")
@@ -62,4 +62,4 @@ def analyze_text(text: str, *, replacement_fail_ratio: float = 0.20, control_fai
         failures.append("CONTROL_CHARACTER_RATIO_EXCEEDED")
     elif controls:
         degradation.append("CONTROL_CHARACTER_PRESENT_BELOW_GATE")
-    return TextDiagnostics(tuple(failures), tuple(degradation), len(nonspace), replacement_ratio, control_ratio)
+    return TextDiagnostics(tuple(failures), tuple(degradation), nonspace_count, replacement_ratio, control_ratio)
