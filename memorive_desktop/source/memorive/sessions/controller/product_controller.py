@@ -295,15 +295,15 @@ class SessionsProductController(
             page_offset=0,
             page_size=30,
         )
-        total_count = len(self._filtered_rows())
+        capabilities = self._source_capabilities()
         return {
             "schema_version": "SessionsSessionsBootstrapProjection-v2",
             "records": rows,
             "record_count": len(rows),
-            "total_count": total_count,
+            "total_count": pagination["page_available_count"],
             "discovery_window_days": self.discovery_window_days,
-            "source_capabilities": self._source_capabilities(),
-            "source_count": len(self._source_capabilities()),
+            "source_capabilities": capabilities,
+            "source_count": len(capabilities),
             "source_status": refresh["source_status"],
             "source_access_envelope_status": "ACTIVE_LOCAL_READ_ONLY",
             "real_source_channels_assessed": refresh["available_source_count"],
