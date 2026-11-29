@@ -281,14 +281,15 @@ class AssistantDesktop:
             None,
         )
         cc_switch = (resolved_home / "CC switch").resolve(strict=False)
+        has_cc_switch = cc_switch.is_dir()
         return [
             {
                 "name": choose(language, "Memorive 文件夹", "Memorive folder", "Memorive フォルダー") if workspace is not None else "",
                 "target": str(workspace) if workspace is not None else "",
             },
             {
-                "name": "CC SWITCH" if cc_switch.is_dir() else "",
-                "target": str(cc_switch) if cc_switch.is_dir() else "",
+                "name": "CC SWITCH" if has_cc_switch else "",
+                "target": str(cc_switch) if has_cc_switch else "",
             },
             {"name": choose(language, "GPT网站", "ChatGPT website", "ChatGPT のサイト"), "target": "https://chatgpt.com/"},
         ]
