@@ -310,13 +310,13 @@ def _iso_timestamp(value: Any, fallback_ns: int = 0) -> str:
             if parsed.tzinfo is None:
                 parsed = parsed.replace(tzinfo=timezone.utc)
             return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        seconds = float(value)
-        if seconds > 10_000_000_000:
-            seconds /= 1000.0
         try:
+            seconds = float(value)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
             return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         except (OverflowError, OSError, ValueError):
             pass
