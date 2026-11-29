@@ -246,26 +246,29 @@ class DeepSeekOfficialImporter:
         paths: list[list[str]] = []
 
         def visit(node_id: str, path: list[str], active: set[str]) -> None:
-            if node_id in active:
-                raise ArchiveInputError("DEEPSEEK_MAPPING_CYCLE")
-            if len(path) >= 20000 or len(paths) >= 10000:
-                raise ArchiveInputError("DEEPSEEK_MAPPING_LIMIT_EXCEEDED")
-            node = mapping.get(node_id)
-            if not isinstance(node, dict):
-                raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
-            children_value = node.get("children")
-            children = (
-                [str(child) for child in children_value]
-                if isinstance(children_value, list)
-                else []
-            )
-            next_path = [*path, node_id]
-            if not children:
-                paths.append(next_path)
-                return
-            next_active = {*active, node_id}
-            for child in children:
-                visit(child, next_path, next_active)
+            # Each iterator resumes its siblings after the current branch finishes.
+            pending = [iter((node_id,))]
+            while pending:
+                current = next(pending[-1], None)
+                if current is None:
+                    pending.pop()
+                    if path:
+                        active.remove(path.pop())
+                    continue
+                if current in active:
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_CYCLE")
+                if len(path) >= 20000 or len(paths) >= 10000:
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_LIMIT_EXCEEDED")
+                node = mapping.get(current)
+                if not isinstance(node, dict):
+                    raise ArchiveInputError("DEEPSEEK_MAPPING_NODE_INVALID")
+                children = node.get("children")
+                if isinstance(children, list) and children:
+                    path.append(current)
+                    active.add(current)
+                    pending.append(map(str, children))
+                else:
+                    paths.append([*path, current])
 
         visit(root_id, [], set())
         if not paths:
