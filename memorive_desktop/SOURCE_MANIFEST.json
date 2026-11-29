@@ -4012,8 +4012,8 @@
     },
     {
       "path": "source/memorive/models/gateway/accounting/adapters/local_files.py",
-      "sha256": "cca8fcaf4416e0bb2a9d00a15d119a8174aa6d903da5dbcceb903e16e03f59cd",
-      "bytes": 2049
+      "sha256": "b537bdb0d3f3b0fbf316ffc7fde0a2c8615d8a5b305fed7c61b1bb50426819f0",
+      "bytes": 2239
     },
     {
       "path": "source/memorive/models/gateway/accounting/calculator.py",
