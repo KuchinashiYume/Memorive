@@ -268,9 +268,17 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
         sample = _load_json(
             self._reference_pack_root / "sampling" / "adversarial_sample.json"
         )
-        protocol = _load_json(
-            self._reference_pack_root / "scoring" / "scoring_protocol.json"
-        )
+        import json
+
+        protocol_name = "scoring/scoring_protocol.json"
+        protocol_bytes = (self._reference_pack_root / protocol_name).read_bytes()
+        scoring_protocol_sha256 = hashlib.sha256(protocol_bytes).hexdigest().upper()
+        declared_hash = manifest["files"].get(protocol_name)
+        if declared_hash is not None and scoring_protocol_sha256 != declared_hash:
+            raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_SUCCESSOR_FILE_HASH_INVALID")
+        protocol = json.loads(protocol_bytes.decode("utf-8"))
+        if not isinstance(protocol, dict):
+            raise ValueError("WORKFLOW_MODEL_EXAM_JSON_OBJECT_REQUIRED:scoring_protocol.json")
         revision = manifest["pack_revision"]
         corpora = production.get("corpora")
         tasks = production.get("tasks")
@@ -468,6 +476,7 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
             "corpus_by_id": corpus_by_id,
             "tasks_by_corpus": tasks_by_corpus,
             "protocol": protocol,
+            "scoring_protocol_sha256": scoring_protocol_sha256,
             "reference_pack_sha256": _file_sha256(
                 self._reference_pack_root / "SHA256SUMS.txt"
             ),
@@ -504,9 +513,7 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
         batch_size = self._batch_size(target)
         maximum_model_calls = self._physical_call_count(batch_size)
         manifest = assets["manifest"]
-        scoring_protocol_sha256 = _file_sha256(
-            self._reference_pack_root / "scoring" / "scoring_protocol.json"
-        )
+        scoring_protocol_sha256 = assets["scoring_protocol_sha256"]
         comparison_basis = {
             "exam_category_id": "Quality_NEW_EMBEDDING_PRODUCTION_RECALL_REFERENCE_REGRESSION",
             "role_id": "EMBEDDING_TEXT",
