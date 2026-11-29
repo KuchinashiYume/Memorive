@@ -106,7 +106,7 @@ class BudgetLedger:
     def reserve(self, *, task_id: str, conservative_upper_cny: float) -> dict[str, float | str]:
         if not task_id or task_id in self.reservations:
             raise ValueError("task_id must be new and non-empty")
-        if conservative_upper_cny < 0:
+        if not (conservative_upper_cny >= 0):  # NaN cannot bound a reservation.
             raise ValueError("reservation must be non-negative")
         if self.spent_cny + self.reserved_cny + conservative_upper_cny > self.limit_cny + 1e-12:
             raise BudgetBlocked(
@@ -117,10 +117,11 @@ class BudgetLedger:
         return {"task_id": task_id, "reserved_cny": conservative_upper_cny, "available_after_cny": self.available_cny}
 
     def settle(self, *, task_id: str, actual_cny: float) -> dict[str, float | str]:
-        reserved = self.reservations.pop(task_id)
-        if actual_cny < 0:
-            raise ValueError("actual cost must be non-negative")
+        reserved = self.reservations[task_id]
+        if not 0 <= actual_cny < math.inf:
+            raise ValueError("actual cost must be non-negative and finite")
         self.spent_cny += actual_cny
+        del self.reservations[task_id]
         if self.spent_cny > self.limit_cny + 1e-12:
             raise BudgetBlocked(f"actual cost exceeded hard limit: {self.spent_cny:.6f}>{self.limit_cny:.6f} CNY")
         return {"task_id": task_id, "reserved_cny": reserved, "actual_cny": actual_cny, "spent_cny": self.spent_cny}
