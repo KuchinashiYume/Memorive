@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "52619009acc6a8699d7d1d967ed539449ec7f74ac934ba6c45e2552eedd52eb0",
+      "sha256": "79a1c24e71f63dcf94ee0e9a383a2e0477791fa94e6449329cee0de858381cb3",
       "bytes": 271184
     },
     {
@@ -7956,8 +7956,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/jobs/sandbox_store.py",
-      "sha256": "e02636553337e3b28217696f1a3c1b45fd5e16767059a4d622c0e11c0de3d022",
-      "bytes": 10163
+      "sha256": "eb9e1f6937cae663ffaebaafa7eca6fb2a08bc46438717124d2a66bf8396dcc7",
+      "bytes": 10472
     },
     {
       "path": "memorive_desktop/source/memorive/platform/jobs/workflow_definitions.py",

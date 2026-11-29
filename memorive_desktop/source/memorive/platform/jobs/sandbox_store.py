@@ -48,11 +48,20 @@ class SandboxJobStore:
     def _write_state(self, state: dict[str, Any]) -> None:
         encoded = canonical_json_bytes(state) + b"\n"
         temporary = self.root / f".job_state.{os.getpid()}.{uuid.uuid4().hex}.tmp"
-        with temporary.open("xb") as stream:
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, self.state_path)
+        stream = temporary.open("xb")
+        try:
+            with stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.state_path)
+        except BaseException:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                # Preserve the write, callback or publication error that caused cleanup.
+                pass
+            raise
 
     def _append_event(self, state: dict[str, Any], event_type: str, job: dict[str, Any]) -> None:
         state["event_sequence"] = int(state.get("event_sequence", 0)) + 1
