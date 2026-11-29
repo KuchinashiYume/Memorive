@@ -5552,8 +5552,8 @@
     },
     {
       "path": "source/memorive/platform/logs/reader.py",
-      "sha256": "2f058f120fdf90204cb11850ddebe45a0c2aa93c5a0078db73976edd52283b01",
-      "bytes": 1724
+      "sha256": "badc28958f68c2c205bce7205693af71b497501dfa53427de5ef4b76c51bcf43",
+      "bytes": 1840
     },
     {
       "path": "source/memorive/platform/logs/records.py",

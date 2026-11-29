@@ -24,16 +24,17 @@ def extract_module_logs(module: str, *, log_path: Path | str | None = None,
 
     picked: list[str] = []
     if src.exists():
-        with src.open("r", encoding="utf-8") as f:
-            for raw in f:
-                line = raw.strip()
-                if not line:
-                    continue
+        with src.open("rb") as f:
+            # Decode records separately and retain support for CR-only logs.
+            for raw in (row for block in f for row in block.splitlines()):
                 try:
+                    line = raw.decode("utf-8").strip()
+                    if not line:
+                        continue
                     entry = json.loads(line)
-                except json.JSONDecodeError:
-                    continue                            # a malformed line (normal writes make none)
-                if entry.get("module") == module:
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(entry, dict) and entry.get("module") == module:
                     picked.append(line)
 
     if dst is not None:
