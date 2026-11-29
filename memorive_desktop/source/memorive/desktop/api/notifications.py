@@ -33,12 +33,14 @@ class NotificationsMixin:
             locator=locator,
             source_message_id=source_message_id,
         )
-        self._notification_delivery_count += 1
+        with self._lock:
+            self._notification_delivery_count += 1
+            sequence = self._notification_delivery_count
         if plan["status"] != "DELIVER":
             receipt = {
                 **plan,
                 "schema_version": "DesktopNativeNotificationDeliveryReceipt-v1",
-                "delivery_sequence": self._notification_delivery_count,
+                "delivery_sequence": sequence,
                 "windows_presenter_called": False,
                 "status": plan["status"],
             }
@@ -48,7 +50,7 @@ class NotificationsMixin:
             receipt = {
                 **plan,
                 "schema_version": "DesktopNativeNotificationDeliveryReceipt-v1",
-                "delivery_sequence": self._notification_delivery_count,
+                "delivery_sequence": sequence,
                 "windows_presenter_called": False,
                 "reason_code": "WINDOWS_PRESENTER_NOT_ATTACHED",
                 "status": "BLOCKED_UNAVAILABLE",
@@ -59,7 +61,7 @@ class NotificationsMixin:
         receipt = {
             **plan,
             "schema_version": "DesktopNativeNotificationDeliveryReceipt-v1",
-            "delivery_sequence": self._notification_delivery_count,
+            "delivery_sequence": sequence,
             "windows_presenter_called": True,
             "presenter_result": presenter_result if isinstance(presenter_result, dict) else None,
             "status": "DELIVERED",

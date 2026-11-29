@@ -1847,8 +1847,8 @@
     },
     {
       "path": "source/memorive/desktop/api/notifications.py",
-      "sha256": "c4c41f1a14dcc7a160f51ccfb6ea2c64097098c0df15f1889108c8c288b1ee7d",
-      "bytes": 6037
+      "sha256": "f5b34aa4305b5b4a4a5875dddc2eb1e5a458002173306976ca0256209dee14ca",
+      "bytes": 6050
     },
     {
       "path": "source/memorive/desktop/api/page_events.py",
