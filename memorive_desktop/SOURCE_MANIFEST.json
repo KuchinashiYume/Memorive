@@ -4052,8 +4052,8 @@
     },
     {
       "path": "source/memorive/models/gateway/cache.py",
-      "sha256": "cdc3730bbf33d61903a11f44e46da4a51a2d8a899cc2e56bdf66de4a4b63fe26",
-      "bytes": 1894
+      "sha256": "3d4b25bab1fd7b927bb5d1701301d54b705dff690ccb6801dfe9d8e0af30e1db",
+      "bytes": 1978
     },
     {
       "path": "source/memorive/models/gateway/cache_metrics.py",

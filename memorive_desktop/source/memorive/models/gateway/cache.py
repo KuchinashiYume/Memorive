@@ -37,8 +37,9 @@ class CacheLayer:
         if not p.exists():
             return None
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
+            value = json.loads(p.read_text(encoding="utf-8"))
+            return value if isinstance(value, dict) else None
+        except (UnicodeDecodeError, json.JSONDecodeError, OSError):
             return None                              # a broken entry counts as a miss
 
     def put(self, key: str, result: dict) -> None:
