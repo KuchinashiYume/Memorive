@@ -97,6 +97,11 @@ def _validate_schema_shape(schema: Any, *, field: str) -> None:
     kind = schema.get("type")
     if kind not in {"object", "array", "string", "number", "integer", "boolean", "null"}:
         raise RelayContractError("STRUCTURED_SCHEMA_TYPE_INVALID", [field])
+    for key in ("minimum", "maximum"):
+        if key in schema:
+            bound = schema[key]
+            if type(bound) not in (int, float) or (isinstance(bound, float) and not math.isfinite(bound)):
+                raise RelayContractError("STRUCTURED_SCHEMA_INVALID", [f"{field}.{key}"])
     if kind == "object":
         properties = schema.get("properties")
         if not isinstance(properties, Mapping):
@@ -125,6 +130,11 @@ def _validate_instance(value: Any, schema: Mapping[str, Any], *, field: str = "o
     }.get(kind, False)
     if not correct:
         raise RelayContractError("STRUCTURED_OUTPUT_TYPE_INVALID", [field])
+    if kind in {"number", "integer"} and (
+        ("minimum" in schema and value < schema["minimum"])
+        or ("maximum" in schema and value > schema["maximum"])
+    ):
+        raise RelayContractError("STRUCTURED_OUTPUT_RANGE_INVALID", [field])
     if "enum" in schema and value not in schema["enum"]:
         raise RelayContractError("STRUCTURED_OUTPUT_ENUM_INVALID", [field])
     if kind == "object":
