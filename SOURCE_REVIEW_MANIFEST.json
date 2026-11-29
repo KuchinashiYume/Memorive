@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ac73ce105320523eba8b4740ee165cefb126fc9b994546273cfe6646eee11481",
+      "sha256": "2e5506b3945397019219118de1c5130eaed41447fd8230c7f4c88457c383e215",
       "bytes": 271185
     },
     {
@@ -6396,8 +6396,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/worker.py",
-      "sha256": "fde06576d1ab3d65d32b0e736cdebaf88ff921c73785cffe92d475401a222ed3",
-      "bytes": 55297
+      "sha256": "c137dd2ea0c03afa9dfa3dbb56fe2a6f5ecac33ce333c22de1ba4d4da8959909",
+      "bytes": 55358
     },
     {
       "path": "memorive_desktop/source/memorive/exams/assets/data_anomaly/answer_key_v1.json",

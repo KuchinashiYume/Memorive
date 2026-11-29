@@ -759,9 +759,10 @@ class CoreVerticalWorker:
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
             job = self.facade.get_job(job_id)
-        if self.mover is not None:
-            self.mover.copies.fetch(str(item.get('content_sha256') or ''))
-        source_path = self.source_path(item)
+        if job["control_state"] != "CANCELLED":
+            if self.mover is not None:
+                self.mover.copies.fetch(str(item.get('content_sha256') or ''))
+            source_path = self.source_path(item)
         if job["control_state"] == "QUEUED":
             status = self.facade.mark_running(job_id, expected_version=job["version"])
             status = self.facade.set_safe_checkpoint(
