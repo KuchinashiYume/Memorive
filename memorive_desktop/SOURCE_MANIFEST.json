@@ -6167,8 +6167,8 @@
     },
     {
       "path": "source/memorive/research/recommendations/candidate_review_cross_candidate_card_staging.py",
-      "sha256": "26898fe8a75c11ed4319cbf8cf0204ae5bbae918aa5b30c2efa41b750a553ab9",
-      "bytes": 58869
+      "sha256": "00285ffe205ef8694195f585a54b5642bb54a573164ea73627445a4d6075f3df",
+      "bytes": 59094
     },
     {
       "path": "source/memorive/research/recommendations/discovery_channels_research_recommendations_multichannel_slate.py",

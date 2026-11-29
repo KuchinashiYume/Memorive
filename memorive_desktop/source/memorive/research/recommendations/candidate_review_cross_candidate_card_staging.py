@@ -346,10 +346,14 @@ class CandidateCardStager:
         fixture_path = safe_relative_path(self.fixture_root, descriptor.get("relative_path", ""))
         if not fixture_path.is_file():
             raise GuardDenied("FIXTURE_MISSING", str(fixture_path))
-        observed = file_sha256(fixture_path)
+        raw = fixture_path.read_bytes()
+        observed = hashlib.sha256(raw).hexdigest().upper()
         if observed != descriptor.get("sha256"):
             raise GuardDenied("FIXTURE_HASH_MISMATCH", f"{fixture_path.name}: {observed}")
-        return fixture_path, read_json(fixture_path)
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise GuardDenied("FIXTURE_INVALID", f"JSON root must be an object: {fixture_path}")
+        return fixture_path, value
 
     def _load_source_fixture(self, descriptor: dict[str, Any]) -> Path:
         if not isinstance(descriptor, dict):
