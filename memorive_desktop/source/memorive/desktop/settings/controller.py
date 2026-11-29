@@ -833,7 +833,8 @@ class SettingsController:
         settings = validate_settings(payload["settings"])
         current = self.store.load(recover_corruption=False)
         # Keys are not exported: a key reference this computer has keeps its row, an unknown one comes in as
-        # MISSING for the user to enter.
+        # MISSING for the user to enter. Requiring identical references, times included, once let a file go
+        # back only into the settings it came from.
         local = {row["credential_ref"]: row for row in current["settings"]["credential_references"]}
         imported = {row["credential_ref"] for row in settings["credential_references"]}
         settings["credential_references"] = sorted(

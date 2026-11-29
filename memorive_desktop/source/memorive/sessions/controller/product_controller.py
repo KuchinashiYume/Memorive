@@ -473,7 +473,8 @@ class SessionsProductController(
             if task is not None:
                 raise SessionProductError("SESSION_REFINEMENT_DRAFT_NOT_FOUND")
             # No task, inbox card or draft: never refined, or cancelled in the inbox before becoming a task. The
-            # page shows this state; it is not an error.
+            # page shows this state; it is not an error. Raising here once logged a traceback at every detail
+            # open.
             return {
                 "schema_version": "DesktopSessionRefinementDraftProjection-v1",
                 "local_projection_id": projection_id,

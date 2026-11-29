@@ -3,8 +3,10 @@ logic on a SlotConfig, always returning a dict; an overseas request needs ok and
 domestic APIs are skipped.
 Premises:
 - only an allowlisted HTTPS geo source, and it and the provider must use the same explicit proxy
-  through urllib's default opener; direct, TUN, PAC-split, bypass or unknown routes cannot prove the
-  same exit and fail closed; the route is rechecked just before sending
+  through urllib's default opener; direct, TUN-only, PAC-split, bypassed or unknown routes show no
+  such proxy and fail closed; the route is rechecked just before sending
+- a shared proxy does not prove the same exit: only its scheme, host and port are compared, and one
+  that sends the two hosts to different exits is not detected
 - passing does not mean the key works or has quota; the connection test finds that out
 """
 from __future__ import annotations

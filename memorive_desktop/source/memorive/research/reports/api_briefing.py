@@ -343,10 +343,10 @@ def _validate_narrative(
 
 def _one_row_per_section(rows, sections):
     """Section summaries in the digest's order, one per section. A row citing events goes to the one section
-    holding them all, wherever it stands (a model may reorder or split sections); it must cite one
-    section only and say something. A row citing nothing only stands for an empty section, and its text
-    is dropped, so it can never borrow another section's citations. A section with no row, or events with
-    no summary, fails.
+    holding them all, wherever it stands (a model may reorder or split sections; a real daily report did,
+    and its whole narrative was thrown away); it must cite one section only and say something. A row
+    citing nothing only stands for an empty section, and its text is dropped, so it can never borrow
+    another section's citations. A section with no row, or events with no summary, fails.
     """
     allowed = [{item["event_id"] for item in section["items"]} for section in sections]
     grouped = [[] for _ in sections]
