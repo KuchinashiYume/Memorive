@@ -206,8 +206,9 @@ class Attachments:
             with self._locks_guard:
                 lock = self._locks.setdefault(item['id'], threading.Lock())
             lock.acquire()
-            artifact = self.store.get('artifact', item['id'])
+            artifact = None
             try:
+                artifact = self.store.get('artifact', item['id'])
                 if artifact['state'] == 'active':  # another job prepared the same file meanwhile
                     item['status'] = 'READY'
                     continue
@@ -215,7 +216,8 @@ class Attachments:
                 item['status'] = 'READY'
             except Exception as exc:
                 item.update(status='ERROR', error=str(exc)[:180])
-                self.store.put('artifact', artifact['id'], artifact['project'], dict(artifact, state='error', error=item['error']))
+                if artifact is not None:
+                    self.store.put('artifact', artifact['id'], artifact['project'], dict(artifact, state='error', error=item['error']))
             finally:
                 lock.release()
             self.store.put('attachment_job', job_id, job['project'], job)
