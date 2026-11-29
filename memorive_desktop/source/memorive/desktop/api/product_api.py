@@ -154,16 +154,18 @@ class ProductApi(
         self._single_instance = instance_module.SingleInstanceCoordinator(ui_root)
         if not self._single_instance.acquire_primary():
             raise RuntimeError("DESKTOP_INSTANCE_ALREADY_ACTIVE")
-        self._service = ServiceProcessManager(
-            self._source_root,
-            profile_root,
-            self._state_dir / "service-runtime",
-            test_fixture_mode=test_fixture_mode,
-            startup_log_folder=startup_log_folder,
-        )
-        self._closed = False
+        service = None
         try:
-            self._service.start()
+            service = ServiceProcessManager(
+                self._source_root,
+                profile_root,
+                self._state_dir / "service-runtime",
+                test_fixture_mode=test_fixture_mode,
+                startup_log_folder=startup_log_folder,
+            )
+            self._service = service
+            self._closed = False
+            service.start()
             local_models_module = importlib.import_module("memorive.models.local.product_controller")
             self._local_models = local_models_module.LocalModelProductController(
                 self._state_dir / "local_models"
@@ -316,8 +318,11 @@ class ProductApi(
             if self._system_effects_enabled:
                 self._autostart_manager.renew()
         except Exception:
-            self._service.close()
-            self._single_instance.release()
+            try:
+                if service is not None:
+                    service.close()
+            finally:
+                self._single_instance.release()
             raise
 
     def _current_preferences(self) -> dict[str, Any]:
