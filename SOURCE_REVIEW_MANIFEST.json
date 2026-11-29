@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "614516e2e6153fc0e3b7b5f6b12d4f8f615bfacac3c1ef7370e3bc702abd0066",
+      "sha256": "a941cd37ee9850de484b743733ec0a97b7e8fff621f80241c072758f2e583d75",
       "bytes": 271185
     },
     {
@@ -5336,8 +5336,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/edge_visible_ui.py",
-      "sha256": "85d50bcf6f2bea414c3d3d7ed259f1c8b258074d71d1297f69d5bc9deeefb123",
-      "bytes": 25660
+      "sha256": "d639dc36af7c8ec21a267220cc2ab2c25d2248c8427ffea12d4ab4704e225380",
+      "bytes": 25652
     },
     {
       "path": "memorive_desktop/source/memorive/sessions/refinement/__init__.py",

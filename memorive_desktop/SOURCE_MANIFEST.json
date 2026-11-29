@@ -6907,8 +6907,8 @@
     },
     {
       "path": "source/memorive/sessions/edge_visible_ui.py",
-      "sha256": "85d50bcf6f2bea414c3d3d7ed259f1c8b258074d71d1297f69d5bc9deeefb123",
-      "bytes": 25660
+      "sha256": "d639dc36af7c8ec21a267220cc2ab2c25d2248c8427ffea12d4ab4704e225380",
+      "bytes": 25652
     },
     {
       "path": "source/memorive/sessions/refinement/__init__.py",
