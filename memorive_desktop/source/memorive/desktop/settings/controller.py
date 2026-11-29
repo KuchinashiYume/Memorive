@@ -1832,11 +1832,7 @@ class SettingsController:
                 receipt.update(exam_tier=immutable(result["exam_tier"]), attempt_score=None,
                                existing_score_preserved=True,
                                tier_result_is_provisional=result["exam_tier"].get("tier") != "FULL")
-            diagnostic = result.get('current_panel_score_diagnostic')
-            if (result.get('reason') == 'ANALYSIS_PRIMARY_PANEL_COMPLETED_COHORT_PENDING'
-                    and result.get('execution_outcome') == 'COMPLETED'
-                    and result.get('panel_evidence_only') is True
-                    and isinstance(diagnostic, (int,float)) and not isinstance(diagnostic,bool) and 0 <= diagnostic <= 100):
+            if completed_panel:
                 receipt.update(execution_completed=True, assessment_status='COHORT_PENDING',
                     diagnostic_score=float(diagnostic), cohort_panel_count=result.get('cohort_panel_count',1),
                     existing_score_preserved=True, stable_score_cache_eligible=False,

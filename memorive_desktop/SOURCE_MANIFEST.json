@@ -2222,13 +2222,13 @@
     },
     {
       "path": "source/memorive/desktop/settings/contracts.py",
-      "sha256": "08759cca73478018d36c92ec64ef7528cd1575c3de3d2f65ea5e1d4800738b2b",
-      "bytes": 51228
+      "sha256": "5ab2fba95c77b20f36db98f675c5d7c89ec7fa729187226cf9017faf87a4a180",
+      "bytes": 51131
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
-      "sha256": "7ad83768e4e5530f2de7a8265af5956c39fb601c297a673bc233846fc89b717c",
-      "bytes": 95466
+      "sha256": "cd5ba5083a1763d472a2226907b388d61f2188ec1fabfc2254cf8e161e0ae698",
+      "bytes": 95076
     },
     {
       "path": "source/memorive/desktop/settings/credentials.py",
@@ -2252,8 +2252,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/external_sources.py",
-      "sha256": "a5132452f1f50dd221e183666d8d0a65035fb892f07ab179841d05586299df56",
-      "bytes": 74878
+      "sha256": "aac18cbac5d413d6dc3b4dcb891d4ddc2130e752fe1c214fb40ca66e95f09bf0",
+      "bytes": 74852
     },
     {
       "path": "source/memorive/desktop/settings/leaderboard.py",

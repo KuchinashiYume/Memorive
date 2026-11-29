@@ -264,11 +264,11 @@ def _epoch_rows(source: Mapping[str, Any], payload: bytes) -> list[dict[str, Any
                                 source_as_of=item.get("Release date") or None,
                                 date_semantics="MODEL_RELEASE_NOT_EVALUATION", identity_scope="MODEL_CAPABILITY_UPPER_ENVELOPE"))
         # Individual metrics retain their native scale and own attribution.
-        if "benchmark_metadata.csv" in archive.namelist():
+        if "benchmark_metadata.csv" in names:
             metadata = csv.DictReader(io.StringIO(archive.read("benchmark_metadata.csv").decode("utf-8-sig")))
             for spec in metadata:
                 filename, column = spec.get("source_file"), spec.get("score_column")
-                if filename not in archive.namelist() or not column:
+                if filename not in names or not column:
                     continue
                 if not any(x in str(spec.get("benchmark", "")).lower() for x in ("gpqa", "critpt", "hle", "simpleqa", "long", "context", "mmmu")):
                     continue

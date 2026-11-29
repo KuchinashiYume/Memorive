@@ -280,11 +280,12 @@ def _validate_settings(value: Any) -> dict[str, Any]:
             raise ValueError("MODEL_SERVICE_CREDENTIAL_REFERENCE_MISSING")
     workflow = _validate_workflow(value["workflow"])
     configured_profile_refs = {row["config_id"] for row in model_services}
-    configured_profile_refs.update(
+    cli_profile_refs = {
         model["profile_ref"]
         for service in cli_services
         for model in service["models"]
-    )
+    }
+    configured_profile_refs.update(cli_profile_refs)
     allowed_profile_refs = BUILTIN_PROFILE_REFS | configured_profile_refs
     for node in workflow["nodes"]:
         profile_ref = node["profile_ref"]
@@ -300,11 +301,6 @@ def _validate_settings(value: Any) -> dict[str, Any]:
                 f"WORKFLOW_EXCLUSIVE_PROFILE_REFERENCE_INVALID:{profile_ref}:{node['node_id']}"
             )
     model_services_by_id = {row["config_id"]: row for row in model_services}
-    cli_profile_refs = {
-        model["profile_ref"]
-        for service in cli_services
-        for model in service["models"]
-    }
     for node in workflow["nodes"]:
         if node["profile_ref"] in cli_profile_refs and node["node_id"] in {
             "chunk_embedding",
