@@ -2242,8 +2242,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/export_bundle.py",
-      "sha256": "e7943819e34541e4be40cdac9216d6f9a58722dee9d387fe1c3797ba350c8303",
-      "bytes": 5996
+      "sha256": "26f55ddd0091a23b62988f073ac44b6e2d6b95d2f47b49c075d3349c442e480f",
+      "bytes": 6542
     },
     {
       "path": "source/memorive/desktop/settings/expression_packs.py",

@@ -81,7 +81,16 @@ def import_bundle(owner,payload,expected_revision,confirmed_risk_ids):
             ext=source._load()
             ext.update(sources=accepted['external_sources'],revision=ext['revision']+1)
             lit=literature_sources.load(source.root)
-            lit.update(selected=accepted['literature_selected'],revision=lit['revision']+1)
+            selected = accepted['literature_selected']
+            configured = {slot['provider'] for slot in lit['slots']}
+            missing = iter(provider for provider in selected if provider not in configured)
+            for slot in lit['slots']:
+                if slot['provider'] is None:
+                    provider = next(missing, None)
+                    if provider is not None:
+                        slot.update(literature_sources.configured_slot(slot['slot_id'], provider))
+                slot['enabled'] = slot['provider'] in selected
+            lit.update(selected=selected, revision=lit['revision'] + 1)
             pref=leader._load()
             pref.update(preferences=accepted['leaderboard'],revision=pref['revision']+1)
             for key,value in (('external_sources',ext),('literature',lit),('leaderboard',pref)):
