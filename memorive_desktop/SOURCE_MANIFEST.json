@@ -3652,8 +3652,8 @@
     },
     {
       "path": "source/memorive/exams/embedding/new_executor.py",
-      "sha256": "5e362960a0026cb78fe1e7b52aedaaed3ae1a158f04381211ca35d17a77b40bd",
-      "bytes": 58540
+      "sha256": "02519052a875d092450140e05d1c2faa6fcf9a4f6596e13e5710c9aa7e1f42c4",
+      "bytes": 58564
     },
     {
       "path": "source/memorive/exams/evaluation/__init__.py",

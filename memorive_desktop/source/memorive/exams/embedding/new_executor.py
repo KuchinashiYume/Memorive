@@ -259,26 +259,26 @@ class QualityNewEmbeddingExamExecutor(QualityEmbeddingExamExecutor):
         if self._successor_assets is not None:
             return self._successor_assets
         manifest = self._verify_successor_checksums()
-        production = _load_json(
-            self._reference_pack_root / "public" / "production_corpora.json"
-        )
-        gold_document = _load_json(
-            self._reference_pack_root / "gold" / "production_gold.json"
-        )
-        sample = _load_json(
-            self._reference_pack_root / "sampling" / "adversarial_sample.json"
-        )
+        import io
         import json
 
-        protocol_name = "scoring/scoring_protocol.json"
-        protocol_bytes = (self._reference_pack_root / protocol_name).read_bytes()
-        scoring_protocol_sha256 = hashlib.sha256(protocol_bytes).hexdigest().upper()
-        declared_hash = manifest["files"].get(protocol_name)
-        if declared_hash is not None and scoring_protocol_sha256 != declared_hash:
-            raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_SUCCESSOR_FILE_HASH_INVALID")
-        protocol = json.loads(protocol_bytes.decode("utf-8"))
-        if not isinstance(protocol, dict):
-            raise ValueError("WORKFLOW_MODEL_EXAM_JSON_OBJECT_REQUIRED:scoring_protocol.json")
+        def read_member(relative: str) -> tuple[dict[str, Any], str]:
+            path = self._reference_pack_root / relative
+            raw = path.read_bytes()
+            checksum = hashlib.sha256(raw).hexdigest().upper()
+            declared = manifest["files"].get(relative)
+            if declared is not None and declared != checksum:
+                raise ValueError("WORKFLOW_MODEL_EXAM_EMBEDDING_SUCCESSOR_FILE_HASH_INVALID")
+            with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as text:
+                value = json.load(text)
+            if not isinstance(value, dict):
+                raise ValueError(f"WORKFLOW_MODEL_EXAM_JSON_OBJECT_REQUIRED:{path.name}")
+            return value, checksum
+
+        production, _ = read_member("public/production_corpora.json")
+        gold_document, _ = read_member("gold/production_gold.json")
+        sample, _ = read_member("sampling/adversarial_sample.json")
+        protocol, scoring_protocol_sha256 = read_member("scoring/scoring_protocol.json")
         revision = manifest["pack_revision"]
         corpora = production.get("corpora")
         tasks = production.get("tasks")
