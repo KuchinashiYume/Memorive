@@ -1962,8 +1962,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/refinement_tasks.py",
-      "sha256": "3e03fef30653818e5a718ff27dc9d5f63315f55cf51d113e292518931edba510",
-      "bytes": 26378
+      "sha256": "42baece57c56dbf4e355492c13eb558bafe13c8a36bb10e96b775abbb19a39ee",
+      "bytes": 26305
     },
     {
       "path": "source/memorive/desktop/current_task/session.py",
