@@ -239,7 +239,7 @@ def _cli_user_presentation(text: str) -> str:
         "command-args",
         "local-command-stdout",
     )
-    while value:
+    while value.startswith(("<", "# AGENTS.md instructions for ")):
         previous = value
         value = re.sub(
             r"\A# AGENTS\.md instructions for [^\r\n]+\s+<INSTRUCTIONS>.*?</INSTRUCTIONS>\s*",
@@ -250,6 +250,8 @@ def _cli_user_presentation(text: str) -> str:
             "", value, count=1, flags=re.DOTALL,
         )
         for tag in runtime_envelopes:
+            if not value.startswith(f"<{tag}"):
+                continue
             value = re.sub(
                 rf"\A<{re.escape(tag)}(?:\s[^>]*)?>.*?</{re.escape(tag)}>\s*",
                 "", value, count=1, flags=re.DOTALL,

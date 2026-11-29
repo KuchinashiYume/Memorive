@@ -6872,8 +6872,8 @@
     },
     {
       "path": "source/memorive/sessions/controller/common.py",
-      "sha256": "60174907182a245f2562dfe7aa5660f15a3fdde0e821a6e7f0910666b439ba51",
-      "bytes": 15320
+      "sha256": "55cb5b4d520289cf3d654d6d95ca08f22a5b7517d44d77dbdf7cc1f31a918dc6",
+      "bytes": 15446
     },
     {
       "path": "source/memorive/sessions/controller/listing.py",
