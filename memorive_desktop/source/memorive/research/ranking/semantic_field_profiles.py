@@ -413,7 +413,6 @@ def validate_semantic_field_embedding_overlay(
         raise ContractViolation("semantic overlay record_count mismatch")
 
     observed_ids: list[str] = []
-    checked_records: list[dict[str, Any]] = []
     for ordinal, raw_record in enumerate(records):
         record = _mapping(raw_record, f"records[{ordinal}]")
         _exact_keys(record, _OVERLAY_RECORD_KEYS, f"records[{ordinal}]")
@@ -447,7 +446,6 @@ def validate_semantic_field_embedding_overlay(
         if record["overlay_vector_id"] != expected_vector_id:
             raise IdentityConflict("semantic overlay vector identity mismatch")
         observed_ids.append(field_id)
-        checked_records.append(record)
 
     if observed_ids != sorted(observed_ids) or len(observed_ids) != len(set(observed_ids)):
         raise ContractViolation("semantic overlay records must be field_id-sorted and unique")
