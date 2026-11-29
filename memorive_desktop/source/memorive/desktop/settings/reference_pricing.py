@@ -61,8 +61,8 @@ def regular_price(model_id, pricing, payload, *, canonical_model_id=None):
             accepted_ids.add(canonical_model_id)
         returned_model_id = data.get('id') if isinstance(data, dict) else None
         preview_successor = model_id[:-len('-preview')] if model_id.endswith('-preview') else None
-        exact_preview_redirect = returned_model_id == preview_successor
-        if (not isinstance(data, dict) or
+        exact_preview_redirect = preview_successor is not None and returned_model_id == preview_successor
+        if (not isinstance(returned_model_id, str) or
                 (returned_model_id not in accepted_ids and not exact_preview_redirect) or
                 not isinstance(data.get('endpoints'), list)):
             raise ValueError('REFERENCE_PRICE_MODEL_MISMATCH')
@@ -147,6 +147,11 @@ def enrich_records(records, fetch, *, prior_records=None, max_checks=None,
     def reusable(model_id,pricing):
         old=prior.get(model_id)
         if not old or old.get('policy') not in COMPATIBLE_POLICIES:
+            return None
+        if ((old.get('alias_evidence') == 'EXACT_PREVIEW_SUFFIX_SUCCESSOR_FROM_REQUESTED_ENDPOINT'
+                and not old.get('resolved_model_id')) or
+                (old.get('selection') == 'EXPLICIT_ZERO_PRICE_ROUTER_CATALOG'
+                 and not old.get('returned_model_id'))):
             return None
         try:
             if old.get('catalog_quote_sha256') != quote_binding(pricing):
