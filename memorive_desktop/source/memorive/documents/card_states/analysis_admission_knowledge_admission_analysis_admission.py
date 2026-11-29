@@ -49,7 +49,8 @@ def build_analysis_admission_request(
 ) -> ArtifactProduct:
     reasons: list[str] = []
     debt_refs: list[str] = []
-    if not _fixture_contract_is_usable(state_contract):
+    usable = _fixture_contract_is_usable(state_contract)
+    if not usable:
         reasons.append("ANALYSIS_SCOPE_STATE_CONTRACT_MISSING")
         debt_refs.append(ANALYSIS_SCOPE_DEBT_ID)
     if assessment.payload["overall_compatibility"] != "compatible":
@@ -88,7 +89,7 @@ def build_analysis_admission_request(
     )
     contract_ref = (
         str(state_contract["contract_ref"])
-        if _fixture_contract_is_usable(state_contract)
+        if usable
         else None
     )
     payload = {
