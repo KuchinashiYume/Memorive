@@ -220,14 +220,17 @@ def enrich_records(records, fetch, *, prior_records=None, max_checks=None,
             results[mid]=dict(policy=POLICY,status='UNVERIFIED',reason='REFERENCE_PRICE_ALIAS_TARGET_MISSING')
             continue
         try:
-            same_quote=quote_binding(quotes[mid]) == quote_binding(quotes[target])
+            alias_binding=quote_binding(quotes[mid])
+            target_binding=quote_binding(quotes[target])
         except ValueError:
-            same_quote=False
+            results[mid]=dict(policy=POLICY,status='UNVERIFIED',model_id=mid,
+                              resolved_model_id=target,reason='REFERENCE_PRICE_NUMBER_INVALID')
+            continue
         results[mid]={**deepcopy(resolved),'model_id':mid,'resolved_model_id':target,
                       'alias_evidence':'OFFICIAL_CATALOG_ALIAS_TARGET',
-                      'alias_catalog_quote_matches_target':same_quote,
-                      'resolved_catalog_quote_sha256':quote_binding(quotes[target]),
-                      'catalog_quote_sha256':quote_binding(quotes[mid])}
+                      'alias_catalog_quote_matches_target':alias_binding == target_binding,
+                      'resolved_catalog_quote_sha256':target_binding,
+                      'catalog_quote_sha256':alias_binding}
     for row in records:
         if 'operational' in row:
             row['operational']['regular_pricing']=results[row['model_id']]

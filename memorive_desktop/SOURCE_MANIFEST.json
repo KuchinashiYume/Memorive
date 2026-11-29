@@ -2302,8 +2302,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/reference_pricing.py",
-      "sha256": "20ba9b6cf55ade8ba5c4a4c19a8557fa4707222641e044aa8a3481f404014885",
-      "bytes": 12299
+      "sha256": "4387ccc4f6b4946518e2ebdea2e9a5d13f539fe47aeaf3a5b9c71336e4490428",
+      "bytes": 12488
     },
     {
       "path": "source/memorive/desktop/settings/service_adapter.py",
