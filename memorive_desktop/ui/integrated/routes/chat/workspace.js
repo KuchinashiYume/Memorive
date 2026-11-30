@@ -47,6 +47,20 @@
     'REVIEW_RESPONSE_INVALID',
     'REVIEW_EXACT_EVIDENCE_REQUIRED',
     'REVIEW_QUOTE_NOT_IN_SOURCE'])errors[code]='核对没有得到可用的结果，请再试一次或换一个模型';
+  // The desktop service is not running (shared/service.js before the window is wired to it, the service process
+  // after): one sentence, and the next read that works takes it away again (refresh()).
+  const SERVICE_DOWN=['APPLICATION_SERVICE_NOT_LIVE','DESKTOP_SERVICE_NOT_CONNECTED'];
+  for(const code of SERVICE_DOWN)errors[code]='本地服务未连接，请重试。';
+  // What a cited source is, written in Chinese after its name when it was indexed ("name · 原始转换文档"; the names
+  // of documents/library/core_products.py), shown in the interface language. Card and the others read the same.
+  Memorive.i18n.define({
+    'chat.source.original':['原始文献','Original paper','元の文献'],
+    'chat.source.converted':['原始转换文档','Converted document','変換した文書'],
+    'chat.source.cleaned':['清洗文档','Cleaned document','整えた文書']});
+  const sourceKinds={'原始文献':'chat.source.original','原始转换文档':'chat.source.converted','清洗文档':'chat.source.cleaned'};
+  const citedTitle=title=>String(title||'').replace(/ · (原始文献|原始转换文档|清洗文档)$/,(whole,kind)=>' · '+Memorive.i18n.text(sourceKinds[kind]));
+  // Text a narrow column may cut: the whole of it on hover (shared/app.js keeps a dynamic title).
+  const showWhole=e=>{e.title=e.dataset.desktopDynamicTitle=e.textContent;return e;};
   function status(selector,message,error=false,kind=''){
     const e=q(selector);
     if(e){
@@ -55,7 +69,7 @@
       e.dataset.statusKind=kind;
     }
   }
-  function fail(e,selector='#memo-chat-status'){status(selector,errors[e?.message]||e?.message||'操作未完成',true);}
+  function fail(e,selector='#memo-chat-status'){status(selector,errors[e?.message]||e?.message||'操作未完成',true,SERVICE_DOWN.includes(e?.message)?'service':'');}
   function action(id,fn){
     q(id)?.addEventListener('click',async e=>{
       e.preventDefault();
@@ -580,6 +594,8 @@ const collapsed=new Set();
     restoreDirty();
     renderThreadHeader();
     renderComposer();
+    for(const id of ['#memo-chat-status','#memo-settings-status','#memo-evidence-status'])
+      if(q(id)?.dataset.statusKind==='service')status(id,'');
     Memorive.settingsBridge?.syncSaveState();
     if(repaint)renderThread();
   }
@@ -589,6 +605,7 @@ const collapsed=new Set();
     updateAgentTip();
     q('#memo-project-crumb').textContent=name;
     q('#memo-thread-title').textContent=thread?.title||t('新对话');
+    showWhole(q('#memo-thread-title'));
     q('.memo-chat-toolbar').dataset.overview=String(!thread);
     q('#memo-back-overview').disabled=!thread;
     q('#memo-thread-menu').disabled=false;
@@ -963,7 +980,7 @@ const collapsed=new Set();
       renderOpportunities(row,m);
       if(m.citations?.length){
         const links=create('div',null,'memo-citations');
-        m.citations.forEach((r,i)=>links.append(button('['+(i+1)+'] '+r.title,()=>showEvidence(r),'memo-citation')));
+        m.citations.forEach((r,i)=>links.append(showWhole(button('['+(i+1)+'] '+citedTitle(r.title),()=>showEvidence(r),'memo-citation'))));
         row.append(links);
       }
       if(m.role==='assistant'){
@@ -1186,7 +1203,7 @@ const collapsed=new Set();
       check.checked=selected.has(ref.id);
       check.onchange=()=>check.checked?selected.add(ref.id):selected.delete(ref.id);
       check.hidden=true;
-      label.append(check,create('h4',ref.title));
+      label.append(check,create('h4',citedTitle(ref.title)));
       card.append(label,create('p',ref.text.slice(0,170)),create('small',evidencePlace(ref)),button('查看原文',()=>showEvidence(ref),'memo-quiet-button'));
       target.append(card);
     }
@@ -1206,7 +1223,7 @@ const collapsed=new Set();
     list.replaceChildren(button('‹ '+t(origin==='feedback'?'返回知识':'返回引用'),()=>{
       showEvidencePanel(origin==='feedback'?'feedback':'references');
       renderEvidence();
-    },'memo-quiet-button'),create('h4',fresh.title),create('small',fresh.page?t('页 '+fresh.page):evidencePlace(fresh)),create('pre',fresh.text),
+    },'memo-quiet-button'),create('h4',citedTitle(fresh.title)),create('small',fresh.page?t('页 '+fresh.page):evidencePlace(fresh)),create('pre',fresh.text),
       ...fresh.source_uri?[button(fresh.source_uri.startsWith('zotero:')?'在 Zotero 打开':'在 Obsidian 打开',()=>window.pywebview.api.memo_open_source({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button')]:[],
       button('在外部查看',()=>window.pywebview.api.memo_open_evidence({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button'));
   }
@@ -2085,6 +2102,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     const options=[{profileRef:'',model:t('仅检索'),state:'green',note:t('不调用模型')},...state.model_options.map(m=>({
       profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind==='LOCAL'?t('本地模型'):m.profile_kind,disabled:!m.eligible}))];
     composerPicker?.render(options,ref||'');
+    showWhole(q('#memo-model-label'));
     const ids=new Set(thread?.artifact_ids||[]),
       groups=materialGroups(state.artifacts.filter(a=>ids.has(a.id))),
       host=q('#memo-attachments');
