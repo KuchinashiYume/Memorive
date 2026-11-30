@@ -8,6 +8,8 @@ import sys
 from types import ModuleType
 from typing import Any, Mapping
 
+import pytest
+
 
 ATTEMPT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ATTEMPT_ROOT / "source"
@@ -216,8 +218,14 @@ def test_live_specialized_transports_use_native_api_shapes_and_provider_default_
     assert http.calls[0]["max_response_bytes"] is None
 
 
+_STATE_FIGURE = ATTEMPT_ROOT / "product/desktop/help/zh-CN/figures/d-states.jpg"
+_STATE_QUESTION = "Transcribe the completed state label and its English key."
+_STATE_LABEL = "完成 SUCCEEDED"
+
+
 class _CodexOcrProcess:
-    def __init__(self, *, expose_model: bool = True) -> None:
+    def __init__(self, *, expose_model: bool = True, publish_final: bool = True) -> None:
+        self.publish_final = publish_final
         self.calls: list[dict[str, Any]] = []
         self.expose_model = expose_model
 
@@ -225,20 +233,19 @@ class _CodexOcrProcess:
         self.calls.append(dict(request))
         argv = request["argv"]
         assert argv[argv.index("--model") + 1] == "gpt-5.6-luna"
-        assert argv[argv.index("--image") + 1].endswith("input.png")
-        assert Path(argv[argv.index("--image") + 1]).read_bytes() == b"synthetic-png"
+        assert Path(argv[argv.index("--image") + 1]).read_bytes() == _STATE_FIGURE.read_bytes()
         assert 'model_reasoning_effort="high"' in argv
         assert "--output-schema" not in argv
-        assert request["stdin_bytes"] == b"Transcribe exactly."
+        assert request["stdin_bytes"] == _STATE_QUESTION.encode("utf-8")
+        if self.publish_final and "--output-last-message" in argv:
+            Path(argv[argv.index("--output-last-message") + 1]).write_text(_STATE_LABEL, encoding="utf-8")
         thread_started = {"type": "thread.started"}
         if self.expose_model:
             thread_started["model"] = "gpt-5.6-luna"
         events = [
             thread_started,
-            {
-                "type": "item.completed",
-                "item": {"type": "agent_message", "text": "recognized text"},
-            },
+            {"type": "item.completed", "item": {"type": "agent_message", "text": "Reading the state diagram."}},
+            {"type": "item.completed", "item": {"type": "agent_message", "text": _STATE_LABEL}},
             {
                 "type": "turn.completed",
                 "usage": {"input_tokens": 200, "output_tokens": 20},
@@ -253,8 +260,9 @@ class _CodexOcrProcess:
         )
 
 
-def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_path: Path) -> None:
-    process = _CodexOcrProcess()
+@pytest.mark.parametrize("publish_final", [True, False], ids=["with-final", "missing-final"])
+def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_path: Path, publish_final: bool) -> None:
+    process = _CodexOcrProcess(publish_final=publish_final)
     executable = tmp_path / "codex.exe"
     executable.write_bytes(b"fixture-codex-binary")
     runner = LiveModelValidationRunner(
@@ -284,16 +292,19 @@ def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_p
         profile_kind="CLI",
         service=target,
         model=target,
-        image_bytes=b"synthetic-png",
-        mime_type="image/png",
-        prompt="Transcribe exactly.",
+        image_bytes=_STATE_FIGURE.read_bytes(),
+        mime_type="image/jpeg",
+        prompt=_STATE_QUESTION,
         purpose="workflow_model_exam",
         max_output_tokens=None,
         timeout_seconds=30,
     )
 
+    if not publish_final:
+        assert result["status"] == "FAILED" and result["reason"] == "CODEX_OCR_FINAL_MESSAGE_MISSING"
+        return
     assert result["status"] == "PASS", result
-    assert result["text"] == "recognized text"
+    assert result["text"] == _STATE_LABEL
     assert result["returned_model"] == "gpt-5.6-luna"
     assert result["external_process_launches"] == 1
     assert result["provider_calls"] == 0
@@ -337,9 +348,9 @@ def test_codex_cli_ocr_accepts_provider_not_exposed_only_with_exact_request_bind
         profile_kind="CLI",
         service=target,
         model=target,
-        image_bytes=b"synthetic-png",
-        mime_type="image/png",
-        prompt="Transcribe exactly.",
+        image_bytes=_STATE_FIGURE.read_bytes(),
+        mime_type="image/jpeg",
+        prompt=_STATE_QUESTION,
         purpose="workflow_model_exam",
         max_output_tokens=None,
         timeout_seconds=30,
