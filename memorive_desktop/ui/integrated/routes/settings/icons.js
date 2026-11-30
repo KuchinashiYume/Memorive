@@ -99,9 +99,9 @@
       if(match[0]==='notify')match=['message',match[1]];
       for(const cls of [...node.classList])if(cls.startsWith('desktop-action-')&&cls!=='desktop-action-'+match[0])node.classList.remove(cls);
       node.classList.add('desktop-toolbar-icon','desktop-toolbar-soft','desktop-settings-action',match[0]==='trash'?sharedTrashClass:'desktop-action-'+match[0]);
-      // A button whose words come from its own table (a key, update.js) is named by those words, already in the
-      // page's language; the Chinese label here may not be in the program's translation table.
-      const label=(node.matches('[data-i18n],[data-update-text]')&&text)||Memorive.app?.translate?.(match[1])||match[1];
+      // The update buttons' words come from update.js's own table, already in the page's language; their Chinese
+      // label here is not in the program's translation table.
+      const label=(node.matches('[data-update-text]')&&text)||Memorive.app?.translate?.(match[1])||match[1];
       if(node.getAttribute('aria-label')!==label)node.setAttribute('aria-label',label);
       if(node.dataset.desktopTip!==label)node.dataset.desktopTip=label;
       node.dataset.desktopPlacement='bottom';
