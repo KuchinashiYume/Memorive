@@ -2080,13 +2080,12 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   const chatShell=()=>Memorive.frames.chat;
   const chatRoot=()=>q('#memo-chat-page')?.closest('.desktop-route-surface');
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};
-  function materialTitle(a){return a.title.replace(/\s*[·•]\s*(?:Card|Analysis|清洗文档|原始文档|原始转换文档|Cleaned document|Converted document|整えた文書|変換した文書|Core_)[\s\S]*$/i,'').trim();}
   function materialGroups(items){
     const groups=new Map();
     for(const a of items){
       const document=a.document_id||a.source_binding?.document_id||a.id;
       const key=/^[a-f0-9]{64}$/i.test(a.source_content_hash||'')?'doc_'+a.source_content_hash.toLowerCase():(/^doc_[a-f0-9]{64}$/i.test(document)?document.toLowerCase():document);
-      if(!groups.has(key))groups.set(key,{id:key,title:materialTitle(a),items:[]});
+      if(!groups.has(key))groups.set(key,{id:key,title:Memorive.words.paperTitle(a.title),items:[]});
       groups.get(key).items.push(a);
     }
     return [...groups.values()];
@@ -2321,7 +2320,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     target.append(button('‹ '+t('返回资料'),()=>{
       target.hidden=true;
       q('#memo-material-list').hidden=false;
-    },'memo-quiet-button'),create('h4',materialTitle(a)));
+    },'memo-quiet-button'),create('h4',Memorive.words.paperTitle(a.title)));
     q('#memo-material-list').hidden=true;
     if(a.state!=='active'){
       target.append(create('p',t(a.error?errors[a.error]||'文件未能读取':'正在读取…')));

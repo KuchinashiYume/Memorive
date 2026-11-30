@@ -6,7 +6,7 @@
    whose fixed part is ordinary words counts only in its place: inside an element with data-words="<place>", or in the attributes of
    one with data-words-label="<place>" (a toast and the live region are the place "toast"). In the places "parts", "commas" and "lines"
    the text is made of pieces that are translated one by one.
-   It also words two things several pages show: a material's title (materialTitle) and a research model as a picker choice
+   It also words two things several pages show: a material's title (materialTitle, paperTitle) and a research model as a picker choice
    (modelOption, noModelOption). Publishes Memorive.words. */
 Memorive.words = (() => {
   'use strict';
@@ -1130,13 +1130,18 @@ Memorive.words = (() => {
   ].join(' ').trim();
   // A material's title as indexed: the paper's title, ' · ' and the kind of material, in Chinese
   // (memorive/documents/workflow/executor.py, the EXACT rows above). Shown with the kind in the page's language (translate) and the
-  // paper's title as written. Card, Chunks and Analysis are the same in every language.
+  // paper's title as written. Card, Chunks, Context Pack and Analysis are the same in every language.
   const MATERIAL_KINDS = ['原始文献', '原始转换文档', '清洗文档', '判断类异源校对', '人工最终复核包', '文件夹清单'];
   const materialTitle = (title, translate) => {
     const cut = title.lastIndexOf(' · ');
     const kind = title.slice(cut + 3);
     return cut > 0 && MATERIAL_KINDS.includes(kind) ? title.slice(0, cut + 3) + translate(kind) : title;
   };
+  // The paper's title alone, without the kind after it. A material keeps the title it had when it was added to a research
+  // project, so the kind may be in any of the three languages; 原始文档 and a Core_ name are older forms.
+  const KIND_TAIL = new RegExp('\\s*[·•]\\s*(?:' + [...MATERIAL_KINDS.flatMap((kind) => [kind, ...EXACT[kind]]),
+    'Card', 'Chunks', 'Context Pack', 'Analysis', '原始文档', 'Core_'].join('|') + ')[\\s\\S]*$', 'i');
+  const paperTitle = (title) => title.replace(KIND_TAIL, '').trim();
   // One choice in a model picker (Memorive.modelPicker) for a model the research service offers
   // (memorive/research/reports/models.py _options): the service's display name, and below it the kind of model, with
   // 不可用 when it cannot be chosen. noModelOption is the choice of calling no model. Every research picker uses these two.
@@ -1147,5 +1152,5 @@ Memorive.words = (() => {
     state: profile.eligible ? 'green' : 'yellow', disabled: !profile.eligible,
   });
   const noModelOption = (translate) => ({ profileRef: '', model: translate('仅检索'), note: translate('不调用模型'), state: 'green' });
-  return Object.freeze({ text, split, placeOf, materialTitle, modelOption, noModelOption, has: (source) => Object.hasOwn(EXACT, source) });
+  return Object.freeze({ text, split, placeOf, materialTitle, paperTitle, modelOption, noModelOption, has: (source) => Object.hasOwn(EXACT, source) });
 })();
