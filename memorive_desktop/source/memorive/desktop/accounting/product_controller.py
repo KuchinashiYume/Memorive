@@ -287,8 +287,10 @@ class AccountingProductController:
                 call = self._read(transport / f"{call_id}.post.json", transport)
             except (OSError, ValueError):
                 continue
-            if call.get("execution_id") == receipt.get("execution_id") and call.get("http_method") == "POST":
-                total += _integer((call.get("token_usage") or {}).get("prompt_tokens"))
+            usage = call.get("token_usage")
+            if (isinstance(usage, Mapping) and call.get("execution_id") == receipt.get("execution_id")
+                    and call.get("http_method") == "POST"):
+                total += _integer(usage.get("prompt_tokens"))
         return total
 
     def _attempts(self, context: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
