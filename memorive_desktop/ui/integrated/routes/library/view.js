@@ -183,6 +183,8 @@
       q('#library-empty').hidden = visible > 0;
       const emptyCopy = q('#library-empty-copy');
       if (searchTerm()) Memorive.i18n.set(emptyCopy, 'library.search.none', {term:searchTerm()});
+      // Only one storage location is shown (storage.js): it is the place that has no papers, not the time.
+      else if (mode === 'literature' && Memorive.libraryStorage?.query().storage_filter) Memorive.i18n.set(emptyCopy, 'library.location.none');
       else {
         Memorive.i18n.set(emptyCopy, null);
         emptyCopy.textContent = mode === 'literature' ? '最近 30 天没有文献活动' : '最近 30 天没有 Memorive 正式文档';
@@ -284,9 +286,12 @@
         copy.className = 'desktop-library-card-copy';
         const title = document.createElement('strong');
         title.textContent = card.dataset.title;
+        // Names a narrow list cuts: the whole of them on hover (shared/app.js keeps a dynamic title).
+        title.title = title.dataset.desktopDynamicTitle = card.dataset.title;
         const meta = document.createElement('small');
         const fileLine = card.dataset.shortName && card.dataset.fileName && card.dataset.fileName !== card.dataset.shortName;
         meta.textContent = fileLine ? card.dataset.fileName : card.dataset.type;
+        if (fileLine) meta.title = meta.dataset.desktopDynamicTitle = card.dataset.fileName;
         copy.append(title, meta);
         const time = document.createElement('time');
         time.dateTime = card.dataset.time;
@@ -441,7 +446,9 @@
         item.setAttribute('aria-expanded', String(current));
       });
       q('#library-detail-type').textContent = card.dataset.type;
-      q('#library-detail-title').textContent = card.dataset.title;
+      const detailTitle = q('#library-detail-title');
+      detailTitle.textContent = card.dataset.title;
+      detailTitle.title = detailTitle.dataset.desktopDynamicTitle = card.dataset.title;
       q('#library-detail-time').textContent = Memorive.i18n.dateTime(card.dataset.time);
       const detailStatus = q('#library-detail-status');
       if (card.dataset.held) Memorive.i18n.set(detailStatus, `storage.held.${card.dataset.held}.status`);
