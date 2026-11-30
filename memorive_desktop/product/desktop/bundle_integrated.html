@@ -121,11 +121,12 @@
 
 /* The narrowest a page may get beside a right panel that keeps its share (keptShare in shared/window-frame.js).
    The research chat keeps its conversation list (routes/chat/workspace.css: 274px, 244px in a narrow window,
-   plus 24px) and 320px for the messages beside it. A length, so the frame reads it in px. */
+   plus the 16px page gutter on each side, --memo-page-gutter) and 320px for the messages beside it.
+   A length, so the frame reads it in px. */
 @property --desktop-page-min { syntax: '<length>'; inherits: false; initial-value: 0px; }
-#desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(298px + 320px * var(--desktop-scale)); }
+#desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(306px + 320px * var(--desktop-scale)); }
 @media (max-width: 1050px) {
-  #desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(268px + 320px * var(--desktop-scale)); }
+  #desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(276px + 320px * var(--desktop-scale)); }
 }
 
 :is(#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview, #desktop-shell) {
@@ -6258,8 +6259,8 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 
 /* A raised, rounded project panel over the continuous workspace surface. */
 #memo-chat-page .memo-layout{--memo-history-width:274px;display:block!important;position:relative}
-#memo-chat-page .memo-conversations{position:absolute;inset:12px auto 12px 12px;width:var(--memo-history-width);box-sizing:border-box;border:1px solid var(--border-default);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-soft),0 8px 24px rgba(42,39,35,.06);padding:10px 8px;z-index:20;gap:6px}
-#memo-chat-page .memo-chat{height:100%;min-width:0;margin-inline-start:calc(var(--memo-history-width) + 24px);border:0}
+#memo-chat-page .memo-conversations{position:absolute;inset:12px auto 12px var(--memo-page-gutter);width:var(--memo-history-width);box-sizing:border-box;border:1px solid var(--border-default);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-soft),0 8px 24px rgba(42,39,35,.06);padding:10px 8px;z-index:20;gap:6px}
+#memo-chat-page .memo-chat{height:100%;min-width:0;margin-inline-start:calc(var(--memo-history-width) + var(--memo-page-gutter) * 2);border:0}
 #memo-chat-page .memo-layout[data-history=false] .memo-chat{margin-inline-start:0}
 /* The projects panel's collapse handle sits inside its right edge (the panel keeps room for it); the expand handle
    takes its place on the chat's left edge while the panel is collapsed. */
@@ -6300,7 +6301,6 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 #memo-evidence-panel .memo-project-scope-switch input:checked{background:var(--brand);border-color:var(--brand)}
 #memo-evidence-panel .memo-project-scope-switch input:checked::after{transform:translateX(17px)}
 @media(max-width:1050px){#memo-chat-page .memo-layout{--memo-history-width:244px}}
-@media(max-width:750px){#memo-chat-page .memo-chat{margin-inline-start:0}#memo-chat-page .memo-conversations{width:min(280px,calc(100% - 24px))}}
 
 /* Research content uses the main settings layout and the shared model/disclosure controls. */
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page)[hidden],
@@ -6787,9 +6787,6 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
   line-height:1.4;
 }
 #desktop-worklog-preview .desktop-worklog-mark > svg {width:18px;height:18px;}
-#memo-chat-page .memo-conversations {left:var(--memo-page-gutter);}
-#memo-chat-page .memo-chat {margin-inline-start:calc(var(--memo-history-width) + var(--memo-page-gutter) * 2);}
-#memo-chat-page .memo-layout[data-history=false] .memo-chat {margin-inline-start:0;}
 #desktop-settings-preview :is(.memo-settings,.memo-weights-panel) {line-height:1.45;}
 #desktop-settings-preview :is(.memo-field,.memo-settings-field) {gap:8px;margin-block:12px;}
 #desktop-settings-preview .desktop-settings-workarea:not(.has-node,.is-compact) .desktop-settings-categories {

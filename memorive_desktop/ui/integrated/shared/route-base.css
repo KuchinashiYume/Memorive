@@ -69,11 +69,12 @@
 
 /* The narrowest a page may get beside a right panel that keeps its share (keptShare in shared/window-frame.js).
    The research chat keeps its conversation list (routes/chat/workspace.css: 274px, 244px in a narrow window,
-   plus 24px) and 320px for the messages beside it. A length, so the frame reads it in px. */
+   plus the 16px page gutter on each side, --memo-page-gutter) and 320px for the messages beside it.
+   A length, so the frame reads it in px. */
 @property --desktop-page-min { syntax: '<length>'; inherits: false; initial-value: 0px; }
-#desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(298px + 320px * var(--desktop-scale)); }
+#desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(306px + 320px * var(--desktop-scale)); }
 @media (max-width: 1050px) {
-  #desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(268px + 320px * var(--desktop-scale)); }
+  #desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(276px + 320px * var(--desktop-scale)); }
 }
 
 :is(#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview, #desktop-shell) {

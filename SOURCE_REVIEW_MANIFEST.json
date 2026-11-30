@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "9027506a21f881c0a03d2857d75ef6ac378ee31380ac8cc1fe5c7925e342d32e",
-      "bytes": 2986926
+      "sha256": "d2b10b04c68742708a8ab6e35c9effa8ba9d1e0a5a55717c3d22a2301dc81a1e",
+      "bytes": 2986606
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "bd88f4369d6b09728960a44adac8c540f49e61b5ed1c0a1e409d429198607a0b",
+      "sha256": "a9c9e738efa8713fc1ef06c5730e36e3a6758f368af5e76b86d07113fd8395ef",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "a233875832fffabde6d80daf04e48c77499e12bf424b5815d7ff34a8ced57ab5",
+      "sha256": "2588c279741d92f476657b6ce5d4f97576afd8c48404d8e46b95f611198afb9c",
       "bytes": 272117
     },
     {
@@ -2986,8 +2986,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.css",
-      "sha256": "41209116117d8dfabdf69f00e77eabf18745cdd1b81bcd63860a17f248ff1320",
-      "bytes": 72261
+      "sha256": "202d21a315e8c9d9ab21cbec215f969cf55980dbf01e0a5efe960b35347e2632",
+      "bytes": 72156
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
@@ -3311,8 +3311,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/layout-system.css",
-      "sha256": "50b65ee31c1b51d42344f2f7656ab1f361a5635f089341faa2684ef4448c66fc",
-      "bytes": 7047
+      "sha256": "c9ce384c6bab4d88a8485d98368ae1aac49826d505ce76e847830684a5d3d3e9",
+      "bytes": 6779
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/local-user.css",
@@ -3411,8 +3411,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/route-base.css",
-      "sha256": "1220124d3d890f6bf59b453d6bdaf9f5716c02550b5888b242a447cd3244b735",
-      "bytes": 315459
+      "sha256": "97d01eb8c89a8304e3f6077d902bba441506def3a3c77c9950dcaae0f6c29768",
+      "bytes": 315512
     },
     {
       "path": "memorive_desktop/examples/research_qa.py",
