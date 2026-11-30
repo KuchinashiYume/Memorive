@@ -920,7 +920,8 @@ class CoreModelBridge:
                 raise OcrResultInvalid('Core_PAGE_OCR_SUCCESS_CHECKPOINT_MISSING')
         def retryable(result):
             reason = str(result.get('reason') or '')
-            quality = reason.startswith('OCR_TEXT_INVALID:') or reason == 'OCR_RESPONSE_TRUNCATED'
+            quality = reason.startswith('OCR_TEXT_INVALID:') or reason in {
+                'OCR_RESPONSE_TRUNCATED', 'OCR_TRANSCRIPTION_DECLINED'}
             return quality or self._transient_retry_eligible(result)
         def fallback_eligible(result):
             reason = str(result.get('reason') or '')

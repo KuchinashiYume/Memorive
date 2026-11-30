@@ -19,3 +19,9 @@ def declined_transcription(text: object) -> bool:
         return False
     start = text.lstrip().replace("’", "'").replace("‘", "'")
     return _DECLINES_TRANSCRIPTION.match(start) is not None
+
+def transcription_engine(response: dict) -> str:
+    """Prefer provider identity, then the saved request binding, then the generic route."""
+    receipt = response.get("execution_receipt") or {}
+    return (response.get("model") or receipt.get("returned_model")
+            or receipt.get("requested_model") or "model_gateway_ocr")

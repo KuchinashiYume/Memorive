@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import mimetypes
 
+from memorive.models.ocr_transcription import declined_transcription, transcription_engine
+from memorive.documents.processing.errors import DocumentProcessingError
 from memorive.documents.processing.engines.base import ConvertEngine
 from memorive.documents.processing.engines import register
 from memorive.documents.processing.types import ConvertReport, RawObject
@@ -36,7 +38,9 @@ class ModelGatewayOcrEngine(ConvertEngine):
             data_ownership=raw.meta.data_ownership,
         )
         text = resp.get("text", "")
-        model = resp.get("model") or "deepseek-ai/DeepSeek-OCR"
+        if declined_transcription(text):
+            raise DocumentProcessingError("OCR_TRANSCRIPTION_DECLINED")
+        model = transcription_engine(resp)
         report = ConvertReport(
             engine=f"{self.name}+deepseek_ocr" if model == "deepseek-ai/DeepSeek-OCR" else self.name,
             pages_total=1,

@@ -4,7 +4,7 @@ data is stopped before the source file is read, rendered or encoded.
 """
 from __future__ import annotations
 
-from memorive.models.ocr_transcription import declined_transcription
+from memorive.models.ocr_transcription import declined_transcription, transcription_engine
 
 from dataclasses import replace
 import hashlib
@@ -35,7 +35,6 @@ _ESSENTIAL_TOKEN_RE = re.compile(
     re.UNICODE,
 )
 _ALLOWED_TEXT_CONTROLS = frozenset({"\t", "\n", "\r"})
-_OCR_ENGINE = "deepseek-ai/DeepSeek-OCR"
 
 
 def _is_forbidden_control(character: str) -> bool:
@@ -290,7 +289,7 @@ def rescue_pdf_pages(
                     if primary_unusable:
                         pages[page_number] = ocr_text
                         failed.discard(page_number)
-                        detail["selected_engine"] = response.get('model') or _OCR_ENGINE
+                        detail["selected_engine"] = transcription_engine(response)
                         detail["selection_reason"] = "primary_unusable_ocr_valid"
                     else:
                         detail["selection_reason"] = "usable_primary_retained"

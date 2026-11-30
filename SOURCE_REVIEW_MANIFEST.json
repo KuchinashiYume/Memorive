@@ -2416,8 +2416,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "7c8398a88b77cadf8b7b85dc04eb980fbc6ca7e7627011cdeebcf6c7c2be34ff",
-      "bytes": 271366
+      "sha256": "39dd8ac58e33e94545205ead94001eae32c13de76e80b707045cf626404762b2",
+      "bytes": 271367
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -5621,8 +5621,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/model_gateway_ocr_engine.py",
-      "sha256": "0a5432aa28801c57241d1e8074c5e9450c0559d25632df2d5c1aa83ebb1f36eb",
-      "bytes": 2236
+      "sha256": "c8062a53047cffaff46f69d933860a5de74528e7d1a4eea9126abf20ae9d26db",
+      "bytes": 2496
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/engines/passthrough_engine.py",
@@ -5641,8 +5641,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/ocr_page_rescue.py",
-      "sha256": "0d1da06259ab8773d86d83dca96157cce41b17d7f61882ae707748c8bcc8a645",
-      "bytes": 14180
+      "sha256": "d1fff3a3d2f1160384be1c7fae24f664c1214542651bb5cc30536569f3d26bb4",
+      "bytes": 14154
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/ocr_qualification/__init__.py",
@@ -6376,8 +6376,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",
-      "sha256": "5983c203a1f8625cec283fe411347afab12a13fc3ff93f5c8c259f8961b0a195",
-      "bytes": 52194
+      "sha256": "94cfb7b8384507276aed4047a6aab573b5e8c000525ecc817b8f12fc641dd7a1",
+      "bytes": 52244
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/scheduling.py",
@@ -8731,8 +8731,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/models/ocr_transcription.py",
-      "sha256": "c0fff12a417e37f7ae1fa8102dc9c46fa2b4a5f2ee2fa0a058895ff3f86ed199",
-      "bytes": 800
+      "sha256": "dd59b983fd7154fb1c65865829c6f07f0fb24a6608338b04905548f5074706fc",
+      "bytes": 1139
     },
     {
       "path": "memorive_desktop/source/memorive/research/reports/templates/report.md.tmpl",
