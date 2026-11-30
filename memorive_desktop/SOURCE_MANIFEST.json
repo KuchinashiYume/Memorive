@@ -2227,8 +2227,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
-      "sha256": "5c16e79153bd09576b79f44fc418c0ee167dcf5c153b5348838e90840bef5c48",
-      "bytes": 97171
+      "sha256": "77157dd0b61c85c4f62334450b2d6231b838c3d336aafd0e38163f70d27a54e5",
+      "bytes": 97383
     },
     {
       "path": "source/memorive/desktop/settings/credentials.py",
