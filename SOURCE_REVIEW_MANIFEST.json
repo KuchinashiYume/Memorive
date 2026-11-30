@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "011d6c57100571c86407931f5a2f1e5c972d1fee0a57b0bc2ebb75a58309acca",
-      "bytes": 2974620
+      "sha256": "056b1fb725be056c30c29ed6b6539167c774e735f3f202c31a78675f2dc8e959",
+      "bytes": 2975249
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "7a9f84c8aadb1f76845afc3486019774731b6a7d8e8c193e6a128e9d1e34a2e4",
+      "sha256": "6f93079539e44d069db4453eb998e92c117371fe79db91c997af837564e21f55",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "0f44fdd87781f4927b0edb6ea265d0310a9c93918f831c9162ad17aac596e18c",
+      "sha256": "aabdf0548da096999ff5e8b3ff530e23ef861520a3d82b0f85da028bbdf3f09f",
       "bytes": 271184
     },
     {
@@ -2986,13 +2986,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.css",
-      "sha256": "1e03b4612629eb3b836e04718625f8ed8c1cf1d35d1a903ecb6f47f58bc7e6f3",
-      "bytes": 72212
+      "sha256": "41209116117d8dfabdf69f00e77eabf18745cdd1b81bcd63860a17f248ff1320",
+      "bytes": 72261
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
-      "sha256": "aecdc504eed3f0bac325d24bbc9368d5a6116d04c4be7fa8f3d7b4040b3cc8c9",
-      "bytes": 134343
+      "sha256": "3d2c7fd14b13821b7b434bb1cf357c7a873bf7abf6d4f2c7d05196f919442e86",
+      "bytes": 134499
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/messages.js",
@@ -3011,8 +3011,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/research-home.css",
-      "sha256": "53c69b9c7cb824abb182ce340ac7626d99ccf7ef5ccf2c6325a64e843274be80",
-      "bytes": 7068
+      "sha256": "6c550aebea5de5853a93d90fb1c6e2b7eb50d582bc79b859bde37b37b4555c31",
+      "bytes": 7492
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/research-home.js",
