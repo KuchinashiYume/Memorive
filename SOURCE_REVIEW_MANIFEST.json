@@ -1266,8 +1266,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/startup_notice.py",
-      "sha256": "a443ff8e45b100ae879bb42a668c867cf3acc23de964b56cdd3cab7c2695e177",
-      "bytes": 11395
+      "sha256": "43df086ef47feec0c12c5855e043c379abb773505f41c8437f0a37c627344ce6",
+      "bytes": 11608
     },
     {
       "path": "memorive_desktop/PUBLISHING.md",
@@ -1281,7 +1281,7 @@
     },
     {
       "path": "memorive_desktop/README_PUBLIC.ja.md",
-      "sha256": "ecf1afbd508b5b1e1c0f7261aef7240b4716d09c3686fac58e04983e5601fb27",
+      "sha256": "6fe47117f6dd43ff514747eba49e39caeda70bdfe4911cfbafa94990fdd16883",
       "bytes": 13953
     },
     {
@@ -2181,7 +2181,7 @@
     },
     {
       "path": "memorive_desktop/release_materials/README_PUBLIC.ja.md",
-      "sha256": "ecf1afbd508b5b1e1c0f7261aef7240b4716d09c3686fac58e04983e5601fb27",
+      "sha256": "6fe47117f6dd43ff514747eba49e39caeda70bdfe4911cfbafa94990fdd16883",
       "bytes": 13953
     },
     {
@@ -2391,7 +2391,7 @@
     },
     {
       "path": "README.ja.md",
-      "sha256": "22fa329559098b0de4c45c96796a71290a2f1783fac7c9f350493b933738cf8e",
+      "sha256": "5ad0d534642fb256f612fee96a875d6a3679c82a1c7169bb9e436d18328f155e",
       "bytes": 16835
     },
     {
@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "96865359881419ce4d6361f7c59f65b99942edef04b31eee45da7b3cf29f1f8b",
+      "sha256": "bc2f0e8278fc2321896081e6cadb4fcd0e449fe45410b4844889f18468ee1076",
       "bytes": 271546
     },
     {

@@ -193,6 +193,8 @@ class _NoticeApi:
             self._window.show()
 
     def open_folder(self) -> None:
+        """Explorer at the settings file's folder. Not through desktop/api/system_open.py: the notice opens
+        before ProductApi exists, and that module would bring the whole window API in for one call."""
         os.startfile(str(self._folder))
 
     def exit(self) -> None:

@@ -1737,8 +1737,8 @@
     },
     {
       "path": "product/desktop/startup_notice.py",
-      "sha256": "a443ff8e45b100ae879bb42a668c867cf3acc23de964b56cdd3cab7c2695e177",
-      "bytes": 11395
+      "sha256": "43df086ef47feec0c12c5855e043c379abb773505f41c8437f0a37c627344ce6",
+      "bytes": 11608
     },
     {
       "path": "product/desktop/update_maintenance.py",
