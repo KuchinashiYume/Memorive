@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "5c7a297c2123c8f730e2907d8eb28b890b1dbee77b2d7d0f2988c4bc84894322",
-      "bytes": 2981828
+      "sha256": "447811d2a1d88d38168262ca465ef70c778fa57a5a18baf3cbbe0e681f2576a1",
+      "bytes": 2991521
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "411a09a2b26c4b57e9da094c88fdbd027da5316f1be8e9f4112cf1e2f2251eda",
+      "sha256": "2e0f7345515650c6cd1dd2f16ce59a13c536a65ec2c1de118f467c185b9e3fd6",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6c3bb370fdb1341f5d15d3075b16290a2717b454df64a8ab05d3aa80b2a7ccaf",
+      "sha256": "43afa1a8e208b3e94f3f7a2876c8942097a277c01875f3642f381fa84fd31bb8",
       "bytes": 272117
     },
     {
@@ -2961,13 +2961,13 @@
     },
     {
       "path": "memorive_desktop/ui/README.md",
-      "sha256": "1e2d81f797ddca72738b6c385d712fc33e3f6e74ecd26580aeb967c1cb404375",
-      "bytes": 24094
+      "sha256": "06f910263b2fafcc7bd1bef5aa10f4e20a83f327e5c56c3ea0e80707fe0d91f0",
+      "bytes": 24469
     },
     {
       "path": "memorive_desktop/ui/integrated/page.html",
-      "sha256": "6c966ae245efc315d552fa798ffaa9a70c451b366d40285a6b89477cbc6b6b25",
-      "bytes": 9367
+      "sha256": "2d4cfd342a40cacb8df43a3d2c908bffa927d3816b917b779391af7c4ecdd1fe",
+      "bytes": 9884
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/answer-styles.css",
@@ -2991,13 +2991,53 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
-      "sha256": "e577b496f28ebbf7a237f0732564690ef984ad5c82dbce0bce3c0a70ed93a58e",
-      "bytes": 131006
+      "sha256": "5bf43e757b33b7f8a9395985ac2bc953634d061ca2354e4f5df986db0f44315a",
+      "bytes": 17589
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/messages.js",
       "sha256": "abc7bc5cbee8ffe1dbc65270480bf14a5ee2444ca2ffb3160d99286a6b64ae1d",
       "bytes": 507
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/agents.js",
+      "sha256": "7e89a4ace5cc149dfcd237ffb9bf7aa91686d4b18b26f007be75d0a766119f38",
+      "bytes": 9334
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/answers.js",
+      "sha256": "65c3de13c22008a515be0a7fc6958520ce7fb908c3eafa1a0a75bd8394af77f3",
+      "bytes": 31673
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/base.js",
+      "sha256": "fdfcace6806f989ad6e25280847abc4eb1ae052422933c76c5f4f4f2e52ea90b",
+      "bytes": 17061
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/conversations.js",
+      "sha256": "5bd3f2bcc16b7a8be50e855d76d73d9a1bcfab894ffb3274a8d598d21efe1224",
+      "bytes": 14109
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/evidence.js",
+      "sha256": "658305e75840fdeb98a39ae194aa5d818ff8683511ccd7fc40e1b5c8b397b623",
+      "bytes": 8989
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/knowledge.js",
+      "sha256": "e7419ab4e58273b2d7d9b9276259bba4d1ebb3d1705419c131f5301e40f88449",
+      "bytes": 5921
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/materials.js",
+      "sha256": "943e24eb7e620b20da4433f67a159021954ed4d3adc25850ff9845221fc8c2e3",
+      "bytes": 23189
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/chat/settings-form.js",
+      "sha256": "fae97b698eff08184232a316a26c0db6a8be7e8727ef80577f4080a47188ae95",
+      "bytes": 12154
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/bridge.js",
@@ -3426,8 +3466,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "e720deb11f3a77d4cc97c956423015ea4958441927be39665a71716b04103f13",
-      "bytes": 54088
+      "sha256": "dc5454be0e1af75f485640c2a99515545d7d90b77a0c40cc2bf4afeca69557cd",
+      "bytes": 54086
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",

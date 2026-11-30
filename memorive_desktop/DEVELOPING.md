@@ -186,7 +186,7 @@ into a new temporary folder; no real data folder and no network is used.
 
 | Step | Where |
 | --- | --- |
-| The chat page sends `memo.ask` and then polls `memo.job_status`. | `ui/integrated/routes/chat/workspace.js` |
+| The chat page sends `memo.ask` and then polls `memo.job_status`. | `ui/integrated/routes/chat/answers.js` |
 | `ProductApi.call` hands the research workspace's methods (`DESKTOP_METHODS` in `service.py`) to the workspace. On first use it creates the workspace with `create(...)`, passing the settings service, library, local models, profile folders, its own `call` and `stage_inbox_paths`; `create` also gives the workspace the model function. | `source/memorive/desktop/api/product_api.py`, `source/memorive/research/workspace/desktop.py` |
 | `ResearchWorkspace.call` dispatches the method; `ask()` passes the question on. | `memorive/research/workspace/service.py` |
 | `AnswerVersions.enqueue` checks the request, freezes the model choice, answer style, memories and research topic in a `QUEUED` job, and hands the job to the worker pool. Answering again (`memo.answer_retry`) goes through `AnswerVersions.retry` to the same place. | `memorive/research/workspace/answer_versions.py` |
