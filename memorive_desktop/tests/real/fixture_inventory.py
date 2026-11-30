@@ -14,8 +14,10 @@ def inventory(api, catalog):
                                                   "research_bindings", "console_bindings", "history_bindings")}
     def identity(row):
         return row.get("job_id") or row.get("run_id") or row.get("run") or row.get("id")
-    active = {identity(row) for key, items in groups.items() if key != "history_bindings" for row in items}
-    history = {identity(row) for row in groups["history_bindings"]}
+    all_rows = [row for items in groups.values() for row in items]
+    history = {identity(row) for row in all_rows if row.get("collection_state") == "HISTORY"}
+    active = {identity(row) for row in all_rows if row.get("collection_state") != "HISTORY"
+              and not row.get("execution_waiting")}
     active.discard(None)
     history.discard(None)
     messages = api.call("messages.list", {})["rows"]

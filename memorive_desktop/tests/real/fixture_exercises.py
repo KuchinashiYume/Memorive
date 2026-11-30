@@ -139,8 +139,10 @@ def connections(api, work, catalog, anchors):
         binding = {"connection_id": conn["id"], "source_id": origin["source_id"], "external_note_id": note_id, "format": fmt}
         plan = client("memo.writeback_prepare", {**binding, "existing_text": personal})
         assert plan["status"] == "PREPARED" and personal in plan["text"]
-        client("memo.writeback_ack", {"connection_id": conn["id"], "plan_id": plan["id"], "text_hash": plan["text_hash"],
-                                      "host_note_id": note_id, "host_text": plan["text"]})
+        ack = {"connection_id": conn["id"], "plan_id": plan["id"], "text_hash": plan["text_hash"]}
+        if fmt == "html":
+            ack.update(host_note_id=note_id, host_text=plan["text"])
+        client("memo.writeback_ack", ack)
         revised = client("memo.writeback_prepare", {**binding, "existing_text": plan["text"]})
         assert revised["status"] == "PREPARED" and personal in revised["text"] and digest(pdf) == original["sha256"]
     offline = pdf.with_suffix(".offline")
@@ -197,8 +199,9 @@ if __name__ == "__main__":
         {"sha256": p["sha256"], "question": next(e["question"] for e in catalog["research"]["questions"].values()
           if e["source_sha256"] == [p["sha256"]])} for p in catalog["papers"]]}
     from fixture_knowledge import knowledge, attachment
+    from fixture_activity import activity
     exercises = {"agent": restricted_research, "connections": connections, "storage": storage,
-                 "knowledge": knowledge, "attachment": attachment}
+                 "knowledge": knowledge, "attachment": attachment, "activity": activity}
     with product(work, desktop) as api:
         result = exercises[sys.argv[4]](api, work, catalog, anchors)
     assert before == model_receipts(work)

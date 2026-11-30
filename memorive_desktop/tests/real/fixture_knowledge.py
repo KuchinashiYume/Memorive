@@ -1,6 +1,6 @@
 """Read a real PDF page as a project attachment and check the knowledge derived from the library."""
 import time
-from pathlib import Path
+from contextlib import closing
 
 from fixture_files import digest
 
@@ -42,7 +42,7 @@ def attachment(api, work, catalog, anchors):
             continue
         source = work / "papers" / next(p["name"] for p in catalog["papers"] if p["sha256"] == paper["sha256"])
         with pdfium.PdfDocument(source) as document:
-            with document[paper["page"] - 1] as original, original.get_textpage() as text_page:
+            with closing(document[paper["page"] - 1]) as original, closing(original.get_textpage()) as text_page:
                 words = " ".join(text_page.get_text_bounded().split())
             values = [v for v in paper.get("terms", []) if len(v) >= 3 and v in words]
             if not values:
@@ -57,7 +57,7 @@ def attachment(api, work, catalog, anchors):
     paper, source, target, terms = chosen
     with pdfium.PdfDocument(target) as document:
         assert len(document) == 1
-        with document[0] as imported, imported.get_textpage() as text_page:
+        with closing(document[0]) as imported, closing(imported.get_textpage()) as text_page:
             assert " ".join(text_page.get_text_bounded().split()) == words
     thread = api.call("memo.thread_create", {"project": project, "title": paper["question"][:120]})
     job = api.call("memo.attach_files", {"thread_id": thread["id"], "paths": [str(target)]})
