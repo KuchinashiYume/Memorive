@@ -122,7 +122,7 @@ class Writer:
     def page(self, page, scripts) -> str:
         """scripts: whether sizes tell a superscript (not in a hidden OCR layer)."""
         tables = find_tables(page)
-        taken = {id(w): k for k, (words, _) in enumerate(tables) for w in words}
+        taken = {id(w): k for k, table in enumerate(tables) for w in table.words}
         line_of = {id(w): line for line in page.lines for w in line.words}
         columns = _columns(page.lines, self.body)
         labels = self._figure_labels(page, taken)
@@ -140,8 +140,7 @@ class Writer:
             table = taken.get(id(line.words[0]))
             if table is not None and all(taken.get(id(w)) == table for w in line.words):
                 if table not in done:
-                    words, ruled = tables[table]
-                    markdown = table_markdown(words, line_of, lambda w, l: _word(w, l, scripts), ruled)
+                    markdown = table_markdown(tables[table], line_of, lambda w, l: _word(w, l, scripts))
                     if markdown:
                         end_paragraph()
                         blocks.append(markdown)

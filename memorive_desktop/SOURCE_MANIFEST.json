@@ -3127,13 +3127,13 @@
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/tables.py",
-      "sha256": "18dbc277cceab1e88b24426e95c6aeeeca41d75ed1de0f7def3f1f7735695247",
-      "bytes": 8616
+      "sha256": "4069ecf06be642f0c8a278381c7d1fe318ea6b02d312ccc947432c859a97cf1f",
+      "bytes": 12708
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium/writing.py",
-      "sha256": "f54a1837b6a23a13e49b5e5ff82dad3d640a68b02b56b0c5b2cf0d2d545e0ad1",
-      "bytes": 16191
+      "sha256": "a51fdd65f6b7e730d287defd305e5c1450138473323e93a7483d3044a88facd2",
+      "bytes": 16143
     },
     {
       "path": "source/memorive/documents/processing/engines/pdfium_engine.py",
@@ -5132,8 +5132,8 @@
     },
     {
       "path": "source/memorive/models/gateway/research_prompt_cache.py",
-      "sha256": "5a059f50447271581064ffcb1d3aa37cbb323f9189db46c161acc4be22016ecb",
-      "bytes": 10829
+      "sha256": "f97eb46aebb45d79d691d1d8bff012163242a1966f48a2be89637e1a6631985b",
+      "bytes": 11046
     },
     {
       "path": "source/memorive/models/gateway/resource_limits.py",

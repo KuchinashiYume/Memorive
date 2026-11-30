@@ -5,7 +5,9 @@ which show as neighbouring lines whose cells, mostly numbers, stand in the same 
 """
 from __future__ import annotations
 
+from bisect import bisect
 import collections
+from dataclasses import dataclass
 import re
 import statistics
 
@@ -15,16 +17,86 @@ CAPTION = re.compile(r'^(?:fig(?:ure|\.)?|table|tab(?:elle|\.)|abb(?:ildung|\.)|
 _NUMERIC = re.compile(r'^[<>~≈±+\-−–(]*\d[\d.,×x/%±*†‡()−–\-+]*[a-zA-Z%°†‡*]{0,4}$|^[-–−]$|^n\.?[da]\.?$')
 
 
+@dataclass
+class Table:
+    words: list
+    ruled: bool = False
+    header: tuple = ()
+    breaks: tuple = ()
+
+
 def find_tables(page):
-    """[(words, whether ruled)] of the page's tables."""
-    ruled = _ruled_tables(page)
-    taken = {id(word) for words in ruled for word in words}
-    plain = []
+    tables = [Table(words, ruled=True) for words in _ruled_tables(page)]
+    taken = {id(word) for table in tables for word in table.words}
+    line_at = {id(w): i for i, line in enumerate(page.lines) for w in line.words}
     for gap in (.47, .42):      # first by gaps that are surely no word spaces, then for tables set closer
-        found = _aligned_tables(page.lines, taken, gap)
-        plain += found
-        taken |= {id(word) for words in found for word in words}
-    return [(words, True) for words in ruled] + [(words, False) for words in plain]
+        for words in _aligned_tables(page.lines, taken, gap):
+            if any(id(w) in taken for w in words):
+                continue
+            table = _wrapped_table(page.lines, words, line_at, taken) or Table(words)
+            tables.append(table)
+            taken.update(id(w) for w in table.words)
+    return tables
+
+
+def _gutters(words, size):
+    """Centres of vertical strips left blank across all supplied words."""
+    spans = sorted((w.x0, w.x1) for w in words)
+    right = spans[0][1]
+    gaps = []
+    for left, end in spans[1:]:
+        if left - right >= max(3.2, size):
+            gaps.append((left + right) / 2)
+        right = max(right, end)
+    return tuple(gaps)
+
+
+def _wrapped_table(lines, seed, line_at, taken):
+    """Recover a captioned grid split by a wrapped label in PDF reading order."""
+    first, last = line_at[id(seed[0])], line_at[id(seed[-1])]
+    size = lines[first].size
+    before = first - 1
+    while before >= 0 and 0 < lines[before].base - lines[first].base < 12 * size:
+        if CAPTION.match(lines[before].text):
+            break
+        before -= 1
+    if before < 0 or not (CAPTION.match(lines[before].text) and re.match(r'(?:tab|表)', lines[before].text, re.I)):
+        return None
+    header = tuple(w for line in lines[before + 1:first] for w in line.words)
+    if not header or not 0 < lines[before].base - lines[first].base < 12 * size:
+        return None
+    breaks = _gutters(seed, size)
+    if len(breaks) < 2:
+        return None
+    # A narrow label can precede the rest of its row in reading order, even
+    # when the following numeric cells are physically one baseline higher.
+    words = list(seed)
+    label_seen = False
+    data_end = len(words)
+    previous = lines[last].base
+    for line in lines[last + 1:]:
+        if (not -2 * size < previous - line.base < 3.6 * size or CAPTION.match(line.text)
+                or any(id(w) in taken for w in line.words)):
+            break
+        if line.x1 < breaks[0]:
+            label_seen = True
+        elif (line.x1 < breaks[1] or sum(bool(_NUMERIC.match(w.text)) for w in line.words) < 2
+              or any(w.x0 < cut < w.x1 for w in line.words for cut in breaks)):
+            break
+        else:
+            data_end = len(words) + len(line.words)
+        words.extend(line.words)
+        previous = line.base
+    if not label_seen or data_end == len(seed) or any(id(w) in taken for w in header):
+        return None
+    words = [*header, *words[:data_end]]
+    final_breaks = _gutters(words, size)
+    if len(final_breaks) != len(breaks):
+        return None
+    headings = {bisect(final_breaks, (w.x0 + w.x1) / 2) for w in header}
+    if len(headings) != len(final_breaks) + 1:
+        return None
+    return Table(words, header=header, breaks=final_breaks)
 
 
 def _ruled_tables(page):
@@ -122,9 +194,35 @@ def _straight(run, columns):
     return True
 
 
-def table_markdown(words, line_of, write, ruled):
+def _grid_markdown(table, line_of, write):
+    """Join multiline labels within their printed cell, including detached note marks."""
+    headings = {id(w) for w in table.header}
+    def row_text(row):
+        cells = [''] * (len(table.breaks) + 1)
+        for word in row:
+            column = bisect(table.breaks, (word.x0 + word.x1) / 2)
+            cells[column] = (cells[column] + ' ' + write(word, line_of[id(word)])).strip()
+        return cells
+
+    header_lines = [row_text(row) for row in _rows(table.header, line_of)]
+    output = [[' '.join(s for s in column if s) for column in zip(*header_lines)]]
+    for row in _rows([w for w in table.words if id(w) not in headings], line_of):
+        cells = row_text(row)
+        if len(output) > 1 and not any(cells[1:]):
+            output[-1][0] = (output[-1][0] + ' ' + cells[0]).strip()
+        else:
+            output.append(cells)
+    rendered = ['| ' + ' | '.join(c.replace('|', '\\|') for c in row) + ' |' for row in output]
+    rendered.insert(1, '|' + '---|' * len(output[0]))
+    return '\n'.join(rendered).replace(SOFT_HYPHEN, '-')
+
+
+def table_markdown(table, line_of, write):
     """A Markdown table, or None when no columns show. write(word, line) gives a word's text. The header of a
-    table without rules stays empty, so that a row of values is never shown as column names."""
+    table without an identified header stays empty, so a row of values never becomes column names."""
+    if table.header:
+        return _grid_markdown(table, line_of, write)
+    words = table.words
     size = statistics.median(w.size for w in words)
     rows = _rows(words, line_of)
     if len(rows) < 2:
@@ -141,7 +239,7 @@ def table_markdown(words, line_of, write, ruled):
             k = max(range(len(columns)), key=lambda k: min(b, columns[k][1]) - max(a, columns[k][0]))
             texts[k] = (texts[k] + ' ' + text).strip()
         out.append('| ' + ' | '.join(text.replace('|', '\\|') for text in texts) + ' |')
-    if not ruled:
+    if not table.ruled:
         out.insert(0, '|' + '  |' * len(columns))
     out.insert(1, '|' + '---|' * len(columns))
     return '\n'.join(out).replace(SOFT_HYPHEN, '-')
