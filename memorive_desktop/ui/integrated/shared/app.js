@@ -44,6 +44,7 @@ Memorive.productName="Memorive";
   let startupRestoredRoute = null;
   let startupRestoreEnabled = false;
   let rememberedPanelState = {};
+  let bottomRestored = false;   // the remembered bottom panel was applied (applyRememberedPanelState)
   // The window frame is one for all routes (page.html, shared/window-frame.js): the sidebar and the bottom panel
   // stay as they are when the route changes. The first route opened takes the sidebar from the remembered panels.
   let sidebarInitialized = false;
@@ -63,7 +64,7 @@ Memorive.productName="Memorive";
   // place: the places of shared/words.js that the text stands in.
   const translated = (source, language, place = '') => {
     if (language === 'zh-CN') return source;
-    const exact = Memorive.reports?.translateText(source,language,(part) => translated(part, language, place)) ??Memorive.words.text(source, language, place, (part) => translated(part, language, place)) ?? translations[language]?.[source];
+    const exact = Memorive.reports?.translateText(source,language,(part) => translated(part, language, place)) ?? Memorive.words.text(source, language, place, (part) => translated(part, language, place)) ?? translations[language]?.[source];
     if (exact != null) return exact;
     const ja = language === 'ja-JP';
     const reviewText={'待人工复核':['Awaiting review','確認待ち'],'请先打开 Card.md 和 Analysis.md':['Open Card.md and Analysis.md first','先に Card.md と Analysis.md を開いてください']};
@@ -422,9 +423,15 @@ Memorive.productName="Memorive";
     const inspectorOpen = route !== 'settings' && Boolean(row.inspector_open) && (!['messages','library'].includes(route) ||
       Boolean(preview.root?.querySelector(route === 'library' ? '.desktop-library-card[aria-selected="true"]' : '.desktop-messages-card[aria-selected="true"]')));
     preview.setInspector?.(inspectorOpen);
-    // Bottom visibility belongs to the whole window, never to this route.
     const workarea = preview.root?.querySelector('.desktop-settings-workarea');
     if (inspectorOpen && Number.isInteger(row.right_size)) preview.setInspectorSize(row.right_size);
+    // The bottom panel belongs to the whole window: it is restored once after the window opens, from the first
+    // page shown with a saved state, and only opened, never closed.
+    if (!bottomRestored) {
+      bottomRestored = true;
+      if (Number.isInteger(row.bottom_size)) preview.setBottomSize(row.bottom_size);
+      if (row.bottom_open && frameWindow.dataset.bottom !== 'true') preview.setBottom(true);
+    }
 
     if (workarea && Number.isInteger(row.primary_size)) {
       workarea.style.setProperty('--desktop-settings-primary-size', `${row.primary_size}px`);
