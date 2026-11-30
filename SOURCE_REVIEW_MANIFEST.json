@@ -8576,8 +8576,8 @@
     },
     {
       "path": "memorive_desktop/tools/isolated_run.py",
-      "sha256": "ba1e1419a7dad96bb858cc0a6c080fc0b9b6a8f7523145689848f373e447298c",
-      "bytes": 11952
+      "sha256": "851e8c7bf80787d559589d9e403894722a080fc65d35225bedbca034b2f7aff6",
+      "bytes": 11976
     },
     {
       "path": "memorive_desktop/tools/run_isolated.sh",

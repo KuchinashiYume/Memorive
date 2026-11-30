@@ -15,7 +15,7 @@ from isolated_results import save, snapshot, suite_result, tree_digest
 
 REPO = Path(__file__).absolute().parents[2]
 PREFIX = "memorive_desktop/tests/"
-QUICK = ("document_processing_example", "evidence_index", "context_pack_limits", "jobs",
+QUICK = ("document_processing_example", "document_cli_formats", "evidence_index", "context_pack_limits", "jobs",
          "invoke_facade", "research_qa_example")
 FOLDERS = {
     "LOCALAPPDATA": "localappdata", "APPDATA": "appdata", "HOME": "home", "USERPROFILE": "home",
