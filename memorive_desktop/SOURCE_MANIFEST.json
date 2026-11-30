@@ -1797,8 +1797,8 @@
     },
     {
       "path": "source/memorive/desktop/accounting/product_controller.py",
-      "sha256": "b750607a2facb47345d26d9b0506680a37851e3c6fbe350e346ab1478e8b5003",
-      "bytes": 20904
+      "sha256": "330bdf5157c2c7f4122483c03c25fb0dc7c374680f86c1600a94e226085ea79a",
+      "bytes": 21954
     },
     {
       "path": "source/memorive/desktop/accounting/projection.py",
@@ -5262,8 +5262,8 @@
     },
     {
       "path": "source/memorive/models/validation/embeddings.py",
-      "sha256": "ec7128c9a47fa9ff5c9fb4b84ba847b5b401267fda4154b4e9502a4e34660d07",
-      "bytes": 27369
+      "sha256": "4f21f511d1aad5bdfad274211165ceefaa4020c911568d85f449e4da22b716fe",
+      "bytes": 27413
     },
     {
       "path": "source/memorive/models/validation/ocr_and_rerank.py",
@@ -5292,8 +5292,8 @@
     },
     {
       "path": "source/memorive/models/validation/usage.py",
-      "sha256": "0276e66af308f3f29a3ab84ff91966caaa99423937ca5cfd8cbaebcc364aa91a",
-      "bytes": 8727
+      "sha256": "9392426ae3a9f1150a1b144619a6fe3a3262992a291bf3357cd7ffd422766751",
+      "bytes": 8783
     },
     {
       "path": "source/memorive/platform/__init__.py",

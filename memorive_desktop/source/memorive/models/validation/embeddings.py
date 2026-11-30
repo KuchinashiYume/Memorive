@@ -442,7 +442,7 @@ class _EmbeddingExecutionMixin:
                 if isinstance(document.get("usage"), Mapping)
                 else document
             )
-            normalised = _normalise_token_usage(raw_usage)
+            normalised = _normalise_token_usage(raw_usage, default_completion=0)
             if normalised:
                 attempt.usage_totals["prompt_tokens"] += normalised["prompt_tokens"]
                 attempt.usage_totals["completion_tokens"] += normalised[
@@ -507,7 +507,7 @@ class _EmbeddingExecutionMixin:
                 if isinstance(document.get("usage"), Mapping)
                 else document
             )
-            normalised = _normalise_token_usage(raw_usage)
+            normalised = _normalise_token_usage(raw_usage, default_completion=0)
             if normalised:
                 attempt.usage_totals["prompt_tokens"] += normalised["prompt_tokens"]
                 attempt.usage_totals["completion_tokens"] += normalised[
