@@ -6,9 +6,10 @@ from fixture_processing import read_json
 
 
 def activity(api, work, catalog, anchors):
-    paper = next(p for p in catalog["papers"] if p["card_id"] == catalog["paper_review"]["confirmed"])
-    job = paper["job"]
     messages = api.call("messages.list", {})["rows"]
+    completed = {row["target_locator"] for row in messages if row["severity"] == "GREEN"}
+    paper = next(p for p in catalog["papers"] if "memorive://job/" + p["job"] in completed)
+    job = paper["job"]
     message = next(row for row in messages if row["target_locator"] == "memorive://job/" + job and row["severity"] == "GREEN")
     request = {"message_id": message["message_id"]}
     starred = api.call("messages.toggle_star", request)
