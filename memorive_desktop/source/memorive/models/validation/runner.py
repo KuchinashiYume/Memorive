@@ -1267,11 +1267,14 @@ class LiveModelValidationRunner(_EmbeddingExecutionMixin, _SpecializedModelExecu
                         transport_schema,
                         attempt.transport_diagnostic,
                     ) = _codex_transport_schema(transport_schema)
-                schema_path = write_response_schema(workspace, json.dumps(
-                    transport_schema, ensure_ascii=False, allow_nan=False,
-                    sort_keys=True, separators=(",", ":"),
-                ).encode("utf-8"))
-                output_schema_path = str(schema_path)
+                # Some document prompts own their full shape and validate it in the card parser.
+                # A strict output file for a bare object cannot express those prompt-defined fields.
+                if attempt.purpose != "core_document_processing" or transport_schema != {"type": "object"}:
+                    schema_path = write_response_schema(workspace, json.dumps(
+                        transport_schema, ensure_ascii=False, allow_nan=False,
+                        sort_keys=True, separators=(",", ":"),
+                    ).encode("utf-8"))
+                    output_schema_path = str(schema_path)
             try:
                 argv, stdin_bytes = _cli_argv(
                     adapter_id,

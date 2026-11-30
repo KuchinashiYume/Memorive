@@ -494,8 +494,10 @@ class CoreModelBridge:
         execution_profile = _bind_explicit_output_budget(
             node["execution_profile"], maximum
         )
-        # Bind reusable context to its content and role, independent of attempt paths.
-        if node["profile_kind"] == "CLI" and execution_profile["service"].get("adapter_id") == "codex_cli":
+        # Only analysis and card review share a wire envelope across their initial and repair turns.
+        # Other roles can share the same source prefix while asking for a different JSON document.
+        if (task_type in {"analysis", "verify"} and node["profile_kind"] == "CLI"
+                and execution_profile["service"].get("adapter_id") == "codex_cli"):
             from memorive.models.gateway.cache_session import REVISION, split_source
             pieces = split_source(prompt)
             if pieces is not None:
