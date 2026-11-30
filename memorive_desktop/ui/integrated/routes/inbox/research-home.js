@@ -414,7 +414,7 @@
  const sync=()=>Memorive.settingsBridge?.syncSaveState();
  function renderSettings(){
   if(!saved)return;
-  const options=[{profileRef:'',model:t('继承问答模型'),state:saved.effective_model?'green':'yellow',note:saved.effective_model?.display_name||''},...saved.model_options.map(o=>({profileRef:o.profile_ref,model:o.display_name||o.model_name,state:o.eligible?'green':'yellow',disabled:!o.eligible,note:o.profile_kind}))];
+  const options=[{profileRef:'',model:t('继承问答模型'),state:saved.effective_model?'green':'yellow',note:saved.effective_model?.display_name||''},...saved.model_options.map(o=>Memorive.words.modelOption(o,t))];
   picker?.render(options,draft.profile_ref||'');
   const mode=document.getElementById('memo-ai-range-mode');
   if(mode){

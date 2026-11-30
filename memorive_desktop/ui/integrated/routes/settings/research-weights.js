@@ -227,7 +227,7 @@
   q('#memo-weight-enrichment').checked=draft.rule_enrichment;
   q('#memo-weight-metric-env').value=draft.rule_credential_env;
   const models=q('#memo-weight-models'),
-    offered=rows=>(rows||[]).map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}));
+    offered=rows=>(rows||[]).map(m=>Memorive.words.modelOption(m,t));
   models.replaceChildren();
   modelControl(models,'words_profile_ref','写检索词的模型',[{profileRef:'conversation',model:'和对话用同一个',state:'green',note:''},{profileRef:'',model:'不写检索词',state:'green',note:''},...offered(data.model_options)]);
   modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...offered(data.model_options)]);

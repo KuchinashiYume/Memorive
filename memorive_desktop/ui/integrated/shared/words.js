@@ -6,7 +6,8 @@
    whose fixed part is ordinary words counts only in its place: inside an element with data-words="<place>", or in the attributes of
    one with data-words-label="<place>" (a toast and the live region are the place "toast"). In the places "parts", "commas" and "lines"
    the text is made of pieces that are translated one by one.
-   Publishes Memorive.words. */
+   It also words two things several pages show: a material's title (materialTitle) and a research model as a picker choice
+   (modelOption, noModelOption). Publishes Memorive.words. */
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
@@ -1136,5 +1137,15 @@ Memorive.words = (() => {
     const kind = title.slice(cut + 3);
     return cut > 0 && MATERIAL_KINDS.includes(kind) ? title.slice(0, cut + 3) + translate(kind) : title;
   };
-  return Object.freeze({ text, split, placeOf, materialTitle, has: (source) => Object.hasOwn(EXACT, source) });
+  // One choice in a model picker (Memorive.modelPicker) for a model the research service offers
+  // (memorive/research/reports/models.py _options): the service's display name, and below it the kind of model, with
+  // 不可用 when it cannot be chosen. noModelOption is the choice of calling no model. Every research picker uses these two.
+  const MODEL_KINDS = { LOCAL: '本地', API: 'API', CLI: 'CLI' };
+  const modelOption = (profile, translate) => ({
+    profileRef: profile.profile_ref, model: profile.display_name || profile.model_name,
+    note: [MODEL_KINDS[profile.profile_kind] || profile.profile_kind, profile.eligible ? '' : '不可用'].filter(Boolean).map(translate).join(' · '),
+    state: profile.eligible ? 'green' : 'yellow', disabled: !profile.eligible,
+  });
+  const noModelOption = (translate) => ({ profileRef: '', model: translate('仅检索'), note: translate('不调用模型'), state: 'green' });
+  return Object.freeze({ text, split, placeOf, materialTitle, modelOption, noModelOption, has: (source) => Object.hasOwn(EXACT, source) });
 })();

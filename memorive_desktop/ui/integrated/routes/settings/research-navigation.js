@@ -28,7 +28,7 @@
     agentSelect.dispatchEvent(new Event('change',{bubbles:true}));
   }});
   function renderAgentOptions(options,currentRef){
-    agentPicker.render([{profileRef:'',model:'使用常用 Agent 的可用模型',state:'green',note:''},...options.map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}))],currentRef);
+    agentPicker.render([{profileRef:'',model:'使用常用 Agent 的可用模型',state:'green',note:''},...options.map(m=>Memorive.words.modelOption(m,s=>Memorive.app.translate(s)))],currentRef);
   }
   function refreshModelPicker() {
     const values = modelOptions || [...modelSelect.options].map(option => ({
