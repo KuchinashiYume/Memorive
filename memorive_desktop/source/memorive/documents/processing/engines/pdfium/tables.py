@@ -23,10 +23,11 @@ class Table:
     ruled: bool = False
     header: tuple = ()
     breaks: tuple = ()
+    rules: tuple = ()
 
 
 def find_tables(page):
-    tables = [Table(words, ruled=True) for words in _ruled_tables(page)]
+    tables = _ruled_tables(page)
     taken = {id(word) for table in tables for word in table.words}
     line_at = {id(w): i for i, line in enumerate(page.lines) for w in line.words}
     for gap in (.47, .42):      # first by gaps that are surely no word spaces, then for tables set closer
@@ -121,7 +122,7 @@ def _ruled_tables(page):
                 inside = _words_between(page, x0, x1, part) if len(part) >= 3 else []
                 digits = sum(any(ch.isdigit() for ch in w.text) for w in inside)
                 if len(inside) >= 6 and digits * 6 >= len(inside):
-                    tables.append(inside)
+                    tables.append(Table(inside, ruled=True, rules=tuple(part)))
                 part = []
             part.append(y)
     return tables
@@ -273,7 +274,10 @@ def table_markdown(table, line_of, write):
             k = max(range(len(columns)), key=lambda k: min(b, columns[k][1]) - max(a, columns[k][0]))
             texts[k] = (texts[k] + ' ' + text).strip()
         out.append('| ' + ' | '.join(text.replace('|', '\\|') for text in texts) + ' |')
-    if not table.ruled:
+    # Paired rules around a table do not by themselves mark its first measurement as a header.
+    divider = any(rows[1][0].base < y < rows[0][0].base for y in table.rules)
+    measured = any(re.match(r'[<>~≈±+−-]?\d', text) for _, _, text in cells[0][1:])
+    if not table.ruled or (not divider and measured):
         out.insert(0, '|' + '  |' * len(columns))
     out.insert(1, '|' + '---|' * len(columns))
     return '\n'.join(out).replace(SOFT_HYPHEN, '-')
@@ -286,7 +290,7 @@ def _rows(words, line_of):
 
     rows = []
     for word in sorted(words, key=lambda w: -base(w)):
-        if rows and abs(base(rows[-1][0]) - base(word)) < max(2.2, word.size * .42):
+        if rows and abs(base(rows[-1][0]) - base(word)) < max(2.2, .42 * max(rows[-1][0].size, word.size)):
             rows[-1].append(word)
         else:
             rows.append([word])
