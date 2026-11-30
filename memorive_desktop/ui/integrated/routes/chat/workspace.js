@@ -52,8 +52,7 @@
   const SERVICE_DOWN=['APPLICATION_SERVICE_NOT_LIVE','DESKTOP_SERVICE_NOT_CONNECTED'];
   for(const code of SERVICE_DOWN)errors[code]='本地服务未连接，请重试。';
   // A cited source's kind at the end of its title, in the interface language (keys in messages.js).
-  const sourceKinds={'原始文献':'chat.source.original','原始转换文档':'chat.source.converted','清洗文档':'chat.source.cleaned'};
-  const citedTitle=title=>String(title||'').replace(/ · (原始文献|原始转换文档|清洗文档)$/,(whole,kind)=>' · '+Memorive.i18n.text(sourceKinds[kind]));
+  const citedTitle=title=>Memorive.words.materialTitle(String(title||''),t);
   // Text a narrow column may cut: the whole of it on hover (shared/app.js keeps a dynamic title).
   const showWhole=e=>{e.title=e.dataset.desktopDynamicTitle=e.textContent;return e;};
   function status(selector,message,error=false,kind=''){
@@ -1923,7 +1922,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       q('#memo-history-toggle').setAttribute('aria-expanded',String(show));
       q('#memo-evidence-toggle').setAttribute('aria-expanded',layout.dataset.evidence);
       // The projects list sets the page's narrowest width (--desktop-page-min): fit the window's open panels to it.
-      Memorive.frames.chat?.fit?.();
+      Memorive.frames.chat?.fit();
     });
     // The handle on the projects panel's right edge collapses it; the handle on the chat's left edge opens it again.
     for(const [handle,other] of [['#memo-history-collapse','#memo-history-expand'],['#memo-history-expand','#memo-history-collapse']]){
