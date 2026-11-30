@@ -99,7 +99,7 @@ class PageRescueTest(unittest.TestCase):
         self.assertEqual(len(report.page_details), 1)
         detail = report.page_details[0]
         self.assertEqual(detail["page_number"], 2)
-        self.assertEqual(detail["selected_engine"], "deepseek-ai/DeepSeek-OCR")
+        self.assertEqual(detail["selected_engine"], "model_gateway_ocr")
         self.assertEqual(detail["selection_reason"], "primary_unusable_ocr_valid")
         self.assertRegex(detail["primary_sha256"], r"^[0-9a-f]{64}$")
         self.assertRegex(detail["ocr_text_sha256"], r"^[0-9a-f]{64}$")

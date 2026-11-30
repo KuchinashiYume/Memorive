@@ -59,15 +59,16 @@ def configure(api, work):
     refs = {}
     for ident, variable in (("codex-cli", "MEMORIVE_TEST_WRITER"), ("claude-code", "MEMORIVE_TEST_REVIEWER")):
         model = os.environ[variable]
+        effort = os.environ.get("MEMORIVE_TEST_WRITER_EFFORT", "low") if ident == "codex-cli" else ""
         service = next(row for row in settings["cli_services"] if row["config_id"] == ident)
         match = next((row for row in service["models"] if row["model_name"] == model
-                      and row["connection_status"] == "AVAILABLE"), None)
+                      and row["connection_status"] == "AVAILABLE" and row.get("thinking_mode", "") == effort), None)
         if not (service["enabled"] and match):
             exe = os.environ[variable + "_EXE"]
             model_ref = f"cli:{ident}:{model}"
             service.update(enabled=True, executable=exe, connection_status="UNVERIFIED", models=[
                 dict(profile_ref=model_ref, display_name=model, model_name=model,
-                     thinking_mode="low" if ident == "codex-cli" else "", connection_status="UNVERIFIED")])
+                     thinking_mode=effort, connection_status="UNVERIFIED")])
             api.call("settings.save_cli_services", dict(cli_services=settings["cli_services"], mode="ADVANCED",
                                                         expected_revision=state["revision"]))
             identity = hashlib.sha256((model_ref + exe).encode()).hexdigest()[:40]
@@ -102,8 +103,6 @@ def configure(api, work):
             node["fallback_profile_ref"] = refs["codex-cli"]
         if node["node_id"] == "data_review":
             node["enabled"] = True
-        if node["retry_count"]:
-            node["retry_count"] = 0
     if settings != state["settings"]:
         preview = api.call("settings.preview", {"settings":settings})
         risks = preview.get("pending_risks", [])
