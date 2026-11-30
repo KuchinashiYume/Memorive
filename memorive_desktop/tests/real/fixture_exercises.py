@@ -146,8 +146,8 @@ def storage(api, work, catalog, anchors):
             break
         assert all(row["state"] not in {"FAILED", "ERROR", "OFFLINE"} for row in rows), rows
         time.sleep(.5)
-    at = api.call("structure.original", {"job_id": paper["job"]})
-    actual = plain_path(Path(at["path"]).resolve(strict=True))
+    from fixture_cold import located_source
+    actual = plain_path(located_source(api, paper["card_id"]))
     assert actual.is_relative_to(second.resolve()) and digest(actual) == digest(source) == paper["sha256"]
     staged = api.stage_inbox_paths([str(source)])
     command = {"paths": staged["paths"], "source_kind": "picker", "request_id": "duplicate-" + paper["sha256"][:28]}

@@ -46,6 +46,20 @@ def check_vectors(work, documents):
         client.close()
 
 
+def located_source(api, artifact_id):
+    """Read the PDF selected by the library action, without starting Explorer."""
+    from types import SimpleNamespace
+    selected = []
+    def select(argv, **options):
+        assert argv[:2] == ["explorer.exe", "/select,"] and not options["shell"]
+        selected.append(Path(argv[2]).resolve(strict=True))
+        return SimpleNamespace(pid=os.getpid())
+    with patch("subprocess.Popen", select):
+        result = api.locate_library_core_source(artifact_id)
+    assert result["selected_controlled_core_source"] and len(selected) == 1
+    return selected[0]
+
+
 def readback(work, desktop):
     from memorive.platform.windows_paths import plain_path
     root = plain_path(work.resolve())
@@ -61,11 +75,12 @@ def readback(work, desktop):
                 target = Path(path).resolve(strict=True)
                 assert plain_path(target).is_relative_to(root) and verb == "open", target
                 seen.append(digest(target))
+            source = located_source(api, doc["card_id"])
+            assert plain_path(source).is_relative_to(root) and digest(source) == doc["sha256"]
             with patch("os.startfile", open_file, create=True):
-                api.open_structure_original(doc["job"])
                 api.open_library_core_artifact(doc["card_id"])
-            assert seen == [doc["sha256"], doc["card_hash"]], doc["paper_id"]
-            sources.append({"job": doc["job"], "original": seen[0], "card": seen[1]})
+            assert seen == [doc["card_hash"]], doc["paper_id"]
+            sources.append({"job": doc["job"], "original": digest(source), "card": seen[0]})
         reports = catalog["reports"]
         for row in reports["reports"]:
             actual = api.call("review.report", {"report_id": row["id"]})
