@@ -15,12 +15,6 @@
   let appliedLedger = 'all';
   let snapshot = 0;
   let toastTimer = 0;
-  // The filter button, with how many filters are on.
-  Memorive.i18n.define({
-    'worklog.filter': ['筛选 ▾', 'Filter ▾', 'フィルター ▾'],
-    'worklog.filter.count': ['筛选 {count} ▾', 'Filter {count} ▾', 'フィルター {count} ▾'],
-  });
-
   const formatActivityTimestamp = (raw) => {
     const parsed = new Date(String(raw || ''));
     if (Number.isNaN(parsed.getTime())) return { date:'日期未知', card:'—', full:'时间未知' };

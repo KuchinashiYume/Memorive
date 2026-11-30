@@ -51,12 +51,7 @@
   // after): one sentence, and the next read that works takes it away again (refresh()).
   const SERVICE_DOWN=['APPLICATION_SERVICE_NOT_LIVE','DESKTOP_SERVICE_NOT_CONNECTED'];
   for(const code of SERVICE_DOWN)errors[code]='本地服务未连接，请重试。';
-  // What a cited source is, written in Chinese after its name when it was indexed ("name · 原始转换文档"; the names
-  // of documents/library/core_products.py), shown in the interface language. Card and the others read the same.
-  Memorive.i18n.define({
-    'chat.source.original':['原始文献','Original paper','元の文献'],
-    'chat.source.converted':['原始转换文档','Converted document','変換した文書'],
-    'chat.source.cleaned':['清洗文档','Cleaned document','整えた文書']});
+  // A cited source's kind at the end of its title, in the interface language (keys in messages.js).
   const sourceKinds={'原始文献':'chat.source.original','原始转换文档':'chat.source.converted','清洗文档':'chat.source.cleaned'};
   const citedTitle=title=>String(title||'').replace(/ · (原始文献|原始转换文档|清洗文档)$/,(whole,kind)=>' · '+Memorive.i18n.text(sourceKinds[kind]));
   // Text a narrow column may cut: the whole of it on hover (shared/app.js keeps a dynamic title).

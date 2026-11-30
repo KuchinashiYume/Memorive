@@ -373,12 +373,6 @@
     }
   };
 
-  Memorive.i18n.define({
-    'inbox.auto.models-missing': [
-      '流程里有一步还没有模型或密钥，排队的文件不会自动处理。到 设置 › 当前流程模型映射 设好。',
-      'A step of the workflow has no model or key yet, so queued files are not processed automatically. Set them in Settings › Workflow Model Mapping.',
-      '処理のステップにモデルかキーがまだないため、待機中のファイルは自動では処理されません。設定 › 現在のフローモデル割り当て で設定してください。'],
-  });
   const syncAutoRun = (nextProjection) => {
     const auto = q('#inbox-auto');
     if (!auto) return;

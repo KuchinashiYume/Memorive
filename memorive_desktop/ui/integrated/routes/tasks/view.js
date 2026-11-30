@@ -12,12 +12,6 @@
     const flowPane = q('#tasks-flow');
     const flowResizer = q('#tasks-resize-flow');
     let taskProjectionState = 'loading';
-    // The list could not be read. The page has no refresh button: it reads again by itself every 15 seconds
-    // (CURRENT_TASK_FALLBACK_REFRESH_MS in bridge.js) and each time it is opened.
-    Memorive.i18n.define({
-      'tasks.list.failed': ['任务加载失败，稍后会自动重试', 'Tasks could not be loaded; trying again shortly',
-        'タスクを読み込めませんでした。しばらくすると自動で再試行します'],
-    });
     let tasks = qa('.desktop-tasks-task');
     let nextTaskStableOrder = 0;
     const ensureTaskStableOrder = (task) => {
