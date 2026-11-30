@@ -429,8 +429,8 @@
     },
     {
       "path": "source/test_release_contract.py",
-      "bytes": 4125,
-      "sha256": "cfea9cd4f95521894a4e214e8a5573aac98f5d171ec82cfecb042d02e3ad6889"
+      "bytes": 4500,
+      "sha256": "299c8b2b68ace8fdaee1e29439fb2bb536316ec05963c4a92baccb26ccc1a640"
     },
     {
       "path": "source/test_release_review.py",

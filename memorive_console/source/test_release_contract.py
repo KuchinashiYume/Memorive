@@ -26,8 +26,10 @@ def test_public_identity_and_version_are_memorive_only():
     for path in files:
         text = path.read_text(encoding="utf-8")
         assert "Memorive" in text, path.name
-        assert "Memorive" in text, path.name
-    assert '#define AppVersion "1.02"' in (ROOT / "installer.iss").read_text(encoding="utf-8")
+    release = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()[0]
+    version = re.fullmatch(r"# Memorive Test Console ([0-9]+(?:\.[0-9]+)+)", release).group(1)
+    assert f'#define AppVersion "{version}"' in (ROOT / "installer.iss").read_text(encoding="utf-8")
+    assert f"StringStruct('ProductVersion', '{version}')" in (ROOT / "console_version_info.txt").read_text(encoding="utf-8")
     assert "Memorive-Test-Console.exe" in (ROOT / "installer.iss").read_text(encoding="utf-8")
     assert "Memorive-Test-Console-Setup-{#AppVersion}-x64" in (ROOT / "installer.iss").read_text(encoding="utf-8")
 

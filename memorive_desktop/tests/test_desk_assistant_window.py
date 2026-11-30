@@ -181,7 +181,11 @@ def test_the_menu_opens_memorive_its_settings_and_hides(with_pet) -> None:
     with_pet(work)
 
 
-def test_a_click_opens_memorive_and_a_drag_moves_and_keeps_the_place(with_pet) -> None:
+def test_a_click_opens_memorive_and_a_drag_moves_and_keeps_the_place(with_pet, monkeypatch) -> None:
+    from desk_assistant import window
+    pointer = SimpleNamespace(X=120, Y=180)
+    monkeypatch.setattr(window, "Cursor", SimpleNamespace(Position=pointer))
+
     def work(pet, api) -> None:
         pet.on_mouse_down(*press(pet))
         pet.on_mouse_up(*press(pet))
@@ -189,8 +193,8 @@ def test_a_click_opens_memorive_and_a_drag_moves_and_keeps_the_place(with_pet) -
 
         pet.on_mouse_down(*press(pet))
         assert pet.picture.Capture  # moves come to the window even when the pointer is faster than it
-        pet.drag.cursor_x -= 40  # as if the pointer had moved by 40 and 25
-        pet.drag.cursor_y -= 25
+        pointer.X += 40
+        pointer.Y += 25
         pet.on_drag_tick(None, None)
         assert (pet.form.Left, pet.form.Top) == (340, 325) and pet.player.frame == "drag"
         pet.on_mouse_up(*press(pet))
