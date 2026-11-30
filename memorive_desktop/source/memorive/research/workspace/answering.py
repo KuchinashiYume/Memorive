@@ -316,7 +316,7 @@ class AnswerJob:
         """The context the model sees: memories, conversation history, research topic and excerpts, trimmed to the
         configured character budget. Excerpts may take the most of it, history what they leave but at least a third
         (oldest messages go first, then the notes of older ones, then memories)."""
-        from memorive.research.workspace.context_selection import compose
+        from memorive.research.workspace.context_selection import compose, confirmed_table_excerpt_ids
         ws, thread, settings, question = self.ws, self.thread, self.settings, self.question
         memories = [] if thread['temporary'] or not settings['memory_enabled'] else [
             m for m in ws.store.list('memory') if m['active'] and (m['scope'] == 'user' or m['project'] == thread['project'])]
@@ -363,6 +363,10 @@ class AnswerJob:
             payload['source_scope']['unavailable_sources'] = coverage_plan['unavailable_sources']
             payload['source_scope']['notice'] += (' Excluded knowledge has unavailable source versions; its saved review state '
                                                   'is unchanged. Do not treat it as current evidence or infer scientific rejection.')
+        table_parts = confirmed_table_excerpt_ids(found + read, question)
+        if len(table_parts) > 1:
+            # Reserve the digits before packing. Only the count in the actual request is reported.
+            payload['source_scope']['minimum_supplied_table_excerpt_count'] = len(found) + len(read)
         # The research topic gets what the rest leaves of the budget, and a small share at most: the material is what answers.
         structural = dict(payload, confirmed_memory=[], extractive_summary=[], recent_messages=[], research_topic={})
         topic_budget = max(0, budget - len(packed(structural)) + 2)
@@ -382,6 +386,12 @@ class AnswerJob:
         room = budget - len(packed(payload))
         payload['evidence'] = [self.evidence_entry(r, text) for r, text in compose(
             found, read, question, words, room, lambda r, text: len(packed(self.evidence_entry(r, text))) + 1)]
+        if len(table_parts) > 1:
+            supplied = confirmed_table_excerpt_ids(payload['evidence'], question)
+            if supplied:
+                payload['source_scope']['minimum_supplied_table_excerpt_count'] = len(supplied)
+            else:
+                del payload['source_scope']['minimum_supplied_table_excerpt_count']
         shown_ids = {e['artifact_id'] for e in payload['evidence']}
         for change in payload['research_topic']['changes']:
             change['artifact_ids'] = [i for i in change['artifact_ids'] if i in shown_ids]

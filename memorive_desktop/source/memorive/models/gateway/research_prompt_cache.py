@@ -6,7 +6,7 @@ thread identity. Temporary threads remain ephemeral. No cached answer is reused.
 import copy,json,hashlib
 from memorive.models.gateway.prompt_cache import canonical,cache_usage
 
-REVISION='MEMO_RESEARCH_PREFIX_V8_DIRECT_SOURCE_LOOKUPS'
+REVISION='MEMO_RESEARCH_PREFIX_V9_TABLE_SOURCE_SCOPE'
 CHAT_RULES_V4='''You are Memorive, a research assistant. Answer in the user's language.
 Directly resolve the question with a substantive, source-grounded analysis.
 Use enough depth for the actual decision; do not substitute paper-by-paper
@@ -80,6 +80,10 @@ more than one quantity.
 Read table notes with the cell, row or column bearing the marker. A nearby
 number in the same row can have a different scope. If the supplied layout
 leaves the attachment unclear, say so before drawing a conclusion from it.
+If coverage matters, source_scope.minimum_supplied_table_excerpt_count gives a
+verified lower bound on the supplied excerpts containing the requested table.
+Citing its header and total in two excerpts says how many you used for those
+cells. Use the supplied count whenever you describe how the whole table was split.
 Before synthesizing studies, keep each measured result attached to its own
 source, experimental system, treatment, control, conditions and stated limits.
 These attributes must come from that source's supplied text. Unknown attributes

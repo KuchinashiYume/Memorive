@@ -14,6 +14,10 @@ _REPORTS = (
     (re.compile(r"(?:本次|此次|这次|這次|我)(?:我)?(?:只|仅|僅)(?:拿到|收到|获得|獲得|看到了?)"
                 r"(?:了)?(?:该表|該表|这张表|這張表|表格)(?:的)?\s*" + _COUNT + r"\s*(?:段|个|個)(?:摘录|摘錄|片段|节选|節選)(?=[，。；,.;\n]|$)"),
      "本次收到的材料中，至少有 {} 段摘录包含所问表格"),
+    (re.compile(r"(?:(?:这[个张]|這[個張]|该|該)?表格?(?:被)?|(?:摘录|摘錄)把(?:该|該|这张|這張)?表格?)"
+                r"(?:拆|分)(?:成|为|為|在)(?:了)?\s*" + _COUNT +
+                r"\s*段(?:(?:摘录|摘錄|片段)(?:[里裡中])?|[里裡中])(?=[，。；,.;\n]|$)"),
+     "本次收到的材料中，至少有 {} 段摘录包含所问表格"),
     (re.compile(r"I (?:only (?:received|saw|had access to)|was (?:only )?(?:given|shown)(?: only)?)\s+"
                 + _EN_COUNT + r"\s+(?:table excerpts?|excerpts? (?:of|from) (?:the|this) table)(?=\s*[,.;:!?]|$)", re.I),
      "The supplied excerpt count for the requested table is at least {}"),
