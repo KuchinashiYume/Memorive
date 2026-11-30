@@ -12,7 +12,7 @@ from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
 from memorive.research.workspace.store import CONTEXT_CHARS
 
-REVISION = 'found-parts-then-source-result-constraint-design-budget-v4'
+REVISION = 'found-parts-then-source-result-constraint-design-budget-v5'
 LOCAL_CHARS = 24000
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
@@ -198,6 +198,30 @@ def part_of(ref):
     return ('… ' if before else '') + ' … '.join(text[a:b].strip() for a, b in spans) + (' …' if after else '')
 
 
+_TABLE_LABEL = r'(?:table|表)\s*([sS]?\d+(?:\.\d+)*(?:[a-z](?![a-z]))?)(?![a-z0-9])'
+_TABLE_QUESTION = re.compile(r'(?<![a-z])' + _TABLE_LABEL, re.I)
+_TABLE_CAPTION = re.compile(r'^[ \t#*|_>]*(?:<caption\b[^>\n]*>[ \t*]*)?' + _TABLE_LABEL, re.I | re.M)
+_TABLE_ROWS = re.compile(r'<tr[\s>]|^[ \t]*\|[^\n]*\|', re.I | re.M)
+
+
+def named_tables(refs, question):
+    """The original table rows when a question explicitly names a numbered table."""
+    requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    if not requested:
+        return []
+    selected, seen = [], set()
+    for ref in refs:
+        if ref.get('page') is None or ref.get('material_layer') not in {'original', 'cleaned'}:
+            continue
+        text = unicodedata.normalize('NFKC', ref['text'])
+        labels = {m[1].casefold() for m in _TABLE_CAPTION.finditer(text)} & requested
+        keys = {(document_key(ref), label) for label in labels}
+        if keys - seen and _TABLE_ROWS.search(text):
+            selected.append(ref)
+            seen.update(keys)
+    return selected
+
+
 def compose(found, read, question, words, room, cost):
     """[(excerpt, the text of it that is shown)] within room characters. found: the search's results, best first.
     read: excerpts of documents that are read in full; they get half of the room. cost(ref, text): its characters."""
@@ -212,8 +236,13 @@ def compose(found, read, question, words, room, cost):
         used += more
         return True
 
+    tables = [ref for ref in named_tables(found + read, question) if admit(ref, ref['text'], room)]
+    reserved = set(shown)
+    read = [ref for ref in read if ref['id'] not in reserved]
     limit = room // 2 if read else room
     for n, ref in enumerate(found):
+        if ref['id'] in reserved:
+            continue
         if n >= WHOLE_FIRST or not admit(ref, ref['text'], limit):
             admit(ref, part_of(ref), limit)
     taken = used
@@ -226,7 +255,8 @@ def compose(found, read, question, words, room, cost):
     for ref in found:
         if ref['id'] in shown:
             admit(ref, ref['text'], room)
-    return [shown[r['id']] for r in found + chosen if r['id'] in shown]
+    order = dict.fromkeys(r['id'] for r in tables + found + chosen)
+    return [shown[identity] for identity in order if identity in shown]
 
 
 def select(refs, question, fits, words=()):
