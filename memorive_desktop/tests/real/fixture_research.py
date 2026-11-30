@@ -34,7 +34,8 @@ def verify_answer(api, project, question, message):
         evidence["excerpt"] = read["text"]
         refs.append(evidence)
     text = unicodedata.normalize("NFKC", message["text"]).casefold()
-    numbers = {Decimal(value) for value in re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?!\d)", text)}
+    numeric_text = re.sub(r"(?<=\d),(?=\d{3}(?:[^\d]|$))", "", text)
+    numbers = {Decimal(value) for value in re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?!\d)", numeric_text)}
     found = [v for v in question["answer_values"]
              if (Decimal(v) in numbers if re.fullmatch(r"\d+(?:\.\d+)?", v) else v.casefold() in text)]
     return {"answer_id": message["id"], "text": message["text"], "citations": refs, "values_found": found,
