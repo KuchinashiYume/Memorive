@@ -309,6 +309,8 @@ def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_p
         timeout_seconds=30,
     )
 
+    # The completed native turn reports usage before the workflow accepts or declines the page.
+    assert result["execution_receipt"]["token_usage"] == {"prompt_tokens": 200, "completion_tokens": 20}
     if delivery == "unreadable":
         assert result["status"] == "FAILED" and result["reason"] == "OCR_PAGE_UNREADABLE"
         return
@@ -323,10 +325,6 @@ def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_p
     assert result["returned_model"] == "gpt-5.6-luna"
     assert result["external_process_launches"] == 1
     assert result["provider_calls"] == 0
-    assert result["execution_receipt"]["token_usage"] == {
-        "prompt_tokens": 200,
-        "completion_tokens": 20,
-    }
     assert result["execution_receipt"]["max_output_tokens_mode"] == "PROVIDER_DEFAULT"
     assert isinstance(result["execution_receipt"]["latency_ms"], int)
     assert len(process.calls) == 1
