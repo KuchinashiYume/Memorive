@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "8cec4b60ec09ad3d42e2c9faa72e7595e8aec0c03c636c01d9181b24b572543e",
+      "sha256": "c4ec586092560609a7f248519b7eca4260985026e696c27ac5b5132d4bc1a97a",
       "bytes": 271184
     },
     {
@@ -7616,8 +7616,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/messages/projection_lock.py",
-      "sha256": "ca3772f6da4f8974f2e894cb7ad217604627f0619506f8ad732f468c2054b430",
-      "bytes": 1279
+      "sha256": "e47969ecd0553a5f130c5d4f6a683b3bb2ebde44305916d8a869c9ab3d213dc5",
+      "bytes": 1355
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/messages/store.py",

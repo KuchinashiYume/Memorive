@@ -5,11 +5,7 @@ from contextlib import contextmanager
 @contextmanager
 def projection_lock(root):
     # This stable lock file is never replaced with the JSON document.
-    with (root/'message_projection_store.lock').open('a+b') as stream:
-        stream.seek(0,2)
-        if stream.tell()==0:
-            stream.write(b'0')
-            stream.flush()
+    with (root/'message_projection_store.lock').open('a+b', buffering=0) as stream:
         deadline=time.monotonic()+30
         while True:
             stream.seek(0)
@@ -26,6 +22,9 @@ def projection_lock(root):
                     raise TimeoutError('MESSAGE_STORE_LOCK_TIMEOUT')
                 time.sleep(.02)
         try:
+            # Windows can lock beyond EOF. Initialize the shared byte only after we own it.
+            if stream.seek(0, os.SEEK_END) == 0:
+                stream.write(b'0')
             yield
         finally:
             stream.seek(0)

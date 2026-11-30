@@ -2042,8 +2042,8 @@
     },
     {
       "path": "source/memorive/desktop/messages/projection_lock.py",
-      "sha256": "ca3772f6da4f8974f2e894cb7ad217604627f0619506f8ad732f468c2054b430",
-      "bytes": 1279
+      "sha256": "e47969ecd0553a5f130c5d4f6a683b3bb2ebde44305916d8a869c9ab3d213dc5",
+      "bytes": 1355
     },
     {
       "path": "source/memorive/desktop/messages/store.py",
