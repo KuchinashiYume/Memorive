@@ -226,6 +226,8 @@ def run_document_processing(source, *, data_ownership: str, doc_type: str = "lit
             rawmd_path=rawmd,
             stopped_at="after_document_convert",
             resume_hint=hint,
+            error_type="DOCUMENT_CONVERSION_INCOMPLETE",
+            error_message="PAGES_" + ("_".join(map(str, failed_pages)) or "UNKNOWN"),
         )
     if doc_type == "note" and not skip_note_review:
         hint = f"人核 RawMD 转录/格式后，再执行文档清洗与切块: r'{rawmd}'"
@@ -335,6 +337,8 @@ def run_pipeline(source, *, data_ownership: str, doc_type: str = "literature",
             rawmd_path=rawmd,
             stopped_at="after_document_convert",
             resume_hint=hint,
+            error_type="DOCUMENT_CONVERSION_INCOMPLETE",
+            error_message="PAGES_" + ("_".join(map(str, failed_pages)) or "UNKNOWN"),
         )
 
     if doc_type == "note" and not skip_note_review:

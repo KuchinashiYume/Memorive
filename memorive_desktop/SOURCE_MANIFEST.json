@@ -3197,8 +3197,8 @@
     },
     {
       "path": "source/memorive/documents/processing/pipeline.py",
-      "sha256": "97cda46ca1959fcf2ab914ae3ea57009bb1cf025410e28e82d37855b533072dc",
-      "bytes": 24256
+      "sha256": "7259f8218efa6c3ca852bb9a235dcff9a7fa03f538508970b5f08007bd7e808f",
+      "bytes": 24546
     },
     {
       "path": "source/memorive/documents/processing/registration.py",
