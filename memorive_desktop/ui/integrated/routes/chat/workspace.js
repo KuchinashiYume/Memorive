@@ -1924,6 +1924,8 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       }
       q('#memo-history-toggle').setAttribute('aria-expanded',String(show));
       q('#memo-evidence-toggle').setAttribute('aria-expanded',layout.dataset.evidence);
+      // The projects list sets the page's narrowest width (--desktop-page-min): fit the window's open panels to it.
+      Memorive.frames.chat?.fit?.();
     });
     // The handle on the projects panel's right edge collapses it; the handle on the chat's left edge opens it again.
     for(const [handle,other] of [['#memo-history-collapse','#memo-history-expand'],['#memo-history-expand','#memo-history-collapse']]){
