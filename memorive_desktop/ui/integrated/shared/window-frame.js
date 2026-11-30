@@ -10,7 +10,9 @@
    For each route this script publishes Memorive.frames.<component>:
      app, root            the route's root element; its data-right says whether the route's right panel is open
      show()               make this route the open one (shared/app.js calls it when it opens a route)
-     setInspector(open, options), setInspectorSize(width), setSidebar(open), setBottom(open)
+     setInspector(open, options), setInspectorSize(width), setSidebar(open), setBottom(open), setBottomSize(height)
+                          a size given here is kept like one the person set (the remembered panel state)
+     fit()                the page's narrowest width (--desktop-page-min) changed: fit the open panels again
      announce(text)       say something in the window's live region
      rightButtonUnavailable(label)  this route has no right panel: the right panel button is off, with this label
      resetSizes()         forget the width the person gave this route's right panel and the bottom panel's height
@@ -54,10 +56,14 @@
   //   fit(r)                  the width to show when the panel opens or the window resizes (default: current)
   //   limits(r)               {min, max} for dragging and the keyboard
   //   resized(r, next, how)   after a resize: how is 'drag' (pointer moving), 'drop' (pointer released),
-  //                           'key' (keyboard) or 'fit' (window resized, panel opened)
+  //                           'key' (keyboard), 'restore' (the width remembered from the last time, shared/app.js)
+  //                           or 'fit' (window resized, panel opened)
   //   opening(r, options)     before the panel opens; may return a width (options.targetRatio asks for a
   //                           share of the content)
   const given = (r, otherwise) => r.size ?? otherwise;
+  // The width a page asks to keep beside the right panel (--desktop-page-min on its root, e.g. a column of its own
+  // beside its main one), or 0.
+  const pageMinimum = (r) => Number.parseFloat(getComputedStyle(r.root).getPropertyValue('--desktop-page-min')) || 0;
   const RIGHT_PANEL_RULES = {
     // 40% of the content until the person resizes it; resetInspectorRatio() goes back to 40%.
     shareUntilResized: () => {
@@ -73,7 +79,7 @@
           return { min, max };
         },
         resized: (r, next, how) => {
-          if (how === 'drop' || how === 'key') resized = true;
+          if (how === 'drop' || how === 'key' || how === 'restore') resized = true;
         },
         opening: () => {},
         reset: (r) => {
@@ -88,16 +94,18 @@
       let ratio = 0.4;
       return {
         current: () => contentWidth() * ratio,
-        limits: () => {
+        limits: (r) => {
           const content = contentWidth();
-          // The page keeps its own minimum, grown with the font size like the panel's.
-          const minPrimary = Math.min(360 * fontScale(), Math.max(220 * fontScale(), content * 0.36));
-          const max = Math.max(160, content - minPrimary);
           const requestedMin = (content <= 620 ? 200 : 280) * fontScale();
+          // The page keeps its own minimum, grown with the font size like the panel's, or what the page asks for
+          // as long as the panel keeps its own.
+          const minPrimary = Math.max(Math.min(pageMinimum(r), content - requestedMin),
+            Math.min(360 * fontScale(), Math.max(220 * fontScale(), content * 0.36)));
+          const max = Math.max(160, content - minPrimary);
           return { min: Math.min(requestedMin, max), max };
         },
         resized: (r, next, how) => {
-          if ((how === 'drag' || how === 'key') && contentWidth() > 0) ratio = next / contentWidth();
+          if ((how === 'drag' || how === 'key' || how === 'restore') && contentWidth() > 0) ratio = next / contentWidth();
         },
         opening: (r, options) => {
           if (r.root.dataset.right !== 'true') ratio = Number(options.targetRatio) || 0.4;
@@ -520,9 +528,12 @@
       root,
       show: () => show(r),
       setInspector: (open, options = {}) => setRight(r, Boolean(open), options),
-      setInspectorSize: (width) => setRightSize(r, width),
+      // A width or height remembered from the last time: kept like one the person set.
+      setInspectorSize: (width) => setRightSize(r, width, false, 'restore'),
       setSidebar: (open) => setLeft(Boolean(open)),
       setBottom: (open) => setBottom(Boolean(open)),
+      setBottomSize: (height) => setBottomSize(height, false, 'restore'),
+      fit: () => { if (r === current) updateResizerBounds(); },
       announce: (text) => { liveState.textContent = text; },
       rightButtonUnavailable: (label) => {
         r.unavailableLabel = label;

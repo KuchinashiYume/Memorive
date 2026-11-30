@@ -59,10 +59,11 @@ def _render_brief(draft, digest, title, label, edits):
 
 
 def render(draft, digest, edits=None):
-    # UI title prefixes do not determine the source language.
+    # UI title prefixes do not determine the source language. COMPATIBILITY (兼容): 会話の精錬 is the earlier
+    # Japanese prefix, still in the names of drafts saved with it.
     from memorive.platform.language.refinement import label as select_label
     language=draft.get('language_context')
-    title=re.sub(r'^(?:精炼对话|Conversation refinement|会話の精錬)\s*[·・.]\s*','',draft['display_name'])
+    title=re.sub(r'^(?:精炼对话|Conversation refinement|会話の精製|会話の精錬)\s*[·・.]\s*','',draft['display_name'])
     if draft.get('schema_version') == 'DesktopSessionRefinementDraft-v4':
         if language is None:
             language='zh-CN' if re.search(r'[\u3400-\u9fff]', draft['brief']['overview']) else 'en-US'

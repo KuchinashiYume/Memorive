@@ -35,6 +35,6 @@ def companion(service=None) -> BrowserCompanionDesktop:
     result = BrowserCompanionDesktop(
         profile_root=None, source_root=None, sessions=None, profile_path=profile_path,
         write_json_file=ProductApi._write_json_file, effective_directory=effective_directory,
-        system_effects_enabled=False,
+        system_effects_enabled=False, language=lambda: "zh-CN",
     )
     return result

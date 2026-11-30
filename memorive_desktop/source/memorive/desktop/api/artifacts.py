@@ -4,13 +4,13 @@ id; the library controller turns it into a checked path. *_sample_* methods serv
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
-import subprocess
 from typing import Any
 
+from memorive.desktop.api.system_open import SystemOpenMixin
 
-class ArtifactsMixin:
+
+class ArtifactsMixin(SystemOpenMixin):
     def open_library_sample_artifact(self, artifact_id: str) -> dict[str, Any]:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_SAMPLE_ARTIFACT_ID_INVALID")
@@ -32,7 +32,7 @@ class ArtifactsMixin:
         if not target.is_file() or target.is_symlink() or self._is_reparse_point(target):
             raise RuntimeError("LIBRARY_SAMPLE_FILE_INVALID")
         observed_sha256 = hashlib.sha256(target.read_bytes()).hexdigest().upper()
-        os.startfile(target, "open")
+        self._open_externally(target, "open")
         return {
             "schema_version": "DesktopAssistantLibrarySampleOpenReceipt-v1",
             "artifact_id": artifact_id,
@@ -47,15 +47,10 @@ class ArtifactsMixin:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_REFINEMENT_ARTIFACT_ID_INVALID")
         target = self._library.resolve_refinement_readable_artifact(artifact_id)
-        process = subprocess.Popen(
-            ["explorer.exe", "/select,", str(target)],
-            shell=False,
-            close_fds=True,
-        )
         return {
             "schema_version": "DesktopLibraryRefinementLocateReceipt-v1",
             "artifact_id": artifact_id,
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(target, select=True),
             "selected_controlled_private_product": True,
             "review_open_recorded": False,
             "status": "OPENED",
@@ -66,14 +61,13 @@ class ArtifactsMixin:
             raise ValueError("LIBRARY_REFINEMENT_ARTIFACT_ID_INVALID")
         target = self._library.resolve_refinement_readable_artifact(artifact_id)
         try:
-            os.startfile(target, "open")
+            self._open_externally(target, "open")
         except OSError as error:
             if getattr(error, "winerror", None) not in {31, 1155}:
                 raise
             # No Markdown association: open this same controlled .md in the
             # system text viewer, never fall back to exposing the JSON.
-            viewer = Path(os.environ.get("WINDIR", "C:/Windows")) / "System32/notepad.exe"
-            subprocess.Popen([str(viewer), str(target)], shell=False, close_fds=True)
+            self._open_in_text_viewer(target)
         review_receipt = self._library.record_refinement_open(artifact_id)
         return {
             "schema_version": "DesktopLibraryRefinementExternalOpenReceipt-v1",
@@ -89,15 +83,10 @@ class ArtifactsMixin:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_Core_ARTIFACT_ID_INVALID")
         target = self._library.resolve_core_private_artifact(artifact_id)
-        process = subprocess.Popen(
-            ["explorer.exe", "/select,", str(target)],
-            shell=False,
-            close_fds=True,
-        )
         return {
             "schema_version": "DesktopCoreArtifactLocateReceipt-v1",
             "artifact_id": artifact_id,
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(target, select=True),
             "selected_controlled_core_artifact": True,
             "status": "OPENED",
         }
@@ -106,15 +95,10 @@ class ArtifactsMixin:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_Core_ARTIFACT_ID_INVALID")
         target = self._library.resolve_core_private_source(artifact_id)
-        process = subprocess.Popen(
-            ["explorer.exe", "/select,", str(target)],
-            shell=False,
-            close_fds=True,
-        )
         return {
             "schema_version": "DesktopCoreSourceLocateReceipt-v1",
             "artifact_id": artifact_id,
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(target, select=True),
             "selected_controlled_core_source": True,
             "status": "OPENED",
         }
@@ -126,14 +110,14 @@ class ArtifactsMixin:
         with target.open('rb') as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != receipt['source_sha256']:
                 raise ValueError('STRUCTURE_SOURCE_STALE')
-        os.startfile(str(target), 'open')
+        self._open_externally(target, 'open')
         return {'status': 'OPENED', 'source_sha256': receipt['source_sha256']}
 
     def open_library_core_artifact(self, artifact_id: str) -> dict[str, Any]:
         if not isinstance(artifact_id, str) or not artifact_id:
             raise ValueError("LIBRARY_Core_ARTIFACT_ID_INVALID")
         target = self._library.resolve_core_private_artifact(artifact_id)
-        os.startfile(target, "open")
+        self._open_externally(target, "open")
         self._library.paper_review.open(artifact_id)
         return {
             "schema_version": "DesktopCoreArtifactExternalOpenReceipt-v1",
@@ -146,12 +130,11 @@ class ArtifactsMixin:
         log_root = (self._state_dir / "work_log").resolve(strict=True)
         if not log_root.is_relative_to(self._state_dir.resolve(strict=True)) or not log_root.is_dir():
             raise RuntimeError("WORK_LOG_SAMPLE_DIRECTORY_INVALID")
-        process = subprocess.Popen(["explorer.exe", str(log_root)], shell=False, close_fds=True)
         return {
             "schema_version": "DesktopAssistantWorkLogSampleDirectoryReceipt-v1",
             "sample": True,
             "controlled_projection_directory": True,
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(log_root),
             "status": "OPENED",
         }
 
@@ -160,15 +143,10 @@ class ArtifactsMixin:
         projection = (log_root / "work_log_projection.json").resolve(strict=True)
         if not projection.is_relative_to(log_root) or not projection.is_file():
             raise RuntimeError("WORK_LOG_SAMPLE_PROJECTION_INVALID")
-        process = subprocess.Popen(
-            ["explorer.exe", "/select,", str(projection)],
-            shell=False,
-            close_fds=True,
-        )
         return {
             "schema_version": "DesktopAssistantWorkLogSampleProjectionLocateReceipt-v1",
             "sample": True,
             "selected_controlled_projection": True,
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(projection, select=True),
             "status": "OPENED",
         }

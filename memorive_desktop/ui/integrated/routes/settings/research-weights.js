@@ -376,26 +376,34 @@
    e.preventDefault();
    q('#memo-weight-preview').click();
  });
+ // The ranking last previewed, drawn again in the new language when the language changes.
+ let previewed=null;
+ const drawPreview=result=>{
+   previewed=result;
+   const out=q('#memo-weight-preview-result');
+   out.replaceChildren();
+   for(const [key,title] of [['before','当前设置'],['after','修改后']]){
+     const section=el('div');
+     section.append(el('h4',title));
+     const list=el('ol');
+     for(const r of result[key].results){
+       // The paper's title as written; the kind of material after it in the page's language.
+       const row=document.createElement('li');
+       row.textContent=Memorive.words.materialTitle(r.title,t)+' · '+r.score.toFixed(3);
+       row.setAttribute('data-desktop-no-translate','');
+       list.append(row);
+     }
+     if(!list.children.length)list.append(el('li','暂无匹配资料'));
+     section.append(list);
+     out.append(section);
+   }
+ };
+ window.addEventListener('desktop:settings-locale-change',()=>{if(previewed)drawPreview(previewed);});
  q('#memo-weight-preview').onclick=async()=>{
    const b=q('#memo-weight-preview');
    b.disabled=true;
    try{
-     const result=await call('memo.weight_preview',{project:scope||Memorive.chat.inspect().project,query:q('#memo-weight-query').value,config:draft});
-     const out=q('#memo-weight-preview-result');
-     out.replaceChildren();
-     for(const [key,title] of [['before','当前设置'],['after','修改后']]){
-       const section=el('div');
-       section.append(el('h4',title));
-       const list=el('ol');
-       for(const r of result[key].results){
-         const row=el('li',r.title+' · '+r.score.toFixed(3));
-         row.setAttribute('data-desktop-no-translate','');
-         list.append(row);
-       }
-       if(!list.children.length)list.append(el('li','暂无匹配资料'));
-       section.append(list);
-       out.append(section);
-     }
+     drawPreview(await call('memo.weight_preview',{project:scope||Memorive.chat.inspect().project,query:q('#memo-weight-query').value,config:draft}));
      status('');
    }catch(e){error(e);}finally{b.disabled=inherited();}
  };

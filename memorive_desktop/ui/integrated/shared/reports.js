@@ -4,7 +4,9 @@
   if(Memorive.reports)return;
   const labelSets=[['日报','周报','月报'],['Daily Report','Weekly Report','Monthly Report'],['日報','週報','月報']];
   const reportPattern=/^(日报|周报|月报|Daily Report|Weekly Report|Monthly Report|日報|週報|月報)(?=$|\s*·)/;
-  function translateText(text,language){
+  // translate: for what follows a report's name when it is more than a date, e.g. the state and the time after it
+  // in a screen reader label ("日报 · 2026-11-30，已完成，…"), which shared/app.js then translates part by part.
+  function translateText(text,language,translate){
     const locale=language==='en-US'?1:language==='ja-JP'?2:0;
     const progress=text.match(/^(?:研究任务|Research task|研究タスク) · (\d+)\/(\d+) (?:节点|steps|ステップ) · (\d+) (?:份产物|outputs|成果)$/);
     if(progress)return [`研究任务 · ${progress[1]}/${progress[2]} 节点 · ${progress[3]} 份产物`,`Research task · ${progress[1]}/${progress[2]} steps · ${progress[3]} outputs`,`研究タスク · ${progress[1]}/${progress[2]} ステップ · ${progress[3]} 成果`][locale];
@@ -15,7 +17,8 @@
     const match=text.match(reportPattern);
     if(!match)return null;
     const index=labelSets.find(row=>row.includes(match[1])).indexOf(match[1]);
-    return labelSets[locale][index]+text.slice(match[1].length);
+    const rest=text.slice(match[1].length);
+    return labelSets[locale][index]+(translate&&/[　-〿一-鿿＀-￯]/.test(rest)?translate(rest):rest);
   }
   const t=text=>Memorive.app?.translate?.(text)||text;
   const q=selector=>document.querySelector(selector);

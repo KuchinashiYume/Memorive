@@ -516,6 +516,11 @@
       const triggerValue = document.createElement('span');
       if(preserveOptionText)triggerValue.setAttribute('data-desktop-no-translate','');
       trigger.appendChild(triggerValue);
+      // A choice cut short by a narrow field shows in full on hover, in the words on screen.
+      trigger.addEventListener('mouseenter', () => {
+        if (triggerValue.scrollWidth > triggerValue.clientWidth) triggerValue.title = triggerValue.textContent;
+        else triggerValue.removeAttribute('title');
+      });
 
       const menu = document.createElement('div');
       menu.className = 'desktop-settings-select-menu';
@@ -1808,6 +1813,13 @@
         workflowView = activeView;
         if (activeView === 'refinement') renderRefinementWorkflow();
         else renderWorkflow();
+        // An open node panel shows the node as it now is, e.g. after "restore saved".
+        const step = selectedNode?.dataset.step;
+        const node = step && q(`.desktop-settings-node[data-step="${CSS.escape(step)}"]`);
+        if (node && workarea.classList.contains('has-node') && !nodePanel.hidden) {
+          selectedNode = null;
+          void openNode(node);
+        }
       },
       workflowState() {
         const rows = getDocumentWorkflowRows();

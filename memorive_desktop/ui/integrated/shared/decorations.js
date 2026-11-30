@@ -67,7 +67,7 @@
     'current-task':'desktop-tasks-preview',messages:'desktop-messages-preview',sessions:'desktop-sessions-preview',
     library:'desktop-library-preview','work-log':'desktop-worklog-preview',leaderboard:'desktop-leaderboard-preview'};
   const readRoutes = new Map(Object.entries({
-    settings:['settings.get_state','settings.capability_state'],
+    settings:['settings.get_contract','settings.get_state','settings.capability_state'],
     inbox:['inbox.projection','inbox.refresh'],
     'current-task':['current_task.list','current_task.refresh','current_task.view'],
     messages:['messages.bootstrap','messages.list','messages.switch_mode'],

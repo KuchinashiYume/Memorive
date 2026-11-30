@@ -10,7 +10,7 @@
   if(key==='system')key+=':'+p.severity;
   if(key==='runtime'){
    key+=':'+p.state+':'+(p.state==='FAILED'?p.failure_kind:'unknown')+':'+Number(p.state==='SUCCEEDED'&&Boolean(p.original));
-   if(!p.display_name)p.display_name=p.core?choose('文献处理','Document processing','文献処理',lang):choose('精炼对话','Conversation refinement','会話の精錬',lang);
+   if(!p.display_name)p.display_name=p.core?choose('文献处理','Document processing','文献処理',lang):choose('精炼对话','Conversation refinement','会話の精製',lang);
   }
   if(key==='report.ready')key+=':'+p.period;
   if(key==='research.failed')key+=':'+(p.stage==='PUBLISHING'?'PUBLISHING':'OTHER');
