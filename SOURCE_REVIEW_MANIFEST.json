@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "b1c2dc299ab4ba6fe4d65cbed1c263f0e563e0ee72734d20000593352e7ec762",
-      "bytes": 2991482
+      "sha256": "fefebd1ea553253b403e9107f8d9e84638b9ddf600ee84478cb1bf483cdb1ff2",
+      "bytes": 2992083
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "ea99a6a576767c1523181503b343ff914099559dba446e62b2ae5dea8b2c5a44",
+      "sha256": "a17959b69a87d55b38f17b4aa07a8689c191742e201ad0246e61baa292a13c10",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "30a027d38cce1d2bfee73f7ed657162c38614bfed98525fce525cc8bc61050a9",
+      "sha256": "948b594f04e19d5fabab3a43bb4e1de01adacf34256b33afa863e4d95b5bda47",
       "bytes": 272117
     },
     {
@@ -2986,8 +2986,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.css",
-      "sha256": "c2e745d4b8750d1ee8cfda0f728379605f615d97dfb934bda715ac2b6a623bb7",
-      "bytes": 69080
+      "sha256": "27598e8bba8810fbb8234d4b259b393befdb79a5cc807365ebe56c254c568a71",
+      "bytes": 69222
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
@@ -3181,8 +3181,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/markup.html",
-      "sha256": "dfc24a89d80cc6508142c42f78e1a7e19201a39d817dbf1659eced31a4e61dfc",
-      "bytes": 115886
+      "sha256": "d57368488d241d4ecd140fbd559815c62306172b109d100c8ab37b79c09d4b91",
+      "bytes": 115856
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
@@ -3451,8 +3451,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/route-base.css",
-      "sha256": "9f12044db3e5972f4ca310bdadcc9a1d2d4bc8f85ce5e35762b2ac1e8918db4a",
-      "bytes": 315632
+      "sha256": "e8a294d078718c5a1a837ae9f5f528ca2989533ec63c7951f75e2a89e459e760",
+      "bytes": 316121
     },
     {
       "path": "memorive_desktop/examples/research_qa.py",

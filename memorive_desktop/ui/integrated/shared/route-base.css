@@ -2328,6 +2328,13 @@
 
 #desktop-settings-preview .desktop-settings-code-head small { color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.45; }
 
+/* An editor whose only keys are 格式化 and 查看修改 has them in its title row, after the JSON tag, and no bottom strip. */
+#desktop-settings-preview .desktop-settings-code-head:has(> .desktop-settings-code-tools) { align-items:center; gap:8px; }
+
+#desktop-settings-preview .desktop-settings-code-head:has(> .desktop-settings-code-tools) > div { margin-right:auto; }
+
+#desktop-settings-preview .desktop-settings-code-tools { display:inline-flex; gap:8px; margin-left:4px; }
+
 #desktop-settings-preview .desktop-settings-code-editor { display:grid; min-width:0; min-height:360px; grid-template-columns:46px minmax(0,1fr); overflow:hidden; background:#FFFFFF; }
 
 #desktop-settings-preview .desktop-settings-code-line-numbers { min-width:0; height:100%; margin:0; padding:12px 9px; overflow:hidden; border-right:1px solid var(--border-subtle); background:#F3F4F5; color:#73777E; font:var(--memo-size-small)/1.6 var(--memo-font-code); text-align:right; user-select:none; }
