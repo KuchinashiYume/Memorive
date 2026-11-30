@@ -249,11 +249,7 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
         b.dataset.answerAction=action;
         return b;
       }}));
-    const retry=button('',()=>retryAnswer(message),'memo-quiet-button memo-message-icon');
-    retry.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>';
-    retry.setAttribute('aria-label',t('重试回答'));
-    retry.dataset.desktopTip=t('重试回答');
-    retry.dataset.answerAction='retry';
+    const retry=iconButton('重试回答',ICONS.retry,()=>retryAnswer(message),'retry');
     retry.disabled=!message.retry_available||blocked();
     box.append(retry);
     return box;
@@ -264,7 +260,9 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
   // version of an earlier answer. Nothing here calls a model. The icons are the window's own (toolbar-icons.css).
   const ICONS={edit:'<path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m12.5 7.5 4 4"/>',
     history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
-    confirm:'<path d="m5 12.5 4.2 4.2L19 7"/>'};
+    confirm:'<path d="m5 12.5 4.2 4.2L19 7"/>',
+    retry:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+    copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'};
   const SOURCES={GENERATED:'最初的回答',EDIT:'修改',AUTOSAVE:'自动保存',AGENT:'采纳 Agent 回复',CLAIM_REVISION:'修订结论',RESTORE:'恢复'};
   const edited=m=>Boolean(m.saved_version_id)||(m.answer_version||1)>1;
   // The version the server holds now, from an ANSWER_VERSION_CONFLICT:<version_id> error; null for other errors.
@@ -962,13 +960,8 @@ const collapsed=new Set();
       // The speaker's name is for screen readers; a question shows as a bubble, an answer as plain text.
       const head=create('header');
       head.append(create('strong',m.role==='user'?'你':'Memorive','memo-message-speaker'));
-      const copy=create('button',null,'memo-quiet-button memo-copy-message memo-message-icon');
-      copy.type='button';
-      copy.onclick=()=>copyText(m.text).catch(err=>fail(err));
-      copy.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
-      copy.setAttribute('aria-label',t('复制'));
-      copy.dataset.desktopTip=t('复制');
-      copy.dataset.answerAction='copy';
+      const copy=iconButton('复制',ICONS.copy,()=>copyText(m.text),'copy');
+      copy.classList.add('memo-copy-message');
       if(m.role==='user')head.append(copy);
       row.append(head,m.role==='assistant'&&editing.has(m.id)?answerEditor(m):messageBody(noMaterialShown(m)?m.no_material.main_text:m.text));
       if(noMaterialShown(m)&&!editing.has(m.id))row.append(aiBackground(m.no_material));
@@ -1029,7 +1022,7 @@ const collapsed=new Set();
         summary=create('summary',item.question,'desktop-settings-disclosure');
       details.append(summary,create('p',item.hypothesis),create('p',item.rationale),create('p',t('限制与待核实事项')+' · '+item.limitations));
       const refs=create('div',null,'memo-citations');
-      (message.citations||[]).filter(r=>item.evidence_ids.includes(r.id)).forEach((r,i)=>refs.append(button(t('证据')+' '+(i+1),()=>showEvidence(r),'memo-citation')));
+      (message.citations||[]).filter(r=>item.evidence_ids.includes(r.id)).forEach((r,i)=>refs.append(evidenceButton(r,i)));
       details.append(refs);
       row.append(details);
     }
@@ -1222,6 +1215,8 @@ const collapsed=new Set();
     return [excerptPlace(ref),
       t({note:'我的笔记',annotation:'我的批注',bibliography:'书目'}[ref.material]||(ref.kind==='derived'?'已确认知识':'原始资料'))].filter(Boolean).join(' · ');
   }
+  // The button that opens the i-th excerpt an answer item or a knowledge proposal rests on.
+  const evidenceButton=(ref,i)=>button(t('证据')+' '+(i+1),()=>showEvidence(ref),'memo-citation');
   async function showEvidence(ref){
     const origin=materialView,owner=project;
     const fresh=await call('memo.read_evidence',{evidence_id:ref.id,project,expected_hash:ref.content_hash});
@@ -1564,7 +1559,7 @@ const collapsed=new Set();
     settingsProject=settingsCreating?null:state.projects.find(p=>p.id===project);
     q('#memo-project-name').value=settingsProject?.name||'';
     q('#memo-vault').value=settingsProject?.vault||'';
-    status('#memo-index-status',t('已索引资料')+' · '+state.artifacts.filter(a=>a.state==='active').length);
+    indexStatus(state.artifacts.filter(a=>a.state==='active').length);
     const scope=q('#memo-memory-scope'),savedScope=scope.value;
     scope.replaceChildren();
     option(scope,'user','所有项目');
@@ -1585,7 +1580,7 @@ const collapsed=new Set();
       box.dataset.feedbackId=p.id;
       box.append(...proposalBody(p));
       const refs=create('div',null,'memo-citations');
-      p.parents.forEach((r,i)=>refs.append(button(t('证据')+' '+(i+1),()=>showEvidence({...r,content_hash:r.content_hash}),'memo-citation')));
+      p.parents.forEach((r,i)=>refs.append(evidenceButton(r,i)));
       box.append(refs);
       const actions=create('div',null,'memo-actions');
       if(p.state==='review_pending'){
@@ -1633,12 +1628,17 @@ const collapsed=new Set();
     status('#memo-index-status','正在更新索引…');
     const r=await call('memo.index_refresh',{project});
     await refresh();
-    status('#memo-index-status',t('已索引资料')+' · '+r.indexed+(r.failures.length?' · '+t('部分资料需要处理')+' '+r.failures.length:''));
+    indexStatus(r.indexed,r.failures.length);
   }
+  // How many materials the project's index holds, and how many could not be indexed.
+  function indexStatus(indexed,failed=0){
+    status('#memo-index-status',t('已索引资料')+' · '+indexed+(failed?' · '+t('部分资料需要处理')+' '+failed:''));
+  }
+  const LIBRARY_EMPTY='主资料库暂无可用处理产物，请先在收件箱完成文献处理。';
   async function libraryAdd(){
     const result=await call('memo.library_list'),d=dialog('从 Memo 资料库添加'),choices=[];
     d.body.append(create('p','选择当前研究问答项目需要检索的主资料库处理产物。原文件会保留；内容变化后需重新添加。'));
-    if(!result.items.length)d.body.append(create('p','主资料库暂无可用处理产物，请先在收件箱完成文献处理。'));
+    if(!result.items.length)d.body.append(create('p',LIBRARY_EMPTY));
     for(const r of result.items){
       const label=create('label',null,'memo-check'),input=create('input');
       input.type='checkbox';
@@ -1651,7 +1651,7 @@ const collapsed=new Set();
       const out=await call('memo.library_add',{project,artifacts});
       d.d.close();
       await refresh();
-      status('#memo-index-status',t('已索引资料')+' · '+out.indexed+(out.failures.length?' · '+t('部分资料需要处理'):''));
+      indexStatus(out.indexed,out.failures.length);
     },'primary-button'));
   }
 const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'].includes(id));
@@ -2400,7 +2400,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     const result=source==='library'?await call('memo.library_list'):{items:state.artifacts.filter(a=>a.kind!=='derived'&&!a.temporary_thread&&a.state==='active')};
     if(thread?.id!==owner)return;
     if(!result.items.length){
-      target.append(create('p',source==='library'?'主资料库暂无可用处理产物，请先在收件箱完成文献处理。':'当前研究问答项目暂无可用资料，可直接添加文件。'));
+      target.append(create('p',source==='library'?LIBRARY_EMPTY:'当前研究问答项目暂无可用资料，可直接添加文件。'));
       return;
     }
     const search=create('input',null,'field');
