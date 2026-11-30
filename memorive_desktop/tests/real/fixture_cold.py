@@ -47,14 +47,14 @@ def check_vectors(work, documents):
 
 
 def located_source(api, artifact_id):
-    """Read the PDF selected by the library action, without starting Explorer."""
-    from types import SimpleNamespace
+    """Read the PDF the library action hands to Explorer. The test window opens nothing, so the path is taken
+    where the window's methods open things (SystemOpenMixin._show_in_explorer)."""
     selected = []
-    def select(argv, **options):
-        assert argv[:2] == ["explorer.exe", "/select,"] and not options["shell"]
-        selected.append(Path(argv[2]).resolve(strict=True))
-        return SimpleNamespace(pid=os.getpid())
-    with patch("subprocess.Popen", select):
+    def select(path, *, select=False):
+        assert select
+        selected.append(Path(path).resolve(strict=True))
+        return os.getpid()
+    with patch.object(api, "_show_in_explorer", select):
         result = api.locate_library_core_source(artifact_id)
     assert result["selected_controlled_core_source"] and len(selected) == 1
     return selected[0]
@@ -71,13 +71,13 @@ def readback(work, desktop):
         sources = []
         for doc in catalog["papers"]:
             seen = []
-            def open_file(path, verb):
+            def open_file(path, verb=None):
                 target = Path(path).resolve(strict=True)
                 assert plain_path(target).is_relative_to(root) and verb == "open", target
                 seen.append(digest(target))
             source = located_source(api, doc["card_id"])
             assert plain_path(source).is_relative_to(root) and digest(source) == doc["sha256"]
-            with patch("os.startfile", open_file, create=True):
+            with patch.object(api, "_open_externally", open_file):
                 api.open_library_core_artifact(doc["card_id"])
             assert seen == [doc["card_hash"]], doc["paper_id"]
             sources.append({"job": doc["job"], "original": digest(source), "card": seen[0]})
