@@ -83,6 +83,7 @@ class AnswerJob:
         self.response_schema = None  # the answer format, bound to the excerpt ids
         self.prompt = None           # what the model is sent
         self.no_material = False     # no excerpt was kept: the reply is made by no_material.py
+        self.excerpt_count_corrections = []
         self.no_material_record = None  # what the page shows of such a reply (the message's no_material)
         # Set by ask_model and check_answer:
         self.value = None            # the model's reply as returned
@@ -494,6 +495,11 @@ class AnswerJob:
             raise ValueError(fault[0])
         self.text = self.value['answer']
         self.citations = self.value['citations']
+        # Older interrupted jobs sometimes lack the exact sent request.
+        if not self.received or self.job.get('sent_request'):
+            from memorive.research.workspace.excerpt_counts import reconcile_table_excerpt_count
+            self.text, self.excerpt_count_corrections = reconcile_table_excerpt_count(
+                self.text, self.context['question'], self.context['evidence'])
 
     def excerpt_list(self):
         language = self.request_context['language_context']
@@ -629,6 +635,8 @@ class AnswerJob:
             'actual_instruction_sha256': digest(self.prompt.split('<SOURCE_CONTEXT>', 1)[0].encode()),
             'parent_path_hash': job['parent_path_hash'], 'retry_of': job.get('retry_of'),
         }
+        if self.excerpt_count_corrections:
+            answer['excerpt_count_corrections'] = self.excerpt_count_corrections
         if self.no_material_record:
             answer['no_material'] = self.no_material_record
         if self.tries > 1:

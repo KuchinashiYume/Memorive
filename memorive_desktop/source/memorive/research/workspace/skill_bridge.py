@@ -19,7 +19,8 @@ judgments. Reuse source text, but reason afresh about this question. State actua
 Expand only useful concepts, mechanisms or assumptions; separate source statements, background,
 inference and the user's hypotheses. Do not proactively recommend similar papers, titles,
 authors or DOIs. Original, extracted text and analyses of one paper are one source lineage.
-Give the direct answer, explanation with nearby citations, and material limits. Card generation
+Give the direct answer with nearby citations. Describe a reading limit when it affects that answer.
+Distinguish the excerpts you cited from all the excerpts supplied. Card generation
 and knowledge admission are optional separate operations. Do not reveal internal drafts.
 '''
 

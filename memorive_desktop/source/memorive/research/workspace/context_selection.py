@@ -225,6 +225,27 @@ def has_table_rows(text):
     return bool(_TABLE_ROWS.search(text)) or any(len(_ROW_VALUES.findall(line)) >= 3 for line in text.splitlines())
 
 
+def confirmed_table_excerpt_ids(evidence, question):
+    """Only count distinct parts visibly containing rows of one named table on one source page."""
+    labels = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    if len(labels) != 1:
+        return []
+    rows = named_tables(evidence, question)
+    if len({(r['artifact_id'], r['page']) for r in rows}) != 1:
+        return []
+    confirmed = []
+    for ref in rows:
+        text = unicodedata.normalize('NFKC', ref['text'])
+        # A chunk may straddle two tables. Only use the part belonging to this caption.
+        for caption in _TABLE_CAPTION.finditer(text):
+            if caption[1].casefold() not in labels:
+                text = text[:caption.start()]
+                break
+        if _TABLE_ROWS.search(text):
+            confirmed.append(ref['id'])
+    return list(dict.fromkeys(confirmed))
+
+
 def named_tables(refs, question):
     """Keep a table's caption and adjacent row excerpts from the same source page."""
     requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
