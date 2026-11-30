@@ -150,6 +150,8 @@ def main(argv):
     protected.append(Path.home() / ".memorive")
     sources = [repo, REPO, *protected]
     data = os.environ.get("MEMORIVE_TEST_DATA_DIR", "").strip()
+    if args.prepare and not data:
+        raise ValueError("real --prepare requires MEMORIVE_TEST_DATA_DIR with source PDFs")
     if data:
         sources.append(Path(data))
         if args.tier in ("full", "real") and not Path(data).is_dir():
@@ -160,6 +162,12 @@ def main(argv):
     if args.prepare:
         directory_outside(args.fixture_out, [*sources, out])
         directory_outside(out, [args.fixture_out])
+        checkpoint = os.environ.get("MEMORIVE_FIXTURE_CHECKPOINT")
+        if checkpoint:
+            checkpoint = Path(checkpoint)
+            directory_outside(checkpoint, [*sources, out, args.fixture_out])
+            for source in [*sources, out, args.fixture_out]:
+                directory_outside(source, [checkpoint])
     if out.exists() and any(out.iterdir()):
         raise ValueError("output directory must be new or empty")
     out.mkdir(parents=True, exist_ok=True)
@@ -176,7 +184,8 @@ def main(argv):
     if args.tier == "legacy":
         selection = args.pytest
     elif args.tier == "quick":
-        selection = [f"tests/test_{key}.py" for key in QUICK]
+        selection = [f"tests/test_{key}.py" for key in QUICK
+                     if key != "document_cli_formats" or (desktop / "tests/test_document_cli_formats.py").is_file()]
     elif args.tier == "real":
         selection = ["tests/real"]
     else:
@@ -212,6 +221,10 @@ def main(argv):
     code = next((item["pytest_exit_code"] for item in results.values() if item["pytest_exit_code"]), 0)
     result = dict(results["desktop"], tier=args.tier, suites=results,
                   real_data_folders_changed=changed, exit_code=10 if changed else code)
+    if args.prepare and code == 0 and not (args.fixture_out / "manifest.sha256").is_file():
+        code = 3
+        result["exit_code"] = 10 if changed else code
+        result["setup_error"] = "fixture preparation returned without a sealed manifest"
     if args.tier == "real":
         result["real_data_status"] = ("not_run_missing_data" if not data else
                                       "failed" if code else "executed")
