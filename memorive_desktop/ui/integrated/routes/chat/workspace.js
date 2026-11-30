@@ -127,6 +127,22 @@
     wrap.append(input);
     return {wrap,input};
   }
+  // A knowledge proposal's fields: the draft dialog and the revision editor ask for them, the answer and the knowledge
+  // panel show them (proposalBody) with the proposal's state once it is reviewed (proposalState).
+  const KNOWLEDGE_FIELDS=[['title','标题'],['claim','可复用结论'],['scope','适用范围'],['limitations','限制与待核实事项']];
+  function knowledgeFields(host,values={}){
+    const fields={};
+    for(const [key,label] of KNOWLEDGE_FIELDS){
+      fields[key]=field(label,values[key],key!=='title');
+      host.append(fields[key].wrap);
+    }
+    return fields;
+  }
+  const fieldValues=fields=>Object.fromEntries(Object.entries(fields).map(([key,f])=>[key,f.input.value]));
+  function proposalBody(p){
+    return [create('h4',p.title),create('p',p.claim),...KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>create('p',t(label)+' · '+p[key]))];
+  }
+  const proposalState=p=>t(({active:'已进入检索',retracted:'已撤回',rejected:'已拒绝'})[p.state]||p.state);
   function option(select,value,label,disabled=false){
     const o=create('option',label);
     o.value=value;
@@ -961,9 +977,9 @@ const collapsed=new Set();
         if(proposal){
           const details=create('details',null,'memo-knowledge-result'),
             summary=create('summary',t('可保存的结论'),'desktop-settings-disclosure');
-          details.append(summary,create('h4',proposal.title),create('p',proposal.claim),create('p',t('适用范围')+' · '+proposal.scope),create('p',t('限制与待核实事项')+' · '+proposal.limitations));
+          details.append(summary,...proposalBody(proposal));
           if(proposal.state==='review_pending')details.append(button('确认加入知识',()=>review(proposal),'soft-button'));
-          else details.append(create('small',t(proposal.state==='active'?'已进入检索':'已处理')));
+          else details.append(create('small',proposalState(proposal)));
           row.append(details);
         }
       }
@@ -1126,11 +1142,7 @@ const collapsed=new Set();
     target.append(button('‹ '+t('返回知识'),()=>refresh(),'memo-quiet-button'));
     const editor=create('div',null,'memo-knowledge-editor');
     target.append(editor);
-    const fields={};
-    for(const [key,label] of [['title','标题'],['claim','可复用结论'],['scope','适用范围'],['limitations','限制与待核实事项']]){
-      fields[key]=field(label,proposal[key],key!=='title');
-      editor.append(fields[key].wrap);
-    }
+    const fields=knowledgeFields(editor,proposal);
     const sources=create('fieldset'),choices=[],previous=new Set(proposal.parents.map(r=>r.id));
     sources.append(create('legend',t('核对本次修订的来源')));
     editor.append(sources);
@@ -1159,7 +1171,7 @@ const collapsed=new Set();
     editor.append(type,button('保存待审版本',async()=>{
       const evidence_ids=choices.filter(([check])=>check.checked).map(([,id])=>id);
       if(!evidence_ids.length)throw Error('FEEDBACK_EVIDENCE_REQUIRED');
-      const changes=Object.fromEntries(Object.entries(fields).map(([key,f])=>[key,f.input.value]));
+      const changes=fieldValues(fields);
       changes.derived_type=type.value;
       await call('memo.feedback_revise',{identity:proposal.id,expected_revision:proposal.revision,changes,evidence_ids});
       await refresh();
@@ -1514,11 +1526,10 @@ const collapsed=new Set();
     const ids=selected.size?[...selected]:lastEvidence.map(r=>r.id);
     if(!ids.length)throw Error('FEEDBACK_EVIDENCE_REQUIRED');
     const d=dialog('提交知识回流草稿');
-    const fields=[field('标题','',false),field('可复用结论'),field('适用范围'),field('限制与待核实事项')];
-    fields.forEach(f=>d.body.append(f.wrap));
+    const fields=knowledgeFields(d.body);
     d.body.append(create('p',t('所选证据数量')+' · '+ids.length));
     d.footer.append(button('保存草稿，稍后审核',async()=>{
-      await call('memo.propose_feedback',{project,title:fields[0].input.value,claim:fields[1].input.value,scope:fields[2].input.value,limitations:fields[3].input.value,evidence_ids:ids});
+      await call('memo.propose_feedback',{project,...fieldValues(fields),evidence_ids:ids});
       d.d.close();
       await refresh();
       route('chat');
@@ -1572,7 +1583,7 @@ const collapsed=new Set();
     for(const p of state.feedback){
       const box=create('article',null,'memo-review');
       box.dataset.feedbackId=p.id;
-      box.append(create('h4',p.title),create('p',p.claim),create('p',t('适用范围')+' · '+p.scope),create('p',t('限制与待核实事项')+' · '+p.limitations));
+      box.append(...proposalBody(p));
       const refs=create('div',null,'memo-citations');
       p.parents.forEach((r,i)=>refs.append(button(t('证据')+' '+(i+1),()=>showEvidence({...r,content_hash:r.content_hash}),'memo-citation')));
       box.append(refs);
@@ -1583,7 +1594,7 @@ const collapsed=new Set();
           await refresh();
         }));
       } else {
-        actions.append(create('small',({active:'已进入检索',retracted:'已撤回',rejected:'已拒绝'})[p.state]||p.state));
+        actions.append(create('small',proposalState(p)));
         if(p.state==='active')actions.append(button('撤回知识',async()=>{
           await call('memo.feedback_retract',{identity:p.id,expected_revision:p.revision,confirmed:true});
           await refresh();
