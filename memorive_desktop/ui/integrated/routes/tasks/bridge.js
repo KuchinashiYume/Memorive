@@ -711,14 +711,15 @@
     }
   }, true);
 
-  window.addEventListener('desktop:session-refinement-task-updated', () => void refresh());
+  window.addEventListener('desktop:session-refinement-task-updated', () => void refresh().catch(() => {}));
   window.addEventListener('memorive:open-current-task', (event) => {
     const jobId = event.detail?.job_id || event.detail?.run;
     if (jobId) openTask(jobId, event.detail?.node_id || null).catch(() => {});
   });
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
-    if (route === 'current-task') void refresh();
+    // A read that fails shows on the page already (the list's status line); it is not left as an unhandled error.
+    if (route === 'current-task') void refresh().catch(() => {});
   });
   window.setInterval(() => {
     if (document.body.dataset.desktopActiveRoute === 'current-task') {

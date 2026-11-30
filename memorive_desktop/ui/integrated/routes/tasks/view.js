@@ -1221,9 +1221,12 @@
       const status = q('#tasks-list-status');
       if (status) {
         status.hidden = visibleTasks.length > 0 || taskProjectionState === 'ready';
-        status.textContent = taskProjectionState === 'loading' ? '正在加载任务…'
-          : taskProjectionState === 'error' ? '任务加载失败，请刷新重试'
-          : taskMode === 'history' ? '暂无历史任务' : '暂无执行中的任务';
+        if (taskProjectionState === 'error') Memorive.i18n.set(status, 'tasks.list.failed');
+        else {
+          Memorive.i18n.set(status, null);
+          status.textContent = taskProjectionState === 'loading' ? '正在加载任务…'
+            : taskMode === 'history' ? '暂无历史任务' : '暂无执行中的任务';
+        }
       }
       const empty = q('#tasks-empty');
       if (empty) {

@@ -346,9 +346,10 @@
           const name=el('button',null,'lb-model-open');
           name.type='button';
           name.dataset.open=m.id;
-          name.append(el('strong',m.name || m.base_model),el('small',
-            m.official_release&&!m.catalog_eligible?uiText('官方新发布 · 暂无基准评分'):effortLabel(m.effort)));
-          name.title=modelName(m);
+          const note=m.official_release&&!m.catalog_eligible?uiText('官方新发布 · 暂无基准评分'):effortLabel(m.effort);
+          name.append(el('strong',m.name || m.base_model),el('small',note));
+          // Both lines whole on hover: a narrow column cuts the second (a new model's note is the long one).
+          name.title=(m.name || m.base_model)+' · '+note;
           name.addEventListener('click',()=>openModel(m.id,name));
           wrap.append(star,name);
           td.append(wrap);

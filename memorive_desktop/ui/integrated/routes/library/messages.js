@@ -6,6 +6,8 @@ Memorive.i18n.define({
   'library.search.field': ['短名、作者、DOI', 'Short name, author, DOI', '略称、著者、DOI'],
   'library.search.close': ['关闭搜索', 'Close search', '検索を閉じる'],
   'library.search.none': ['没有找到「{term}」', 'Nothing found for “{term}”', '「{term}」は見つかりません'],
+  // The list filtered to one storage location (storage.js) that holds no papers.
+  'library.location.none': ['这个存储位置里没有文献', 'No papers in this storage location', 'この保存場所に文献はありません'],
 
   // A paper's short name (library.rename_paper) and bibliography in the right panel.
   'library.rename': ['改短名', 'Rename', '略称を変更'],
