@@ -117,6 +117,10 @@
       }, 280);
     }, 5000);
   };
+  // A read that failed, said in a toast. The desktop service not running gets the sentence the page shows when it
+  // is not wired yet, without the code and without a prefix (which would leave it untranslated mid-sentence).
+  const SERVICE_DOWN = ['APPLICATION_SERVICE_NOT_LIVE', 'DESKTOP_SERVICE_NOT_CONNECTED'];
+  const readFailed = (said) => (error) => showToast(SERVICE_DOWN.includes(error?.message) ? '本地服务未连接，请重试。' : said(error));
 
   // A processed paper whose original is kept in Zotero or Obsidian and is gone from there, or is another version now.
   const heldElsewhere = (error) => (/HELD_ELSEWHERE_(MISSING|CHANGED)/.exec(String(error?.message || error || '')) || [])[1]?.toLowerCase();
@@ -369,6 +373,12 @@
     }
   };
 
+  Memorive.i18n.define({
+    'inbox.auto.models-missing': [
+      '流程里有一步还没有模型或密钥，排队的文件不会自动处理。到 设置 › 当前流程模型映射 设好。',
+      'A step of the workflow has no model or key yet, so queued files are not processed automatically. Set them in Settings › Workflow Model Mapping.',
+      '処理のステップにモデルかキーがまだないため、待機中のファイルは自動では処理されません。設定 › 現在のフローモデル割り当て で設定してください。'],
+  });
   const syncAutoRun = (nextProjection) => {
     const auto = q('#inbox-auto');
     if (!auto) return;
@@ -377,7 +387,14 @@
     auto.setAttribute('aria-label', enabled ? '自动执行已开启' : '自动执行已关闭');
     auto.setAttribute('aria-disabled', 'false');
     auto.disabled = false;
-    q('#inbox-auto-warning').hidden = true;
+    // The "!" beside the switch: queued files are waiting because a step of the workflow has no model or key
+    // (the projection marks those cards waiting_for_models), so the automatic run does not take them.
+    const warning = q('#inbox-auto-warning');
+    warning.hidden = !(nextProjection?.cards || []).some((card) => card.waiting_for_models === true);
+    if (!warning.hidden) {
+      Memorive.i18n.set(warning, 'inbox.auto.models-missing', null, 'tip');
+      Memorive.i18n.set(warning, 'inbox.auto.models-missing', null, 'aria-description');
+    }
   };
 
   const syncHistory = (nextProjection) => {
@@ -830,10 +847,10 @@
     const itemId = card?.dataset.itemId || contextItemId;
     if (card?.dataset.itemKind === 'SESSION_REFINEMENT') {
       void loadRefinementDetail(itemId, card)
-        .catch((error) => showToast('读取精炼任务失败：' + error.message));
+        .catch(readFailed((error) => '读取精炼任务失败：' + error.message));
       return;
     }
-    void loadPreview(itemId).catch((error) => showToast(/STORAGE_/.test(error.message)
+    void loadPreview(itemId).catch(readFailed((error) => /STORAGE_/.test(error.message)
       ? Memorive.storage.problem(error, Memorive.storage.byId(card?.dataset.storageLocation)) : '预览失败：' + error.message));
   });
 
@@ -1031,13 +1048,13 @@
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
     if (route === 'inbox' && nativeReady()) {
-      void refresh().catch((error) => showToast('收件箱刷新失败：' + error.message));
+      void refresh().catch(readFailed((error) => '收件箱刷新失败：' + error.message));
     }
   });
 
   window.addEventListener('pywebviewready', () => {
-    void bootstrap().catch((error) => showToast('收件箱启动失败：' + error.message));
+    void bootstrap().catch(readFailed((error) => '收件箱启动失败：' + error.message));
   }, { once: true });
-  if (nativeReady()) void bootstrap();
+  if (nativeReady()) void bootstrap().catch(readFailed((error) => '收件箱启动失败：' + error.message));
 })();
 
