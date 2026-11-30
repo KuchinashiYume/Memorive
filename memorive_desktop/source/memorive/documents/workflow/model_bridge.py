@@ -995,7 +995,10 @@ class CoreModelBridge:
                 checkpoint = self.evidence_root / 'ocr_pages' / (_sha256(binding) + '.json')
                 _atomic_json(checkpoint,
                     {'binding': binding, 'response': response, 'response_payload_sha256': _sha256(response)})
-                self._ocr_results.setdefault(_sha256(_without_picture(binding)), []).append((checkpoint, response['text']))
+                if self._ocr_results is not None:
+                    group = self._ocr_results.setdefault(_sha256(_without_picture(binding)), [])
+                    group[:] = [(path, text) for path, text in group if path != checkpoint]
+                    group.append((checkpoint, response['text']))
                 _atomic_json(state_path, state)
                 return response
             _atomic_json(state_path, state)
