@@ -1524,7 +1524,7 @@ const collapsed=new Set();
   function renderSettings(){
     const s=state.settings,select=q('#memo-model');
     select.replaceChildren();
-    option(select,'','本地检索 · 无模型调用');
+    option(select,'','仅检索');
     for(const kind of ['LOCAL','API','CLI'])for(const m of state.model_options.filter(r=>r.profile_kind===kind))option(select,m.profile_ref,(kind==='LOCAL'?t('本地'):kind)+' · '+m.model_name+(m.eligible?'':' · '+t('不可用')),!m.eligible);
     select.value=currentModel()||'';
     q('#memo-adjust-model').disabled=!!activeJob||waitingForFiles||!!thread?.archived||modelInFlight;
@@ -1709,7 +1709,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
 
   function syncModelPicker(){
     if(!state)return;
-    const options=[{profileRef:'',model:'本地检索 · 无模型调用',state:'green',note:''},...state.model_options.map(m=>({profileRef:m.profile_ref,model:(m.profile_kind==='LOCAL'?'['+t('本地')+'] ':'')+m.model_name,state:m.eligible?'green':'yellow',note:t(m.profile_kind==='LOCAL'?'本地':'API')+(m.provider?' · '+m.provider:''),disabled:!m.eligible}))];
+    const options=[{profileRef:'',model:'仅检索',state:'green',note:'不调用模型'},...state.model_options.map(m=>({profileRef:m.profile_ref,model:(m.profile_kind==='LOCAL'?'['+t('本地')+'] ':'')+m.model_name,state:m.eligible?'green':'yellow',note:t(m.profile_kind==='LOCAL'?'本地':'API')+(m.provider?' · '+m.provider:''),disabled:!m.eligible}))];
     Memorive.researchNavigation?.renderModelOptions(options,q('#memo-model').value);
   }
   function renderMemories(){
