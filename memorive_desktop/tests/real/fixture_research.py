@@ -128,11 +128,10 @@ def review_answer(api, work, record, refs, anchors):
     wait_job(api, record["review_job"])
     if "knowledge" not in record:
         oracle = by_question[entry["question"]]
-        draft = api.call("memo.submit_draft", {"project": record["project"], "title": entry["question"][:140],
+        draft = api.call("memo.propose_feedback", {"project": record["project"], "title": entry["question"][:140],
                          "claim": oracle["oracle"], "scope": oracle["location"],
                          "limitations": f"Reference limited to the selected PDF, page {oracle['page']}.",
-                         "evidence_ids": [r["id"] for r in entry["citations"][:5]],
-                         "request_id": "draft-" + entry["answer_id"][-24:]})
+                         "evidence_ids": [r["id"] for r in entry["citations"][:5]]})
         if draft["state"] == "review_pending":
             draft = api.call("memo.feedback_review", {"identity": draft["id"], "expected_revision": draft["revision"],
                              "proposal_hash": draft["proposal_hash"], "decision": "accept", "confirmed": True})
