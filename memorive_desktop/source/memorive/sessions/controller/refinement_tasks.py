@@ -539,7 +539,7 @@ class RefinementTasksMixin:
         from memorive.platform.language import from_settings
         from memorive.platform.language.text import choose
         language_context=from_settings(self.service)
-        display_name = choose(language_context,'精炼对话','Conversation refinement','会話の精錬')+' · '+(_text(row.get('title'),120) or projection_id)
+        display_name = choose(language_context,'精炼对话','Conversation refinement','会話の精製')+' · '+(_text(row.get('title'),120) or projection_id)
         # An active Inbox item is the duplicate guard.  A fresh key permits a
         # user-requested retry after a failed/cancelled card has been removed.
         queue_key = "refinement-" + uuid.uuid4().hex

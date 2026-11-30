@@ -2351,7 +2351,7 @@
       syncSaveState();
       const lang=String(state?.settings?.preferences?.language || 'zh-CN');
       const i=lang.startsWith('ja')?2:lang.startsWith('en')?1:0;
-      const labels={models:['模型与流程','Models and workflow','モデル・ワークフロー'],directories:['文档目录','Document directories','文書フォルダー'],preferences:['应用偏好','Preferences','環境設定'],settings:['常规与模型设置','General and models','一般・モデル'],refinement:['会话精炼','Refinement','セッション精錬'],assistant:['快捷入口','Shortcuts','ショートカット'],refresh:['页面刷新','Page refresh','画面更新']};
+      const labels={models:['模型与流程','Models and workflow','モデル・ワークフロー'],directories:['文档目录','Document directories','文書フォルダー'],preferences:['应用偏好','Preferences','環境設定'],settings:['常规与模型设置','General and models','一般・モデル'],refinement:['会话精炼','Refinement','セッション精製'],assistant:['快捷入口','Shortcuts','ショートカット'],refresh:['页面刷新','Page refresh','画面更新']};
       const prefix=failures.length
         ? (completed.length ? ['部分设置已保存；以下项目未完成：','Some settings were saved; unfinished: ','一部の設定を保存しました。未完了：'] : ['设置未保存：','Settings were not saved: ','設定を保存できませんでした：'])
         : ['设置已保存','Settings saved','設定を保存しました'];

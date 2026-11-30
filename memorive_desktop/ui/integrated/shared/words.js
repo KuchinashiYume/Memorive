@@ -822,7 +822,7 @@ Memorive.words = (() => {
     // memorive/sessions/controller/refinement_tasks.py), then the date or the question. The rest is translated
     // too, for a screen reader label that goes on with the state and the time ("…，已完成，…").
     ['研究机会 · {0*}', 'Research opportunities · {0}', '研究の機会 · {0}'],
-    ['精炼对话 · {0*}', 'Conversation refinement · {0}', '会話の精錬 · {0}'],
+    ['精炼对话 · {0*}', 'Conversation refinement · {0}', '会話の精製 · {0}'],
     ['强度 {0}', 'Strength {0}', '強度 {0}'],
     ['例如 {0}', 'e.g. {0}', '例：{0}'],
     ['目录上限 {0#}', 'Catalog limit {0}', 'カタログの上限 {0}'],

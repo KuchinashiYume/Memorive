@@ -152,7 +152,7 @@ def render(runtime, run_id, params):
                 tension={'semantic_authority':'RESEARCH_OPPORTUNITIES_TENSION_AUTHORITY'}
             else:
                 text=choose(language,'《{0}》对话精炼完成，待人工复核','“{0}”: conversation refined, awaits human review',
-                            '「{0}」の会話の精錬が完了し、確認待ちです').format(name)
+                            '「{0}」の会話の精製が完了し、確認待ちです').format(name)
             refs=sorted(item['stable_locator'] for item in items)
             events.append({'event_id':'RE-'+key[:32].upper(),'event_kind':event_kind,
                 'occurred_at':stamp,'observed_at':stamp,'source_system':'Desktop_MATERIAL_OUTPUT',
