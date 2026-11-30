@@ -868,7 +868,8 @@ class CoreModelBridge:
             'mime_type': mime_type}
         routes = {'PRIMARY': primary, **({'FALLBACK': dict(fallback)} if fallback is not None else {})}
         # A completed page is reusable only under its original exact model binding.
-        for route in routes.values():
+        declined_roles = set()
+        for role, route in routes.items():
             binding = {**page_binding, 'profile_sha256': _sha256(route['execution_profile'])}
             key = _sha256(binding)
             checkpoint = self.evidence_root / 'ocr_pages' / (key + '.json')
@@ -885,6 +886,7 @@ class CoreModelBridge:
                 raise OcrResultInvalid('Core_PAGE_OCR_CHECKPOINT_INVALID')
             if declined_transcription(response.get('text')):
                 # Older releases could save an explicit refusal as a completed page.
+                declined_roles.add(role)
                 continue
             if _ocr_text_error(response.get('text')):
                 raise OcrResultInvalid('Core_PAGE_OCR_CHECKPOINT_INVALID')
@@ -916,12 +918,15 @@ class CoreModelBridge:
                 state['reason'] = post.get('reason')
                 state['execution_receipt'] = post.get('execution_receipt')
             if state['status'] == 'PASS':
-                # Never silently call again after losing a success checkpoint.
-                raise OcrResultInvalid('Core_PAGE_OCR_SUCCESS_CHECKPOINT_MISSING')
+                if state['role'] not in declined_roles:
+                    raise OcrResultInvalid('Core_PAGE_OCR_SUCCESS_CHECKPOINT_MISSING')
+                # Only a verified, present refusal can reopen a previously successful page.
+                state.update(status='NEW', role='PRIMARY', attempt=0, sequence=None)
         def retryable(result):
             reason = str(result.get('reason') or '')
             quality = reason.startswith('OCR_TEXT_INVALID:') or reason in {
-                'OCR_RESPONSE_TRUNCATED', 'OCR_TRANSCRIPTION_DECLINED'}
+                'OCR_RESPONSE_TRUNCATED', 'OCR_TRANSCRIPTION_DECLINED', 'OCR_PAGE_UNREADABLE',
+                'CODEX_OCR_FINAL_MESSAGE_INVALID'}
             return quality or self._transient_retry_eligible(result)
         def fallback_eligible(result):
             reason = str(result.get('reason') or '')
@@ -1012,13 +1017,14 @@ class CoreModelBridge:
             results = {}
             for path in sorted((self.evidence_root / 'ocr_pages').glob('*.json')):
                 cached = json.loads(path.read_text(encoding='utf-8'))
-                if declined_transcription(cached.get('response', {}).get('text')):
-                    continue
                 results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
                     (path, cached.get('response', {}).get('text')))
             self._ocr_results = results
         found = self._ocr_results.get(_sha256(_without_picture(binding)), [])
-        return found[0][0] if len({text for _, text in found}) == 1 else None
+        usable = [(path, text) for path, text in found if not declined_transcription(text)]
+        if not usable and found:
+            return found[0][0]
+        return usable[0][0] if len({text for _, text in usable}) == 1 else None
 
     def _attempts_with_another_picture(self, state_binding: Mapping[str, Any]) -> Path | None:
         """The saved attempts at this page that went furthest; a page that used up its retries stays used up."""

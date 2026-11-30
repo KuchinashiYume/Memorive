@@ -18,7 +18,11 @@ def declined_transcription(text: object) -> bool:
     if not isinstance(text, str):
         return False
     start = text.lstrip().replace("’", "'").replace("‘", "'")
-    return _DECLINES_TRANSCRIPTION.match(start) is not None
+    if _DECLINES_TRANSCRIPTION.match(start):
+        return True
+    return re.match(r"^(?:the|a|my) (?:content|copyright|safety) (?:filter|policy|restriction)s? "
+                    r"(?:has |have )?(?:blocked|prevented|blocks|prevents) .{0,90}transcription\b",
+                    start, re.IGNORECASE) is not None
 
 def transcription_engine(response: dict) -> str:
     """Prefer provider identity, then the saved request binding, then the generic route."""

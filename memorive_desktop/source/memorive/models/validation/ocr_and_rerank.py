@@ -609,6 +609,18 @@ class _SpecializedModelExecutionMixin:
             workspace = Path(temporary).resolve()
             image_path = workspace / f"input{suffix}"
             final_message_path = workspace / "final-message.txt"
+            schema_path = workspace / "transcription.schema.json"
+            schema = {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "string", "enum": ["transcribed", "declined", "unreadable"],
+                               "description": "Use declined if the transcription cannot be provided, unreadable if the page cannot be read."},
+                    "text": {"type": "string", "description": "The transcription when transcribed, otherwise empty."},
+                },
+                "required": ["status", "text"],
+                "additionalProperties": False,
+            }
+            schema_path.write_text(json.dumps(schema), encoding="utf-8")
             with image_path.open("xb") as stream:
                 stream.write(attempt.image_bytes)
             argv, stdin_bytes = _cli_argv(
@@ -618,7 +630,7 @@ class _SpecializedModelExecutionMixin:
                 thinking_mode,
                 str(workspace),
                 attempt.prompt.encode("utf-8"),
-                None,
+                str(schema_path),
                 str(image_path),
                 last_message_path=str(final_message_path),
             )
@@ -640,6 +652,7 @@ class _SpecializedModelExecutionMixin:
                     "binary_sha256": expected_binary_sha256.upper(),
                     "cli_version": cli_version,
                     "argv_sha256": json_sha256(list(argv)),
+                    "output_schema_sha256": json_sha256(schema),
                     "model_flag_index": model_indices[0],
                     "requested_model": attempt.requested_model,
                     "model_allowlist_sha256": attempt.model_allowlist_sha256,
@@ -728,9 +741,21 @@ class _SpecializedModelExecutionMixin:
         if final_message is None:
             raise ValueError("CODEX_OCR_FINAL_MESSAGE_MISSING")
         try:
-            attempt.content = final_message.decode("utf-8")
-        except UnicodeDecodeError as error:
+            final_text = final_message.decode("utf-8")
+            if declined_transcription(final_text):
+                raise ValueError("OCR_TRANSCRIPTION_DECLINED")
+            reply = json.loads(final_text)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
             raise ValueError("CODEX_OCR_FINAL_MESSAGE_INVALID") from error
+        if not isinstance(reply, dict):
+            raise ValueError("CODEX_OCR_FINAL_MESSAGE_INVALID")
+        if reply.get("status") == "declined":
+            raise ValueError("OCR_TRANSCRIPTION_DECLINED")
+        if reply.get("status") == "unreadable":
+            raise ValueError("OCR_PAGE_UNREADABLE")
+        if reply.get("status") != "transcribed" or not isinstance(reply.get("text"), str):
+            raise ValueError("CODEX_OCR_FINAL_MESSAGE_INVALID")
+        attempt.content = reply["text"]
         attempt.finish_reason = "stop"
         attempt.raw = process.stdout
         attempt.route = "CODEX_CLI_SUBSCRIPTION_MULTIMODAL"
