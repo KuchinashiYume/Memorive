@@ -11,7 +11,7 @@ import pytest
 
 from fixture_files import checkpoint_databases, clone, digest, make_read_only, stage, verify
 from fixture_processing import configure, process_paper, product, read_json, save_json
-from fixture_research import prepare_research, review_answer
+from fixture_research import check_named_tables, prepare_research, review_answer
 from fixture_publications import prepare_publications
 from fixture_session import annotate_reports, prepare_session
 
@@ -71,7 +71,7 @@ def record_review(api, work, papers):
             "pending_job": next((p["job"] for p in papers if p != confirmed), None)}
 
 
-def cold_open(fixture, desktop, temporary, result):
+def cold_open(fixture, desktop, temporary, result, *, exercise=None):
     copy = temporary / "opened"
     clone(fixture, copy)
     env = dict(os.environ)
@@ -86,9 +86,33 @@ def cold_open(fixture, desktop, temporary, result):
                PYTHONPATH=os.pathsep.join(filter(None, (str(support / "offline"), env.get("PYTHONPATH")))),
                HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9", ALL_PROXY="http://127.0.0.1:9",
                NO_PROXY="localhost,127.0.0.1,::1")
-    subprocess.run([sys.executable, str(support / "fixture_cold.py"), str(copy), str(desktop), str(result)],
+    command = [sys.executable, str(support / ("fixture_exercises.py" if exercise else "fixture_cold.py")),
+               str(copy), str(desktop), str(result)]
+    if exercise:
+        command.append(exercise)
+    subprocess.run(command,
                    check=True, env=env, timeout=600)
     verify(fixture)
+
+
+def build_checkpoint(work, desktop, data):
+    papers, anchors = inputs(data)
+    logic = os.environ.get("MEMORIVE_TEST_LOGIC_DOCUMENT_SHA", next(iter(papers)))
+    with product(work, desktop) as api:
+        refs = configure(api, work)
+        jobs = {sha: process_paper(api, path, work, logic_review=(sha == logic)) for sha, path in papers.items()}
+        documents = record_papers(api, work, papers, jobs)
+        reports = annotate_reports(api, documents)
+        review = record_review(api, work, documents)
+        research = prepare_research(api, work, anchors, refs, project_name=os.environ.get("MEMORIVE_TEST_PROJECT_NAME", "Document evidence"))
+        if all(p.get("oracle") for p in anchors["papers"]):
+            research = review_answer(api, work, research, refs, anchors)
+        research = check_named_tables(api, work, research, anchors, refs)
+        discussion = prepare_session(api, work, research, refs)
+        publications = prepare_publications(api, work, documents, anchors, research, refs)
+        catalog = {"schema_version": 1, "papers": documents, "research": research, "paper_review": review,
+                   "reports": reports, "session": discussion, "publications": publications, "models": refs, "manual_oracles": (data / "anchors.json").is_file()}
+    save_json(work / "build-catalog.json", catalog)
 
 
 @pytest.mark.timeout(21600)
@@ -115,22 +139,12 @@ def test_prepare_supplied_document_library(tmp_path):
     else:
         assert not any(work.iterdir()), "choose a new checkpoint directory"
         save_json(marker, binding)
-    logic = os.environ.get("MEMORIVE_TEST_LOGIC_DOCUMENT_SHA", next(iter(papers)))
-    with product(work, desktop) as api:
-        refs = configure(api, work)
-        jobs = {sha: process_paper(api, path, work, logic_review=(sha == logic)) for sha, path in papers.items()}
-        documents = record_papers(api, work, papers, jobs)
-        reports = annotate_reports(api, documents)
-        review = record_review(api, work, documents)
-        research = prepare_research(api, work, anchors, refs, project_name=os.environ.get("MEMORIVE_TEST_PROJECT_NAME", "Document evidence"))
-        if all(p.get("oracle") for p in anchors["papers"]):
-            research = review_answer(api, work, research, refs, anchors)
-        discussion = prepare_session(api, work, research, refs)
-        publications = prepare_publications(api, work, documents, anchors, research, refs)
-        catalog = {"schema_version": 1, "papers": documents, "research": research, "paper_review": review,
-                   "reports": reports, "session": discussion, "publications": publications, "models": refs, "manual_oracles": (data / "anchors.json").is_file()}
+    # The product owns process-wide native SQLite and vector clients. Let its process exit before
+    # verifying that no absolute locator can fall back to the original build directory on Windows.
+    subprocess.run([sys.executable, str(Path(__file__).resolve()), str(work), str(desktop), str(data)], check=True)
+    catalog = read_json(work / "build-catalog.json")
     checkpoint_databases(work)
-    staging = target.with_name(target.name + ".candidate")
+    staging = target.with_name(target.name + ".candidate-" + digest(work / "build-catalog.json")[:12])
     if not staging.exists():
         stage(work, data, staging, catalog)
     else:
@@ -139,7 +153,15 @@ def test_prepare_supplied_document_library(tmp_path):
     # The original build root cannot answer a stale absolute locator during this test.
     hidden = work.with_name(work.name + ".unavailable")
     assert work.parent == hidden.parent and not hidden.exists() and read_json(marker) == binding
-    work.rename(hidden)
+    import time
+    for attempt in range(20):
+        try:
+            work.rename(hidden)
+            break
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(1)
     try:
         cold_open(staging, desktop, tmp_path, out / "cold_readback.json")
     finally:
@@ -158,3 +180,8 @@ def test_frozen_library_opens_at_a_new_root(tmp_path):
         pytest.skip("MEMORIVE_TEST_DATA_DIR is not set")
     cold_open(Path(configured).resolve(strict=True), Path(__file__).resolve().parents[2], tmp_path,
               Path(os.environ["MEMORIVE_TEST_RUN_DIR"]) / "cold_readback.json")
+
+if __name__ == "__main__":
+    work, desktop, data = (Path(arg).resolve(strict=True) for arg in sys.argv[1:4])
+    sys.path[:0] = [str(desktop / "source"), str(desktop / "product/desktop")]
+    build_checkpoint(work, desktop, data)

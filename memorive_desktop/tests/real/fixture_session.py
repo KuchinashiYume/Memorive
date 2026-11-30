@@ -8,7 +8,10 @@ from fixture_processing import read_json, save_json
 
 
 def write_session(work, research):
-    entry = next(row for row in research["questions"].values() if row.get("citations"))
+    checkpoint = work / "session-preparation.json"
+    linked = read_json(checkpoint).get("answer") if checkpoint.exists() else None
+    answers = [*research["questions"].values(), *research.get("prior_table_answers", {}).values()]
+    entry = next(row for row in answers if row.get("citations") and (not linked or row["answer_id"] == linked))
     source = work / "session-sources/codex_home"
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, entry["answer_id"]))
     title = entry["question"][:110]

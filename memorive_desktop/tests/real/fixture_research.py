@@ -100,6 +100,55 @@ def prepare_research(api, work, anchors, refs, *, project_name):
     return record
 
 
+def check_named_tables(api, work, record, anchors, refs):
+    """Repeat a table question after a selector change if it previously had only secondary evidence."""
+    journal = work / "research-preparation.json"
+    for paper in anchors["papers"]:
+        label = str(paper.get("location", ""))
+        if not re.fullmatch(r"(?:Table|表)\s*[sS]?\d+(?:\.\d+)*[A-Za-z]?", label, flags=re.I):
+            continue
+        key = hashlib.sha256(paper["question"].encode()).hexdigest()[:32]
+        entry = record["questions"][key]
+        def cites_table(answer):
+            return any(ref["material_layer"] == "original" and ref["page"] == paper["page"]
+                       and ("<tr" in ref["excerpt"].lower() or "|" in ref["excerpt"])
+                       for ref in answer["citations"])
+        if cites_table(entry):
+            continue
+        if not re.search(r"table|表", paper["question"], re.I):
+            continue
+        before = record.setdefault("prior_table_answers", {})
+        before.setdefault(key, dict(entry))
+        retry = record.setdefault("table_rechecks", {}).setdefault(key, {})
+        settings = api.call("memo.state", {"project": record["project"]})["settings"]
+        if settings["context_chars"] != 16000:
+            api.call("memo.settings_save", {"config": {"context_chars": 16000, "recent_messages": 4},
+                     "expected_revision": settings["revision"]})
+        if "thread" not in retry:
+            thread = api.call("memo.thread_create", {"project": record["project"], "title": paper["question"][:120]})
+            retry["thread"] = thread["id"]
+            save_json(journal, record)
+        materials = record["materials"][paper["sha256"]]
+        if "job" not in retry:
+            thread = api.call("memo.thread_get", {"thread_id": retry["thread"]})
+            api.call("memo.thread_configure", {"thread_id": retry["thread"], "expected_revision": thread["revision"],
+                     "changes": {"profile_ref": refs["claude-code"], "scope": "conversation", "artifact_ids": materials}})
+            job = api.call("memo.ask", {"thread_id": retry["thread"], "request_id": "table-source-" + key,
+                       "question": paper["question"], "artifact_ids": materials})
+            retry["job"] = job["id"]
+            save_json(journal, record)
+        wait_job(api, retry["job"])
+        thread = api.call("memo.thread_get", {"thread_id": retry["thread"]})
+        message = next(m for m in reversed(thread["messages"]) if m["role"] == "assistant")
+        checked = verify_answer(api, record["project"], dict(paper, source_sha256=[paper["sha256"]]), message)
+        retry.update(checked)
+        save_json(journal, record)
+        assert cites_table(checked) and checked["values_found"] == paper["answer_values"], paper["question"]
+        entry.update(retry)
+        save_json(journal, record)
+    return record
+
+
 def review_answer(api, work, record, refs, anchors):
     journal = work / "research-preparation.json"
     by_question = {p["question"]: p for p in anchors["papers"]}

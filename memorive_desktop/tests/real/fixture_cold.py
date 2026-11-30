@@ -77,6 +77,8 @@ def readback(work, desktop):
         assert len(messages) == session["message_count"]
         saved = api.call("library.refinement_review", {"draft_id": session["draft"]})
         assert saved["edits"]["0"]["text"] == session["edit"]
+        from fixture_inventory import inventory
+        page_inventory = inventory(api, catalog)
         answers = []
         for entry in catalog["research"]["questions"].values():
             thread = api.call("memo.thread_get", {"thread_id": entry["thread"]})
@@ -92,7 +94,7 @@ def readback(work, desktop):
     current = model_receipts(work)
     assert recorded == current, "model-call ledger changed while reopening the copy"
     return {"project": catalog["research"]["project"], "opened": sources, "vectors": vectors,
-            "answers": answers, "model_requests_added": 0}
+            "answers": answers, "model_requests_added": 0, "inventory": page_inventory}
 
 
 if __name__ == "__main__":
