@@ -55,8 +55,10 @@ def reconcile_table_excerpt_count(text, question, evidence):
             elif marker[1].startswith(fence):
                 fence = ""
         elif not fence:
+            list_marker = re.match(r' {0,3}(?:\d{1,9}[.)、]|[-+*])[ \t]+', line)
+            start = list_marker.end() if list_marker else 0
             for pattern, corrected in _REPORTS:
-                match = pattern.match(line)
+                match = pattern.match(line, start)
                 if not match:
                     continue
                 if ids is None:
@@ -64,7 +66,7 @@ def reconcile_table_excerpt_count(text, question, evidence):
                 reported = _number(match["n"])
                 if reported is not None and reported < len(ids):
                     found.append({"reported": reported, "minimum_supplied": len(ids), "excerpt_ids": ids})
-                    line = corrected.format(len(ids)) + line[match.end():]
+                    line = line[:start] + corrected.format(len(ids)) + line[match.end():]
                 break
         result.append(line)
     return "".join(result), found
