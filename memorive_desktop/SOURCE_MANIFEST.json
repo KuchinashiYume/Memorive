@@ -5252,8 +5252,8 @@
     },
     {
       "path": "source/memorive/models/validation/cli_route.py",
-      "sha256": "e7390352b664836c8b0416b4e416b26d9109abbf1d1262855e83adb0f541d42f",
-      "bytes": 19096
+      "sha256": "7a73eb788c16562384ecdf9c4223d722325538c25814254ea897828168485c26",
+      "bytes": 18285
     },
     {
       "path": "source/memorive/models/validation/embeddings.py",
@@ -5262,8 +5262,8 @@
     },
     {
       "path": "source/memorive/models/validation/ocr_and_rerank.py",
-      "sha256": "1bae578ecf859c1911ed9f06cf9ba0b32c8d402a9baf3fb86b3a5b55f4818968",
-      "bytes": 56231
+      "sha256": "f6a3262d79f8563c18476e59574db9fdb55bbdd7ddb7366ab8c0b4c290f61ac7",
+      "bytes": 56714
     },
     {
       "path": "source/memorive/models/validation/request_template.py",

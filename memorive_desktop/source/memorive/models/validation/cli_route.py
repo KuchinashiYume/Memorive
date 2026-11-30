@@ -218,6 +218,8 @@ def _cli_argv(
     prompt_bytes: bytes = MINIMAL_PROMPT,
     output_schema_path: str | None = None,
     image_path: str | None = None,
+    *,
+    last_message_path: str | None = None,
 ) -> tuple[tuple[str, ...], bytes | None]:
     from memorive.models.cli.windows import native_process_path
     cwd=native_process_path(cwd)
@@ -270,6 +272,7 @@ def _cli_argv(
                 "--json",
                 *output_schema,
                 *image,
+                *(("--output-last-message", native_process_path(last_message_path)) if last_message_path else ()),
                 "-",
             ),
             prompt_bytes,
@@ -464,30 +467,6 @@ def _execution_codex_event_diagnostic(
         if isinstance(error, _ExecutionCodexAdapterViolation):
             return None, str(error).split(":", 1)[0]
         raise
-
-
-def _codex_agent_message_from_events(output: bytes) -> str:
-    """Extract the sole final agent message after the Execution parser validates JSONL."""
-
-    messages: list[str] = []
-    for line in output.splitlines():
-        if not line.strip():
-            continue
-        try:
-            event = json.loads(line.decode("utf-8", errors="strict"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as error:
-            raise ValueError("CODEX_JSONL_INVALID") from error
-        if not isinstance(event, Mapping) or event.get("type") != "item.completed":
-            continue
-        item = event.get("item")
-        if not isinstance(item, Mapping) or item.get("type") != "agent_message":
-            continue
-        text = item.get("text")
-        if isinstance(text, str) and text.strip():
-            messages.append(text)
-    if len(messages) != 1:
-        raise ValueError("CODEX_OCR_AGENT_MESSAGE_NOT_UNIQUE")
-    return messages[0]
 
 
 def _cli_receipt_route(adapter_id: str) -> tuple[str, str, str]:

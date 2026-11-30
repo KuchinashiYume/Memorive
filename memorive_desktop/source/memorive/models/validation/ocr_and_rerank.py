@@ -30,7 +30,6 @@ from memorive.models.validation.api_route import _api_chat_url
 from memorive.models.validation.cli_route import (
     _cli_argv,
     _cli_failure_diagnostic,
-    _codex_agent_message_from_events,
     _execution_codex_event_diagnostic,
     _resolved_file_sha256,
 )
@@ -608,6 +607,7 @@ class _SpecializedModelExecutionMixin:
         ) as temporary:
             workspace = Path(temporary).resolve()
             image_path = workspace / f"input{suffix}"
+            final_message_path = workspace / "final-message.txt"
             with image_path.open("xb") as stream:
                 stream.write(attempt.image_bytes)
             argv, stdin_bytes = _cli_argv(
@@ -619,6 +619,7 @@ class _SpecializedModelExecutionMixin:
                 attempt.prompt.encode("utf-8"),
                 None,
                 str(image_path),
+                last_message_path=str(final_message_path),
             )
             model_indices = [
                 index for index, item in enumerate(argv) if item == "--model"
@@ -654,6 +655,8 @@ class _SpecializedModelExecutionMixin:
                 timeout_seconds=attempt.timeout_seconds,
                 shell=False,
             )
+            # Codex may stream progress before the final transcription.
+            final_message = final_message_path.read_bytes() if final_message_path.is_file() else None
         if not process.started:
             raise ValueError("CLI_PROCESS_START_FAILED")
         attempt.process_launches = 1
@@ -721,7 +724,12 @@ class _SpecializedModelExecutionMixin:
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
         }
-        attempt.content = _codex_agent_message_from_events(process.stdout)
+        if final_message is None:
+            raise ValueError("CODEX_OCR_FINAL_MESSAGE_MISSING")
+        try:
+            attempt.content = final_message.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError("CODEX_OCR_FINAL_MESSAGE_INVALID") from error
         attempt.finish_reason = "stop"
         attempt.raw = process.stdout
         attempt.route = "CODEX_CLI_SUBSCRIPTION_MULTIMODAL"
