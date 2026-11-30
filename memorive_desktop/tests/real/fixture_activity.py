@@ -21,7 +21,7 @@ def activity(api, work, catalog, anchors):
     saved = next(row for row in api.call("messages.list", {"mode": "HISTORY"})["rows"] if row["message_id"] == request["message_id"])
     assert saved["starred"] == starred["starred"] and saved["target_locator"] == message["target_locator"]
     log = api.call("work_log.list_entries", {"time_range": "all", "ledger_type": "all", "page": 1, "page_size": 500})
-    rows = [row for row in log["records"] if row.get("job_id") == job]
+    rows = [row for row in log["rows"] if row.get("job_locator") == saved["target_locator"]]
     assert rows and any(row["job_locator"] == saved["target_locator"] for row in rows)
     assert api.call("work_log.resolve_job_locator", {"job_locator": saved["target_locator"]})["job_id"] == job
     artifact = api.call("library.get_artifact", {"artifact_id": paper["card_id"]})["artifact"]
