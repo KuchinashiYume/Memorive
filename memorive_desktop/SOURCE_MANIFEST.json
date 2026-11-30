@@ -5202,8 +5202,8 @@
     },
     {
       "path": "source/memorive/models/ocr_transcription.py",
-      "sha256": "15381a19b11d95cd3dc306620d73288b5e438a901ea054349b9381317a81b846",
-      "bytes": 1555
+      "sha256": "4e41ce5dd9a122e4f09736448844c41e291821eefa31ab03ef4f97ace990f75f",
+      "bytes": 1844
     },
     {
       "path": "source/memorive/models/output_limits.py",
@@ -6562,8 +6562,8 @@
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
-      "sha256": "2cfe52ef8a2c9cd3d77eec2c50c27b477a0563696664662bac687573a12ca38a",
-      "bytes": 26242
+      "sha256": "9c935a8f90c5d4f066809a01bfcb0d2a3253e45594cc1ecbe888b6000d7a7c0c",
+      "bytes": 27089
     },
     {
       "path": "source/memorive/research/workspace/conversation_backfill.py",

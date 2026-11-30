@@ -258,9 +258,9 @@ def confirmed_table_excerpt_ids(evidence, question):
     return list(dict.fromkeys(confirmed))
 
 
-def named_tables(refs, question):
+def named_tables(refs, question, *, labels=None):
     """Keep a table's caption and adjacent row excerpts from the same source page."""
-    requested = requested_table_labels(question)
+    requested = requested_table_labels(question) if labels is None else labels
     if not requested:
         return []
     pages = collections.defaultdict(list)
@@ -358,7 +358,19 @@ def compose(found, read, question, words, room, cost):
         return True
 
     candidates = list({ref['id']: ref for ref in found + read}.values())
-    tables = named_tables(candidates, question)
+    requested = requested_table_labels(question)
+    tables = named_tables(candidates, question, labels=requested)
+    ignored = table_labels(question) - requested
+    if ignored:
+        # Omit only table-only chunks. A mixed excerpt can hold requested prose or another table.
+        positive = {r['id'] for r in tables}
+        ignored_ids = {r['id'] for r in named_tables(candidates, question, labels=ignored)
+                       if r['id'] not in positive and all(
+                           _TABLE_CAPTION.match(line) or _TABLE_ROWS.match(line)
+                           for line in r['text'].splitlines() if line.strip())}
+        candidates = [r for r in candidates if r['id'] not in ignored_ids]
+        found = [r for r in found if r['id'] not in ignored_ids]
+        read = [r for r in read if r['id'] not in ignored_ids]
     pages = requested_page_excerpts(candidates, question, words)
     page_ids = {ref['id'] for ref in pages}
     priority = [ref for ref in tables if ref['id'] in page_ids] + pages + tables

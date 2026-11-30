@@ -4,14 +4,18 @@ from __future__ import annotations
 import re
 
 
+_PAGE_TEXT = (r"(?:(?:this|that|the|your|an?)\s+)?"
+              r"(?:(?:entire|full|original|provided|supplied|attached|copyrighted)\s+)*"
+              r"(?:page|image|document|text|scan|article|passage)\b")
 _DECLINES_TRANSCRIPTION = re.compile(
     r"^(?:(?:i(?:'m| am) sorry|sorry)\s*[,!.:—-]?\s*(?:but\s+)?)?"
     r"(?:i (?:can't|cannot|couldn't)|i(?:'m| am) (?:unable|not able|not permitted) to|"
     r"i (?:have to|must) (?:decline|refuse) to)\s+"
-    r"(?:(?:transcribe|reproduce|copy)\s+(?:(?:the|this|that|your|an?)\s+)?"
-    r"(?:(?:entire|full|original|provided|attached)\s+)*(?:page|image|document|text|scan|article|passage)\b"
-    r"|(?:provide|give|supply|share)\b"
-    r"[^.!?\n]{0,125}\b(?:transcription|transcript|verbatim|full text|word.for.word))",
+    rf"(?:(?:transcribe|reproduce|copy)\s+{_PAGE_TEXT}|(?:provide|give|supply|share)\s+"
+    r"(?:(?:a|the|you with|full|complete|exact|verbatim|word.for.word)\s+)*"
+    r"(?:transcription|transcript|verbatim text|full text|verbatim copy))"
+    rf"(?:\s+(?:of|from|in|on)\s+{_PAGE_TEXT})?"
+    r"(?=\s*(?:[.!?,;:]|$)|\s+(?:verbatim|word.for.word|in full|because|due to|as requested)\b)",
     re.IGNORECASE,
 )
 
