@@ -1776,6 +1776,17 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       q('#memo-search-toggle').focus();
     }
   }
+  // At NARROW_WIDTH or less the conversation list and the evidence panel do not fit side by side (workspace.css's
+  // @media(max-width:1180px) is the same width): with both open, the list closes. Run when the evidence panel
+  // opens, by the button or by the window frame, and when the window gets narrower.
+  const NARROW_WIDTH=1180;
+  function onePanelWhenNarrow(){
+    const layout=q('#memo-layout');
+    if(innerWidth>NARROW_WIDTH||layout.dataset.history!=='true'||layout.dataset.evidence!=='true')return;
+    layout.dataset.history='false';
+    q('#memo-history-toggle').setAttribute('aria-expanded','false');
+    Memorive.frames.chat?.fit();
+  }
   function closeEvidence(){
     const layout=q('#memo-layout');
     if(layout.dataset.evidence!=='true')return;
@@ -1788,7 +1799,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     materialView=tab;
     setEvidenceOpen(true);
     layout.dataset.evidence='true';
-    if(innerWidth<=1180)layout.dataset.history='false';
+    onePanelWhenNarrow();
     q('#memo-evidence-toggle').setAttribute('aria-expanded','true');
     q('#memo-history-toggle').setAttribute('aria-expanded',layout.dataset.history);
     for(const b of document.querySelectorAll('[data-memo-evidence-tab]')){
@@ -1915,7 +1926,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     action('#memo-history-toggle',()=>{
       const layout=q('#memo-layout'),show=getComputedStyle(q('.memo-conversations')).display==='none';
       layout.dataset.history=String(show);
-      if(show&&innerWidth<=1180){
+      if(show&&innerWidth<=NARROW_WIDTH){
         setEvidenceOpen(false);
         layout.dataset.evidence='false';
       }
@@ -2449,8 +2460,10 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       const open=shell.app.dataset.right==='true';
       q('#memo-layout').dataset.evidence=String(open);
       q('#memo-evidence-toggle').setAttribute('aria-expanded',String(open));
+      onePanelWhenNarrow();
     };
     new MutationObserver(sync).observe(shell.app,{attributes:true,attributeFilter:['data-right']});
+    matchMedia(`(max-width:${NARROW_WIDTH}px)`).addEventListener('change',onePanelWhenNarrow);
     sync();
     composerPicker=Memorive.modelPicker.bind({button:q('#memo-composer-model'),menu:q('#memo-composer-model-menu'),label:q('#memo-model-label'),
       onSelect:option=>selectConversationModel(option.profileRef||null).catch(fail)});
