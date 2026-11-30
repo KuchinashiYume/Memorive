@@ -47,7 +47,8 @@ def check_vectors(work, documents):
 
 
 def readback(work, desktop):
-    root = work.resolve()
+    from memorive.platform.windows_paths import plain_path
+    root = plain_path(work.resolve())
     catalog = read_json(work / "catalog.json")
     recorded = model_receipts(work)
     with product(work, desktop) as api:
@@ -58,7 +59,7 @@ def readback(work, desktop):
             seen = []
             def open_file(path, verb):
                 target = Path(path).resolve(strict=True)
-                assert target.is_relative_to(root) and verb == "open", target
+                assert plain_path(target).is_relative_to(root) and verb == "open", target
                 seen.append(digest(target))
             with patch("os.startfile", open_file, create=True):
                 api.open_structure_original(doc["job"])
@@ -85,7 +86,7 @@ def readback(work, desktop):
                 live = api.call("memo.read_evidence", {"project": catalog["research"]["project"],
                                "evidence_id": ref["id"], "expected_hash": ref["content_hash"]})
                 assert live["chunk_hash"] == ref["chunk_hash"] and live["text"].strip()
-                assert Path(live["path"]).resolve().is_relative_to(root), live["path"]
+                assert plain_path(Path(live["path"]).resolve()).is_relative_to(root), live["path"]
             answers.append(entry["answer_id"])
     vectors = check_vectors(work, catalog["papers"])
     current = model_receipts(work)
