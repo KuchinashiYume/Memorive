@@ -88,6 +88,9 @@ def readback(work, desktop):
             if reports["note"] and reports["note"]["report_id"] == row["id"]:
                 assert reports["note"] in actual["dispositions"]
         session = catalog["session"]
+        # The CLI archive is a separate source directory, supplied again under the copy's root.
+        # Refresh its index through the same action the sessions page uses.
+        api.call("sessions.refresh", {})
         messages = api.call("sessions.get", {"local_projection_id": session["projection"]})["messages"]
         assert len(messages) == session["message_count"]
         saved = api.call("library.refinement_review", {"draft_id": session["draft"]})
