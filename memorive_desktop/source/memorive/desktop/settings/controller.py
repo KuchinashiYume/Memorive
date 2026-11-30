@@ -12,7 +12,9 @@ from typing import Any, Callable, Mapping, Sequence
 
 from memorive.desktop.settings.capability import CapabilityProjection
 from memorive.desktop.settings.contracts import (
+    BUILTIN_PROFILE_REFS,
     DEFAULT_PROFILE_BY_NODE,
+    EXCLUSIVE_BUILTIN_PROFILE_OWNERS,
     immutable,
     risk_ids,
     settings_field_contract,
@@ -332,7 +334,9 @@ class SettingsController:
             raise ValueError("EXTERNAL_REFERENCE_REQUIRES_SAVED_MODEL_MAPPING")
         profile_ref = preview_profile_ref if preview_profile_ref is not None else node["profile_ref"]
         target = self._workflow_model_target(settings, profile_ref)
-        if preview_profile_ref is not None and target.get("kind") not in {"API", "CLI", "LOCAL"}:
+        if (preview_profile_ref is not None and target["kind"] == "BUILTIN_PROFILE"
+                and (profile_ref not in BUILTIN_PROFILE_REFS
+                     or EXCLUSIVE_BUILTIN_PROFILE_OWNERS.get(profile_ref, node_id) != node_id)):
             raise ValueError("EXTERNAL_REFERENCE_PROFILE_NOT_CONFIGURED")
         lookup = getattr(self.workflow_exams, "cached_workflow_node_score", None)
         cached = lookup(immutable({**node, "profile_ref":profile_ref}), immutable(target)) if callable(lookup) else None
