@@ -15,9 +15,24 @@ import re
 import shutil
 import subprocess
 from typing import Any, Mapping
+from memorive.platform import file_dialogs
 from memorive.platform.clock import utc_now as _utc_now
 from memorive.platform.folders import MaterialPlaces
 from memorive.platform.windows_paths import windows_io_path
+
+
+def _network_failure_code(error: Exception) -> str:
+    """The code of a failed network check: the check's own code, or the kind of failure. Never the
+    exception's text, which is in the language of Windows and is shown on the settings page."""
+    text = str(error)
+    if isinstance(error, ValueError) and re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", text):
+        return text
+    if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
+        return "NETWORK_TIMEOUT"
+    # urllib's URLError (refused, no such host, no route) and HTTPError are OSErrors.
+    if isinstance(error, OSError):
+        return "NETWORK_UNREACHABLE"
+    return "NETWORK_TEST_FAILED"
 
 
 class SettingsPageMixin:
@@ -101,14 +116,16 @@ class SettingsPageMixin:
             raise ValueError("STORAGE_LOCATION_UNKNOWN")
         if not Path(path).is_dir():
             raise ValueError("STORAGE_LOCATION_OFFLINE")
-        os.startfile(path, "open")
+        if self._system_effects_enabled:  # a test window only answers
+            os.startfile(path, "open")
         return {"location_id": location_id, "status": "OPENED"}
 
     def open_former_data(self, path: str) -> dict[str, Any]:
         """A folder that was the data before it was moved (product/desktop/data_location.py)."""
         if path not in [former["path"] for former in self.call("data_location.status", {})["former"]]:
             raise ValueError("DATA_LOCATION_FORMER_UNKNOWN")
-        os.startfile(path, "open")
+        if self._system_effects_enabled:  # a test window only answers
+            os.startfile(path, "open")
         return {"path": path, "status": "OPENED"}
 
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -241,7 +258,7 @@ class SettingsPageMixin:
             FileDialog.SAVE,
             directory=str(self._effective_directory("artifact_root")),
             save_filename=filename,
-            file_types=("JSON files (*.json)",),
+            file_types=file_dialogs.file_types(self._current_preferences()["language"], ("json", "*.json")),
         )
         if not selected:
             return {"path": None, "bytes": 0, "status": "CANCELLED"}
@@ -278,7 +295,7 @@ class SettingsPageMixin:
             FileDialog.OPEN,
             directory=str(self._effective_directory("workspace_root")),
             allow_multiple=False,
-            file_types=("JSON files (*.json)",),
+            file_types=file_dialogs.file_types(self._current_preferences()["language"], ("json", "*.json")),
         )
         if not selected:
             return {
@@ -460,7 +477,7 @@ class SettingsPageMixin:
             return {
                 "schema_version": "DesktopNetworkDiagnosticReceipt-v1",
                 "status": "FAIL",
-                "reason_code": str(error)[:160] or type(error).__name__,
+                "reason_code": _network_failure_code(error),
                 "local_ip": None,
                 "local_addresses": [],
                 "egress_ip": None,

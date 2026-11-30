@@ -510,7 +510,8 @@ def test_answers_exams_and_research_that_run_are_waited_for(location):
 def test_only_a_folder_that_was_the_data_is_opened(location, monkeypatch, tmp_path):
     place, opened = location.place, []
     monkeypatch.setattr(settings_page.os, "startfile", lambda path, how: opened.append(path), raising=False)
-    api = SimpleNamespace(call=lambda method, params: location.call(method.removeprefix("data_location."), **params))
+    api = SimpleNamespace(call=lambda method, params: location.call(method.removeprefix("data_location."), **params),
+                          _system_effects_enabled=True)
     place.ask()
     place.move().run()
     kept = record.read(place.program)["former"][0]["kept_as"]

@@ -275,6 +275,7 @@ class ProductApi(
                 profile_path=self._profile_path, write_json_file=self._write_json_file,
                 effective_directory=self._effective_directory,
                 system_effects_enabled=self._system_effects_enabled,
+                language=lambda: self._current_preferences()["language"],
             )
             # The custom-site files of the earlier site sync import against the site list it saved.
             self._sessions.browser_sites_provider = self._browser_companion.saved_site_settings

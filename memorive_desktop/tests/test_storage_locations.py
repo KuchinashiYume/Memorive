@@ -533,8 +533,12 @@ def test_the_window_opens_the_folder_of_a_location(desk, monkeypatch):
     opened = []
     monkeypatch.setattr(os, "startfile", lambda path, how: opened.append(path), raising=False)
     service = StorageService(desk.places, desk.profile.profile_root, SimpleNamespace(states={}, look=lambda *papers: None, merging=None))
-    window = SimpleNamespace(_service=service)
+    window = SimpleNamespace(_service=service, _system_effects_enabled=True)
     assert SettingsPageMixin.open_storage_location(window, desk.location.id)["status"] == "OPENED"
+    assert opened == [str(desk.location.path)]
+    # A test window (system effects off) answers the same and opens nothing.
+    quiet = SimpleNamespace(_service=service, _system_effects_enabled=False)
+    assert SettingsPageMixin.open_storage_location(quiet, desk.location.id)["status"] == "OPENED"
     assert opened == [str(desk.location.path)]
     with pytest.raises(ValueError, match="STORAGE_LOCATION_UNKNOWN"):
         SettingsPageMixin.open_storage_location(window, "loc-of-another")

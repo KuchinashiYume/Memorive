@@ -19,6 +19,7 @@ import time
 from typing import Any, Callable
 import uuid
 
+from memorive.platform import file_dialogs
 from memorive.platform.windows_paths import windows_io_path
 
 from memorive.sessions.companion.browsers import BROWSERS, FAMILIES, discover as discover_browsers, family as browser_family, select as select_browser
@@ -27,12 +28,14 @@ from memorive.sessions.companion.browsers import BROWSERS, FAMILIES, discover as
 class BrowserCompanionDesktop:
     """profile_path resolves a profile folder, write_json_file is ProductApi's JSON writer,
     effective_directory the folders the user chose; system_effects_enabled is False in tests that must
-    not open a browser or folder; window (ProductApi.attach_window) is for the file picker.
+    not open a browser or folder; window (ProductApi.attach_window) is for the file picker, which names
+    its file types in language() (the language setting).
     """
 
     def __init__(self, *, profile_root: Path, source_root: Path, sessions: Any,
                  profile_path: Callable[[str], Path], write_json_file: Callable[[Path, dict], None],
-                 effective_directory: Callable[[str], Path], system_effects_enabled: bool, window: Any = None):
+                 effective_directory: Callable[[str], Path], system_effects_enabled: bool,
+                 language: Callable[[], str], window: Any = None):
         self.profile_root = profile_root
         self.source_root = source_root
         self.sessions = sessions
@@ -40,6 +43,7 @@ class BrowserCompanionDesktop:
         self.write_json_file = write_json_file
         self.effective_directory = effective_directory
         self.system_effects_enabled = system_effects_enabled
+        self.language = language
         self.window = window
 
     def saved_site_settings(self) -> dict[str, Any] | None:
@@ -823,7 +827,7 @@ class BrowserCompanionDesktop:
                 else self.effective_directory("workspace_root")
             ),
             allow_multiple=False,
-            file_types=("JSON files (*.json)",),
+            file_types=file_dialogs.file_types(self.language(), ("json", "*.json")),
         )
         if not selected:
             return {

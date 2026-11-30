@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 
+from memorive.platform import file_dialogs
 from memorive.platform.program_entry import program_file,workspace_arguments
 
 
@@ -23,7 +24,8 @@ class ResearchMemoMixin:
             return {'paths':[]}
         import webview
         value=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=True,
-            file_types=('Research materials (*.pdf;*.md;*.txt;*.ris;*.bib;*.bibtex;*.xml)',))
+            file_types=file_dialogs.file_types(self._current_preferences()['language'],
+                ('materials','*.pdf;*.md;*.txt;*.ris;*.bib;*.bibtex;*.xml')))
         return {'paths':[str(p) for p in value] if value else []}
 
     def memo_open_evidence(self, request):
@@ -115,7 +117,8 @@ class ResearchMemoMixin:
         if self._window is None:
             return {'path':None}
         import webview
-        value=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=False,file_types=('Application (*.exe)',))
+        value=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=False,
+            file_types=file_dialogs.file_types(self._current_preferences()['language'],('application','*.exe')))
         return {'path':str(value[0]) if value else None}
 
     def memo_prepare_desktop_handoff(self,request):

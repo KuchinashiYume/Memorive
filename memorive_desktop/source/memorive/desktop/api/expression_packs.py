@@ -83,14 +83,18 @@ class ExpressionPacksMixin:
             return _refusal(error)
 
     def expression_pack_open_guide(self) -> dict[str, Any]:
-        """Opens the pack makers' guide shipped beside the packs, in Notepad (every computer has it)."""
+        """Opens the pack makers' guide shipped beside the packs, in Notepad (every computer has it). In a test
+        window (system effects off) it only answers."""
         guide = self._expression_packs().builtin_root / "表情包制作说明.md"
-        subprocess.Popen(["notepad.exe", str(guide)])
+        if self._system_effects_enabled:
+            subprocess.Popen(["notepad.exe", str(guide)])
         return {"status": "OK"}
 
     def expression_pack_open_folder(self) -> dict[str, Any]:
-        """Open the folder of installed packs in Explorer (a person can copy packs in by hand)."""
+        """Open the folder of installed packs in Explorer (a person can copy packs in by hand); in a test
+        window only answers."""
         folder = self._expression_packs().user_root
         folder.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(folder))
+        if self._system_effects_enabled:
+            os.startfile(str(folder))
         return {"status": "OK", "folder": str(folder)}

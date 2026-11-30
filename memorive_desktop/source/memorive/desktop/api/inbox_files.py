@@ -14,6 +14,7 @@ import stat
 import subprocess
 from typing import Any
 import uuid
+from memorive.platform import file_dialogs
 from memorive.platform.windows_paths import windows_io_path
 
 
@@ -60,9 +61,10 @@ class InboxFilesMixin:
             FileDialog.OPEN,
             directory=str(self._effective_directory("workspace_root")),
             allow_multiple=True,
-            file_types=(
-                "Supported files (*.txt;*.md;*.json;*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.tif;*.tiff)",
-                "All files (*.*)",
+            file_types=file_dialogs.file_types(
+                self._current_preferences()["language"],
+                ("supported", "*.txt;*.md;*.json;*.pdf;*.docx;*.xlsx;*.pptx;*.png;*.jpg;*.jpeg;*.tif;*.tiff"),
+                ("all", "*.*"),
             ),
         )
         if not selected:
@@ -90,7 +92,10 @@ class InboxFilesMixin:
             FileDialog.OPEN,
             directory=str(start),
             allow_multiple=True,
-            file_types=("PDF (*.pdf)", "Supported files (*.pdf;*.md;*.txt;*.docx)", "All files (*.*)"),
+            file_types=file_dialogs.file_types(
+                self._current_preferences()["language"],
+                ("pdf", "*.pdf"), ("supported", "*.pdf;*.md;*.txt;*.docx"), ("all", "*.*"),
+            ),
         )
         if not selected:
             return {"paths": [], "path_count": 0, "status": "CANCELLED"}
@@ -105,9 +110,10 @@ class InboxFilesMixin:
             FileDialog.OPEN,
             directory=str(self._effective_directory("workspace_root")),
             allow_multiple=True,
-            file_types=(
-                "Research attachments (*.pdf;*.md;*.txt;*.json;*.docx;*.png;*.jpg;*.jpeg;*.webp)",
-                "All files (*.*)",
+            file_types=file_dialogs.file_types(
+                self._current_preferences()["language"],
+                ("attachments", "*.pdf;*.md;*.txt;*.json;*.docx;*.png;*.jpg;*.jpeg;*.webp"),
+                ("all", "*.*"),
             ),
         )
         paths = [str(path) for path in selected] if selected else []
