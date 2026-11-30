@@ -298,6 +298,17 @@ class _SpecializedModelExecutionMixin:
                 metadata_calls=attempt.metadata_calls,
                 process_launches=attempt.process_launches,
             )
+            if attempt.token_usage:
+                failure["execution_receipt"] = {
+                    "schema_version": "SettingsOcrImageExecutionReceipt-v1",
+                    "status": "FAILED",
+                    "profile_kind": attempt.profile_kind,
+                    "requested_model": attempt.requested_model,
+                    "returned_model": attempt.returned_model,
+                    "request_model_binding_sha256": attempt.request_model_binding_sha256,
+                    "behavior_sha256": attempt.behavior_sha256,
+                    "token_usage": dict(attempt.token_usage),
+                }
             if attempt.transport_diagnostic:
                 failure["transport_diagnostic"] = attempt.transport_diagnostic
             return failure
