@@ -1149,7 +1149,7 @@ const collapsed=new Set();
       const label=create('label',null,'memo-check'),check=create('input');
       check.type='checkbox';
       check.checked=previous.has(current.id);
-      label.append(check,create('span',current.title+' · '+(current.page?'p. '+current.page:'L'+current.line_start)+' · '+current.text.slice(0,170)));
+      label.append(check,create('span',[current.title,excerptPlace(current),current.text.slice(0,170)].filter(Boolean).join(' · ')));
       sources.append(label);
       choices.push([check,current.id]);
     }
@@ -1200,10 +1200,16 @@ const collapsed=new Set();
       target.append(card);
     }
   }
-  /* Where an excerpt is and what it is; the lines of a text Memorive made itself (annotations, a bibliography) say nothing. */
+  /* Where an excerpt stands: its page, else its lines in the converted text, else nothing. The lines of a text Memorive made
+     itself (annotations, a bibliography) say nothing. Every excerpt label of the research page says its place this way. */
+  function excerptPlace(ref){
+    if(ref.page)return t('页 '+ref.page);
+    if(['annotation','bibliography'].includes(ref.material)||!ref.line_start)return '';
+    return 'L'+ref.line_start+(ref.line_end>ref.line_start?'–'+ref.line_end:'');
+  }
+  /* Where an excerpt is and what it is. */
   function evidencePlace(ref){
-    const made=['annotation','bibliography'].includes(ref.material);
-    return [ref.page?'p. '+ref.page:made||!ref.line_start?'':'L'+ref.line_start+'–'+ref.line_end,
+    return [excerptPlace(ref),
       t({note:'我的笔记',annotation:'我的批注',bibliography:'书目'}[ref.material]||(ref.kind==='derived'?'已确认知识':'原始资料'))].filter(Boolean).join(' · ');
   }
   async function showEvidence(ref){
@@ -1215,7 +1221,7 @@ const collapsed=new Set();
     list.replaceChildren(button('‹ '+t(origin==='feedback'?'返回知识':'返回引用'),()=>{
       showEvidencePanel(origin==='feedback'?'feedback':'references');
       renderEvidence();
-    },'memo-quiet-button'),create('h4',citedTitle(fresh.title)),create('small',fresh.page?t('页 '+fresh.page):evidencePlace(fresh)),create('pre',fresh.text),
+    },'memo-quiet-button'),create('h4',citedTitle(fresh.title)),create('small',evidencePlace(fresh)),create('pre',fresh.text),
       ...fresh.source_uri?[button(fresh.source_uri.startsWith('zotero:')?'在 Zotero 打开':'在 Obsidian 打开',()=>window.pywebview.api.memo_open_source({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button')]:[],
       button('在外部查看',()=>window.pywebview.api.memo_open_evidence({evidence_id:ref.id,project,expected_hash:ref.content_hash}),'memo-quiet-button'));
   }
@@ -2323,7 +2329,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     }
     const result=await call('memo.material_preview',{project,artifact_id:a.id});
     status('#memo-evidence-status','');
-    for(const ref of result.evidence){target.append(create('small',ref.page?t('页 '+ref.page):t('原文摘录')),create('pre',ref.text));}
+    for(const ref of result.evidence){target.append(create('small',excerptPlace(ref)||t('原文摘录')),create('pre',ref.text));}
     await materialMetadata(target,a);
     if(result.evidence[0])target.append(button('在外部查看',()=>window.pywebview.api.memo_open_evidence({project,evidence_id:result.evidence[0].id,expected_hash:result.evidence[0].content_hash}),'memo-quiet-button'));
   }
