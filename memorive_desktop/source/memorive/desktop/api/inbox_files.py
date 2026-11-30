@@ -7,18 +7,17 @@ from __future__ import annotations
 import base64
 import hashlib
 import mimetypes
-import os
 from pathlib import Path
 import shutil
 import stat
-import subprocess
 from typing import Any
 import uuid
+from memorive.desktop.api.system_open import SystemOpenMixin
 from memorive.platform import file_dialogs
 from memorive.platform.windows_paths import windows_io_path
 
 
-class InboxFilesMixin:
+class InboxFilesMixin(SystemOpenMixin):
     def _effective_directory(self, role: str) -> Path:
         if role not in {"workspace_root", "artifact_root", "external_library"}:
             raise ValueError("DIRECTORY_ROLE_INVALID")
@@ -256,22 +255,17 @@ class InboxFilesMixin:
 
     def locate_inbox_item(self, item_id: str) -> dict[str, Any]:
         detail, path = self._inbox_item_path(item_id)
-        process = subprocess.Popen(
-            ["explorer.exe", "/select,", str(path)],
-            shell=False,
-            close_fds=True,
-        )
         return {
             "schema_version": "DesktopAssistantInboxLocateReceipt-v1",
             "item_id": detail["item_id"],
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(path, select=True),
             "selected_controlled_copy": True,
             "status": "OPENED",
         }
 
     def open_inbox_item(self, item_id: str) -> dict[str, Any]:
         detail, path = self._inbox_item_path(item_id)
-        os.startfile(path, "open")
+        self._open_externally(path, "open")
         return {
             "schema_version": "DesktopAssistantInboxExternalOpenReceipt-v1",
             "item_id": detail["item_id"],

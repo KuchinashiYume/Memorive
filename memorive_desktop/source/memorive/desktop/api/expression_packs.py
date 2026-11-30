@@ -6,11 +6,10 @@ expression_pack_for_assistant and redraws when attach_expression_pack_listener s
 from __future__ import annotations
 
 import base64
-import os
-import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
+from memorive.desktop.api.system_open import SystemOpenMixin
 from memorive.desktop.settings.expression_packs import ExpressionPacks, PackError
 
 
@@ -18,7 +17,7 @@ def _refusal(error: PackError) -> dict[str, Any]:
     return {"status": "REFUSED", "code": error.code, "detail": error.detail}
 
 
-class ExpressionPacksMixin:
+class ExpressionPacksMixin(SystemOpenMixin):
     def _expression_packs(self) -> ExpressionPacks:
         packs = getattr(self, "_expression_pack_store", None)
         if packs is None:
@@ -83,18 +82,14 @@ class ExpressionPacksMixin:
             return _refusal(error)
 
     def expression_pack_open_guide(self) -> dict[str, Any]:
-        """Opens the pack makers' guide shipped beside the packs, in Notepad (every computer has it). In a test
-        window (system effects off) it only answers."""
+        """Opens the pack makers' guide shipped beside the packs, in Notepad (every computer has it)."""
         guide = self._expression_packs().builtin_root / "表情包制作说明.md"
-        if self._system_effects_enabled:
-            subprocess.Popen(["notepad.exe", str(guide)])
+        self._open_in_text_viewer(guide)
         return {"status": "OK"}
 
     def expression_pack_open_folder(self) -> dict[str, Any]:
-        """Open the folder of installed packs in Explorer (a person can copy packs in by hand); in a test
-        window only answers."""
+        """Open the folder of installed packs in Explorer (a person can copy packs in by hand)."""
         folder = self._expression_packs().user_root
         folder.mkdir(parents=True, exist_ok=True)
-        if self._system_effects_enabled:
-            os.startfile(str(folder))
+        self._open_externally(folder)
         return {"status": "OK", "folder": str(folder)}

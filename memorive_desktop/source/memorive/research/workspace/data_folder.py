@@ -48,8 +48,13 @@ class DataFolder:
                 return {'ok': False, 'reason': 'PROJECT_FOLDER_NOT_FOUND'}
         if not hasattr(os, 'startfile'):
             return {'ok': False, 'reason': 'OPEN_FOLDER_UNAVAILABLE', 'folder': str(folder)}
-        os.startfile(str(folder))
+        self.open_folder(str(folder))
         return {'ok': True, 'folder': str(folder)}
+
+    def open_folder(self, folder):
+        """Explorer at the folder. The desktop puts its own here, which a test window keeps from opening
+        anything (desktop/api/system_open.py)."""
+        os.startfile(folder)
 
     def start(self, check=False):
         """memo.rebuild_index: rebuild from the files (or with check only report) in a thread; at once it says WAITING,

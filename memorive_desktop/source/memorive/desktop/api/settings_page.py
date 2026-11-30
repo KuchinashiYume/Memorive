@@ -9,12 +9,11 @@ from copy import deepcopy
 import hashlib
 import importlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from typing import Any, Mapping
+from memorive.desktop.api.system_open import SystemOpenMixin
 from memorive.platform import file_dialogs
 from memorive.platform.clock import utc_now as _utc_now
 from memorive.platform.folders import MaterialPlaces
@@ -35,7 +34,7 @@ def _network_failure_code(error: Exception) -> str:
     return "NETWORK_TEST_FAILED"
 
 
-class SettingsPageMixin:
+class SettingsPageMixin(SystemOpenMixin):
     def get_console_connection(self) -> dict[str, Any]:
         """Read the actual authenticated console bridge, never telemetry flags."""
         bridge = getattr(self, '_console_bridge', None)
@@ -116,16 +115,14 @@ class SettingsPageMixin:
             raise ValueError("STORAGE_LOCATION_UNKNOWN")
         if not Path(path).is_dir():
             raise ValueError("STORAGE_LOCATION_OFFLINE")
-        if self._system_effects_enabled:  # a test window only answers
-            os.startfile(path, "open")
+        self._open_externally(path, "open")
         return {"location_id": location_id, "status": "OPENED"}
 
     def open_former_data(self, path: str) -> dict[str, Any]:
         """A folder that was the data before it was moved (product/desktop/data_location.py)."""
         if path not in [former["path"] for former in self.call("data_location.status", {})["former"]]:
             raise ValueError("DATA_LOCATION_FORMER_UNKNOWN")
-        if self._system_effects_enabled:  # a test window only answers
-            os.startfile(path, "open")
+        self._open_externally(path, "open")
         return {"path": path, "status": "OPENED"}
 
     def test_external_library(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -421,10 +418,9 @@ class SettingsPageMixin:
 
     def open_settings_log_directory(self) -> dict[str, Any]:
         log_root = (self._state_dir / "service-runtime").resolve(strict=True)
-        process = subprocess.Popen(["explorer.exe", str(log_root)], shell=False, close_fds=True)
         return {
             "schema_version": "DesktopAssistantOpenLogDirectoryReceipt-v1",
-            "process_id": process.pid,
+            "process_id": self._show_in_explorer(log_root),
             "status": "OPENED",
         }
 

@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import sys
 
+from memorive.desktop.api.system_open import SystemOpenMixin
 from memorive.platform import file_dialogs
 from memorive.platform.program_entry import program_file,workspace_arguments
 
 
-class ResearchMemoMixin:
+class ResearchMemoMixin(SystemOpenMixin):
     def memo_pick_vault(self):
         if self._window is None:
             return {'path':None}
@@ -31,7 +31,7 @@ class ResearchMemoMixin:
     def memo_open_evidence(self, request):
         self.call('memo.capabilities',{})
         ref=self._memo.index.read(request['evidence_id'],request['project'],expected_hash=request.get('expected_hash'))
-        os.startfile(ref['path'])
+        self._open_externally(ref['path'])
         return {'status':'OPENED','artifact_id':ref['artifact_id']}
 
     def memo_open_source(self, request):
@@ -41,7 +41,7 @@ class ResearchMemoMixin:
         uri=ref.get('source_uri') or ''
         if not uri.startswith(('zotero://','obsidian://')):
             raise ValueError('EVIDENCE_NOT_FOUND')
-        os.startfile(uri)
+        self._open_externally(uri)
         return {'status':'OPENED','artifact_id':ref['artifact_id']}
 
     # The companions in Obsidian and Zotero (settings, Connections and sync).
@@ -76,17 +76,16 @@ class ResearchMemoMixin:
 
     def memo_companion_reveal(self,request):
         """Show the file Zotero installs its companion from."""
-        import subprocess
         file=self._integrations_root()/'zotero/memorive-companion.xpi'
         if not file.is_file():
             raise ValueError('COMPANION_FILE_MISSING')
-        subprocess.Popen(['explorer.exe','/select,',str(file)],shell=False,close_fds=True)
+        self._show_in_explorer(file,select=True)
         return {'status':'SHOWN','path':str(file)}
 
     def memo_open_handoff(self, request):
         self.call('memo.capabilities',{})
         value=self._memo.export_handoff(request['handoff_id'])
-        os.startfile(value['path'])
+        self._open_externally(value['path'])
         return {'status':'OPENED'}
 
     def memo_desktop_apps(self):
@@ -143,7 +142,7 @@ class ResearchMemoMixin:
             return ready
         folder=Path(row['path'])
         if request.get('action')=='folder':
-            os.startfile(str(folder))
+            self._open_externally(folder)
             return {'status':'OPEN_REQUESTED'}
         if request.get('action')!='launch':
             raise ValueError('HANDOFF_ACTION_INVALID')
@@ -152,13 +151,13 @@ class ResearchMemoMixin:
             p=Path(path)
             if not p.is_absolute() or not p.is_file() or p.suffix.lower()!='.exe' or str(p).startswith(('\\\\','//')) or p.name.lower() in {'cmd.exe','powershell.exe','pwsh.exe','wscript.exe','cscript.exe','mshta.exe','rundll32.exe'}:
                 raise ValueError('AGENT_APP_PATH_INVALID')
-            os.startfile(str(p))
+            self._open_externally(p)
         else:
             app=self.memo_desktop_apps().get(row['agent'])
             if not app:
                 raise ValueError('AGENT_DESKTOP_NOT_FOUND')
             # App identity comes only from the local registered Start menu inventory.
-            os.startfile('shell:AppsFolder\\'+app['app_id'])
+            self._open_externally('shell:AppsFolder\\'+app['app_id'])
         return {'status':'OPEN_REQUESTED','model_called':False,'task_started':False}
 
     def _integrations_root(self):

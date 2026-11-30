@@ -509,16 +509,17 @@ def test_answers_exams_and_research_that_run_are_waited_for(location):
 
 def test_only_a_folder_that_was_the_data_is_opened(location, monkeypatch, tmp_path):
     place, opened = location.place, []
-    monkeypatch.setattr(settings_page.os, "startfile", lambda path, how: opened.append(path), raising=False)
-    api = SimpleNamespace(call=lambda method, params: location.call(method.removeprefix("data_location."), **params),
-                          _system_effects_enabled=True)
+    monkeypatch.setattr(os, "startfile", lambda path, how: opened.append(path), raising=False)
+    api = settings_page.SettingsPageMixin()
+    api.call = lambda method, params: location.call(method.removeprefix("data_location."), **params)
+    api._system_effects_enabled = True
     place.ask()
     place.move().run()
     kept = record.read(place.program)["former"][0]["kept_as"]
-    assert settings_page.SettingsPageMixin.open_former_data(api, kept) == {"path": kept, "status": "OPENED"}
+    assert api.open_former_data(kept) == {"path": kept, "status": "OPENED"}
     for other in (str(place.new), str(tmp_path), kept + "/workspace"):
         with pytest.raises(ValueError, match="DATA_LOCATION_FORMER_UNKNOWN"):
-            settings_page.SettingsPageMixin.open_former_data(api, other)
+            api.open_former_data(other)
     assert opened == [kept]
 
 

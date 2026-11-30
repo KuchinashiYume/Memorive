@@ -1199,28 +1199,30 @@ class AssistantDesktop:
             "status": "PASS",
         }
 
-    def launch_target(self, request: dict[str, Any]) -> dict[str, Any]:
+    def launch_target(self, request: dict[str, Any], launch: bool = True) -> dict[str, Any]:
+        """launch=False (a test window) checks the target as for a launch and starts nothing."""
         if not isinstance(request, dict) or set(request) != {"target"}:
             raise ValueError("ASSISTANT_TARGET_LAUNCH_REQUEST_INVALID")
         descriptor = self._target_descriptor(request["target"])
         path = descriptor["path"]
         process_id: int | None = None
         if descriptor["kind"] == "URL":
-            if not webbrowser.open(descriptor["target"], new=2):
+            if launch and not webbrowser.open(descriptor["target"], new=2):
                 raise FileNotFoundError("ASSISTANT_SHORTCUT_URL_OPEN_FAILED")
             launch_method = "DEFAULT_BROWSER"
         elif descriptor["kind"] == "PROGRAM":
             if not isinstance(path, Path) or not path.is_file():
                 raise FileNotFoundError("ASSISTANT_SHORTCUT_TARGET_MISSING")
-            process = subprocess.Popen(
-                [str(path)],
-                shell=False,
-                close_fds=True,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            process_id = int(process.pid)
+            if launch:
+                process = subprocess.Popen(
+                    [str(path)],
+                    shell=False,
+                    close_fds=True,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                process_id = int(process.pid)
             launch_method = "DIRECT_PROCESS"
         else:
             if not isinstance(path, Path) or not path.exists():
@@ -1228,7 +1230,8 @@ class AssistantDesktop:
             startfile = getattr(os, "startfile", None)
             if not callable(startfile):
                 raise RuntimeError("ASSISTANT_SHORTCUT_OPEN_UNAVAILABLE")
-            startfile(str(path))
+            if launch:
+                startfile(str(path))
             launch_method = "WINDOWS_ASSOCIATION"
         return {
             "schema_version": "DesktopAssistantTargetLaunchReceipt-v2",
