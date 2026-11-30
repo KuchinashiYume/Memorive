@@ -49,3 +49,30 @@ def test_research_answer_reconciles_supplied_table_excerpt_count():
     job.value = dict(job.value, answer=final_paragraph)
     job.check_answer()
     assert job.text == final_paragraph and not job.excerpt_count_corrections
+
+
+def test_table_format_descriptions_match_the_actual_table_parts():
+    from memorive.research.workspace.answering import AnswerJob
+    from memorive.research.workspace.desktop import ANSWER_SCHEMA
+    from memorive.research.workspace.response_contract import bind_evidence
+
+    root = os.environ.get("MEMORIVE_TEST_DATA_DIR")
+    if not root or not (Path(root) / "table_format_descriptions.json").is_file():
+        pytest.skip("requires saved answers describing the number of excerpts containing an original table")
+    cases = json.loads((Path(root) / "table_format_descriptions.json").read_text(encoding="utf8"))
+    for row in cases:
+        job = AnswerJob.__new__(AnswerJob)
+        job.received, job.job = None, {}
+        job.context = row["sent"]
+        job.response_schema = bind_evidence(ANSWER_SCHEMA, [e["id"] for e in job.context["evidence"]])
+        job.value = dict(answer=row["answer"], citations=row["citations"])
+        job.check_answer()
+        assert len(job.excerpt_count_corrections) == 1
+        change = job.excerpt_count_corrections[0]
+        assert set(change["excerpt_ids"]) == set(row["confirmed_ids"])
+        assert change["minimum_supplied"] == len(row["confirmed_ids"]) and change["reported"] == len(row["citations"])
+        assert job.text == row["answer"].replace(row["incorrect_clause"], row["accurate_clause"], 1)
+        assert job.citations == row["citations"]
+        job.value = dict(job.value, answer=job.text)
+        job.check_answer()
+        assert job.text == job.value["answer"] and not job.excerpt_count_corrections
