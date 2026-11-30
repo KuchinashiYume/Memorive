@@ -45,8 +45,10 @@
       await load();
       refreshCurrent();
       const failures=receipts.filter(x=>x.status!=='PASS');
+      // BUSY: an earlier refresh still holds that source; the other sources' reason says more.
+      const shown=failures.find(x=>x.status!=='BUSY')||failures[0];
       status(!enabled.length ? '未启用来源' : !failures.length ? '数据已更新' :
-        `已更新 ${receipts.length-failures.length}/${receipts.length} · ${failureCopy(failures[0])}`);
+        `已更新 ${receipts.length-failures.length}/${receipts.length} · ${failureCopy(shown)}`);
     } catch (_) { status('更新失败 · 请检查网络'); }
     finally {
       busy=false;
@@ -72,7 +74,7 @@
     if (reason === 'EXTERNAL_METADATA_OS_TRANSPORT_UNAVAILABLE') return '系统网络组件不可用 · '+retained;
     if (/EPOCH_ECI_(MEMBER_MISSING|COLUMNS_CHANGED)/.test(reason)) return '来源数据格式已变化 · '+retained;
     if (reason === 'FX_DATE_UNUSABLE') return '来源汇率日期不可用 · '+retained;
-    if (receipt?.status === 'BUSY') return '正在更新';
+    if (receipt?.status === 'BUSY') return '上一次更新还没结束，请稍后再刷新';
     return '更新失败 · '+retained;
   };
   const metricNames = {lmarena_text:'LMArena 文本 Elo（非百分制）',livebench_global:'LiveBench 综合',livebench_reasoning:'推理',livebench_coding:'编程',livebench_agentic_coding:'Agent 编程',livebench_math:'数学',livebench_data_analysis:'数据分析',livebench_language:'语言',livebench_instruction_following:'指令遵循',eci:'Epoch 能力指数（非百分制）', artificial_analysis_intelligence_index:'AA 智能指数',

@@ -63,7 +63,7 @@ Memorive.productName="Memorive";
   // place: the places of shared/words.js that the text stands in.
   const translated = (source, language, place = '') => {
     if (language === 'zh-CN') return source;
-    const exact = Memorive.reports?.translateText(source,language) ?? Memorive.words.text(source, language, place, (part) => translated(part, language, place)) ?? translations[language]?.[source];
+    const exact = Memorive.reports?.translateText(source,language,(part) => translated(part, language, place)) ??Memorive.words.text(source, language, place, (part) => translated(part, language, place)) ?? translations[language]?.[source];
     if (exact != null) return exact;
     const ja = language === 'ja-JP';
     const reviewText={'待人工复核':['Awaiting review','確認待ち'],'请先打开 Card.md 和 Analysis.md':['Open Card.md and Analysis.md first','先に Card.md と Analysis.md を開いてください']};

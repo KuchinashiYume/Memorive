@@ -404,7 +404,7 @@
     }
     for(const limitation of scope.limitations||[])body.append(el('p',rt(limitation)));
     if(scope.not_run?.length)body.append(el('h4',rt('未覆盖范围')),el('p',scope.not_run.map(rt).join(' · ')));
-    for(const note of report.missing_parameters||[])body.append(el('p',note));
+    for(const note of report.missing_parameters||[])body.append(el('p',rt(note)));
     const issues=new Map();
     for(const issue of report.input_issues||[])issues.set(issue.kind,[...(issues.get(issue.kind)||[]),'L'+issue.line]);
     for(const [kind,lines] of issues)body.append(el('p',rt(kind)+'：'+lines.join('、')));

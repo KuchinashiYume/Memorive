@@ -119,7 +119,7 @@
       'local.protocol.aria': 'View supported local model service protocols',
       'local.protocol.help': 'Memorive auto-detects common local model services. The three presets use two model-list protocols: native Ollama and OpenAI-compatible. llama.cpp is a dedicated OpenAI-compatible preset; compatible products are not limited to these brands.',
       'local.name.label': 'Display name',
-      'local.name.placeholder': 'For example, My LM Studio',
+      'local.name.placeholder': 'e.g. My LM Studio',
       'local.kind.label': 'Service type',
       'local.kind.ollama': 'Ollama (native API)',
       'local.kind.openai': 'OpenAI-compatible (LM Studio, vLLM, LocalAI, Jan, etc.)',
@@ -184,7 +184,7 @@
       'local.protocol.aria': '対応するローカルモデルサービスのプロトコルを表示',
       'local.protocol.help': 'Memorive は一般的なローカルモデルサービスを自動検出します。3 つのプリセットは、Ollama ネイティブと OpenAI 互換の 2 種類のモデル一覧プロトコルを使用します。llama.cpp は OpenAI 互換の専用プリセットで、対応製品はこの 3 ブランドに限定されません。',
       'local.name.label': '表示名',
-      'local.name.placeholder': '例：マイ LM Studio',
+      'local.name.placeholder': '例：自分の LM Studio',
       'local.kind.label': 'サービスタイプ',
       'local.kind.ollama': 'Ollama（ネイティブ API）',
       'local.kind.openai': 'OpenAI 互換（LM Studio、vLLM、LocalAI、Jan など）',
@@ -251,7 +251,7 @@
     if (String(raw).toLowerCase().startsWith('en')) return 'en-US';
     return 'zh-CN';
   };
-  const COPY_SETTINGS = Object.freeze({"browser.title":["网页录入", "Web recording", "ウェブ記録"],"browser.help.aria":["查看网页录入说明", "About web recording", "ウェブ記録について"],"browser.progress.aria":["网页录入插件状态", "Web recording extension status", "ウェブ記録の拡張機能の状態"],"browser.progress.not-started":["未开始", "Not started", "未開始"],"browser.progress.identity":["等待浏览器连接", "Waiting for the browser", "ブラウザーの接続を待っています"],"browser.progress.setup":["正在准备浏览器组件", "Preparing the browser component", "ブラウザー用コンポーネントを準備中"],"browser.progress.error":["连接失败，请重试。", "Connection failed; try again.", "接続できませんでした。もう一度お試しください。"],"browser.error.disconnected":["浏览器插件未连接，请确认扩展已启用后重试。", "The browser extension is not connected. Make sure it is enabled, then try again.", "ブラウザーの拡張機能が接続されていません。有効になっていることを確認してから、もう一度お試しください。"],"browser.badge.unconfigured":["未配置", "Not set up", "未設定"],"browser.badge.prepared":["待连接", "Awaiting connection", "接続待ち"],"browser.badge.connected":["已连接", "Connected", "接続済み"],"browser.badge.update":["可更新", "Update available", "更新あり"],"browser.badge.incomplete":["未完成", "Not finished", "未完了"],"browser.stage.prepared":["组件已准备", "Component ready", "コンポーネント準備済み"],"browser.stage.wait-prepared":["等待准备组件", "Waiting for the component", "コンポーネントの準備待ち"],"browser.stage.connected":["{browser} 已连接", "{browser} connected", "{browser} 接続済み"],"browser.stage.connected-short":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.toast.current":["已配置", "Already set up", "設定済み"],"browser.toast.load-plugin":["请在扩展页加载插件文件夹", "Load the extension folder on the extensions page", "拡張機能ページで拡張機能フォルダーを読み込んでください"],"browser.toast.prepared":["已准备组件文件夹；请在所选浏览器的扩展页加载一次。", "The component folder is ready; load it once on the chosen browser's extensions page.", "コンポーネントのフォルダーを準備しました。選んだブラウザーの拡張機能ページで一度読み込んでください。"],"browser.toast.updated":["插件文件夹已更新；请在扩展页重新加载插件。", "The extension folder is updated; reload the extension on the extensions page.", "拡張機能フォルダーを更新しました。拡張機能ページで再読み込みしてください。"],"browser.progress.manual-load":["待加载插件", "Load the extension", "拡張機能の読み込み待ち"],"browser.help":["请在浏览器中加载插件文件夹", "Load the extension folder in your browser", "ブラウザーで拡張機能フォルダーを読み込んでください"],"local.protocol.help":["发现本机模型服务", "Discover local model services", "ローカルモデルサービスを検出"],"local.endpoint.help":["Ollama 使用 /api/tags；其余两类使用 /v1/models。", "Ollama uses /api/tags; the other two use /v1/models.", "Ollama は /api/tags、他の 2 種類は /v1/models を使います。"],"local.detect":["发现模型", "Discover models", "モデルを検出"],"local.verify":["验证", "Verify", "検証"],"refinement.model.help":["请先添加可用模型", "Add an available model first", "利用可能なモデルを追加してください"],"refinement.content.help":["", "", ""],"refinement.tasks.help":["", "", ""],"refinement.risks.help":["", "", ""],"refinement.status.ready":["就绪", "Ready", "準備完了"],"refinement.status.unselected":["未选择 · 请选择精炼模型", "Not selected · choose a refinement model", "未選択 · 精製モデルを選んでください"],"refinement.status.removed":["已移除 · 原来的模型已不在，请重新选择", "Removed · the chosen model is gone; choose another", "削除済み · 選んだモデルがありません。選び直してください"],"refinement.status.unavailable":["暂不可用 · 请检查模型服务", "Unavailable · check the model service", "一時的に利用不可 · モデルサービスを確認してください"],"refinement.saved.toast":["已保存", "Saved", "保存済み"],"browser.setup":["连接浏览器", "Connect browser", "ブラウザーに接続"],"browser.setup.continue":["继续连接", "Continue connecting", "接続を続ける"],"browser.setup.update":["更新浏览器扩展", "Update the extension", "拡張機能を更新"],"browser.setup.current":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.stage.wait-connected":["等待插件连接", "Waiting for the extension", "拡張機能の接続待ち"],"browser.toast.identity":["网页录入插件 {version} 已连接", "Web recording extension {version} connected", "ウェブ記録の拡張機能 {version} が接続されました"],"assistant.status.enabled":["已启用", "Enabled", "有効"],"assistant.status.disabled":["已关闭", "Disabled", "無効"],"assistant.saved.toast":["已保存", "Saved", "保存済み"]});
+  const COPY_SETTINGS = Object.freeze({"browser.title":["网页录入", "Web recording", "ウェブ記録"],"browser.help.aria":["查看网页录入说明", "About web recording", "ウェブ記録について"],"browser.progress.aria":["网页录入插件状态", "Web recording extension status", "ウェブ記録の拡張機能の状態"],"browser.progress.not-started":["未开始", "Not started", "未開始"],"browser.progress.identity":["等待浏览器连接", "Waiting for the browser", "ブラウザーの接続を待っています"],"browser.progress.setup":["正在准备浏览器组件", "Preparing the browser component", "ブラウザー用コンポーネントを準備中"],"browser.progress.error":["连接失败，请重试。", "Connection failed; try again.", "接続できませんでした。もう一度お試しください。"],"browser.error.disconnected":["浏览器插件未连接，请确认扩展已启用后重试。", "The browser extension is not connected. Make sure it is enabled, then try again.", "ブラウザーの拡張機能が接続されていません。有効になっていることを確認してから、もう一度お試しください。"],"browser.badge.unconfigured":["未配置", "Not set up", "未設定"],"browser.badge.prepared":["待连接", "Awaiting connection", "接続待ち"],"browser.badge.connected":["已连接", "Connected", "接続済み"],"browser.badge.update":["可更新", "Update available", "更新あり"],"browser.badge.incomplete":["未完成", "Not finished", "未完了"],"browser.stage.prepared":["组件已准备", "Component ready", "コンポーネント準備済み"],"browser.stage.wait-prepared":["等待准备组件", "Waiting for the component", "コンポーネントの準備待ち"],"browser.stage.connected":["{browser} 已连接", "{browser} connected", "{browser} 接続済み"],"browser.stage.connected-short":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.toast.current":["已配置", "Already set up", "設定済み"],"browser.toast.load-plugin":["请在扩展页加载插件文件夹", "Load the extension folder on the extensions page", "拡張機能ページで拡張機能フォルダーを読み込んでください"],"browser.toast.prepared":["已准备组件文件夹；请在所选浏览器的扩展页加载一次。", "The component folder is ready; load it once on the chosen browser's extensions page.", "コンポーネントのフォルダーを準備しました。選んだブラウザーの拡張機能ページで一度読み込んでください。"],"browser.toast.updated":["插件文件夹已更新；请在扩展页重新加载插件。", "The extension folder is updated; reload the extension on the extensions page.", "拡張機能フォルダーを更新しました。拡張機能ページで再読み込みしてください。"],"browser.progress.manual-load":["待加载插件", "Load the extension", "拡張機能の読み込み待ち"],"browser.help":["请在浏览器中加载插件文件夹", "Load the extension folder in your browser", "ブラウザーで拡張機能フォルダーを読み込んでください"],"local.protocol.help":["发现本机模型服务", "Discover local model services", "ローカルモデルサービスを検出"],"local.endpoint.help":["Ollama 使用 /api/tags；其余两类使用 /v1/models。", "Ollama uses /api/tags; the other two use /v1/models.", "Ollama は /api/tags、他の 2 種類は /v1/models を使います。"],"local.detect":["发现模型", "Discover models", "モデルを検出"],"local.verify":["验证", "Verify", "検証"],"refinement.model.help":["请先添加可用模型", "Add an available model first", "利用可能なモデルを追加してください"],"refinement.model.help.listed":["只列出已保存、可用的模型。", "Only saved, available models are listed.", "保存済みで利用可能なモデルだけを表示します。"],"refinement.content.help":["", "", ""],"refinement.tasks.help":["", "", ""],"refinement.risks.help":["", "", ""],"refinement.status.ready":["就绪", "Ready", "準備完了"],"refinement.status.unselected":["未选择 · 请选择精炼模型", "Not selected · choose a refinement model", "未選択 · 精製モデルを選んでください"],"refinement.status.removed":["已移除 · 原来的模型已不在，请重新选择", "Removed · the chosen model is gone; choose another", "削除済み · 選んだモデルがありません。選び直してください"],"refinement.status.unavailable":["暂不可用 · 请检查模型服务", "Unavailable · check the model service", "一時的に利用不可 · モデルサービスを確認してください"],"refinement.saved.toast":["已保存", "Saved", "保存済み"],"browser.setup":["连接浏览器", "Connect browser", "ブラウザーに接続"],"browser.setup.continue":["继续连接", "Continue connecting", "接続を続ける"],"browser.setup.update":["更新浏览器扩展", "Update the extension", "拡張機能を更新"],"browser.setup.current":["浏览器已连接", "Browser connected", "ブラウザー接続済み"],"browser.stage.wait-connected":["等待插件连接", "Waiting for the extension", "拡張機能の接続待ち"],"browser.toast.identity":["网页录入插件 {version} 已连接", "Web recording extension {version} connected", "ウェブ記録の拡張機能 {version} が接続されました"],"assistant.status.enabled":["已启用", "Enabled", "有効"],"assistant.status.disabled":["已关闭", "Disabled", "無効"],"assistant.saved.toast":["已保存", "Saved", "保存済み"],"start.failed.service":["设置读取失败：本地服务未连接，请稍后再进入设置。", "Could not read the settings: the local service is not connected. Open Settings again later.", "設定を読み込めません：ローカルサービス未接続です。後で設定を開き直してください。"],"start.failed":["设置读取失败，请稍后再进入设置。", "Could not read the settings. Open Settings again later.", "設定を読み込めません。後で設定を開き直してください。"],"network.failed.timeout":["连接超时，请检查网络或代理。", "The connection timed out. Check the network or proxy.", "接続がタイムアウトしました。ネットワークまたはプロキシを確認してください。"],"network.failed.unreachable":["连不上网络，请检查网络或代理。", "Could not connect. Check the network or proxy.", "接続できません。ネットワークまたはプロキシを確認してください。"],"network.failed.proxy":["代理设置不对，请检查代理方式和地址。", "The proxy setting is not valid. Check the proxy mode and address.", "プロキシ設定が正しくありません。方式とアドレスを確認してください。"],"network.failed.timeout-setting":["超时时间要在 1 到 600 秒之间。", "The timeout must be between 1 and 600 seconds.", "タイムアウトは 1〜600 秒で指定してください。"],"network.failed.other":["检查没有完成，请检查网络或代理后再试。", "The check did not finish. Check the network or proxy and try again.", "確認を完了できませんでした。ネットワークまたはプロキシを確認して再試行してください。"],"network.failed.toast":["网络检查失败：{reason}", "Network check failed: {reason}", "ネットワーク確認に失敗しました：{reason}"]});
   const uiText = (key, fallback, params = {}) => {
     const language = settingsLanguage();
     const compact = COPY_SETTINGS[key];
@@ -262,6 +262,12 @@
   const setText = (selector, key, fallback) => {
     const element = q(selector);
     if (element) element.textContent = uiText(key, fallback);
+  };
+  // The help under the refinement model's title asks for a model only while there is none to choose.
+  const renderRefinementHelp = () => {
+    const none = !(refinementState?.model_options || []).length;
+    setText('#settings-refinement-model-title + small', none ? 'refinement.model.help' : 'refinement.model.help.listed',
+      none ? '请先添加可用模型' : '只列出已保存、可用的模型。');
   };
   const applySettingsLocale = () => {
     setText('#settings-local-model-custom-title', 'local.custom.title', '添加其他本机服务');
@@ -286,7 +292,7 @@
     setText('#settings-local-model-add', 'local.add', '添加');
     if (!localModelBusy) setText('[data-local-model-refresh-label]', 'local.detect', '发现模型');
     setText('#settings-refinement-model-title', 'refinement.model.title', '精炼模型');
-    setText('#settings-refinement-model-title + small', 'refinement.model.help', '请先添加可用模型');
+    renderRefinementHelp();
     setText('#settings-browser-companion-title', 'browser.title', '网页录入');
     const browserHelp = q('#settings-browser-companion-help');
     if (browserHelp) browserHelp.setAttribute('aria-label', uiText('browser.help.aria', '查看网页录入说明'));
@@ -1525,6 +1531,7 @@
     const [tone, status] = refinementModelStatus(projection);
     q('#settings-refinement-dot').className = `status-dot ${tone}`;
     q('#settings-refinement-status').textContent = status;
+    renderRefinementHelp();
   };
 
   const renderAssistantAppearance = (enabled) => {
@@ -2020,15 +2027,19 @@
     return next;
   };
 
-  const saveIssueText = (code) => {
+  // A code the services give, in words. A code not listed shows the caller's general sentence (or "could not save"), never the code.
+  const saveIssueText = (code, general = null) => {
     const locale = String(state?.settings?.preferences?.language || 'zh-CN');
     const language = locale.startsWith('ja') ? 2 : locale.startsWith('en') ? 1 : 0;
     const copy = {
       DIRECTORY_OUTSIDE_ALLOWLIST:['目录尚未授权，请在文档目录设置中重新选择。','Choose the directory again in document settings to authorize it.','文書設定でフォルダーを選び直してください。'],
       DIRECTORY_MISSING:['目录不存在或已离线，请检查文档目录设置。','The directory is missing or offline; check document settings.','フォルダーが存在しないかオフラインです。文書設定を確認してください。'],
-      ASSISTANT_SHORTCUT_NAME_TOO_LONG:['快捷入口名称最多 20 个字符。','Shortcut names can contain up to 20 characters.','ショートカット名は20文字以内です。']
+      ASSISTANT_SHORTCUT_NAME_TOO_LONG:['快捷入口名称最多 20 个字符。','Shortcut names can contain up to 20 characters.','ショートカット名は20文字以内です。'],
+      SERVICE_DOWN:['本地服务未连接，请重试。','Local service disconnected. Please retry.','ローカルサービス未接続です。再試行してください。'],
+      OTHER:['未能保存，请重试。','Could not save. Please retry.','保存できませんでした。再試行してください。']
     };
-    return copy[code]?.[language] || code;
+    const key = /APPLICATION_SERVICE_NOT_LIVE|DESKTOP_SERVICE_NOT_CONNECTED/.test(String(code)) ? 'SERVICE_DOWN' : code;
+    return copy[key]?.[language] ?? general ?? copy.OTHER[language];
   };
 
   const saveIndependentSettings = async (draft, confirmed) => {
@@ -2078,7 +2089,7 @@
     if (preview.status !== 'PASS') {
       if (options.independentGroups) return await saveIndependentSettings(settings, confirmed);
       const reasons = [...(preview.errors || []), ...(preview.pending_risks || [])];
-      if (options.announce !== false) showToast(reasons.map(saveIssueText).join(' · ') || uiText('save.blocked', '设置未保存，请检查输入。'));
+      if (options.announce !== false) showToast([...new Set(reasons.map((code) => saveIssueText(code, '')))].filter(Boolean).join(' · ') || uiText('save.blocked', '设置未保存，请检查输入。'));
       return preview;
     }
     const receipt = await call('settings.save', {
@@ -2138,7 +2149,9 @@
       ? structuredClone(options.cliServices)
       : collectCliServices();
     const button = q('#settings-save');
-    const originalCopy = button?.textContent || '保存';
+    // The Chinese wording, which shared/app.js shows in the current language. The shown text would keep the
+    // language it was read in when the language changes later.
+    const originalCopy = '保存';
     cliSaveInFlight = true;
     if (button) {
       button.disabled = true;
@@ -2222,7 +2235,9 @@
       };
     }
     const button = q('#settings-save');
-    const originalCopy = button?.textContent || '保存';
+    // The Chinese wording, which shared/app.js shows in the current language. The shown text would keep the
+    // language it was read in when the language changes later.
+    const originalCopy = '保存';
     const stages = {
       settings:{ status:'SKIPPED', error_code:null, revision:null },
       refinement:{ status:'SKIPPED', error_code:null, revision:null },
@@ -3465,12 +3480,19 @@
     q('#settings-local-ip').textContent = receipt.local_ip || '未识别';
     q('#settings-egress-ip').textContent = receipt.egress_ip || '未取得';
     renderNetworkLocation(receipt);
+    // The service gives a code (settings_page.py _network_failure_code); the page says it in words.
+    const reason = {
+      NETWORK_TIMEOUT: 'network.failed.timeout', NETWORK_UNREACHABLE: 'network.failed.unreachable',
+      NETWORK_PROXY_ADDRESS_INVALID: 'network.failed.proxy', NETWORK_PROXY_MODE_INVALID: 'network.failed.proxy',
+      NETWORK_TIMEOUT_INVALID: 'network.failed.timeout-setting'
+    }[receipt.reason_code] || 'network.failed.other';
+    const reasonText = uiText(reason, COPY_SETTINGS[reason][0]);
     q('#settings-network-copy').textContent = passed
       ? `已通过 ${receipt.proxy_mode} 路径取得出口；耗时 ${receipt.elapsed_ms} ms`
-      : `检查失败：${receipt.reason_code || 'NETWORK_TEST_FAILED'}`;
+      : reasonText;
     showToast(passed
       ? `网络检查完成：本地 IP ${receipt.local_ip || '未识别'}；出口 IP ${receipt.egress_ip}。`
-      : `网络检查失败：${receipt.reason_code || '未知错误'}`);
+      : uiText('network.failed.toast', '网络检查失败：{reason}', { reason: reasonText }));
     return receipt;
   };
 
@@ -4102,6 +4124,8 @@
     await bootstrap();
     const receipt = await call('settings.revert', {});
     state = await call('settings.get_state', {});
+    // Stay in the mode on screen: the mode is no part of the draft that is given up.
+    settingsModeDraft = null;
     applySettings(state);
     Object.keys(developerScopeIds).forEach(scope=>refreshDeveloperEditor(scope,state.settings,true));
     for(const part of [...saveParticipants.values()])if(part.isDirty())await part.discard();
@@ -4365,16 +4389,17 @@
   root.addEventListener('click', (event) => {
     const modeButton = event.target.closest('#settings-mode button[data-mode]');
     const modeScope = q('.desktop-settings-shell')?.dataset.modeScope;
+    // The mode only chooses what the page shows, so switching it is no change to save. Within api, cli and workflow
+    // the mode in use is saved with the next real change.
     if (modeButton && !modeButton.hidden && !modeButton.disabled
       && ['api', 'cli', 'workflow'].includes(modeScope)) {
       settingsModeDraft = persistedSettingsMode(modeButton.dataset.mode);
     }
-    if((event.target.closest('#settings-mode') && ['refinement', 'research-weights', 'research-workspace'].includes(modeScope))
-      || event.target.closest('#memo-weights-page, #memo-settings-page, .memo-rs-pane')){
+    if(event.target.closest('#settings-mode, #memo-weights-page, #memo-settings-page, .memo-rs-pane')){
       syncSaveState();
       return;
     }
-    if (event.target.closest('[role="switch"], #settings-mode button, [data-font-step], #settings-confirm-retry, #settings-confirm-model')) {
+    if (event.target.closest('[role="switch"], [data-font-step], #settings-confirm-retry, #settings-confirm-model')) {
       window.setTimeout(markDirty, 0);
       if (event.target.closest('#settings-full-tooltips, [data-font-step]')) {
         window.setTimeout(previewAppearance, 0);
@@ -4543,8 +4568,15 @@
   });
   q('[data-category="privacy"]')?.addEventListener('click',refreshConsoleConnection);
   window.addEventListener('desktop:settings-locale-change',()=>void refreshConsoleConnection());
+  // A first read that failed leaves nothing to show; entering settings again reads once more.
+  const startFailed = (error) => showToast(/APPLICATION_SERVICE_NOT_LIVE|DESKTOP_SERVICE_NOT_CONNECTED/.test(String(error?.message))
+    ? uiText('start.failed.service', '设置读取失败：本地服务未连接，请稍后再进入设置。')
+    : uiText('start.failed', '设置读取失败，请稍后再进入设置。'));
   window.addEventListener('pywebviewready', () => {
-    void startSettings().catch((error) => showToast(`本地设置服务启动失败：${error.message}`));
+    void startSettings().catch(startFailed);
   }, { once: true });
-  if (nativeReady()) void startSettings().catch((error) => showToast(`本地设置服务启动失败：${error.message}`));
+  window.addEventListener('desktop-integrated-route', (event) => {
+    if (event.detail?.route === 'settings' && !bootstrapPromise && nativeReady()) void startSettings().catch(startFailed);
+  });
+  if (nativeReady()) void startSettings().catch(startFailed);
 })();

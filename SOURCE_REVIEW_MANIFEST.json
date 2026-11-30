@@ -1066,8 +1066,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "f7d23944c539c0309d4328094aa24c811c6c85c8c5e3886724910de036336391",
-      "bytes": 2965356
+      "sha256": "1a2738f4aa277d906c88cea1b96b6721e589571bf0ff31b9d593495e8e77b166",
+      "bytes": 2975729
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2411,12 +2411,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "582d82173244edeafcc94fac7370d6fc8b57d47d1e0cf962c4c2ce56b1f1ab14",
+      "sha256": "55c3ee6c92abb75861c9fc841584a269013005d47de19ffaca739c202e7f5c87",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "c4ec586092560609a7f248519b7eca4260985026e696c27ac5b5132d4bc1a97a",
+      "sha256": "f82c0386d7d17c4d0e2884626874ed4e0c6cd767a9a180e5f54ca829ebec5479",
       "bytes": 271184
     },
     {
@@ -3111,8 +3111,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/external-sources.js",
-      "sha256": "f1f57ef2e6e58a613dfe3ca94b07c91abcd41c1d0a743ae43b7eb063b3ccf16b",
-      "bytes": 24046
+      "sha256": "a62c052acd309c13e0414847d44185280e3ed54bd7777cf4a5151a1113c3b501",
+      "bytes": 24242
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/form-groups.js",
@@ -3121,8 +3121,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/icons.js",
-      "sha256": "e1cff2744add4164daf27e094bc5b9763ec8b8bf2ed972b38e9f999330ce4749",
-      "bytes": 11183
+      "sha256": "24ff69cc72c538785a15a11b7fca4fde8261761c0e5d957fba86de08a53dc792",
+      "bytes": 11450
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/logic-review.css",
@@ -3136,8 +3136,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
-      "sha256": "29c377712eecca2e24b31b14a84ef004f10e801fbf7d9db5a17d5b902b4b3add",
-      "bytes": 96555
+      "sha256": "aed27bc162a215ffa53887dc9783571e04dc071fb4de7d790e585fd4fbad0a9f",
+      "bytes": 97271
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-connections.js",
@@ -3151,13 +3151,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-weights.js",
-      "sha256": "642d0610f39f8ae80cbd22d9af1b396db5fe7a7b0d8dccb0f3afd5638a469901",
-      "bytes": 21276
+      "sha256": "4d6f09f01ea19c24e8cf719c3ec4dbdf253453d9ce63d1f4a7c41061521dcdba",
+      "bytes": 21693
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/settings.js",
-      "sha256": "edcd8d76ca739b93da699d4d3f1c9546725ea8a0154bd7f5829d1514a9aee2ab",
-      "bytes": 245321
+      "sha256": "2543dde7d43055365bfe5f3bdfc5306c83dc2bb1ceda0f340410e4886fe2cc1b",
+      "bytes": 249895
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/update.css",
@@ -3201,8 +3201,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/expression-packs.js",
-      "sha256": "6689b172bd6f94f2709fd71309498b1fb8412f1742867e98c19bc9ccdd2c0e88",
-      "bytes": 6541
+      "sha256": "e2f2911cbe1e7fea2580cf110ab7948acfafb90b4c8ead40c490775533447da6",
+      "bytes": 6754
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/about.js",
@@ -3261,13 +3261,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/accounting.js",
-      "sha256": "47a66118d6e9bde129d79ed738b8f5b3007449f9e96d57e82508999d648fbbba",
-      "bytes": 25854
+      "sha256": "388e24455ea8aed2cf3ada7e6a27d8803ca6aa8a3c3625dc52a471e143ef080d",
+      "bytes": 26776
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/app.js",
-      "sha256": "0b5843ac471666eee847888aa2cbf9feeb4f68af9fb16ce949e3011a852148a2",
-      "bytes": 388524
+      "sha256": "103cd2cb14be2d4aa7cf0a4f4d2ee96a50a79c2e09edd4753350a8a2e043376b",
+      "bytes": 388567
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/content-language.js",
@@ -3286,8 +3286,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/decorations.js",
-      "sha256": "dc8f1727c0d06979f2dd71928badc684f32b9ccf60f8af5fdaf6b7d704d927ed",
-      "bytes": 26356
+      "sha256": "d43935838e6112aaa3f74905e935c8c9af3fff45e0a0b6d2a4282fd8f68bf83a",
+      "bytes": 26380
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/layout-system.css",
@@ -3341,8 +3341,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/reports.js",
-      "sha256": "ec1a968010146cdf5b76cd2df1a68c262e8daf48c673c2363e68f743099b0a0c",
-      "bytes": 7063
+      "sha256": "2d59743634d25b81253ae2b4730f4242747119a6388b913716af6bae03075398",
+      "bytes": 7402
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/research.css",
@@ -3356,8 +3356,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/review.js",
-      "sha256": "ca888b5a061e9cab646dcb3fdd4b7088b71ea81c96159a6fd1c6ed957b495fb7",
-      "bytes": 55145
+      "sha256": "9e49544cc3363b1ee46bce5471f0f4a8ab68d5f8853fb0cf6c431d78e80ad077",
+      "bytes": 55149
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/scrollbars.css",
@@ -8466,8 +8466,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/frame/messages.js",
-      "sha256": "0f262eb0d4b2338fd980bdc8a638230886fe9dd4d250ec8bfa08a9ec78d11d02",
-      "bytes": 12262
+      "sha256": "7e9bba5aa145f095eee848df0f5b7533978676f995410a1ac0febd14068611e5",
+      "bytes": 12470
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/tokens.css",
@@ -9146,8 +9146,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/words.js",
-      "sha256": "ce2c079366a34cafbda2265a0333921153cdd492e12981e44239b451a71ae0b2",
-      "bytes": 140460
+      "sha256": "70c035256b343910cd9f2fa5ad7a29f173a75bc90b9845c430f43ddd3ba72500",
+      "bytes": 142910
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/control-sizes.css",
