@@ -576,8 +576,6 @@ const collapsed=new Set();
       thread=current;
     }
     renderTree();
-    const model=state.model_options.find(m=>m.profile_ref===(thread&&Object.hasOwn(thread,'profile_ref')?thread.profile_ref:state.settings.profile_ref));
-    q('#memo-model-label').textContent=model?(model.profile_kind==='LOCAL'?t('本地模型'):model.profile_kind==='CLI'?'CLI':t('外部 API'))+' · '+model.model_name:t('本地检索 · 无模型调用');
     const job=state.jobs.find(j=>j.thread_id===thread?.id&&['QUEUED','RUNNING'].includes(j.status));
     if(job&&activeJob!==job.id){
       clearTimeout(pollTimer);
