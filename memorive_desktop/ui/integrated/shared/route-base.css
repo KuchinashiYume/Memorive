@@ -1492,6 +1492,7 @@
 }
 
 @scope (#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview) {
+  /* NARROW_WIDTH in routes/chat/workspace.js is the same width: there the research chat keeps one side panel open. */
   @media (max-width: 1180px) {
     .desktop-app { --sidebar-size: 170px; --inspector-size: 292px; }
     .sidebar-inner { padding-inline: 8px; }

@@ -4,7 +4,7 @@
 .memo-heading{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--desktop-border-default);gap:12px}
 .memo-heading h2{font-size:var(--memo-size-title);margin:0 0 5px}.memo-heading p{margin:0;color:#756D64;font-size:var(--memo-size-small)}
 .memo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.memo-layout{display:grid;grid-template-columns:220px minmax(280px,1fr) 270px;flex:1;min-height:0}
+.memo-layout{flex:1;min-height:0}
 .memo-conversations{padding:16px 12px;border-right:1px solid #e6ddd4;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .memo-conversations select{width:100%;min-width:0}.memo-threads{display:flex;flex-direction:column;gap:5px}
 .memo-thread{border:1px solid transparent;background:transparent;border-radius:8px;padding:11px 10px;text-align:left;color:inherit;cursor:pointer;overflow-wrap:anywhere}
@@ -51,8 +51,7 @@
 .memo-knowledge-editor input,.memo-knowledge-editor textarea,.memo-knowledge-editor select{width:100%;box-sizing:border-box;font:inherit}
 .memo-knowledge-editor textarea{min-height:7.5em;padding:12px 14px;line-height:1.65;resize:vertical}
 .memo-knowledge-editor .primary-button{align-self:flex-start;margin-top:2px}
-@media(max-width:1200px){.memo-layout{grid-template-columns:190px minmax(270px,1fr)}.memo-evidence{display:none}.memo-layout[data-evidence=true]{grid-template-columns:minmax(260px,1fr) 260px}.memo-layout[data-evidence=true] .memo-conversations{display:none}.memo-layout[data-evidence=true] .memo-evidence{display:block}}
-@media(max-width:900px){.memo-settings-grid{grid-template-columns:1fr}.memo-heading{padding:16px}.memo-heading p{max-width:260px}.memo-layout{grid-template-columns:1fr}.memo-conversations{display:none}.memo-layout[data-history=true]{grid-template-columns:200px minmax(240px,1fr)}.memo-layout[data-history=true] .memo-conversations{display:flex}}
+@media(max-width:900px){.memo-settings-grid{grid-template-columns:1fr}.memo-heading{padding:16px}.memo-heading p{max-width:260px}}
 
 /* Library connections live inside the standard settings settings detail. */
 #desktop-settings-preview #memo-settings-page .memo-connections[hidden] { display:none; }
@@ -104,9 +103,6 @@
 #memo-chat-page .memo-search input{background:transparent;border:0;box-shadow:none;outline:none;padding:0;min-width:0;width:100%;font-size:var(--memo-size-small);color:inherit}
 .memo-search kbd{font-family:inherit;font-size:var(--memo-size-small);white-space:nowrap;opacity:.5}
 #memo-chat-page .memo-heading #memo-handoff{color:var(--desktop-brand,#A2603F)}
-#memo-chat-page .memo-layout{--memo-evidence-width:340px;grid-template-columns:calc(250px * var(--desktop-scale)) minmax(0,1fr);position:relative}
-#memo-chat-page .memo-layout[data-evidence=true]{grid-template-columns:calc(250px * var(--desktop-scale)) minmax(0,1fr) clamp(280px,var(--memo-evidence-width),520px)}
-#memo-chat-page .memo-layout[data-history=false][data-evidence=true]{grid-template-columns:minmax(0,1fr) clamp(280px,var(--memo-evidence-width),520px)}
 #memo-chat-page .memo-evidence{display:none;min-width:0;min-height:0;overflow:hidden;padding:0;background:var(--desktop-surface,#FFFDF9)}
 #memo-chat-page .memo-layout[data-evidence=true] .memo-evidence{display:flex;flex-direction:column}
 /* Same restrained entry used by the existing library; reduced-motion is global. */
@@ -180,11 +176,6 @@
 #memo-chat-page .memo-evidence-actions button{min-width:0;width:100%;padding:9px 6px;font-size:var(--memo-size-small);white-space:normal;line-height:1.5}
 #memo-chat-page .memo-evidence-scroll .memo-review{margin:0 0 12px;font-size:var(--memo-size-small);overflow-wrap:anywhere}
 #memo-chat-page .memo-evidence-scroll .memo-review:last-child{margin-bottom:0}
-#memo-chat-page #memo-evidence-resizer{display:none;position:absolute;z-index:12;top:0;bottom:0;right:calc(clamp(280px,var(--memo-evidence-width),520px) - 6px);width:12px;height:auto;min-width:12px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--desktop-border-strong);cursor:col-resize;touch-action:none}
-#memo-chat-page #memo-evidence-resizer::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px;background:currentColor;opacity:.55;transition:opacity 120ms ease,transform 120ms ease}
-#memo-chat-page .memo-layout[data-evidence=true] #memo-evidence-resizer{display:block}
-#memo-chat-page #memo-evidence-resizer:hover,#memo-chat-page #memo-evidence-resizer:focus-visible,#memo-chat-page #memo-evidence-resizer[data-resizing=true]{color:var(--desktop-focus-ring)}
-#memo-chat-page #memo-evidence-resizer:hover::after,#memo-chat-page #memo-evidence-resizer:focus-visible::after,#memo-chat-page #memo-evidence-resizer[data-resizing=true]::after{opacity:1;transform:scaleX(2)}
 /* Give focus rings their own padding inside scrollable dialogs. */
 .desktop-route-surface .memo-dialog-body{padding:4px;margin:-4px;scroll-padding:4px;box-sizing:border-box}
 .desktop-route-surface .memo-dialog .field-label{min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -201,8 +192,8 @@
 #memo-chat-page .memo-project-materials-dialog .memo-settings-inline input,#memo-chat-page .memo-project-materials-dialog .memo-settings-inline select{flex:1;min-width:0;width:100%}
 #memo-chat-page .memo-project-materials-dialog .memo-settings-inline button{flex:none}
 #memo-chat-page .memo-project-materials-dialog .memo-actions{gap:8px}
-@media(max-width:1180px){#memo-chat-page .memo-heading{gap:10px}#memo-chat-page .memo-layout{grid-template-columns:calc(220px * var(--desktop-scale)) minmax(0,1fr)}#memo-chat-page .memo-layout[data-evidence=true]{grid-template-columns:minmax(0,1fr) clamp(280px,var(--memo-evidence-width),520px)}#memo-chat-page .memo-layout[data-evidence=true] .memo-conversations{display:none}}
-@media(max-width:850px){#memo-chat-page .memo-heading{flex-wrap:wrap}#memo-chat-page .memo-heading-tools{max-width:100%}#memo-chat-page #memo-search-wrap{width:180px;min-width:100px}#memo-chat-page .memo-layout{grid-template-columns:calc(190px * var(--desktop-scale)) minmax(0,1fr)}#memo-chat-page .memo-transcript{padding:20px 16px}#memo-chat-page .memo-composer{padding:8px 14px}#memo-chat-page .memo-chat-toolbar{padding:12px 16px}#memo-chat-page .memo-project-materials-dialog .memo-settings-inline{flex-wrap:wrap}}
+@media(max-width:1180px){#memo-chat-page .memo-heading{gap:10px}}
+@media(max-width:850px){#memo-chat-page .memo-heading{flex-wrap:wrap}#memo-chat-page .memo-heading-tools{max-width:100%}#memo-chat-page #memo-search-wrap{width:180px;min-width:100px}#memo-chat-page .memo-transcript{padding:20px 16px}#memo-chat-page .memo-composer{padding:8px 14px}#memo-chat-page .memo-chat-toolbar{padding:12px 16px}#memo-chat-page .memo-project-materials-dialog .memo-settings-inline{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#memo-chat-page .memo-transcript{scroll-behavior:auto}}
 
 /* Match the mature shell's body/helper scales and selected toolbar carriers. */
@@ -224,11 +215,8 @@
 #memo-chat-page .memo-transcript.memo-preserve-reading>*{animation:none}
 
 /* task-recovery: shared inspector and attachment composer; existing type and motion tokens. */
-#memo-chat-page .memo-layout,#memo-chat-page .memo-layout[data-evidence=true]{grid-template-columns:calc(220px * var(--desktop-scale)) minmax(0,1fr)}
-#memo-chat-page .memo-layout[data-history=false]{grid-template-columns:minmax(0,1fr)}
 #memo-chat-page .memo-layout[data-history=true] .memo-conversations{display:flex}
 #memo-chat-page .memo-layout[data-history=false] .memo-conversations{display:none}
-#memo-chat-page #memo-evidence-resizer{display:none!important}
 #desktop-chat-preview .memo-shared-inspector{padding:0;overflow:hidden}
 #desktop-chat-preview .memo-evidence{display:flex;flex-direction:column;height:100%;width:100%;min-height:0;box-sizing:border-box;padding:0;border:0;background:var(--surface)}
 #desktop-chat-preview .memo-evidence-heading{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--border-default);flex:none}
@@ -281,7 +269,6 @@
 /* The [AI] background of an answer with no material: the window's subtle tint sets it apart from the answer. */
 #memo-chat-page .memo-ai-background{background:var(--desktop-surface-subtle)}
 :is(#memo-chat-page,#memo-evidence-panel) :is(.memo-knowledge-result,.memo-context-details,.memo-metadata,.memo-saved-memory) > summary{cursor:pointer;font-size:var(--memo-size-small)}
-@media(max-width:950px){#memo-chat-page .memo-layout,#memo-chat-page .memo-layout[data-evidence=true]{grid-template-columns:calc(180px * var(--desktop-scale)) minmax(0,1fr)}#memo-chat-page .memo-layout[data-history=false]{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row,#memo-chat-page .memo-project-row>.memo-icon-action{transition:none}#desktop-chat-preview .memo-material-row,#memo-chat-page .memo-attachment,#memo-chat-page .memo-composer-model-menu[data-open=true]{animation:none}}
 
 #memo-chat-page .memo-knowledge-result{white-space:normal}#memo-chat-page .memo-knowledge-result h4{font-size:inherit;margin:14px 0 8px}#memo-chat-page .memo-knowledge-result p{margin:8px 0;font-size:inherit;line-height:1.7}:is(#memo-chat-page,#memo-evidence-panel) :is(.memo-knowledge-result,.memo-context-details,.memo-metadata,.memo-saved-memory) > summary{display:flex;align-items:center;gap:8px;list-style:none}:is(#memo-chat-page,#memo-evidence-panel) :is(.memo-knowledge-result,.memo-context-details,.memo-metadata,.memo-saved-memory) > summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform 160ms ease}:is(#memo-chat-page,#memo-evidence-panel) :is(.memo-knowledge-result,.memo-context-details,.memo-metadata,.memo-saved-memory)[open] > summary::before{transform:rotate(45deg)}

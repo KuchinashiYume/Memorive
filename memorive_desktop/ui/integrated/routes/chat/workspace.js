@@ -287,6 +287,11 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
     }
     return nodes;
   }
+  // Writes a change to a conversation against its latest revision.
+  async function changeThread(method,id,params={}){
+    const fresh=await call('memo.thread_get',{thread_id:id});
+    return call(method,{thread_id:id,expected_revision:fresh.revision,...params});
+  }
   async function reloadThread(owner){
     const fresh=await call('memo.thread_get',{thread_id:owner});
     if(thread?.id!==owner)return false;
@@ -511,6 +516,11 @@ const collapsed=new Set();
     visibleThread=owner;
     await viewReceipt('displayed',owner);
   }
+  // The first list's conversations, then those of the second it does not already have.
+  function mergeRows(first,rest){
+    const seen=new Set(first.map(r=>r.id));
+    return first.concat(rest.filter(r=>!seen.has(r.id)));
+  }
   async function loadNextPage(){
     if(pageLoading||!navIndex?.next_cursor)return;
     const cursor=navIndex.next_cursor,epoch=refreshEpoch,query=searchText,archived=showArchived;
@@ -518,8 +528,7 @@ const collapsed=new Set();
     try{
       const page=await call('memo.conversation_index',{query,archived,cursor});
       if(epoch!==refreshEpoch||query!==searchText||archived!==showArchived)return;
-      const seen=new Set(navIndex.threads.map(r=>r.id));
-      navIndex={...page,threads:navIndex.threads.concat(page.threads.filter(r=>!seen.has(r.id)))};
+      navIndex={...page,threads:mergeRows(navIndex.threads,page.threads)};
       renderTree();
     }finally{pageLoading=false;}
   }
@@ -556,8 +565,7 @@ const collapsed=new Set();
     let repaint=!!thread&&feedbackStamp(state)!==feedbackStamp(fresh);
     const preservePages=navIndex?.query===nav.query&&navIndex.archived===nav.archived&&navIndex.nav_epoch===nav.nav_epoch&&navIndex.threads.length>50;
     if(preservePages){
-      const seen=new Set(nav.threads.map(r=>r.id));
-      nav.threads=nav.threads.concat(navIndex.threads.filter(r=>!seen.has(r.id)));
+      nav.threads=mergeRows(nav.threads,navIndex.threads);
       nav.next_cursor=navIndex.next_cursor;
     }
     state=fresh;
@@ -625,12 +633,18 @@ const collapsed=new Set();
     else if(q('#memo-chat-status')?.dataset.statusKind==='archived')status('#memo-chat-status','');
     syncLocks();
   }
-  async function selectThread(row){
+  // Before another conversation or project shows: late replies for the old one are dropped,
+  // its draft is kept, menus close and its job is no longer polled. Returns the new selection number.
+  function leaveCurrent(){
     const epoch=++selectionEpoch;
     saveDraft();
     closeMenu();
     clearTimeout(pollTimer);
     activeJob=null;
+    return epoch;
+  }
+  async function selectThread(row){
+    const epoch=leaveCurrent();
     pendingSelectionEpoch=epoch;
     busy(true);
     try{
@@ -665,11 +679,7 @@ const collapsed=new Set();
     }
   }
   function leaveThread(){
-    selectionEpoch++;
-    saveDraft();
-    closeMenu();
-    clearTimeout(pollTimer);
-    activeJob=null;
+    leaveCurrent();
     thread=null;
     selected.clear();
     busy(false);
@@ -681,10 +691,7 @@ const collapsed=new Set();
     renderComposer();
   }
   async function newThread(target=project,temporary=q('#memo-temporary').checked){
-    const epoch=++selectionEpoch;
-    saveDraft();
-    clearTimeout(pollTimer);
-    activeJob=null;
+    const epoch=leaveCurrent();
     busy(false);
     const fresh=await call('memo.thread_create',{project:target,temporary});
     if(epoch!==selectionEpoch)return;
@@ -828,8 +835,7 @@ const collapsed=new Set();
     f.input.focus();
   }
   async function mutateThread(row,changes){
-    const fresh=await call('memo.thread_get',{thread_id:row.id});
-    const result=await call('memo.thread_update',{thread_id:row.id,expected_revision:fresh.revision,changes});
+    const result=await changeThread('memo.thread_update',row.id,{changes});
     if(thread?.id===row.id){
       thread=result;
       if(result.archived&&!showArchived){
@@ -864,8 +870,7 @@ const collapsed=new Set();
     [row.pinned?'取消置顶':'置顶',()=>mutateThread(row,{pinned:!row.pinned})],
     [row.archived?'恢复到项目':'归档',()=>mutateThread(row,{archived:!row.archived})],
     ['复制对话',async()=>{
-      const fresh=await call('memo.thread_get',{thread_id:row.id});
-      const result=await call('memo.thread_duplicate',{thread_id:row.id,expected_revision:fresh.revision});
+      const result=await changeThread('memo.thread_duplicate',row.id);
       showArchived=false;
       await selectThread(result);
     }],
@@ -888,8 +893,7 @@ const collapsed=new Set();
     ['删除对话',()=>deleteThread(row),'memo-menu-danger','delete-thread:'+row.id]
   ],point);}
   async function deleteThread(row){
-    const fresh=await call('memo.thread_get',{thread_id:row.id});
-    await call('memo.thread_forget',{thread_id:row.id,expected_revision:fresh.revision});
+    await changeThread('memo.thread_forget',row.id);
     // Its answers being edited go with it (open or not), so closing the window does not ask about them.
     for(const [id,draft] of editing)if(draft.thread===row.id)editing.delete(id);
     if(thread?.id===row.id){
@@ -1030,6 +1034,18 @@ const collapsed=new Set();
   async function materialMetadata(target,a){
     const value=await call('memo.material_metadata',{project,artifact_id:a.id});
     if(!target.isConnected)return;
+    // Saves a change to this material's records and shows the material again.
+    const save=async changes=>{
+      await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes});
+      await previewMaterial(a);
+    };
+    // A field as a 0–100% slider with its value beside it; shown is the text before the first move.
+    const asPercent=(f,shown)=>{
+      Object.assign(f.input,{type:'range',min:0,max:100,className:'form-range'});
+      const out=create('output',shown??f.input.value+'%');
+      f.wrap.append(out);
+      f.input.oninput=()=>out.textContent=f.input.value+'%';
+    };
     const details=create('details',null,'desktop-settings-local-model-advanced memo-metadata'),
       summary=create('summary',t('重要性与记录'),'desktop-settings-disclosure');
     details.append(summary);
@@ -1037,16 +1053,9 @@ const collapsed=new Set();
       score=field('重要性',value.manual_score??50,false),
       reason=field('调整理由',value.manual_reason),
       clear=button('清除手动重要性',async()=>{
-        await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{manual_score:null,manual_reason:''}});
-        await previewMaterial(a);
+        await save({manual_score:null,manual_reason:''});
       },'memo-quiet-button');
-    score.input.type='range';
-    score.input.min=0;
-    score.input.max=100;
-    score.input.className='form-range';
-    const out=create('output',value.manual_score==null?t('未设置'):value.manual_score+'%');
-    score.wrap.append(out);
-    score.input.oninput=()=>out.textContent=score.input.value+'%';
+    asPercent(score,value.manual_score==null?t('未设置'):value.manual_score+'%');
     const info=create('details',null,'memo-saved-memory');
     info.append(create('summary',t('文献信息'),'desktop-settings-disclosure'));
     const bibliographic={...value.bibliography?.fields,...value.rule};
@@ -1076,29 +1085,20 @@ const collapsed=new Set();
         rule.source=source.input.value.trim();
         rule.observed_at=new Date().toISOString();
       }
-      await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{rule}});
-      await previewMaterial(a);
+      await save({rule});
     },'soft-button'));
     body.append(info,score.wrap,reason.wrap);
     const actions=create('div',null,'memo-actions');
     actions.append(clear,button('应用',async()=>{
-      await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{manual_score:Number(score.input.value),manual_reason:reason.input.value}});
-      await previewMaterial(a);
+      await save({manual_score:Number(score.input.value),manual_reason:reason.input.value});
     },'soft-button'));
     body.append(actions);
     if(a.kind==='derived'){
       const penalty=field('权威性保留比例',Math.round((value.penalty_override??value.effective_penalty)*100),false),
         why=field('调整理由',value.penalty_reason);
-      penalty.input.type='range';
-      penalty.input.min=0;
-      penalty.input.max=100;
-      penalty.input.className='form-range';
-      const out=create('output',penalty.input.value+'%');
-      penalty.wrap.append(out);
-      penalty.input.oninput=()=>out.textContent=penalty.input.value+'%';
+      asPercent(penalty);
       body.append(penalty.wrap,why.wrap,button('应用折扣调整',async()=>{
-        await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{penalty_override:Number(penalty.input.value)/100,penalty_reason:why.input.value}});
-        await previewMaterial(a);
+        await save({penalty_override:Number(penalty.input.value)/100,penalty_reason:why.input.value});
       }));
     }
     const records=create('details',null,'memo-saved-memory');
@@ -1106,8 +1106,7 @@ const collapsed=new Set();
     for(const key of ['annotations','citations'])for(const item of value[key]){
       const line=create('div',null,'memo-source-row');
       line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),button('×',async()=>{
-        await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{[key]:value[key].filter(r=>r.id!==item.id)}});
-        await previewMaterial(a);
+        await save({[key]:value[key].filter(r=>r.id!==item.id)});
       }));
       records.append(line);
     }
@@ -1116,8 +1115,7 @@ const collapsed=new Set();
     records.append(note.wrap,kind,button('添加记录',async()=>{
       if(!note.input.value.trim())return;
       const key=kind.value==='note'?'annotations':'citations';
-      await call('memo.material_metadata_save',{project,artifact_id:a.id,expected_revision:value.revision,changes:{[key]:[...value[key],{id:crypto.randomUUID(),text:note.input.value,type:kind.value}]}});
-      await previewMaterial(a);
+      await save({[key]:[...value[key],{id:crypto.randomUUID(),text:note.input.value,type:kind.value}]});
     },'memo-quiet-button'));
     body.append(records);
     if(value.history?.length){
@@ -1505,8 +1503,10 @@ const collapsed=new Set();
     await refresh();
     await poll();
   }
+  // The ticked evidence; with none ticked, all evidence of the last answer.
+  const chosenEvidence=()=>selected.size?[...selected]:lastEvidence.map(r=>r.id);
   async function tension(){
-    const ids=selected.size?[...selected]:lastEvidence.map(r=>r.id);
+    const ids=chosenEvidence();
     const pack=await call('memo.prepare_tension',{project,evidence_ids:ids});
     const view=dialog('张力分析准备');
     view.body.append(create('p','先核对研究对象、方法、指标和边界条件，再判断结论是否存在真实矛盾。'),create('pre',pack.comparison_facets.join(' · ')));
@@ -1518,7 +1518,7 @@ const collapsed=new Set();
     },'primary-button'));
   }
   async function propose(){
-    const ids=selected.size?[...selected]:lastEvidence.map(r=>r.id);
+    const ids=chosenEvidence();
     if(!ids.length)throw Error('FEEDBACK_EVIDENCE_REQUIRED');
     const d=dialog('提交知识回流草稿');
     const fields=knowledgeFields(d.body);
@@ -1611,11 +1611,8 @@ const collapsed=new Set();
     renderThread();
   }
   async function switchProject(value){
-    const epoch=++selectionEpoch;
-    saveDraft();
+    const epoch=leaveCurrent();
     settingsCreating=false;
-    clearTimeout(pollTimer);
-    activeJob=null;
     busy(false);
     project=value;
     thread=null;
@@ -1797,9 +1794,10 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       q('#memo-search-toggle').focus();
     }
   }
-  // At NARROW_WIDTH or less the conversation list and the evidence panel do not fit side by side (workspace.css's
-  // @media(max-width:1180px) is the same width): with both open, the list closes. Run when the evidence panel
-  // opens, by the button or by the window frame, and when the window gets narrower.
+  // At NARROW_WIDTH or less the conversation list and the evidence panel do not fit side by side (the frame
+  // narrows its panels at the same width, @media(max-width:1180px) in shared/route-base.css): with both open,
+  // the list closes. Run when the evidence panel opens, by the button or by the window frame, and when the
+  // window gets narrower.
   const NARROW_WIDTH=1180;
   function onePanelWhenNarrow(){
     const layout=q('#memo-layout');
@@ -1832,7 +1830,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     q('#memo-feedback-panel').hidden=tab!=='feedback';
     q('#memo-version-panel').hidden=tab!=='versions';
     if(tab==='versions')void renderVersions().catch(err=>fail(err,'#memo-evidence-status'));
-    q('#memo-evidence-resizer').setAttribute('aria-valuenow',String(Math.round(q('.memo-evidence').getBoundingClientRect().width)));
   }
   async function openMaterials(id=project){
     if(id!==project)await switchProject(id);
@@ -1864,30 +1861,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       });
     }
     q('#memo-project-materials-dialog').querySelectorAll('[data-memo-project-close],#memo-project-materials-close').forEach(b=>b.addEventListener('click',()=>q('#memo-project-materials-dialog').close()));
-    const resizer=q('#memo-evidence-resizer'),layout=q('#memo-layout');
-    let resizing=null;
-    const resize=value=>{
-      const width=Math.max(280,Math.min(520,value));
-      layout.style.setProperty('--memo-evidence-width',width+'px');
-      resizer.setAttribute('aria-valuenow',String(Math.round(width)));
-      Memorive.i18n.set(resizer,'frame.pixels',{size:Math.round(width)},'aria-valuetext');
-    };
-    resizer.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;
-      e.preventDefault();
-      const scale=layout.getBoundingClientRect().width/layout.offsetWidth;
-      resizing={x:e.clientX,width:q('.memo-evidence').getBoundingClientRect().width/scale,scale};
-      resizer.setPointerCapture(e.pointerId);
-    });
-    resizer.addEventListener('pointermove',e=>{if(resizing)resize(resizing.width+(resizing.x-e.clientX)/resizing.scale);});
-    resizer.addEventListener('pointerup',()=>resizing=null);
-    resizer.addEventListener('pointercancel',()=>resizing=null);
-    resizer.addEventListener('keydown',e=>{
-      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-      e.preventDefault();
-      const width=parseFloat(getComputedStyle(layout).getPropertyValue('--memo-evidence-width'))||340;
-      resize(e.key==='Home'?280:e.key==='End'?520:width+(e.key==='ArrowLeft'?16:-16));
-    });
   }
 
   function init(){
@@ -2109,8 +2082,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   }
   async function removeMaterials(ids){
     if(!thread)return;
-    const owner=thread.id,fresh=await call('memo.thread_get',{thread_id:owner});
-    const updated=await call('memo.material_remove',{thread_id:owner,expected_revision:fresh.revision,artifact_ids:ids});
+    const owner=thread.id,updated=await changeThread('memo.material_remove',owner,{artifact_ids:ids});
     if(thread?.id!==owner)return;
     thread=updated;
     await refresh();
