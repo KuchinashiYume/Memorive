@@ -33,9 +33,15 @@ def test_page_lookup_links_to_the_supplied_continuation_with_the_reported_value(
 
     text, ids = check(case["answer"], case["cited"])
     assert ids == [*case["cited"], next_part]
-    original_marker = "[" + str(case["cited"].index(source) + 1) + "]"
-    combined = original_marker + "[" + str(ids.index(next_part) + 1) + "]"
-    assert text == case["answer"].replace(original_marker, combined, 1)
+    # The new link belongs directly to a quotation from this source, even when a
+    # different paragraph happens to state the same number.
+    import re
+    marker = "[" + str(ids.index(next_part) + 1) + "]"
+    position = text.index(marker)
+    assert text[:position] + text[position + len(marker):] == case["answer"]
+    quoted = re.search(r'["“「‘]([^"”」’\n]+)["”」’]$', text[:position])
+    assert quoted and " ".join(quoted[1].split()) in " ".join(by_id[next_part]["text"].split())
+    assert case["printed_amount"] in quoted[1]
     assert job.passage_reference["cited"] == source and job.passage_reference["continuation"] == next_part
     assert check(text, ids) == (text, ids)
     correct = [next_part if i == source else i for i in case["cited"]]

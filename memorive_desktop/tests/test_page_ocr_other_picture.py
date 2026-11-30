@@ -127,3 +127,19 @@ def test_declined_transcription_recovers_from_the_source_figure(tmp_path, read, 
     assert provider.calls == (1 if legacy_cache else 2)
     assert read(provider, picture, source=digest, retries=2)["text"] == label
     assert provider.calls == (1 if legacy_cache else 2)
+
+
+def test_authored_prose_about_reproducing_a_result_survives_ocr_and_cache(tmp_path, read):
+    from pathlib import Path
+    from memorive.documents.processing.pipeline import _read_frontmatter
+
+    picture = (Path(__file__).resolve().parents[1] / "product/desktop/help/zh-CN/figures/d-states.jpg").read_bytes()
+    text = "I cannot reproduce the reported measurements. The second trial recorded 3.4 volts at room temperature."
+    model = Model(text)
+    assert read(model, picture)["text"] == text
+    assert read(model, picture)["text"] == text and model.calls == 1
+    header = ("---\npaper_id: sample\ntitle: Measurements\ndata_ownership: self\ndoc_type: literature\n"
+              "convert_report:\n  page_details:\n    - page_number: 1\n      selection_reason: image_requires_ocr\n---\n")
+    raw = tmp_path / "authored.md"
+    raw.write_text(header + "<!-- memorive:page:1 -->\n" + text, encoding="utf8")
+    assert _read_frontmatter(raw)["paper_id"] == "sample"
