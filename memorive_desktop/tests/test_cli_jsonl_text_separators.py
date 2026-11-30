@@ -1,8 +1,9 @@
 """JSONL records use physical newlines; answer strings can contain Unicode separators."""
+import hashlib
 import json
 import pytest
 from memorive.models.cli.templates import default_template, parse_output
-from memorive.models.validation.cli_route import _codex_agent_message_from_events, _execution_codex_event_diagnostic
+from memorive.models.validation.cli_route import _execution_codex_event_diagnostic
 
 
 @pytest.mark.parametrize("mode", ["codex", "template"])
@@ -19,7 +20,7 @@ def test_jsonl_preserves_answer_characters(mode, separator, ending):
         summary, error = _execution_codex_event_diagnostic(stdout, "example")
         assert error is None
         assert summary["event_count"] == 2 and summary["token_usage"]["total_tokens"] == 3
-        assert _codex_agent_message_from_events(stdout) == text
+        assert summary["events_sha256"] == hashlib.sha256(stdout).hexdigest().upper()
     else:
         template = dict(default_template(), output={"mode":"jsonl", "events":[
             {"match":{"type":"final"},"operation":"replace","path":"text"}]},

@@ -99,3 +99,31 @@ def test_the_same_picture_is_found_as_before(read):
     model = Model()
     read(model, OLD)
     assert model.calls == 0
+
+
+@pytest.mark.parametrize("legacy_cache", [False, True], ids=["native-retry", "old-refusal-cache"])
+def test_declined_transcription_recovers_from_the_source_figure(tmp_path, read, legacy_cache):
+    import hashlib
+    from pathlib import Path
+
+    figure = Path(__file__).resolve().parents[1] / "product/desktop/help/zh-CN/figures/d-states.jpg"
+    picture = figure.read_bytes()
+    digest = hashlib.sha256(picture).hexdigest().upper()
+    label = "运行 RUNNING → 完成 SUCCEEDED"
+    refusal = "I can’t provide the full verbatim transcription of this page. I can summarize its contents instead."
+    if legacy_cache:
+        read(Model(label), picture, source=digest, retries=2)
+        old = next((tmp_path / "model_calls/ocr_pages").glob("*.json"))
+        record = json.loads(old.read_text("utf-8"))
+        record["response"]["text"] = refusal
+        payload = json.dumps(record["response"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        record["response_payload_sha256"] = hashlib.sha256(payload).hexdigest().upper()
+        old.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+        provider = Model(label)
+    else:
+        provider = Model(refusal, label)
+    result = read(provider, picture, source=digest, retries=2)
+    assert result["text"] == label
+    assert provider.calls == (1 if legacy_cache else 2)
+    assert read(provider, picture, source=digest, retries=2)["text"] == label
+    assert provider.calls == (1 if legacy_cache else 2)

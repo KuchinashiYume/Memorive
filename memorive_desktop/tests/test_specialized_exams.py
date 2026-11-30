@@ -220,12 +220,15 @@ def test_live_specialized_transports_use_native_api_shapes_and_provider_default_
 
 _STATE_FIGURE = ATTEMPT_ROOT / "product/desktop/help/zh-CN/figures/d-states.jpg"
 _STATE_QUESTION = "Transcribe the completed state label and its English key."
-_STATE_LABEL = "完成 SUCCEEDED"
+_STATE_LABEL = "完成\u2028SUCCEEDED"
+_DECLINED_PAGE = "I can’t provide the full verbatim transcription of this page. I can summarize its contents instead."
 
 
 class _CodexOcrProcess:
-    def __init__(self, *, expose_model: bool = True, publish_final: bool = True) -> None:
+    def __init__(self, *, expose_model: bool = True, publish_final: bool = True, text: str = _STATE_LABEL, verdict: str = "transcribed") -> None:
+        self.text = text
         self.publish_final = publish_final
+        self.verdict = verdict
         self.calls: list[dict[str, Any]] = []
         self.expose_model = expose_model
 
@@ -235,17 +238,21 @@ class _CodexOcrProcess:
         assert argv[argv.index("--model") + 1] == "gpt-5.6-luna"
         assert Path(argv[argv.index("--image") + 1]).read_bytes() == _STATE_FIGURE.read_bytes()
         assert 'model_reasoning_effort="high"' in argv
-        assert "--output-schema" not in argv
+        final = self.text
+        if "--output-schema" in argv:
+            schema = json.loads(Path(argv[argv.index("--output-schema") + 1]).read_text(encoding="utf-8"))
+            assert self.verdict in schema["properties"]["status"]["enum"]
+            final = json.dumps({"status": self.verdict, "text": self.text if self.verdict == "transcribed" else ""}, ensure_ascii=False)
         assert request["stdin_bytes"] == _STATE_QUESTION.encode("utf-8")
         if self.publish_final and "--output-last-message" in argv:
-            Path(argv[argv.index("--output-last-message") + 1]).write_text(_STATE_LABEL, encoding="utf-8")
+            Path(argv[argv.index("--output-last-message") + 1]).write_text(final, encoding="utf-8")
         thread_started = {"type": "thread.started"}
         if self.expose_model:
             thread_started["model"] = "gpt-5.6-luna"
         events = [
             thread_started,
             {"type": "item.completed", "item": {"type": "agent_message", "text": "Reading the state diagram."}},
-            {"type": "item.completed", "item": {"type": "agent_message", "text": _STATE_LABEL}},
+            {"type": "item.completed", "item": {"type": "agent_message", "text": self.text}},
             {
                 "type": "turn.completed",
                 "usage": {"input_tokens": 200, "output_tokens": 20},
@@ -260,9 +267,11 @@ class _CodexOcrProcess:
         )
 
 
-@pytest.mark.parametrize("publish_final", [True, False], ids=["with-final", "missing-final"])
-def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_path: Path, publish_final: bool) -> None:
-    process = _CodexOcrProcess(publish_final=publish_final)
+@pytest.mark.parametrize("delivery", ["with-final", "missing-final", "declined", "declined-without-text", "unreadable"])
+def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_path: Path, delivery: str) -> None:
+    process = _CodexOcrProcess(publish_final=delivery != "missing-final",
+                              text=_DECLINED_PAGE if delivery == "declined" else _STATE_LABEL,
+                              verdict={"declined-without-text": "declined", "unreadable": "unreadable"}.get(delivery, "transcribed"))
     executable = tmp_path / "codex.exe"
     executable.write_bytes(b"fixture-codex-binary")
     runner = LiveModelValidationRunner(
@@ -300,7 +309,13 @@ def test_codex_cli_ocr_transport_binds_image_model_effort_and_actual_usage(tmp_p
         timeout_seconds=30,
     )
 
-    if not publish_final:
+    if delivery == "unreadable":
+        assert result["status"] == "FAILED" and result["reason"] == "OCR_PAGE_UNREADABLE"
+        return
+    if delivery in {"declined", "declined-without-text"}:
+        assert result["status"] == "FAILED" and result["reason"] == "OCR_TRANSCRIPTION_DECLINED"
+        return
+    if delivery == "missing-final":
         assert result["status"] == "FAILED" and result["reason"] == "CODEX_OCR_FINAL_MESSAGE_MISSING"
         return
     assert result["status"] == "PASS", result
