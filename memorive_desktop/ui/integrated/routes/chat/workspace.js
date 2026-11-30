@@ -152,7 +152,7 @@
   Object.assign(errors,{"AGENT_NAME_REQUIRED": "请填写 Agent 名称", "AGENT_SAVE_FIRST": "请先保存 Agent 设置", "AGENT_DESKTOP_MODEL_REQUIRED": "请先填写桌面 Agent 模型", "AGENT_DESKTOP_NOT_FOUND": "未找到桌面应用，请选择应用文件", "AGENT_APP_PATH_INVALID": "应用路径无效，请重新选择 EXE", "AGENT_CONFIG_INVALID": "请检查 Agent 配置", "HANDOFF_CHANGED": "交接文件已变化，请重新准备", "HANDOFF_NOT_FOUND": "交接资料不存在，请重新准备", "HANDOFF_VERSION_CHANGED": "研究内容已变化，请重新准备交接", "HANDOFF_SOURCE_CHANGED": "交接来源已变化，请更新索引并重新准备", "HANDOFF_THREAD_CHANGED": "原对话已不可用，请从当前对话重新交接", "HANDOFF_LEGACY_RECREATE_REQUIRED": "请重新准备带有版本记录的交接", "HANDOFF_BINDING_MISMATCH": "交接记录不匹配，请重新准备", "FEEDBACK_EVIDENCE_REQUIRED": "请选择当前有效的来源", "FEEDBACK_REVISION_PARENT_CONFLICT": "修订不能依赖将被替换的旧知识，请选择当前原始来源", "EVIDENCE_NO_CURRENT_SOURCE": "所选知识的来源已失效，请选择当前有效的原始资料", "HANDOFF_NO_CURRENT_SOURCE": "暂无可交接的有效资料，请更新来源后重新准备"});
 Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请确认后重新提交", "ANSWER_ANCESTOR_CHANGED": "之前的回答已修改，请在当前路径重新提问", "RETRY_CONTEXT_EXCEEDS_CONTEXT_BUDGET": "本次风格调整超出上下文容量，请重新提问", "RETRY_TOPIC_CONTEXT_CHANGED": "课题条件已变化，请在当前资料下重新提问", "RETRY_CONTEXT_UNAVAILABLE": "此历史回答没有完整生成记录，无法重试", "RETRY_MATERIAL_SCOPE_CHANGED": "资料范围已变化，请重新提问", "MEMORY_CHANGED_DURING_REQUEST": "使用的记忆已变化，本次结果未保存", "CHAT_MODEL_CONFIGURATION_CHANGED": "模型配置已变化，请确认后重新提交", "RETRY_SIDE_EFFECT_NOT_ALLOWED": "此操作不能通过回答重试再次执行", "RETRY_MODEL_REQUIRED": "资料摘录模式不支持生成重试"});
   const dirtyForm=new Map(),memoryChanges=new Map(),memoryExpanded=new Set();
-  let settingsCreating=false,saveInFlight=false,modelInFlight=false,modelDraftTarget=null,agentLabels=[];
+  let settingsCreating=false,saveInFlight=false,modelInFlight=false,modelDraftTarget=null;
   const formIds=['memo-model','memo-memory-enabled','memo-interest-enabled','memo-context','memo-recent','memo-agent','memo-agent-model','memo-custom-agents','memo-desktop-agents','memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'];
   const formKey=id=>['memo-project-name','memo-vault'].includes(id)?(settingsCreating?'::new-project':project)+':'+id:id;
   function markDirty(id){
@@ -1782,11 +1782,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     const name=agentName(state?.settings.agent);
     q('#memo-handoff').dataset.desktopTip=t('交给 Agent')+' · '+t(name);
   }
-  async function refreshAgents(){
-    const settings=await call('settings.get_state');
-    agentLabels=[...new Set((settings.settings?.cli_services||[]).filter(s=>s.enabled&&(s.models||[]).length).map(s=>s.display_name||({codex_cli:'Codex',claude_code:'Claude Code',claude_code_cli:'Claude Code'}[s.adapter_id])||s.adapter_id))];
-    updateAgentTip();
-  }
   function openSearch(open){
     q('#memo-search-wrap').hidden=!open;
     q('#memo-search-toggle').setAttribute('aria-expanded',String(open));
@@ -1893,7 +1888,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       const width=parseFloat(getComputedStyle(layout).getPropertyValue('--memo-evidence-width'))||340;
       resize(e.key==='Home'?280:e.key==='End'?520:width+(e.key==='ArrowLeft'?16:-16));
     });
-    refreshAgents().catch(()=>{});
   }
 
   function init(){
@@ -2059,14 +2053,12 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     Memorive.settingsBridge?.registerSaveParticipant('research-workspace',{isDirty:hasSettingsDraft,save:saveSettings,discard:revertSettings,validate:()=>customAgentsValid()&&(!hasSettingsDraft()||(Number(q('#memo-context').value)>=8000&&Number(q('#memo-context').value)<=64000&&Number.isInteger(Number(q('#memo-recent').value))&&Number(q('#memo-recent').value)>=2&&Number(q('#memo-recent').value)<=24))});
     window.addEventListener('desktop:settings-category-changed',e=>{if(e.detail.category==='research-workspace'){
       refresh().catch(fail);
-      refreshAgents().catch(()=>{});
     }});
     let lastRoute='';
     const loadRoute=()=>{
       const r=Memorive.app?.inspect().active_route;
       if(r!==lastRoute){
         lastRoute=r;
-        if(r==='chat')refreshAgents().catch(()=>{});
         if(r==='chat'||r==='settings')refresh().then(()=>{if(r==='chat')renderThread();}).catch(fail);
       }
     };
