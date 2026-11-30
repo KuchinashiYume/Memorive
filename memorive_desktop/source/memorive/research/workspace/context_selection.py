@@ -12,7 +12,7 @@ from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
 from memorive.research.workspace.store import CONTEXT_CHARS
 
-REVISION = 'found-parts-then-source-result-constraint-design-budget-v5'
+REVISION = 'found-parts-then-source-result-constraint-design-budget-v6'
 LOCAL_CHARS = 24000
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
@@ -204,21 +204,61 @@ _TABLE_CAPTION = re.compile(r'^[ \t#*|_>]*(?:<caption\b[^>\n]*>[ \t*]*)?' + _TAB
 _TABLE_ROWS = re.compile(r'<tr[\s>]|^[ \t]*\|[^\n]*\|', re.I | re.M)
 
 
+_ROW_VALUES = re.compile(r'(?<!\w)\d[\d,.]*(?:\s*%)?')
+_PAGE_ORDINALS = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split()
+_PAGE_NUMBER = re.compile(r'\b(?:physical\s+)?(?:pdf\s+)?page\s*#?\s*(\d{1,8})\b|第\s*(\d{1,8})\s*[页頁]|(\d{1,8})\s*ページ', re.I)
+_ORDINAL_PAGE = re.compile(r'\b(' + '|'.join(_PAGE_ORDINALS) + r'|\d{1,8}(?:st|nd|rd|th))\s+(?:physical\s+)?(?:PDF\s+)?page\b', re.I)
+
+
+def requested_page_excerpts(refs, question, words):
+    """Give the named physical page room even when an unlocated summary ranks higher."""
+    question = unicodedata.normalize('NFKC', question)
+    numbers = {int(next(n for n in m.groups() if n)) for m in _PAGE_NUMBER.finditer(question)}
+    for word in _ORDINAL_PAGE.findall(question.lower()):
+        numbers.add(int(word[:-2]) if word[0].isdigit() else 1 + _PAGE_ORDINALS.index(word))
+    pages = [ref for ref in refs if ref.get('page') in numbers and ref.get('material_layer') in {'original', 'cleaned'}]
+    return pack_order(pages, question, words) if pages else []
+
+
+def has_table_rows(text):
+    """Text-layer tables may continue as plain numeric rows after a formatted header."""
+    return bool(_TABLE_ROWS.search(text)) or any(len(_ROW_VALUES.findall(line)) >= 3 for line in text.splitlines())
+
+
 def named_tables(refs, question):
-    """The original table rows when a question explicitly names a numbered table."""
+    """Keep a table's caption and adjacent row excerpts from the same source page."""
     requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
     if not requested:
         return []
-    selected, seen = [], set()
+    pages = collections.defaultdict(list)
     for ref in refs:
-        if ref.get('page') is None or ref.get('material_layer') not in {'original', 'cleaned'}:
-            continue
-        text = unicodedata.normalize('NFKC', ref['text'])
-        labels = {m[1].casefold() for m in _TABLE_CAPTION.finditer(text)} & requested
-        keys = {(document_key(ref), label) for label in labels}
-        if keys - seen and _TABLE_ROWS.search(text):
-            selected.append(ref)
-            seen.update(keys)
+        if ref.get('page') is not None and ref.get('material_layer') in {'original', 'cleaned'}:
+            pages[(ref['artifact_id'], ref['page'])].append(ref)
+    selected, seen = [], set()
+    for rows in pages.values():
+        rows.sort(key=lambda ref: (ref.get('line_start') or 0, ref['id']))
+        for i, ref in enumerate(rows):
+            text = unicodedata.normalize('NFKC', ref['text'])
+            labels = {m[1].casefold() for m in _TABLE_CAPTION.finditer(text)} & requested
+            keys = {(ref['artifact_id'], label) for label in labels}
+            if not keys - seen:
+                continue
+            body = []
+            previous = ref
+            for following in rows[i+1:]:
+                if not previous.get('line_end') or following.get('line_start') != previous['line_end'] + 1:
+                    break
+                section = unicodedata.normalize('NFKC', following['text'])
+                caption = _TABLE_CAPTION.search(section)
+                if not has_table_rows(section[:caption.start()] if caption else section):
+                    break
+                body.append(following)
+                if caption:
+                    break
+                previous = following
+            if body or has_table_rows(text):
+                selected.extend([ref, *pack_order(body, question)])
+                seen.update(keys)
     return selected
 
 
@@ -236,7 +276,9 @@ def compose(found, read, question, words, room, cost):
         used += more
         return True
 
-    tables = [ref for ref in named_tables(found + read, question) if admit(ref, ref['text'], room)]
+    candidates = list({ref['id']: ref for ref in found + read}.values())
+    located = named_tables(candidates, question) + requested_page_excerpts(candidates, question, words)
+    located = [ref for ref in located if ref['id'] not in shown and admit(ref, ref['text'], room)]
     reserved = set(shown)
     read = [ref for ref in read if ref['id'] not in reserved]
     limit = room // 2 if read else room
@@ -255,7 +297,7 @@ def compose(found, read, question, words, room, cost):
     for ref in found:
         if ref['id'] in shown:
             admit(ref, ref['text'], room)
-    order = dict.fromkeys(r['id'] for r in tables + found + chosen)
+    order = dict.fromkeys(r['id'] for r in located + found + chosen)
     return [shown[identity] for identity in order if identity in shown]
 
 

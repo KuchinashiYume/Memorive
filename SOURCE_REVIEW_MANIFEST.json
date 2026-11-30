@@ -2416,7 +2416,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b47d95a1234e106d099984476b77ddf0fe2d60073bd62a40b85ab24bcd3cbf0f",
+      "sha256": "ced256d1bf4ef5b942d9fc3173b2aad2def1eff2d378248df034655eb01e3495",
       "bytes": 271367
     },
     {
@@ -7211,8 +7211,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/context_selection.py",
-      "sha256": "869066eebbd26fcada1defc4143ff9c2d9ee42046a504ad466e2798ce89e258e",
-      "bytes": 19495
+      "sha256": "54ffefd9351686e80e447279e9350ea9c793428f2e45f5680641dbea853101b8",
+      "bytes": 21932
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/conversation_backfill.py",
