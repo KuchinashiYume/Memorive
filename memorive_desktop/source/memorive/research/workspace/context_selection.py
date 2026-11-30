@@ -12,7 +12,7 @@ from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
 from memorive.research.workspace.store import CONTEXT_CHARS
 
-REVISION = 'found-parts-then-source-result-constraint-design-budget-v6'
+REVISION = 'found-parts-then-source-result-constraint-design-budget-v7'
 LOCAL_CHARS = 24000
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
@@ -283,6 +283,54 @@ def named_tables(refs, question):
     return selected
 
 
+_NOTE_LINE = re.compile(r'([*†‡§¶‖]+)[ \t]+(\S[^\n]*)')
+_OTHER_TABLES = re.compile(r'\b(?:other|another|across|between|both|all|multiple)\s+(?:the\s+)?tables?\b|'
+                           r'\belsewhere\b|其他表|其它表|另[一张張個个]*表|跨表|他の表|別の表|表間', re.I)
+
+
+def _other_table_notes(candidates, supplied, question):
+    """Identify a duplicate note only if its adjacent original table establishes a different owner."""
+    requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    if len(requested) != 1 or _OTHER_TABLES.search(question):
+        return set()
+    marks = collections.defaultdict(set)
+    for ref in supplied:
+        text = unicodedata.normalize('NFKC', ref['text'])
+        first = next((m for m in _TABLE_CAPTION.finditer(text) if m[1].casefold() in requested), None)
+        for line in (text[first.start():] if first else text).splitlines():
+            caption = _TABLE_CAPTION.match(line)
+            if caption and caption[1].casefold() not in requested:
+                break
+            if match := _NOTE_LINE.fullmatch(line.strip()):
+                marks[ref['artifact_id'], _scoring_text(match[2]).strip()].add(match[1])
+    if not marks:
+        return set()
+    ends = {(r.get('artifact_id'), r['page'], r['line_end']): r for r in candidates
+            if r.get('material_layer') in {'original', 'cleaned'} and r.get('page') and r.get('line_end')}
+    excluded = set()
+    for ref in candidates:
+        if ref.get('material_layer') not in {'original', 'cleaned'} or not ref.get('page'):
+            continue
+        note = _NOTE_LINE.fullmatch(ref['text'].strip())
+        owners = marks.get((ref['artifact_id'], _scoring_text(note[2]).strip())) if note else None
+        if not owners or note[1] in owners:
+            continue
+        row = ref
+        while row.get('line_start'):
+            earlier = ends.get((ref['artifact_id'], ref['page'], row['line_start'] - 1))
+            if not earlier or (earlier.get('line_start') or 0) >= row['line_start']:
+                break
+            captions = list(_TABLE_CAPTION.finditer(unicodedata.normalize('NFKC', earlier['text'])))
+            if captions:
+                if captions[-1][1].casefold() not in requested:
+                    excluded.add(ref['id'])
+                break
+            if not has_table_rows(earlier['text']):
+                break
+            row = earlier
+    return excluded
+
+
 def compose(found, read, question, words, room, cost):
     """[(excerpt, the text of it that is shown)] within room characters. found: the search's results, best first.
     read: excerpts of documents that are read in full; they get half of the room. cost(ref, text): its characters."""
@@ -298,10 +346,14 @@ def compose(found, read, question, words, room, cost):
         return True
 
     candidates = list({ref['id']: ref for ref in found + read}.values())
-    located = named_tables(candidates, question) + requested_page_excerpts(candidates, question, words)
-    located = [ref for ref in located if ref['id'] not in shown and admit(ref, ref['text'], room)]
+    tables = named_tables(candidates, question)
+    pages = requested_page_excerpts(candidates, question, words)
+    located = [ref for ref in tables + pages if ref['id'] not in shown and admit(ref, ref['text'], room)]
     reserved = set(shown)
-    read = [ref for ref in read if ref['id'] not in reserved]
+    excluded = _other_table_notes(candidates, [r for r in tables if r['id'] in reserved], question)
+    excluded.difference_update(r['id'] for r in pages)
+    found = [ref for ref in found if ref['id'] not in excluded]
+    read = [ref for ref in read if ref['id'] not in reserved and ref['id'] not in excluded]
     limit = room // 2 if read else room
     for n, ref in enumerate(found):
         if ref['id'] in reserved:
