@@ -8,6 +8,7 @@ import ctypes
 import hashlib
 import math
 import os
+import re
 from pathlib import Path
 import struct
 import time
@@ -19,6 +20,10 @@ class VisibleUiCaptureError(RuntimeError):
     """A fail-closed visible-UI boundary error with no page content attached."""
 
 
+_WEB_SOURCE_PANEL = re.compile(
+    r"(?:搜索到\s*)?\d+\s*个网页|(?:searched\s+)?\d+\s+(?:web\s+)?(?:pages?|sites?|sources?)",
+    re.IGNORECASE,
+)
 _ADDRESS_NAMES = {
     "address and search bar",
     "address bar",
@@ -129,9 +134,12 @@ class EdgeDeepSeekVisibleUIReader:
                 PropertyCondition,
                 ScrollAmount,
                 ScrollPattern,
+                TextPattern,
                 TreeScope,
+                TreeWalker,
                 ValuePattern,
             )
+            from System.Windows.Automation.Text import TextPatternRangeEndpoint
         except Exception as error:
             raise VisibleUiCaptureError("DEEPSEEK_UIA_RUNTIME_UNAVAILABLE") from error
         return {
@@ -142,6 +150,9 @@ class EdgeDeepSeekVisibleUIReader:
             "PropertyCondition": PropertyCondition,
             "ScrollAmount": ScrollAmount,
             "ScrollPattern": ScrollPattern,
+            "RawViewWalker": TreeWalker.RawViewWalker,
+            "TextPattern": TextPattern,
+            "TextEndpoint": TextPatternRangeEndpoint,
             "TreeScope": TreeScope,
             "ValuePattern": ValuePattern,
         }
@@ -410,6 +421,83 @@ class EdgeDeepSeekVisibleUIReader:
             merged.extend(page[overlap:])
         return merged
 
+    @staticmethod
+    def _class_tokens(element: Any) -> set[str]:
+        return set(str(getattr(element.Current, "ClassName", "") or "").split())
+
+    @classmethod
+    def _is_deepseek_list(cls, element: Any) -> bool:
+        return (cls.provider_id == "deepseek" and hasattr(element, "Current")
+                and "ds-virtual-list" in cls._class_tokens(element))
+
+    @staticmethod
+    def _raw_children(element: Any, walker: Any) -> Iterable[Any]:
+        child = walker.GetFirstChild(element)
+        while child is not None:
+            yield child
+            child = walker.GetNextSibling(child)
+
+    @classmethod
+    def _deepseek_bubble(cls, row: Any, text_pattern: Any, api: dict[str, Any]) -> dict[str, str]:
+        # Read a whole rendered message. Inline bold, list markers and links share one
+        # native text range. Their screen positions are unrelated to the author's role.
+        walker = api["RawViewWalker"]
+        body = text_pattern.RangeFromChild(row)
+        user_classes = {"ds-user-message", "ds-chat-user-message", "fbb737a4"}
+        children = list(cls._raw_children(row, walker))
+        excluded = []
+        assistant_body_found = False
+        pending = [(child, True) for child in reversed(children)]
+        while pending:
+            element, direct = pending.pop()
+            classes = cls._class_tokens(element)
+            if user_classes.intersection(classes):
+                text = str(body.GetText(-1)).replace("\ufffc", "")
+                return {"role": "user", "text": _clean_text(text)}
+            if "ds-markdown-cite" in classes:
+                excluded.append(text_pattern.RangeFromChild(element))
+                continue
+            markdown = any(token == "ds-markdown" or token.startswith("ds-markdown-")
+                           for token in classes)
+            if markdown or "ds-assistant-message-main-content" in classes:
+                assistant_body_found = True
+            kind = element.Current.ControlType
+            if direct and not markdown and kind == api["ControlType"].Group:
+                span = text_pattern.RangeFromChild(element)
+                label = str(span.GetText(-1)).replace("\ufffc", "").strip()
+                # Only a separate source panel can be removed. Identical words in
+                # a reply's paragraphs or in a user message belong to the author.
+                if _WEB_SOURCE_PANEL.fullmatch(label):
+                    image = api["PropertyCondition"](api["AutomationElement"].ControlTypeProperty,
+                                                     api["ControlType"].Image)
+                    if element.FindFirst(api["TreeScope"].Descendants, image) is not None:
+                        excluded.append(span)
+                        continue
+            if kind not in (api["ControlType"].Text, api["ControlType"].Image):
+                children = list(cls._raw_children(element, walker))
+                pending.extend((child, False) for child in reversed(children))
+        if not assistant_body_found:
+            raise VisibleUiCaptureError("DEEPSEEK_VISIBLE_TURN_BOUNDARY_UNRESOLVED")
+        # Remove only the ranges of the citation controls and source panels. The
+        # same numbers or source names elsewhere in the answer remain intact.
+        start, end = api["TextEndpoint"].Start, api["TextEndpoint"].End
+        parts = []
+        for span in excluded:
+            before = body.Clone()
+            before.MoveEndpointByRange(end, span, start)
+            parts.append(str(before.GetText(-1)))
+            body.MoveEndpointByRange(start, span, end)
+        parts.append(str(body.GetText(-1)))
+        return {"role": "assistant", "text": _clean_text("".join(parts).replace("\ufffc", ""))}
+
+    @classmethod
+    def _deepseek_page_turns(cls, element: Any, text_pattern: Any, api: dict[str, Any]) -> list[dict[str, str]]:
+        condition = api["PropertyCondition"](api["AutomationElement"].ControlTypeProperty,
+                                             api["ControlType"].Group)
+        groups = element.FindAll(api["TreeScope"].Descendants, condition)
+        return [cls._deepseek_bubble(group, text_pattern, api) for group in _collection_values(groups)
+                if "ds-message" in cls._class_tokens(group) and cls._rect(group) is not None]
+
     @classmethod
     def _scroll_target(cls, document: Any, api: dict[str, Any]) -> tuple[Any, Any] | None:
         candidates: list[Any] = [document]
@@ -421,7 +509,7 @@ class EdgeDeepSeekVisibleUIReader:
             candidates.extend(_collection_values(descendants))
         except Exception:
             pass
-        ranked: list[tuple[float, Any, Any]] = []
+        ranked: list[tuple[bool, float, Any, Any]] = []
         for element in candidates:
             try:
                 pattern = element.GetCurrentPattern(api["ScrollPattern"].Pattern)
@@ -434,11 +522,13 @@ class EdgeDeepSeekVisibleUIReader:
                 continue
             rect = cls._rect(element)
             area = rect[2] * rect[3] if rect else 0.0
-            ranked.append((area, element, pattern))
+            # DeepSeek puts conversation scrolling on an inner list. Its larger
+            # document and its independent sidebar are not conversation boundaries.
+            ranked.append((area > 0 and cls._is_deepseek_list(element), area, element, pattern))
         if not ranked:
             return None
-        ranked.sort(key=lambda value: value[0], reverse=True)
-        return ranked[0][1], ranked[0][2]
+        ranked.sort(key=lambda value: value[:2], reverse=True)
+        return ranked[0][2], ranked[0][3]
 
     @classmethod
     def _turn_pages_for_document(
@@ -450,6 +540,12 @@ class EdgeDeepSeekVisibleUIReader:
         if target is None:
             raise VisibleUiCaptureError("DEEPSEEK_SCROLL_BOUNDARY_UNAVAILABLE")
         scroll_element, scroll_pattern = target
+        text_pattern = None
+        if cls._is_deepseek_list(scroll_element):
+            try:
+                text_pattern = document.GetCurrentPattern(api["TextPattern"].Pattern)
+            except Exception as error:
+                raise VisibleUiCaptureError("DEEPSEEK_VISIBLE_TURN_BOUNDARY_UNRESOLVED") from error
         try:
             original = float(scroll_pattern.Current.VerticalScrollPercent)
             scrollable = bool(scroll_pattern.Current.VerticallyScrollable)
@@ -464,8 +560,13 @@ class EdgeDeepSeekVisibleUIReader:
             attempts = 0
             previous_percent = -1.0
             while True:
-                nodes = cls._visible_text_nodes(document, api)
-                turns = cls._merge_turns(nodes, require_both_roles=False)
+                if text_pattern is None:
+                    nodes = cls._visible_text_nodes(document, api)
+                    turns = cls._merge_turns(nodes, require_both_roles=False)
+                else:
+                    turns = cls._deepseek_page_turns(scroll_element, text_pattern, api)
+                    if not turns or any(not turn["text"] for turn in turns):
+                        raise VisibleUiCaptureError("DEEPSEEK_VISIBLE_TURN_BOUNDARY_UNRESOLVED")
                 if turns:
                     pages.append(turns)
                 try:
