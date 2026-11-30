@@ -194,6 +194,35 @@ def _straight(run, columns):
     return True
 
 
+def _label_owner(rows, index, anchors, boundary):
+    """Return the adjacent data row for a wrapped label or keep an ambiguous line separate."""
+    at = bisect(anchors, index)
+    neighbors = anchors[max(0, at - 1):at + 1]
+    word = rows[index][0]
+    if len(neighbors) == 1:
+        near = neighbors[0]
+        return near if abs(rows[near][0].base - word.base) <= 1.5 * word.size else index
+    if len(neighbors) != 2:
+        return index
+    above, below = neighbors
+    up = rows[above][0].base - word.base
+    down = word.base - rows[below][0].base
+    if abs(up - down) > .2 * word.size:
+        return above if up < down else below
+
+    def would_wrap(first, second):
+        # With uniform leading, identify which first line ran out of horizontal space.
+        label = [w for w in rows[first] if w.x1 < boundary]
+        next_word = rows[second][0]
+        return bool(label and next_word.x1 < boundary
+                    and label[-1].x1 + next_word.size / 4 + next_word.x1 - next_word.x0 > boundary)
+
+    from_above, to_below = would_wrap(above, index), would_wrap(index, below)
+    if from_above == to_below:
+        return index
+    return above if from_above else below
+
+
 def _grid_markdown(table, line_of, write):
     """Join multiline labels within their printed cell, including detached note marks."""
     headings = {id(w) for w in table.header}
@@ -206,12 +235,17 @@ def _grid_markdown(table, line_of, write):
 
     header_lines = [row_text(row) for row in _rows(table.header, line_of)]
     output = [[' '.join(s for s in column if s) for column in zip(*header_lines)]]
-    for row in _rows([w for w in table.words if id(w) not in headings], line_of):
-        cells = row_text(row)
-        if len(output) > 1 and not any(cells[1:]):
-            output[-1][0] = (output[-1][0] + ' ' + cells[0]).strip()
-        else:
-            output.append(cells)
+    rows = _rows([w for w in table.words if id(w) not in headings], line_of)
+    values = [row_text(row) for row in rows]
+    anchors = [i for i, cells in enumerate(values) if any(cells[1:])]
+    labels = collections.defaultdict(list)
+    for i, cells in enumerate(values):
+        owner = i if any(cells[1:]) else _label_owner(rows, i, anchors, table.breaks[0])
+        if values[i][0]:
+            labels[owner].append(values[i][0])
+    for i, cells in enumerate(values):
+        if i in labels or any(cells[1:]):
+            output.append([' '.join(labels[i]), *cells[1:]])
     rendered = ['| ' + ' | '.join(c.replace('|', '\\|') for c in row) + ' |' for row in output]
     rendered.insert(1, '|' + '---|' * len(output[0]))
     return '\n'.join(rendered).replace(SOFT_HYPHEN, '-')

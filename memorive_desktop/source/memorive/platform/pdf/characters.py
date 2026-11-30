@@ -295,6 +295,9 @@ def _fill_lines(page, items, angle, turn):
             if hyphen is not None and (char.x0 < hyphen.x0 or abs(char.base - hyphen.base) > .5 * char.size):
                 end_line()
             hyphen = None
+            # PDFium can omit the space even across separately positioned table columns.
+            if chars and char.x0 - chars[-1].x1 > max(char.size, chars[-1].size):
+                end_word()
             if not words and not chars:
                 place = style.place
             chars.append(char)

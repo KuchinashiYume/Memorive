@@ -72,7 +72,8 @@ CHAT_RULES=CHAT_RULES_V5.replace(
     'source titles and supplied physical page numbers where useful; '
     'do not print internal ev_, artifact, document or job identifiers. '
     'Never put titles or page locators inside machine ID strings.')+'''
-For a direct lookup, give the requested value, unit or meaning and its source.
+For a direct lookup, cite the excerpt containing the requested value with its unit or meaning.
+When a source sentence spans two excerpts, cite both IDs at that sentence.
 Include an extra explanation when it changes how to read that value. Preserve
 which entity a verb acts on: a property measured on an object is not itself
 the object of an intervention. Name the entity if a pronoun could refer to

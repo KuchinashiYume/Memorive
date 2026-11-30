@@ -8,7 +8,9 @@ _DECLINES_TRANSCRIPTION = re.compile(
     r"^(?:(?:i(?:'m| am) sorry|sorry)\s*[,!.:—-]?\s*(?:but\s+)?)?"
     r"(?:i (?:can't|cannot|couldn't)|i(?:'m| am) (?:unable|not able|not permitted) to|"
     r"i (?:have to|must) (?:decline|refuse) to)\s+"
-    r"(?:(?:transcribe|reproduce|copy)\b|(?:provide|give|supply|share)\b"
+    r"(?:(?:transcribe|reproduce|copy)\s+(?:(?:the|this|that|your|an?)\s+)?"
+    r"(?:(?:entire|full|original|provided|attached)\s+)*(?:page|image|document|text|scan|article|passage)\b"
+    r"|(?:provide|give|supply|share)\b"
     r"[^.!?\n]{0,125}\b(?:transcription|transcript|verbatim|full text|word.for.word))",
     re.IGNORECASE,
 )

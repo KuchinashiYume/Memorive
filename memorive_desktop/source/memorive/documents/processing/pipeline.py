@@ -69,10 +69,6 @@ def _read_frontmatter(rawmd_path) -> dict:
             "step": "读 RawMD frontmatter", "error": f"RawMD 不存在: {p}", "source": str(p)})
         raise DocumentProcessingError(f"RawMD 不存在: {p}")
     raw = p.read_text(encoding="utf-8")
-    from memorive.documents.processing.ocr_page_rescue import declined_ocr_pages
-    declined_pages = declined_ocr_pages(raw)
-    if declined_pages:
-        raise DocumentProcessingError(f"OCR_TRANSCRIPTION_DECLINED: pages_failed={declined_pages}")
     parts = split_front_matter(raw)
     if parts is None:
         log_error(_MODULE, "RawMD frontmatter 非法", context={
@@ -85,6 +81,10 @@ def _read_frontmatter(rawmd_path) -> dict:
             "step": "读 RawMD frontmatter", "error": f"frontmatter 解析非 dict:{type(fm).__name__}",
             "source": str(p)})
         raise DocumentProcessingError(f"RawMD frontmatter 解析异常(非 dict): {p}")
+    from memorive.documents.processing.ocr_page_rescue import declined_pages_in_body
+    declined_pages = declined_pages_in_body(fm, parts[2])
+    if declined_pages:
+        raise DocumentProcessingError(f"OCR_TRANSCRIPTION_DECLINED: pages_failed={declined_pages}")
     for k in ("paper_id", "title", "data_ownership", "doc_type"):
         v = fm.get(k)
         if not (isinstance(v, str) and v.strip()):

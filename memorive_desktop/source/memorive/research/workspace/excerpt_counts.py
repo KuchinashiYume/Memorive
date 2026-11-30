@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-from memorive.research.workspace.context_selection import confirmed_table_excerpt_ids
+from memorive.research.workspace.context_selection import confirmed_table_excerpt_ids, requested_table_labels, table_labels
 
 _SMALL = "zero one two three four five six seven eight nine ten".split()
 _CJK = dict(zip("零一二三四五六七八九", range(10)), 两=2, 兩=2)
@@ -46,6 +46,8 @@ def reconcile_table_excerpt_count(text, question, evidence):
     found = []
     result = []
     ids = None
+    requested = requested_table_labels(question)
+    scope = requested
     fence = ""
     for line in text.splitlines(keepends=True):
         marker = re.match(r"^ {0,3}(\x60{3,}|~{3,})", line)
@@ -54,12 +56,13 @@ def reconcile_table_excerpt_count(text, question, evidence):
                 fence = marker[1]
             elif marker[1].startswith(fence):
                 fence = ""
-        elif not fence:
+        elif not fence and not line.lstrip().startswith(">"):
+            scope = table_labels(line) or scope
             list_marker = re.match(r' {0,3}(?:\d{1,9}[.)、]|[-+*])[ \t]+', line)
             start = list_marker.end() if list_marker else 0
             for pattern, corrected in _REPORTS:
                 match = pattern.match(line, start)
-                if not match:
+                if not match or scope != requested:
                     continue
                 if ids is None:
                     ids = confirmed_table_excerpt_ids(evidence, question)

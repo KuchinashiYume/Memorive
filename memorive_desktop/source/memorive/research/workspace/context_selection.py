@@ -12,7 +12,7 @@ from memorive.research.workspace.answer_coverage import document_key, pack_order
 from memorive.research.workspace.evidence import tokens
 from memorive.research.workspace.store import CONTEXT_CHARS
 
-REVISION = 'found-parts-then-source-result-constraint-design-budget-v7'
+REVISION = 'found-parts-then-source-result-constraint-design-budget-v8'
 LOCAL_CHARS = 24000
 HEADING = re.compile(
     r'^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s*)?'
@@ -200,6 +200,8 @@ def part_of(ref):
 
 _TABLE_LABEL = r'(?:table|表)\s*([sS]?\d+(?:\.\d+)*(?:[a-z](?![a-z]))?)(?![a-z0-9])'
 _TABLE_QUESTION = re.compile(r'(?<![a-z])' + _TABLE_LABEL, re.I)
+_EXCLUDE_BEFORE = re.compile(r'(?:\b(?:ignore|skip|exclude|omit|except|without)\s+(?:the\s+)?|忽略|略过|排除|不参考|不引用)\s*$', re.I)
+_EXCLUDE_AFTER = re.compile(r'\s*(?:を|は|は対象から)(?:除く|除外|無視)')
 _TABLE_CAPTION = re.compile(r'^[ \t#*|_>]*(?:<caption\b[^>\n]*>[ \t*]*)?' + _TABLE_LABEL, re.I | re.M)
 _TABLE_ROWS = re.compile(r'<tr[\s>]|^[ \t]*\|[^\n]*\|', re.I | re.M)
 
@@ -208,6 +210,16 @@ _ROW_VALUES = re.compile(r'(?<!\w)\d[\d,.]*(?:\s*%)?')
 _PAGE_ORDINALS = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split()
 _PAGE_NUMBER = re.compile(r'\b(?:physical\s+)?(?:pdf\s+)?page\s*#?\s*(\d{1,8})\b|第\s*(\d{1,8})\s*[页頁]|(\d{1,8})\s*ページ', re.I)
 _ORDINAL_PAGE = re.compile(r'\b(' + '|'.join(_PAGE_ORDINALS) + r'|\d{1,8}(?:st|nd|rd|th))\s+(?:physical\s+)?(?:PDF\s+)?page\b', re.I)
+
+
+def table_labels(text):
+    return {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', text))}
+
+
+def requested_table_labels(question):
+    text = unicodedata.normalize('NFKC', question)
+    return {m[1].casefold() for m in _TABLE_QUESTION.finditer(text)
+            if not _EXCLUDE_BEFORE.search(text[:m.start()]) and not _EXCLUDE_AFTER.match(text[m.end():])}
 
 
 def requested_page_excerpts(refs, question, words):
@@ -227,7 +239,7 @@ def has_table_rows(text):
 
 def confirmed_table_excerpt_ids(evidence, question):
     """Only count distinct parts visibly containing rows of one named table on one source page."""
-    labels = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    labels = requested_table_labels(question)
     if len(labels) != 1:
         return []
     rows = named_tables(evidence, question)
@@ -248,7 +260,7 @@ def confirmed_table_excerpt_ids(evidence, question):
 
 def named_tables(refs, question):
     """Keep a table's caption and adjacent row excerpts from the same source page."""
-    requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    requested = requested_table_labels(question)
     if not requested:
         return []
     pages = collections.defaultdict(list)
@@ -290,7 +302,7 @@ _OTHER_TABLES = re.compile(r'\b(?:other|another|across|between|both|all|multiple
 
 def _other_table_notes(candidates, supplied, question):
     """Identify a duplicate note only if its adjacent original table establishes a different owner."""
-    requested = {m[1].casefold() for m in _TABLE_QUESTION.finditer(unicodedata.normalize('NFKC', question))}
+    requested = requested_table_labels(question)
     if len(requested) != 1 or _OTHER_TABLES.search(question):
         return set()
     marks = collections.defaultdict(set)
@@ -348,7 +360,9 @@ def compose(found, read, question, words, room, cost):
     candidates = list({ref['id']: ref for ref in found + read}.values())
     tables = named_tables(candidates, question)
     pages = requested_page_excerpts(candidates, question, words)
-    located = [ref for ref in tables + pages if ref['id'] not in shown and admit(ref, ref['text'], room)]
+    page_ids = {ref['id'] for ref in pages}
+    priority = [ref for ref in tables if ref['id'] in page_ids] + pages + tables
+    located = [ref for ref in priority if ref['id'] not in shown and admit(ref, ref['text'], room)]
     reserved = set(shown)
     excluded = _other_table_notes(candidates, [r for r in tables if r['id'] in reserved], question)
     excluded.difference_update(r['id'] for r in pages)

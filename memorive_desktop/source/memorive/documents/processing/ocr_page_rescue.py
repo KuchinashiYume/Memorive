@@ -100,24 +100,28 @@ def _ocr_text_error(text: object) -> str | None:
 
 
 def declined_ocr_pages(markdown: str) -> list[int]:
-    """Find previously accepted refusal messages on pages actually produced by OCR."""
+    """Inspect a saved RawMD when deciding whether an earlier job can be reused."""
     from memorive.documents.front_matter import split_front_matter
     import yaml
 
     parts = split_front_matter(markdown)
     if parts is None:
         return []
-    _, header, body = parts
-    # Ordinary PDFs and articles quoting a refusal must retain their original text.
-    candidates = {int(m[1]) for m in _PAGE_BLOCK_RE.finditer(body) if declined_transcription(m[2])}
-    if not candidates and declined_transcription(body):
-        candidates.add(1)
-    if not candidates:
+    return declined_pages_in_body(yaml.safe_load(parts[1]), parts[2])
+
+
+def declined_pages_in_body(metadata, body: str) -> list[int]:
+    report = metadata.get("convert_report") if isinstance(metadata, dict) else None
+    details = report.get("page_details") if isinstance(report, dict) else None
+    ocr_pages = {d["page_number"] for d in details or [] if isinstance(d, dict) and d.get("page_number")
+                 and d.get("selection_reason") in {"primary_unusable_ocr_valid", "image_requires_ocr"}}
+    if not ocr_pages:
         return []
-    metadata = yaml.safe_load(header) or {}
-    details = (metadata.get("convert_report") or {}).get("page_details") or []
-    return sorted({d["page_number"] for d in details if d.get("page_number") in candidates
-                   and d.get("selection_reason") in {"primary_unusable_ocr_valid", "image_requires_ocr"}})
+    blocks = _PAGE_BLOCK_RE.finditer(body)
+    declined = {int(m[1]) for m in blocks if int(m[1]) in ocr_pages and declined_transcription(m[2])}
+    if 1 in ocr_pages and declined_transcription(body):
+        declined.add(1)
+    return sorted(declined)
 
 
 def _essential_tokens(text: str) -> list[str]:
