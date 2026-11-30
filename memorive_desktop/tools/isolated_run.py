@@ -91,7 +91,8 @@ def sandbox_environment(sandbox, temp, protected, args):
         if (name.endswith(("_API_KEY", "_AUTH_TOKEN", "_ACCESS_TOKEN", "_CUSTOM_HEADERS"))
                 or name in ("PYTEST_ADDOPTS", "CODEX_HOME", "CLAUDE_CONFIG_DIR",
                             "ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "MEMORIVE_TEST_PREPARE",
-                            "MEMORIVE_TEST_FIXTURE_OUT", "MEMORIVE_TEST_RUN_DIR")):
+                            "MEMORIVE_TEST_FIXTURE_OUT", "MEMORIVE_TEST_RUN_DIR",
+                            "MEMORIVE_TEST_CODEX_HOME", "MEMORIVE_TEST_CLAUDE_CONFIG_DIR")):
             env.pop(name)
     for name, folder in FOLDERS.items():
         path = sandbox / folder
@@ -109,7 +110,7 @@ def sandbox_environment(sandbox, temp, protected, args):
     else:
         env.update(MEMORIVE_TEST_PREPARE="1", MEMORIVE_TEST_FIXTURE_OUT=str(args.fixture_out.absolute()))
         for key in ("CODEX_HOME", "CLAUDE_CONFIG_DIR"):
-            # Only the explicitly selected, dedicated CLI directories are available during preparation.
+            # Use only the CLI profiles explicitly selected for this preparation.
             if os.environ.get("MEMORIVE_TEST_" + key):
                 env[key] = os.environ["MEMORIVE_TEST_" + key]
     return env
@@ -135,6 +136,12 @@ def run_suite(name, paths, desktop, out, env, digest, commit):
 
 def main(argv):
     args = arguments(argv)
+    # Git Bash may drop an empty GIT_CONFIG_VALUE while forwarding its count to native tools.
+    # The checkout and temporary repositories must use their own configuration.
+    for name in list(os.environ):
+        if name.startswith("GIT_CONFIG_"):
+            os.environ.pop(name)
+    os.environ.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
     out = args.out.absolute()
     repo = Path(os.environ.get("MEMORIVE_TEST_REPOSITORY", REPO)).absolute()
     protected = [Path(s).absolute() for s in os.environ.get("MEMORIVE_TEST_PROTECTED_ROOTS", "").split(os.pathsep) if s]
