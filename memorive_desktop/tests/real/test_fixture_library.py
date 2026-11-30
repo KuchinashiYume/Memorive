@@ -12,6 +12,7 @@ import pytest
 from fixture_files import checkpoint_databases, clone, digest, make_read_only, stage, verify
 from fixture_processing import configure, process_paper, product, read_json, save_json
 from fixture_research import prepare_research, review_answer
+from fixture_publications import prepare_publications
 from fixture_session import annotate_reports, prepare_session
 
 
@@ -125,8 +126,9 @@ def test_prepare_supplied_document_library(tmp_path):
         if all(p.get("oracle") for p in anchors["papers"]):
             research = review_answer(api, work, research, refs, anchors)
         discussion = prepare_session(api, work, research, refs)
+        publications = prepare_publications(api, work, documents, anchors, research, refs)
         catalog = {"schema_version": 1, "papers": documents, "research": research, "paper_review": review,
-                   "reports": reports, "session": discussion, "models": refs, "manual_oracles": (data / "anchors.json").is_file()}
+                   "reports": reports, "session": discussion, "publications": publications, "models": refs, "manual_oracles": (data / "anchors.json").is_file()}
     checkpoint_databases(work)
     staging = target.with_name(target.name + ".candidate")
     if not staging.exists():

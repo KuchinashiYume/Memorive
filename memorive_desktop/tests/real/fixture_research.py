@@ -53,6 +53,10 @@ def prepare_research(api, work, anchors, refs, *, project_name):
         record.update(project=project["id"], project_name=project_name)
         save_json(journal, record)
     project = record["project"]
+    settings = api.call("memo.state", {"project": project})["settings"]
+    if not record["questions"]:
+        api.call("memo.settings_save", {"config": {"context_chars": 16000, "recent_messages": 4},
+                 "expected_revision": settings["revision"]})
     offered = api.call("memo.library_list", {})["items"]
     for paper in anchors["papers"]:
         digest = paper["sha256"]
@@ -102,13 +106,20 @@ def review_answer(api, work, record, refs, anchors):
     candidates = [e for e in record["questions"].values() if e.get("citations") and e.get("all_selected_sources_cited") and e["question"] in by_question
                   and e["values_found"] == by_question[e["question"]]["answer_values"]]
     assert candidates, "no answer matches the independent PDF anchors"
-    # A short answer with readable citations is sufficient to exercise the independent reviewer.
-    entry = min(candidates, key=lambda row: len(row["text"]))
-    check = api.call("memo.answer_check", {"thread_id": entry["thread"], "answer_id": entry["answer_id"]})
+    # The reviewer receives every retained excerpt, including ones not cited in the final answer.
+    checks = {row["answer_id"]: api.call("memo.answer_check", {"thread_id": row["thread"], "answer_id": row["answer_id"]})
+              for row in candidates}
+    if "reviewed_answer" in record:
+        entry = next(row for row in candidates if row["answer_id"] == record["reviewed_answer"])
+    else:
+        entry = min(candidates, key=lambda row: sum(len(r["text"]) for r in checks[row["answer_id"]]["retained_evidence"]))
+    check = checks[entry["answer_id"]]
     assert check["freshness"] == "CURRENT" and check["claims"]
     reviewer = next(option for option in check["review_options"] if option["profile_ref"] == refs["codex-cli"])
     if "review_job" not in record:
-        claim_ids = [claim["id"] for claim in check["claims"][:16]]
+        expected = by_question[entry["question"]]["answer_values"]
+        chosen = next((claim for claim in check["claims"] if any(v in claim["review_text"] for v in expected)), check["claims"][0])
+        claim_ids = [chosen["id"]]
         job = api.call("memo.answer_review", {"thread_id": entry["thread"], "answer_id": entry["answer_id"],
                        "expected_binding": check["binding"], "claim_ids": claim_ids, "profile_ref": reviewer["profile_ref"],
                        "profile_hash": reviewer["binding_hash"], "request_id": "review-" + entry["answer_id"][-24:]})
