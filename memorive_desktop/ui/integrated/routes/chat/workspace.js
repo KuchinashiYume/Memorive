@@ -12,7 +12,7 @@
     return e;
   };
   const call=(method,params={})=>Memorive.service.call(method,params);
-  const errors={CLI_WORKSPACE_PATH_TOO_LONG:'当前目录过长，请将 Memo 放入较短的目录后重试',RULE_METRIC_INVALID:'请检查指标数值、年份与来源',RULE_SOURCE_REQUIRED:'请填写指标来源',VAULT_REQUIRED:'请先选择资料文件夹',CHAT_MODEL_UNAVAILABLE:'所选模型不可用，请检查模型设置',THREAD_BUSY:'当前对话正在回答',ANSWER_VERSION_CONFLICT:'这条回答已有更新的版本，列表已刷新',ANSWER_TEXT_INVALID:'回答不能为空，也不能超过 20 万字',REVISION_CONFLICT:'内容已变化，请刷新后重试',EVIDENCE_STALE:'来源已修改，请更新索引',EVIDENCE_NOT_FOUND:'引用已失效，请更新索引',CHAT_MODEL_EXECUTION_FAILED:'模型未能完成回答，请查看调用记录',TENSION_NEEDS_TWO_SOURCES:'请选择至少两份文献证据',TENSION_NEEDS_TWO_PAPERS:'请选择来自不同文献的证据'};
+  const errors={CLI_WORKSPACE_PATH_TOO_LONG:'当前目录过长，请将 Memo 放入较短的目录后重试',RULE_METRIC_INVALID:'请检查指标数值、年份与来源',RULE_SOURCE_REQUIRED:'请填写指标来源',VAULT_REQUIRED:'请先选择资料文件夹',CHAT_MODEL_UNAVAILABLE:'所选模型不可用，请检查模型设置',THREAD_BUSY:'当前对话正在回答',ANSWER_VERSION_CONFLICT:'这条回答已有更新的版本，列表已刷新',ANSWER_TEXT_INVALID:'回答不能为空，也不能超过 20 万字',REVISION_CONFLICT:'内容已变化，请刷新后重试',EVIDENCE_STALE:'来源已修改，请更新索引',EVIDENCE_NOT_FOUND:'引用已失效，请更新索引',CHAT_MODEL_EXECUTION_FAILED:'模型未能完成回答，请查看调用记录',TENSION_NEEDS_TWO_SOURCES:'请选择至少两份文献证据'};
   let state=null,
     project='default',
     thread=null,
@@ -30,7 +30,7 @@
     selectionEpoch=0,
     pendingSelectionEpoch=-1,
     waitingForFiles=false;
-  Object.assign(errors,{ATTACHMENT_BUSY:'正在读取附件，请稍候再操作',ATTACHMENT_INTERRUPTED:'上次读取已中断，请点击重试',COMPARISON_CONTEXT_TOO_SMALL:'当前上下文容纳不下两篇资料，请在设置中增加上下文长度',FEEDBACK_EVIDENCE_REQUIRED:'请先添加资料并提问',MATERIAL_NOT_READY:'有附件尚未读取成功，请在资料栏处理后发送',MATERIAL_SELECTION_EMPTY:'请添加资料，或将提问范围切换为整个项目',ATTACHMENT_FORMAT_UNSUPPORTED:'暂不支持此格式，请使用 PDF、文本、Word 或图片',ATTACHMENT_EMPTY:'文件为空',ATTACHMENT_PASSWORD_REQUIRED:'文件已加密，请先解锁后添加',ATTACHMENT_VISION_MODEL_REQUIRED:'请在输入框选择能读取图片的模型，然后重试',ATTACHMENT_VISION_UNAVAILABLE:'所选模型暂不能读取图片，请更换模型后重试',LOCAL_OCR_HTTP_400:'所选本地模型暂不能读取这张图片，请更换模型后重试',SOURCE_TOO_LARGE:'文件超过 64 MB，请拆分后添加',TENSION_NEEDS_TWO_PAPERS:'比较分析需要至少两篇不同文献，请添加另一篇后发送',THREAD_ARCHIVED:'请先恢复这条对话',MANUAL_REASON_REQUIRED:'请填写调整理由',PENALTY_REASON_REQUIRED:'请填写调整理由',AGENT_MODEL_UNAVAILABLE:'请在设置中选择可用的 Agent 模型',AGENT_RUNNER_UNAVAILABLE:'Agent 暂不可用，请检查连接设置',OPPORTUNITY_CITATION_INVALID:'Agent 返回的引用无法核对，请重试'});
+  Object.assign(errors,{ATTACHMENT_BUSY:'正在读取附件，请稍候再操作',ATTACHMENT_INTERRUPTED:'上次读取已中断，请点击重试',COMPARISON_CONTEXT_TOO_SMALL:'当前上下文容纳不下两篇资料，请在设置中增加上下文长度',MATERIAL_NOT_READY:'有附件尚未读取成功，请在资料栏处理后发送',MATERIAL_SELECTION_EMPTY:'请添加资料，或将提问范围切换为整个项目',ATTACHMENT_FORMAT_UNSUPPORTED:'暂不支持此格式，请使用 PDF、文本、Word 或图片',ATTACHMENT_EMPTY:'文件为空',ATTACHMENT_PASSWORD_REQUIRED:'文件已加密，请先解锁后添加',ATTACHMENT_VISION_MODEL_REQUIRED:'请在输入框选择能读取图片的模型，然后重试',ATTACHMENT_VISION_UNAVAILABLE:'所选模型暂不能读取图片，请更换模型后重试',LOCAL_OCR_HTTP_400:'所选本地模型暂不能读取这张图片，请更换模型后重试',SOURCE_TOO_LARGE:'文件超过 64 MB，请拆分后添加',TENSION_NEEDS_TWO_PAPERS:'比较分析需要至少两篇不同文献，请添加另一篇后发送',THREAD_ARCHIVED:'请先恢复这条对话',MANUAL_REASON_REQUIRED:'请填写调整理由',PENALTY_REASON_REQUIRED:'请填写调整理由',AGENT_MODEL_UNAVAILABLE:'请在设置中选择可用的 Agent 模型',AGENT_RUNNER_UNAVAILABLE:'Agent 暂不可用，请检查连接设置',OPPORTUNITY_CITATION_INVALID:'Agent 返回的引用无法核对，请重试'});
   // Checking, revising and looking further for an answer (memo.answer_*, memo.coverage_probe), also asked for in words.
   Object.assign(errors,{ANSWER_NOT_FOUND:'这个对话里还没有可以核对的回答',
     REVIEW_UNAVAILABLE:'现在选的模型不能核对这条回答，请换一个和回答不同系列的模型',
