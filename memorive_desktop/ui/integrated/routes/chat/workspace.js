@@ -28,7 +28,8 @@
     refreshEpoch=0,
     restoreSelection=false,
     selectionEpoch=0,
-    pendingSelectionEpoch=-1;
+    pendingSelectionEpoch=-1,
+    waitingForFiles=false;
   Object.assign(errors,{ATTACHMENT_BUSY:'正在读取附件，请稍候再操作',ATTACHMENT_INTERRUPTED:'上次读取已中断，请点击重试',COMPARISON_CONTEXT_TOO_SMALL:'当前上下文容纳不下两篇资料，请在设置中增加上下文长度',FEEDBACK_EVIDENCE_REQUIRED:'请先添加资料并提问',MATERIAL_NOT_READY:'有附件尚未读取成功，请在资料栏处理后发送',MATERIAL_SELECTION_EMPTY:'请添加资料，或将提问范围切换为整个项目',ATTACHMENT_FORMAT_UNSUPPORTED:'暂不支持此格式，请使用 PDF、文本、Word 或图片',ATTACHMENT_EMPTY:'文件为空',ATTACHMENT_PASSWORD_REQUIRED:'文件已加密，请先解锁后添加',ATTACHMENT_VISION_MODEL_REQUIRED:'请在输入框选择能读取图片的模型，然后重试',ATTACHMENT_VISION_UNAVAILABLE:'所选模型暂不能读取图片，请更换模型后重试',LOCAL_OCR_HTTP_400:'所选本地模型暂不能读取这张图片，请更换模型后重试',SOURCE_TOO_LARGE:'文件超过 64 MB，请拆分后添加',TENSION_NEEDS_TWO_PAPERS:'比较分析需要至少两篇不同文献，请添加另一篇后发送',THREAD_ARCHIVED:'请先恢复这条对话',MANUAL_REASON_REQUIRED:'请填写调整理由',PENALTY_REASON_REQUIRED:'请填写调整理由',AGENT_MODEL_UNAVAILABLE:'请在设置中选择可用的 Agent 模型',AGENT_RUNNER_UNAVAILABLE:'Agent 暂不可用，请检查连接设置',OPPORTUNITY_CITATION_INVALID:'Agent 返回的引用无法核对，请重试'});
   // Checking, revising and looking further for an answer (memo.answer_*, memo.coverage_probe), also asked for in words.
   Object.assign(errors,{ANSWER_NOT_FOUND:'这个对话里还没有可以核对的回答',
@@ -199,7 +200,7 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
     target?.querySelector('[data-answer-action="'+focusAction+'"]')?.focus({preventScroll:true});
   }
   async function retryAnswer(message,styleId=null){
-    if(activeJob||waitingForFiles||thread?.archived||!message.retry_available)return;
+    if(blocked()||!message.retry_available)return;
     const owner=thread.id,epoch=selectionEpoch;
     saveDraft();
     rememberReading();
@@ -237,8 +238,7 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
     retry.setAttribute('aria-label',t('重试回答'));
     retry.dataset.desktopTip=t('重试回答');
     retry.dataset.answerAction='retry';
-    const unavailable=!message.retry_available||!!activeJob||waitingForFiles||!!thread.archived;
-    retry.disabled=unavailable;
+    retry.disabled=!message.retry_available||blocked();
     box.append(retry);
     return box;
   }
@@ -251,7 +251,6 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
     confirm:'<path d="m5 12.5 4.2 4.2L19 7"/>'};
   const SOURCES={GENERATED:'最初的回答',EDIT:'修改',AUTOSAVE:'自动保存',AGENT:'采纳 Agent 回复',CLAIM_REVISION:'修订结论',RESTORE:'恢复'};
   const edited=m=>Boolean(m.saved_version_id)||(m.answer_version||1)>1;
-  const versionsBlocked=()=>!!activeJob||waitingForFiles||!!thread?.archived;
   // The version the server holds now, from an ANSWER_VERSION_CONFLICT:<version_id> error; null for other errors.
   const conflictVersion=e=>String(e?.message||'').startsWith('ANSWER_VERSION_CONFLICT:')?String(e.message).slice(24):null;
   function iconButton(label,svg,fn,actionName){
@@ -264,12 +263,12 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
   }
   function versionActions(m){
     const nodes=[],edit=iconButton('修改',ICONS.edit,()=>startEdit(m),'edit');
-    edit.disabled=versionsBlocked()||editing.has(m.id);
+    edit.disabled=blocked()||editing.has(m.id);
     nodes.push(edit);
     if(edited(m))nodes.push(iconButton('历史版本',ICONS.history,()=>openHistory(m),'history'));
     if(m.agent_result&&adoptTargets(m).length){
       const adopt=iconButton('采纳为新版本',ICONS.confirm,()=>chooseAdoptTarget(m,adopt),'adopt');
-      adopt.disabled=versionsBlocked();
+      adopt.disabled=blocked();
       nodes.push(adopt);
     }
     return nodes;
@@ -449,7 +448,7 @@ Object.assign(errors,{"ANSWER_PATH_CHANGED": "当前回答路径已变化，请�
         versionView.chosen=null;
         if(await reloadThread(owner))status('#memo-chat-status','已恢复，并保存为新版本');
       },'desktop-action-restore');
-      restore.disabled=versionsBlocked();
+      restore.disabled=blocked();
       tools.append(restore);
     }
     bar.append(tools);
@@ -610,8 +609,7 @@ const collapsed=new Set();
     q('#memo-composer').dataset.archived=String(!!thread?.archived);
     if(thread?.archived)status('#memo-chat-status','这条对话已归档。请在对话菜单中恢复后继续。',false,'archived');
     else if(q('#memo-chat-status')?.dataset.statusKind==='archived')status('#memo-chat-status','');
-    q('#memo-send').disabled=!!activeJob||!!thread?.archived||pendingSelectionEpoch===selectionEpoch;
-    q('#memo-question').disabled=q('#memo-send').disabled;
+    syncLocks();
   }
   async function selectThread(row){
     const epoch=++selectionEpoch;
@@ -1251,10 +1249,22 @@ const collapsed=new Set();
     for(const warning of message.ranking_warnings||[])details.append(create('small',missed[warning.component]?t(missed[warning.component]):t('部分排序信息暂不可用')+' · '+warning.component,'memo-inline-error'));
     return details;
   }
+  // Whether the open conversation takes no new action: a job is running, a question or retry is still being sent
+  // (waitingForFiles), or the conversation is archived. Every control that starts something checks this, plus its own.
+  function blocked(){return !!activeJob||waitingForFiles||!!thread?.archived;}
+  // The composer's and the research settings' controls, set together after any of those states changes.
+  function syncLocks(){
+    const send=q('#memo-send'),model=q('#memo-adjust-model');
+    send.disabled=blocked()||pendingSelectionEpoch===selectionEpoch;
+    q('#memo-question').disabled=send.disabled;
+    q('#memo-add-file').disabled=blocked();
+    q('#memo-composer-model').disabled=blocked()||modelInFlight||saveInFlight;
+    model.disabled=blocked()||modelInFlight;
+    q('#memo-model').disabled=model.disabled;
+  }
   function busy(on){
-    q('#memo-send').disabled=on||pendingSelectionEpoch===selectionEpoch;
     q('#memo-stop').hidden=!on;
-    q('#memo-question').disabled=q('#memo-send').disabled;
+    syncLocks();
   }
   async function poll(){
     if(!activeJob)return;
@@ -1297,7 +1307,7 @@ const collapsed=new Set();
   async function send(e){
     e?.preventDefault();
     const question=q('#memo-question').value.trim();
-    if(!question||activeJob||waitingForFiles||thread?.archived)return;
+    if(!question||blocked())return;
     const epoch=selectionEpoch;
     saveDraft();
     waitingForFiles=true;
@@ -1531,8 +1541,7 @@ const collapsed=new Set();
     select.replaceChildren();
     for(const o of modelChoices())option(select,o.profileRef,o.model,o.disabled);
     select.value=currentModel()||'';
-    q('#memo-adjust-model').disabled=!!activeJob||waitingForFiles||!!thread?.archived||modelInFlight;
-    select.disabled=q('#memo-adjust-model').disabled;
+    syncLocks();
     q('#memo-memory-enabled').checked=s.memory_enabled;
     q('#memo-interest-enabled').checked=s.use_recent_interests;
     q('#memo-context').value=s.context_chars;
@@ -2076,7 +2085,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   }
 
   const importing=new Map(), importFailures=new Map();
-  let composerPicker=null,waitingForFiles=false,materialView='materials';
+  let composerPicker=null,materialView='materials';
   const chatShell=()=>Memorive.frames.chat;
   const chatRoot=()=>q('#memo-chat-page')?.closest('.desktop-route-surface');
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};
@@ -2127,7 +2136,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       if(group.items.some(a=>a.state!=='active'))card.append(create('small',t(group.items.some(a=>a.state==='preparing')?'正在读取…':'读取失败')));
       const remove=button('×',()=>removeMaterials(group.items.map(a=>a.id)),'memo-quiet-button');
       remove.setAttribute('aria-label',t('移除附件')+' '+group.title);
-      remove.disabled=!!activeJob||waitingForFiles;
+      remove.disabled=blocked();
       card.append(remove);
       host.append(card);
     }
@@ -2136,8 +2145,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     q('#memo-composer-scope').textContent=count+' '+t('份资料')+(usesProject()?' · '+t('包含项目资料'):'');
     q('#memo-composer-scope').setAttribute('data-desktop-tip',t('查看本次使用的资料'));
     q('#memo-composer-scope').setAttribute('aria-label',t('查看本次使用的资料'));
-    q('#memo-composer-model').disabled=!!activeJob||waitingForFiles||!!thread?.archived||modelInFlight||saveInFlight;
-    q('#memo-add-file').disabled=!!activeJob||waitingForFiles||!!thread?.archived;
+    syncLocks();
     renderMaterials();
     positionComposerMenu();
   }
@@ -2198,7 +2206,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     }finally{
       modelInFlight=false;
       renderComposer();
-      q('#memo-adjust-model').disabled=!!activeJob||waitingForFiles||!!thread?.archived;
     }
   }
   async function importFiles(paths){
@@ -2294,7 +2301,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
       const remove=button('×',()=>removeMaterials(group.items.map(r=>r.id)),'icon-button memo-material-remove');
       remove.setAttribute('aria-label',t('移除资料')+' '+group.title);
       remove.setAttribute('data-desktop-tip',t('从当前对话移除'));
-      remove.disabled=!!activeJob||!!thread?.archived;
+      remove.disabled=blocked();
       line.append(open,remove);
       card.append(line);
       const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing');
@@ -2370,7 +2377,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
         toggle=create('input',null,'switch memo-settings-toggle');
       toggle.type='checkbox';
       toggle.checked=usesProject();
-      toggle.disabled=!!activeJob||waitingForFiles||!!thread.archived;
+      toggle.disabled=blocked();
       toggle.setAttribute('aria-label',t('自动检索本项目资料'));
       toggle.onchange=async()=>{
         const wanted=toggle.checked;
