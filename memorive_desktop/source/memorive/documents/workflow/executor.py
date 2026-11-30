@@ -630,8 +630,12 @@ class CorePipelineExecutor:
         if folder is None:
             return False
         try:
+            from memorive.documents.processing.ocr_page_rescue import declined_ocr_pages
+
             rows, _mapping = self._load_chunks(folder, paper_id)
-            self._one(folder, "[RawMD]", ".md")
+            raw = self._one(folder, "[RawMD]", ".md")
+            if declined_ocr_pages(raw.read_text(encoding="utf-8-sig")):
+                return False
             self._one(folder, "[CleanMD]", ".md")
             return bool(rows)
         except Exception:

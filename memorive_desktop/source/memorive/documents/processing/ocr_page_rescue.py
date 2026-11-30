@@ -4,6 +4,8 @@ data is stopped before the source file is read, rendered or encoded.
 """
 from __future__ import annotations
 
+from memorive.models.ocr_transcription import declined_transcription
+
 from dataclasses import replace
 import hashlib
 import re
@@ -85,6 +87,8 @@ def _primary_is_unusable(reasons: Iterable[str], *, forced: bool) -> bool:
 def _ocr_text_error(text: object) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return "empty_text"
+    if declined_transcription(text):
+        return "transcription_declined"
     compact = _compact(text)
     if len(compact) < 8:
         return "too_short"
@@ -94,6 +98,27 @@ def _ocr_text_error(text: object) -> str | None:
     if control_count / len(compact) >= TEXT_REPLACEMENT_FAIL_RATIO:
         return "control_corruption"
     return None
+
+
+def declined_ocr_pages(markdown: str) -> list[int]:
+    """Find previously accepted refusal messages on pages actually produced by OCR."""
+    from memorive.documents.front_matter import split_front_matter
+    import yaml
+
+    parts = split_front_matter(markdown)
+    if parts is None:
+        return []
+    _, header, body = parts
+    # Ordinary PDFs and articles quoting a refusal must retain their original text.
+    candidates = {int(m[1]) for m in _PAGE_BLOCK_RE.finditer(body) if declined_transcription(m[2])}
+    if not candidates and declined_transcription(body):
+        candidates.add(1)
+    if not candidates:
+        return []
+    metadata = yaml.safe_load(header) or {}
+    details = (metadata.get("convert_report") or {}).get("page_details") or []
+    return sorted({d["page_number"] for d in details if d.get("page_number") in candidates
+                   and d.get("selection_reason") in {"primary_unusable_ocr_valid", "image_requires_ocr"}})
 
 
 def _essential_tokens(text: str) -> list[str]:

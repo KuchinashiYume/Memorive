@@ -1,0 +1,21 @@
+"""Recognize a provider's explicit refusal to transcribe a page."""
+from __future__ import annotations
+
+import re
+
+
+_DECLINES_TRANSCRIPTION = re.compile(
+    r"^(?:(?:i(?:'m| am) sorry|sorry)\s*[,!.:—-]?\s*(?:but\s+)?)?"
+    r"(?:i (?:can't|cannot|couldn't)|i(?:'m| am) (?:unable|not able|not permitted) to|"
+    r"i (?:have to|must) (?:decline|refuse) to)\s+"
+    r"(?:(?:transcribe|reproduce|copy)\b|(?:provide|give|supply|share)\b"
+    r"[^.!?\n]{0,125}\b(?:transcription|transcript|verbatim|full text|word.for.word))",
+    re.IGNORECASE,
+)
+
+
+def declined_transcription(text: object) -> bool:
+    if not isinstance(text, str):
+        return False
+    start = text.lstrip().replace("’", "'").replace("‘", "'")
+    return _DECLINES_TRANSCRIPTION.match(start) is not None

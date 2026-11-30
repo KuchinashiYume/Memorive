@@ -68,7 +68,12 @@ def _read_frontmatter(rawmd_path) -> dict:
         log_error(_MODULE, "RawMD 不存在", context={
             "step": "读 RawMD frontmatter", "error": f"RawMD 不存在: {p}", "source": str(p)})
         raise DocumentProcessingError(f"RawMD 不存在: {p}")
-    parts = split_front_matter(p.read_text(encoding="utf-8"))
+    raw = p.read_text(encoding="utf-8")
+    from memorive.documents.processing.ocr_page_rescue import declined_ocr_pages
+    declined_pages = declined_ocr_pages(raw)
+    if declined_pages:
+        raise DocumentProcessingError(f"OCR_TRANSCRIPTION_DECLINED: pages_failed={declined_pages}")
+    parts = split_front_matter(raw)
     if parts is None:
         log_error(_MODULE, "RawMD frontmatter 非法", context={
             "step": "读 RawMD frontmatter", "error": "未以 --- frontmatter --- 开头(split 后不足 3 段)",

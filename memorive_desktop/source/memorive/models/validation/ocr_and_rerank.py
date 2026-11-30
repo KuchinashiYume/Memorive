@@ -25,6 +25,7 @@ from memorive.models.output_limits import (
 )
 from memorive.models.endpoints import SAFE_MODEL, SAFE_SHA256, _api_profile, credential_headers, json_sha256
 from memorive.models.gateway.resource_limits import resolve_call_limits
+from memorive.models.ocr_transcription import declined_transcription
 
 from memorive.models.validation.api_route import _api_chat_url
 from memorive.models.validation.cli_route import (
@@ -745,6 +746,8 @@ class _SpecializedModelExecutionMixin:
         if not attempt.token_usage:
             raise ValueError("OCR_TOKEN_EVIDENCE_MISSING")
         raw_text = attempt.content
+        if declined_transcription(raw_text):
+            raise ValueError("OCR_TRANSCRIPTION_DECLINED")
         if attempt.requested_model == "deepseek-ai/DeepSeek-OCR":
             attempt.content = _normalize_deepseek_ocr_markdown(attempt.content)
         if not isinstance(attempt.content, str) or not attempt.content.strip():

@@ -2,6 +2,8 @@
 through the gateway's seams.
 """
 from __future__ import annotations
+
+from memorive.models.ocr_transcription import declined_transcription
 from memorive.models.calls.ledger import call_scope, execution_checkpoint, ExecutionControlSignal
 
 from copy import deepcopy
@@ -877,9 +879,14 @@ class CoreModelBridge:
                     continue
             cached = json.loads(checkpoint.read_text(encoding='utf-8'))
             response = cached.get('response', {})
-            if (_without_picture(cached.get('binding')) != _without_picture(binding) or _ocr_text_error(response.get('text'))
+            if (_without_picture(cached.get('binding')) != _without_picture(binding)
                     or cached.get('response_payload_sha256') != _sha256(response)
                     or not response.get('request_id')):
+                raise OcrResultInvalid('Core_PAGE_OCR_CHECKPOINT_INVALID')
+            if declined_transcription(response.get('text')):
+                # Older releases could save an explicit refusal as a completed page.
+                continue
+            if _ocr_text_error(response.get('text')):
                 raise OcrResultInvalid('Core_PAGE_OCR_CHECKPOINT_INVALID')
             _atomic_json(self.evidence_root / 'ocr_replays' / (uuid.uuid4().hex + '.json'),
                 {'cache_key': checkpoint.stem, 'binding': binding,
@@ -1004,6 +1011,8 @@ class CoreModelBridge:
             results = {}
             for path in sorted((self.evidence_root / 'ocr_pages').glob('*.json')):
                 cached = json.loads(path.read_text(encoding='utf-8'))
+                if declined_transcription(cached.get('response', {}).get('text')):
+                    continue
                 results.setdefault(_sha256(_without_picture(cached.get('binding'))), []).append(
                     (path, cached.get('response', {}).get('text')))
             self._ocr_results = results
