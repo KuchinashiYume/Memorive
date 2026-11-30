@@ -7,7 +7,7 @@ import pytest
 from test_fixture_library import cold_open
 
 
-@pytest.mark.parametrize("exercise", ["agent", "connections", "storage"])
+@pytest.mark.parametrize("exercise", ["agent", "connections", "storage", "knowledge", "attachment"])
 @pytest.mark.timeout(900)
 def test_frozen_document_workflows(exercise, tmp_path):
     if os.environ.get("MEMORIVE_TEST_PREPARE") == "1":

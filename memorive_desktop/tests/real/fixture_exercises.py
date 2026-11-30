@@ -14,9 +14,9 @@ from fixture_files import digest
 from fixture_processing import product, read_json, save_json
 
 
-def agent(api, project, scopes):
+def agent(api, project, scopes, connection_ids=()):
     user = api.call("memo.developer_save", {"config": {"name": "Document QA", "enabled": True,
-                    "projects": [project], "connection_ids": [], "scopes": scopes}})
+                    "projects": [project], "connection_ids": list(connection_ids), "scopes": scopes}})
     args = api.call("memo.developer_config", {"client_id": user["id"]})["command"]
 
     def call(method, body, error=None):
@@ -79,7 +79,23 @@ def restricted_research(api, work, catalog, anchors):
     identity = work_row["work"]["work_id"]
     resumed = call("memo.work_resume", {"project": project, "work_id": identity})
     assert resumed["records"][0]["by"] == "Document QA" and resumed["records"][0]["source"] == chosen["id"]
-    return {"source_hashes": [e["source_content_hash"] for e in evidence], "return_id": returned["answer_id"], "work": identity}
+    rebuild = rebuild_project(api)
+    after = call("memo.work_resume", {"project": project, "work_id": identity})
+    assert after["records"] == resumed["records"] and after["work"]["work_id"] == identity
+    return {"source_hashes": [e["source_content_hash"] for e in evidence], "return_id": returned["answer_id"],
+            "work": identity, "records_rebuilt": rebuild["records"]}
+
+
+def rebuild_project(api):
+    api.call("memo.rebuild_index", {"check": False})
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        receipt = api.call("memo.memory_folder", {})["rebuild"]
+        if receipt and receipt["state"] not in {"WAITING", "RUNNING"}:
+            assert receipt["state"] == "DONE" and receipt["problems"] == 0, receipt
+            return receipt
+        time.sleep(.25)
+    raise AssertionError("the copied project's index rebuild did not finish")
 
 
 def connections(api, work, catalog, anchors):
@@ -115,6 +131,18 @@ def connections(api, work, catalog, anchors):
     updated = api.call("memo.connection_refresh", {"connection_id": obsidian["id"]})
     assert len(updated["changed"]) == 1 and note.read_text(encoding="utf-8") == text + extra
     assert api.call("memo.connection_refresh", {"connection_id": obsidian["id"]})["changed"] == []
+    client = agent(api, project, ["writeback"], [obsidian["id"], zotero["id"]])
+    import html
+    for conn, origin, note_id, fmt in ((obsidian, entry, "Memorive/reading.md", "markdown"),
+                                       (zotero, reference, "NOTE0001", "html")):
+        personal = paper["question"] if fmt == "markdown" else "<p>" + html.escape(paper["question"]) + "</p>"
+        binding = {"connection_id": conn["id"], "source_id": origin["source_id"], "external_note_id": note_id, "format": fmt}
+        plan = client("memo.writeback_prepare", {**binding, "existing_text": personal})
+        assert plan["status"] == "PREPARED" and personal in plan["text"]
+        client("memo.writeback_ack", {"connection_id": conn["id"], "plan_id": plan["id"], "text_hash": plan["text_hash"],
+                                      "host_note_id": note_id, "host_text": plan["text"]})
+        revised = client("memo.writeback_prepare", {**binding, "existing_text": plan["text"]})
+        assert revised["status"] == "PREPARED" and personal in revised["text"] and digest(pdf) == original["sha256"]
     offline = pdf.with_suffix(".offline")
     pdf.rename(offline)
     try:
@@ -168,7 +196,9 @@ if __name__ == "__main__":
     anchors = read_json(work / "anchors.json") if (work / "anchors.json").is_file() else {"papers": [
         {"sha256": p["sha256"], "question": next(e["question"] for e in catalog["research"]["questions"].values()
           if e["source_sha256"] == [p["sha256"]])} for p in catalog["papers"]]}
-    exercises = {"agent": restricted_research, "connections": connections, "storage": storage}
+    from fixture_knowledge import knowledge, attachment
+    exercises = {"agent": restricted_research, "connections": connections, "storage": storage,
+                 "knowledge": knowledge, "attachment": attachment}
     with product(work, desktop) as api:
         result = exercises[sys.argv[4]](api, work, catalog, anchors)
     assert before == model_receipts(work)
