@@ -84,6 +84,7 @@ class AnswerJob:
         self.prompt = None           # what the model is sent
         self.no_material = False     # no excerpt was kept: the reply is made by no_material.py
         self.excerpt_count_corrections = []
+        self.passage_reference = None
         self.no_material_record = None  # what the page shows of such a reply (the message's no_material)
         # Set by ask_model and check_answer:
         self.value = None            # the model's reply as returned
@@ -500,6 +501,9 @@ class AnswerJob:
             from memorive.research.workspace.excerpt_counts import reconcile_table_excerpt_count
             self.text, self.excerpt_count_corrections = reconcile_table_excerpt_count(
                 self.text, self.context['question'], self.context['evidence'])
+            from memorive.research.workspace.passage_citations import complete_page_reference
+            self.text, self.citations, self.passage_reference = complete_page_reference(
+                self.text, self.citations, self.context['question'], self.context['evidence'])
 
     def excerpt_list(self):
         language = self.request_context['language_context']
@@ -637,6 +641,8 @@ class AnswerJob:
         }
         if self.excerpt_count_corrections:
             answer['excerpt_count_corrections'] = self.excerpt_count_corrections
+        if self.passage_reference:
+            answer['continued_passage_reference'] = self.passage_reference
         if self.no_material_record:
             answer['no_material'] = self.no_material_record
         if self.tries > 1:
