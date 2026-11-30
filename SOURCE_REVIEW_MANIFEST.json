@@ -8570,6 +8570,21 @@
       "bytes": 3356
     },
     {
+      "path": "memorive_desktop/tools/isolated_results.py",
+      "sha256": "85f059c6852db280d4cd4469583f4b73c6d12dc5fb5a393a96f54e9debcd60e8",
+      "bytes": 2634
+    },
+    {
+      "path": "memorive_desktop/tools/isolated_run.py",
+      "sha256": "7a844cc3e95804c3962322629870abee17a9267a21a82d6cd267805612457fd3",
+      "bytes": 11490
+    },
+    {
+      "path": "memorive_desktop/tools/run_isolated.sh",
+      "sha256": "eb8b8a63a770740483526b1680887d86bd7792e2563e5dd7e5b75127f733523f",
+      "bytes": 307
+    },
+    {
       "path": "memorive_desktop/fixtures/README.md",
       "sha256": "828f64d8a72f1af5c492472eb3418b4303060ba2d91eaade78e5a7226664f04c",
       "bytes": 2443

@@ -1,5 +1,6 @@
 """Test setup: import paths, no network access beyond this computer, known stale tests,
 and a stop when the real data folders could be touched."""
+import os
 import sys
 import socket
 from pathlib import Path
@@ -115,16 +116,9 @@ _DATA_VARIABLES = (
     "MEMORIVE_DOCUMENT_PROCESSING_SANDBOX_ROOT",
     "MEMORIVE_DOCUMENT_PROCESSING_CHROMA_ROOT",
 )
-# The development machine's data folders, the product's defaults before 2.00. The defaults now lie
-# under LOCALAPPDATA (memorive/platform/data_folders.py), which the check below requires to be a throw-away folder.
-_REAL_DATA_ROOTS = (r"G:\Memorive", r"G:\Memorive-运维", r"G:\Memorive-沙盒", r"G:\Memorive-ops")
-
-
+# Site-specific legacy roots are supplied by the launcher. Resolve junctions when checking them.
 def _inside(path, root):
-    import os
-
-    path, root = os.path.normcase(os.path.abspath(path)), os.path.normcase(os.path.abspath(root))
-    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+    return Path(path).resolve().is_relative_to(Path(root).resolve())
 
 
 def _real_windows_folders():
@@ -150,17 +144,21 @@ def pytest_sessionstart(session):
     import pytest
 
     problems = []
+    roots = [p for p in os.environ.get("MEMORIVE_TEST_PROTECTED_ROOTS", "").split(os.pathsep) if p]
+    real_folders = _real_windows_folders() if os.name == "nt" else {}
+    if "LOCALAPPDATA" in real_folders:
+        roots.append(Path(real_folders["LOCALAPPDATA"]) / "Memorive")
     for name in _DATA_VARIABLES:
         value = os.environ.get(name, "").strip()
         if not value:
             problems.append(f"{name} is not set")
-        elif any(_inside(value, root) for root in _REAL_DATA_ROOTS):
+        elif any(_inside(value, root) for root in roots):
             problems.append(f"{name} points into a real data folder ({value})")
     if os.name == "nt":
-        for name, real in _real_windows_folders().items():
+        for name, real in real_folders.items():
             value = os.environ.get(name, real)
-            if os.path.normcase(os.path.abspath(value)) == os.path.normcase(os.path.abspath(real)):
+            if _inside(value, real) and _inside(real, value):
                 problems.append(f"{name} is the real {real}")
     if problems:
-        pytest.exit("tests need sandbox data folders; run them with tests/run_tests.py. "
+        pytest.exit("tests need sandbox data folders; run them with tools/run_isolated.sh. "
                     + "; ".join(problems), returncode=4)

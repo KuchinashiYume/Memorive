@@ -5,21 +5,24 @@ packages, and `.gitattributes` keeps them out of GitHub's source archives.
 
 ## Running them
 
-```
-python memorive_desktop/tests/run_tests.py
+Use Git Bash on Windows, or Bash and Git on your platform. Select a Python with the application
+dependencies, pytest and pytest-timeout using `MEMORIVE_TEST_PYTHON`. Choose a new output directory
+outside the checkout for each run.
+
+```bash
+bash memorive_desktop/tools/run_isolated.sh quick --ref HEAD --out ../quick-results
+bash memorive_desktop/tools/run_isolated.sh full --ref HEAD --out ../full-results
+MEMORIVE_TEST_DATA_DIR="$fixture" bash memorive_desktop/tools/run_isolated.sh real --ref HEAD --out ../real-results
 ```
 
-Use a Python that has the application's packages and pytest (pytest-timeout is optional).
-`run_tests.py` points every data folder the application uses (library, operations data,
-logs, document sandbox, vector store, AppData) at a new temporary folder, so a run never
-touches your own data; `conftest.py` stops the run when those folders are not set. Tests
-cannot open network connections beyond this computer.
-
-Pass pytest arguments to run part of the suite:
-
-```
-python memorive_desktop/tests/run_tests.py memorive_desktop/tests/test_update_maintenance.py -k junction
-```
+The runner exports the revision and restores its tracked tests from Git. Quick covers document
+processing, evidence, context, jobs, the service and research questions. Full also runs the PDF and
+console suites. Each suite records JUnit, the test digest, counts and skips. Full and quick use
+offline settings. Real-file cases skip when the data directory is unset. Real-file reuse requires
+a frozen fixture. A caller can supply additional site-local test files using
+`MEMORIVE_TEST_SUPPLEMENT` and additional protected data roots using
+`MEMORIVE_TEST_PROTECTED_ROOTS` (the system path separator). The legacy invocation accepts
+`COMMIT TEST_DIRECTORY OUTPUT_DIRECTORY [pytest arguments...]` for reproducing an existing snapshot.
 
 ## Layout
 
