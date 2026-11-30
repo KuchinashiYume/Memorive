@@ -198,11 +198,14 @@ if __name__ == "__main__":
     anchors = read_json(work / "anchors.json") if (work / "anchors.json").is_file() else {"papers": [
         {"sha256": p["sha256"], "question": next(e["question"] for e in catalog["research"]["questions"].values()
           if e["source_sha256"] == [p["sha256"]])} for p in catalog["papers"]]}
-    from fixture_knowledge import knowledge, attachment
+    from fixture_knowledge import knowledge, attachment, restore_index
     from fixture_activity import activity
     exercises = {"agent": restricted_research, "connections": connections, "storage": storage,
                  "knowledge": knowledge, "attachment": attachment, "activity": activity}
-    with product(work, desktop) as api:
-        result = exercises[sys.argv[4]](api, work, catalog, anchors)
+    if sys.argv[4] == "restore":
+        result = restore_index(work, desktop, catalog)
+    else:
+        with product(work, desktop) as api:
+            result = exercises[sys.argv[4]](api, work, catalog, anchors)
     assert before == model_receipts(work)
     save_json(output, result)

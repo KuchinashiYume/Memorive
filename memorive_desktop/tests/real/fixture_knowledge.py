@@ -33,6 +33,35 @@ def knowledge(api, work, catalog, anchors):
     return {"original": old["id"], "revised": revised["id"], "memory_forgotten": memory["id"], "records_rebuilt": rebuild["records"]}
 
 
+def restore_index(work, desktop, catalog):
+    from fixture_processing import product
+    from memorive.research.workspace.rebuild import run
+    profile = work / "state/profile"
+    data, = profile.rglob("research_workspace_v1.sqlite3")
+    saved = work.parent / "original-index"
+    saved.mkdir()
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        path = data.with_name(data.name + suffix)
+        if path.is_file():
+            assert path.resolve().is_relative_to(work.resolve())
+            path.rename(saved / path.name)
+    assert not data.exists() and (saved / data.name).is_file()
+    report = run(profile)
+    assert data.is_file() and not report["problems"] and not report["duplicates"], report
+    research = catalog["research"]
+    with product(work, desktop) as api:
+        state = api.call("memo.state", {"project": research["project"]})
+        assert any(p["id"] == research["project"] and p["name"] == research["project_name"] for p in state["projects"])
+        assert any(x["id"] == research["knowledge"] and x["state"] == "active" for x in state["feedback"])
+        answers = []
+        for entry in research["questions"].values():
+            thread = api.call("memo.thread_get", {"thread_id": entry["thread"]})
+            assert any(m["id"] == entry["answer_id"] and m["text"] == entry["text"] for m in thread["messages"])
+            answers.append(entry["answer_id"])
+    return {"project": research["project"], "knowledge": research["knowledge"], "answers": answers,
+            "rebuilt_records": report["records"]}
+
+
 def attachment(api, work, catalog, anchors):
     import pypdfium2 as pdfium
     project = catalog["research"]["project"]
