@@ -47,8 +47,12 @@ def test_a_table_mentioned_to_exclude_it_cannot_displace_the_requested_page():
 
     room = cost(table, data) + 3
     for question in ("根据第2页的正文，电压是多少？请忽略表1。", "On page 2 what voltage was measured? Ignore Table 1."):
-        selection = compose([page], [table], question, (), room, cost)
-        assert [ref["id"] for ref, _ in selection] == ["ev_body"]
+        for budget in (room, room * 2):
+            selection = compose([page], [table], question, (), budget, cost)
+            assert [ref["id"] for ref, _ in selection] == ["ev_body"]
+    mixed = dict(table, text=table["text"] + "\nThe calibration described in the prose also applies here.")
+    included = compose([page, mixed], [], question, (), room * 2, cost)
+    assert any("calibration described" in text for _, text in included)
     selection = compose([page], [table], "What does Table 1 report?", (), room, cost)
     assert selection[0][0]["id"] == "ev_table"
 

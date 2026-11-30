@@ -1,5 +1,6 @@
 """Check table rows against labels recorded from rendered input pages before conversion."""
 import hashlib
+import re
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("layout", ["wrapped-label", "column-placeholders"])
+@pytest.mark.parametrize("layout", ["wrapped-label", "column-placeholders", "asymmetric-intervals", "wide-grid"])
 def test_printed_labels_and_values_stay_in_their_cells(layout):
     from memorive.documents.processing.engines.pdfium import read_markdown
 
@@ -22,8 +23,16 @@ def test_printed_labels_and_values_stay_in_their_cells(layout):
         source = root / case["file"]
         assert hashlib.sha256(source.read_bytes()).hexdigest() == case["sha256"]
         page = read_markdown(source).markdown[case["page"] - 1]
-        rows = [[cell.strip() for cell in line.strip().strip("|").split("|")]
-                for line in page.splitlines() if line.startswith("|")]
+        rows = []
+        in_body = False
+        for line in page.splitlines():
+            if not line.startswith("|"):
+                in_body = False
+            elif re.fullmatch(r"[| :\-]+", line):
+                in_body = True
+            elif in_body:
+                cells = re.sub(r"</?(?:sub|sup)>", "", line).strip().strip("|").split("|")
+                rows.append([cell.strip() for cell in cells])
         for wanted in case["rows"]:
             matches = [r for r in rows if r == wanted]
             assert len(matches) == 1, wanted
