@@ -86,7 +86,8 @@ def annotate_reports(api, papers):
             if not report_id:
                 continue
             report = api.call("review.report", {"report_id": report_id})["report"]
-            assert report["source_sha256"].casefold() == paper["sha256"]
+            assert report["original_document_sha256"].casefold() == paper["sha256"]
+            assert report["source_sha256"].casefold() == paper["raw_hash"]
             reports.append({"id": report_id, "kind": kind, "job": paper["job"], "sha256": report["report_sha256"],
                             "findings": len(report["findings"]), "scope": report["scope"]})
             if report["findings"]:

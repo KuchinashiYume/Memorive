@@ -41,6 +41,7 @@ def record_papers(api, work, papers, jobs):
         assert terminal["status"] == "SUCCEEDED" and "09_HUMAN_FINAL" in terminal["completed_node_ids"]
         children = {r["kind"]: r for r in offered if r["document_id"].casefold() == "doc_" + sha}
         row = {"sha256": sha, "name": path.name, "paper_id": summary["paper_id"], "job": job,
+               "raw_hash": children["CORE_RAW_DOCUMENT"]["content_hash"].casefold(),
                "nodes": terminal["completed_node_ids"], "card_id": children["CORE_CARD"]["id"],
                "card_hash": children["CORE_CARD"]["content_hash"].casefold(),
                "analysis_id": children["CORE_ANALYSIS"]["id"], "analysis_hash": children["CORE_ANALYSIS"]["content_hash"].casefold()}
