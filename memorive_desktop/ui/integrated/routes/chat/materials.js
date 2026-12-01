@@ -164,16 +164,18 @@
     q('#memo-material-list').hidden=false;
   }
 
+  // The conversation an action works on: the open one, or a new one in this project when none is open. Returns it
+  // with the selection number that shows it. Making a new one moves the selection on, so callers take the number
+  // from here, not from before the call.
   async function ensureThread(){
-    if(!chat.thread)await chat.newThread(chat.project);
+    if(!chat.thread)return chat.newThread(chat.project);
     if(chat.thread.archived)throw Error('THREAD_ARCHIVED');
-    return chat.thread;
+    return {thread:chat.thread,epoch:chat.selectionEpoch};
   }
   async function configureThread(changes){
-    const epoch=chat.selectionEpoch;
-    await ensureThread();
+    const {thread,epoch}=await ensureThread();
     if(epoch!==chat.selectionEpoch)return;
-    const owner=chat.thread.id;
+    const owner=thread.id;
     const fresh=await call('memo.thread_get',{thread_id:owner});
     if(epoch!==chat.selectionEpoch||chat.thread?.id!==owner)return;
     const updated=await call('memo.thread_configure',{thread_id:owner,expected_revision:fresh.revision,changes});
@@ -184,10 +186,8 @@
   }
   async function importFiles(paths){
     if(!paths?.length)return {status:'CANCELLED'};
-    const epoch=chat.selectionEpoch;
-    await ensureThread();
-    if(epoch!==chat.selectionEpoch)return {status:'CANCELLED'};
-    const owner=chat.thread.id,ownedProject=chat.project;
+    // The files go to this conversation even if the user moves on; only the view follows the selection.
+    const {thread,epoch}=await ensureThread(),owner=thread.id;
     const ownsView=()=>chat.thread?.id===owner&&chat.selectionEpoch===epoch;
     const job=await call('memo.attach_files',{thread_id:owner,paths});
     if(ownsView()){
@@ -333,8 +333,9 @@
     }
   }
   async function libraryInline(source='library'){
-    await ensureThread();
-    const owner=chat.thread.id,ownerProject=chat.project;
+    const owner=(await ensureThread()).thread.id;
+    if(chat.thread?.id!==owner)return;
+    const ownerProject=chat.project;
     chat.showEvidencePanel('materials');
     const target=q('#memo-material-detail');
     target.replaceChildren();

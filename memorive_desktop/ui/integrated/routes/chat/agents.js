@@ -86,8 +86,7 @@
   async function desktopHandoff(question){
     if(chat.hasSettingsDraft())throw Error('AGENT_SAVE_FIRST');
     if(!(chat.state.settings.desktop_agents?.[chat.state.settings.agent]?.model||'').trim())throw Error('AGENT_DESKTOP_MODEL_REQUIRED');
-    await chat.ensureThread();
-    const owner=chat.thread.id;
+    const owner=(await chat.ensureThread()).thread.id;
     if(!await chat.waitForFiles(owner))return;
     q('#memo-handoff-inline')?.remove();
     const panel=create('section',null,'desktop-settings-api-card memo-inline-editor');
@@ -149,8 +148,7 @@
     }
     if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
     if(isDesktopAgent(chat.state.settings.agent,true))return desktopHandoff(question);
-    await chat.ensureThread();
-    const owner=chat.thread.id;
+    const owner=(await chat.ensureThread()).thread.id;
     if(!await chat.waitForFiles(owner))return;
     const job=await call('memo.agent_dispatch',{thread_id:owner,question,request_id:crypto.randomUUID()});
     chat.activeJob=job.id;

@@ -100,11 +100,13 @@
     chat.renderThread();
     chat.renderComposer();
   }
+  // Makes a conversation and opens it. Returns it with the selection number that shows it; that number is already
+  // stale when the user moved on while it was being made.
   async function newThread(target=chat.project,temporary=q('#memo-temporary').checked){
     const epoch=leaveCurrent();
     busy(false);
-    const fresh=await call('memo.thread_create',{project:target,temporary});
-    if(epoch!==chat.selectionEpoch)return;
+    const fresh=await call('memo.thread_create',{project:target,temporary}),made={thread:fresh,epoch};
+    if(epoch!==chat.selectionEpoch)return made;
     clearTimeout(chat.pollTimer);
     chat.activeJob=null;
     chat.project=target;
@@ -121,6 +123,7 @@
       q('#memo-question').focus();
       await recordDisplayed(fresh.id,epoch);
     }
+    return made;
   }
   function renderTree(){
     const tree=q('#memo-threads'),
