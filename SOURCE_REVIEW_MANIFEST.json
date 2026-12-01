@@ -2391,8 +2391,8 @@
     },
     {
       "path": "SOURCE_VERSION.json",
-      "sha256": "d7f5eee83d06947e546ca3a177c44471249d9950f67b5528dc4d1610aa73444b",
-      "bytes": 760
+      "sha256": "820d014df55354caa80f70cbe0a33f52a3a69f871c33647ad3d0418715342866",
+      "bytes": 832
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
