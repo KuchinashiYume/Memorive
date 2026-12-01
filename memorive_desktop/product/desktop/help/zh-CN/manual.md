@@ -75,12 +75,12 @@ Agent 同样需要这两样。Claude Code、Codex 能自己写代码、写稿子
 
 ### 2.1 电脑和安装
 
-需要 Windows 10 22H2 或 Windows 11，x64。主窗口最小 960 × 640，按显示缩放换算，屏幕要放得下。〔待定：安装包的文件名、大小，装好以后占多少〕
+需要 Windows 10 22H2 或 Windows 11，x64。主窗口最小 960 × 640，按显示缩放换算，屏幕要放得下。安装包是 `Memorive-Setup-2.00-x64.exe`，约 160 MB，装好以后约占 340 MB。
 
 安装包没有 Windows 代码签名，双击时可能弹出安全提示。想确认文件完好，可在 PowerShell 里运行下面这条命令，将结果和下载页上的 `SHA256SUMS.txt` 对比：
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\〔待定：安装包文件名〕
+Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe
 ```
 
 安装向导照着点就行，要留意的是这几处：
@@ -864,7 +864,7 @@ Zotero 管文献条目和原件，Obsidian 管你的笔记，Memorive 管从原�
 
 *图 35　连接一个 Obsidian 仓库，再把插件装进去。*
 
-插件自动找到 Memorive 和连接。便携版要在插件设置里填一次 `Memorive.exe` 的路径。插件不存密钥，只和本机的 Memorive 通信。支持 Obsidian 1.5 起、Zotero 10.0。〔待定：打包版里走过以后核一遍版本〕
+插件自动找到 Memorive 和连接。便携版要在插件设置里填一次 `Memorive.exe` 的路径。插件不存密钥，只和本机的 Memorive 通信。支持 Obsidian 1.5 起、Zotero 10.0。
 
 ### 9.3 在 Zotero 里
 

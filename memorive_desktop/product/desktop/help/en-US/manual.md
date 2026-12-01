@@ -75,12 +75,12 @@ One example runs through this guide: a project called "Sleep and Memory" with th
 
 ### 2.1 System Requirements and Installation
 
-You need Windows 10 22H2 or Windows 11, x64. The main window requires at least 960 × 640. Make sure your display can fit it at your current scaling.〔TBD: installer filename, download size, and installed size〕
+You need Windows 10 22H2 or Windows 11, x64. The main window requires at least 960 × 640. Make sure your display can fit it at your current scaling. The installer is `Memorive-Setup-2.00-x64.exe`, about 160 MB. Once installed, Memorive takes about 340 MB.
 
 The installer has no Windows code signature. Double-clicking it may show a security prompt. To check its integrity, run the following command in PowerShell and compare the result with `SHA256SUMS.txt` on the download page.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\〔TBD: installer filename〕
+Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe
 ```
 
 Follow the installer. Pay attention to these steps:
@@ -864,7 +864,7 @@ In **Settings** → **Research Chat & Connections** → **Where papers come from
 
 *Figure 35　Connect an Obsidian vault, then install its plugin.*
 
-The plugins find Memorive and its connection automatically. In the portable edition, set the path to `Memorive.exe` once in the plugin settings. The plugins store no keys and communicate only with the local copy of Memorive. Obsidian 1.5 or later and Zotero 10.0 are supported.〔TBD: check the versions after testing the packaged build〕
+The plugins find Memorive and its connection automatically. In the portable edition, set the path to `Memorive.exe` once in the plugin settings. The plugins store no keys and communicate only with the local copy of Memorive. Obsidian 1.5 or later and Zotero 10.0 are supported.
 
 ### 9.3 In Zotero
 

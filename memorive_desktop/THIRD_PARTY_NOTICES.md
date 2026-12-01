@@ -12,17 +12,17 @@
 
 ## 已收集的依赖材料
 
-- [候选构建依赖清单](release_materials/dependency-inventory.json)：109 项包名、版本与已有的许可证据，按 v2.00 的构建环境收集。
+- [构建依赖清单](release_materials/dependency-inventory.json)：109 项包名、版本与已有的许可证据，按 v2.00 的构建环境收集。
 - [许可正文副本目录](release_materials/licenses/)：保留收集到的第三方原文，不以本说明替代原文。
 - [补充许可来源](release_materials/supplemental-license-index.json)：已补齐 clr-loader、flatbuffers、magika、markitdown、proxy-tools、pythonnet、tokenizers 七项缺失的许可正文；另收集 Python 与 WebView2 SDK 的许可。proxy-tools 以运行时代码与 0.1.0 源码包逐字节匹配确认版本关联。
-- [原生库来源核对](release_materials/native-origin-review.json)：新版候选共 90 个原生文件，已按包／Python／Windows 系统／生成 EXE 识别来源；不将来源识别等同于完整再分发条件审核。主程序、启动器、更新器和 Skill 桥接器由本仓库源码构建，每次构建都不同，它们的大小和 SHA-256 在打包时写进 程序包 `notices` 目录的 `built-files.json`。
+- [原生库来源核对](release_materials/native-origin-review.json)：v2.00 共 90 个原生文件，已按包／Python／Windows 系统／生成 EXE 识别来源；不将来源识别等同于完整再分发条件审核。主程序、启动器、更新器和 Skill 桥接器由本仓库源码构建，每次构建都不同，它们的大小和 SHA-256 在打包时写进 程序包 `notices` 目录的 `built-files.json`。
 - [PDF.js 许可原文](product/desktop/PDFJS-LICENSE.txt)：Apache-2.0。
 - pypdfium2 5.15.2 和其中的 PDFium：BSD-3-Clause / Apache-2.0；PDFium 带着 FreeType、libjpeg-turbo、libtiff、OpenJPEG、ICU、AGG、Little CMS、zlib 等，许可原文在它的安装包里（`pypdfium2-5.15.2.dist-info/licenses`），随程序一起分发。它在 PyPI 上的源码包 `pypdfium2-5.15.2.tar.gz`（SHA-256 `0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef`）已记进来源索引，源码包里 `LICENSES/`、`BUILD_LICENSES/` 的许可原文和 `REUSE.toml` 列在 `full-dependency-source-index.json`。
 - v2.00 的主程序不含 PyMuPDF、PyMuPDF4LLM、PyMuPDF Layout、networkx、tabulate、psutil，上面的清单和许可原文里也没有它们。
 - [Lucide](release_materials/licenses/lucide/LICENSE)：ISC，其中来自 Feather 的图标为 MIT。窗口里的一部分线条图标和 Lucide 的一样，或者只把坐标取了整（例如 `list-checks`、`notebook-pen`、`settings`，以及模型排行榜里的图标）。
 - Memorive-PDF 是单独的程序（AGPL-3.0-only），它的程序包带着所用依赖的许可原文，源码包带着 PyMuPDF、PyMuPDF4LLM、PyMuPDF Layout、MuPDF 的源码。
 
-这些材料绑定本地候选，尚不能代表最终发布包的完整第三方声明。最终构建若改变依赖或资源，需随实际版本更新清单与对应源码材料。
+这些材料按 v2.00 发布包收集。以后的版本改了依赖或资源，清单和对应的源码材料跟着更新。
 
 ## Microsoft 运行时
 

@@ -6,7 +6,7 @@ A local research workspace where you can verify findings and pick up where you l
 
 ### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · Approx. 〔TBD〕 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
+v2.00 · Windows 10 22H2 / Windows 11 · x64 · About 160 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
 
 Promotional video: [YouTube](〔待定〕) · [bilibili](〔待定〕)　User Guide video: [YouTube](〔待定〕) · [bilibili](〔待定〕)
 
@@ -77,9 +77,9 @@ For your first installation, download the installer. Pick other files as needed.
 | User Guide video | [MP4](〔待定〕) · [HTML](〔待定〕) |
 | Author's expression pack (optional) | [Download](〔待定〕) and install it under **Settings** → **Appearance & Accessibility** → **Expression packs**. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
 | Browser extension | Included with Memorive. Connect the browser in **Settings** → **Conversation Refinement** → **Web recording**. |
-| Obsidian / Zotero plugins (2.0.0) | Obsidian plugin 〔TBD〕 · Zotero plugin 〔TBD〕 · [Installation instructions](memorive_desktop/integrations/README.en.md) |
-| Research Skill (standalone) | [memo-research Skill](〔待定〕) |
-| Source code | [v2.00 desktop source](〔待定〕) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
+| Obsidian / Zotero plugins (2.0.0) | [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
+| Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| Source code | [v2.00 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
 | Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
 Find older versions on the [Releases page](https://github.com/KuchinashiYume/Memorive/releases). GitHub's automatic Source code archives contain only source. To install, use the installer in the table.

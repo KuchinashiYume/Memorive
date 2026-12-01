@@ -6,7 +6,7 @@
 
 ### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · 约〔待定〕MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+v2.00 · Windows 10 22H2 / Windows 11 · x64 · 约 160 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 宣传片：[YouTube](〔待定〕) · [bilibili](〔待定〕)　使用指南视频：[YouTube](〔待定〕) · [bilibili](〔待定〕)
 
@@ -77,9 +77,9 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 | 使用指南视频 | [MP4](〔待定〕) · [HTML](〔待定〕) |
 | 作者附带的表情包（可选） | [下载](〔待定〕)，在“设置 → 外观与辅助功能 → 表情包”里安装。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
 | 浏览器插件 | 随 Memorive 安装，在“设置 → 对话精炼设置 → 网页录入”里连接浏览器 |
-| Obsidian / Zotero 插件（2.0.0） | Obsidian 插件 〔待定〕 · Zotero 插件 〔待定〕 · [安装说明](memorive_desktop/integrations/README.md) |
-| 研究 Skill（单独使用） | [memo-research Skill](〔待定〕) |
-| 源码 | [v2.00 桌面源码](〔待定〕)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
+| Obsidian / Zotero 插件（2.0.0） | [Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
+| 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| 源码 | [v2.00 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
 | 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
 旧版本在 [Releases 页面](https://github.com/KuchinashiYume/Memorive/releases)。GitHub 自动附带的 Source code 压缩包只有源码，安装请用上表的安装包。

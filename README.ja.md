@@ -6,7 +6,7 @@
 
 ### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約〔未定〕MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 紹介動画：[YouTube](〔待定〕) · [bilibili](〔待定〕)　使用ガイド動画：[YouTube](〔待定〕) · [bilibili](〔待定〕)
 
@@ -77,9 +77,9 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 | 使用ガイド動画 | [MP4](〔待定〕) · [HTML](〔待定〕) |
 | 作者の表情パック（任意） | [ダウンロード](〔待定〕)して「設定」→「外観とアクセシビリティ」→「表情パック」でインストールする。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
 | ブラウザー拡張機能 | Memoriveに同梱。「設定」→「会話精製設定」→「ウェブ記録」でブラウザーを接続する |
-| Obsidian / Zoteroプラグイン（2.0.0） | Obsidianプラグイン 〔未定〕 · Zoteroプラグイン 〔未定〕 · [インストール手順](memorive_desktop/integrations/README.ja.md) |
-| 研究用Skill（単独で使う） | [memo-research Skill](〔待定〕) |
-| ソースコード | [v2.00デスクトップ版ソース](〔待定〕)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
+| Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
+| 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| ソースコード | [v2.00デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
 | チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
 旧版は[リリースページ](https://github.com/KuchinashiYume/Memorive/releases)にある。GitHubが自動で付けるSource codeの圧縮ファイルに入っているのはソースコードだけである。インストールには上の表のインストーラーを使う。
