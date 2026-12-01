@@ -174,7 +174,7 @@
           }};
           list.append(wrap);
         }
-        if(!rows.length)list.append(button(chat.showArchived?'暂无归档对话':'＋ 开始一个对话',()=>newThread(p.id),'memo-empty-project'));
+        if(!rows.length)list.append(button('＋ 开始一个对话',()=>newThread(p.id),'memo-empty-project'));
         group.append(list);
       }
       tree.append(group);
