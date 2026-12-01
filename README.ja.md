@@ -75,10 +75,11 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 | ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
 | 紹介動画 | [MP4](〔待定〕) · [HTML](〔待定〕)（1ファイル。ブラウザーで開くと再生できる） |
 | 使用ガイド動画 | [MP4](〔待定〕) · [HTML](〔待定〕) |
-| 作者の表情パック（任意） | [ダウンロード](〔待定〕)して「設定」→「外観とアクセシビリティ」→「表情パック」でインストールする。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
+| 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
 | ブラウザー拡張機能 | Memoriveに同梱。「設定」→「会話精製設定」→「ウェブ記録」でブラウザーを接続する |
 | Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
 | 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| 古いフォントの論文（任意） | Memorive-PDF。[v2.00のリリースページ](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)からダウンロードする。古いフォントで組まれた一部の論文や壊れたPDFを読み切るのに使う。普段の論文には不要。ライセンスはAGPL-3.0 |
 | ソースコード | [v2.00デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
 | チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
@@ -143,7 +144,7 @@ Memoriveの一番の課題は、実際の利用環境でのテストがまだ足
 
 ## ライセンス
 
-プロジェクトのコードはv2.00から[MITライセンス](LICENSE)を採用する。v1.xの各リリースは引き続きAGPL-3.0-onlyである。適用範囲は[ライセンスの説明](memorive_desktop/LICENSING.md)を参照する。テストコンソールのコードはこの版もAGPL-3.0-onlyである。
+プロジェクトのコードはv2.00から[MITライセンス](LICENSE)を採用する。v1.xの各リリースは引き続きAGPL-3.0-onlyである。適用範囲は[ライセンスの説明](memorive_desktop/LICENSING.md)を参照する。テストコンソールのコードはこの版もAGPL-3.0-onlyである。任意のMemorive-PDFはAGPL-3.0である。作者の表情パックの素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。
 
 画面とデスクトップアシスタントの表情には顔文字を使う。表情パックは[素材に関する声明](memorive_desktop/ASSET_NOTICE.md)、サードパーティーのコンポーネントは[サードパーティーに関する通知](memorive_desktop/THIRD_PARTY_NOTICES.md)を参照する。
 

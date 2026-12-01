@@ -75,10 +75,11 @@ For your first installation, download the installer. Pick other files as needed.
 | Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
 | Promotional video | [MP4](〔待定〕) · [HTML](〔待定〕) (one file. Open it in a browser to play.) |
 | User Guide video | [MP4](〔待定〕) · [HTML](〔待定〕) |
-| Author's expression pack (optional) | [Download](〔待定〕) and install it under **Settings** → **Appearance & Accessibility** → **Expression packs**. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
+| Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
 | Browser extension | Included with Memorive. Connect the browser in **Settings** → **Conversation Refinement** → **Web recording**. |
 | Obsidian / Zotero plugins (2.0.0) | [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
 | Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| Papers in old fonts (optional) | Memorive-PDF, on the [v2.00 Release page](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00). A few papers set in old fonts, and some damaged PDFs, need it to be read in full. Ordinary papers do not. Licensed under AGPL-3.0 |
 | Source code | [v2.00 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
 | Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
@@ -143,7 +144,7 @@ You can modify the code freely. First read the [developer guide](memorive_deskto
 
 ## License
 
-Starting with v2.00, the project code uses the [MIT License](LICENSE). The v1.x releases remain under AGPL-3.0-only. See the [license scope](memorive_desktop/LICENSING.md). The test console code remains AGPL-3.0-only in this version.
+Starting with v2.00, the project code uses the [MIT License](LICENSE). The v1.x releases remain under AGPL-3.0-only. See the [license scope](memorive_desktop/LICENSING.md). The test console code remains AGPL-3.0-only in this version. The optional Memorive-PDF is under AGPL-3.0. The artwork in the author's expression pack is not under the MIT License. See `ASSET_NOTICE.md` in the pack.
 
 The interface and desktop assistant use kaomoji. See the [asset notice](memorive_desktop/ASSET_NOTICE.md) for expression packs and the [third-party notices](memorive_desktop/THIRD_PARTY_NOTICES.md) for third-party components.
 

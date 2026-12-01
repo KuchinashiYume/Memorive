@@ -75,10 +75,11 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 | 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
 | 宣传片 | [MP4](〔待定〕) · [HTML](〔待定〕)（单个文件，用浏览器打开即可播放） |
 | 使用指南视频 | [MP4](〔待定〕) · [HTML](〔待定〕) |
-| 作者附带的表情包（可选） | [下载](〔待定〕)，在“设置 → 外观与辅助功能 → 表情包”里安装。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
+| 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
 | 浏览器插件 | 随 Memorive 安装，在“设置 → 对话精炼设置 → 网页录入”里连接浏览器 |
 | Obsidian / Zotero 插件（2.0.0） | [Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
 | 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
+| 老字体论文（可选） | Memorive-PDF，在 [v2.00 发布页](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)下载。少数用旧字体排的论文和个别损坏的 PDF 要它才能读全，平常的论文用不到。按 AGPL-3.0 授权 |
 | 源码 | [v2.00 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
 | 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
 
@@ -143,7 +144,7 @@ Memorive 的架构设计是作者和 Claude 讨论出来的，发展方向是作
 
 ## 许可
 
-项目代码从 v2.00 起采用 [MIT 许可证](LICENSE)，v1.x 各版本仍是 AGPL-3.0-only，适用范围见[许可说明](memorive_desktop/LICENSING.md)。这一版测试控制台的代码仍采用 AGPL-3.0-only。
+项目代码从 v2.00 起采用 [MIT 许可证](LICENSE)，v1.x 各版本仍是 AGPL-3.0-only，适用范围见[许可说明](memorive_desktop/LICENSING.md)。这一版测试控制台的代码仍采用 AGPL-3.0-only。可选的 Memorive-PDF 按 AGPL-3.0。作者附带的表情包素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。
 
 界面和桌宠的表情以颜文字显示，表情包的说明见[素材声明](memorive_desktop/ASSET_NOTICE.md)，第三方组件见[第三方说明](memorive_desktop/THIRD_PARTY_NOTICES.md)。
 

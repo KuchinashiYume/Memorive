@@ -2181,8 +2181,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "cf479e3ba874097594ca93bf9174df638a5ae9149c7d4045fb466677e196b8c9",
-      "bytes": 42773
+      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
+      "bytes": 43346
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
@@ -2236,8 +2236,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "cf479e3ba874097594ca93bf9174df638a5ae9149c7d4045fb466677e196b8c9",
-      "bytes": 42773
+      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
+      "bytes": 43346
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
@@ -2366,28 +2366,28 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "cf479e3ba874097594ca93bf9174df638a5ae9149c7d4045fb466677e196b8c9",
-      "bytes": 42773
+      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
+      "bytes": 43346
     },
     {
       "path": "README.en.md",
-      "sha256": "8f972f009924748c5b521ad2940a876f5335a8afb588fc5c3a3d558cf628e3e2",
-      "bytes": 17678
+      "sha256": "3b737225e4aea220d6ccad0dbebbdfaa4f292831196a67e756871f6fdb4ccecf",
+      "bytes": 18354
     },
     {
       "path": "README.ja.md",
-      "sha256": "ce88a5777ed217454bd0cd1a157f4b015a093d19ef0a191856c5104a053d13eb",
-      "bytes": 20320
+      "sha256": "ce2f3bd9c855d05eb2ed3a9bd0912c00530f90545356d366f969d8a7a492fa49",
+      "bytes": 21104
     },
     {
       "path": "README.md",
-      "sha256": "8f972f009924748c5b521ad2940a876f5335a8afb588fc5c3a3d558cf628e3e2",
-      "bytes": 17678
+      "sha256": "3b737225e4aea220d6ccad0dbebbdfaa4f292831196a67e756871f6fdb4ccecf",
+      "bytes": 18354
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "f0b87ad1f0db0eed9dcb9b60ac71642bce0b031b161a0c5d6e92871922a95b82",
-      "bytes": 15946
+      "sha256": "7eef93484a956996b3095afd580d5ac3ddb8356e579edd5a1ef4d258c51d56fc",
+      "bytes": 16551
     },
     {
       "path": "SOURCE_VERSION.json",
