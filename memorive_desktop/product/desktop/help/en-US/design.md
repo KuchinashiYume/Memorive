@@ -14,9 +14,9 @@ This document is for developers who need to understand, modify, or review the co
 
 Constraints throughout the system:
 
-1. **State stays local.** Outbound requests occur only at the steps described in [Chapter 13](#13-boundaries) (see the table in [User Guide 11.3](manual.md#113-privacy-what-is-sent-and-to-whom)). The user-selected model determines the destination at each step.
+1. **State stays local.** Outbound requests are limited to the steps in [Chapter 13](#13-boundaries) (see the table in [User Guide 11.3](manual.md#113-privacy-what-is-sent-and-to-whom)). The model selected by the user determines the destination at each step.
 2. **Originals are read-only. Outputs are append-only.** Processing never overwrites the previous step's output. Reprocessing creates a new task.
-3. **Citation closure.** The JSON schema's `enum` restricts answer `citations` to the excerpt IDs provided for this request. A citation outside that set invalidates the entire answer.
+3. **Citation closure.** The answer's `citations` are restricted by the JSON Schema `enum` to the excerpt IDs supplied for this request. References outside that set invalidate the entire answer.
 4. **Numeric closure.** Every number in a research opportunity must appear in the facts of the paper it cites. If no material is available, drop any sentence containing a number in its entirety.
 5. **Human approval.** Knowledge, refinements, and final Card reviews wait for confirmation. Agent work records are an exception. They are available immediately and count only as statements by a particular Agent.
 6. **Record the version and author of every change.** Applies to answers, refinements, knowledge, and work records.
@@ -58,7 +58,7 @@ Each step produces a file or record with its source and SHA-256 hash. The next s
 
 **Page to Python** uses only `window.pywebview.api.call(方法, 参数)`. Each method must be allowlisted in `desktop/api/common.py`. `ProductApi` routes calls to the owning subsystem.
 
-Paper processing runs in the service because it takes time and occupies model resources. Research Chat runs in the window because it reads and writes the conversation interactively. Both issue model requests through the same service gateway ([Chapter 7](#7-model-calls)), centralizing scheduling, billing, and key management.
+Paper processing runs in the service because it takes time and occupies model resources. Research Chat runs in the window because it reads and writes conversations interactively. Both send model requests through the same service gateway ([Chapter 7](#7-model-calls)), centralizing queuing, billing, and key management.
 
 ### 2.3 Seven Subsystems
 
@@ -78,7 +78,7 @@ Paper processing runs in the service because it takes time and occupies model re
 
 Partition by data ownership. Only one subsystem writes a given dataset. Other subsystems obtain it through the owner and leave its files unopened. Storage changes and disk moves need a change in one place. `platform` imports no business subsystem. `DEVELOPING.md`, "How a feature runs," lists the remaining upward dependencies. Clean them up when touching the relevant code.
 
-**Code and tests.** `memorive/desktop/api/`, `memorive/desktop/service/`. `tests/run_tests.py` redirects all data folders to temporary locations before running tests. `tests/conftest.py` blocks direct invocations of `pytest`.
+**Code and tests.** `memorive/desktop/api/` and `memorive/desktop/service/`. `tests/run_tests.py` redirects all data folders to temporary locations before running tests. Running `pytest` directly triggers the guard in `tests/conftest.py`.
 
 ## 3 Paper Processing
 
@@ -119,7 +119,7 @@ Glyph resolution has three cases. If the embedded font program's SHA-256 is in t
 
 Memorive-PDF is a separate program (AGPL, PyMuPDF). The main application imports none of its code. Word, PowerPoint, Excel, and text use markitdown.
 
-**Cleaning** removes only lines within the first or last 2 lines of a page, at most 80 characters long, that repeat across pages. Join lines only within ordinary paragraphs. Never join across page markers, headings, tables, lists, captions, or formulas. Record counts by category in `clean_report`. **Chunking** (schema 7) splits at sections, paragraphs, tables, and captions, with no length limit and no splits inside tables or sentences. A table spanning two adjacent pages becomes one chunk with a page range if the columns match and the second part repeats the header. Convert `10<sup>15</sup>` to `10^15`. Each chunk has an ID, hash, section path, and page.
+**Cleaning** removes only lines that repeat across pages, fall within the first or last 2 lines of a page, and have no more than 80 characters. It joins lines only within ordinary paragraphs and leaves page markers, headings, tables, lists, captions, and formulas intact. Counts by category go in `clean_report`. **Chunking** (schema 7) splits at sections, paragraphs, tables, and captions, with no length limit. It keeps tables and sentences whole. A table spanning adjacent pages becomes one chunk with a page range if the columns match and the second part repeats the header. Convert `10<sup>15</sup>` to `10^15`. Each chunk has an ID, hash, section path, and page number.
 
 **Embeddings** are computed and validated in memory for the whole paper before writing. A failure midway leaves no partial paper. A collection cannot mix embedding models. Write to two stores. Chroma serves 06. `chunk_vectors.sqlite3` serves research retrieval, with unit-normalized half-precision vectors and chunk text, so searches avoid Chroma and need not open outputs that may be on another drive.
 
@@ -146,7 +146,7 @@ The model supplies `chunk_id`. The program looks up `section_page` in chunk meta
 | R4 | Changed the scope of subjects, stages, samples, or controls | R9 | Clear alteration or fabrication |
 | R5 | Changed conditions or qualifications | | |
 
-Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_from_given_chunks`. The first two require verbatim quotes from the Card and the source. The program confirms that the quotes are present. The third only counts as R8. It flags a questionable anchor and leaves open whether the full paper contains the evidence. Combine findings into one allowlisted repair request to the original model. The same reviewer checks only the diff. No full Card rewrite.
+Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_from_given_chunks`. The first two require verbatim quotes from the Card and the source. The program checks that the quotes exist. The third only counts as R8 and flags a questionable anchor without asserting absence from the full paper. Combine the findings into one allowlisted repair request to the original model, then have the same reviewer inspect only the diff. Keep the rest of the Card as written.
 
 **Admission (05)** converts review results into confidence per item: `verified` (checked and violation-free, the only state eligible for direct citation), `anchor_uncertain`, `flagged`, and `unknown`. Checks can produce false positives, so violations change flags only and leave the Card in place. Quarantine a Card only if the check itself repeatedly fails or a human rejects it. If the Card and check use the same provider, record lower confidence and show a persistent warning on the page.
 
@@ -205,7 +205,7 @@ Material in a temporary conversation stays in that conversation. Other conversat
 | 6 | `check_answer` | `answer_fault`: response is not an object, is missing fields, is empty, or cites an excerpt that was not supplied. |
 | 7 | `save_answer` | Recheck that inputs have not changed. Write the answer, citations, usage, and coverage in one transaction. |
 
-Cancellation immediately sets `CANCELLED` and is checked between steps. Discard any response from a call already in flight and record usage as `late_usage`. On restart, `QUEUED` and `RUNNING` become `INTERRUPTED`. If the settings service retained the result for that snapshot, save it through the normal steps using the evidence from that attempt. Do not resend.
+Cancellation sets `CANCELLED` immediately and is checked between steps. Discard results from calls already in flight and record usage as `late_usage`. On restart, `QUEUED` and `RUNNING` become `INTERRUPTED`. If the settings service retained the result for that snapshot, save it through the normal steps with the evidence from that attempt. The request is not resent.
 
 **Version tree.** A question records `parent_answer_id` and an answer records `question_id`. One question can have multiple answers. `selected_answers` determines the displayed path. Retrying an earlier question opens a branch.
 
@@ -240,6 +240,17 @@ Vectors come from 02 by default. Each window vector is the overlap-weighted mean
 
 Renormalize missing signals within their group only. Use neutral `.5` if all authority signals are absent. Multiply derived material scores by `.65` (synthesis), `.8` (concept), or `.95` (annotation). Recent interest adds at most 8%, with a 7-day half-life. Optional semantic scoring considers only the top 32. A matching counterexample outside the cutoff takes the last slot. Supply up to 24 excerpts per answer and at most 6 per document. Treat more than 60% overlap in four-word sequences as duplicate. Weights change order only.
 
+**Presets and limits** (`research/ranking/research_policy.py`). **Normal Mode** offers four presets. The six percentages are for rank, semantic score, manual weight, source rules, notes, and incoming citations, in that order.
+
+| Preset | Weights |
+|---|---|
+| Balanced research (default) | 45 / 20 / 15 / 10 / 7 / 3 |
+| Find source passages | 60 / 15 / 5 / 10 / 7 / 3 |
+| Compare papers | 40 / 30 / 10 / 10 / 5 / 5 |
+| Reuse research notes | 35 / 25 / 20 / 10 / 7 / 3 |
+
+Set weights in **Advanced Configuration**. The total must be 100. Bounds are 30–60 for rank, 10–30 for semantic score, 5–25 for manual weight, 5–20 for source rules, 0–15 for notes, and 0–10 for incoming citations. The relevance group must total 60–85. A project can keep its own policy or inherit the global policy. Each save records a history version and a `DECISION_LOG_WEIGHT_POLICY_CHANGED` event.
+
 ### 4.4 Context Packing
 
 Budgets: 16,000 characters for low usage, 40,000 for balanced, and 64,000 for detailed. Balanced with a local model uses 24,000. Include the first 4 excerpts whole. For the rest, include the matching window, extending each side by up to 120 characters to sentence boundaries. With at most 32 materials, their full pages are also candidates and receive half the budget. For each material, select one main finding first, then qualifications and conditions, then spread the rest across pages. Use any remaining space to replace partial excerpts with whole ones. Include 4, 8, or 16 recent conversation turns according to the preset and compress earlier turns into a sourced summary.
@@ -250,7 +261,7 @@ When retrieval retains no excerpt, switch to a different rule set and schema (`n
 
 ### 4.6 Claim-by-Claim Review
 
-On demand and billed separately (`answer_evidence.py`). The reviewer must belong to a recognized, different model family. First split sentences into atomic claims, attach their cited excerpts, and mark whether numbers appear in the source. The model assigns `SUPPORTED`, `PARTIAL`, `CONFLICT`, or another verdict. A support verdict requires an excerpt, and the program checks the quote again. If the sentence and its quotation are in different languages, `_compare` checks only numbers and units. Any mismatch yields **Needs review**.
+On demand and billed separately (`answer_evidence.py`). The reviewer must belong to a recognized, different model family. Split sentences into atomic claims, attach their cited excerpts, and flag whether the source contains the numbers in each sentence. The model assigns `SUPPORTED`, `PARTIAL`, `CONFLICT`, or another verdict. A support verdict requires an excerpt, and the program checks the quote again. When the sentence and its quotation use different languages, `_compare` checks numbers and units only. Any mismatch yields **Needs review**.
 
 ### 4.7 Knowledge
 
@@ -272,7 +283,7 @@ The research runtime (`memorive/research/runtime.py`) runs one of four kinds of 
 
 ### 5.1 Research Opportunities
 
-1. Build a fact table from each paper's Card and chunks (`facts.py`): research question, subjects, methods, comparison conditions, numerical data (metric, value, unit, sample, statistic), results, conclusions, scope, limitations, and future work. Fact ID `P{篇}.{条}` links to the Card field, `chunk_id`, page, and quote. Record only facts stated on the Card, without inference.
+1. Turn each paper's Card and chunks into a fact sheet (`facts.py`) covering the research question, subjects, method, comparison conditions, quantities (metric, value, unit, sample, and statistic), results, conclusions, scope, limitations, and outlook. The fact ID `P{篇}.{条}` points to the Card field, `chunk_id`, page, and quote. Record only what the Card states. Do not infer.
 2. Group papers by word overlap in questions, subjects, methods, and `key_data`, up to 12 papers per group. Alternatively use only the comparison group the user selects, with at least 2 admitted papers.
 3. Make one request per group. Types are `divergence`, `condition_difference`, and `gap`. Compare by `object / method / sample / metric / condition / result`.
 4. Validate (`finder.checked`): all cited facts belong to the group. The first two types require at least two papers. Every number in the title, question, rationale, suggestion, limitation, and per-item note must appear in a fact from a cited paper. If the matching fact was uncited, add it to the evidence. Discard invalid items and log the reason.
@@ -282,7 +293,7 @@ Cancellation takes effect before the next group is sent. A paper change prompts 
 
 ### 5.2 Literature Discovery
 
-Expand queries by research direction (`directions.py`, `query_plan.py`). All seed queries and pages share one fixed request budget (`acquisition.py`). Resolve identity by DOI, arXiv, or PMID first, then by title and author. Record version relationships among preprints, conference versions, versions of record, and author manuscripts. Flag conflicting identifiers without auto-merging (`identity.py`). The Library's identity index (`work_index.py`) checks for existing entries without opening the PDF. Each batch combines five channels (`CORE`, `ADJACENT`, `BRIDGE`, `HORIZON`, `COVERAGE_REPAIR`) by weight and applies caps by author, institution, journal, source, and research direction. Identical inputs produce the same batch. Feedback is an append-only ledger. No click, a timeout, or no decision contributes no signal. Resurfacing requires a trigger such as a new formal version, legal availability, a correction or retraction, or an important citation change. Title and formatting changes do not count.
+Expand search expressions by research area (`directions.py` and `query_plan.py`). All seeds and pages share a fixed request budget (`acquisition.py`). Resolve identity by DOI, arXiv, and PMID first, then by title and author. Record version relationships between preprints, conference papers, published versions, and author manuscripts. Flag conflicting IDs without merging automatically (`identity.py`). The Library's identity index (`work_index.py`) can check for an existing paper without opening a PDF. Build each batch from five weighted channels (`CORE`, `ADJACENT`, `BRIDGE`, `HORIZON`, and `COVERAGE_REPAIR`), then enforce caps by author, institution, journal, source, and research area. Identical inputs produce the same batch. Feedback goes into an append-only ledger. A lack of action, timeouts, and undecided items supply no signal. Return a dismissed item only after events such as formal publication of a new version, legal availability, a correction or retraction, or a material change in citations. Ignore title and formatting changes.
 
 ### 5.3 Periodic Reports and AI Updates
 
@@ -304,7 +315,7 @@ The archive is SQLite (`conversations`, `messages`, `revisions`, `sync_runs`, `c
 
 ### 6.2 Recording
 
-Sites with long conversations render only the visible window. The extension reads one viewport at a time and joins the windows into a segment (`extension/recording.js`). Resolve identity, order, and continuity separately:
+Sites with long conversations render only a visible window. The extension reads one screen at a time and stitches the windows into a segment (`extension/recording.js`). It assesses identity, order, and continuity separately.
 
 ![Figure 6](figures/d-record.jpg)
 
@@ -314,17 +325,17 @@ Sites with long conversations render only the visible window. The extension read
 2. If site sequence numbers exist, use them for identity and position.
 3. If neither exists, use role and text. Join only if the viewport has exactly one matching overlap with the recording. Every pair in that overlap must match, and no numbered line in the viewport may appear elsewhere. When the final line is an answer still being generated, allow either text to be a prefix of the other.
 
-Start a new segment for an unmatched viewport. Merge two segments if a later viewport overlaps both. Skip ambiguously matched windows and wait for the next viewport. Identical text, a shared prefix, and repeated short answers are individually insufficient evidence. The extension is Manifest V3. Its only permissions are `activeTab`, `alarms`, `scripting`, `downloads`, and allowlisted sites (the allowlist is defined only in `site_profiles.py` and embedded by the script when it builds the extension). It reads no cookies and calls no site APIs.
+Start a new segment when a window fails to match. Merge two segments when a later window overlaps both. Skip ambiguous matches and wait for the next screen. Identical text, shared openings, and repeated short answers are insufficient on their own. The Manifest V3 extension has only `activeTab`, `alarms`, `scripting`, `downloads`, and access to listed sites. The site list is defined once in `site_profiles.py` and copied in when the extension is generated. The extension reads no cookies and makes no calls to site APIs.
 
 ### 6.3 Refinement
 
-One request. Label messages `m1…` and redact keys, Bearer tokens, email addresses, and cookies (`redaction.py`). Request an overview and items with a type, one sentence, and supporting message IDs. The program then validates (`brief.py`): up to 60 items, 2,000 characters per item, and 4,000 characters for the overview. Drop disabled categories. Reclassify `decision` or `next_step` as `ai_suggestion` if they cite no user message. Mark numbers absent from cited messages as `NUMBER_NOT_IN_SOURCE`. Redact the result again. Save a draft for human confirmation.
+Use one request. Number messages as `m1…` and mask keys, Bearer tokens, emails, and cookies first (`redaction.py`). Request an overview and items, each with a type, a one-sentence description, and supporting message IDs. Validate the response in `brief.py`: up to 60 items, 2,000 characters per item, and 4,000 for the overview. Drop disabled sections. A `decision` or `next_step` without a user-message citation becomes an `ai_suggestion`. Mark numbers absent from the cited messages as `NUMBER_NOT_IN_SOURCE`. Mask the result again and save a draft for human confirmation.
 
 The program owns the rule against treating AI statements as user decisions. A deterministic check is possible and a prompt instruction alone is unreliable.
 
 ### 6.4 Versions and Recovery
 
-Each refinement creates a new draft. Human edits (wording, adoption, conclusions, and reversals) go to a separate edit record. Rewrite the readable Markdown and leave the machine JSON unchanged. Refinement staleness depends on conversation identity, scope, and message sequence. Title changes and resync alone do not count. A queued session is one Inbox item and survives restart. At startup, finalize a task as completed if its draft was written. Mark the rest interrupted.
+Each refinement creates a new draft. Record user changes to wording, adoption, conclusions, and reversals in a separate edit log. Rewrite the readable Markdown and preserve the machine JSON. Decide whether another refinement is needed from the conversation identity, scope, and message sequence. Renaming and resyncing do not count. A queued conversation remains an Inbox item after restart. At startup, finish tasks whose drafts were written and mark the rest interrupted.
 
 **Code and tests.** `memorive/sessions/`. `tests/test_refinement_*.py`, `tests/test_browser_capture_*.py`, `tests/test_session_*.py`.
 
@@ -354,6 +365,8 @@ An API relay is a standard API service configured by protocol and HTTPS URL. The
 
 The second condition catches a different reported name. A model substitution that keeps the name can be checked by exams ([Chapter 8](#8-model-exams)). Costs are estimated from public prices. The relay's multipliers are unknown to the program, and its bill is authoritative. Submitted content passes through the relay. The program cannot see where the relay forwards it. The receipt uses `PROVIDER_MANAGED_UNDISCLOSED` for the destination.
 
+**Three settings modes.** **Normal Mode**, **Advanced Configuration**, and **Developer Mode** in **Model Services & API** edit the same entry in `model_services`. The mode controls which fields are visible (`desktop/settings/contracts.py`). Advanced mode exposes three more fields and **Preview request**, which builds the request locally. They are **Reasoning strength** `api_reasoning` (blank follows the model, or enter on, off, an effort value, or a number as the thinking budget), **Maximum output** `user_max_output_tokens`, and **Authentication** `api_auth_mode` (`AUTO` follows the API format, `BEARER` uses `Authorization`, and `API_KEY` uses `x-api-key`). Developer mode adds two fields. Extra headers `api_header_refs` take credential references only and exclude headers such as `authorization`, `x-api-key`, and `host`. The request template `api_request_template` (`models/validation/request_template.py`) is a JSON body with five double-brace placeholders for `model`, `prompt`, `schema`, `messages`, and `max_output_tokens`. Each replaces a whole value. An optional `text_pointer` (JSON Pointer) locates the response text. The template's model must match the selected model. The effective output cap is the smaller of the template and program limits. Anthropic requires `max_tokens`. With a template, the body comes from it without separately applying reasoning strength. The new fields apply from the next task. Already queued tasks use the snapshot taken at enqueue time.
+
 ### 7.3 Snapshots and At-Most-Once Sending
 
 Research Chat, reports, AI updates, retrieval embeddings, and vision use two steps (`memorive/models/execution/runs.py`):
@@ -381,11 +394,11 @@ Each call has two record layers (`models/calls/ledger.py`): `executions/` for ea
 
 ### 7.6 Queuing
 
-`task_scheduler/categories.sqlite3` is a FIFO queue shared by window, service, and Agent processes. Paper processing, Research Chat, refinement, research opportunities, reports, updates, exams, and validation are categories. Only one category runs at a time. Only paper processing can occupy multiple lanes concurrently. Each row records a PID and process start time, and is removed if the process exits or its PID is reused. Nested calls do not requeue. CLI calls have a separate resource gate. The executable hash and optional account group determine exclusivity. Only one call per tool runs concurrently, with at most 9 overall. Questions wait while papers are processing.
+`task_scheduler/categories.sqlite3` holds one first-in, first-out queue shared by the window, service, and Agent processes. Paper processing, Q&A, refinement, research opportunities, reports, AI updates, exams, and verification are separate categories. Only one category runs at a time, although several paper-processing lanes can share it. Each row stores the process ID and start time. Remove it when the process exits or its ID is reused. Nested calls bypass the queue. CLI execution has a separate resource gate keyed by executable hash and an optional account group. Only one instance of the same tool runs at once, with at most 9 in total. A question asked during paper processing must wait.
 
 ### 7.7 Leaderboard
 
-Scores: Epoch AI and LMArena. Prices: OpenRouter, models.dev, and LiteLLM. Exchange rates: European Central Bank. Fixed endpoints without credentials. Parse model names into vendor, base model, and reasoning level, then match the same model across sources. Convert each source's scores to percentiles before weighting. Renormalize over available sources without treating missing scores as zero. Use the highest level score for a model in LMArena. Models listed only in Epoch with no price are excluded.
+Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and LiteLLM, and exchange rates from the European Central Bank. Sources use fixed URLs without keys. Parse each model name into provider, base model, and reasoning level, then match the same model across sources. Convert scores to percentiles within each source and weight them. Renormalize over available sources, leaving missing scores out of the denominator. Use the highest of several LMArena entries for one model. Exclude models listed only by Epoch and lacking a price.
 
 **Code and tests.** `memorive/models/`, `memorive/desktop/settings/`. `tests/test_model_execution.py`, `tests/test_cli_structured_chat.py`, `tests/test_local_openai_compatible_chat.py`, `tests/test_usage_panel_counts.py`, `tests/test_lmarena.py`, `tests/test_leaderboard_*.py`.
 
@@ -409,7 +422,7 @@ Use fixed questions to test a model at one workflow step: Card extraction, Card 
 - A relay serves a cheaper model under the same name. The name check in [7.2](#72-api-relays) cannot detect it, but scores can show it. Configure the official service and relay separately and test each at the same step. Their target configurations differ and scores are stored separately.
 - Retest after a CLI tool upgrade.
 
-Compare the same node, exam size, and reasoning level. Models are stochastic, so a few points of difference are normal. Use the full exam and retest if uncertain. History is in `model_validation/workflow_exam_scores/`. The page has no comparison view yet.
+Compare results at the same node, tier, and reasoning level. Model outputs vary, so a few points of difference are inconclusive. Use the full exam and retest if uncertain. Historical scores are in `model_validation/workflow_exam_scores/`. The page has no comparison view yet.
 
 〔TBD: whether the release package includes the exam set. Document the question source once decided.〕
 
@@ -423,11 +436,11 @@ One web page runs inside the system WebView2. Sources are in `ui/integrated/`, w
 
 ### 9.2 Desktop Assistant and Expression Packs
 
-The desktop assistant has its own window. `memorive/desktop/assistant` projects tasks, errors, and messages to the current expression. `product/desktop/desk_assistant` renders it. An expression pack is a folder with `pack.json`. The application recognizes only explicitly declared situations. Images do not affect decisions, and invalid images fall back to the bundled ones.
+The desktop assistant is a separate window. `memorive/desktop/assistant` maps tasks, errors, and messages to the current expression. `product/desktop/desk_assistant` handles drawing. An expression pack is a folder with `pack.json`. Only declared situations are recognized. Images do not affect the decision, and a faulty image falls back to the built-in one.
 
 ### 9.3 Startup
 
-Fixed order: resolve program and data locations (`active_place.py`) → finish any unfinished move → take the shared data lock and check that this executable is the registered version (`update_startup.py`) → open the window and start the service. Only the registered version can open a dataset.
+Use a fixed startup order. Locate the program and data (`active_place.py`), finish any incomplete move, take the shared data lock and verify the program is the registered version (`update_startup.py`), then open the window and start the service. A data set opens only in its registered version.
 
 ### 9.4 Updates
 
@@ -435,7 +448,7 @@ Fixed order: resolve program and data locations (`active_place.py`) → finish a
 
 *Figure 7　Update and rollback. Install the new version alongside the old one and run the version named in the registry. Roll back on failure.*
 
-The update manifest is signed with RSA-3072 / SHA-256 and lists a hash for each file. Fetch the full package or a delta verified against the installed version. Persist the state machine in `updates/`, recording each step before taking it: `DOWNLOADING → VERIFIED → APPLYING → READY → WAITING_IDLE → BACKING_UP → BACKED_UP → MIGRATING → MIGRATED → VERIFYING_START → ACTIVATING → COMPLETE`. Failure goes to `ROLLED_BACK`. An indeterminate outcome stops at `RECOVERY_REQUIRED` for the recovery assistant. Install the new version in `versions/<版本>/app` and point `current.json` to it. First check that the new version starts with synthetic data, then switch. Success requires reading real data after the switch. Free space requirements: new application plus one copy of the data plus 1 GiB on the program drive, and two copies of the data plus 1 GiB on the data drive. Backups and replaced data are retained until manually removed.
+Sign the update index with RSA-3072 / SHA-256 and list a hash for each file. Fetch a full package or a delta verified against the installed version. Write the state machine to `updates/`, recording each step before doing it: `DOWNLOADING → VERIFIED → APPLYING → READY → WAITING_IDLE → BACKING_UP → BACKED_UP → MIGRATING → MIGRATED → VERIFYING_START → ACTIVATING → COMPLETE`. Failure leads to `ROLLED_BACK`. An indeterminate state stops at `RECOVERY_REQUIRED` for the recovery assistant. Install the new version in `versions/<版本>/app` and have `current.json` point to it. Switch only after the new version passes a startup self-check with synthetic data. Success also requires reading real data after the switch. The program drive needs room for the new program, one copy of the data, and 1 GiB. The data drive needs room for two copies of the data and 1 GiB. Backups and replaced data remain until removed.
 
 ### 9.5 Installation, Uninstallation, and Reinstallation
 
@@ -444,6 +457,8 @@ Install only the application, with data in a separate folder. Uninstall only the
 ### 9.6 Tasks and Messages
 
 Processing, refinement, reporting, literature discovery, research opportunities, and exams are tasks. They can be stopped and reprocessed in **Current Tasks**. A result produces a message. Red and yellow messages require human acknowledgment. A stable locator (`locator.py`) points to the task, step, or output.
+
+**Models not set.** Each Inbox list refresh reads one workflow snapshot. When `configuration_ready` is not true, queued cards that require the workflow and have not yet been dispatched are marked `waiting_for_models` (`documents/inbox/controller.py`). They show **Models not set**, with a “!” by the **Auto Run** switch. Auto Run skips these cards. Dispatched items continue with their dispatch-time workflow. If the snapshot cannot be read, show **Queued** as before and report the error at dispatch.
 
 **Code and tests.** `memorive/desktop/`, `product/desktop/`, `installer/windows/`. `tests/test_desk_assistant_*.py`, `tests/test_update_startup.py`, `tests/test_updates.py`, `tests/test_private_test_state.py`, `tests/test_data_move*.py`, `tests/test_expressions_at_first_start.py`.
 
@@ -483,6 +498,11 @@ All subsystems import `memorive/platform`. It imports no business subsystem. It 
   .memorive-update.lock            资料的共享锁
   data-owner.json                  这份资料属于哪个安装
   …/profile/
+    README.md  AGENTS.md           Guide for people (interface language) and for agents (English), rewritten at each start
+    projects/[P-…] 项目名/         One research project: material, chats and answers, knowledge, memories, and work memory
+    library/sessions/[S-…] 标题/   Imported AI conversations. library/locations.json holds storage locations
+    global/  ledger/               Memories shared by all projects and a log of items forgotten (no original text)
+    index/                         Index of which file holds each record, rebuilt at each start
     inbox/  inbox_source/          留存的原件、登记、暂存批次
     core_jobs/<任务>/              一个论文任务一个文件夹
       core_checkpoint.json         完成到哪个节点
@@ -500,7 +520,7 @@ All subsystems import `memorive/platform`. It imports no business subsystem. It 
     expression_packs/  browser_companion/
 ```
 
-Folders must be listed in the policy. Unknown logical names fail and paths cannot escape the data root. Deletion policy is `NEVER_AUTOMATIC`. Folder cleanup must leave `SETTINGS` and `UI_STATE` untouched. Prefer verified "surname + year" for paper IDs. Otherwise use `DOC_` plus the first 16 characters of the source SHA-256. **Resolve locations in one place.** Tests detect path construction elsewhere:
+Use only directories listed by policy. Reject unknown logical names and paths outside the data root. The deletion policy is `NEVER_AUTOMATIC`. Leave `SETTINGS` and `UI_STATE` intact when reorganizing folders. A paper ID uses a verified surname and year when available. Otherwise use `DOC_` plus the first 16 characters of the source SHA-256. **Resolve each location in one place.** Tests detect other callers that construct paths themselves.
 
 | Query | Owner |
 |---|---|
@@ -509,15 +529,19 @@ Folders must be listed in the policy. Unknown logical names fail and paths canno
 | Task files and outputs | `MaterialPlaces` |
 | Current location of a research material file | `memorive/research/workspace/material_files.py` |
 
+**Files are the source of truth.** `DATA_FILES.md` defines the formats. Files are authoritative for projects, chats and answers, knowledge, memories, work memory, imported conversations, storage locations, and comments on reviews. The database indexes them. Append-only `.jsonl` has one record per line, with the last line for an ID taking precedence. Markdown uses one file per record, with one `键: JSON 值` entry on each initial line. Directory names take the form `[种类-四位] 题名`. The brackets contain a short prefix of the ID hash; the full ID appears in the file. Renaming an item keeps its directory name. Write files before the database. Write the records changed by a transaction to files first and roll back the whole transaction if that write fails. At startup, bring the database up to date from newer files, export newer database records, and rebuild the catalog. Rewrite files only to erase forgotten content from every matching line. Record its ID, time, and reason in `ledger/redactions.jsonl`. Settings, jobs, runtime state, and recomputable data stay outside this file store.
+
 ### 10.3 Locators, Storage Locations, and Data Moves
 
 Records identify outputs by `core-artifact:<任务>:<产物下的相对路径>` and store no absolute path. `product_file` resolves the locator and returns empty if the path escapes the output directory. Citations therefore still open after moving a paper to another drive or moving the data folder.
 
-**Storage locations** follow the model of game platform libraries. The registry has five tables: `locations` (ID, name, path, removal flag), `choices` (default and Inbox selection), `papers` (intended destinations), `products` (task → paper, location, byte count), and `cleanups` (old locations awaiting cleanup). Only the service writes. The window, Agent, and uninstaller read only. It uses a rollback journal. A commit changes the file timestamp, and readers use it to decide whether to reread. Each location has a `memorive-storage.json` containing its ID. An ID mismatch makes the location offline. **Never fall back to writing a copy on the primary drive.**
+**Storage locations** follow the model of game-library directories. The registry has five tables: `locations` (ID, name, path, and whether it was removed from the list), `choices` (default and Inbox selection), `papers` (intended destination), `products` (job → paper, location, and bytes), and `cleanups` (old locations to clean). Only the service writes. The window, Agent, and uninstaller page read it. Use a rollback journal. Commits change the file timestamp, which tells readers whether to reload. Each location holds an ID in `memorive-storage.json`. Treat a mismatched ID as offline. **Never fall back to writing another copy on the main drive.**
 
-Move a paper: all its tasks must be idle and one must have succeeded → copy each file to a temporary `.moving` name and read it back to verify SHA-256 → switch all its tasks in one registry transaction → delete old files identical byte for byte to those in the new location. Keep at least 64 MiB free at each location. At any point after power loss, the registry still points to a complete copy. Processing always runs on the primary drive. When files are on another drive, the Card, vectors, and research text stay on the primary drive and support retrieval and answers while that drive is offline.
+Move a paper only when all its jobs are idle and at least one succeeded. Copy each file under a temporary `.moving` name and reread it to verify its SHA-256. Switch all of the paper's jobs in one registry transaction, then remove old files that match the new files byte for byte. Keep at least 64 MiB free at each location. At every point, the registry points to a complete copy even if power fails. Processing always runs on the main drive. Cards, vectors, and research text stay there when the files are on another drive, so retrieval and answers still work offline.
 
-**Change the data location** (`product/desktop/data_move/`) moves the entire dataset: `REQUESTED → COPYING → COPIED → SWITCHING → SWITCHED`. Failure goes to `UNDOING`. The window process performs the move. It stops the service and Agent processes, waits for all processes with open data to exit, and takes an exclusive data lock. Data resides at the old location before `SWITCHING` and at the new one from `SWITCHED` onward. Switching changes several records, each with a repeatable whole-file write. On startup, resume `SWITCHING` or `UNDOING` to completion. If it cannot finish, return to `COPIED`. The move can be reversed if the application at the new location has not appeared within 180 seconds. Rename and retain the old data.
+**Keep one copy of the original.** The Inbox, working copy, and products of each job each have a name for the original. On one NTFS volume these are hard links to the same file (`documents/storage/files.py`, function `keep_one`). Copy only if a link cannot be created, such as across volumes, on a file system without hard links, or when there are too many names. Mark the file read-only because saving through any name changes them all. When the products live at another location, remove matching originals, working copies, and page layouts from the main drive. Fetch them again when a job for the paper starts, reusing the conversion and avoiding a second charge (`copies.py`). **Storage locations** → **Merge duplicate originals** (`storage.merge_originals`, run on the move worker) handles existing copies. For each paper, replace same-volume copies with the matching SHA-256 by links to one file. Skip papers in active jobs and leave files that are open elsewhere or on a volume without hard-link support. Count each case so the user can run it again. After a paper is moved across volumes, merge its same-volume duplicates once automatically.
+
+**Change its place** (`product/desktop/data_move/`) moves the entire data set: `REQUESTED → COPYING → COPIED → SWITCHING → SWITCHED`, with `UNDOING` on failure. The window process stops the service and Agents, waits for all processes with the data open to exit, and takes an exclusive data lock. The old location is authoritative before `SWITCHING` and the new one from `SWITCHED`. Switching rewrites several whole records idempotently. On the next start, complete a pending `SWITCHING` or `UNDOING`, or return to `COPIED` if it cannot finish. If the program does not appear at the new location within 180 seconds, it can go back. Retain the old data under a new name.
 
 ### 10.4 File Writes and Hashes
 
@@ -575,7 +599,7 @@ A **checkpoint** is a node prefix in `core_checkpoint.json`. Extend it only by o
 | 06 | `05_admitted_card` |
 | 07 onward | `06_context_pack`, then `07_analysis` and `08_judgment` for later steps |
 
-**Embeddings** are computed for the whole paper before writing. Persist a checkpoint before the write. If Chroma fails to open, move its entire store aside and rebuild from `chunk_vectors.sqlite3` and the chunks. **Model calls** do not incur duplicate charges. A failed `pre` write blocks the send. A send without `post` counts as potentially billed. Cloud calls stop at `UNCERTAIN` and wait for user action. Local calls count as failed and can be rerun directly.
+**Vectors** for the whole paper are computed before writing, with a durable checkpoint recorded before the write. If Chroma cannot open, move its whole database aside and rebuild it from `chunk_vectors.sqlite3` and the chunks. **Model calls** avoid duplicate charges. If the `pre` record fails to reach disk, do not send. Once sent, a missing `post` means the call may have been charged. Cloud calls stay `UNCERTAIN` until the user acts. A local call counts as failed and can restart immediately.
 
 Pausing and cancellation are cooperative. Check `execution_checkpoint` between nodes and before every model call. Local generation in progress can be interrupted. Wait for cloud calls to return.
 
@@ -597,7 +621,7 @@ Process identity combines PID and start time to detect PID reuse. A host hash di
 
 ### 10.8 Logs, Progress, and Diagnostics
 
-The **runtime log** `log.txt` stores one JSON object per line: time, module, event, level (`progress` for users, `detail` for AI troubleshooting), and type (`event`, `accounting`, `reason`). Only `_append` writes, in append mode. If the file is shorter after a write, raise `AppendOnlyViolation`. Errors require `step` and `error`. Accounting has eight fields for ledger totals. Reason records cover five categories only: verification, spot checks, rollback, lifecycle, and execution-mode changes. Retention is 7, 30, or 90 days. Delete only events and reasons. Keep accounting and rows with unreadable timestamps. Per-start service output and window startup logs are cleaned up as well.
+**Runtime log.** Each line of `log.txt` is JSON with time, module, event, level (`progress` for people, `detail` for AI diagnostics), and type (`event`, `accounting`, or `reason`). Only `_append` writes it, in append mode. Report `AppendOnlyViolation` if the file shrank after writing. Errors must include `step` and `error`. Billing records have eight fields for ledger aggregation. Reason records are limited to verification, spot checks, rollback, lifecycle, and execution-mode changes. Retention is 7, 30, or 90 days. Remove only event and reason records, retaining billing lines and lines with unreadable timestamps. Clean the service's per-start output files and window startup logs at the same time.
 
 **Progress** is bounded, out-of-band observation. Failure does not affect the task. The task opens a session, and nodes report fixed phases and units (pages, chunks, items, rounds, lines, and so on). The plan hash and total cannot change midway, and the completed count only increases. The window reads progress back from the task record.
 
@@ -613,7 +637,7 @@ Keys are in Windows Credential Manager. Settings store only `REF:windows:<名字
 
 ### 10.11 Network
 
-Public metadata (bibliography, prices, exchange rates) uses `public_http` with fixed endpoints, no credentials, the system `curl.exe`, and the user-selected proxy. Roots combine a bundled Mozilla set (SHA-256 pinned and verified at build) with system roots. They are never installed into the system. Agent and plugin channels have no network access.
+Public metadata (bibliography, prices, and exchange rates) uses `public_http` with fixed addresses and no credentials. It calls the system `curl.exe` and uses the user's proxy choice. Root certificates combine the bundled Mozilla set, pinned by SHA-256 and checked at build time, with system certificates. The bundle is never installed in the system. The Agent and plugin channels use no network.
 
 ### 10.12 Opening PDFs
 
@@ -645,7 +669,7 @@ The configuration contains only the program and client ID, with no data path. Th
 
 ### 11.2 Protocol
 
-Newline-delimited JSON-RPC 2.0 in UTF-8, at most 4 MiB per line. Supported versions: `2024-11-05`, `2025-03-26`, `2025-06-18`, and `2025-11-25`. Respond with the latest for other versions. A call before `initialize` completes returns `INITIALIZE_FIRST`. Tool names use `memo_search` for `memo.search`. Each tool has a JSON schema (`additionalProperties: false`) and read-only, destructive, and open-world annotations. With work memory permission, `initialize` adds guidance on when to use it.
+Newline-delimited JSON-RPC 2.0 in UTF-8, at most 4 MiB per line. Supported versions are `2024-11-05`, `2025-03-26`, `2025-06-18`, and `2025-11-25`. Reply with the latest version for other requests. A call before `initialize` completes returns `INITIALIZE_FIRST`. Tool names render `memo.search` as `memo_search`. Each tool supplies a JSON schema (`additionalProperties: false`) and read-only, destructive, and open-world annotations. With work-memory permission, `initialize` returns additional instructions on when to use it.
 
 Return application errors in the tool result's `isError` and protocol errors in JSON-RPC `error`. Both return codes only, without messages that could contain paths or body text. Single-call exit codes are 0, 1, 2, and 130. The process starts and stops with the Agent and holds the shared data lock. Updates and moves wait for it to exit.
 
@@ -667,7 +691,7 @@ The `developer_client` grant records its name, Agent identity, enabled state, pr
 
 *Figure 11　Checks for a single call. Stop at the first failed check and return its code.*
 
-Check every call in this order: argument schema → grant exists and is enabled (`CLIENT_DISABLED_OR_UNKNOWN`) → permission (`CLIENT_SCOPE_DENIED:<权限>`) → project (`CLIENT_PROJECT_DENIED`) → connection, whose project must also be allowlisted (`CLIENT_CONNECTION_DENIED`) → treat all temporary conversation material as nonexistent. Disabling a client takes effect immediately without a configuration change on the Agent side. A disabled Agent reconnects with only one tool, which explains where to enable access.
+Check each call in a fixed order: parameter schema → existing, enabled access (`CLIENT_DISABLED_OR_UNKNOWN`) → permission (`CLIENT_SCOPE_DENIED:<权限>`) → project (`CLIENT_PROJECT_DENIED`) → connection, whose project must also be allowed (`CLIENT_CONNECTION_DENIED`) → treat all temporary-chat material as absent. Disabling access takes effect immediately, with no change to the Agent configuration. An Agent that reconnects with disabled access sees one tool explaining where to enable it.
 
 Task submission has two additional gates: global **Allow automated job submissions** (off by default, queue 1–100, default 20) and the grant's `model` permission. The task records the grant revision and rechecks it before execution. A revision change blocks execution (`CLIENT_GRANT_CHANGED`). A client can inspect and cancel only the tasks it submitted.
 
@@ -715,7 +739,7 @@ Six record types: `progress`, `assessment`, `decision`, `discussion`, `conventio
 - **List** (`work_list`): default to `active` and `paused`. Return only the count for `done`. Sort by status and first-written time.
 - **Resume** (`work_resume`): pack records newest first by first-written order, up to 16,000 characters (estimated against around 25,000 tokens an Agent receives at once). Page older records with `before`. Also return `conversation` and `always` conventions. For `action` conventions, return only a reminder to check before merging, pushing, deleting, or publishing. `versions_of` lists the full history of a record.
 - **Write** (`work_update`): up to 20 records, all or none. Edits require the `version` read earlier. A mismatch raises `WORK_VERSION_CONFLICT` or `RECORD_VERSION_CONFLICT`. Unchanged content creates no version.
-- **Search** (`work_search`): use the tokenization and BM25 from [4.3](#43-retrieval). Drop matches covering less than one tenth of query terms, so a coincidental match on one word in a long query does not count. Break ties by first-written order. `before_action` returns all `action` conventions, ranked by relevance without truncation.
+- **Search** (`work_search`). Use the tokenization and BM25 from [4.3](#43-retrieval). Drop hits that match less than one tenth of the query terms so a coincidental word in a long query does not qualify. Break score ties by initial write order. `before_action` returns all `action` conventions in relevance order without truncation.
 
 | Failure mode | Rule |
 |---|---|
@@ -732,23 +756,23 @@ Still pending: a UI for people to view and edit, and deletion. Therefore marked 
 
 **Package** (`MemoAgentHandoff-v3`): question, conversation, up to 24 excerpts, language record, style preferences, and a binding. The binding includes the conversation revision, selected-path hash, research topic snapshot, content hash of each material, and memory revision. Hash the whole binding and check it at handoff, open, and return. Any change causes `HANDOFF_VERSION_CHANGED`. Omit conversation messages with invalid citations.
 
-A **CLI Agent** runs an answer task in the background through the [Chapter 7](#7-model-calls) gateway and the [Chapter 4](#4-answering-a-question) checks. A **desktop application** gets a folder: `handoff.json`, `transport.json` (return instructions), `sources.md`, `materials/` (originals and extracted text, one excerpt ID per excerpt), `conversation*.md` (about 80,000 characters each), `START_HERE.md`, a copy of the Skill in each of four `skills` locations (`.claude`, `.agents`, `.dsh`, `.codebuddy`), and `manifest.json` with every file hash. Preparing the package sends nothing and makes no model call. Copy the prompt to the clipboard for the user to paste and send.
+A **CLI Agent** runs an answer task in the background through the [Chapter 7](#7-model-calls) gateway and the [Chapter 4](#4-answering-a-question) checks. A **desktop application** gets a folder with `handoff.json`, `transport.json` (how to return the result), `sources.md`, `materials/` (originals and extracted text with one ID per excerpt), `conversation*.md` (about 80,000 characters each), `START_HERE.md`, and one copy of the Skill under each of `.claude`, `.agents`, `.dsh`, and `.codebuddy` in its `skills` subfolder. `manifest.json` lists the hash of each file. Preparing the package sends nothing and calls no models. The prompt goes to the clipboard. The user pastes and submits it.
 
 **Return** (`memo.skill_answer`) validates before writing in one transaction. The binding must be valid and the conversation must have no running task. Request IDs are idempotent. A repeat returns the original receipt, and changed content returns `IDEMPOTENCY_CONFLICT`. `coverage` must cover exactly the material handed off. `partial / unread` requires a gap description. Every `claim` must occur in the answer. `source_statement` and `inference` require support. Reread every supporting excerpt by `content_hash` and verify that quotes occur verbatim after whitespace normalization. Body citations `[n]` must be in range. A valid submission becomes a new answer in the conversation with `semantic_support: NOT_ASSESSED`. The program verified provenance. Judgment remains with the user.
 
 ### 11.8 memo-research
 
-Bundled Skill with three commands. `find` lists numbered passages in the handed-off material by term. `read` retains the full text. `answer --return` checks and returns a draft. Each draft sentence ends with `[E3: "逐字引文"]`, and its quote must contain every number in the sentence. Use `[inference E3: …]` for derivations. General knowledge has no marker or numbers. Never fill gaps from memory. `answer` rejects values absent from all passages.
+The bundled Skill offers three commands. `find` lists numbered passages in handoff material by word, `read` retains them all, and `answer --return` checks and returns a draft. Add `[E3: "逐字引文"]` after each draft sentence, with a quote that includes every number in the sentence. Mark calculations as `[inference E3: …]`. General knowledge has neither a marker nor numbers. Leave gaps in the material unfilled. `answer` rejects a value that no passage reports.
 
 Without Python, use `Memorive.exe --memo-bridge` (bundled Python) or the Skill's C executable `memo_bridge.exe`. Install to the skills folder of any of 8 Agent types or to a selected folder (`skill_install.py`). Home directory existence indicates whether an Agent is installed. The whole-folder hash identifies the version. Back up the old folder before replacement. Installation and updates require user action.
 
 ### 11.9 Scripting API
 
-API version `1.0.0`. The schema is in `integrations/developer/api-v1.schema.json`, with Python and JavaScript clients and examples. Same methods and authorization as MCP. Task submission `request_id` is idempotent and consists of 8–96 word characters.
+API version `1.0.0`. The schema is in `integrations/developer/api-v1.schema.json`, with Python and JavaScript clients and examples. Same methods and authorization as MCP. Task submission `request_id` is idempotent and consists of 8–96 word characters or hyphens.
 
 ### 11.10 Pending Capabilities
 
-A UI for viewing and editing work memory, and deletion. Semantic search of work records. Quoting a line from Sessions as record provenance. Cross-references between confirmed knowledge and work records. Untested Agent clients, Agent clients in WSL, and standalone use without the desktop application. Timing and design are undecided.
+Pending: a page to view, edit, and delete work memory, semantic work-record search, use of a verbatim line from Sessions as a record's source, links between confirmed knowledge and work records, untested Agents, Agents in WSL, and standalone use without the desktop app. Timing and design remain open.
 
 **Code and tests.** In `memorive/research/workspace/`: `developer_api.py`, `developer_protocol.py`, `agent_protocol.py`, `agent_entry.py`, `agent_forms.py`, `work_memory.py`, `handoffs.py`, `agents.py`, `skill_bridge.py`, `skill_contract.py`, `skill_install.py`, `research_settings.py`. `integrations/skills/memo-research/`. `tests/test_agent_workspace.py`, `tests/test_research_settings.py`, `tests/test_work_memory.py`, `tests/test_memo_research_skill.py`, `tests/test_skill_install.py`.
 
@@ -760,7 +784,9 @@ A plugin starts `Memorive.exe --memo-agent --connector-serve` and uses line-deli
 
 Adding takes two steps. `preview` lists new, changed, unchanged, and unavailable items with reasons. `commit` indexes by preview hash and can resume from a checkpoint. A paper's file, bibliography, annotations, and notes are separate materials with types. Each file is at most 24 MB and uses `.pdf`, `.md`, or `.txt`. If an added item changes, the plugin signals a reread. Deleted items no longer appear in search. Retrieval stays local.
 
-Writeback replaces only Memorive's own section. Markdown uses enclosing markers. Zotero's editor strips comments, so use a line of body text as the boundary. If the user edited the section, write a separate copy. Plugins have no network access or keys. The rules address the two worst possible failures: damaging a user's note and retrieving unauthorized content.
+Writeback replaces only the section owned by Memorive. Markdown surrounds it with markers. Zotero's editor strips comments, so use a visible divider line. Save a separate copy if the user edited the managed section. The plugins have no network access or keys. Their main risks are corrupting a user's note and exposing content beyond the allowed scope. The rules address those two risks.
+
+**Keep originals in Zotero and Obsidian.** A PDF added through a plugin records `held_elsewhere` with the app, item, path, SHA-256, and size (`documents/storage/external.py`). The Inbox takes a working copy as usual. After success, remove that copy and the `[PDF]` from the outputs. The file in the host is the original, while text, Card, and Analysis stay in Memorive. The Library and Inbox preview use the record to find the original. The three states are present, absent (**Original missing**, only the saved text is available), or a fingerprint mismatch (**Source changed**, the user decides whether to reprocess). If a Zotero attachment is renamed or moved, look it up again by item through `desktop_connections.py`. Obsidian uses the path alone. Reprocessing a Zotero attachment creates a separate paper for the new version, keeping the old paper and Card.
 
 **Code and tests.** `connections.py`, `companion.py`, `connected_notes.py`, `companion_setup.py`, `integrations/`. `tests/test_companion.py`, `tests/test_companion_plugins.py`, `tests/test_companion_setup.py`.
 
@@ -774,17 +800,19 @@ See [6.2](#62-recording) for recording. Recorded JSON first goes into the browse
 
 ### 13.1 Outbound Requests
 
-See [User Guide 11.3](manual.md#113-privacy-what-is-sent-and-to-whom) for what each step sends and to whom. Design guarantees: every outbound request is recorded (destination, model, byte count, no body). Local models use only `127.0.0.1` / `::1`. Local retrieval sends nothing, does not look up DOIs, and does not rerank in the cloud. Refinement redacts sensitive content first. Errors are also redacted.
+See [User Guide 11.3](manual.md#113-privacy-what-is-sent-and-to-whom) for the data and recipients at each step. Record every outbound request with its recipient, model, and byte count, leaving out the body. Local models connect only to `127.0.0.1` / `::1`. Local retrieval sends nothing, makes no DOI lookup, and does no cloud reranking. Mask sensitive content before refinement and in error messages.
 
 ### 13.2 Backup and Recovery
 
-No automatic backup. After exit, copy the data folder and every storage location for backup. Restore by putting them back. Keys are excluded. This works because the data is self-contained, paths resolve in one place, outputs use locators, and each registry is in its own database. Copying while running can omit files alongside locks and the service may then refuse to start after restore.
+There is no scheduled backup. Exit and copy the data folder and each storage location to back them up. Restore by putting them back. Keys are excluded. This works because the data is self-contained, paths have one resolver, products use locators, and registries stay in their own databases. Copying while the app runs can omit files next to its locks and leave a restore the service refuses to open.
+
+Before the first export after an upgrade from an older version, use `VACUUM INTO` to copy the entire research database to `research_workspace_v1.before-files.sqlite3`. Preserve it as a backup. A corrupt database is retained under the name `research_workspace_v1.damaged-<数字>.sqlite3` at rebuild. A forget transaction updates the same record in these retained databases to its post-transaction form and compacts them. Each startup reports copies that cannot be opened so the user can delete them.
 
 ### 13.3 Known Limitations
 
 - Windows 10 22H2 and Windows 11 only. The installer has no code signature.
 - Recognition, answers, and citations can all be wrong. Verify important numbers in the original.
-- Chinese answers cannot be checked verbatim against English sources. All are marked **Needs review**.
+- Chinese answers cannot be checked verbatim against English sources. Only numbers and units are checked, and any mismatch is marked **Needs review**.
 - Long papers are reviewed in segments. Cross-segment relationships depend on another comparison round and can be missed.
 - A relay substituting a model under the same name can only be detected by retesting.
 - Every update uses space for an additional copy of the data, which requires manual cleanup.
