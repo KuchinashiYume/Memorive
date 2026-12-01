@@ -1,6 +1,6 @@
 # Build Memorive from source
 
-This repository contains the declared Windows application source, runtime contracts and build tools. Builds are unsigned and remain private review candidates until the release decision and checks are complete.
+This repository contains the declared Windows application source, runtime contracts and build tools. Builds have no Windows code signature.
 
 ## Application
 
@@ -38,7 +38,7 @@ The installer checks missing Microsoft prerequisites in System Check, including 
 
 ## Revision and verification
 
-This naming revision retains **v1.01**. Changed imports, identifiers, resources and namespace bindings require a corresponding recompilation and installation check. Earlier binaries do not represent these source changes. Build receipts identify the exact bytes under review; they do not assert acceptance on every Windows machine or byte-for-byte reproducibility.
+This source targets **v2.00**. Build receipts identify the exact source, resources and output bytes; they do not assert acceptance on every Windows machine or byte-for-byte reproducibility.
 
 Public names use functional responsibilities, such as `document_processing`, `model_gateway`, `retrieval`, `evidence_review` and `memorive_research_workspace`. Original third-party implementation bytes and licenses are preserved. Configurations store opaque credential references; new bindings use the Memorive namespace.
 

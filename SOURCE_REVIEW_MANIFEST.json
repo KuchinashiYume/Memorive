@@ -506,8 +506,8 @@
     },
     {
       "path": "memorive_desktop/BUILDING.md",
-      "sha256": "9def817c3b8a170bde3f650d7c5ef3515dbce3cb1f49c391739db15274bd0a38",
-      "bytes": 9227
+      "sha256": "778634401adb77bd5acbe436b28e5611e5eeb014cc7adb78803e1517b7d98779",
+      "bytes": 8463
     },
     {
       "path": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
@@ -1256,8 +1256,8 @@
     },
     {
       "path": "memorive_desktop/PUBLISHING.md",
-      "sha256": "d9231496ec82dad09df59da9782592dd7b4b75343e79e07933c7ee1a7fc54175",
-      "bytes": 4718
+      "sha256": "b0589cca4707380d3a5914894871507ae6f1ea6f976f313cee55493e4033de90",
+      "bytes": 5531
     },
     {
       "path": "memorive_desktop/README_PUBLIC.en.md",
@@ -1276,8 +1276,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_CHECKS.md",
-      "sha256": "8ca967e26f27676eefbb094a1313f33ac11cf6726e5ee9067e2ef4c0bb1331bd",
-      "bytes": 2093
+      "sha256": "6fa20713589f64f6d090eeec526ef059497c2614b8fc970716481ddf01c49326",
+      "bytes": 2008
     },
     {
       "path": "memorive_desktop/release_materials/ARTWORK_RIGHTS.md",
@@ -1291,8 +1291,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
-      "sha256": "4750b38aa849202bc93bbb3095ad1ef92e57ece7ceca6b0583249fcae31e32e8",
-      "bytes": 4978
+      "sha256": "b2ecd666b836848c4faa2ff622bde1c8fbdedc53fe4df1b793cf0f64e3da91ab",
+      "bytes": 4734
     },
     {
       "path": "memorive_desktop/release_materials/complete-source-collection.json",
@@ -2156,8 +2156,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/PUBLISHING.md",
-      "sha256": "5a25683efd928ad45c6c574cd26dd40423d99ea455e2b342475f3bb4a68b614f",
-      "bytes": 4282
+      "sha256": "b0589cca4707380d3a5914894871507ae6f1ea6f976f313cee55493e4033de90",
+      "bytes": 5531
     },
     {
       "path": "memorive_desktop/release_materials/README_PUBLIC.en.md",
@@ -2176,18 +2176,18 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_CHECKS.md",
-      "sha256": "7875bd59b90c6fee48d33c3e60dd94e895e02482885a4077619a6439cdedd74c",
-      "bytes": 488
+      "sha256": "fe92e793b915b45f0137e5c948e0b42088943dcaf76661ba87b58397dc2170cd",
+      "bytes": 403
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
-      "bytes": 43346
+      "sha256": "bb79f2b22623909f3a4dd553dcf5498d9de1b76ae5c489a1264e6969cef56dcb",
+      "bytes": 43337
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
-      "sha256": "2053f11b1aa07cbb81f04a5853869685c6b1217089c402de46bd4b1bf37a0d98",
-      "bytes": 422
+      "sha256": "edf3ce4cf96df37958dd16ee113b13b2c6a7648860a4d48a8f464c8a79340d8e",
+      "bytes": 279
     },
     {
       "path": "memorive_desktop/release_materials/requirements-wheelhouse.lock",
@@ -2236,13 +2236,13 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
-      "bytes": 43346
+      "sha256": "bb79f2b22623909f3a4dd553dcf5498d9de1b76ae5c489a1264e6969cef56dcb",
+      "bytes": 43337
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
-      "sha256": "2053f11b1aa07cbb81f04a5853869685c6b1217089c402de46bd4b1bf37a0d98",
-      "bytes": 422
+      "sha256": "edf3ce4cf96df37958dd16ee113b13b2c6a7648860a4d48a8f464c8a79340d8e",
+      "bytes": 279
     },
     {
       "path": "memorive_desktop/requirements-build-baseline.lock",
@@ -2366,8 +2366,8 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "3f1ea64553be2fb80f88759f5c81dd85f697688207c082d7b71089721c2a0d56",
-      "bytes": 43346
+      "sha256": "bb79f2b22623909f3a4dd553dcf5498d9de1b76ae5c489a1264e6969cef56dcb",
+      "bytes": 43337
     },
     {
       "path": "README.en.md",

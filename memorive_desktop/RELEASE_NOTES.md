@@ -314,8 +314,8 @@ Agentは、作業の進み具合、判断した理由、自分が決めたこと
 | `Memorive-Obsidian-Companion-2.0.0.zip`, `Memorive-Zotero-Companion-2.0.0.xpi` | Obsidian and Zotero plugins 2.0.0. Install them from **Connections & sync** |
 | `Memorive-Research-Skill-2.00.zip` | The memo-research Skill on its own. Memorive already includes it |
 | `Memorive-2.00-desktop-source.zip` | Desktop source code, including the research Skill. Third-party dependency source is the same as in v1.02: [Memorive-1.02-third-party-sources.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) |
-| `Memorive-PDF-2.00-x64.zip` (about 〔size〕) | Optional. See Memorive-PDF below |
-| `Memorive-PDF-2.00-source.zip` (about 〔size〕) | Source code of Memorive-PDF |
+| `Memorive-PDF-2.00-x64.zip` (about 91 MB) | Optional. See Memorive-PDF below |
+| `Memorive-PDF-2.00-source.zip` (about 195 MB) | Source code of Memorive-PDF |
 | `SHA256SUMS.txt` | Checksums. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe` and compare the result with this file |
 
 ## Memorive-PDF (optional)

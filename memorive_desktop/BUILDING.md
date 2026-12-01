@@ -1,10 +1,6 @@
-# v1.03 release preparation
-
-See PUBLIC_RELEASE.md and RELEASE_NOTES.md for current identity, assets and validation. Publication is pending.
-
 # Build Memorive from source
 
-This repository contains the declared Windows application source, runtime contracts and build tools. Local builds are unsigned review candidates. Published artifacts are identified by their GitHub Release and SHA256 checksums.
+This repository contains the declared Windows application source, runtime contracts and build tools. Builds have no Windows code signature. Published artifacts are identified by their GitHub Release and SHA256 checksums.
 
 ## Application
 
@@ -65,7 +61,7 @@ The installer checks missing Microsoft prerequisites in System Check, including 
 
 ## Revision and verification
 
-This source targets **v1.02**. Build receipts identify the exact source, resources and output bytes under review. Earlier binaries do not represent changed inputs. Historical execution evidence remains tied to its original candidate; a static review or successful build does not establish new runtime acceptance, acceptance on every Windows machine or byte-for-byte reproducibility.
+This source targets **v2.00**. Build receipts identify the exact source, resources and output bytes. A successful build does not by itself establish acceptance on every Windows machine or byte-for-byte reproducibility.
 
 Public names use functional responsibilities, grouped by area under `source/memorive/`, such as `memorive.documents.processing`, `memorive.models.gateway`, `memorive.research.retrieval`, `memorive.documents.card_review` and `memorive.research.workspace`. Original third-party implementation bytes and licenses are preserved. Configurations store opaque credential references; new bindings use the Memorive namespace.
 
@@ -75,7 +71,7 @@ Public names use functional responsibilities, grouped by area under `source/memo
 
 `tools/export_source_candidate.py --output <new directory outside the repository>` produces a source review candidate from the declared inputs. Review the exact file set before upload. `SOURCE_REVIEW_MANIFEST.json` describes the current reviewed checkout; a Git commit and source archive identify a particular source version.
 
-This revision is prepared for local delivery and has not been authorized for public upload. Local build records retain their candidate status. Follow PUBLISHING.md and RELEASE_CHECKS.md before publication; do not treat historical publication authorization or installation results as acceptance of this revision. The current final review is limited to code and static identity checks, with necessary builds and packaging. Retain recorded failures and unverified runtime items. Production update-key binding and the online distribution chain remain pending. Do not substitute test trust for production trust, alter the existing installation or library, or remove retained test files as part of a build.
+Follow PUBLISHING.md and RELEASE_CHECKS.md before publication. v2.00 publishes no update index or signature. Do not substitute test trust for production trust, alter an existing installation or library, or remove retained test files as part of a build.
 
 ## Companion packages
 
