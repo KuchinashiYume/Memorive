@@ -63,6 +63,14 @@
       --font-mono: "Cascadia Mono", Consolas, monospace;
     }
 
+    /* The language switch loads a localized page; Japanese labels need a Japanese face even on a Chinese desktop. */
+    :root:lang(ja) {
+      --font-ui: "Yu Mincho", "MS PMincho", "Yu Gothic", Meiryo, "MS Gothic", serif;
+      --font-latin: "Times New Roman", var(--font-ui);
+      --font-mono: "Cascadia Mono", Consolas, "Yu Gothic", Meiryo, "MS Gothic", monospace;
+      line-break: strict;
+    }
+
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body {

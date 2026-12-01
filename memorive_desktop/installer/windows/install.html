@@ -67,6 +67,14 @@
       --font-mono: "Cascadia Mono", Consolas, monospace;
     }
 
+    /* The language switch loads a localized page; Japanese labels need a Japanese face even on a Chinese desktop. */
+    :root:lang(ja) {
+      --font-ui: "Yu Mincho", "MS PMincho", "Yu Gothic", Meiryo, "MS Gothic", serif;
+      --font-latin: "Times New Roman", var(--font-ui);
+      --font-mono: "Cascadia Mono", Consolas, "Yu Gothic", Meiryo, "MS Gothic", monospace;
+      line-break: strict;
+    }
+
     * { box-sizing: border-box; }
     html { min-width: 320px; scroll-behavior: smooth; }
     body {
@@ -1509,6 +1517,10 @@
       background: var(--surface-raised);
       font-size: 10px;
     }
+    /* Share the widest Japanese label across the summary, including the narrow window layout. */
+    :lang(ja).ready-list { grid-template-columns: max-content minmax(0, 1fr); }
+    :lang(ja).ready-row { grid-column: 1 / -1; grid-template-columns: max-content minmax(0, 1fr); grid-template-columns: subgrid; }
+    :lang(ja).ready-row > span { white-space: nowrap; }
     .ready-row > span { color: var(--text-secondary); }
     .ready-row code,
     .ready-row strong {
