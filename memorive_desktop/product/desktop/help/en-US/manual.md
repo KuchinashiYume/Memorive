@@ -1121,6 +1121,8 @@ Before sharing screenshots, logs, or a diagnostic package, check for private con
 
 You can also run a new installer directly. It uses the existing locations and updates only the program. **You can upgrade without uninstalling first.**
 
+**From v1.03 and other earlier versions to v2.00.** Upgrades from earlier versions were not tested for v2.00. For this upgrade, we recommend downloading the new version again. Before upgrading, back up as described in [11.2](#112-where-your-data-lives) under **Back up your data**.
+
 Every update keeps a pre-update copy of the data in the data folder with `update-before` in its name, and a backup in the program folder. Each takes as much space as the data. Memorive does not clear them automatically.
 
 **Move the program.** Uninstall first, then use the installer to install at the new location. Choose the original data folder for user data.

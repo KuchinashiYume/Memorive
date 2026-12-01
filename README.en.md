@@ -12,7 +12,7 @@ Promotional video: [YouTube](〔待定〕) · [bilibili](〔待定〕)　User Gu
 
 ## Before Upgrading to v2.00
 
-**v1.03 and other earlier versions cannot read a data folder upgraded to v2.00.** Before upgrading, save a complete backup of your data folder separately. To keep using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after upgrading in a format the earlier version supports.
+**v1.03 and other earlier versions cannot read a data folder upgraded to v2.00.** Upgrades from v1.03 and other earlier versions were not tested for v2.00. For this upgrade, we recommend downloading the new version again. Before upgrading, save a complete backup of your data folder separately. To keep using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after upgrading in a format the earlier version supports.
 
 ## Summary
 
