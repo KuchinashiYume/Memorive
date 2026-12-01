@@ -672,6 +672,15 @@
       "bytes": 175992
     },
     {
+      "component": "pypdfium2",
+      "version": "5.15.2",
+      "file": "pypdfium2-5.15.2.tar.gz",
+      "sha256": "0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef",
+      "url": "https://files.pythonhosted.org/packages/fb/47/8555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb/pypdfium2-5.15.2.tar.gz",
+      "binding": "PYPI_EXACT_VERSION_DIGEST",
+      "bytes": 696348
+    },
+    {
       "component": "pypika",
       "version": "0.51.1",
       "file": "pypika-0.51.1.tar.gz",
@@ -991,11 +1000,5 @@
     }
   ],
   "archive_execution": false,
-  "scope": "Exact published sources with upstream build instructions; third-party binary reproducibility and all transitive build inputs are not independently certified.",
-  "not_yet_collected": [
-    {
-      "component": "pypdfium2",
-      "version": "5.15.2"
-    }
-  ]
+  "scope": "Exact published sources with upstream build instructions; third-party binary reproducibility and all transitive build inputs are not independently certified."
 }

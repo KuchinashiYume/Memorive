@@ -14,6 +14,10 @@ import urllib.request
 import zipfile
 
 
+# Licence files by name, plus every file under a REUSE-style LICENSES/ or BUILD_LICENSES/ folder.
+NOTICE = re.compile(r'(^|/)(licen[sc]e[^/]*|copying[^/]*|notice[^/]*|reuse\.toml|([^/]*_)?licen[sc]es/.+)$', re.I)
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -73,12 +77,12 @@ def main():
                     with zipfile.ZipFile(archive) as container:
                         members = [(m.filename, container.read(m)) for m in container.infolist()
                                    if not m.is_dir() and m.file_size < 2 * 1024 * 1024
-                                   and re.search(r'(^|/)(licen[sc]e[^/]*|copying[^/]*|notice[^/]*)$', m.filename, re.I)]
+                                   and NOTICE.search(m.filename)]
                 else:
                     with tarfile.open(archive) as container:
                         members = [(m.name, container.extractfile(m).read()) for m in container.getmembers()
                                    if m.isfile() and m.size < 2 * 1024 * 1024
-                                   and re.search(r'(^|/)(licen[sc]e[^/]*|copying[^/]*|notice[^/]*)$', m.name, re.I)]
+                                   and NOTICE.search(m.name)]
                 for index, (member, content) in enumerate(members):
                     dest = args.output / 'notices' / name / f'{index:03d}-{PurePosixPath(member).name}'
                     dest.parent.mkdir(exist_ok=True)

@@ -2027,9 +2027,19 @@
         "Documentation": "https://pypdfium2.readthedocs.io",
         "Changelog": "https://pypdfium2.readthedocs.io/en/stable/changelog.html"
       },
-      "source_candidates": [],
-      "source_status": "NOT_YET_COLLECTED",
-      "note": "Licence texts of pypdfium2 and PDFium are in the wheel (dependency-inventory.json); the PyPI source record is collected with the next online collection."
+      "source_candidates": [
+        {
+          "filename": "pypdfium2-5.15.2.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/fb/47/8555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb/pypdfium2-5.15.2.tar.gz",
+          "size": 696348,
+          "digests": {
+            "blake2b_256": "fb478555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb",
+            "md5": "9a07c9bffff760f5c2a7dd330ae375fd",
+            "sha256": "0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef"
+          }
+        }
+      ],
+      "source_status": "SOURCE_URLS_RECORDED"
     },
     {
       "name": "pypika",
