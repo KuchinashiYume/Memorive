@@ -73,7 +73,7 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 | 安装 Memorive（推荐） | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
 | 免安装使用 | [完整便携包](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip)，解压整个文件夹后运行 |
 | 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
-| 宣传片 | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（单个文件，用浏览器打开即可播放）（尚未发布，链接是示例） |
+| 宣传片 | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（单个文件，用浏览器打开即可播放；尚未发布，链接是示例） |
 | 使用指南视频 | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.html)（尚未发布，链接是示例） |
 | 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
 | 浏览器插件 | 随 Memorive 安装，在“设置 → 对话精炼设置 → 网页录入”里连接浏览器 |
