@@ -21,9 +21,7 @@
     '缺少参数':['Missing parameters','不足する条件'],'原始计算记录':['Calculation record','計算記録'],'更多数值':['More values','さらに表示'],'人工意见记录':['Disposition history','判断履歴'],'原文定位':['Locate source','原文を表示'],
     '参数':['Parameters','条件'],'原文出处':['Source reference','原文の出典'],'核查项目':['Finding','確認項目'],'处理方式':['Disposition','処理方法'],
     '逻辑分析':['Logic review','論理分析'],'数据分析':['Data analysis','データ分析'],
-    '原文就绪后排队，使用为它选的模型。':['Queues when the source is ready, using the model chosen for it.','原文の準備後に、選択したモデルで実行します。'],
     'LOGIC_LOCAL_MODEL_READ_ONLY_A_PART':['The local model did not read all of this section, so it does not count as reviewed. Try again with another model or a larger context.','ローカルモデルがこの部分をすべて読み切れなかったため、確認済みにはしていません。別のモデルにするか、コンテキストを大きくして再試行してください。','本地模型没有把这一段读全，所以不算查过。换一个模型，或给它更大的上下文，再重试。'],
-    '已随任务冻结；更改只适用于新任务。':['Frozen for this task; changes require a new task.','このタスクで固定済みです。変更には新しいタスクが必要です。'],
     '已完成':['Completed','完了'],'失败':['Failed','失敗'],'结果待确认':['Outcome uncertain','結果を確認してください'],'报告登记失败':['Report publication failed','報告の登録に失敗'],'已跳过':['Skipped','スキップ済み'],'已取消':['Cancelled','取消済み'],'等待原文':['Waiting for source','原文待ち'],'排队':['Queued','待機中'],'执行中':['Running','実行中'],'已保存':['Saved','保存済み'],
     '暂停':['Pause','一時停止'],'继续':['Resume','再開'],'重试':['Retry','再試行'],'取消':['Cancel','キャンセル'],'跳过':['Skip','スキップ'],
     '主线已完成，正在等待附加核查。':['Main workflow complete; waiting for review.','主処理完了。追加分析を待機しています。'],
@@ -52,6 +50,8 @@
     return e;
   };
   let itemId=null,selectionSequence=0;
+  // A failure on the line under the logic review choice: written as it is, without the line's key.
+  const sayInHelp=text=>{const help=q('#inbox-logic-analysis-help');Memorive.i18n.set(help,null);help.textContent=text;};
   const inbox=async id=>{
     const seq=++selectionSequence;
     const box=q('#inbox-logic-analysis-option');
@@ -65,7 +65,11 @@
     const input=q('#inbox-logic-analysis');
     input.checked=Boolean(item.logic_review_selected);
     input.disabled=item.review_choice_frozen===true;
-    q('#inbox-logic-analysis-help').textContent=t(input.disabled?'已随任务冻结；更改只适用于新任务。':'原文就绪后排队，使用为它选的模型。');
+    // Keyed (routes/inbox/messages.js), so the line follows a change of language without choosing the card again;
+    // a failure written there (sayInHelp) takes the key away first.
+    const help=q('#inbox-logic-analysis-help');
+    if(input.disabled)Memorive.i18n.set(help,'inbox.logic.frozen');
+    else Memorive.i18n.set(help,'inbox.logic.queued');
     let rules=q('#paper-review-binding-button');
     if(!rules){
       rules=el('button',t('数值核查规则'),'soft-button');
@@ -85,13 +89,13 @@
     }
     catch(error){
       e.target.checked=!selected;
-      q('#inbox-logic-analysis-help').textContent=String(error.message);
+      sayInHelp(String(error.message));
       await inbox(id);
     }
   });
   document.addEventListener('click',e=>{
     const card=e.target.closest('.desktop-inbox-card[data-item-id]');
-    if(card)void inbox(card.dataset.itemId).catch(error=>{q('#inbox-logic-analysis-help').textContent=error.message;});
+    if(card)void inbox(card.dataset.itemId).catch(error=>sayInHelp(error.message));
     if(e.target.closest('#inbox-close-detail')){
       selectionSequence++;
       q('#inbox-logic-analysis-option').hidden=true;
@@ -404,7 +408,7 @@
     }
     for(const limitation of scope.limitations||[])body.append(el('p',rt(limitation)));
     if(scope.not_run?.length)body.append(el('h4',rt('未覆盖范围')),el('p',scope.not_run.map(rt).join(' · ')));
-    for(const note of report.missing_parameters||[])body.append(el('p',note));
+    for(const note of report.missing_parameters||[])body.append(el('p',rt(note)));
     const issues=new Map();
     for(const issue of report.input_issues||[])issues.set(issue.kind,[...(issues.get(issue.kind)||[]),'L'+issue.line]);
     for(const [kind,lines] of issues)body.append(el('p',rt(kind)+'：'+lines.join('、')));
@@ -640,10 +644,8 @@
   }
   Object.assign(copy,{'独立核查文献数据与逻辑':['Review data and logic independently','データと論理の独立確認'],'已选的模型':['Chosen model','選択したモデル'],'节点状态与操作':['Node status and controls','ノードの状態と操作'],'已设置暂停点':['Pause point set','一時停止位置を設定済み'],'处理中':['Processing','処理中']});
   // A queued file that waits for the models of the workflow (inbox projection, waiting_for_models): a short note on
-  // one line beside its state, as a pause point has; on hover, what to do, as the companions say it for the same
-  // refusal (INBOX_WORKFLOW_NOT_READY in integrations/shared/strings.js).
-  Object.assign(copy,{'模型未配好':['Models not set','モデル未設定'],
-    '请先给流程配好模型和密钥':['Set up the workflow’s models and keys first','先に処理のモデルとキーを設定してください']});
+  // one line beside its state, as a pause point has; on hover, the note in full, what is missing and where to set it
+  // (keys in routes/inbox/messages.js).
   function renderInboxState(status,row){
     status.replaceChildren();
     status.classList.toggle('has-pause-hint',row.execution_state==='PAUSE_SCHEDULED');
@@ -653,8 +655,9 @@
       hint.dataset.words='node';
       status.append(hint);
     }else if(row.waiting_for_models){
-      const note=el('span',t('模型未配好'),'desktop-inbox-wait-note');
-      note.dataset.desktopTip=t('请先给流程配好模型和密钥');
+      const note=el('span','','desktop-inbox-wait-note');
+      Memorive.i18n.set(note,'inbox.wait.models');
+      Memorive.i18n.set(note,'inbox.wait.models.tip',{label:{key:'inbox.wait.models'}},'tip');
       status.append(note);
     }
     status.append(el('span',t(row.execution_state==='PAUSE_SCHEDULED'?'处理中':row.display_state||row.state)));

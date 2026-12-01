@@ -15,7 +15,6 @@
   let appliedLedger = 'all';
   let snapshot = 0;
   let toastTimer = 0;
-
   const formatActivityTimestamp = (raw) => {
     const parsed = new Date(String(raw || ''));
     if (Number.isNaN(parsed.getTime())) return { date:'日期未知', card:'—', full:'时间未知' };
@@ -75,7 +74,8 @@
     q('#worklog-count').textContent = String(visible);
     q('#worklog-empty').hidden = visible > 0;
     const activeCount = (appliedTime === '7' ? 0 : 1) + (appliedLedger === 'all' ? 0 : 1);
-    filterButton.textContent = activeCount ? '筛选 ' + activeCount + ' ▾' : '筛选 ▾';
+    if (activeCount) Memorive.i18n.set(filterButton, 'worklog.filter.count', { count: activeCount });
+    else Memorive.i18n.set(filterButton, 'worklog.filter');
     if (q('.desktop-worklog-card[aria-selected="true"]')?.hidden) closeDetail(false);
   };
 

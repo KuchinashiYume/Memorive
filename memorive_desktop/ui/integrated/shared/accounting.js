@@ -72,6 +72,15 @@
     target.textContent = value;
   };
   const kind = (code) => code === 'LOCAL' ? { key: 'accounting.local' } : code || '';
+  // A model's name as the service gives it, in the current language: "[本地] " is put before a local model's name
+  // when it is added (routes/settings/settings.js) and " · 已停用" after a model no longer in use
+  // (memorive/desktop/accounting/projection.py).
+  const modelName = (label) => {
+    const text = String(label || '');
+    if (text.endsWith(' · 已停用')) return { key: 'accounting.model.retired', values: { name: modelName(text.slice(0, -6)) } };
+    if (text.startsWith('[本地] ')) return { key: 'accounting.model.local-name', values: { name: text.slice(5) } };
+    return text;
+  };
 
   const plot = one('#desktop-accounting-plot');
   const svg = one('#desktop-accounting-svg');
@@ -98,7 +107,7 @@
 
   const safeArray = (value) => Array.isArray(value) ? value : [];
   const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
-  const compact = (value) => new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 }).format(numeric(value));
+  const compact = (value) => new Intl.NumberFormat(i18n.language(), { notation: 'compact', maximumFractionDigits: 1 }).format(numeric(value));
   const integer = (value) => Math.round(numeric(value)).toLocaleString('zh-CN');
   const amount = (value, code) => {
     if(value===null || value===undefined)return '—';
@@ -160,7 +169,7 @@
       groupRows.forEach((row) => {
         const option = document.createElement('option');
         option.value = row.profile_ref;
-        i18n.set(option, 'accounting.model.option', { kind: kind(row.profile_kind), provider: row.provider_label, model: row.model_label });
+        i18n.set(option, 'accounting.model.option', { kind: kind(row.profile_kind), provider: row.provider_label, model: modelName(row.model_label) });
         group.append(option);
       });
       fragment.append(group);
@@ -247,7 +256,7 @@
       swatch.className = 'desktop-accounting-legend-swatch';
       swatch.style.background = row.color;
       const label = document.createElement('span');
-      i18n.set(label, 'accounting.model.short', { kind: kind(row.profile_kind), model: row.model_label });
+      i18n.set(label, 'accounting.model.short', { kind: kind(row.profile_kind), model: modelName(row.model_label) });
       item.append(swatch, label);
       legend.append(item);
     });
@@ -305,7 +314,7 @@
       hit.addEventListener('pointermove', (event) => {
         const lines = safeArray(row.measures).filter((measure) => measureValue(measure, selectedMetric) > 0 || (selectedMetric === 'COST' && numeric(measure.unpriced_attempt_count) > 0)).map((measure) => {
           const info = map.get(measure.profile_ref) || {};
-          const name = i18n.text('accounting.model.short', { kind: kind(info.profile_kind), model: info.model_label || measure.profile_ref });
+          const name = i18n.text('accounting.model.short', { kind: kind(info.profile_kind), model: modelName(info.model_label || measure.profile_ref) });
           return `${name}: ${measureDetail(measure, selectedMetric)}`;
         });
         tooltip.textContent = `${row.bucket}\n${lines.length ? lines.join('\n') : i18n.text('accounting.tooltip.none')}`;
@@ -415,6 +424,12 @@
     if (toggle.getAttribute('aria-pressed') === 'true') toggle.click();
   });
   window.addEventListener('desktop:model-commerce-context-changed', loadVisible);
+  // Token counts are written in the language's short form (1.6M, 160.5万): drawn again in the new language.
+  window.addEventListener('desktop:settings-locale-change', () => {
+    if (!projection) return;
+    renderSummary();
+    renderChart();
+  });
   window.addEventListener('desktop:display-currency-changed', (event) => {
     const code = event.detail?.currency === 'RMB' ? 'CNY' : event.detail?.currency;
     if (event.detail?.source === 'accounting-panel' || !currencies.includes(code) || code === preferredCurrency) return;

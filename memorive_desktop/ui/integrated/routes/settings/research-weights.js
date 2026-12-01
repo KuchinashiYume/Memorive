@@ -227,7 +227,7 @@
   q('#memo-weight-enrichment').checked=draft.rule_enrichment;
   q('#memo-weight-metric-env').value=draft.rule_credential_env;
   const models=q('#memo-weight-models'),
-    offered=rows=>(rows||[]).map(m=>({profileRef:m.profile_ref,model:m.display_name||m.model_name,state:m.eligible?'green':'yellow',note:m.profile_kind,disabled:!m.eligible}));
+    offered=rows=>(rows||[]).map(m=>Memorive.words.modelOption(m,t));
   models.replaceChildren();
   modelControl(models,'words_profile_ref','写检索词的模型',[{profileRef:'conversation',model:'和对话用同一个',state:'green',note:''},{profileRef:'',model:'不写检索词',state:'green',note:''},...offered(data.model_options)]);
   modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...offered(data.model_options)]);
@@ -376,26 +376,34 @@
    e.preventDefault();
    q('#memo-weight-preview').click();
  });
+ // The ranking last previewed, drawn again in the new language when the language changes.
+ let previewed=null;
+ const drawPreview=result=>{
+   previewed=result;
+   const out=q('#memo-weight-preview-result');
+   out.replaceChildren();
+   for(const [key,title] of [['before','当前设置'],['after','修改后']]){
+     const section=el('div');
+     section.append(el('h4',title));
+     const list=el('ol');
+     for(const r of result[key].results){
+       // The paper's title as written; the kind of material after it in the page's language.
+       const row=document.createElement('li');
+       row.textContent=Memorive.words.materialTitle(r.title,t)+' · '+r.score.toFixed(3);
+       row.setAttribute('data-desktop-no-translate','');
+       list.append(row);
+     }
+     if(!list.children.length)list.append(el('li','暂无匹配资料'));
+     section.append(list);
+     out.append(section);
+   }
+ };
+ window.addEventListener('desktop:settings-locale-change',()=>{if(previewed)drawPreview(previewed);});
  q('#memo-weight-preview').onclick=async()=>{
    const b=q('#memo-weight-preview');
    b.disabled=true;
    try{
-     const result=await call('memo.weight_preview',{project:scope||Memorive.chat.inspect().project,query:q('#memo-weight-query').value,config:draft});
-     const out=q('#memo-weight-preview-result');
-     out.replaceChildren();
-     for(const [key,title] of [['before','当前设置'],['after','修改后']]){
-       const section=el('div');
-       section.append(el('h4',title));
-       const list=el('ol');
-       for(const r of result[key].results){
-         const row=el('li',r.title+' · '+r.score.toFixed(3));
-         row.setAttribute('data-desktop-no-translate','');
-         list.append(row);
-       }
-       if(!list.children.length)list.append(el('li','暂无匹配资料'));
-       section.append(list);
-       out.append(section);
-     }
+     drawPreview(await call('memo.weight_preview',{project:scope||Memorive.chat.inspect().project,query:q('#memo-weight-query').value,config:draft}));
      status('');
    }catch(e){error(e);}finally{b.disabled=inherited();}
  };

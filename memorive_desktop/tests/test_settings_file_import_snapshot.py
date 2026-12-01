@@ -16,6 +16,7 @@ def picker(monkeypatch, tmp_path, selection):
     api = SettingsPageMixin()
     api._window = SimpleNamespace(create_file_dialog=lambda *args, **kwargs: selection)
     api._effective_directory = lambda role: tmp_path
+    api._current_preferences = lambda: {"language": "zh-CN"}
     return api
 
 

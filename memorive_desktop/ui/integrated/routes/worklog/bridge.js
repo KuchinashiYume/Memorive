@@ -210,7 +210,8 @@
   }, true);
 
   window.addEventListener('desktop-integrated-route', (event) => {
-    if (event.detail?.route === 'work-log') void refresh();
+    // A read that fails shows on the page already (its loading state); it is not left as an unhandled error.
+    if (event.detail?.route === 'work-log') void refresh().catch(() => {});
   });
 
   if (document.readyState === 'loading') {

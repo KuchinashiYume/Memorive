@@ -97,6 +97,14 @@
     return rendered;
   };
 
+  // A read that failed, said on the page. The desktop service not running gets the sentence the inbox shows for it,
+  // without the code and without a prefix (a prefix would leave it untranslated in the middle of a sentence).
+  const SERVICE_DOWN = ['APPLICATION_SERVICE_NOT_LIVE', 'DESKTOP_SERVICE_NOT_CONNECTED'];
+  const failure = (prefix, error) => {
+    const code = String(error?.message || error);
+    return SERVICE_DOWN.includes(code) ? '本地服务未连接，请重试。' : prefix + code;
+  };
+
   const detailErrorCopy = (error) => {
     const raw = String(error?.message || error || '');
     if (raw.includes('SESSION_SOURCE_RECORD_MALFORMED_JSONL')) {
@@ -165,7 +173,7 @@
         };
       }).catch((error) => {
         bootstrapPromise = null;
-        page()?.replaceRows([], { error:`读取本机会话失败：${String(error?.message || error)}` });
+        page()?.replaceRows([], { error:failure('读取本机会话失败：', error) });
         throw error;
       });
     }
@@ -181,7 +189,7 @@
       return projection;
     } catch (error) {
       if (generation === listGeneration) {
-        page()?.replaceRows([], { error:`筛选本机会话失败：${String(error?.message || error)}` });
+        page()?.replaceRows([], { error:failure('筛选本机会话失败：', error) });
       }
       throw error;
     }
@@ -274,7 +282,7 @@
         : `已刷新，当前显示 ${projection.record_count || 0} 条。`);
       return projection;
     } catch (error) {
-      page()?.showToast(`刷新会话失败：${String(error?.message || error)}`);
+      page()?.showToast(failure('刷新会话失败：', error));
       throw error;
     }
   };
@@ -295,7 +303,7 @@
       page()?.showToast(`本地同步完成：Codex ${codexCount} 条；${claudeCopy}。`);
       return projection;
     } catch (error) {
-      page()?.showToast(`本地会话同步失败：${String(error?.message || error)}`);
+      page()?.showToast(failure('本地会话同步失败：', error));
       throw error;
     }
   };
@@ -471,7 +479,7 @@
 
   Memorive.sessionsBridge = Object.freeze({
     bootstrap, query, loadNextPage, loadDetail, openProjection, refresh, refreshLocalSessions, refine, deleteLocal, bulkDelete,
-    importBrowserSessionsFile, captureCurrentPage, browserCompanionStatus, installBrowserCompanion, call:nativeCall,
+    importBrowserSessionsFile, captureCurrentPage, browserCompanionStatus, installBrowserCompanion, call:nativeCall, failure,
     inspect:() => ({
       method_count:methods.length,
       methods:[...methods],
@@ -488,7 +496,8 @@
     })
   });
 
-  const start = () => { if (window.pywebview?.api?.call) void bootstrap(); };
+  // A failed first read shows in the list (replaceRows above); it is not left as an unhandled error.
+  const start = () => { if (window.pywebview?.api?.call) void bootstrap().catch(() => {}); };
   let focusRefreshRunning = false;
   window.addEventListener('focus', async () => {
     if (!window.pywebview?.api?.call || focusRefreshRunning) return;

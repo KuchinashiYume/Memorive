@@ -67,6 +67,16 @@
 #desktop-shell .desktop-window:where([data-route="inbox"]) { --desktop-right-size: 40%; }
 #desktop-shell .desktop-window:where([data-route="tasks"], [data-route="messages"]) { --desktop-right-size: calc(390px * var(--desktop-scale)); }
 
+/* The narrowest a page may get beside a right panel that keeps its share (keptShare in shared/window-frame.js).
+   The research chat keeps its conversation list (routes/chat/workspace.css: 274px, 244px in a narrow window,
+   plus the 16px page gutter on each side, --memo-page-gutter) and 320px for the messages beside it.
+   A length, so the frame reads it in px. */
+@property --desktop-page-min { syntax: '<length>'; inherits: false; initial-value: 0px; }
+#desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(306px + 320px * var(--desktop-scale)); }
+@media (max-width: 1050px) {
+  #desktop-chat-preview:has(#memo-chat-page .memo-layout[data-history="true"]) { --desktop-page-min: calc(276px + 320px * var(--desktop-scale)); }
+}
+
 :is(#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview, #desktop-shell) {
   & .desktop-window[data-short-height="true"] {
     height: calc(100% - 8px);
@@ -477,7 +487,9 @@
   & .desktop-window[data-resizing] .desktop-resizer::after {
     opacity: 1;
   }
+  /* Above the right panel (z-index 20, shared/accounting.css), which its right half overlaps. */
   & .desktop-right-resizer {
+    z-index: 21;
     top: 0;
     right: calc(var(--desktop-live-right) - 6px);
     bottom: var(--desktop-bottom-gap);
@@ -1480,6 +1492,7 @@
 }
 
 @scope (#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview) {
+  /* NARROW_WIDTH in routes/chat/workspace.js is the same width: there the research chat keeps one side panel open. */
   @media (max-width: 1180px) {
     .desktop-app { --sidebar-size: 170px; --inspector-size: 292px; }
     .sidebar-inner { padding-inline: 8px; }
@@ -4898,7 +4911,7 @@
 
 #desktop-leaderboard-preview .lb-table th[data-col="model"] .lb-th-btn {padding-left:38px!important;}
 
-#desktop-leaderboard-preview .lb-table th[data-col="value"] .lb-th-btn {padding-inline:26px!important;}
+#desktop-leaderboard-preview .lb-table th[data-col="value"] .lb-th-btn {padding-inline:10px 18px!important;margin-right:22px;}
 
 #desktop-leaderboard-preview .lb-help {position:absolute;right:0;margin:0;}
 
@@ -4922,7 +4935,7 @@
 @container lb-table (max-width:560px) {
   #desktop-leaderboard-preview .lb-table th[data-col="value"] .lb-th-group {padding-bottom:18px;}
   #desktop-leaderboard-preview .lb-table th[data-col="value"] .lb-th-btn,
-  #desktop-leaderboard-preview .lb-table th[data-col="pricing"] .lb-th-btn {padding-inline:4px!important;}
+  #desktop-leaderboard-preview .lb-table th[data-col="pricing"] .lb-th-btn {padding-inline:4px!important;margin-right:0;}
   #desktop-leaderboard-preview .lb-help {right:calc(50% - 11px);bottom:0;height:18px;}
   #desktop-leaderboard-preview .lb-th-caption>.lb-symbol {width:9px;height:9px;left:calc(100% + 2px);margin-top:-4.5px;}
 }

@@ -132,15 +132,19 @@
     const box = central.getBoundingClientRect();
     // A fast scroll can jump completely past the prefetch marker.
     if (marker && marker.getBoundingClientRect().top < Math.min(window.innerHeight, box.bottom)) {
-      void loadNextPage().catch(error => showToast(`继续加载资料失败：${error.message}`));
+      void loadNextPage().catch(failed(error => `继续加载资料失败：${error.message}`));
     }
   };
   root?.addEventListener('scroll', maybeLoadMore, {capture:true, passive:true});
-  root?.addEventListener('desktop:library-query', () => { void refresh().catch(error => showToast(`资料加载失败：${error.message}`)); });
+  root?.addEventListener('desktop:library-query', () => { void refresh().catch(failed(error => `资料加载失败：${error.message}`)); });
   window.addEventListener('resize', maybeLoadMore);
 
   const selectedRecord = () => bindings.get(selectedArtifactId)?.record || null;
   const showToast = (copy) => Memorive.libraryView?.showToast?.(copy);
+  // A call that failed, said in a toast. The desktop service not running gets the sentence the inbox shows for it,
+  // without the code and without a prefix (a prefix would leave it untranslated in the middle of a sentence).
+  const SERVICE_DOWN = ['APPLICATION_SERVICE_NOT_LIVE', 'DESKTOP_SERVICE_NOT_CONNECTED'];
+  const failed = (said) => (error) => showToast(SERVICE_DOWN.includes(error?.message) ? '本地服务未连接，请重试。' : said(error));
   const activateRoute = (route, source) => {
     if (Memorive.app?.activate) {
       Memorive.app?.activate(route);
@@ -273,7 +277,7 @@
         const operation = sourceRequested
           ? locateCoreSource()
           : openCoreArtifact(productArtifactId);
-        void operation.catch((error) => showToast(/STORAGE_/.test(error.message)
+        void operation.catch(failed((error) => /STORAGE_/.test(error.message)
           ? Memorive.storage.problem(error, record.storage)
           : `${sourceRequested ? '来源文件定位' : '文献产物打开'}失败：${error.message}`
         ));
@@ -284,28 +288,28 @@
     if (target.closest('#library-go-task')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      void openRelatedTask().catch((error) => showToast(`关联任务定位失败：${error.message}`));
+      void openRelatedTask().catch(failed((error) => `关联任务定位失败：${error.message}`));
     }
     if (target.closest('#library-go-session,#library-refinement-source-hash')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      void openSourceSession().catch((error) => showToast(
+      void openSourceSession().catch(failed((error) => (
         `来源会话定位失败：${error.message}。已保留来源快照校验值，可重新导入或继续仅保留快照。`
-      ));
+      )));
     }
     if (target.closest('#library-refinement-locate')) {
       event.preventDefault();
       event.stopImmediatePropagation();
       void locateRefinementProduct()
         .then(() => showToast('已在文件管理器中选中精炼结果；本次定位不计作打开。'))
-        .catch((error) => showToast(`文件定位失败：${error.message}`));
+        .catch(failed((error) => `文件定位失败：${error.message}`));
     }
     if (target.closest('#library-refinement-open,#library-refinement-draft-hash')) {
       event.preventDefault();
       event.stopImmediatePropagation();
       void openRefinementProduct()
         .then(() => showToast('已打开并校验精炼成品；现在可以确认复核。'))
-        .catch((error) => showToast(`成品打开失败：${error.message}`));
+        .catch(failed((error) => `成品打开失败：${error.message}`));
     }
     if (target.closest('#library-refinement-confirm')) {
       event.preventDefault();
@@ -313,7 +317,7 @@
       if (target.closest('#library-refinement-confirm').getAttribute('aria-disabled') === 'true') return;  // its tip says why
       void confirmRefinementReview()
         .then(() => showToast('已确认复核'))
-        .catch((error) => showToast(`确认复核失败：${error.message}`));
+        .catch(failed((error) => `确认复核失败：${error.message}`));
     }
     if (target.closest('#library-close')) selectedArtifactId = null;
     if (target.closest('#library-refresh')) void Memorive.controls.busy(target.closest('#library-refresh'),()=>nativeCall('library.refresh', {}).then(refresh));
@@ -325,13 +329,13 @@
 
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
-    if (route === 'library') void refresh().catch(error => showToast(`资料加载失败：${error.message}`));
+    if (route === 'library') void refresh().catch(failed(error => `资料加载失败：${error.message}`));
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { if (window.pywebview?.api?.call) void bootstrap(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { if (window.pywebview?.api?.call) void bootstrap().catch(() => {}); }, { once: true });
   } else if (window.pywebview?.api?.call) {
-    void bootstrap();
+    void bootstrap().catch(() => {});  // a failed first read shows on the page (its loading state); opening it reads again
   }
 
   Memorive.libraryBridge = {

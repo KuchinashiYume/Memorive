@@ -42,9 +42,8 @@
   padding:0!important;
   z-index:10;box-shadow:0 -5px 18px #2a272312;
 }
+/* The right panel stays above the bottom panel; the resizers' order is in shared/route-base.css. */
 .desktop-page-root .desktop-right-panel {position:relative;z-index:20;}
-.desktop-page-root [id="desktop-resize-right"] {z-index:21;}
-.desktop-page-root [id="desktop-resize-bottom"] {z-index:11;}
 
 /* The reviewed panel owns its internal spacing; host drawer padding would
    shrink the 346 px height contract and double-pad the toolbar/chart. */

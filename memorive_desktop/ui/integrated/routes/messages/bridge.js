@@ -266,7 +266,8 @@
 
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
-    if (route === 'messages') void refresh();
+    // A read that fails shows on the page already (its loading state); it is not left as an unhandled error.
+    if (route === 'messages') void refresh().catch(() => {});
   });
   window.setInterval(() => {
     if (!document.hidden && document.body.dataset.desktopActiveRoute === 'messages'

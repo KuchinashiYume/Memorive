@@ -120,6 +120,7 @@ def test_refinement_external_open_is_md_preserves_json(api, monkeypatch, version
     original_bytes=original.read_bytes()
     opened=[]
     monkeypatch.setattr(os, "startfile", lambda p,*args:opened.append(Path(p)))
+    monkeypatch.setattr(api, "_system_effects_enabled", True)  # as the program's window, not a test window
     receipt=api.open_library_refinement_artifact(artifact)
     assert opened[0].suffix == ".md"
     assert original.read_bytes() == original_bytes

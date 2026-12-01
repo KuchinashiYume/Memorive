@@ -79,6 +79,8 @@ Memorive.i18n.define({
   'accounting.model.all-count': ['全部模型 · {count}', 'All models · {count}', 'すべてのモデル · {count}'],
   'accounting.model.option': ['{kind} · {provider} · {model}', '{kind} · {provider} · {model}', '{kind} · {provider} · {model}'],
   'accounting.model.short': ['{kind} · {model}', '{kind} · {model}', '{kind} · {model}'],
+  'accounting.model.local-name': ['[本地] {name}', '[Local] {name}', '[ローカル] {name}'],
+  'accounting.model.retired': ['{name} · 已停用', '{name} · no longer used', '{name} · 使用停止'],
   'accounting.kind.API': ['API 模式', 'API mode', 'API モード'],
   'accounting.kind.CLI': ['CLI 模式', 'CLI mode', 'CLI モード'],
   'accounting.kind.LOCAL': ['本地模型', 'Local model', 'ローカルモデル'],

@@ -57,11 +57,11 @@ def record_review(api, work, papers):
     selected = os.environ.get("MEMORIVE_TEST_REVIEW_DOCUMENT_SHA")
     confirmed = next((r for r in papers if r["sha256"] == selected), papers[0])
     hashes = []
-    def read_file(path, verb):
+    def read_file(path, verb=None):
         path = Path(path).resolve(strict=True)
         assert verb == "open" and plain_path(path).is_relative_to(plain_path(work.resolve()))
         hashes.append(digest(path))
-    with patch("os.startfile", read_file, create=True):
+    with patch.object(api, "_open_externally", read_file):
         api.open_library_core_artifact(confirmed["card_id"])
         api.open_library_core_artifact(confirmed["analysis_id"])
     assert hashes == [confirmed["card_hash"], confirmed["analysis_hash"]]

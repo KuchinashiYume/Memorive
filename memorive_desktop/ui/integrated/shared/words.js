@@ -6,7 +6,8 @@
    whose fixed part is ordinary words counts only in its place: inside an element with data-words="<place>", or in the attributes of
    one with data-words-label="<place>" (a toast and the live region are the place "toast"). In the places "parts", "commas" and "lines"
    the text is made of pieces that are translated one by one.
-   Publishes Memorive.words. */
+   It also words two things several pages show: a material's title (materialTitle, paperTitle) and a research model as a picker choice
+   (modelOption, noModelOption). Publishes Memorive.words. */
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
@@ -28,6 +29,22 @@ Memorive.words = (() => {
     '添加模型': ['Add a model', 'モデルを追加'],
     '＋ 添加模型': ['+ Add a model', '＋ モデルを追加'],
     '模型标识': ['Model ID', 'モデル ID'],
+    // Whole, before the pattern 例如 {0}, which would leave 我的 in Chinese.
+    '例如 我的 LM Studio': ['e.g. My LM Studio', '例：自分の LM Studio'],
+    // Button labels of routes/settings/icons.js.
+    '打开': ['Open', '開く'],
+    '定位': ['Locate', '場所を表示'],
+    '+ 添加': ['+ Add', '+ 追加'],
+    '检查更新': ['Check for updates', '更新を確認'],
+    '上一次更新还没结束，请稍后再刷新': ['The previous update has not finished; refresh again later', '前回の更新がまだ終わっていません。後で再読み込みしてください'],
+    // Kinds of material written after a paper's title when it is indexed (materialTitle below), in the wording
+    // of memorive/documents/library/core_products.py.
+    '原始文献': ['Original paper', '元の文献'],
+    '原始转换文档': ['Converted document', '変換した文書'],
+    '清洗文档': ['Cleaned document', '整えた文書'],
+    '判断类异源校对': ['Analysis check', '分析の確認'],
+    '人工最终复核包': ['Final human review pack', '人による最終確認パック'],
+    '文件夹清单': ['Folder list', 'フォルダー一覧'],
     '模型评分': ['Model scores', 'モデルのスコア'],
     '模型资料与报价': ['Model details and prices', 'モデルの情報と価格'],
     '汇率': ['Exchange rates', '為替レート'],
@@ -802,6 +819,11 @@ Memorive.words = (() => {
     '最终判断和写作由你完成': ['You make the final judgement and do the writing', '最終的な判断と執筆はあなたが行います'],
   };
   const PATTERNS = [
+    // Task names: the kind, as written when the task was made (memorive/research/opportunities/runs.py,
+    // memorive/sessions/controller/refinement_tasks.py), then the date or the question. The rest is translated
+    // too, for a screen reader label that goes on with the state and the time ("…，已完成，…").
+    ['研究机会 · {0*}', 'Research opportunities · {0}', '研究の機会 · {0}'],
+    ['精炼对话 · {0*}', 'Conversation refinement · {0}', '会話の精製 · {0}'],
     ['强度 {0}', 'Strength {0}', '強度 {0}'],
     ['例如 {0}', 'e.g. {0}', '例：{0}'],
     ['目录上限 {0#}', 'Catalog limit {0}', 'カタログの上限 {0}'],
@@ -1106,5 +1128,29 @@ Memorive.words = (() => {
   const placeOf = (element, attribute = false) => [
     element?.closest('.toast,#desktop-live-state') ? 'toast' : '', attribute ? element?.dataset.wordsLabel || '' : '', element?.closest('[data-words]')?.dataset.words || '',
   ].join(' ').trim();
-  return Object.freeze({ text, split, placeOf, has: (source) => Object.hasOwn(EXACT, source) });
+  // A material's title as indexed: the paper's title, ' · ' and the kind of material, in Chinese
+  // (memorive/documents/workflow/executor.py, the EXACT rows above). Shown with the kind in the page's language (translate) and the
+  // paper's title as written. Card, Chunks, Context Pack and Analysis are the same in every language.
+  const MATERIAL_KINDS = ['原始文献', '原始转换文档', '清洗文档', '判断类异源校对', '人工最终复核包', '文件夹清单'];
+  const materialTitle = (title, translate) => {
+    const cut = title.lastIndexOf(' · ');
+    const kind = title.slice(cut + 3);
+    return cut > 0 && MATERIAL_KINDS.includes(kind) ? title.slice(0, cut + 3) + translate(kind) : title;
+  };
+  // The paper's title alone, without the kind after it. A material keeps the title it had when it was added to a research
+  // project, so the kind may be in any of the three languages; 原始文档 and a Core_ name are older forms.
+  const KIND_TAIL = new RegExp('\\s*[·•]\\s*(?:' + [...MATERIAL_KINDS.flatMap((kind) => [kind, ...EXACT[kind]]),
+    'Card', 'Chunks', 'Context Pack', 'Analysis', '原始文档', 'Core_'].join('|') + ')[\\s\\S]*$', 'i');
+  const paperTitle = (title) => title.replace(KIND_TAIL, '').trim();
+  // One choice in a model picker (Memorive.modelPicker) for a model the research service offers
+  // (memorive/research/reports/models.py _options): the service's display name, and below it the kind of model, with
+  // 不可用 when it cannot be chosen. noModelOption is the choice of calling no model. Every research picker uses these two.
+  const MODEL_KINDS = { LOCAL: '本地', API: 'API', CLI: 'CLI' };
+  const modelOption = (profile, translate) => ({
+    profileRef: profile.profile_ref, model: profile.display_name || profile.model_name,
+    note: [MODEL_KINDS[profile.profile_kind] || profile.profile_kind, profile.eligible ? '' : '不可用'].filter(Boolean).map(translate).join(' · '),
+    state: profile.eligible ? 'green' : 'yellow', disabled: !profile.eligible,
+  });
+  const noModelOption = (translate) => ({ profileRef: '', model: translate('仅检索'), note: translate('不调用模型'), state: 'green' });
+  return Object.freeze({ text, split, placeOf, materialTitle, paperTitle, modelOption, noModelOption, has: (source) => Object.hasOwn(EXACT, source) });
 })();

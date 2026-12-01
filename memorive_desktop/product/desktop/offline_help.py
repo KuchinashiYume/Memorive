@@ -1,5 +1,5 @@
 """Only bundled, local help assets can be opened by the desktop bridge."""
-import os,sys
+import sys
 from pathlib import Path
 
 FORMATS={'web':'index.html','pdf':'manual.pdf','markdown':'manual.md',
@@ -18,7 +18,8 @@ def resolve_help_asset(kind,language,*,root=None):
         raise ValueError('HELP_ASSET_OUTSIDE_BUNDLE')
     return asset
 
-def open_help_asset(kind,language):
+def open_help_asset(kind,language,open_externally):
+    """open_externally: the window's (system_open.py), which a test window keeps from opening anything."""
     asset=resolve_help_asset(kind,language)
-    os.startfile(str(asset),'open')
+    open_externally(asset,'open')
     return {'schema_version':'DesktopLocalHelpOpenReceipt-v1','status':'OPENED','kind':kind,'language':language,'bundled':True}

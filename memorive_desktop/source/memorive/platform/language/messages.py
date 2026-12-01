@@ -52,7 +52,7 @@ def render(value, language):
                 {'RED':'確認が必要なタスク','YELLOW':'対応待ちのタスク','GREEN':'タスクが完了しました','BLUE':'新しいメッセージ'}).get(p['severity'],'Memorive')
         body=t('请在应用内查看详细信息。','Open the app for details.','詳細はアプリで確認してください。')
     elif key == 'runtime':
-        name=p['display_name'] or t('文献处理' if p['core'] else '精炼对话','Document processing' if p['core'] else 'Conversation refinement','文献処理' if p['core'] else '会話の精錬')
+        name=p['display_name'] or t('文献处理' if p['core'] else '精炼对话','Document processing' if p['core'] else 'Conversation refinement','文献処理' if p['core'] else '会話の精製')
         verb={'RUNNING':t('正在处理','in progress','処理中'),'SUCCEEDED':t('已完成','completed','完了'),'FAILED':t('失败','failed','失敗'),'CANCELLED':t('已取消','cancelled','キャンセル済み')}[p['state']]
         title=name+' · '+verb
         if p['state']=='RUNNING':

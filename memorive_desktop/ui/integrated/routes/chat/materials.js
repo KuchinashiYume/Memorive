@@ -1,0 +1,435 @@
+/* The materials of a research conversation or project: adding files or library items, the material list and a
+   material's preview with its records (importance, bibliography), removing materials, and the index. Part of
+   Memorive.chatPage (base.js). */
+(() => {
+  'use strict';
+  const chat=Memorive.chatPage,
+    {q,t,create,call,errors,status,fail,button,route,dialog,field,option,changeThread,openMenu,blocked}=chat;
+  async function materialMetadata(target,a){
+    const value=await call('memo.material_metadata',{project:chat.project,artifact_id:a.id});
+    if(!target.isConnected)return;
+    // Saves a change to this material's records and shows the material again.
+    const save=async changes=>{
+      await call('memo.material_metadata_save',{project:chat.project,artifact_id:a.id,expected_revision:value.revision,changes});
+      await previewMaterial(a);
+    };
+    // A field as a 0–100% slider with its value beside it; shown is the text before the first move.
+    const asPercent=(f,shown)=>{
+      Object.assign(f.input,{type:'range',min:0,max:100,className:'form-range'});
+      const out=create('output',shown??f.input.value+'%');
+      f.wrap.append(out);
+      f.input.oninput=()=>out.textContent=f.input.value+'%';
+    };
+    const details=create('details',null,'desktop-settings-local-model-advanced memo-metadata'),
+      summary=create('summary',t('重要性与记录'),'desktop-settings-disclosure');
+    details.append(summary);
+    const body=create('div',null,'memo-settings-disclosure-body'),
+      score=field('重要性',value.manual_score??50,false),
+      reason=field('调整理由',value.manual_reason),
+      clear=button('清除手动重要性',async()=>{
+        await save({manual_score:null,manual_reason:''});
+      },'memo-quiet-button');
+    asPercent(score,value.manual_score==null?t('未设置'):value.manual_score+'%');
+    const info=create('details',null,'memo-saved-memory');
+    info.append(create('summary',t('文献信息'),'desktop-settings-disclosure'));
+    const bibliographic={...value.bibliography?.fields,...value.rule};
+    const typeNames={'journal-article':'期刊论文','proceedings-article':'会议论文','book':'书籍','book-chapter':'书籍章节','dissertation':'学位论文','posted-content':'预印本','report':'报告','dataset':'数据集'};
+    for(const [key,label] of [['year','年份'],['journal','期刊'],['cited_by','被引次数'],['doc_type','文献类型']])if(bibliographic[key]!=null)info.append(create('p',t(label)+' · '+(key==='doc_type'?t(typeNames[bibliographic[key]]||bibliographic[key]):bibliographic[key])));
+    const jm=bibliographic.journal_metric;
+    if(jm)info.append(create('p',(jm.kind==='jcr_jif'?'JCR JIF':'OpenAlex · '+t('两年平均被引'))+' · '+Number(jm.value).toLocaleString(undefined,{maximumFractionDigits:2})+(jm.year?' · '+jm.year:'')));
+    for(const author of bibliographic.author_metrics?.authors||[])info.append(create('p',(author.name||author.id)+' · h-index '+author.h_index+' · '+(bibliographic.author_metrics.provider||'')));
+    if(value.bibliography?.source)info.append(create('small',value.bibliography.source+(value.bibliography.enrichment?.status==='OBSERVED'?' / OpenAlex':'')+' · '+new Date(value.bibliography.observed_at).toLocaleDateString()));
+    const metricEdit=create('div',null,'memo-settings-context-fields'),
+      jif=field('JCR JIF',value.rule?.journal_metric?.kind==='jcr_jif'?value.rule.journal_metric.value:'',false),
+      year=field('指标年份',value.rule?.journal_metric?.year||new Date().getFullYear()-1,false),
+      source=field('指标来源',value.rule?.journal_metric?.source_id||'',false);
+    jif.input.type='number';
+    jif.input.min=0;
+    jif.input.max=10000;
+    jif.input.step='any';
+    year.input.type='number';
+    year.input.min=1900;
+    year.input.max=new Date().getFullYear();
+    metricEdit.append(jif.wrap,year.wrap);
+    info.append(metricEdit,source.wrap,button('保存指标',async()=>{
+      const rule={...value.rule};
+      if(jif.input.value==='')delete rule.journal_metric;else {
+        if(!source.input.value.trim())throw Error(t('请填写指标来源'));
+        rule.journal_metric={kind:'jcr_jif',value:Number(jif.input.value),year:Number(year.input.value),source_id:source.input.value.trim()};
+        rule.source=source.input.value.trim();
+        rule.observed_at=new Date().toISOString();
+      }
+      await save({rule});
+    },'soft-button'));
+    body.append(info,score.wrap,reason.wrap);
+    const actions=create('div',null,'memo-actions');
+    actions.append(clear,button('应用',async()=>{
+      await save({manual_score:Number(score.input.value),manual_reason:reason.input.value});
+    },'soft-button'));
+    body.append(actions);
+    if(a.kind==='derived'){
+      const penalty=field('权威性保留比例',Math.round((value.penalty_override??value.effective_penalty)*100),false),
+        why=field('调整理由',value.penalty_reason);
+      asPercent(penalty);
+      body.append(penalty.wrap,why.wrap,button('应用折扣调整',async()=>{
+        await save({penalty_override:Number(penalty.input.value)/100,penalty_reason:why.input.value});
+      }));
+    }
+    const records=create('details',null,'memo-saved-memory');
+    records.append(create('summary',t('批注与引用记录'),'desktop-settings-disclosure'));
+    for(const key of ['annotations','citations'])for(const item of value[key]){
+      const line=create('div',null,'memo-source-row');
+      line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),button('×',async()=>{
+        await save({[key]:value[key].filter(r=>r.id!==item.id)});
+      }));
+      records.append(line);
+    }
+    const note=field('添加记录',''),kind=create('select',null,'select');
+    for(const [key,title] of [['note','批注'],['data','数据引用'],['method','方法引用'],['argument','论据引用']])option(kind,key,title);
+    records.append(note.wrap,kind,button('添加记录',async()=>{
+      if(!note.input.value.trim())return;
+      const key=kind.value==='note'?'annotations':'citations';
+      await save({[key]:[...value[key],{id:crypto.randomUUID(),text:note.input.value,type:kind.value}]});
+    },'memo-quiet-button'));
+    body.append(records);
+    if(value.history?.length){
+      const history=create('details',null,'memo-saved-memory');
+      history.append(create('summary',t('调整历史'),'desktop-settings-disclosure'));
+      for(const item of [...value.history].reverse())history.append(create('p',new Date(item.changed_at).toLocaleString()+' · '+(item.manual_reason||item.penalty_reason||t('记录变更'))));
+      body.append(history);
+    }
+    details.append(body);
+    target.insertBefore(details,target.children[2]||null);
+  }
+  async function index(){
+    status('#memo-index-status','正在更新索引…');
+    const r=await call('memo.index_refresh',{project:chat.project});
+    await chat.refresh();
+    indexStatus(r.indexed,r.failures.length);
+  }
+  // How many materials the project's index holds, and how many could not be indexed.
+  function indexStatus(indexed,failed=0){
+    status('#memo-index-status',t('已索引资料')+' · '+indexed+(failed?' · '+t('部分资料需要处理')+' '+failed:''));
+  }
+  const LIBRARY_EMPTY='主资料库暂无可用处理产物，请先在收件箱完成文献处理。';
+  async function libraryAdd(){
+    const result=await call('memo.library_list'),d=dialog('从 Memo 资料库添加'),choices=[];
+    d.body.append(create('p','选择当前研究问答项目需要检索的主资料库处理产物。原文件会保留；内容变化后需重新添加。'));
+    if(!result.items.length)d.body.append(create('p',LIBRARY_EMPTY));
+    for(const r of result.items){
+      const label=create('label',null,'memo-check'),input=create('input');
+      input.type='checkbox';
+      label.append(input,create('span',r.title+' · '+r.kind+' · '+r.state));
+      d.body.append(label);
+      choices.push([input,r]);
+    }
+    d.footer.append(button('添加所选资料',async()=>{
+      const artifacts=choices.filter(([i])=>i.checked).map(([,r])=>({id:r.id,content_hash:r.content_hash}));
+      const out=await call('memo.library_add',{project:chat.project,artifacts});
+      d.d.close();
+      await chat.refresh();
+      indexStatus(out.indexed,out.failures.length);
+    },'primary-button'));
+  }
+  async function openMaterials(id=chat.project){
+    if(id!==chat.project)await chat.switchProject(id);
+    chat.showEvidencePanel('materials');
+    renderMaterials();
+  }
+
+  const importing=new Map(), importFailures=new Map();
+  function materialGroups(items){
+    const groups=new Map();
+    for(const a of items){
+      const document=a.document_id||a.source_binding?.document_id||a.id;
+      const key=/^[a-f0-9]{64}$/i.test(a.source_content_hash||'')?'doc_'+a.source_content_hash.toLowerCase():(/^doc_[a-f0-9]{64}$/i.test(document)?document.toLowerCase():document);
+      if(!groups.has(key))groups.set(key,{id:key,title:Memorive.words.paperTitle(a.title),items:[]});
+      groups.get(key).items.push(a);
+    }
+    return [...groups.values()];
+  }
+  function usesProject(){return !!(chat.thread?.include_project??(chat.thread?.scope==='project'));}
+  function currentMaterials(){
+    const ids=new Set(chat.thread?.artifact_ids||[]),excluded=new Set(chat.thread?.excluded_artifact_ids||[]);
+    return (chat.state?.artifacts||[]).filter(a=>!excluded.has(a.id)&&['active','preparing','error'].includes(a.state)&&a.kind!=='derived'&&(!a.temporary_thread||a.temporary_thread===chat.thread?.id)&&(ids.has(a.id)||(usesProject()&&!a.temporary_thread&&a.state==='active')));
+  }
+  async function removeMaterials(ids){
+    if(!chat.thread)return;
+    const owner=chat.thread.id,updated=await changeThread('memo.material_remove',owner,{artifact_ids:ids});
+    if(chat.thread?.id!==owner)return;
+    chat.thread=updated;
+    await chat.refresh();
+    chat.renderComposer();
+    q('#memo-material-detail').hidden=true;
+    q('#memo-material-list').hidden=false;
+  }
+
+  async function ensureThread(){
+    if(!chat.thread)await chat.newThread(chat.project);
+    if(chat.thread.archived)throw Error('THREAD_ARCHIVED');
+    return chat.thread;
+  }
+  async function configureThread(changes){
+    const epoch=chat.selectionEpoch;
+    await ensureThread();
+    if(epoch!==chat.selectionEpoch)return;
+    const owner=chat.thread.id;
+    const fresh=await call('memo.thread_get',{thread_id:owner});
+    if(epoch!==chat.selectionEpoch||chat.thread?.id!==owner)return;
+    const updated=await call('memo.thread_configure',{thread_id:owner,expected_revision:fresh.revision,changes});
+    if(epoch!==chat.selectionEpoch||chat.thread?.id!==owner)return;
+    chat.thread=updated;
+    await chat.refresh();
+    if(epoch===chat.selectionEpoch&&chat.thread?.id===owner)chat.renderComposer();
+  }
+  async function importFiles(paths){
+    if(!paths?.length)return {status:'CANCELLED'};
+    const epoch=chat.selectionEpoch;
+    await ensureThread();
+    if(epoch!==chat.selectionEpoch)return {status:'CANCELLED'};
+    const owner=chat.thread.id,ownedProject=chat.project;
+    const ownsView=()=>chat.thread?.id===owner&&chat.selectionEpoch===epoch;
+    const job=await call('memo.attach_files',{thread_id:owner,paths});
+    if(ownsView()){
+      const fresh=await call('memo.thread_get',{thread_id:owner});
+      if(ownsView()){
+        chat.thread=fresh;
+        await chat.refresh();
+        if(ownsView())chat.showEvidencePanel('materials');
+      }
+    }
+    const promise=(async()=>{
+      let current=job;
+      while(['QUEUED','RUNNING'].includes(current.status)){
+        await new Promise(resolve=>setTimeout(resolve,450));
+        current=await call('memo.attachment_status',{job_id:job.id});
+        if(chat.thread?.id===owner){
+          await chat.refresh();
+          chat.renderComposer();
+        }
+      }
+      const failures=current.items.filter(i=>i.status==='ERROR');
+      importFailures.set(owner,failures);
+      if(ownsView()){
+        const fresh=await call('memo.thread_get',{thread_id:owner});
+        if(ownsView()){
+          chat.thread=fresh;
+          await chat.refresh();
+          if(ownsView())chat.renderComposer();
+        }
+      }
+      return current;
+    })();
+    importing.set(job.id,{owner,promise});
+    promise.catch(error=>{if(chat.thread?.id===owner)fail(error,'#memo-evidence-status');}).finally(()=>importing.delete(job.id));
+    return job;
+  }
+  async function pickFiles(){
+    const result=await window.pywebview.api.pick_research_files();
+    if(result.paths?.length)return importFiles(result.paths);
+  }
+  async function waitForFiles(owner){
+    const epoch=chat.selectionEpoch;
+    const requests=[...importing.values()].filter(v=>v.owner===owner);
+    if(requests.length){
+      status('#memo-chat-status','正在准备附件，完成后自动发送…');
+      await Promise.all(requests.map(v=>v.promise));
+    }
+    if(chat.thread?.id!==owner||epoch!==chat.selectionEpoch)return false;
+    const fresh=await call('memo.thread_get',{thread_id:owner});
+    if(chat.thread?.id!==owner||epoch!==chat.selectionEpoch)return false;
+    chat.thread=fresh;
+    await chat.refresh();
+    if(chat.thread?.id!==owner||epoch!==chat.selectionEpoch)return false;
+    const bad=chat.state.artifacts.filter(a=>chat.thread.artifact_ids?.includes(a.id)&&a.state!=='active');
+    if(bad.length){
+      chat.showEvidencePanel('materials');
+      status('#memo-chat-status','');
+      fail(Error('MATERIAL_NOT_READY'),'#memo-evidence-status');
+      return false;
+    }
+    return true;
+  }
+  function renderMaterials(){
+    if(!chat.state)return;
+    const list=q('#memo-material-list');
+    if(!list)return;
+    list.replaceChildren();
+    const note=create('div',null,'memo-material-scope-note');
+    note.append(button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button'));
+    const groups=materialGroups(currentMaterials());
+    list.classList.toggle('memo-centered-empty',!groups.length);
+    if(!groups.length){
+      const empty=create('div',null,'memo-empty-state');
+      empty.append(create('p',t('添加文件后，资料会显示在这里。')),note);
+      list.append(empty);
+    }else list.append(note);
+    for(const group of groups){
+      const a=group.items[0],card=create('article',null,'memo-material-row');
+      card.dataset.artifactId=a.id;
+      card.dataset.documentId=group.id;
+      const line=create('div',null,'memo-material-line'),
+        open=button(group.title,()=>previewMaterial(a),'memo-material-title');
+      open.setAttribute('data-desktop-no-translate','');
+      open.title=group.title;
+      const remove=button('×',()=>removeMaterials(group.items.map(r=>r.id)),'icon-button memo-material-remove');
+      remove.setAttribute('aria-label',t('移除资料')+' '+group.title);
+      remove.setAttribute('data-desktop-tip',t('从当前对话移除'));
+      remove.disabled=blocked();
+      line.append(open,remove);
+      card.append(line);
+      const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing');
+      card.append(create('small',t(failed?'读取失败':preparing?'正在读取…':'已就绪')+(a.page_count?' · '+t(a.page_count+' 页'):'')));
+      if(failed){
+        card.append(create('p',t(errors[failed.error]||'文件未能读取，请更换模型后重试。'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
+      }
+      list.append(card);
+    }
+    for(const error of importFailures.get(chat.thread?.id)||[]){
+      if(error.id)continue;
+      const card=create('article',null,'memo-material-row');
+      card.append(create('strong',error.name),create('p',t(errors[error.error]||'文件未能读取'),'memo-inline-error'));
+      list.append(card);
+    }
+  }
+
+  async function previewMaterial(a){
+    chat.showEvidencePanel('materials');
+    const target=q('#memo-material-detail');
+    target.replaceChildren();
+    target.hidden=false;
+    target.append(button('‹ '+t('返回资料'),()=>{
+      target.hidden=true;
+      q('#memo-material-list').hidden=false;
+    },'memo-quiet-button'),create('h4',Memorive.words.paperTitle(a.title)));
+    q('#memo-material-list').hidden=true;
+    if(a.state!=='active'){
+      target.append(create('p',t(a.error?errors[a.error]||'文件未能读取':'正在读取…')));
+      return;
+    }
+    const result=await call('memo.material_preview',{project:chat.project,artifact_id:a.id});
+    status('#memo-evidence-status','');
+    for(const ref of result.evidence){target.append(create('small',chat.excerptPlace(ref)||t('原文摘录')),create('pre',ref.text));}
+    await materialMetadata(target,a);
+    if(result.evidence[0])target.append(button('在外部查看',()=>window.pywebview.api.memo_open_evidence({project:chat.project,evidence_id:result.evidence[0].id,expected_hash:result.evidence[0].content_hash}),'memo-quiet-button'));
+  }
+  async function refreshMaterials(){
+    const b=q('#memo-refresh-index');
+    b.disabled=true;
+    b.classList.add('refreshing');
+    b.setAttribute('aria-busy','true');
+    const start=performance.now();
+    try{
+      const p=chat.state.projects.find(p=>p.id===chat.project);
+      if(p?.vault)await call('memo.index_refresh',{project:chat.project});
+      await chat.refresh();
+      status('#memo-evidence-status','');
+    }catch(error){fail(error,'#memo-evidence-status');}
+    finally{
+      await new Promise(r=>setTimeout(r,Math.max(0,350-(performance.now()-start))));
+      b.disabled=false;
+      b.classList.remove('refreshing');
+      b.setAttribute('aria-busy','false');
+    }
+  }
+  async function libraryInline(source='library'){
+    await ensureThread();
+    const owner=chat.thread.id,ownerProject=chat.project;
+    chat.showEvidencePanel('materials');
+    const target=q('#memo-material-detail');
+    target.replaceChildren();
+    target.hidden=false;
+    q('#memo-material-list').hidden=true;
+    target.append(button('‹ '+t('返回资料'),()=>{
+      target.hidden=true;
+      q('#memo-material-list').hidden=false;
+      renderMaterials();
+    },'memo-quiet-button'));
+    if(source==='project'){
+      const row=create('label',null,'switch-row memo-project-scope-switch'),
+        copy=create('span',t('自动检索本项目资料'),'switch-copy'),
+        toggle=create('input',null,'switch memo-settings-toggle');
+      toggle.type='checkbox';
+      toggle.checked=usesProject();
+      toggle.disabled=blocked();
+      toggle.setAttribute('aria-label',t('自动检索本项目资料'));
+      toggle.onchange=async()=>{
+        const wanted=toggle.checked;
+        toggle.disabled=true;
+        try{
+          if(chat.thread?.id!==owner)return;
+          await configureThread({include_project:wanted});
+          if(chat.thread?.id===owner)await libraryInline('project');
+        }catch(error){
+          toggle.checked=!wanted;
+          fail(error,'#memo-evidence-status');
+        }finally{toggle.disabled=false;}
+      };
+      row.append(copy,toggle);
+      target.append(row);
+    }
+    const result=source==='library'?await call('memo.library_list'):{items:chat.state.artifacts.filter(a=>a.kind!=='derived'&&!a.temporary_thread&&a.state==='active')};
+    if(chat.thread?.id!==owner)return;
+    if(!result.items.length){
+      target.append(create('p',source==='library'?LIBRARY_EMPTY:'当前研究问答项目暂无可用资料，可直接添加文件。'));
+      return;
+    }
+    const search=create('input',null,'field');
+    search.type='search';
+    search.placeholder=t('搜索资料');
+    search.setAttribute('aria-label',t('搜索资料'));
+    target.append(search);
+    const list=create('div',null,'memo-library-selection');
+    target.append(list);
+    for(const group of materialGroups(result.items)){
+      const row=create('label',null,'memo-library-row'),check=create('input',null,'desktop-batch-check');
+      check.type='checkbox';
+      check.setAttribute('aria-label',group.title);
+      row.dataset.documentId=group.id;
+      const matching=()=>chat.state.artifacts.filter(a=>source==='library'?group.items.some(item=>item.id===a.external_id):group.items.some(item=>item.id===a.id));
+      const picked=matching(),included=new Set(currentMaterials().map(a=>a.id));
+      check.checked=group.items.length===picked.length&&picked.every(a=>included.has(a.id));
+      check.indeterminate=!check.checked&&picked.some(a=>included.has(a.id));
+      row.dataset.selected=String(check.checked);
+      const copy=create('span',null,'memo-library-copy'),title=create('span',group.title);
+      title.setAttribute('data-desktop-no-translate','');
+      title.title=group.title;
+      copy.append(title);
+      row.append(check,copy);
+      list.append(row);
+      check.onchange=async()=>{
+        const wanted=check.checked;
+        check.disabled=true;
+        try{
+          let selected=matching();
+          if(wanted&&source==='library'){
+            const out=await call('memo.library_add',{project:ownerProject,artifacts:group.items.map(a=>({id:a.id,content_hash:a.content_hash}))});
+            if(out.failures?.length)throw Error(out.failures[0].code);
+            selected=out.items;
+          }
+          const fresh=await call('memo.thread_get',{thread_id:owner});
+          let updated;
+          if(wanted)updated=await call('memo.thread_configure',{thread_id:owner,expected_revision:fresh.revision,changes:{artifact_ids:[...new Set([...(fresh.artifact_ids||[]),...selected.map(a=>a.id)])]}});
+          else updated=selected.length?await call('memo.material_remove',{thread_id:owner,expected_revision:fresh.revision,artifact_ids:selected.map(a=>a.id)}):fresh;
+          if(chat.thread?.id!==owner)return;
+          chat.thread=updated;
+          await chat.refresh();
+          check.indeterminate=false;
+          row.dataset.selected=String(wanted);
+          status('#memo-evidence-status','');
+        }catch(error){
+          check.checked=!wanted;
+          fail(error,'#memo-evidence-status');
+        }
+        finally{check.disabled=false;}
+      };
+    }
+    search.oninput=()=>{
+      for(const row of list.children)row.hidden=!row.textContent.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase());
+    };
+  }
+  function materialMenu(anchor){
+    openMenu(anchor,[['添加文件',pickFiles],['从 Memo 资料库选择',()=>libraryInline()],['从本项目资料中选择',()=>libraryInline('project')]]);
+  }
+  Object.assign(chat,{index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,refreshMaterials,materialMenu});
+})();

@@ -13,6 +13,8 @@ background service and builds the page controllers. product/desktop/app.py creat
   settings_page.py      the settings page's desktop actions
   browser_companion.py  browser companion calls
   links.py              project page, SDK folder, local help, locators
+  expression_packs.py   expression packs for the window's faces and the desk assistant
+  system_open.py        opening files, folders, Explorer and web pages; a test window opens nothing
   product_api.py        ProductApi itself; the rest comes from the mixins
 
 ProductApi, ServiceProcessManager and the method sets stay importable from this package.

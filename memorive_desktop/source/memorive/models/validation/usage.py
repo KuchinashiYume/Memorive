@@ -110,7 +110,7 @@ def _nonnegative_int(value: Any) -> int | None:
     return value
 
 
-def _normalise_token_usage(value: Mapping[str, Any]) -> dict[str, int]:
+def _normalise_token_usage(value: Mapping[str, Any], *, default_completion: int | None = None) -> dict[str, int]:
     # Claude Code's modelUsage gives its cache counts in camelCase; read them as the snake_case ones, or the
     # input read from and written to the cache was left out (10 input tokens recorded for some 5,300).
     value = {**{snake: value[camel] for camel, snake in (("cacheReadInputTokens", "cache_read_input_tokens"),
@@ -142,7 +142,7 @@ def _normalise_token_usage(value: Mapping[str, Any]) -> dict[str, int]:
             )
             if (parsed := _nonnegative_int(value.get(key))) is not None
         ),
-        None,
+        default_completion,
     )
     if prompt is None or completion is None:
         return {}

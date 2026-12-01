@@ -278,6 +278,21 @@ class AccountingProductController:
         nested=wrapper.get('execution_receipt')
         return wrapper,pre,dict(nested) if isinstance(nested,Mapping) else wrapper
 
+    def _legacy_embedding_input(self, receipt: Mapping[str, Any]) -> int:
+        """Old local embedding executions recorded zero even when their individual responses reported input."""
+        transport = self.exam_root / "model_call_ledger" / "transport"
+        total = 0
+        for call_id in dict.fromkeys(receipt.get("physical_call_ids") or ()):
+            try:
+                call = self._read(transport / f"{call_id}.post.json", transport)
+            except (OSError, ValueError):
+                continue
+            usage = call.get("token_usage")
+            if (isinstance(usage, Mapping) and call.get("execution_id") == receipt.get("execution_id")
+                    and call.get("http_method") == "POST"):
+                total += _integer(usage.get("prompt_tokens"))
+        return total
+
     def _attempts(self, context: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, int]]:
         profiles = {row["profile_ref"]: row for row in context.get("models") or []}
         attempts: dict[tuple[str, str], dict[str, Any]] = {}
@@ -313,6 +328,10 @@ class AccountingProductController:
                     usage = {}
                 if not usage:
                     diagnostics['usage_unknown'] += 1
+                input_tokens = _integer(usage.get("prompt_tokens", usage.get("input_tokens")))
+                if (not input_tokens and profile["profile_kind"] == "LOCAL"
+                        and receipt.get("schema_version") == "SettingsEmbeddingExecutionReceipt-v1"):
+                    input_tokens = self._legacy_embedding_input(receipt)
                 output = _integer(usage.get("completion_tokens", usage.get("output_tokens")))
                 reasoning = _integer(usage.get("reasoning_tokens", usage.get("reasoning_token_count")))
                 if reasoning > output:
@@ -329,7 +348,7 @@ class AccountingProductController:
                     "model_label": profile["model_label"],
                     "model_id": profile["model_id"],
                     "outcome": "SUCCEEDED" if status in SUCCEEDED_STATUSES else "FAILED",
-                    "tokens_input": _integer(usage.get("prompt_tokens", usage.get("input_tokens"))),
+                    "tokens_input": input_tokens,
                     "tokens_output": output,
                     "tokens_reasoning": reasoning,
                     "cost_status": cost_status,

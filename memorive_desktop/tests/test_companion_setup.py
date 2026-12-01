@@ -4,11 +4,11 @@ The folders of the two apps are made-up ones.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from memorive.desktop.api import research_memo
 from memorive.desktop.api.research_memo import ResearchMemoMixin
 from memorive.research.workspace import companion_setup
 from tests.test_connected_questions import Desk
@@ -110,9 +110,10 @@ def window(tmp_path, monkeypatch):
     desk = Desk(tmp_path)
     made = object.__new__(ResearchMemoMixin)
     made._memo, made._source_root, made.desk, made.opened = desk.ws, ROOT / "source", desk, []
+    made._system_effects_enabled = True
     made.call = lambda method, params: desk.ws.call(method, params, desktop=True)
     made._profile_path = lambda name: tmp_path / "profile"
-    monkeypatch.setattr(research_memo.os, "startfile", made.opened.append, raising=False)
+    monkeypatch.setattr(os, "startfile", made.opened.append, raising=False)
     yield made
     desk.ws.close()
 

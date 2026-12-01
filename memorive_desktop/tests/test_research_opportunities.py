@@ -573,14 +573,16 @@ def test_files_picked_for_a_group_are_copied_to_the_inbox_staging_folder(tmp_pat
 
     class Window:
         def create_file_dialog(self, kind, directory, allow_multiple, file_types):
-            opened.append((directory, file_types[0]))
+            opened.append((directory, file_types))
             return [str(library_folder / 'paper.pdf')] if len(opened) == 1 else None
 
     api = InboxFilesMixin()
     api._window, api._inbox_source_root = Window(), tmp_path / 'inbox-sources'
+    api._current_preferences = lambda: {'language': 'ja-JP'}
     api._inbox_source_root.mkdir()
     picked = api.pick_opportunity_files({'directory': str(library_folder)})
-    assert opened[0] == (str(library_folder), 'PDF (*.pdf)')
+    # The file types are named in the program's language.
+    assert opened[0] == (str(library_folder), ('PDF (*.pdf)', '対応ファイル (*.pdf;*.md;*.txt;*.docx)', 'すべてのファイル (*.*)'))
     staged = Path(picked['paths'][0])
     assert staged.parent.parent == api._inbox_source_root and staged.read_bytes() == b'%PDF-1.4 made up'
     assert api.pick_opportunity_files({'directory': str(library_folder)}) == {'paths': [], 'path_count': 0, 'status': 'CANCELLED'}

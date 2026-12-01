@@ -86,7 +86,7 @@
     pageLoadRequested = true;
     clearPageTrigger();
     void bridge.loadNextPage().catch((error) => {
-      showToast(`继续加载会话失败：${String(error?.message || error)}`);
+      showToast(bridge.failure('继续加载会话失败：', error));
       if (retryOptions) window.setTimeout(() => armPageTrigger(retryOptions), 0);
     }).finally(() => {
       pageLoadRequested = false;
@@ -1274,7 +1274,8 @@
     refresh.disabled = true;
     refresh.classList.add('is-spinning');
     refresh.setAttribute('aria-busy', 'true');
-    void bridge.refresh(currentFilter()).finally(() => {
+    // A failed refresh says so in a toast (bridge.js); it is not left as an unhandled error.
+    void bridge.refresh(currentFilter()).catch(() => {}).finally(() => {
       refresh.disabled = false;
       refresh.classList.remove('is-spinning');
       refresh.setAttribute('aria-busy', 'false');
@@ -1288,7 +1289,7 @@
     const button = q('#sessions-refresh-local');
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    void bridge.refreshLocalSessions(currentFilter()).finally(() => {
+    void bridge.refreshLocalSessions(currentFilter()).catch(() => {}).finally(() => {
       button.disabled = false;
       button.setAttribute('aria-busy', 'false');
     });

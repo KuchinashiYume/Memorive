@@ -89,7 +89,10 @@
    status(done);
    await Memorive.expressionPack.reload();
  }
+ // The list last drawn, drawn again in the new language when the language changes.
+ let shown=null;
  function render(state){
+   shown=state;
    const list=q('#settings-expression-packs');
    list.replaceChildren();
    for(const pack of state.packs){
@@ -120,6 +123,7 @@
    q('#settings-expression-pack-folder').addEventListener('click',()=>api().expression_pack_open_folder().catch(fail));
    q('#settings-expression-pack-guide').addEventListener('click',()=>api().expression_pack_open_guide().catch(fail));
    q('#settings-expression-packs-details').addEventListener('toggle',()=>{if(q('#settings-expression-packs-details').open)load().catch(fail);});
+   window.addEventListener('desktop:settings-locale-change',()=>{if(shown)render(shown);});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

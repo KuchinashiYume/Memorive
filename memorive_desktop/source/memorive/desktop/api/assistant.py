@@ -24,7 +24,8 @@ class AssistantCallsMixin:
         return self._desk_assistant.shortcut(request)
 
     def assistant_launch_target(self, request: dict[str, Any]) -> dict[str, Any]:
-        return self._desk_assistant.launch_target(request)
+        # A test window (system_open.py) checks the shortcut and opens nothing.
+        return self._desk_assistant.launch_target(request, launch=self._system_effects_enabled)
 
     def assistant_shortcut_entries(self) -> list[dict[str, str]]:
         return self._desk_assistant.load_preferences()["shortcut_entries"]
