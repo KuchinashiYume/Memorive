@@ -13,7 +13,28 @@ class UpdateNetworkPolicy {
     public int maximum_requests=12;
     public long maximum_response_bytes=5L*1024*1024*1024;
 }
-class UpdateNetworkReceipt {public int index,status;public string at,url,method="GET",error;public long bytes;}
+// Keep the exception chain and native error codes without recording signed URLs or proxy credentials.
+class UpdateFailure {
+    public string type,web_status;
+    public int hresult;
+    public int? native_error;
+    public UpdateFailure inner;
+    public static UpdateFailure Describe(Exception ex){
+        if(ex==null)return null;
+        var web=ex as WebException;
+        var native=ex as System.ComponentModel.Win32Exception;
+        return new UpdateFailure{type=ex.GetType().FullName,hresult=ex.HResult,
+            web_status=web==null?null:web.Status.ToString(),native_error=native==null?(int?)null:native.NativeErrorCode,
+            inner=Describe(ex.InnerException)};
+    }
+    public static string Code(Exception ex){
+        if(ex is UpdateError)return ex.Message;
+        for(Exception cause=ex;cause!=null;cause=cause.InnerException)
+            if(cause is WebException||cause is System.Net.Sockets.SocketException||cause is System.Security.Authentication.AuthenticationException)return "UPDATE_NETWORK_FAILED";
+        return "UPDATE_OPERATION_FAILED";
+    }
+}
+class UpdateNetworkReceipt {public int index,status;public string at,url,method="GET",error;public long bytes;public UpdateFailure exception;}
 
 // Every physical request, including failed requests and redirects, is reserved.
 // Public requests never attach product/model credentials.
@@ -32,17 +53,19 @@ class UpdateDownload {
             UpdateProtocol.Require(calls.Count<policy.maximum_requests&&calls.Sum(x=>x.bytes)<policy.maximum_response_bytes,"UPDATE_NETWORK_BUDGET_EXHAUSTED");
             UpdateProtocol.Require(!cancel(),"UPDATE_CANCELLED");
             var receipt=new UpdateNetworkReceipt{index=calls.Count+1,at=DateTime.UtcNow.ToString("o"),url=uri.GetLeftPart(UriPartial.Path)};calls.Add(receipt);Save();
-            var request=(HttpWebRequest)WebRequest.Create(uri);request.Method="GET";request.UserAgent="Memorive-Updater/1";request.Accept="application/vnd.github+json";
-            request.AllowAutoRedirect=false;request.Timeout=30000;request.ReadWriteTimeout=30000;request.AutomaticDecompression=DecompressionMethods.None;
-            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-            if(policy.proxy_mode=="DIRECT")request.Proxy=null;
-            else if(policy.proxy_mode=="CUSTOM"){
-                Uri proxy;UpdateProtocol.Require(Uri.TryCreate(policy.proxy_address,UriKind.Absolute,out proxy)&&new[]{"http","https"}.Contains(proxy.Scheme)&&String.IsNullOrEmpty(proxy.UserInfo),"UPDATE_PROXY_INVALID");request.Proxy=new WebProxy(proxy);
-            }else UpdateProtocol.Require(policy.proxy_mode=="SYSTEM","UPDATE_PROXY_INVALID");
-            if(etag!=null)request.Headers[HttpRequestHeader.IfNoneMatch]=etag;
             HttpWebResponse response=null;
+            WebException httpError=null;
             try {
-                try {response=(HttpWebResponse)request.GetResponse();}catch(WebException ex){response=ex.Response as HttpWebResponse;if(response==null)throw;}
+                // HttpWebRequest captures the protocol at construction, including the first check in a fresh helper.
+                ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+                var request=(HttpWebRequest)WebRequest.Create(uri);request.Method="GET";request.UserAgent="Memorive-Updater/1";request.Accept="application/vnd.github+json";
+                request.AllowAutoRedirect=false;request.Timeout=30000;request.ReadWriteTimeout=30000;request.AutomaticDecompression=DecompressionMethods.None;
+                if(policy.proxy_mode=="DIRECT"||policy.proxy_mode=="NONE")request.Proxy=null;
+                else if(policy.proxy_mode=="CUSTOM"){
+                    Uri proxy;UpdateProtocol.Require(Uri.TryCreate(policy.proxy_address,UriKind.Absolute,out proxy)&&new[]{"http","https"}.Contains(proxy.Scheme)&&String.IsNullOrEmpty(proxy.UserInfo),"UPDATE_PROXY_INVALID");request.Proxy=new WebProxy(proxy);
+                }else UpdateProtocol.Require(policy.proxy_mode=="SYSTEM","UPDATE_PROXY_INVALID");
+                if(etag!=null)request.Headers[HttpRequestHeader.IfNoneMatch]=etag;
+                try {response=(HttpWebResponse)request.GetResponse();}catch(WebException ex){response=ex.Response as HttpWebResponse;if(response==null)throw;httpError=ex;}
                 receipt.status=(int)response.StatusCode;
                 if(receipt.status==304){Etag=etag;return null;}
                 if(new[]{301,302,303,307,308}.Contains(receipt.status)){
@@ -68,7 +91,11 @@ class UpdateDownload {
                     if(output is FileStream)((FileStream)output).Flush(true);
                     return output is MemoryStream?((MemoryStream)output).ToArray():new byte[0];
                 }
-            }catch(Exception ex){receipt.error=ex is UpdateError?ex.Message:"UPDATE_NETWORK_FAILED";throw;}
+            }catch(Exception ex){
+                receipt.error=UpdateFailure.Code(ex);
+                receipt.exception=UpdateFailure.Describe(httpError??ex);
+                throw;
+            }
             finally {if(response!=null)response.Dispose();Save();}
         }
         throw new UpdateError("UPDATE_REDIRECT_LIMIT");
@@ -80,6 +107,7 @@ class UpdateCheckState {
     public long checked_at,retry_after,downloaded,total;
     public bool automatic_enabled=true,full_fallback,consent_required;
     public string fallback_reason;public Dictionary<string,string> notes;
+    public UpdateFailure exception;
 }
 
 class UpdateDiscovery {
@@ -116,7 +144,7 @@ class UpdateDiscovery {
             if(automatic&&(!state.automatic_enabled||now-state.checked_at<86400))return state;
             UpdateProtocol.Require(now>=state.retry_after,"UPDATE_RATE_LIMITED");
             string attempt=Path.Combine(folder,"checks",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(attempt);
-            var web=new UpdateDownload(attempt,policy);state.state="CHECKING";state.error=null;state.checked_at=now;Save();
+            var web=new UpdateDownload(attempt,policy);state.state="CHECKING";state.error=null;state.exception=null;state.checked_at=now;Save();
             try {
                 byte[] raw=web.Fetch(UpdateProtocol.Trust.latest_url,1024*1024,state.etag,(a,b)=>{},()=>false,null);
                 string cache=Path.Combine(folder,"release-cache.json");
@@ -134,7 +162,7 @@ class UpdateDiscovery {
                 else if(order==0){state.state="NO_COMPATIBLE_UPDATE";state.error="UPDATE_SAME_VERSION_DIFFERENT_PACKAGE";}
                 else {state.state="AVAILABLE";state.total=index.full.size;File.WriteAllBytes(Path.Combine(folder,"verified-index.json"),indexRaw);File.WriteAllBytes(Path.Combine(folder,"verified-index.sig"),signature);}
             }catch(UpdateError ex){state.state=ex.Code=="UPDATE_INDEX_ASSET_UNAVAILABLE"?"NO_COMPATIBLE_UPDATE":"CHECK_FAILED";state.error=ex.Code;state.retry_after=web.RetryAfterUtc;}
-            catch {state.state="CHECK_FAILED";state.error="UPDATE_NETWORK_FAILED";}
+            catch(Exception ex){state.state="CHECK_FAILED";state.error=UpdateFailure.Code(ex);state.exception=UpdateFailure.Describe(ex);}
             Save();return state;
         }
     }

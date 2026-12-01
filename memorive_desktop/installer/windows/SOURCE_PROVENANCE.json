@@ -57,7 +57,7 @@
     },
     {
       "path": "update_download.cs",
-      "candidate_sha256": "25628f15133eda6daaee0ff7c38feed5417e5a33d41f02ccaa4cd8b654f9c8d7"
+      "candidate_sha256": "665ccde298341f36453327d46774d6af2b0f6a74be60dc32262266259dc371d6"
     },
     {
       "path": "update_transaction.cs",

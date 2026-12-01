@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "74f643835eaf2893ed0e9a6a7f89e984ae4964bb9d9deee25002004b0a215e76",
-      "bytes": 2992602
+      "sha256": "848fcd8dce20a56d71424e19541615e4a5b4f7156500d6c9f33763a51f050f06",
+      "bytes": 2992919
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,17 +2396,17 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "1eac6d017a494116fea066b932b2c0ea0f8775545ff599809faa9a4c783472c8",
+      "sha256": "09dd712dfac3d7663dac7830d469928e87229bc679eada8b528af50511f415d2",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "47e372e6e55d330f6417ceac80595d3f8d0c3e604aaf08bd39ea3b447f2482ab",
+      "sha256": "34b43af71a65e0101d35270dfeb1d7fd8230813cdeeb1db318635dc403d56a9d",
       "bytes": 272116
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "ad92732d68d814b7e5d4351a7a24e94deb54eaf15cd80096f7eff8545bbe387b",
+      "sha256": "d2c429f7aecadb47944d81e67204ba3caa548702fba841643d984c53b5706bb4",
       "bytes": 3880
     },
     {
@@ -2476,8 +2476,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/update_download.cs",
-      "sha256": "25628f15133eda6daaee0ff7c38feed5417e5a33d41f02ccaa4cd8b654f9c8d7",
-      "bytes": 12274
+      "sha256": "665ccde298341f36453327d46774d6af2b0f6a74be60dc32262266259dc371d6",
+      "bytes": 13820
     },
     {
       "path": "memorive_desktop/installer/windows/update_entry.cs",
@@ -3201,8 +3201,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/update.js",
-      "sha256": "1c5e78dc7968e19af529404d972609f032aabb4b43c2a777ccd69d3bfe22d978",
-      "bytes": 11701
+      "sha256": "12b6af965c8571875dc234dadaef37d21c184fa4711e016faa84d6d2a0b9ecdf",
+      "bytes": 12018
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/weight-controls.js",

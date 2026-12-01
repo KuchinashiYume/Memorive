@@ -30,6 +30,7 @@
     CANCELLED:['本次下载已取消。','This download was cancelled.','ダウンロードをキャンセルしました。'],
     COMPLETE:['更新已完成。','Update complete.','更新が完了しました。'],
     RECOVERY_REQUIRED:['上次更新未完成，请打开恢复助手。','The last update is incomplete. Open the recovery assistant.','前回の更新は未完了です。復元アシスタントを開いてください。'],
+    UPDATE_NETWORK_FAILED:['连不上更新服务器，请检查网络或代理设置。','Could not reach the update server. Check your network or proxy settings.','更新サーバーに接続できません。ネットワークまたはプロキシの設定を確認してください。'],
     failure:['操作未完成，请在高级配置中查看。','The operation did not complete; see Advanced configuration.','操作が完了しませんでした。詳細設定で確認してください。'],
     pendingKey:['正式发布签名尚未配置，当前候选无法验证线上更新。','Production signing is not configured. This candidate cannot verify online updates.','正式リリースの署名が未設定のため、この候補ではオンライン更新を検証できません。'],
     baseMismatch:['当前文件与增量基线不同。','Current files do not match the delta baseline.','現在のファイルが差分の基準と一致しません。'],
@@ -63,8 +64,8 @@
   function render(){
     section.querySelectorAll('[data-update-text]').forEach(node=>node.textContent=text(node.dataset.updateText));
     const update=state.update||{},stage=update.stage||update.state||'IDLE',error=state.error||update.error;
-    query('[data-update-status]').textContent=error==='UPDATE_RELEASE_TRUST_NOT_CONFIGURED'?text('pendingKey'):error?text('failure'):text(stage);
-    query('[data-update-diagnostics]').textContent=JSON.stringify({error:error||null,state:stage,operation:state.operation_id||null},null,2);
+    query('[data-update-status]').textContent=error==='UPDATE_RELEASE_TRUST_NOT_CONFIGURED'?text('pendingKey'):text(error||stage);
+    query('[data-update-diagnostics]').textContent=JSON.stringify({error:error||null,state:stage,operation:state.operation_id||null,exception:update.exception||undefined},null,2);
     const size=update.asset?.size||update.total||0;
     query('[data-update-size]').textContent=size?(size/(1024*1024)).toLocaleString(language(),{maximumFractionDigits:1})+' MiB':'';
     query('[data-update-reason]').textContent=update.fallback_reason?text(update.fallback_reason==='UPDATE_BASE_MISMATCH'?'baseMismatch':'noDelta'):'';
