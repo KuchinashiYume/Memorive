@@ -33,7 +33,7 @@ def _local_embedding_http_diagnostic(status: int, body: bytes) -> dict[str, Any]
         "physical batch size" in text
         and ("too large to process" in text or "increase" in text)
     )
-    context_exceeded = status == 400 and any(marker in text for marker in (
+    context_exceeded = status in (400, 413) and any(marker in text for marker in (
         'input length exceeds the context length', 'input length exceeds maximum context length',
     ))
     classification = (
