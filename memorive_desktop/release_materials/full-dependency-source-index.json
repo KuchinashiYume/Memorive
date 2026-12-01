@@ -3497,8 +3497,226 @@
       "name": "pypdfium2",
       "version": "5.15.2",
       "metadata_url": "https://pypi.org/pypi/pypdfium2/5.15.2/json",
-      "source_archives": [],
-      "notices": [],
+      "source_archives": [
+        {
+          "file": "archives/pypdfium2-5.15.2.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/fb/47/8555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb/pypdfium2-5.15.2.tar.gz",
+          "sha256": "0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef",
+          "bytes": 696348
+        }
+      ],
+      "notices": [
+        {
+          "file": "notices/pypdfium2/000-Apache-2.0.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+          "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+        },
+        {
+          "file": "notices/pypdfium2/001-abseil.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/abseil.txt",
+          "sha256": "3ab0ee0d54e7b043f8713da57dc7f716bb348b298ce17f7094b70cb5172c6f81"
+        },
+        {
+          "file": "notices/pypdfium2/002-agg23.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/agg23.txt",
+          "sha256": "c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5"
+        },
+        {
+          "file": "notices/pypdfium2/003-llvm-libc.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+          "sha256": "e6e818a28a6f1889a0f9510929f832887d027ff8c28e9a6e835c591576859d80"
+        },
+        {
+          "file": "notices/pypdfium2/004-catapult.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/android/catapult.txt",
+          "sha256": "f0df289ba9d03d857ad1c2f5918861376b1510b71588ffc60eff5c7a7bfedb09"
+        },
+        {
+          "file": "notices/pypdfium2/005-cpu_features.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/android/cpu_features.txt",
+          "sha256": "7f980508916771e6bd20c2fbae4ac90bc22a5bec844414c4e0972d539c8a5e82"
+        },
+        {
+          "file": "notices/pypdfium2/006-libunwind.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/android/libunwind.txt",
+          "sha256": "8e0ce4a528f6d0a47e249128df35d432ef862995347f81788d721f813fbf66f4"
+        },
+        {
+          "file": "notices/pypdfium2/007-libgcc_and_libstdc++.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+          "sha256": "b3eeac3d6760b1d49f0f9de1f1004015453d3c5e9671b9ca5b307f2d22cf8bc5"
+        },
+        {
+          "file": "notices/pypdfium2/008-dragonbox-Apache2-LLVM.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+          "sha256": "dc2acb202527597ebe9f292d695bd484018193a7dffa39e7648950649ff4fbe6"
+        },
+        {
+          "file": "notices/pypdfium2/009-dragonbox-Boost.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/dragonbox-Boost.txt",
+          "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+        },
+        {
+          "file": "notices/pypdfium2/010-fast_float.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/fast_float.txt",
+          "sha256": "e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6"
+        },
+        {
+          "file": "notices/pypdfium2/011-freetype.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/freetype.txt",
+          "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8"
+        },
+        {
+          "file": "notices/pypdfium2/012-harfbuzz.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/harfbuzz.txt",
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+        },
+        {
+          "file": "notices/pypdfium2/013-highway.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/highway.txt",
+          "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630"
+        },
+        {
+          "file": "notices/pypdfium2/014-icu.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/icu.txt",
+          "sha256": "17510cf7a58b4879b887ec05a45d72cf1b73544dd9ec7e72f20110ed104229ee"
+        },
+        {
+          "file": "notices/pypdfium2/015-lcms.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/lcms.txt",
+          "sha256": "5132b7530ae5acab7058634da86470d3d38bb01d70c2b67ba10c96bc62ced1af"
+        },
+        {
+          "file": "notices/pypdfium2/016-libjpeg_turbo.ijg",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/libjpeg_turbo.ijg",
+          "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"
+        },
+        {
+          "file": "notices/pypdfium2/017-libjpeg_turbo.md",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/libjpeg_turbo.md",
+          "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430"
+        },
+        {
+          "file": "notices/pypdfium2/018-libopenjpeg.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/libopenjpeg.txt",
+          "sha256": "c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2"
+        },
+        {
+          "file": "notices/pypdfium2/019-libpng.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/libpng.txt",
+          "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b"
+        },
+        {
+          "file": "notices/pypdfium2/020-libtiff.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/libtiff.txt",
+          "sha256": "92b72ba97e6c2749c2a94bc0ef646b47080217f1e772a482b33cf5a5f98a6506"
+        },
+        {
+          "file": "notices/pypdfium2/021-brotli.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+          "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+        },
+        {
+          "file": "notices/pypdfium2/022-libyuv.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f"
+        },
+        {
+          "file": "notices/pypdfium2/023-musl.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/pbin_musl/musl.txt",
+          "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+        },
+        {
+          "file": "notices/pypdfium2/024-pdfium-binaries.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/pdfium-binaries.txt",
+          "sha256": "18f922f766364a25a6327e7b1b8287d7c36cf8bbea80767d014fb453e2fe4a50"
+        },
+        {
+          "file": "notices/pypdfium2/025-pdfium.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/pdfium.txt",
+          "sha256": "6aed20af4e54f0213331890ca677eb4a2dcd199ad1f8c8bd35e878e0c91a0233"
+        },
+        {
+          "file": "notices/pypdfium2/026-simdutf.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/simdutf.txt",
+          "sha256": "fc8dbc04e03ad4efc08a647ffe7f995b811a95bc04c0e85a56d5277c6593fa5f"
+        },
+        {
+          "file": "notices/pypdfium2/027-bigint.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/bigint.txt",
+          "sha256": "32759d1397d8f7b9e15ece146e4038b22b90e93b4935b5a840bcef4d2ba5ea55"
+        },
+        {
+          "file": "notices/pypdfium2/028-fdlibm.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+          "sha256": "e7115e18444dae09d17f361ddc365fb1d342640fe500796209c63f7c80dfae10"
+        },
+        {
+          "file": "notices/pypdfium2/029-fp16.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/fp16.txt",
+          "sha256": "c91377adafa2f498211a4fe017788e20c38892124673860f068f2919c289193d"
+        },
+        {
+          "file": "notices/pypdfium2/030-inspector_protocol.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+          "sha256": "450ebb9e9e50c2809d9ca581931fc8946d8d5aa0c8c35aae9ac471342fe4a88e"
+        },
+        {
+          "file": "notices/pypdfium2/031-strongtalk.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+          "sha256": "6a585a9f466654abc8fc0829d56b1bc987e3a073d31faa03bba37d33640a23cd"
+        },
+        {
+          "file": "notices/pypdfium2/032-v8.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/v8_xfa/v8.txt",
+          "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca"
+        },
+        {
+          "file": "notices/pypdfium2/033-zlib.txt",
+          "archive_member": "pypdfium2-5.15.2/BUILD_LICENSES/zlib.txt",
+          "sha256": "02421fcfbfb1d656ef0b6ff4cd3c39f2946f08c3219fa42db482add7ce1f53ea"
+        },
+        {
+          "file": "notices/pypdfium2/034-Apache-2.0.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "file": "notices/pypdfium2/035-BSD-3-Clause.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/BSD-3-Clause.txt",
+          "sha256": "a6d11f0694c0137e9b02924b9d33a159f6c72f220fa4655bb2e1ea3654377d39"
+        },
+        {
+          "file": "notices/pypdfium2/036-CC-BY-4.0.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/CC-BY-4.0.txt",
+          "sha256": "419896aea50c15d6e40c5b4baf4bd346f78223b9a354c7357ad00262afdc08ec"
+        },
+        {
+          "file": "notices/pypdfium2/037-LGPL-3.0-or-later.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/LGPL-3.0-or-later.txt",
+          "sha256": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1"
+        },
+        {
+          "file": "notices/pypdfium2/038-LicenseRef-Ignore.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/LicenseRef-Ignore.txt",
+          "sha256": "e16f1596201850fd4a63680b27f603cb64e67176159be3d8ed78a4403fdb1700"
+        },
+        {
+          "file": "notices/pypdfium2/039-MIT.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/MIT.txt",
+          "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+        },
+        {
+          "file": "notices/pypdfium2/040-MPL-2.0.txt",
+          "archive_member": "pypdfium2-5.15.2/LICENSES/MPL-2.0.txt",
+          "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+        },
+        {
+          "file": "notices/pypdfium2/041-REUSE.toml",
+          "archive_member": "pypdfium2-5.15.2/REUSE.toml",
+          "sha256": "adfda973032e8f3e13c04a7380d6ba1e9bdc69b654cfb58f38a6f15b6f60775e"
+        }
+      ],
       "compatibility_review": "NOT_ASSESSED",
       "project_urls": {
         "Source": "https://github.com/pypdfium2-team/pypdfium2",
@@ -3506,9 +3724,19 @@
         "Documentation": "https://pypdfium2.readthedocs.io",
         "Changelog": "https://pypdfium2.readthedocs.io/en/stable/changelog.html"
       },
-      "source_candidates": [],
-      "source_status": "NOT_YET_COLLECTED",
-      "note": "Licence texts of pypdfium2 and PDFium are in the wheel (dependency-inventory.json); the PyPI source record is collected with the next online collection."
+      "source_candidates": [
+        {
+          "filename": "pypdfium2-5.15.2.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/fb/47/8555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb/pypdfium2-5.15.2.tar.gz",
+          "size": 696348,
+          "digests": {
+            "blake2b_256": "fb478555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb",
+            "md5": "9a07c9bffff760f5c2a7dd330ae375fd",
+            "sha256": "0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef"
+          }
+        }
+      ],
+      "source_status": "EXACT_SDIST_HASH_VERIFIED"
     },
     {
       "name": "pypika",

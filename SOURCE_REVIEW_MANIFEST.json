@@ -1311,8 +1311,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/complete-source-collection.json",
-      "sha256": "c4de344614c2f6afac2eb24cfaca18d48f847758a45dc16b7431f5a911dc1719",
-      "bytes": 45741
+      "sha256": "13e46449234ceeb1916215e1df6d9219b0b50947cbee2cedb67b2851756e9490",
+      "bytes": 46053
     },
     {
       "path": "memorive_desktop/release_materials/corresponding-source-supplement.json",
@@ -1326,8 +1326,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/full-dependency-source-index.json",
-      "sha256": "2def53b684016a95390ec4b1adeec9cd3fd5b6cf569e3935111393b6ab54a9e2",
-      "bytes": 219883
+      "sha256": "79c49b5cacdd72a03fba3cc3dddc36948cb4c4cb5d026b1c563cda5ddf217762",
+      "bytes": 231080
     },
     {
       "path": "memorive_desktop/release_materials/GITHUB_FAN_PROJECTS.md",
@@ -2216,8 +2216,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/source-evidence.json",
-      "sha256": "14820a40d40e587e79e2df7b6a141bd54c4bb1a427c801baf919e090ab301260",
-      "bytes": 124653
+      "sha256": "d7222f76320e623fb507824ddd49dd0aef6ac95b3a0a25643475c520d488a22e",
+      "bytes": 125023
     },
     {
       "path": "memorive_desktop/release_materials/supplemental-license-index.json",
@@ -2226,8 +2226,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/THIRD_PARTY_NOTICES.md",
-      "sha256": "133726c25a70ac9736988e6bafedd9dbc6cbbaab68d17998053460a793559829",
-      "bytes": 5482
+      "sha256": "7bd8ec14d5654ecf6ea373aa0964f50b340d2e586e2100192ef239a8a491d4a7",
+      "bytes": 5625
     },
     {
       "path": "memorive_desktop/release_materials/upstream-source-supplement.json",
@@ -2296,8 +2296,8 @@
     },
     {
       "path": "memorive_desktop/THIRD_PARTY_NOTICES.md",
-      "sha256": "f8942c6406356595a24bf43de9555d9471889ed9cc54ec41a31358249c8b3bfc",
-      "bytes": 5596
+      "sha256": "9210e54234732bddc4155a34c5d7b1913ccff914ca05012e430f2c59976d1744",
+      "bytes": 5739
     },
     {
       "path": "memorive_desktop/tools/build_memorive.py",
@@ -2321,8 +2321,8 @@
     },
     {
       "path": "memorive_desktop/tools/collect_release_sources.py",
-      "sha256": "9a053733e365e88c9dce0527143211e9e6ba46359db952b47d7633076b24fdfb",
-      "bytes": 5790
+      "sha256": "f948a4d7d6cc39fd9704ed9c6e95f0f9819419240e08d7dc10c3a85c869c2eb3",
+      "bytes": 5899
     },
     {
       "path": "memorive_desktop/tools/compile_installer_locales.py",
