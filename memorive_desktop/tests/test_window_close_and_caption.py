@@ -15,7 +15,7 @@ def test_dirty_state_is_explicit_not_save_button_color():
 
 import pytest
 from itertools import product
-from window_chrome import MainWindowChrome,close_projection,validate_edit_state,hit_test
+from window_chrome import MainWindowChrome,close_projection,validate_edit_state,hit_test,maximized_rect
 from application_behavior import decide_close_action
 
 
@@ -113,3 +113,16 @@ def test_native_resize_caption_and_button_hit_testing(x,y,expected):
 
 def test_maximized_frame_has_no_resize_strip():
     assert hit_test(-1,100,800,600,8,True,{})==1
+
+
+@pytest.mark.parametrize('work,auto_hide,page',[
+    ((0,0,1920,1040),(),(0,0,1920,1040)),              # taskbar at the bottom
+    ((48,0,1920,1080),(),(48,0,1920,1080)),            # taskbar on the left
+    ((1920,-200,4480,1200),(),(1920,-200,4480,1200)),  # a second monitor above and right of the first
+    ((0,0,1920,1080),('bottom',),(0,0,1920,1078)),     # auto-hide taskbar: two pixels stay free on its edge
+    ((0,0,1920,1080),('left',),(2,0,1920,1080)),
+])
+def test_maximized_page_fills_the_work_area(work,auto_hide,page):
+    # WM_NCCALCSIZE takes the 8 px edge off every side of a maximized window; what is left is the page.
+    left,top,right,bottom=maximized_rect(work,8,auto_hide)
+    assert (left+8,top+8,right-8,bottom-8)==page

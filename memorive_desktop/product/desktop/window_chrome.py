@@ -66,6 +66,46 @@ def hit_test(x, y, width, height, border, maximized, regions):
     return 1
 
 
+# Screen edges as SHAppBarMessage numbers them.
+TASKBAR_EDGES = {0: 'left', 1: 'top', 2: 'right', 3: 'bottom'}
+AUTO_HIDE_GAP = 2
+
+
+def maximized_rect(work, edge, auto_hide=()):
+    """The maximized main window's rectangle in screen pixels (left, top, right, bottom).
+
+    The page fills the work area of the window's monitor: WM_NCCALCSIZE takes `edge` off every side of a maximized
+    window, so the rectangle is the work area widened by `edge`. Left to itself, Windows maximizes a window without
+    a caption over the whole monitor, taskbar included. On an edge with an auto-hide taskbar (named in `auto_hide`)
+    the page stops AUTO_HIDE_GAP pixels short: a window covering the whole monitor counts as full screen, and the
+    hidden taskbar would no longer slide in.
+    """
+    left, top, right, bottom = work
+    if 'left' in auto_hide:
+        left += AUTO_HIDE_GAP
+    if 'top' in auto_hide:
+        top += AUTO_HIDE_GAP
+    if 'right' in auto_hide:
+        right -= AUTO_HIDE_GAP
+    if 'bottom' in auto_hide:
+        bottom -= AUTO_HIDE_GAP
+    return left - edge, top - edge, right + edge, bottom + edge
+
+
+class WINDOWPOS(ctypes.Structure):
+    _fields_ = [('hwnd', wintypes.HWND), ('insert_after', wintypes.HWND), ('x', ctypes.c_int), ('y', ctypes.c_int),
+                ('cx', ctypes.c_int), ('cy', ctypes.c_int), ('flags', wintypes.UINT)]
+
+
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT), ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
+
+
+class APPBARDATA(ctypes.Structure):
+    _fields_ = [('size', wintypes.DWORD), ('hwnd', wintypes.HWND), ('message', wintypes.UINT), ('edge', wintypes.UINT),
+                ('rect', wintypes.RECT), ('param', wintypes.LPARAM)]
+
+
 class MainWindowChrome:
     def __init__(self, window, api):
         self.window, self.api = window, api
@@ -277,10 +317,36 @@ class MainWindowChrome:
         user.GetSystemMenu.argtypes = [wintypes.HWND,wintypes.BOOL]
         user.GetSystemMenu.restype = wintypes.HMENU
         user.TrackPopupMenu.argtypes = [wintypes.HMENU,wintypes.UINT,ctypes.c_int,ctypes.c_int,ctypes.c_int,wintypes.HWND,ctypes.c_void_p]
+        user.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT),wintypes.DWORD]
+        user.MonitorFromRect.restype = wintypes.HMONITOR
+        user.GetMonitorInfoW.argtypes = [wintypes.HMONITOR,ctypes.POINTER(MONITORINFO)]
+        shell = ctypes.WinDLL('shell32')
+        shell.SHAppBarMessage.argtypes = [wintypes.DWORD,ctypes.POINTER(APPBARDATA)]
+        shell.SHAppBarMessage.restype = ctypes.c_size_t
         def border():
             dpi = user.GetDpiForWindow(hwnd)
             return user.GetSystemMetricsForDpi(32,dpi) + user.GetSystemMetricsForDpi(92,dpi)
         self.border = border
+        def maximized_place(handle, pos):
+            """maximized_rect on the monitor a WM_WINDOWPOSCHANGING is taking the window to; None if unknown."""
+            bounds = wintypes.RECT()
+            user.GetWindowRect(handle,ctypes.byref(bounds))
+            x,y = (bounds.left,bounds.top) if pos.flags & 2 else (pos.x,pos.y)  # SWP_NOMOVE keeps the place
+            width,height = (bounds.right-bounds.left,bounds.bottom-bounds.top) if pos.flags & 1 else (pos.cx,pos.cy)
+            info = MONITORINFO(size=ctypes.sizeof(MONITORINFO))
+            if not user.GetMonitorInfoW(user.MonitorFromRect(ctypes.byref(wintypes.RECT(x,y,x+width,y+height)),2),
+                                        ctypes.byref(info)):
+                return None
+            work, screen = info.work, info.monitor
+            hidden = []
+            # An auto-hide taskbar takes no room, so the work area is the whole monitor. Only then ask the shell:
+            # the question goes to Explorer and waits for its answer.
+            if (work.left,work.top,work.right,work.bottom) == (screen.left,screen.top,screen.right,screen.bottom):
+                for number,name in TASKBAR_EDGES.items():
+                    bar = APPBARDATA(size=ctypes.sizeof(APPBARDATA),edge=number,rect=screen)
+                    if shell.SHAppBarMessage(0xB,ctypes.byref(bar)):  # ABM_GETAUTOHIDEBAREX
+                        hidden.append(name)
+            return maximized_rect((work.left,work.top,work.right,work.bottom),border(),hidden)
         def proc(handle, msg, wp, lp, _id, _data):
             try:
                 if msg in (0x11, 0x16):
@@ -307,6 +373,16 @@ class MainWindowChrome:
                         scale=user.GetDpiForWindow(handle)/dpi
                         user.SetWindowPos(handle,None,0,0,round(width*scale),round(height*scale),0x16)
                     return result
+                if msg == 0x46 and user.IsZoomed(handle) and not user.IsIconic(handle):
+                    # WM_WINDOWPOSCHANGING of a maximized window (maximize, Snap, a taskbar or monitor change):
+                    # place it on its monitor's work area. Not through WM_GETMINMAXINFO: Windows rescales those
+                    # values from the primary monitor, which goes wrong on a larger second monitor with a taskbar.
+                    pos = ctypes.cast(lp,ctypes.POINTER(WINDOWPOS)).contents
+                    if (pos.flags & 3) != 3:  # it moves or sizes the window
+                        place = maximized_place(handle,pos)
+                        if place:
+                            pos.x,pos.y,pos.cx,pos.cy = place[0],place[1],place[2]-place[0],place[3]-place[1]
+                            pos.flags &= ~3
                 if msg == 0x83 and wp:  # WM_NCCALCSIZE: first RECT is new window bounds.
                     rect = ctypes.cast(lp,ctypes.POINTER(wintypes.RECT)).contents
                     edge = border()

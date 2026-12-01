@@ -1767,8 +1767,8 @@
     },
     {
       "path": "product/desktop/window_chrome.py",
-      "sha256": "7a3cef2f8d422fee2b15bd89afc5924c0d0f9420b28b97062a4796a9002aac62",
-      "bytes": 19154
+      "sha256": "96032e75439411ba10f8dd1e6e27d03040250f5f49da970c1ceef9f1cfa4ab58",
+      "bytes": 23723
     },
     {
       "path": "source/facade_method_binding.json",
