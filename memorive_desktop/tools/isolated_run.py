@@ -52,6 +52,9 @@ def export_tree(repo, commit, target, tests):
     with subprocess.Popen(["git", "-C", str(repo), "archive", commit], stdout=subprocess.PIPE) as git:
         with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
             archive.extractall(target, filter="data")
+        # tarfile stops at the end-of-archive blocks; git may still be writing the record padding after them
+        # and would block on a full pipe while wait() waits for it.
+        git.stdout.read()
         if git.wait():
             raise ValueError("git archive failed")
     destination = target / PREFIX
