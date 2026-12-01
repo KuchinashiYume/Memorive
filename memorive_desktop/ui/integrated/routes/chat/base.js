@@ -92,6 +92,8 @@
     const e=create('button',label,cls);
     e.type='button';
     e.onclick=async()=>{
+      // A menu item closes its menu, which removes this button, before its action can fail: pick the status line now.
+      const errorTarget=e.closest('#memo-evidence-panel')?'#memo-evidence-status':'#memo-chat-status';
       e.disabled=true;
       try{await fn();}catch(err){
         const d=e.closest('dialog');
@@ -105,7 +107,7 @@
           alert.textContent=t(errors[err?.message]||err?.message||'操作未完成');
           alert.dataset.error='true';
           alert.scrollIntoView({block:'nearest'});
-        }else fail(err,e.closest('#memo-evidence-panel')?'#memo-evidence-status':'#memo-chat-status');
+        }else fail(err,errorTarget);
       }finally{e.disabled=false;}
     };
     return e;
