@@ -433,10 +433,11 @@
 /* 检索模型: the three models are rows of its frame. */
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting{margin:0;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
-/* 预览排序: the question and the preview icon on one row. */
-#desktop-settings-preview #memo-weights-page .memo-weight-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
-/* Toolbar icons centre themselves with !important (toolbar-icons.css); this one sits on the line of the box. */
-#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{align-self:end!important}
+/* 预览排序: the preview icon sits inside the right end of the question box, as in the library and sessions search
+   boxes. Toolbar icons place themselves with !important (toolbar-icons.css). */
+#desktop-settings-preview #memo-weights-page .memo-weight-query{position:relative}
+#desktop-settings-preview #memo-weights-page .memo-weight-query input{padding-right:40px}
+#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{--desktop-toolbar-size:30px;position:absolute!important;right:4px;bottom:calc((var(--desktop-control) - 30px) / 2)}
 #memo-weight-preview-result { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px; }
 #memo-weight-preview-result ol { padding-inline-start:22px; }
 #memo-weight-preview-result li { padding-block:6px;overflow-wrap:anywhere; }

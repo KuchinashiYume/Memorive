@@ -2380,6 +2380,13 @@
 
 #desktop-settings-preview .desktop-settings-code-head small { color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.45; }
 
+/* An editor whose only keys are 格式化 and 查看修改 has them in its title row, after the JSON tag, and no bottom strip. */
+#desktop-settings-preview .desktop-settings-code-head:has(> .desktop-settings-code-tools) { align-items:center; gap:8px; }
+
+#desktop-settings-preview .desktop-settings-code-head:has(> .desktop-settings-code-tools) > div { margin-right:auto; }
+
+#desktop-settings-preview .desktop-settings-code-tools { display:inline-flex; gap:8px; margin-left:4px; }
+
 #desktop-settings-preview .desktop-settings-code-editor { display:grid; min-width:0; min-height:360px; grid-template-columns:46px minmax(0,1fr); overflow:hidden; background:#FFFFFF; }
 
 #desktop-settings-preview .desktop-settings-code-line-numbers { min-width:0; height:100%; margin:0; padding:12px 9px; overflow:hidden; border-right:1px solid var(--border-subtle); background:#F3F4F5; color:#73777E; font:var(--memo-size-small)/1.6 var(--memo-font-code); text-align:right; user-select:none; }
@@ -6368,10 +6375,11 @@ details:not([open]) > .desktop-pending-removal {display:flex;}
 /* 检索模型: the three models are rows of its frame. */
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting{margin:0;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
-/* 预览排序: the question and the preview icon on one row. */
-#desktop-settings-preview #memo-weights-page .memo-weight-query{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
-/* Toolbar icons centre themselves with !important (toolbar-icons.css); this one sits on the line of the box. */
-#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{align-self:end!important}
+/* 预览排序: the preview icon sits inside the right end of the question box, as in the library and sessions search
+   boxes. Toolbar icons place themselves with !important (toolbar-icons.css). */
+#desktop-settings-preview #memo-weights-page .memo-weight-query{position:relative}
+#desktop-settings-preview #memo-weights-page .memo-weight-query input{padding-right:40px}
+#desktop-settings-preview #memo-weights-page .memo-weight-query>#memo-weight-preview{--desktop-toolbar-size:30px;position:absolute!important;right:4px;bottom:calc((var(--desktop-control) - 30px) / 2)}
 #memo-weight-preview-result { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px; }
 #memo-weight-preview-result ol { padding-inline-start:22px; }
 #memo-weight-preview-result li { padding-block:6px;overflow-wrap:anywhere; }
@@ -7803,10 +7811,9 @@ window.Memorive = { frames: {} };
       <div class="desktop-settings-form-stack">
         <p class="memo-rs-status" id="memo-rs-code-status" role="status" hidden></p>
         <div class="desktop-settings-code-workbench" data-i18n-aria-label="rs.code.title">
-          <header class="desktop-settings-code-head"><div><strong data-i18n="rs.code.title"></strong><small data-i18n="rs.code.help"></small></div><span class="badge">JSON</span></header>
+          <header class="desktop-settings-code-head"><div><strong data-i18n="rs.code.title"></strong><small data-i18n="rs.code.help"></small></div><span class="badge">JSON</span><span class="desktop-settings-code-tools"><button class="soft-button" type="button" id="memo-rs-code-format" data-i18n="rs.code.format"></button><button class="soft-button" type="button" id="memo-rs-code-diff-toggle" aria-expanded="false" aria-controls="memo-rs-code-diff" data-i18n="rs.code.diff"></button></span></header>
           <div class="desktop-settings-code-editor"><pre class="desktop-settings-code-line-numbers" id="memo-rs-code-lines" aria-hidden="true">1</pre><div class="desktop-settings-code-stage"><pre class="desktop-settings-code-highlight" id="memo-rs-code-highlight" aria-hidden="true"></pre><textarea class="desktop-settings-code-input" id="memo-rs-code" data-i18n-aria-label="rs.code.label" data-desktop-no-translate spellcheck="false" autocomplete="off" wrap="off" maxlength="200000"></textarea></div></div>
           <div id="memo-rs-code-diff" class="desktop-settings-code-diff" hidden></div>
-          <footer class="desktop-settings-code-actions"><button class="soft-button" type="button" id="memo-rs-code-format" data-i18n="rs.code.format"></button><button class="soft-button" type="button" id="memo-rs-code-diff-toggle" aria-expanded="false" aria-controls="memo-rs-code-diff" data-i18n="rs.code.diff"></button></footer>
         </div>
         <section class="memo-rs-group"><span class="field-label" data-i18n="rs.code.names"></span><div id="memo-rs-names"></div></section>
       </div>
@@ -7826,14 +7833,13 @@ window.Memorive = { frames: {} };
     <details class="desktop-settings-local-model-advanced memo-settings-details"><summary class="desktop-settings-disclosure"><span>衍生知识<small class="memo-weight-summary-note">按原文可信度的几成算</small></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><div id="memo-weight-penalties"></div><label class="field-label memo-weight-number"><span>复核间隔（天）</span><input class="field" type="number" min="7" max="730" id="memo-weight-review"></label><label class="switch-row"><span class="switch-copy"><strong>保留相关的反面证据</strong></span><input class="switch memo-settings-toggle" type="checkbox" role="switch" id="memo-weight-counter"></label></div></details>
     <details class="desktop-settings-local-model-advanced memo-settings-details"><summary class="desktop-settings-disclosure"><span>文献指标</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><label class="switch-row"><span class="switch-copy"><strong>补充期刊与作者指标</strong></span><input class="switch memo-settings-toggle" type="checkbox" role="switch" id="memo-weight-enrichment"></label><label class="field-label"><span>OpenAlex 凭据变量名（可选）</span><input class="field" id="memo-weight-metric-env" spellcheck="false" autocomplete="off" maxlength="100" data-desktop-no-translate></label></div></details>
     <details class="desktop-settings-local-model-advanced memo-settings-details"><summary class="desktop-settings-disclosure"><span>近期研究兴趣</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><label class="field-label memo-weight-number"><span>参考最近（天）</span><input class="field" type="number" min="7" max="90" id="memo-weight-interest-days"></label><label class="field-label memo-weight-number"><span>影响减半（天）</span><input class="field" type="number" min="1" max="60" id="memo-weight-interest-half"></label><label class="field-label memo-weight-row"><span>兴趣加成上限</span><input class="form-range" type="range" min="0" max="20" step="1" id="memo-weight-interest-boost" aria-label="兴趣加成上限"><output id="memo-weight-interest-value"></output></label><div id="memo-interest-list"></div></div></details>
-    <details class="desktop-settings-local-model-advanced memo-settings-details"><summary class="desktop-settings-disclosure"><span>预览排序</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><div class="memo-weight-query"><label class="field-label"><span>问题</span><input class="field" id="memo-weight-query" maxlength="8000"></label><button class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-search" id="memo-weight-preview" type="button" aria-label="预览" data-desktop-tip="预览"></button></div><p class="memo-settings-note">预览只按词检索。</p><div id="memo-weight-preview-result" aria-live="polite"></div></div></details>
+    <details class="desktop-settings-local-model-advanced memo-settings-details"><summary class="desktop-settings-disclosure"><span>预览排序</span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="memo-settings-disclosure-body"><div class="memo-weight-query"><label class="field-label"><span>问题</span><input class="field" id="memo-weight-query" maxlength="8000"></label><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-search" id="memo-weight-preview" type="button" aria-label="预览" data-desktop-tip="预览"></button></div><p class="memo-settings-note">预览只按词检索。</p><div id="memo-weight-preview-result" aria-live="polite"></div></div></details>
    </section>
    <section data-weight-mode="developer" hidden>
     <div class="desktop-settings-code-workbench" aria-label="权重结构化配置编辑器">
-     <header class="desktop-settings-code-head"><div><strong>结构化配置编辑器</strong><small>保存前校验上下限和合计。</small></div><span class="badge">JSON</span></header>
+     <header class="desktop-settings-code-head"><div><strong>结构化配置编辑器</strong><small>保存前校验上下限和合计。</small></div><span class="badge">JSON</span><span class="desktop-settings-code-tools"><button class="soft-button" type="button" id="memo-weight-code-format">格式化</button><button class="soft-button" type="button" id="memo-weight-code-diff-toggle" aria-expanded="false" aria-controls="memo-weight-code-diff-body">查看修改</button></span></header>
      <div class="desktop-settings-code-editor"><pre class="desktop-settings-code-line-numbers" id="memo-weight-code-lines" aria-hidden="true">1</pre><div class="desktop-settings-code-stage"><pre class="desktop-settings-code-highlight" id="memo-weight-code-highlight" aria-hidden="true"></pre><textarea class="desktop-settings-code-input" id="memo-weight-code" data-i18n-aria-label="settings.code.weights" data-desktop-no-translate spellcheck="false" autocomplete="off" wrap="off" maxlength="16000"></textarea></div></div>
      <div id="memo-weight-code-diff-body" class="desktop-settings-code-diff" hidden></div>
-     <footer class="desktop-settings-code-actions"><button class="soft-button" type="button" id="memo-weight-code-format">格式化</button><button class="soft-button" type="button" id="memo-weight-code-diff-toggle" aria-expanded="false" aria-controls="memo-weight-code-diff-body">查看修改</button></footer>
     </div>
    </section>
   </fieldset>
