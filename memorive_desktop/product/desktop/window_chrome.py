@@ -66,32 +66,6 @@ def hit_test(x, y, width, height, border, maximized, regions):
     return 1
 
 
-# Screen edges as SHAppBarMessage numbers them.
-TASKBAR_EDGES = {0: 'left', 1: 'top', 2: 'right', 3: 'bottom'}
-AUTO_HIDE_GAP = 2
-
-
-def maximized_rect(work, edge, auto_hide=()):
-    """The maximized main window's rectangle in screen pixels (left, top, right, bottom).
-
-    The page fills the work area of the window's monitor: WM_NCCALCSIZE takes `edge` off every side of a maximized
-    window, so the rectangle is the work area widened by `edge`. Left to itself, Windows maximizes a window without
-    a caption over the whole monitor, taskbar included. On an edge with an auto-hide taskbar (named in `auto_hide`)
-    the page stops AUTO_HIDE_GAP pixels short: a window covering the whole monitor counts as full screen, and the
-    hidden taskbar would no longer slide in.
-    """
-    left, top, right, bottom = work
-    if 'left' in auto_hide:
-        left += AUTO_HIDE_GAP
-    if 'top' in auto_hide:
-        top += AUTO_HIDE_GAP
-    if 'right' in auto_hide:
-        right -= AUTO_HIDE_GAP
-    if 'bottom' in auto_hide:
-        bottom -= AUTO_HIDE_GAP
-    return left - edge, top - edge, right + edge, bottom + edge
-
-
 class WINDOWPOS(ctypes.Structure):
     _fields_ = [('hwnd', wintypes.HWND), ('insert_after', wintypes.HWND), ('x', ctypes.c_int), ('y', ctypes.c_int),
                 ('cx', ctypes.c_int), ('cy', ctypes.c_int), ('flags', wintypes.UINT)]
@@ -99,11 +73,6 @@ class WINDOWPOS(ctypes.Structure):
 
 class MONITORINFO(ctypes.Structure):
     _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT), ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
-
-
-class APPBARDATA(ctypes.Structure):
-    _fields_ = [('size', wintypes.DWORD), ('hwnd', wintypes.HWND), ('message', wintypes.UINT), ('edge', wintypes.UINT),
-                ('rect', wintypes.RECT), ('param', wintypes.LPARAM)]
 
 
 class MainWindowChrome:
@@ -320,15 +289,17 @@ class MainWindowChrome:
         user.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT),wintypes.DWORD]
         user.MonitorFromRect.restype = wintypes.HMONITOR
         user.GetMonitorInfoW.argtypes = [wintypes.HMONITOR,ctypes.POINTER(MONITORINFO)]
-        shell = ctypes.WinDLL('shell32')
-        shell.SHAppBarMessage.argtypes = [wintypes.DWORD,ctypes.POINTER(APPBARDATA)]
-        shell.SHAppBarMessage.restype = ctypes.c_size_t
+        user.SetPropW.argtypes = [wintypes.HWND,wintypes.LPCWSTR,wintypes.HANDLE]
+        user.RemovePropW.argtypes = [wintypes.HWND,wintypes.LPCWSTR]
         def border():
             dpi = user.GetDpiForWindow(hwnd)
             return user.GetSystemMetricsForDpi(32,dpi) + user.GetSystemMetricsForDpi(92,dpi)
         self.border = border
         def maximized_place(handle, pos):
-            """maximized_rect on the monitor a WM_WINDOWPOSCHANGING is taking the window to; None if unknown."""
+            """The maximized window's rectangle (left, top, right, bottom) on the monitor a WM_WINDOWPOSCHANGING is
+            taking it to; None if unknown. Left to itself, Windows maximizes a window without a caption over the
+            whole monitor, taskbar included. Here the page fills the monitor's work area: WM_NCCALCSIZE takes the
+            border off every side of a maximized window, so the rectangle is the work area widened by it."""
             bounds = wintypes.RECT()
             user.GetWindowRect(handle,ctypes.byref(bounds))
             x,y = (bounds.left,bounds.top) if pos.flags & 2 else (pos.x,pos.y)  # SWP_NOMOVE keeps the place
@@ -337,16 +308,8 @@ class MainWindowChrome:
             if not user.GetMonitorInfoW(user.MonitorFromRect(ctypes.byref(wintypes.RECT(x,y,x+width,y+height)),2),
                                         ctypes.byref(info)):
                 return None
-            work, screen = info.work, info.monitor
-            hidden = []
-            # An auto-hide taskbar takes no room, so the work area is the whole monitor. Only then ask the shell:
-            # the question goes to Explorer and waits for its answer.
-            if (work.left,work.top,work.right,work.bottom) == (screen.left,screen.top,screen.right,screen.bottom):
-                for number,name in TASKBAR_EDGES.items():
-                    bar = APPBARDATA(size=ctypes.sizeof(APPBARDATA),edge=number,rect=screen)
-                    if shell.SHAppBarMessage(0xB,ctypes.byref(bar)):  # ABM_GETAUTOHIDEBAREX
-                        hidden.append(name)
-            return maximized_rect((work.left,work.top,work.right,work.bottom),border(),hidden)
+            work, edge = info.work, border()
+            return work.left-edge, work.top-edge, work.right+edge, work.bottom+edge
         def proc(handle, msg, wp, lp, _id, _data):
             try:
                 if msg in (0x11, 0x16):
@@ -404,6 +367,7 @@ class MainWindowChrome:
                                     bool(user.IsZoomed(handle)),self.regions)
                 if msg == 0x82:  # WM_NCDESTROY; lifetime pinned by controller until process exit.
                     comctl.RemoveWindowSubclass(handle,self._callback,106)
+                    user.RemovePropW(handle,'NonRudeHWND')
                     self.installed=False
             except Exception as error:
                 self.last_error=type(error).__name__
@@ -412,6 +376,10 @@ class MainWindowChrome:
         if not comctl.SetWindowSubclass(hwnd,self._callback,106,0):
             raise ctypes.WinError(ctypes.get_last_error())
         self.installed=True
+        # Windows 10 counts the maximized window as full screen (no caption, frame past every monitor edge) and lets
+        # it cover an auto-hide taskbar, which then no longer slides in. NonRudeHWND = 1 says it never is full
+        # screen; Windows reads it when the window is shown.
+        user.SetPropW(hwnd,'NonRudeHWND',1)
         # Retain the existing WinForms sizing model and native system commands.
         # Remove the caption before Show, without switching FormBorderStyle.
         # NCCALCSIZE alone does not remove DWM's caption buttons (window-lifecycle).
