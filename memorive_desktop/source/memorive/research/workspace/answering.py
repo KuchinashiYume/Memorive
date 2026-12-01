@@ -30,15 +30,15 @@ from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.research.workspace.store import digest, now, packed, uid
 from memorive.research.workspace.topic import topic_share
 
-# What the question asks for. A comparison may draw on one paper (methods or results inside it);
+# What the question asks for, in Chinese, English or Japanese. A comparison may draw on one paper (methods or results inside it);
 # two papers are required only when the question explicitly asks across documents.
-COMPARISON = re.compile(r'比较|对比|异同|差异|张力|矛盾|冲突|compare|comparison|differ|tension|conflict', re.I)
-CROSS_DOCUMENT = re.compile(r'跨篇|跨文献|不同文献|两篇|多篇|这些研究|这些文献|这些论文|between\s+(?:the\s+)?(?:papers|documents|studies)'
+COMPARISON = re.compile(r'比较|对比|异同|差异|张力|矛盾|冲突|比較|比べ|対比|差異|相違|食い違|衝突|compare|comparison|differ|tension|conflict', re.I)
+CROSS_DOCUMENT = re.compile(r'跨篇|跨文献|不同文献|两篇|多篇|这些研究|这些文献|这些论文|2本の(?:論文|文献|研究)|複数の(?:論文|文献|研究)|これらの(?:研究|文献|論文)|文献間|論文間|between\s+(?:the\s+)?(?:papers|documents|studies)'
                             r'|across\s+(?:papers|documents|studies)', re.I)
 # Added when some excerpts are the reader's own.
 READERS_OWN = ("\nAn excerpt whose material is note or annotation holds the reader's own words; of an annotation, the highlighted "
                "part is the paper's. Say whose words they are, and do not present the reader's view as a finding of a paper.")
-KNOWLEDGE = re.compile(r'回流|保存.*知识|整理.*结论|save.*knowledge', re.I)
+KNOWLEDGE = re.compile(r'回流|保存.*知识|整理.*结论|知識に保存|保存.*知識|結論をまとめ|残せる結論|結論を残|save.*knowledge', re.I)
 # Discussion depth is not a reason to hand off; only a concrete request for external or long-running work is.
 HANDOFF = re.compile(r'^(?:请|帮我)?(?:交给|转交).{0,16}(?:Agent|智能体)|^(?:请|帮我)?(?:持续|自动|跨应用|跨仓库).{0,24}(?:执行|运行|抓取|监控)'
                      r'|^(?:please\s+)?(?:hand off|delegate).{0,24}agent|^(?:please\s+)?(?:continuously|autonomously).{0,24}(?:run|execute|monitor)',
