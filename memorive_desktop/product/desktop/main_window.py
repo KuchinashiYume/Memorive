@@ -23,8 +23,9 @@ def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.
     # Serve the immutable local bundles through pywebview's loopback-only
     # resource server. WebView2 NavigateToString has a 2 MiB ceiling; the
     # bundled PDF renderer intentionally makes the integrated document larger.
+    # 960 x 640 is the narrowest window the page checks cover; smaller windows are not supported.
     window = webview.create_window(
-        BRAND, url=str(page.resolve()), js_api=api, width=1440, height=900, resizable=True,
+        BRAND, url=str(page.resolve()), js_api=api, width=1440, height=900, min_size=(960, 640), resizable=True,
         hidden=False, focus=True, on_top=on_top, text_select=True,
         zoomable=False, background_color="#F7F5F1",
     )
