@@ -779,13 +779,6 @@ A project contains work items, each with a name, status (active, paused, or done
 
 Each record shows the Agent that wrote it, when it wrote it, and what it relied on, such as your words or a file. Ask the Agent to correct a mistake. The previous version is retained.
 
-**Connect your own project folder.**〔TBD: the entry in Settings is not available yet〕 A research project can connect to a folder on your computer, such as a code repository. Once connected, Memo writes two things to that folder.
-
-- `.memorive/project.json` records the project ID and the locations of `STATE.md`, `conventions.md`, and `inbox.md`.
-- A short English section between two markers in `AGENTS.md` tells the Agent to read `STATE.md` and `conventions.md` first. It lists the tools for resuming and recording work and says to use `inbox.md` when Memo is closed. If a `CLAUDE.md` exists in the folder or a parent folder (in which case Claude Code does not read `AGENTS.md`), write the same section to the folder's `CLAUDE.md` as well.
-
-Before writing, Memo lists every file it will change. It leaves the text outside the markers intact and restores the files when you disconnect. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
-
 Four things to know:
 
 1. **Ask it to check conventions before merging, pushing, deleting, or publishing.** Say "Check the conventions in Memorive first." If you open a new window and immediately ask it to merge, it will not check on its own.
@@ -1024,7 +1017,7 @@ A few tips:
 
 ### 10.4 Model Exams
 
-To check whether a model can handle a step, select the step in Workflow Model Mapping and click **Test**. Light, half, and full use 20%, 50%, and 100% of the prepared questions. They use none of your material. Before starting, the app shows the maximum calls and cost. If it cannot estimate the cost, it asks you to confirm.〔TBD: confirm whether the release installer includes the exam pack〕
+To check whether a model can handle a step, select the step in Workflow Model Mapping and click **Test**. Light, half, and full use 20%, 50%, and 100% of the prepared questions. They use none of your material. Before starting, the app shows the maximum calls and cost. If it cannot estimate the cost, it asks you to confirm.
 
 Compare scores only within the same exam type. The Epoch AI reference scores alongside them come from a different source and cannot be compared directly.
 
@@ -1153,7 +1146,7 @@ When reinstalling, choose the original data folder to pick up where you left off
 | A plugin shows a gray dot | Memorive is closed. Search works with the gray dot. To ask questions, open Memorive. |
 | A web conversation is missing | Click **Test read** to see how many messages it can read. Scroll more slowly and record again. |
 
-**Current limitations.** Windows only. The installer is unsigned. There is no scheduled backup. The browser extension records only visible content. Recognition, answers, and citations can be wrong. Check important numbers in the source.〔TBD: review this paragraph before release〕
+**Current limitations.** Windows only. The installer is unsigned. There is no scheduled backup. The browser extension records only visible content. Recognition, answers, and citations can be wrong. Check important numbers in the source.
 
 **Report a problem.** Go to [GitHub Issues](https://github.com/KuchinashiYume/Memorive/issues). Include the version (**Settings** → **About & version**), the steps you took, what you saw, what you expected, and the model you used. Exact on-screen text or a screenshot is fine. A report that says only "A feature does not work well" does not show where it went wrong. For example:
 
@@ -1221,8 +1214,6 @@ Messages an Agent may show:
 | `EVIDENCE_STALE` | The original changed. | Ask the Agent to search again. |
 | `EVIDENCE_NOT_FOUND`, `EVIDENCE_INACTIVE` | The excerpt is gone or the material was removed. | Ask the Agent to search again. |
 | `MEMO_WORKSPACE_NOT_INITIALIZED` | The location in the configuration has no data. | Copy a fresh configuration. |
-
-〔TBD: collect the on-screen messages again before release〕
 
 ## Appendix C　Formats and Limits
 
