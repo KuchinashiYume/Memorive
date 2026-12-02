@@ -1232,18 +1232,18 @@
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "f86ccbed6b494e2c9191b92eb20ab0f101bb608503f7f30d1ce888928ff614ad",
-      "bytes": 570986
+      "sha256": "796a96f4905459ecb96c85b97b55dc974720ea03bcf662747ecb219c18f4b454",
+      "bytes": 572193
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",
-      "sha256": "6cc3221b06d040151c487c9f8d2d5a44fbc9bf47442505c01e91fae524092c26",
-      "bytes": 613903
+      "sha256": "91a0956c083a74da6e7a98687d0d63c9ca8b6fb6efbc37e69e92d31173e82d78",
+      "bytes": 615158
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "92e96e63799153829cda5b95c385a48677f16487cbbcce70418d3bdd81196ce2",
-      "bytes": 524815
+      "sha256": "b31ebf8abe4b6a237a03d31a7bd4dcbbdef02cfc707181d6f4d028b87516400c",
+      "bytes": 525865
     },
     {
       "path": "product/desktop/help/site/index.html",
