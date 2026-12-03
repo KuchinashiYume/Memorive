@@ -1011,15 +1011,15 @@ class CoreVerticalWorker:
         stop_event: asyncio.Event,
         *,
         idle_seconds: float = 0.4,
+        copy_saved_vectors: bool = False,
     ) -> None:
         self._stop_event = stop_event
         self._dispatch_state  # initialize before entering pool threads
         if hasattr(self, "task_control_store"):
             self._reconcile_rollback_lifecycle()
-        keep_earlier_vectors = getattr(self.executor, 'keep_earlier_vectors', None)
-        if keep_earlier_vectors is not None and self.workflow_snapshot_provider().get("embedding_status") == "READY":
-            await asyncio.to_thread(self.executor.prepare_vector_store)
-            await asyncio.to_thread(keep_earlier_vectors, stop_event.is_set)  # before any job has Chroma open
+        # Only the optional migration needs the startup setting. Queued jobs keep their own snapshots.
+        if copy_saved_vectors:
+            await asyncio.to_thread(self.executor.keep_earlier_vectors, stop_event.is_set)
         pool = ThreadPoolExecutor(max_workers=CORE_WORKER_CAPACITY, thread_name_prefix='MemoCore')
         active = set()
         try:

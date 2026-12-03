@@ -27,7 +27,7 @@ def test_refresh_applies_preferences_from_workflow_revision(tmp_path, method, mo
         return row
     def workflow(row):
         return {"settings_revision": row["revision"], "settings_sha256": "a", "snapshot_sha256": "b",
-                "configuration_ready": True, "external_route_activated": False}
+                "configuration_ready": True, "embedding_status": "OFF", "external_route_activated": False}
     api = object.__new__(ProductApi)
     api._product_call_lock = RLock()
     api._service = SimpleNamespace(call=call)
@@ -45,4 +45,5 @@ def test_refresh_applies_preferences_from_workflow_revision(tmp_path, method, mo
         assert not applied and result["runtime_effects_status"] == "WARNING"
     else:
         assert result["core_workflow_mapping"]["settings_revision"] == 9
+        assert result["core_workflow_mapping"]["embedding_status"] == "OFF"
         assert result["runtime_effects"]["language"] == "zh-CN" and applied == ["zh-CN"]

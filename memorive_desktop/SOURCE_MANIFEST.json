@@ -2162,8 +2162,8 @@
     },
     {
       "path": "source/memorive/desktop/service/service_main.py",
-      "sha256": "d90078317f19c281ca4c7b2b50c2bf52f2c5d53ef6ce6b16b176d90a5dfd856f",
-      "bytes": 29996
+      "sha256": "09bab48b65efcbd8be0ea360b64b6bcde85c66b25ecceb219ba68731a6856d42",
+      "bytes": 30237
     },
     {
       "path": "source/memorive/desktop/service/single_instance.py",
@@ -3447,8 +3447,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/executor.py",
-      "sha256": "95f234d8ee7f52b6a050c423eef05ceff0e80629c6603561c545861e22176316",
-      "bytes": 78356
+      "sha256": "2a1590f82216e60666b1ba9ea483da24ae31394e8c1513b82a49f368d398f254",
+      "bytes": 78397
     },
     {
       "path": "source/memorive/documents/workflow/model_bridge.py",
@@ -3472,8 +3472,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/worker.py",
-      "sha256": "da641482a5d21f20e8f6175aa457e818c5cf07f189ff1e0112270f95be613d7c",
-      "bytes": 55504
+      "sha256": "2c67b96d3b43540a6dd70aa5d3d1787a669c3b2b9e2aedc6ce3f1e2e30698a08",
+      "bytes": 55386
     },
     {
       "path": "source/memorive/exams/__init__.py",

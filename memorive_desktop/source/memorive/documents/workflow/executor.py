@@ -405,6 +405,7 @@ class CorePipelineExecutor:
         from memorive.platform.logs import log_error
 
         try:
+            self.prepare_vector_store()
             return copy_from_chroma("sandbox", stopped=stopped)
         except Exception as error:  # noqa: BLE001 - jobs go on without it
             log_error("M1e", "旧向量未能另存给研究检索", context={"step": "copy", "error": f"{type(error).__name__}: {error}"})

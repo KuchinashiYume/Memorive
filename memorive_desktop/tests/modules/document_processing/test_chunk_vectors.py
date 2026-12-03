@@ -116,7 +116,10 @@ def test_the_executor_goes_on_when_the_store_cannot_be_read(library, monkeypatch
     def broken(*args, **more):
         raise RuntimeError("Error finding id")
     monkeypatch.setattr(chunk_vectors, "copy_from_chroma", broken)
-    assert CorePipelineExecutor.keep_earlier_vectors(SimpleNamespace()) == 0
+    prepared = []
+    executor = SimpleNamespace(prepare_vector_store=lambda: prepared.append(True))
+    assert CorePipelineExecutor.keep_earlier_vectors(executor) == 0
+    assert prepared == [True]
 
 
 def test_without_any_processed_paper_there_is_nothing(library):

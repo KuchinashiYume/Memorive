@@ -350,3 +350,38 @@ def test_settings_retain_a_dormant_binding_and_recheck_it_when_enabled(tmp_path)
         snapshot = build_core_execution_snapshot(settings, settings_revision=7)
         assert snapshot["embedding_status"] == ("UNAVAILABLE" if enabled else "OFF")
         assert snapshot["configuration_ready"] is not enabled
+
+
+def test_task_overrides_rebind_only_retrieval_and_lock_after_start(tmp_path):
+    from memorive.documents.workflow.task_controls import TaskControlStore
+    controls = TaskControlStore(tmp_path)
+    settings = default_settings()
+    _add_api_model(settings, config_id="vec", model_name="bge-m3")
+    _node(settings, "chunk_embedding").update(enabled=True, profile_ref="vec")
+    _add_api_model(settings, config_id="chat", model_name="deepseek-v4-pro")
+    _node(settings, "analysis")["profile_ref"] = "chat"
+    frozen = build_core_execution_snapshot(settings, settings_revision=1)["workflow_config"]
+    original = deepcopy(frozen)
+    for enabled in (False, True):
+        controls.set_override("job_01", "02_CHUNK_EMBEDDING", {"enabled": enabled})
+        nodes = controls.effective_workflow_config("job_01", frozen)["nodes"]
+        pack = nodes["06_CONTEXT_PACK"]
+        assert (pack.get("profile_ref") == "vec") is enabled
+        assert ("execution_profile" in pack) is enabled
+        assert pack["capacity"] == original["nodes"]["07_ANALYSIS"]["capacity"]
+        assert frozen == original
+    controls.mark_started("job_01", "01_DOCUMENT_INGEST")
+    controls.mark_started("job_01", "02_CHUNK_EMBEDDING")
+    with pytest.raises(ValueError, match="TASK_CONTROL_NODE_ALREADY_STARTED"):
+        controls.set_override("job_01", "02_CHUNK_EMBEDDING", {"enabled": False})
+
+
+def test_local_binding_is_dormant_until_reenabled(tmp_path):
+    controller, _ = _controller(tmp_path, local_profile_resolver=lambda ref: pytest.fail("dormant local model"))
+    settings = controller.get_state()["settings"]
+    node = _node(settings, "chunk_embedding")
+    node.update(profile_ref="local:" + "a" * 24, test_score=89)
+    assert controller.preview(settings)["status"] == "PASS"
+    assert build_core_execution_snapshot(settings, settings_revision=2)["embedding_status"] == "OFF"
+    node["enabled"] = True
+    assert build_core_execution_snapshot(settings, settings_revision=3)["embedding_status"] == "UNAVAILABLE"

@@ -481,12 +481,13 @@ async def run(
     store.root = service_root
     facade = ApplicationFacade(store)
     settings_controller = build_settings_controller(profile_root)
+    startup_settings = settings_controller.get_state()["settings"]
     # Settings > log level: what this process writes to its log, the stderr file of this start.
     # Normal keeps warnings and errors; detailed adds one line per request. Read once, at start.
     logging.basicConfig(
         level=(
             logging.INFO
-            if settings_controller.get_state()["settings"]["preferences"]["log_level"] == "DETAILED"
+            if startup_settings["preferences"]["log_level"] == "DETAILED"
             else logging.WARNING
         ),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -601,7 +602,10 @@ async def run(
     core_worker_task = (
         None
         if os.environ.get("MEMORIVE_Desktop_TEST_FIXTURE_MODE") == "1" or os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED"
-        else asyncio.create_task(core_worker.run_forever(stop))
+        else asyncio.create_task(core_worker.run_forever(
+            stop, copy_saved_vectors=next(node["enabled"] for node in startup_settings["workflow"]["nodes"]
+                                          if node["node_id"] == "chunk_embedding"),
+        ))
     )
     moving_stopped = threading.Event()
     if core_worker_task is not None:

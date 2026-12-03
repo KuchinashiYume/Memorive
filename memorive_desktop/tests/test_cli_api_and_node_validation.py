@@ -121,7 +121,12 @@ def test_phase1_execution_snapshot_recognizes_enabled_cli_model() -> None:
     assert node["profile_ref"] == "cli:codex-cli:gpt-5.6"
     assert node["model"] == "GPT 5.6"
     assert node["provider"] == "Codex CLI"
-    assert snapshot["configuration_ready"] is False
+    assert snapshot["configuration_ready"] is True
+    assert snapshot["embedding_status"] == "OFF"
+    nodes["chunk_embedding"]["enabled"] = True
+    unavailable = build_core_execution_snapshot(settings, settings_revision=43)
+    assert unavailable["configuration_ready"] is False
+    assert unavailable["embedding_status"] == "UNAVAILABLE"
 
 
 def test_existing_v4_store_shape_migrates_cli_and_node_score(tmp_path: Path) -> None:

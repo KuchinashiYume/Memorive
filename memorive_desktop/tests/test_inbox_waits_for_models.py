@@ -120,3 +120,31 @@ def test_its_code_reaches_the_window_and_the_companions():
     assert _safe_error(WorkflowNotReady())[:3] == ("INBOX_WORKFLOW_NOT_READY", "validation", True)
     strings = (Path(__file__).resolve().parents[1] / "integrations/shared/strings.js").read_text(encoding="utf-8")
     assert "'error.INBOX_WORKFLOW_NOT_READY'" in strings
+
+
+def test_waiting_for_chat_and_waiting_for_an_enabled_embedding_are_distinguishable(desk):
+    desk.inbox.import_paths(desk.papers, request_id="import")
+    for status in ("OFF", "UNAVAILABLE"):
+        desk.inbox.workflow_snapshot_provider = lambda: dict(desk.settings(), embedding_status=status)
+        cards = desk.inbox.projection()["cards"]
+        assert all(card["waiting_for_models"] and card["embedding_status"] == status for card in cards)
+    desk.ready = True
+    assert all(card["embedding_status"] is None for card in desk.inbox.projection()["cards"])
+
+
+def test_scheduler_only_opens_earlier_vectors_when_requested(desk):
+    import asyncio
+
+    copied = []
+    desk.keep_earlier_vectors = lambda stopped: copied.append(stopped())
+    desk.worker.workflow_snapshot_provider = lambda: pytest.fail("startup should not resolve a new job")
+
+    async def start(copy):
+        stop = asyncio.Event()
+        stop.set()
+        await desk.worker.run_forever(stop, copy_saved_vectors=copy)
+
+    asyncio.run(start(False))
+    assert not copied
+    asyncio.run(start(True))
+    assert copied == [True]
