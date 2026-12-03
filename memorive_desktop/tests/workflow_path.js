@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 global.Memorive = {};
 global.document = {documentElement:{lang:'zh-CN'}};
 require('../ui/integrated/shared/i18n.js');
+require('../ui/integrated/shared/workflow/messages.js');
 require('../ui/integrated/shared/workflow-path.js');
 const {plan, contextInfo, canRetryFromSource} = Memorive.workflowPath;
 const embedding = '02_CHUNK_EMBEDDING';

@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "3b992e11080e52ff7907d8192bef65ae0f4e6c3eaa8876f2e74ff934966b9d2d",
-      "bytes": 3001529
+      "sha256": "b40327c96fe06b005440a99c15126909ca3142647ab434a9c8b0d583105ae3ad",
+      "bytes": 3001552
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "93db930923d62a61b2d857f14943c031a34dea403f8c0b395738636fcd4b1df3",
+      "sha256": "8e2e8f38571d8df20af810fb450fa1764eeb0d1f523a2b0e5ec6808934b9a37f",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "c792aa6fe0d2c28010b0bd7cb19594c6eb79ed31a618b0313c443b434f0dee9b",
+      "sha256": "221f84ecf9a9c32dc38b77e99573c048705191a4caf372ae1ce3f6998914f8d6",
       "bytes": 272116
     },
     {
@@ -2951,8 +2951,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/page.html",
-      "sha256": "28f57ae340acccbef61483c84bed1cc19b58dd64142ed26c8ddb82c08b41f6d2",
-      "bytes": 9927
+      "sha256": "350496d98ee760373392fbefb8ee16bdcbe9a6e7c9149daa83a00563500823ec",
+      "bytes": 9974
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/answer-styles.css",
@@ -9241,8 +9241,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/workflow-path.js",
-      "sha256": "e2a6eef55a1ee26f1db57df88b670c5102096e11bb5c1ebd0df2eb66db3292ff",
-      "bytes": 16177
+      "sha256": "e9779a1d584fb6aba3d97001551e14d761d37823e5a7019bc98132f6bcb7199c",
+      "bytes": 8088
     },
     {
       "path": "memorive_desktop/requirements-build.lock",
@@ -10753,6 +10753,11 @@
       "path": "docs/images/readme/zh-CN/research-loop.png",
       "sha256": "71eb559118f18b18a82e95e78c1bc4aecea570b98df222d8c1ef78f3139cc89d",
       "bytes": 1084342
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/shared/workflow/messages.js",
+      "sha256": "af323fb5305a3a34decf1db97979521adfa5c315c6f4798f09b6896990ce7dd2",
+      "bytes": 8112
     }
   ]
 }
