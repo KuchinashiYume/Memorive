@@ -131,8 +131,11 @@ _BATCH_VIOLATION = _object(
         "item_index": _INTEGER,
         "rule": {"type": "string", "enum": [f"R{number}" for number in range(1, 10)]},
         "card_quote": _STRING,
-        "source_quote": _STRING,
-        "evidence_relation": {"type": "string", "enum": ["direct_conflict"]},
+        "source_quote": {"anyOf": [_STRING, {"type": "null"}]},
+        "evidence_relation": {
+            "type": "string",
+            "enum": ["direct_conflict", "explicit_omission", "missing_from_given_chunks"],
+        },
     }
 )
 
@@ -226,7 +229,9 @@ _CHANNEL_TIMEOUT_FLOORS = {
 }
 
 
-def _response_schema(task_type: str, prompt: str) -> Mapping[str, Any]:
+def _response_schema(
+    task_type: str, prompt: str, review_locations: list[str] | None = None
+) -> Mapping[str, Any]:
     if task_type == "distill":
         return _DISTILL_SCHEMA
     if task_type == "analysis":
@@ -235,7 +240,12 @@ def _response_schema(task_type: str, prompt: str) -> Mapping[str, Any]:
         return _JUDGMENT_SCHEMA
     if task_type == "verify":
         if "EVIDENCE_REVIEW_BATCH_INITIAL" in prompt or "EVIDENCE_REVIEW_BATCH_FINAL_REVIEW" in prompt:
-            return _BATCH_SCHEMA
+            if not review_locations:
+                return _BATCH_SCHEMA
+            # Bind this batch only. Coverage, item indexes and quotes are verified after decoding.
+            schema = deepcopy(_BATCH_SCHEMA)
+            schema["properties"]["checked_locations"]["items"] = {"type": "string", "enum": review_locations}
+            return schema
         return _DIRECT_VIOLATIONS_SCHEMA
     raise GatewayError(f"Core_TASK_NOT_MAPPED:{task_type}")
 
@@ -480,7 +490,7 @@ class CoreModelBridge:
         # record names the actual node.
         execution_node_id = getattr(self, "active_node_id", node_id)
         prompt = _prompt_from_payload(payload)
-        schema = _response_schema(task_type, prompt)
+        schema = _response_schema(task_type, prompt, payload.get("review_locations"))
         if payload.get("response_contract") is not None:
             if task_type == "analysis" and payload["response_contract"] == "analysis_targeted_revision_v1":
                 from memorive.research.analysis.revision import REPAIR_SCHEMA
@@ -507,7 +517,11 @@ class CoreModelBridge:
             pieces = split_source(prompt)
             if pieces is not None:
                 from memorive.research.analysis.revision import REPAIR_SCHEMA
-                contracts = [_ANALYSIS_SCHEMA, REPAIR_SCHEMA] if task_type == "analysis" else [_BATCH_SCHEMA, _DIRECT_VIOLATIONS_SCHEMA]
+                if task_type == "analysis":
+                    contracts = [_ANALYSIS_SCHEMA, REPAIR_SCHEMA]
+                else:
+                    batch = _BATCH_SCHEMA if schema is _DIRECT_VIOLATIONS_SCHEMA else schema
+                    contracts = [batch, _DIRECT_VIOLATIONS_SCHEMA]
                 execution_profile["model"].update(
                     prompt_cache_scope=_sha256({"source_prefix": pieces[0], "node_id": node_id}),
                     prompt_cache_session=REVISION,

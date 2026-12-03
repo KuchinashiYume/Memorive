@@ -12,6 +12,7 @@ from memorive.models.gateway.prompt_cache import policy_first, source_first
 import json
 import re
 from difflib import SequenceMatcher
+from functools import partial
 from collections import namedtuple
 from datetime import datetime
 from pathlib import Path
@@ -1019,17 +1020,23 @@ def _propagate_literal_direct_conflicts(
     return out
 
 
-def _default_call_verify(prompt: str, *, bypass_cache: bool = False) -> str:
+def _batch_verify_calls(call_verify, locations: list[str], *, bypass_cache: bool):
+    if call_verify is not None:
+        return call_verify, call_verify
+    verify = partial(_default_call_verify, locations=locations)
+    return partial(verify, bypass_cache=bypass_cache), partial(verify, bypass_cache=True)
+
+
+def _default_call_verify(
+    prompt: str, *, locations: list[str] | None = None, bypass_cache: bool = False
+) -> str:
     from memorive.models.gateway import call
-    from memorive.models.gateway.errors import GatewayError
     # max_tokens covers Sonnet 5's thinking (xhigh) and the JSON. The region check already ran once per
     # card.
-    try:
-        resp = call("verify", {"messages": [{"role": "user", "content": prompt}],
-                               "max_tokens": 16384, "timeout": 180},
-                    bypass_cache=bypass_cache)
-    except GatewayError:
-        raise
+    payload = {"messages": [{"role": "user", "content": prompt}], "max_tokens": 16384, "timeout": 180}
+    if locations:
+        payload["review_locations"] = locations
+    resp = call("verify", payload, bypass_cache=bypass_cache)
     return resp.get("text") or ""
 
 
@@ -1259,15 +1266,6 @@ def transcription_verify(
     region_check can be injected by tests; bypass_cache is only for a disaster-recovery retry.
     """
     card_path = Path(card_path)
-    if call_verify is None:
-        def call(prompt: str) -> str:
-            return _default_call_verify(prompt, bypass_cache=bypass_cache)
-
-        def technical_retry_call(prompt: str) -> str:
-            return _default_call_verify(prompt, bypass_cache=True)
-    else:
-        call = call_verify
-        technical_retry_call = call_verify
     fm = _read_frontmatter(card_path)
     _ownership_gate(fm)
     # The region check runs on the real gateway path only, as for the analysis.
@@ -1298,6 +1296,9 @@ def transcription_verify(
 
     if eligible_subjects:
         expected_locations = [subject.location for subject in eligible_subjects]
+        call, technical_retry_call = _batch_verify_calls(
+            call_verify, expected_locations, bypass_cache=bypass_cache
+        )
         subjects_by_location = {
             subject.location: subject for subject in eligible_subjects
         }

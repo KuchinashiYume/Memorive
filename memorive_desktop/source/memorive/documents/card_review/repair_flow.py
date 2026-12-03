@@ -759,7 +759,7 @@ def _initial_review(
     chunk_texts: dict[str, str],
     *,
     call_verify,
-    retry_verify,
+    bypass_cache: bool,
     counts: dict[str, int],
 ) -> tuple[list[dict], list[Problem], list[str], dict, dict]:
     subjects = _tx._expand_absence_scope(_tx._collect_subjects(fm), chunk_texts)
@@ -789,16 +789,6 @@ def _initial_review(
         subject.location: list(range(len(_tx._card_item_texts(subject.value_text))))
         for subject in eligible
     }
-
-    def semantic_call(prompt: str) -> str:
-        counts["verify"] += 1
-        counts["initial_verify"] += 1
-        return call_verify(prompt)
-
-    def technical_retry_call(prompt: str) -> str:
-        counts["verify"] += 1
-        counts["initial_verify"] += 1
-        return retry_verify(prompt)
 
     checkpoint_root = card_path.parent / ".evidence_review_node04_batches"
     checkpoint_root.mkdir(parents=True, exist_ok=True)
@@ -841,6 +831,9 @@ def _initial_review(
             except (OSError, ValueError, KeyError, TypeError, DecisionError):
                 rows = None
         if rows is None:
+            semantic_call, technical_retry_call = _counted_verify_calls(
+                call_verify, batch_expected_locations, bypass_cache, counts, "initial_verify"
+            )
             rows, problems = _tx._run_batch_stage_with_one_contract_retry(
                 prompt,
                 stage=f"initial review batch {batch_index + 1}/{len(batches)}",
@@ -1048,17 +1041,16 @@ def _final_payload(
     return fields, by_field, key_data, field_credibility
 
 
-def _verify_calls(call_verify, bypass_cache: bool):
-    """The retry always bypasses the cache."""
-    if call_verify is not None:
-        return call_verify, call_verify
+def _counted_verify_calls(call_verify, locations, bypass_cache, counts, counter):
+    def counted(verify):
+        def call(prompt: str) -> str:
+            counts["verify"] += 1
+            counts[counter] += 1
+            return verify(prompt)
+        return call
 
-    def verify_call(prompt: str) -> str:
-        return _tx._default_call_verify(prompt, bypass_cache=bypass_cache)
-
-    def verify_retry_call(prompt: str) -> str:
-        return _tx._default_call_verify(prompt, bypass_cache=True)
-    return verify_call, verify_retry_call
+    first, retry = _tx._batch_verify_calls(call_verify, locations, bypass_cache=bypass_cache)
+    return counted(first), counted(retry)
 
 
 def _repair_in_batches(card_path, fm, repair_rows, chunk_texts, distill_call, counts):
@@ -1105,8 +1097,8 @@ def _repair_in_batches(card_path, fm, repair_rows, chunk_texts, distill_call, co
     return repairs, failed_targets, len(batches), repair_batch_failures
 
 
-def _review_repaired_items(card_path, working, repair_targets, repair_rows, chunk_texts, verify_call,
-                           verify_retry_call, counts):
+def _review_repaired_items(card_path, working, repair_targets, repair_rows, chunk_texts, call_verify,
+                           bypass_cache, counts):
     """An item it flags, and every item of a batch it could not review, is not kept."""
     batch_input, final_subjects, expected_items = _filtered_batch_input(
         working,
@@ -1120,16 +1112,6 @@ def _review_repaired_items(card_path, working, repair_targets, repair_rows, chun
     all_final_problems = []
     final_review_batch_failures = []
     unconfirmed: set[tuple[str, int]] = set()
-
-    def final_call(prompt_text: str) -> str:
-        counts["verify"] += 1
-        counts["targeted_verify"] += 1
-        return verify_call(prompt_text)
-
-    def final_retry_call(prompt_text: str) -> str:
-        counts["verify"] += 1
-        counts["targeted_verify"] += 1
-        return verify_retry_call(prompt_text)
 
     for batch_index, final_batch in enumerate(final_batches):
         batch_expected_items = {
@@ -1162,6 +1144,9 @@ def _review_repaired_items(card_path, working, repair_targets, repair_rows, chun
             + "\nEVIDENCE_REVIEW_REPAIR_TARGETED_FINAL\n"
             "Review only the repaired Card items in the current batch. Do not re-review "
             "unchanged fields.\n"
+        )
+        final_call, final_retry_call = _counted_verify_calls(
+            call_verify, batch_expected_locations, bypass_cache, counts, "targeted_verify"
         )
         try:
             _final_rows, batch_problems = _tx._run_batch_stage_with_one_contract_retry(
@@ -1283,7 +1268,6 @@ def repair_and_admit(
     elif call_verify is None:
         _tx._default_region_check()
     chunk_texts = _tx._load_chunk_texts(card_path)
-    verify_call, verify_retry_call = _verify_calls(call_verify, bypass_cache)
     distill_call = call_distill or _default_distill_call
 
     try:
@@ -1291,8 +1275,8 @@ def repair_and_admit(
             card_path,
             fm,
             chunk_texts,
-            call_verify=verify_call,
-            retry_verify=verify_retry_call,
+            call_verify=call_verify,
+            bypass_cache=bypass_cache,
             counts=counts,
         )
     except (BatchContractExhausted, DecisionError) as exc:
@@ -1350,8 +1334,8 @@ def repair_and_admit(
         if repair_targets:
             (final_problems, final_report, final_review_batch_count, final_review_batch_failures,
              unconfirmed) = _review_repaired_items(
-                card_path, working, repair_targets, repair_rows, chunk_texts, verify_call,
-                verify_retry_call, counts,
+                card_path, working, repair_targets, repair_rows, chunk_texts, call_verify,
+                bypass_cache, counts,
             )
             dropped.update(unconfirmed)
 

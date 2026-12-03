@@ -2662,8 +2662,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/repair_flow.py",
-      "sha256": "f893c796c2b7df8f4044dab0bfc90cb5160532820457c20acab2962537d81f6d",
-      "bytes": 61466
+      "sha256": "2d23013a8bf27a59c2720b75db38d29f17848d0645d2255806ea6c21b174147a",
+      "bytes": 61041
     },
     {
       "path": "source/memorive/documents/card_review/report.py",
@@ -2737,8 +2737,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",
-      "sha256": "d9937e55261174575d913bce24fcf692869662b2b412d3a14be7a49d0a119064",
-      "bytes": 58704
+      "sha256": "fd7ae1df8b0b0b2372a3c68fa726d0fd97290b60b057aa2e09a9bfb6f996a800",
+      "bytes": 58809
     },
     {
       "path": "source/memorive/documents/card_states/__init__.py",
@@ -3452,8 +3452,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/model_bridge.py",
-      "sha256": "da565a0649e7fdfe272de7718df54af7d84b8ec7dde4a8827edf342b1938136f",
-      "bytes": 53426
+      "sha256": "1d07c49fcc52fced6a437d5a225691244cbe31663fa316c71ced4900e6964f2e",
+      "bytes": 54114
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",
