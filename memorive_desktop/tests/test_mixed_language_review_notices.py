@@ -81,8 +81,10 @@ def test_cut_context_pack_of_a_mixed_or_undetermined_source(tmp_path, text):
     pack_pickle.write_bytes(pickle.dumps(pack))
 
     def summary(language):
-        run = SimpleNamespace(pack_pickle=pack_pickle, source_language=language)
+        run = SimpleNamespace(pack_pickle=pack_pickle, pack_json=tmp_path / "06_context_pack.json",
+                              retrieval=None, source_language=language)
         CorePipelineExecutor._load_context_pack(object.__new__(CorePipelineExecutor), run)
+        assert run.context_pack_summary["retrieval"] is None  # no mode recorded on a legacy pack
         return run.context_pack_summary
 
     assert summary(_language(text)) == summary("en")
