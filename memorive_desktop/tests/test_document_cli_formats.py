@@ -18,6 +18,7 @@ from memorive.models.validation.transport import ProcessResult
 
 
 @pytest.mark.parametrize("role,node_id,contract", [
+    ("verify", "04_CARD_CROSS_CHECK", None),
     ("distill", "03_CARD_DISTILL", None),
     ("distill", "03_CARD_DISTILL", "distill_aux_v1"),
     ("verify_judgment", "08_JUDGMENT_CROSS_CHECK", "judgment_source_language_v1"),
@@ -29,7 +30,18 @@ def test_cli_accepts_the_document_requested_by_the_role(tmp_path, role, node_id,
     source_id = hashlib.sha256(passage.encode()).hexdigest()[:24]
     source = json.dumps({"chunk_id": source_id, "text": passage})
     anchor = {"chunk_id": source_id, "quote": passage.split(". ", 1)[0] + "."}
-    if role == "verify_judgment":
+    if role == "verify":
+        from tests.modules.evidence_review.test_repair_flow import _batch_response
+        task = "EVIDENCE_REVIEW_BATCH_INITIAL\n{input}"
+        location = "by_field.research_object"
+        violations = [
+            dict(location=location, item_index=0, rule="R3", card_quote="study",
+                 evidence_relation="explicit_omission", source_quote="a study"),
+            dict(location=location, item_index=1, rule="R8", card_quote="result",
+                 evidence_relation="missing_from_given_chunks", source_quote=None),
+        ]
+        answer = json.loads(_batch_response({location: [0, 1]}, violations))
+    elif role == "verify_judgment":
         task = "Does the quoted sentence agree with the source?\n" + anchor["quote"] + "\n{input}"
         answer = {"agrees": True, "disputes": []}
     elif contract:
@@ -54,11 +66,15 @@ def test_cli_accepts_the_document_requested_by_the_role(tmp_path, role, node_id,
             if "payload" in schema.get("properties", {}):
                 reply = {"payload": answer}
             jsonschema.validate(reply, schema)
+            if role == "verify":
+                wrong = dict(answer, checked_locations=["by_field_research_object"])
+                with pytest.raises(jsonschema.ValidationError):
+                    jsonschema.validate({"payload": wrong}, schema)
         events = [
             {"type": "thread.started", "thread_id": str(uuid.uuid4())},
             {"type": "turn.started"},
             {"type": "item.completed", "item": {"id": "item_0", "type": "agent_message", "text": json.dumps(reply)}},
-            {"type": "turn.completed", "usage": {"input_tokens": 10, "output_tokens": 5}},
+            {"type": "turn.completed", "usage": {"input_tokens": 10, "cached_input_tokens": 0, "output_tokens": 5}},
         ]
         return ProcessResult(True, 0, "\n".join(json.dumps(event) for event in events).encode(), b"")
 
@@ -76,7 +92,27 @@ def test_cli_accepts_the_document_requested_by_the_role(tmp_path, role, node_id,
                              evidence_root=tmp_path / "receipts")
     message = {"role": "user", "content": source_first(task, "{input}", source)}
     payload = {"messages": [message]}
+    if role == "verify":
+        payload["review_locations"] = [location]
     if contract:
         payload["response_contract"] = contract
     result = bridge.call(role, payload)
     assert json.loads(result["text"]) == answer
+
+
+def test_structured_review_schema_is_scoped_to_the_requested_locations():
+    from memorive.documents.workflow.model_bridge import _response_schema
+
+    initial = _response_schema("verify", "EVIDENCE_REVIEW_BATCH_INITIAL", ["by_field.method", "key_data[1]"])
+    final = _response_schema("verify", "EVIDENCE_REVIEW_BATCH_FINAL_REVIEW", ["key_data[1]"])
+    for schema, expected in [(initial, ["by_field.method", "key_data[1]"]), (final, ["key_data[1]"])]:
+        properties = schema["properties"]
+        assert properties["checked_locations"]["items"]["enum"] == expected
+        violation = properties["violations"]["items"]["properties"]
+        assert set(violation["evidence_relation"]["enum"]) == {
+            "direct_conflict", "explicit_omission", "missing_from_given_chunks",
+        }
+        jsonschema.validate(None, violation["source_quote"])
+        jsonschema.validate("literal quote", violation["source_quote"])
+    direct = _response_schema("verify", "individual review")
+    assert direct["properties"]["violations"]["items"]["properties"]["source_quote"] == {"type": "string"}

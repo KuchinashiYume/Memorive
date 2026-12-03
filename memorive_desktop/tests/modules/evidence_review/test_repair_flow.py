@@ -244,6 +244,29 @@ class RepairFlowTest(unittest.TestCase):
         self.assertEqual((result.verify_calls, result.distill_repair_calls, repairs), (2, 0, []))  # two batches
         self.assertEqual(_frontmatter(self.card)["method"], ["Five reactors", "PANDAseq processed reads"])
 
+    def test_gateway_receives_only_this_batch_on_retry_and_targeted_review(self) -> None:
+        reviewer = self._reviewer(self._initial_violations())
+        requests = []
+
+        def gateway(task, payload, *, bypass_cache):
+            self.assertEqual(task, "verify")
+            answer = json.loads(reviewer(payload["messages"][0]["content"]))
+            self.assertEqual(payload["review_locations"], answer["checked_locations"])
+            requests.append((payload["review_locations"], bypass_cache))
+            if len(requests) == 1:
+                # Other arrays are intact. A misspelled location must still force a retry.
+                answer["checked_locations"][0] = "by_field_wrong"
+            return {"text": json.dumps(answer)}
+
+        with patch("memorive.models.gateway.call", side_effect=gateway):
+            result = repair_and_admit(self.card, region_check=lambda: None, call_distill=self._repairer([]))
+        self.assertEqual(result.verify_calls, 4)
+        self.assertEqual([bypass for _, bypass in requests], [False, True, False, False])
+        self.assertEqual(requests[0][0], requests[1][0])
+        self.assertNotEqual(requests[0][0], requests[2][0])
+        self.assertEqual(requests[3][0], ["by_field.method"])
+        self.assertEqual(result.completion_status, "passed_with_omissions")
+
     def test_flagged_items_are_repaired_and_only_they_are_reviewed_again(self) -> None:
         prompts: list[str] = []
         repairs: list[str] = []
