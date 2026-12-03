@@ -667,6 +667,7 @@ class CurrentTaskProductController:
         if not isinstance(summary, Mapping):
             return None
         return {
+            "retrieval": summary.get("retrieval"),
             "truncated": summary.get("truncated") is True,
             "original_estimated_tokens": int(summary.get("original_estimated_tokens") or 0),
             "retained_estimated_tokens": int(summary.get("retained_estimated_tokens") or 0),
@@ -1477,6 +1478,8 @@ class CurrentTaskProductController:
         return self._record({"action_receipt": receipt, "view": self._view()})
 
     def _retry(self, accepted: dict[str, Any]) -> Any:
+        if not isinstance(accepted.get("use_source_chunks", False), bool):
+            raise ValueError("CURRENT_TASK_SOURCE_RETRY_INVALID")
         job_id = self._job_id(accepted)
         conflict=self._recovery_conflict(job_id)
         if conflict:

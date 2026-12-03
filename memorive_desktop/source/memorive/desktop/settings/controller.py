@@ -838,6 +838,7 @@ class SettingsController:
             payload['export_sha256']=canonical_sha256({k:v for k,v in payload.items() if k!='export_sha256'})
             self.store.write_json(self.store.profile_root/('import_migration_'+original_hash+'.json'),{'schema_version':'E2ImportedSettingsMigration-v1','source_export_sha256':original_hash,'converted_export_sha256':payload['export_sha256']})
         settings = validate_settings(payload["settings"])
+        self.store.normalize_legacy_embedding(settings)
         current = self.store.load(recover_corruption=False)
         # Keys are not exported: a key reference this computer has keeps its row, an unknown one comes in as
         # MISSING for the user to enter. Requiring identical references, times included, once let a file go

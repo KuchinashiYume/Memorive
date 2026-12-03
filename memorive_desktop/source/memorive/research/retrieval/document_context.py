@@ -2,6 +2,7 @@
 paper's chunk sidecar extends its admitted set, under the same ownership and budget gates.
 """
 from dataclasses import replace
+import hashlib
 import re
 from memorive.research.retrieval.structured_context import (
     _neighbor_candidate, _is_review_card, infer_source_role,
@@ -40,7 +41,9 @@ def document_candidates_from_sidecar(chunks, card, paper_id, *, hnsw_fallback=Fa
             or not isinstance(chunk_id, str)
             or not chunk_id.startswith(paper_id + '#')
             or chunk_id in seen
-            or not str(row.get('text') or '').strip()
+            or not isinstance(row.get('text'), str)
+            or not row['text'].strip()
+            or ('chunk_hash' in row and row['chunk_hash'] != hashlib.sha1(row['text'].encode('utf-8')).hexdigest()[:12])
         ):
             raise ValueError('DOCUMENT_CONTEXT_SIDECAR_SCOPE_INVALID')
         seen.add(chunk_id)

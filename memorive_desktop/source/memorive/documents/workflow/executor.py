@@ -353,6 +353,7 @@ class _PaperRun:
     pack_json: Path | None = None
     pack: Any = None
     context_pack_summary: dict[str, Any] | None = None
+    retrieval: str | None = None
     analysis_md: Path | None = None
     analysis: Any = None
     judgment_json: Path | None = None
@@ -1121,13 +1122,18 @@ class CorePipelineExecutor:
                 source_language=run.source_language,
             )
             _atomic_json(run.pack_json, context_pack_artifact)
+            run.retrieval = retrieval
             run.mark("06_CONTEXT_PACK")
 
     def _load_context_pack(self, run: _PaperRun) -> None:
         """Read back the saved context pack and summarize what it kept and dropped."""
         with run.pack_pickle.open("rb") as stream:
             run.pack = pickle_compat.load(stream)
+        if run.retrieval is None and run.pack_json.is_file():
+            saved = json.loads(run.pack_json.read_text(encoding="utf-8"))
+            run.retrieval = saved.get("summary", {}).get("retrieval")
         run.context_pack_summary = {
+            "retrieval": run.retrieval,
             "truncated": bool(run.pack.truncated),
             "original_estimated_tokens": int(
                 getattr(run.pack, "original_estimated_tokens", 0) or 0

@@ -624,6 +624,7 @@ def build_logical_spans(
     candidates: Iterable[Candidate],
     *,
     token_limit: int = LOGICAL_SPAN_TOKEN_LIMIT,
+    trailing_captions: bool = False,
 ) -> tuple[LogicalSpan, ...]:
     """Group strict neighbors only; this function never recalls unseen chunks."""
     if token_limit <= 0:
@@ -673,17 +674,18 @@ def build_logical_spans(
         before_one = by_location.get((seed.paper_id, first_seq - 1))
         before_two = by_location.get((seed.paper_id, first_seq - 2))
         prefixes: list[Candidate] = []
-        if before_one and before_one.section_path == seed.section_path:
+        if before_one and before_one.section_path == seed.section_path and before_one.chunk_id not in consumed:
             if _is_table_caption(before_one):
                 prefixes.append(before_one)
-            elif _is_table_title(before_one) and before_two and _is_table_caption(before_two):
+            elif (_is_table_title(before_one) and before_two and before_two.chunk_id not in consumed
+                  and _is_table_caption(before_two)):
                 prefixes.extend((before_two, before_one))
         after_one = by_location.get((seed.paper_id, last_seq + 1))
         suffixes = (
             [after_one]
             if after_one
             and after_one.section_path == seed.section_path
-            and _is_table_footnote(after_one)
+            and (_is_table_footnote(after_one) or (trailing_captions and not prefixes and _is_table_caption(after_one)))
             else []
         )
         members = [*prefixes, *table_members, *suffixes]
@@ -1082,6 +1084,38 @@ def _span_candidate(span: LogicalSpan) -> Candidate:
     )
 
 
+def _source_weights(spans, card):
+    """Select evidence across sections before filling the pack with more from the same section.
+    Keep numerical tables with their captions near the front, even when the Card omitted them.
+    """
+    fields = ((card or {}).get("source_anchor") or {}).get("by_field") or {}
+    anchors = {a.get("chunk_id") for group in fields.values() for a in _normalise_anchors(group)}
+
+    def priority(span):
+        anchored = bool(anchors.intersection(span.member_chunk_ids))
+        table = span.block_type == "table"
+        numeric = table and bool(re.search(r"\d[.,]\d|\d\s*[%％]", span.text))
+        direct = span.source_role in {"direct_method", "direct_result", "author_interpretation"}
+        return (numeric, anchored, table, direct, "card_anchor" in span.retrieval_reasons,
+                bool(span.facet_ids), span.block_type == "paragraph", -len(span.text) if numeric else 0)
+
+    # A local selection order, not a similarity measurement or a model-generated rank.
+    order = sorted(spans, key=priority, reverse=True)
+    seen = set()
+    first, rest = [], []
+    for span in order:
+        section = span.section_path
+        if (section and section not in seen and _section_leaf(section) not in _REFERENCE_SECTIONS
+                and span.source_role != "secondary_citation_reported_by_paper"
+                and span.block_type in {"table", "paragraph"}):
+            first.append(span)
+            seen.add(section)
+        else:
+            rest.append(span)
+    weights = {span.chunk_id: 1 / rank for rank, span in enumerate(first + rest, 1)}
+    return lambda span: weights[span.chunk_id]
+
+
 def build_structured_context_pack(
     candidate_set: CandidateSet,
     question: str,
@@ -1160,7 +1194,10 @@ def build_structured_context_pack(
         candidates = list(_dedupe((*candidates, *neighbor_candidates)))
         logical_span_source = "explicit_full_chunk_index_strict_neighbors"
 
-    spans = build_logical_spans(candidates)
+    source_only = retrieval_mode == SINGLE_PAPER_EXTRACTION and any(
+        "single_paper_source_chunks" in c.retrieval_reasons for c in candidate_set.candidates
+    )
+    spans = build_logical_spans(candidates, trailing_captions=source_only)
     span_candidates = tuple(_span_candidate(span) for span in spans)
     # Listwise ranks describe the exact excerpts shown to the model, not a new span or a sidecar neighbor.
     ranks = {(c.paper_id, c.chunk_id, c.text): c.ranking_rank for c in candidate_set.candidates
@@ -1187,6 +1224,7 @@ def build_structured_context_pack(
     pack = build_context_pack(
         packed_set,
         strategy,
+        weight_fn=_source_weights(span_candidates, card) if source_only else None,
         retrieval_mode=retrieval_mode,
         token_hard_limit=token_hard_limit,
         card_review_qualifications=qualifications,

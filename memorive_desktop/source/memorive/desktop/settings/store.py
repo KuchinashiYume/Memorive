@@ -139,6 +139,14 @@ class SettingsStore:
         """
         write_json_atomic(path, payload, before_replace=self.fault_injector)
 
+    @staticmethod
+    def normalize_legacy_embedding(settings):
+        # v7 locked an unconfigured 02 on. Convert only persisted settings and imports, never
+        # a frozen job or an explicit new request to enable the model.
+        for node in settings["workflow"]["nodes"]:
+            if node["node_id"] == "chunk_embedding" and node["profile_ref"] is None:
+                node["enabled"] = False
+
     def _validate_envelope(self, value: Any) -> dict[str, Any]:
         """Reads a current-version file. It is the user's: a hand-changed value or a newer version's field is
         not damage. Unknown fields are dropped, missing sections get defaults, and the checksum is not
@@ -166,11 +174,7 @@ class SettingsStore:
                 for key, default in defaults["preferences"].items():
                     settings["preferences"].setdefault(key, deepcopy(default))
             accepted = validate_settings(settings, drop_unknown_fields=True)
-        # v7 used a locked, enabled 02 with a null reference for an unconfigured installation.
-        # Only settings get this compatibility conversion. A frozen job must keep its original intent.
-        for node in accepted["workflow"]["nodes"]:
-            if node["node_id"] == "chunk_embedding" and node["profile_ref"] is None:
-                node["enabled"] = False
+        self.normalize_legacy_embedding(accepted)
         return {
             "schema_version": STORE_SCHEMA_VERSION,
             "revision": revision,

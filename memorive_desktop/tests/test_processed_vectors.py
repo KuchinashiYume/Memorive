@@ -303,3 +303,24 @@ def test_the_question_goes_to_a_service_only_when_the_answer_comes_from_one(desk
         future.result(timeout=60)
     assert desk.ws.job_status(job["id"])["status"] == "COMPLETE"
     assert desk.asked == ([(step_02["profile_ref"], ["熬夜会怎样？"])] if sent else [])
+
+
+def test_disabling_and_reenabling_processing_keeps_old_vectors_and_new_words(desk):
+    desk.three()
+    desk.settle()
+    old = desk.rows()
+    assert old
+    desk.ws.processing_enabled = lambda: False
+    desk.ws.processing_embedding = lambda: None
+    desk.add("New paper", "The measured height of the pear tree was recorded.", processed=False)
+    assert not desk.settle()
+    assert desk.ws.vector_control(desk.project, "status")["state"] == "OFF"
+    assert desk.titles("pear tree")[0] == "New paper"
+    assert desk.titles("87 mV")[0] == "Electrode study"
+    assert not desk.asked and desk.rows() == old
+    desk.ws.processing_enabled = lambda: True
+    desk.ws.processing_embedding = lambda: dict(STEP_02)
+    desk.settle()
+    assert desk.titles("熬夜会怎样？")[0] == "Sleep study"
+    assert "New paper" in desk.titles("pear tree")
+    assert all(len(inputs) == 1 for _, inputs in desk.asked)

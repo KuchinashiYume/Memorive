@@ -299,3 +299,54 @@ def test_v5_to_v6_migration_preserves_embedding_and_removes_derived_context(
     assert receipt["context_pack_profile_ref"] is None
 
 
+def test_fresh_off_and_legacy_unbound_settings_are_distinct_from_a_new_invalid_request(tmp_path):
+    controller, store = _controller(tmp_path)
+    state = store.load()
+    settings = state["settings"]
+    snapshot = lambda: build_core_execution_snapshot(settings, settings_revision=state["revision"])
+    assert snapshot()["embedding_status"] == "OFF" and not snapshot()["configuration_ready"]
+    node = _node(settings, "chunk_embedding")
+    assert node["enabled"] is False and node["profile_ref"] is None
+    node["enabled"] = True
+    assert "WORKFLOW_EMBEDDING_PROFILE_REQUIRED" in controller.preview(settings)["errors"]
+    assert snapshot()["embedding_status"] == "UNAVAILABLE"
+    legacy = store.save(settings, expected_revision=state["revision"])
+    original = store.path.read_bytes()
+    reopened = SettingsStore(store.profile_root).load(recover_corruption=False)
+    assert reopened["revision"] == legacy["revision"] and store.path.read_bytes() == original
+    assert not _node(reopened["settings"], "chunk_embedding")["enabled"]
+    payload = dict(schema_version="SettingsRedactedExport-v1", source_revision=legacy["revision"],
+                   settings=settings, credential_values_included=False)
+    payload["export_sha256"] = canonical_sha256(payload)
+    controller.import_redacted(payload, expected_revision=legacy["revision"])
+    assert not _node(store.load()["settings"], "chunk_embedding")["enabled"]
+
+
+def test_settings_retain_a_dormant_binding_and_recheck_it_when_enabled(tmp_path):
+    controller, store = _controller(tmp_path)
+    state = store.load()
+    settings = state["settings"]
+    _add_api_model(settings, config_id="chat", model_name="deepseek-v4-pro")
+    for name in ("card_distill", "analysis"):
+        _node(settings, name)["profile_ref"] = "chat"
+    _add_api_model(settings, config_id="vec", model_name="bge-m3")
+    _node(settings, "chunk_embedding").update(enabled=True, profile_ref="vec")
+    store.save(settings, expected_revision=state["revision"])
+    for enabled in (False, True):
+        loaded = store.load()
+        _node(loaded["settings"], "chunk_embedding")["enabled"] = enabled
+        receipt = controller.save(loaded["settings"], expected_revision=loaded["revision"])
+        assert not receipt["reembedding_required"]
+        fresh = SettingsStore(store.profile_root).load(recover_corruption=False)
+        assert _node(fresh["settings"], "chunk_embedding")["profile_ref"] == "vec"
+        snapshot = build_core_execution_snapshot(fresh["settings"], settings_revision=fresh["revision"])
+        assert snapshot["configuration_ready"] and snapshot["embedding_status"] == ("READY" if enabled else "OFF")
+        nodes = snapshot["workflow_config"]["nodes"]
+        assert nodes["06_CONTEXT_PACK"]["profile_ref"] == ("vec" if enabled else None)
+        assert nodes["06_CONTEXT_PACK"]["capacity"] == nodes["07_ANALYSIS"]["capacity"]
+    settings["credential_references"][-1]["status"] = "MISSING"
+    for enabled in (True, False):
+        _node(settings, "chunk_embedding")["enabled"] = enabled
+        snapshot = build_core_execution_snapshot(settings, settings_revision=7)
+        assert snapshot["embedding_status"] == ("UNAVAILABLE" if enabled else "OFF")
+        assert snapshot["configuration_ready"] is not enabled
