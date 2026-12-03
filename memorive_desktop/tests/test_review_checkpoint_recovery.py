@@ -19,7 +19,7 @@ def test_initial_review_recovers_its_own_checkpoint(tmp_path, damage):
         return _batch_response({location: [0]}, [row])
     def review():
         return repair_flow._initial_review(card, content, {"src": "Other method"}, call_verify=model,
-                                           retry_verify=model, counts={"verify": 0, "initial_verify": 0})
+                                           bypass_cache=False, counts={"verify": 0, "initial_verify": 0})
     original = review()
     path, = (tmp_path / ".evidence_review_node04_batches").glob("*.json")
     saved = json.loads(path.read_text("utf-8"))
