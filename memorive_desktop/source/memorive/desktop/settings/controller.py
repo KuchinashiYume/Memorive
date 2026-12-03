@@ -408,9 +408,11 @@ class SettingsController:
             for row in settings["workflow"]["nodes"]
             if row["node_id"] == "chunk_embedding"
         )
+        if not node["enabled"]:
+            return []
         profile_ref = node.get("profile_ref")
         if profile_ref is None:
-            return []
+            return ["WORKFLOW_EMBEDDING_PROFILE_REQUIRED"]
         service = next(
             (
                 row
@@ -514,6 +516,7 @@ class SettingsController:
             profile_ref = node.get("profile_ref")
             if (
                 node.get("node_id") in {"card_admission", "human_judgment", "data_review"}
+                or (node["node_id"] == "chunk_embedding" and not node["enabled"])
                 or not isinstance(profile_ref, str)
                 or profile_ref == "AUTO_HETEROGENEOUS"
             ):

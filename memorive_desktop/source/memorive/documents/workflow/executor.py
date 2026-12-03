@@ -344,6 +344,8 @@ class _PaperRun:
     source_language_evidence: dict[str, Any] | None = None
     source_language: str = ""
     question: str = ""
+    # Effective after the task has claimed 02. A retry of 06 may explicitly use chunks alone.
+    embedding: dict[str, Any] | None = None
     # What the nodes made.
     capabilities_distill_metrics: dict[str, Any] | None = None
     card_path: Path | None = None
@@ -381,15 +383,19 @@ class CorePipelineExecutor:
         self.ops_root = self.runtime_root / "ops"
         self.chroma_root = self.runtime_root / "vector-store"
         self.chroma_dir = self.chroma_root / "chroma-sandbox-v2"
-        for path in (self.sandbox_root, self.ops_root, self.chroma_dir):
+        for path in (self.sandbox_root, self.ops_root):
             path.mkdir(parents=True, exist_ok=True)
         self._bind_environment()
 
-        # Restart-unsafe Chroma must be isolated before any resumed workflow
-        # opens the shared collection and pins its files on Windows.
-        from memorive.documents.processing.chroma_durability import ensure_chroma_writable
+        self.chroma_startup_recovery = None
 
-        self.chroma_startup_recovery = ensure_chroma_writable("sandbox")
+    def prepare_vector_store(self):
+        # Before the first reader (including a resumed 06), never for a source-only task.
+        from memorive.documents.processing.chroma_durability import ensure_chroma_writable
+        with _EXECUTION_LOCK:
+            if self.chroma_startup_recovery is None:
+                self.chroma_dir.mkdir(parents=True, exist_ok=True)
+                self.chroma_startup_recovery = ensure_chroma_writable("sandbox")
 
     def keep_earlier_vectors(self, stopped=lambda: False) -> int:
         """Keep the vectors of papers an earlier version processed for the research search (chunk_vectors.py). A store
@@ -849,6 +855,19 @@ class CorePipelineExecutor:
         """02: embed the chunks and record that the vector store can answer queries."""
         if "02_CHUNK_EMBEDDING" not in run.completed:
             run.start("02_CHUNK_EMBEDDING")
+        run.embedding = run.bridge.effective_node("02_CHUNK_EMBEDDING")
+        if self.task_control_store is not None:
+            effective = self.task_control_store.effective_workflow_config(run.context.job_id, run.context.workflow_config)
+            run.bridge.nodes["06_CONTEXT_PACK"] = effective["nodes"]["06_CONTEXT_PACK"]
+        if "02_CHUNK_EMBEDDING" in run.completed:
+            return
+        if not run.embedding["enabled"]:
+            _atomic_json(run.stage_root / "02_chunk_embedding.json", {
+                "status": "SKIPPED", "reason": "EMBEDDING_DISABLED", "paper_id": run.paper_id,
+                "chunk_count": len(run.source_rows),
+            })
+        else:
+            self.prepare_vector_store()
             if not self._document_processing_complete(run.paper_id):
                 from memorive.documents.processing import embed_from_chunks
 
@@ -865,7 +884,7 @@ class CorePipelineExecutor:
                 run.stage_root / "02_embedding_query_readiness.json",
                 self._document_processing_query_readiness(run.paper_id),
             )
-            run.mark("02_CHUNK_EMBEDDING")
+        run.mark("02_CHUNK_EMBEDDING")
 
     def _distill_card(self, run: _PaperRun) -> None:
         """03: distill the evidence card from the paper, or read back the saved card; keep the long-document
@@ -969,7 +988,7 @@ class CorePipelineExecutor:
         run.pack_json = run.stage_root / "06_context_pack.json"
         if "06_CONTEXT_PACK" not in run.completed:
             run.start("06_CONTEXT_PACK")
-            from memorive.research.retrieval import build_context_pack, retrieve_candidates, understand_query
+            from memorive.research.retrieval import retrieve_candidates, understand_query
 
             understood = understand_query(run.question)
             # Document analysis needs the paper's methods, results, conclusions and source qualifications.
@@ -990,22 +1009,29 @@ class CorePipelineExecutor:
                 card_for_context, run.paper_id,
                 hashlib.sha256(card_bytes).hexdigest(),
             )
-            try:
-                candidates = retrieve_candidates(
-                    run.question, understood.strategy, target="sandbox",
-                    paper_id=run.paper_id,
-                )
-            except Exception as retrieval_error:
-                if not _is_chroma_hnsw_read_failure(retrieval_error):
-                    raise
-                candidates = document_candidates_from_sidecar(
-                    rows, card_for_context, run.paper_id
-                )
+            if card_for_context.get("review_status") != "active":
+                raise RuntimeError("Core_CONTEXT_CARD_NOT_ADMITTED")
+            context = run.bridge.nodes["06_CONTEXT_PACK"]
+            if not run.embedding["enabled"] or context.get("configuration_source") == "SOURCE_CHUNKS":
+                retrieval = "SOURCE_CHUNKS"
+                candidates = document_candidates_from_sidecar(rows, card_for_context, run.paper_id)
             else:
-                # The question's top-k only sets priority; every eligible chunk of the admitted paper is added.
-                candidates = document_candidates(
-                    candidates, rows, card_for_context
-                )
+                self.prepare_vector_store()
+                try:
+                    candidates = retrieve_candidates(
+                        run.question, understood.strategy, target="sandbox", paper_id=run.paper_id,
+                    )
+                except Exception as retrieval_error:
+                    if not _is_chroma_hnsw_read_failure(retrieval_error):
+                        raise
+                    retrieval = "HNSW_FALLBACK"
+                    candidates = document_candidates_from_sidecar(
+                        rows, card_for_context, run.paper_id, hnsw_fallback=True
+                    )
+                else:
+                    retrieval = "VECTOR"
+                    # Similarity sets priority. Keep every eligible chunk in scope.
+                    candidates = document_candidates(candidates, rows, card_for_context)
             effective_workflow_config = (
                 self.task_control_store.effective_workflow_config(
                     run.context.job_id, run.context.workflow_config
@@ -1078,7 +1104,8 @@ class CorePipelineExecutor:
                         "token_hard_limit": run.pack.token_hard_limit,
                         "paper_id": run.paper_id,
                         "chunk_ids": block_ids,
-                        "embedding_profile_source_node_id": "02_CHUNK_EMBEDDING",
+                        "retrieval": retrieval,
+                        "embedding_profile_source_node_id": "02_CHUNK_EMBEDDING" if retrieval != "SOURCE_CHUNKS" else None,
                         "capacity": capacity,
                         "pack_budget": pack_budget,
                         "truncated": run.pack.truncated,
@@ -1523,8 +1550,9 @@ class CorePipelineExecutor:
                 "sha256": self.folder_management_policy.sha256,
             },
             "long_document_distill": run.capabilities_distill_metrics,
-            "embedding_profile_ref": run.context.workflow_config["nodes"]["02_CHUNK_EMBEDDING"].get("profile_ref"),
-            "context_profile_source_node_id": run.context.workflow_config["nodes"]["06_CONTEXT_PACK"].get("profile_source_node_id"),
+            "embedding_enabled": run.embedding["enabled"],
+            "embedding_profile_ref": run.embedding.get("profile_ref") if run.embedding["enabled"] else None,
+            "context_profile_source_node_id": run.bridge.nodes["06_CONTEXT_PACK"].get("profile_source_node_id"),
             "context_pack": run.context_pack_summary,
             "model_accounting": run.bridge.metrics(),
             "human_final_state": "REVIEW_PACKAGE_READY_NO_AUTOMATED_SCIENTIFIC_VERDICT",

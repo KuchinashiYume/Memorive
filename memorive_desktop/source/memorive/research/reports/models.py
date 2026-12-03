@@ -48,12 +48,21 @@ def _options(snapshot, capability):
     return options
 
 
+def processing_enabled(service):
+    """Whether research should take over the vectors of processed papers, even old ones."""
+    nodes = service.call('settings.get_state', {})['settings']['workflow']['nodes']
+    return next(n['enabled'] for n in nodes if n['node_id'] == 'chunk_embedding')
+
+
 def processing_embedding(service, local_models):
     """The vector model step 02 of the workflow uses, as profile_options describes it; None when it has none, or none
     that can be used, or not the one whose vectors it keeps."""
     from memorive.models.gateway import CANONICAL_EMBED_MODEL, canonical_embed_model
     snapshot = _snapshot(service.call('settings.get_state', {}), _recognized(local_models))
-    ref = snapshot['workflow_config']['nodes']['02_CHUNK_EMBEDDING'].get('profile_ref')
+    node = snapshot['workflow_config']['nodes']['02_CHUNK_EMBEDDING']
+    if node.get('enabled') is False:
+        return None
+    ref = node.get('profile_ref')
     return next((o for o in _options(snapshot, 'EMBEDDING') if o['profile_ref'] == ref and o['eligible']
                  and canonical_embed_model(o['model_name']) == CANONICAL_EMBED_MODEL), None)
 

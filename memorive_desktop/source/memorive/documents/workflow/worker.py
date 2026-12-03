@@ -1017,7 +1017,8 @@ class CoreVerticalWorker:
         if hasattr(self, "task_control_store"):
             self._reconcile_rollback_lifecycle()
         keep_earlier_vectors = getattr(self.executor, 'keep_earlier_vectors', None)
-        if keep_earlier_vectors is not None:
+        if keep_earlier_vectors is not None and self.workflow_snapshot_provider().get("embedding_status") == "READY":
+            await asyncio.to_thread(self.executor.prepare_vector_store)
             await asyncio.to_thread(keep_earlier_vectors, stop_event.is_set)  # before any job has Chroma open
         pool = ThreadPoolExecutor(max_workers=CORE_WORKER_CAPACITY, thread_name_prefix='MemoCore')
         active = set()

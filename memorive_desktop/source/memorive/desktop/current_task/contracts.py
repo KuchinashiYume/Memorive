@@ -84,11 +84,11 @@ LEGACY_FIXED_NODES = (
 )
 FIXED_NODES = (
     {"node_id": "01_DOCUMENT_INGEST", "number": "01", "name": "文档处理与内容理解", "purpose": "转换、清洗、切块、内容理解与复杂版面/OCR", "model": "系统解析", "optional": False, "model_change": True, "locked": False},
-    {"node_id": "02_CHUNK_EMBEDDING", "number": "02", "name": "Chunk Embedding", "purpose": "生成 chunk 向量嵌入", "model": "尚未选择向量嵌入模型", "optional": False, "model_change": True, "locked": False},
+    {"node_id": "02_CHUNK_EMBEDDING", "number": "02", "name": "Chunk Embedding", "purpose": "生成 chunk 向量嵌入", "model": "尚未选择向量嵌入模型", "optional": True, "model_change": True, "locked": False},
     {"node_id": "03_CARD_DISTILL", "number": "03", "name": "卡片提炼", "purpose": "形成结构化卡片", "model": "任务模型", "optional": False, "model_change": True, "locked": False},
     {"node_id": "04_CARD_CROSS_CHECK", "number": "04", "name": "卡片交叉检查", "purpose": "复核卡片一致性", "model": "复核模型", "optional": True, "model_change": True, "locked": False},
     {"node_id": "05_CARD_ADMISSION", "number": "05", "name": "卡片准入", "purpose": "执行确定性准入", "model": "确定性规则", "optional": False, "model_change": False, "locked": True},
-    {"node_id": "06_CONTEXT_PACK", "number": "06", "name": "上下文组装", "purpose": "以 02 的同一嵌入空间检索并冻结分析上下文", "model": "同步 02", "optional": False, "model_change": False, "locked": True, "profile_source_node_id": "02_CHUNK_EMBEDDING"},
+    {"node_id": "06_CONTEXT_PACK", "number": "06", "name": "上下文组装", "purpose": "从原文组装分析上下文，可使用 02 的向量排序", "model": "同步 02", "optional": False, "model_change": False, "locked": True, "profile_source_node_id": "02_CHUNK_EMBEDDING"},
     {"node_id": "07_ANALYSIS", "number": "07", "name": "分析", "purpose": "生成分析结果", "model": "任务模型", "optional": False, "model_change": True, "locked": False},
     {"node_id": "08_JUDGMENT_CROSS_CHECK", "number": "08", "name": "判断交叉检查", "purpose": "复核判断一致性", "model": "复核模型", "optional": True, "model_change": True, "locked": False},
     {"node_id": "09_HUMAN_FINAL", "number": "09", "name": "人工终点", "purpose": "等待人工最终决定", "model": "人工", "optional": False, "model_change": False, "locked": True},

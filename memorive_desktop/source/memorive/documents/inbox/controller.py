@@ -1387,6 +1387,7 @@ class InboxController:
         # waits for nothing. The workflow is asked once per projection.
         provider = getattr(self, "workflow_snapshot_provider", None)
         waiting: set[str] = set()
+        embedding_status = None
         if provider:
             pending = {intent["item_id"] for intent in self.store.list_intents("PENDING")}
             waiting = {
@@ -1397,7 +1398,9 @@ class InboxController:
                 # The list only shows: when the workflow cannot be read (settings state, local models, document
                 # structure), the cards say "queued" as before and dispatch reports the error.
                 try:
-                    ready = provider().get("configuration_ready") is True
+                    snapshot = provider()
+                    ready = snapshot.get("configuration_ready") is True
+                    embedding_status = snapshot.get("embedding_status")
                 except Exception as error:  # noqa: BLE001
                     _LOG.warning("inbox projection: workflow snapshot failed (%s)", type(error).__name__)
                     ready = True
@@ -1421,6 +1424,7 @@ class InboxController:
                     **self._execution_presentation(item),
                     "execution_waiting": bool(item.get('execution_waiting')),
                     "waiting_for_models": item["item_id"] in waiting,
+                    "embedding_status": embedding_status if item["item_id"] in waiting else None,
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),

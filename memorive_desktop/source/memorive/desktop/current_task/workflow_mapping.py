@@ -10,6 +10,7 @@ from memorive.desktop.settings.contracts import validate_settings
 from memorive.platform.json_files import canonical_sha256
 from memorive.models.capabilities import EMBEDDING, infer_api_model_capability
 from memorive.documents.workflow.capacity import describe_capacity
+from memorive.documents.workflow.contracts import bind_context_profile
 
 
 Core_NODES = (
@@ -170,12 +171,7 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
     required_model_nodes_ready = True
     for settings_id, runtime_id, name, purpose in Core_NODES:
         row = settings_nodes[settings_id]
-        profile_source_runtime_id = None
-        binding_row = row
-        if settings_id == "context_pack":
-            binding_row = settings_nodes["chunk_embedding"]
-            profile_source_runtime_id = "02_CHUNK_EMBEDDING"
-        profile_ref = binding_row["profile_ref"]
+        profile_ref = None if settings_id == "context_pack" else row["profile_ref"]
         service = services.get(profile_ref)
         if service is not None:
             model = (
@@ -192,32 +188,13 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
         else:
             model = "尚未映射已配置模型"
             provider = "未配置"
-        if settings_id in {"ingest", "chunk_embedding", "card_distill", "analysis"} and (
+        if settings_id in {"ingest", "card_distill", "analysis"} and (
             (service is None and not (
                 settings_id == "ingest" and profile_ref == "PARSER_PROFILE"
             ))
             or (profile_ref in cli_service_enabled and not cli_service_enabled[profile_ref])
         ):
             required_model_nodes_ready = False
-        if settings_id == "chunk_embedding" and service is not None:
-            if service.get("local_model"):
-                embedding_ready = (
-                    service.get("capability") == EMBEDDING
-                    and service.get("connection_status") == "AVAILABLE"
-                    and service.get("endpoint_kind") == "ollama"
-                    and service.get("exact_identity_available") is True
-                    and service.get("execution_eligible") is True
-                )
-            else:
-                embedding_ready = (
-                    not service.get("cli_model")
-                    and infer_api_model_capability(
-                        service.get("provider"), service.get("model_name")
-                    ) == EMBEDDING
-                    and service.get("connection_status") == "AVAILABLE"
-                )
-            if not embedding_ready:
-                required_model_nodes_ready = False
         definitions.append(
             {
                 "node_id": runtime_id,
@@ -270,13 +247,9 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
                         "model": dict(fallback.get("_execution_model") or {}),
                     },
                 }
-        if profile_source_runtime_id is not None:
-            execution_nodes[runtime_id].update(
-                {
-                    "profile_source_node_id": profile_source_runtime_id,
-                    "configuration_source": "INHERITED_NODE_PROFILE",
-                }
-            )
+        if settings_id == "context_pack":
+            bind_context_profile(execution_nodes[runtime_id], execution_nodes["02_CHUNK_EMBEDDING"])
+            definitions[-1]["model"] = execution_nodes[runtime_id]["model"]
     return definitions, execution_nodes, required_model_nodes_ready
 
 
@@ -345,14 +318,18 @@ def build_core_execution_snapshot(
         execution_nodes["06_CONTEXT_PACK"][
             "capacity_planning_source_node_id"
         ] = "07_ANALYSIS"
-        execution_nodes["06_CONTEXT_PACK"][
-            "retrieval_embedding_profile_source_node_id"
-        ] = "02_CHUNK_EMBEDDING"
     definitions = [row for row in definitions if row["node_id"] != "E2_LOGIC_REVIEW"]
     configured_models.sort(key=lambda row: row["profile_ref"])
     profile_catalog = _profile_catalog(configured_models, services)
-    configuration_ready = required_model_nodes_ready and all(
-        row["credential_reference_stored"] for row in configured_models
+    embedding = execution_nodes["02_CHUNK_EMBEDDING"]
+    embedding_status = "OFF"
+    if embedding["enabled"]:
+        eligible = any(row["profile_ref"] == embedding["profile_ref"] and row["embedding_eligible"]
+                       for row in configured_models)
+        embedding_status = "READY" if eligible else "UNAVAILABLE"
+    # An unused embedding service may have lost its key. Only the selected, enabled one is required.
+    configuration_ready = required_model_nodes_ready and embedding_status != "UNAVAILABLE" and all(
+        row["credential_reference_stored"] for row in configured_models if row["capability"] != EMBEDDING
     )
     payload = {
         "schema_version": "MemoriveCoreExecutionSnapshot-v2",
@@ -372,6 +349,7 @@ def build_core_execution_snapshot(
         # before the web view. It holds no credential values.
         "profile_catalog": profile_catalog,
         "configuration_ready": configuration_ready,
+        "embedding_status": embedding_status,
         "external_route_activated": False,
         "credential_values_read": 0,
         "external_model_calls": 0,

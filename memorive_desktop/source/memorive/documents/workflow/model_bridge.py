@@ -294,7 +294,7 @@ class CoreModelBridge:
                 observed.append(int(match.group(1)))
         return max(observed, default=0)
 
-    def node_enabled(self, node_id: str) -> bool:
+    def effective_node(self, node_id: str) -> dict[str, Any]:
         source = self.nodes.get(node_id)
         if not isinstance(source, dict):
             raise GatewayError(f"Core_NODE_DISABLED_OR_MISSING:{node_id}")
@@ -306,7 +306,10 @@ class CoreModelBridge:
             node.update(override)
         if not isinstance(node.get("enabled"), bool):
             raise GatewayError(f"Core_NODE_ENABLED_INVALID:{node_id}")
-        return node["enabled"]
+        return node
+
+    def node_enabled(self, node_id: str) -> bool:
+        return self.effective_node(node_id)["enabled"]
 
     def _node(self, node_id: str) -> dict[str, Any]:
         source = self.nodes.get(node_id)
@@ -705,7 +708,14 @@ class CoreModelBridge:
         node_id = getattr(self, 'active_node_id', '02_CHUNK_EMBEDDING')
         if node_id not in {'02_CHUNK_EMBEDDING', '06_CONTEXT_PACK'}:
             raise GatewayError('Core_EMBED_EXECUTION_NODE_INVALID')
-        node = self._node(node_id)
+        if node_id == "06_CONTEXT_PACK":
+            if self.nodes[node_id].get("configuration_source") == "SOURCE_CHUNKS":
+                raise GatewayError("Core_EMBEDDING_DISABLED")
+            # Query in the exact space selected at 02, including a task-scoped override.
+            node = self._node("02_CHUNK_EMBEDDING")
+            node["retry_count"] = self.nodes[node_id].get("retry_count", 0)
+        else:
+            node = self._node(node_id)
         execution_profile = node["execution_profile"]
         behavior_base = {
             "task_type": task_type,
@@ -721,6 +731,8 @@ class CoreModelBridge:
         for retry_index in range(retry_count + 1):
             sequence, _path = self._begin(
                 capability="EMBEDDING",
+                profile_source_node_id="02_CHUNK_EMBEDDING",
+                effective_node=node,
                 task_type=task_type,
                 node_id=node_id,
                 behavior={

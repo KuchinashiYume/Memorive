@@ -98,5 +98,6 @@ def test_recognized_local_models_have_stable_profiles_and_phase1_mapping(
     logic = snapshot["workflow_config"]["nodes"]["E2_LOGIC_REVIEW"]
     assert (logic["profile_ref"], logic["profile_kind"], logic["model"]) == (profile_ref, "LOCAL", "[本地] qwen3:8b")
     assert model_profile(logic)["execution_profile"]["model"]["model_name"] == "qwen3:8b"
-    assert snapshot["configuration_ready"] is False
+    assert snapshot["configuration_ready"] is True
+    assert snapshot["embedding_status"] == "OFF"
 

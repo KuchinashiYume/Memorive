@@ -122,7 +122,7 @@ class CurrentTaskProjector:
             if isinstance(settings, Mapping):
                 if node["optional"] and isinstance(settings.get("enabled"), bool):
                     node["enabled"] = settings["enabled"]
-                if node["model_change"] and isinstance(settings.get("model"), str) and settings["model"]:
+                if (node["model_change"] or node["node_id"] == "06_CONTEXT_PACK") and isinstance(settings.get("model"), str) and settings["model"]:
                     node["model"] = settings["model"]
                 for field in (
                     "profile_ref",
@@ -231,12 +231,11 @@ class CurrentTaskProjector:
             (row for row in nodes if row["node_id"] == "02_CHUNK_EMBEDDING"),
             None,
         )
-        if embedding is not None:
+        if embedding is not None and "02_CHUNK_EMBEDDING" in overrides:
+            from memorive.documents.workflow.contracts import bind_context_profile
             for node in nodes:
-                if node.get("profile_source_node_id") == "02_CHUNK_EMBEDDING":
-                    node["model"] = embedding["model"]
-                    node["profile_ref"] = embedding.get("profile_ref")
-                    node["configuration_source"] = "INHERITED_NODE_PROFILE"
+                if node["node_id"] == "06_CONTEXT_PACK":
+                    bind_context_profile(node, embedding)
 
     @staticmethod
     def _validate_artifact(row: Mapping[str, Any]) -> None:
@@ -282,7 +281,10 @@ class CurrentTaskProjector:
             else None
         )
         for index, node in enumerate(nodes):
-            if not node["enabled"]:
+            # A choice for the retry must not erase the failed step on the predecessor.
+            if node["node_id"] == "02_CHUNK_EMBEDDING" and control_state == "FAILED" and index == active_index:
+                node_state = "FAILED"
+            elif not node["enabled"]:
                 node_state = "DISABLED"
             elif control_state == "SUCCEEDED":
                 node_state = "COMPLETED"
@@ -311,6 +313,10 @@ class CurrentTaskProjector:
             node_adjustable = node_state in {"NOT_STARTED", "DISABLED"} or (
                 node_state == "FAILED" and control_state in TERMINAL_CONTROL_STATES
             )
+            if node["node_id"] == "02_CHUNK_EMBEDDING" and node_state == "DISABLED":
+                passed = control_state == "SUCCEEDED" or index < progress["completed_units"]
+                node["skipped"] = passed
+                node_adjustable = not passed and control_state not in TERMINAL_CONTROL_STATES
             node.update(
                 {
                     "state": node_state,

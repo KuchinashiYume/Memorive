@@ -79,6 +79,7 @@ class ResearchWorkspace:
         self.model = model
         self.catalog = catalog or (lambda: [])
         self.embedding_catalog = lambda: []
+        self.processing_enabled = lambda: True  # desktop and stdio read the current workflow
         self.processing_embedding = lambda: None  # the vector model of step 02; set by desktop.py and headless_models.py
         self.chunk_vectors = None  # the file of the vectors it made (documents/processing/chunk_vectors.py); set as well
         self.embedding_model = None  # runs a vector model; set by desktop.py and headless_models.py
@@ -101,7 +102,7 @@ class ResearchWorkspace:
         self.vectors = self.index.vectors = PieceVectors(
             self.store.root, embed=lambda **call: self.embedding_model(**call),
             model_of=self.vector_model, pieces_of=self._pieces_of,
-            profile_of=lambda project: self.weights.settings(project)['config']['embedding_profile_ref'],
+            profile_of=self._vector_profile,
             busy=lambda: any(not future.done() for future in self.futures.values()), on_stored=self._forget_old_vectors,
             papers_of=self._processed_papers, chunks_of=self._chunks_of, state_of=self._state_of_vectors)
         self.attachments = Attachments(self)
@@ -492,6 +493,11 @@ class ResearchWorkspace:
         elif action != 'status':
             raise ValueError('VECTOR_ACTION_INVALID')
         return self.vectors.status(project)
+
+    def _vector_profile(self, project):
+        # An explicit research model is independent. Only the default follows document processing.
+        ref = self.weights.settings(project)['config']['embedding_profile_ref']
+        return None if ref == PROCESSING and not self.processing_enabled() else ref
 
     def vector_model(self, ref):
         """The row of a vector model in the catalog, or that of step 02; None when it cannot be used now."""

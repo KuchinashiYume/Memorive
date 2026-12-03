@@ -604,6 +604,9 @@ class CurrentTaskProductController:
                 node['state'] = 'PAUSED' if control_state == 'PAUSED' else 'PAUSE_SCHEDULED'
                 node['enable_toggle_eligible'] = False
                 node['summary'] = '已设置暂停点；执行到此节点前停止。' if control_state != 'PAUSED' else '任务已暂停，点击继续后从此处接续。'
+            if node['node_id'] == '02_CHUNK_EMBEDDING' and node['node_id'] in started and original_state != 'FAILED':
+                node.update(enable_toggle_eligible=False, model_change_eligible=False,
+                            retry_change_eligible=False, adjustment_eligible=False)
             if original_state == 'COMPLETED' and control_state in {'RUNNING','PAUSED'}:
                 node['rollback_eligible'] = True
             node.update(counters.get(node['node_id'],{}))
@@ -1513,6 +1516,15 @@ class CurrentTaskProductController:
             effective = self._core_task_controls.effective_workflow_config(
                 job_id, frozen
             )
+            # A failed 06 can reuse the admitted card without replaying 02 through 05.
+            if accepted.get("use_source_chunks") is True:
+                from memorive.documents.workflow.contracts import bind_context_profile
+                nodes = effective["nodes"]
+                if failed_node["node_id"] == "02_CHUNK_EMBEDDING":
+                    nodes["02_CHUNK_EMBEDDING"]["enabled"] = False
+                elif failed_node["node_id"] != "06_CONTEXT_PACK":
+                    raise ValueError("CURRENT_TASK_SOURCE_RETRY_NOT_APPLICABLE")
+                bind_context_profile(nodes["06_CONTEXT_PACK"], nodes["02_CHUNK_EMBEDDING"], source_only=True)
             queued = self._core_task_controls.request_rollback(
                 predecessor_job_id=job_id,
                 item_id=item_id,
@@ -1731,6 +1743,10 @@ class CurrentTaskProductController:
                     override.update(fallback_profile_ref=None, fallback_profile=None)
             elif 'fallback_profile_ref' in accepted:
                 raise ValueError('CURRENT_TASK_FALLBACK_NODE_INVALID')
+            if node_id == "02_CHUNK_EMBEDDING" and override.get("enabled") and "profile_ref" not in override:
+                ref = node.get("profile_ref")
+                self._validate_core_model_override(node_id, profile_ref=ref, model=node.get("model"))
+                override.update(self._resolved_profile_override(ref))
             if not override:
                 raise ValueError("CURRENT_TASK_OVERRIDE_EMPTY")
             receipt = self._core_task_controls.set_override(

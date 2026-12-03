@@ -385,24 +385,16 @@ class TaskControlStore:
             for key, value in nodes.items()
             if isinstance(value, Mapping)
         }
-        for node_id, override in self.overrides(job_id).items():
+        overrides = self.overrides(job_id)
+        for node_id, override in overrides.items():
             if node_id not in accepted["nodes"]:
                 raise ValueError("TASK_CONTROL_WORKFLOW_NODE_MISSING")
             accepted["nodes"][node_id].update(deepcopy(override))
         embedding = accepted["nodes"].get("02_CHUNK_EMBEDDING")
         context = accepted["nodes"].get("06_CONTEXT_PACK")
-        if isinstance(embedding, Mapping) and isinstance(context, dict):
-            for field in (
-                "model",
-                "profile_ref",
-                "profile_kind",
-                "provider",
-                "execution_profile",
-            ):
-                if field in embedding:
-                    context[field] = deepcopy(embedding[field])
-            context["profile_source_node_id"] = "02_CHUNK_EMBEDDING"
-            context["configuration_source"] = "INHERITED_NODE_PROFILE"
+        if "02_CHUNK_EMBEDDING" in overrides and isinstance(context, dict):
+            from memorive.documents.workflow.contracts import bind_context_profile
+            bind_context_profile(context, embedding)
         return accepted
 
     def request_rollback(

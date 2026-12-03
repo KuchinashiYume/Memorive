@@ -20,7 +20,7 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     - workspace_root: the folder of the workspace's store
     - desktop_call, stage_inbox_paths: ProductApi methods a connected app's files go through
     """
-    from memorive.research.reports.models import processing_embedding,profiles_offered
+    from memorive.research.reports.models import processing_embedding,processing_enabled,profiles_offered
     def interest_get():
         return service.call('settings.research_get',{})['config']['use_recent_interests']
     def interest_set(enabled):
@@ -58,6 +58,7 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     workspace.index.rank_model=execute
     workspace.embedding_model=embedding
     workspace.embedding_catalog=embedding_catalog
+    workspace.processing_enabled=lambda: processing_enabled(service)
     workspace.processing_embedding=lambda: processing_embedding(service,local_models)
     from memorive.documents.processing.chunk_vectors import file_in
     from memorive.platform.folders.policy import ProfileFolderManager

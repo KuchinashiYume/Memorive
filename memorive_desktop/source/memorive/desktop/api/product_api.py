@@ -671,6 +671,7 @@ class ProductApi(
                                 "settings_sha256": workflow_snapshot["settings_sha256"],
                                 "snapshot_sha256": workflow_snapshot["snapshot_sha256"],
                                 "configuration_ready": workflow_snapshot["configuration_ready"],
+                                "embedding_status": workflow_snapshot["embedding_status"],
                                 "external_route_activated": workflow_snapshot["external_route_activated"],
                             },
                         }

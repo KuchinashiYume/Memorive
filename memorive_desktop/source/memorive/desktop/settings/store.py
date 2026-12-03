@@ -166,6 +166,11 @@ class SettingsStore:
                 for key, default in defaults["preferences"].items():
                     settings["preferences"].setdefault(key, deepcopy(default))
             accepted = validate_settings(settings, drop_unknown_fields=True)
+        # v7 used a locked, enabled 02 with a null reference for an unconfigured installation.
+        # Only settings get this compatibility conversion. A frozen job must keep its original intent.
+        for node in accepted["workflow"]["nodes"]:
+            if node["node_id"] == "chunk_embedding" and node["profile_ref"] is None:
+                node["enabled"] = False
         return {
             "schema_version": STORE_SCHEMA_VERSION,
             "revision": revision,
@@ -286,6 +291,7 @@ class SettingsStore:
                         default_node[field] = deepcopy(old_node[field])
             if node_id == "chunk_embedding":
                 default_node["profile_ref"] = movable_embedding_profile
+                default_node["enabled"] = movable_embedding_profile is not None
                 if movable_embedding_profile is not None:
                     source_node = (
                         old_nodes.get("chunk_embedding")

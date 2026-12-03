@@ -26,8 +26,8 @@ def bind_document_card(card, paper_id, card_sha256):
                 ownership_basis_ref=card.get('ownership_basis_ref') or f'card-sha256:{card_sha256}')
 
 
-def document_candidates_from_sidecar(chunks, card, paper_id):
-    """Build the same-paper coverage set when only Chroma's HNSW reader failed."""
+def document_candidates_from_sidecar(chunks, card, paper_id, *, hnsw_fallback=False):
+    """Build single-paper coverage directly from its original chunks, preserving the retrieval reason."""
     if not chunks or card.get('paper_id') != paper_id:
         raise ValueError('DOCUMENT_CONTEXT_SIDECAR_BINDING_MISMATCH')
     review = _is_review_card(card)
@@ -62,7 +62,7 @@ def document_candidates_from_sidecar(chunks, card, paper_id):
             section_path=row.get('section_path'), block_type=row.get('block_type'),
             page_start=row.get('page_start'), page_end=row.get('page_end'),
             metadata_status='chunk_sidecar',
-            retrieval_reasons=('single_paper_sidecar_hnsw_fallback',),
+            retrieval_reasons=('single_paper_sidecar_hnsw_fallback' if hnsw_fallback else 'single_paper_source_chunks',),
             source_role=row.get('source_role') or infer_source_role(
                 row.get('section_path'), row.get('block_type'), row.get('text'),
                 document_is_review=review,

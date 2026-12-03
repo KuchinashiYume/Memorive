@@ -49,7 +49,7 @@ CLI_MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 WORKFLOW_DEFINITIONS = (
     ("ingest", "文档处理与内容理解", True, True, "PARSER_PROFILE"),
     ("data_review", "数据分析", False, False, None),
-    ("chunk_embedding", "Chunk Embedding", True, True, None),
+    ("chunk_embedding", "Chunk Embedding", False, True, None),
     ("card_distill", "Card 蒸馏", True, True, "DISTILLATION_PROFILE"),
     ("transport_review", "Card 搬运类校核", False, True, "AUTO_HETEROGENEOUS"),
     ("card_admission", "Card 准入", True, False, None),
@@ -83,7 +83,7 @@ EXCLUSIVE_BUILTIN_PROFILE_OWNERS = {
 LOCKED_ENABLED_IDS = frozenset(
     row[0] for row in WORKFLOW_DEFINITIONS if row[2]
 )
-OPTIONAL_IDS = frozenset({"transport_review", "judgment_review", "data_review", "logic_review"})
+OPTIONAL_IDS = frozenset({"chunk_embedding", "transport_review", "judgment_review", "data_review", "logic_review"})
 NO_MODEL_IDS = frozenset({"card_admission", "human_judgment", "data_review"})
 DERIVED_PROFILE_IDS = frozenset(PROFILE_SOURCE_BY_NODE)
 
@@ -152,6 +152,10 @@ def _integer(
     return value
 
 
+def _enabled_by_default(node_id):
+    return node_id != "chunk_embedding"
+
+
 def default_settings(
     *,
     workspace_root: str = "sandbox://workspace",
@@ -163,7 +167,7 @@ def default_settings(
             {
                 "node_id": node_id,
                 "label": label,
-                "enabled": True,
+                "enabled": _enabled_by_default(node_id),
                 "retry_count": 2 if configurable else 0,
                 "profile_ref": profile_ref,
                 "profile_source_node_id": PROFILE_SOURCE_BY_NODE.get(node_id),
@@ -943,7 +947,7 @@ def risk_ids(settings: Mapping[str, Any]) -> list[str]:
     retry count of 0-1 or above 5 for a step that calls a model."""
     risks = []
     for node in settings["workflow"]["nodes"]:
-        if node["node_id"] in NO_MODEL_IDS:
+        if node["node_id"] in NO_MODEL_IDS or (node["node_id"] == "chunk_embedding" and not node["enabled"]):
             continue
         retry = node["retry_count"]
         if retry <= 1:
@@ -1152,6 +1156,7 @@ def settings_field_contract() -> dict[str, Any]:
     return {
         "schema_version": "SettingsFieldContract-v1",
         "settings_schema_version": SETTINGS_SCHEMA_VERSION,
+        "workflow_enabled_defaults": {node_id: _enabled_by_default(node_id) for node_id in WORKFLOW_IDS},
         "fields": [
             {
                 "path": path,

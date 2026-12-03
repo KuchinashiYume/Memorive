@@ -164,12 +164,12 @@ def test_node02_preview_requires_verified_api_or_exact_eligible_local_embedding(
     )
 
     local_settings = controller.get_state()["settings"]
-    _node(local_settings, "chunk_embedding")["profile_ref"] = local_ref
+    _node(local_settings, "chunk_embedding").update(enabled=True, profile_ref=local_ref)
     assert controller.preview(local_settings)["status"] == "PASS"
 
     missing_controller, _ = _controller(tmp_path / "missing")
     missing_settings = missing_controller.get_state()["settings"]
-    _node(missing_settings, "chunk_embedding")["profile_ref"] = local_ref
+    _node(missing_settings, "chunk_embedding").update(enabled=True, profile_ref=local_ref)
     blocked = missing_controller.preview(missing_settings)
     assert blocked["status"] == "BLOCKED"
     assert "WORKFLOW_LOCAL_EMBEDDING_PROFILE_UNAVAILABLE" in blocked["errors"]
@@ -181,7 +181,7 @@ def test_node02_preview_requires_verified_api_or_exact_eligible_local_embedding(
         model_name="bge-m3",
         connection_status="UNVERIFIED",
     )
-    _node(api_settings, "chunk_embedding")["profile_ref"] = "unverified-embedding"
+    _node(api_settings, "chunk_embedding").update(enabled=True, profile_ref="unverified-embedding")
     api_blocked = controller.preview(api_settings)
     assert api_blocked["status"] == "BLOCKED"
     assert "WORKFLOW_API_EMBEDDING_PROFILE_UNAVAILABLE" in api_blocked["errors"]
@@ -245,6 +245,7 @@ def test_v4_to_v6_migration_moves_embedding_without_faking_a_reranker(
     assert migrated["schema_version"] == "SettingsStoreEnvelope-v7"
     assert migrated["revision"] == 72
     assert _node(migrated["settings"], "chunk_embedding")["profile_ref"] == expected_embedding_profile
+    assert _node(migrated["settings"], "chunk_embedding")["enabled"] is (expected_embedding_profile is not None)
     assert _node(migrated["settings"], "context_pack")["profile_ref"] is None
     assert _node(migrated["settings"], "context_pack")["profile_source_node_id"] is None
     assert receipt["from_schema"] == "SettingsTemplate-v4"
