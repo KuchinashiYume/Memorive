@@ -630,7 +630,7 @@
       });
       q('#tasks-route-copy').textContent = binding.workflow_kind === 'CORE_DOCUMENT'
         ? path.summary() : workflowNodes.map(node => node.number).join(' → ');
-      if (binding.workflow_kind === 'CORE_DOCUMENT') q('#tasks-flow-title').title = q('#tasks-route-copy').textContent;
+      if (binding.workflow_kind === 'CORE_DOCUMENT') Memorive.workflowPath.setTitle(q('#tasks-flow-title'), q('#tasks-route-copy').textContent);
       const completed = Number(binding.progress?.completed_units || 0);
       const total = Number(binding.progress?.total_units || workflowNodes.length || 9);
       q('#tasks-flow-source').textContent = `实际文献处理作业 · ${completed}/${total} 节点`;
@@ -655,7 +655,7 @@
     };
     const renderTaskFlow = ({ animateBypass = false } = {}) => {
       if (!currentTask) return;
-      q('#tasks-flow-title').removeAttribute('title');
+      Memorive.workflowPath.setTitle(q('#tasks-flow-title'), null);
       if(!currentTask.dataset.workflowKind?.startsWith('RESEARCH_'))q('#tasks-research-actions')?.remove();
       if (currentTask.dataset.workflowKind === 'SESSION_REFINEMENT') {
         renderRefinementTaskFlow();

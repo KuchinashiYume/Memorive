@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("scenario", ["paths", "receipt", "recovery"])
+@pytest.mark.parametrize("scenario", ["paths", "title", "receipt", "recovery"])
 def test_workflow_path(scenario):
     node = shutil.which("node")
     if not node:

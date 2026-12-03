@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "b40327c96fe06b005440a99c15126909ca3142647ab434a9c8b0d583105ae3ad",
-      "bytes": 3001552
+      "sha256": "da8af1cdffae3e59928f6ccdf71999660d8a5dfed75021fa55e2113ce2072a61",
+      "bytes": 3002056
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "8e2e8f38571d8df20af810fb450fa1764eeb0d1f523a2b0e5ec6808934b9a37f",
+      "sha256": "40a6b2c0f89f1b9bc8d1b6da3503036eb2ea9ebd1efb3997bbab4c87acfd6b52",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "221f84ecf9a9c32dc38b77e99573c048705191a4caf372ae1ce3f6998914f8d6",
+      "sha256": "9b6fc9b268adb6df2b237af001d73b8b34dc2ed74e4406342314ff4997cab4ed",
       "bytes": 272116
     },
     {
@@ -3171,8 +3171,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
-      "sha256": "10b8e2d8c451c67e8f9fdb4e6e34d0f0f621eab7a31275e654cf514c9571cc5f",
-      "bytes": 93054
+      "sha256": "e5e3657f30a4c0b8f697190f4a4afee3efc67d386197173dcd1bb28efceb4407",
+      "bytes": 93092
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-connections.js",
@@ -3271,8 +3271,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/tasks/view.js",
-      "sha256": "a3204bb7e6ed2cb1dee2b4d0926ebcb54cf4a0c97825bf1110912bf368f512a9",
-      "bytes": 102399
+      "sha256": "31fcf9072e3fc5621c04e1e3099ee8e2aa220dda8851b416b9e34f18e43b9834",
+      "bytes": 102437
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/tasks/messages.js",
@@ -9241,8 +9241,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/workflow-path.js",
-      "sha256": "e9779a1d584fb6aba3d97001551e14d761d37823e5a7019bc98132f6bcb7199c",
-      "bytes": 8088
+      "sha256": "fd9f329eeade26179d1c9f69a571d16889c0bbb2e7af1e46922ac48cf6d83979",
+      "bytes": 8516
     },
     {
       "path": "memorive_desktop/requirements-build.lock",

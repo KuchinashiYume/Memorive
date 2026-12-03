@@ -35,6 +35,20 @@ function paths() {
   }
 }
 
+function title() {
+  const badge = {dataset:{}, removeAttribute(key) { delete this[key]; }};
+  const {setTitle, text} = Memorive.workflowPath;
+  for (const [language, expected] of [['zh-CN','绕过 02'],['en-US','Skip 02'],['ja-JP','02 をスキップ']]) {
+    document.documentElement.lang = language;
+    setTitle(badge, text('path.omit', {steps:'02'}));
+    assert.equal(badge.title, expected);
+    assert.equal(badge.dataset.desktopDynamicTitle, expected);
+  }
+  setTitle(badge, null);
+  assert.equal(badge.title, undefined);
+  assert.equal(badge.dataset.desktopDynamicTitle, undefined);
+}
+
 function receipt() {
   const runtime = {retrieval:'HNSW_FALLBACK', token_budget:448, retained_block_count:3,
     dropped_evidence_block_count:4, truncated:true, retained_estimated_tokens:350, original_estimated_tokens:807};
@@ -66,4 +80,4 @@ function recovery() {
   }
 }
 
-({paths,receipt,recovery})[process.argv[2]]();
+({paths,title,receipt,recovery})[process.argv[2]]();

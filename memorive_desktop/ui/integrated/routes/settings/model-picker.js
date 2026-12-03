@@ -982,7 +982,7 @@
         node.setAttribute('aria-label', `${node.dataset.node || node.querySelector('strong').textContent}，作用：${purpose}，${status}${bypassState}，模型或执行方式：${node.dataset.model || '不调用模型'}`);
       });
       routeCopy.textContent = path.summary();
-      q('#settings-flow-score').title = routeCopy.textContent;
+      Memorive.workflowPath.setTitle(q('#settings-flow-score'), routeCopy.textContent);
       const scoreableSteps = steps.filter((step) => step.querySelector('.desktop-settings-node')?.dataset.scoreable !== 'false');
       const completed = scoreableSteps.filter((step) => step.classList.contains('state-green') || step.classList.contains('state-disabled')).length;
       const severity = scoreableSteps.some((step) => step.classList.contains('state-red')) ? 'red' : scoreableSteps.some((step) => step.classList.contains('state-yellow')) ? 'yellow' : 'green';
@@ -1220,7 +1220,7 @@
       if (workarea.classList.contains('has-node')) await closeNode({ restoreFocus:false });
       if (workflowView === 'document') documentWorkflowSnapshots = captureDocumentWorkflow();
       workflowView = view;
-      q('#settings-flow-score').removeAttribute('title');
+      Memorive.workflowPath.setTitle(q('#settings-flow-score'), null);
       updateWorkflowHeader();
       if (view === 'document') restoreDocumentWorkflow();
       if (reportView()) {

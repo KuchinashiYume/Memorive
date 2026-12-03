@@ -28,6 +28,16 @@
     return {active, skipped, routes};
   }
 
+  // The shell reapplies tooltip preferences after every render. Keep its source in sync
+  // with the active diagram so an earlier language or a previous job cannot reappear.
+  function setTitle(element, summary) {
+    if (summary) element.title = element.dataset.desktopDynamicTitle = summary;
+    else {
+      delete element.dataset.desktopDynamicTitle;
+      element.removeAttribute('title');
+    }
+  }
+
   function trace(route, stage, bounds, prefix, animate) {
     const {from, to, side, key} = route;
     const a = from.node.getBoundingClientRect(), b = to.node.getBoundingClientRect();
@@ -137,5 +147,5 @@
     return {model:runtime || node.state === 'COMPLETED' ? actual : expected,
       config:text('expected', {mode:expected}), summary:details.join(' ')};
   }
-  Memorive.workflowPath = Object.freeze({bind, plan, text, canRetryFromSource, contextInfo});
+  Memorive.workflowPath = Object.freeze({bind, plan, text, setTitle, canRetryFromSource, contextInfo});
 })();
