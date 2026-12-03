@@ -12,6 +12,29 @@
    if(cls)n.className=cls;
    return n;
  };
+ const vectorText=Memorive.workflowPath.text;
+ // A processing switch never changes a project's separate choice. Resolve inheritance
+ // against the same draft the user is about to save, including global changes.
+ async function independentScopes(){
+   const workspace=await call('memo.state',{project:Memorive.chat?.inspect().project||'default',view_thread_id:''});
+   const choice=async(id,globalRef)=>{
+     const saved=drafts.get(id);
+     const policy=saved?.entry||await call('memo.weight_settings',{project:id||null});
+     return id&&(saved?.inherit??policy.inherited)?globalRef:(saved?.draft||policy.config).embedding_profile_ref;
+   };
+   const independent=ref=>!!ref&&ref!=='processing';
+   const globalRef=await choice('',null);
+   const names=independent(globalRef)?[vectorText('global')]:[];
+   for(const project of workspace.projects){
+     if(independent(await choice(project.id,globalRef)))names.push(project.name);
+   }
+   return names;
+ }
+ function describeChoice(){
+   const note=q('.memo-vector-choice');
+   const ref=draft.embedding_profile_ref;
+   if(note)note.textContent=vectorText(ref==='processing'?'follow':ref?'separate':'lexical');
+ }
  const labels={Similarity:'内容相似度',Semantic:'语义相关性',Manual:'手动重要性',Rule:'来源与文献属性',Note:'批注与笔记',Citation:'引用使用'};
  const types={synthesis:'综合结论',concept:'概念与方法',annotation:'批注与补充'};
  let data=null,
@@ -122,6 +145,7 @@
   host.append(box);
   const picker=Memorive.modelPicker.bind({button,menu,label:name,dot,onSelect:option=>{
     draft[key]=option.profileRef||null;
+    if(key==='embedding_profile_ref')describeChoice();
     picker.render(options,option.profileRef);
     mark();
   }});
@@ -140,22 +164,25 @@
   const state=await call('memo.vectors',{project,action});
   if(epoch!==loadEpoch||!host.isConnected)return;
   host.replaceChildren();
-  if(state.state==='OFF')return;
   const name=data.projects.find(p=>p.id===project)?.name||project,
     running=state.state==='RUNNING',
     processing=state.profile_ref==='processing',
     row=el('div',null,'desktop-settings-model-choice'),
     dot=el('span',null,'status-dot'),
     line=el('span',null,'desktop-settings-model-description');
-  const owner=el('span',name),said=el('span',state.state==='UNAVAILABLE'?(processing?'流程 02 没有可用的向量模型，按词检索':'向量模型暂不可用')
-    :processing?(state.total?'可用 '+state.done+' / '+state.total:'还没有处理过的论文')+(state.without?' · 另有 '+state.without+' 段按词检索':'')
-    :'已算 '+state.done+' / '+state.total+(state.state==='ERROR'?' · 没有算完，可以再试':''));
+  const owner=el('span',name),said=el('span');
   owner.dataset.desktopNoTranslate='true';
-  said.dataset.words='parts';
+  const labels=[state.state==='OFF'?vectorText('lexical'):vectorText(state.state)];
+  if(!['OFF','UNAVAILABLE'].includes(state.state)){
+    labels.push(vectorText('coverage',{done:state.done,total:state.total}));
+    if(state.without)labels.push(vectorText('without',{count:state.without}));
+  }
+  said.textContent=labels.join(' · ');
   line.append(owner,' · ',said);
-  dot.classList.add(state.done<state.total||state.state==='UNAVAILABLE'?'yellow':'green');
+  dot.classList.add(state.state==='ERROR'?'red':state.state==='UNAVAILABLE'?'yellow':'green');
   row.append(dot,line);
   host.append(row);
+  if(state.state==='OFF')return;
   if(processing){
     if(state.profile_kind&&state.profile_kind!=='LOCAL')host.append(el('span','提问时，问题会发给流程 02 的向量服务换算成向量；对话用本机模型时只按词检索。','desktop-settings-model-description'));
   }else if(state.state!=='UNAVAILABLE'&&(running||state.done<state.total)){
@@ -232,8 +259,9 @@
   modelControl(models,'words_profile_ref','写检索词的模型',[{profileRef:'conversation',model:'和对话用同一个',state:'green',note:''},{profileRef:'',model:'不写检索词',state:'green',note:''},...offered(data.model_options)]);
   modelControl(models,'semantic_profile_ref','语义排序模型',[{profileRef:'',model:'不使用',state:'green',note:''},...offered(data.model_options)]);
   const vectors=modelControl(models,'embedding_profile_ref','向量模型',[{profileRef:'processing',model:'用处理论文时算好的（流程 02）',state:'green',note:''},{profileRef:'',model:'不用向量',state:'green',note:''},...offered(data.embedding_options)]);
-  vectors.append(el('div',null,'memo-vector-state'));
-  vectorState();
+  vectors.append(el('small',null,'desktop-settings-model-description memo-vector-choice'),el('div',null,'memo-vector-state'));
+  describeChoice();
+  vectorState().catch(error);
   q('#memo-weight-editable').disabled=inherited();
   renderPresets();
   total();
@@ -454,7 +482,7 @@
  for(const event of ['input','change'])page.addEventListener(event,e=>e.stopPropagation());
  // settings.js loads earlier in the page and publishes its bridge as it loads.
  Memorive.settingsBridge.registerSaveParticipant('research-weights',{isDirty:()=>dirty,save,discard,validate:valid});
- Memorive.researchWeights={load,save,discard,inspect:()=>({scope,dirty,draft,mode,codeError,valid:valid()})};
+ Memorive.researchWeights={load,save,discard,independentScopes,inspect:()=>({scope,dirty,draft,mode,codeError,valid:valid()})};
 })();
 
 

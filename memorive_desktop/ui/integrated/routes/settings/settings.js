@@ -655,7 +655,7 @@
     for (const node of settings.workflow.nodes) {
       const step = [...nodeByStep].find(([, nodeId]) => nodeId === node.node_id)?.[0];
       if (!step) continue;
-      enabled[step] = node.enabled;
+      enabled[step] = node.enabled ?? contract?.workflow_enabled_defaults?.[node.node_id];
       retries[step] = node.retry_count;
       profileRefs[step] = node.profile_ref || '';
       fallbackProfileRefs[step] = node.fallback_profile_ref || '';
@@ -1980,19 +1980,19 @@
     preferences.font_scale_percent = Number.parseInt(control('settings-font-size').textContent, 10);
     preferences.show_full_tooltips = switchValue('settings-full-tooltips');
 
-    qa('button.desktop-settings-node[data-step]').forEach((button) => {
-      const nodeId = nodeByStep.get(button.dataset.step);
-      const target = next.workflow.nodes.find((row) => row.node_id === nodeId);
+    Memorive.settingsView.getDocumentWorkflowRows().forEach((row) => {
+      const nodeId = nodeByStep.get(row.step);
+      const target = next.workflow.nodes.find((item) => item.node_id === nodeId);
       if (!target) return;
-      if (button.dataset.enabled) target.enabled = button.dataset.enabled !== 'false';
-      const retry = Number(button.dataset.retries);
+      if (row.enabled) target.enabled = row.enabled !== 'false';
+      const retry = Number(row.retries);
       if (Number.isInteger(retry)) target.retry_count = retry;
-      if (button.dataset.modelLocked !== 'true') {
-        target.profile_ref = button.dataset.profileRef || null;
-        if (nodeId === 'ingest') target.fallback_profile_ref = button.dataset.fallbackProfileRef || null;
+      if (row.modelLocked !== 'true') {
+        target.profile_ref = row.profileRef || null;
+        if (nodeId === 'ingest') target.fallback_profile_ref = row.fallbackProfileRef || null;
       }
-      target.test_score = /^\d+$/.test(button.dataset.testScore || '')
-        ? Number(button.dataset.testScore) : null;
+      target.test_score = /^\d+$/.test(row.testScore || '')
+        ? Number(row.testScore) : null;
     });
 
     for (const service of next.model_services) {
@@ -2029,6 +2029,8 @@
 
   // A code the services give, in words. A code not listed shows the caller's general sentence (or "could not save"), never the code.
   const saveIssueText = (code, general = null) => {
+    if (/WORKFLOW_EMBEDDING_PROFILE_REQUIRED/.test(code)) return Memorive.workflowPath.text('choose');
+    if (/WORKFLOW_(API_|LOCAL_)?EMBEDDING_PROFILE_UNAVAILABLE/.test(code)) return Memorive.workflowPath.text('unavailable');
     const locale = String(state?.settings?.preferences?.language || 'zh-CN');
     const language = locale.startsWith('ja') ? 2 : locale.startsWith('en') ? 1 : 0;
     const copy = {
@@ -2098,7 +2100,11 @@
       confirmed_risk_ids: confirmed
     });
     if (options.refreshAfter !== false) await refresh({ preserveDraft:false });
-    if (options.announce !== false) showToast(successMessage);
+    if (options.announce !== false) {
+      const mapping = receipt.core_workflow_mapping;
+      const unavailable = mapping?.configuration_ready === false && mapping.embedding_status === 'UNAVAILABLE';
+      showToast(unavailable ? successMessage + ' · ' + Memorive.workflowPath.text('unavailable') : successMessage);
+    }
     return receipt;
   };
 
@@ -2639,7 +2645,7 @@
       if (node.node_id === 'ingest' && node.fallback_profile_ref != null && (!configuredRefs.has(node.fallback_profile_ref) || node.fallback_profile_ref === node.profile_ref)) throw developerError('DEVELOPER_PROFILE_REFERENCE_UNKNOWN', path);
       const reference = node.profile_ref === null ? '' : node.profile_ref;
       if (!configuredRefs.has(reference)) throw developerError('DEVELOPER_PROFILE_REFERENCE_UNKNOWN', path);
-      const optional = ['transport_review','judgment_review','data_review','logic_review'].includes(node.node_id);
+      const optional = ['chunk_embedding','transport_review','judgment_review','data_review','logic_review'].includes(node.node_id);
       if (!optional && node.enabled !== current.enabled) throw developerError('DEVELOPER_NODE_ENABLEMENT_LOCKED', path);
       const profileLocked = ['card_admission','human_judgment','data_review'].includes(node.node_id);
       if (profileLocked && node.profile_ref !== current.profile_ref) {
@@ -3355,7 +3361,7 @@
       // The embedding (02) and reranker (06) steps may only use a verified service, so saving this one as
       // unverified was refused and nothing on the page could be saved until it was verified. Such a service is
       // verified again right after the save instead (verifyAfterSave), which then sets its status.
-      verifyAfterSave = next.workflow.nodes.some((node) => ['chunk_embedding', 'context_pack'].includes(node.node_id)
+      verifyAfterSave = next.workflow.nodes.some((node) => node.enabled && ['chunk_embedding', 'context_pack'].includes(node.node_id)
         && node.profile_ref === service.config_id) && service.connection_status === 'AVAILABLE';
       if (!verifyAfterSave) service.connection_status = 'UNVERIFIED';
     }
@@ -3985,6 +3991,7 @@
     if (!requireSavedValidationTarget()) return null;
     const nodeId = nodeByStep.get(step);
     if (!nodeId) throw new Error('WORKFLOW_NODE_NOT_FOUND');
+    if (step === 'embedding' && !state.settings.workflow.nodes.find(row => row.node_id === nodeId)?.enabled) return null;
     const selectedExamTier = q('#settings-exam-tier')?.value || 'FULL';
     workflowExamInFlight = true;
     Memorive.examPanel?.progress('PLANNING', {label:q('#settings-node-title')?.textContent || nodeId, nodeId,step});

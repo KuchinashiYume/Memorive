@@ -57,6 +57,9 @@
     if(g)facts.push(t('回答风格')+' '+t(g.style.label));
     details.append(create('summary',t('使用的上下文'),'desktop-settings-disclosure'),create('p',facts.join(' · '),'memo-context-summary'));
     if(message.search_words?.length)details.append(create('p',t('检索词')+' · '+message.search_words.join('、'),'memo-context-summary'));
+    const engine=message.citations?.find(item=>item.ranking?.similarity_engine)?.ranking.similarity_engine;
+    const mode=engine?.startsWith('dense_and_lexical')?'dense':engine?.startsWith('lexical_fallback')?'text':'';
+    if(mode)details.append(create('p',Memorive.workflowPath.text(mode),'memo-context-summary'));
     if(message.vector_coverage)details.append(create('p',t('向量')+' · '+message.vector_coverage.with_vector+' / '+message.vector_coverage.pieces,'memo-context-summary'));
     if(message.model_tries>1)details.append(create('p',t('回答请求次数')+' · '+message.model_tries,'memo-context-summary'));
     for(const m of g?.context.confirmed_memory||chat.state.memories.filter(m=>ids.has(m.id))){

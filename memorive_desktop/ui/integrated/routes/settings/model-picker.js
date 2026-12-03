@@ -118,9 +118,8 @@
     const shortcutPopover = q('#settings-shortcut-popover');
     const flowList = q('#settings-flow-list');
     const flowStage = q('#settings-flow-stage');
-    const bypassLayer = q('#settings-bypass-layer');
-    const bypassTitle = q('#settings-bypass-title');
-    const bypassRoutes = new Map(qa('[data-bypass-route]').map((route) => [route.dataset.bypassRoute, route]));
+    const path = Memorive.workflowPath.bind('settings', flowStage, flowList);
+    const flowMessage = Memorive.workflowPath.text;
     const routeCopy = q('#settings-route-copy');
     const bypassWarning = q('#settings-node-bypass-warning');
     const bypassWarningCopy = q('#settings-node-bypass-copy');
@@ -147,7 +146,6 @@
     let categoryVersion = 0;
     let nodeVersion = 0;
     let apiDisclosureVersion = 0;
-    let lastBypassKeys = new Set();
     let toastTimer = 0;
     let toastFadeTimer = 0;
     let toastVersion = 0;
@@ -661,34 +659,32 @@
       const embedding = getFlowNode('embedding');
       const context = getFlowNode('context');
       if (!embedding || !context) return;
-      // Match the installed pipeline: node 06 reuses node 02's embedding space.
-      context.dataset.embeddingProfileRef = embedding.dataset.profileRef || '';
-      context.dataset.profileRef = embedding.dataset.profileRef || '';
-      context.dataset.model = embedding.dataset.model || '';
+      // These display values are derived. Leave the saved context reranker alone.
+      const usesVectors = isFlowNodeEnabled('embedding');
+      context.dataset.profileRef = usesVectors ? embedding.dataset.profileRef || '' : '';
+      context.dataset.model = usesVectors
+        ? flowMessage('inherit', {model:embedding.dataset.model || '—'}) : flowMessage('source');
+      context.dataset.purpose = usesVectors ? flowMessage('vectorContext') : flowMessage('context');
       context.dataset.modelLocked = 'true';
       context.dataset.scoreable = 'false';
-      context.dataset.profileSourceStep = 'embedding';
+      context.dataset.profileSourceStep = usesVectors ? 'embedding' : '';
     };
 
-    const getBypassMetas = () => {
-      const metas = [];
-      if (!isFlowNodeEnabled('card-review')) metas.push({
-        key: 'card-review',
-        from: 'card',
-        to: 'admission',
-        side: 1,
-        label: '绕过准入前校核',
-        aria: '当前从 03 生成卡片绕过 04 核对卡片，进入 05 卡片准入'
-      });
-      if (!isFlowNodeEnabled('judgment-review')) metas.push({
-        key: 'judgment-review',
-        from: 'analysis',
-        to: 'human',
-        side: -1,
-        label: '绕过判断类核对',
-        aria: '当前从 07 Analysis 绕过 08 核对分析，进入 09 人工判断'
-      });
-      return metas;
+    let scopeRequest = 0;
+    const showIndependentScopes = async show => {
+      const host = q('#settings-independent-vectors');
+      const request = ++scopeRequest;
+      host.hidden = true;
+      if (!show || !Memorive.researchWeights) return;
+      try {
+        const names = await Memorive.researchWeights.independentScopes();
+        if (request !== scopeRequest || !names.length) return;
+        host.textContent = flowMessage('independent', {names:names.join(', ')});
+      } catch {
+        if (request !== scopeRequest) return;
+        host.textContent = flowMessage('checkScopes');
+      }
+      host.hidden = false;
     };
 
     const getBypassWarningCopy = (node = selectedNode) => {
@@ -710,7 +706,22 @@
       q('#settings-node-toggle-label').textContent = locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
       q('#settings-node-toggle-copy').textContent = locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
       control.setAttribute('aria-label', locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
-      bypassWarning.hidden = locked || enabled;
+      const embedding = selectedNode.dataset.step === 'embedding';
+      void showIndependentScopes(embedding && !enabled);
+      if (embedding) {
+        const ref = selectedNode.dataset.profileRef;
+        const usable = configuredModelOptions.some(item => item.profileRef === ref && item.embeddingEligible && item.state === 'green');
+        const label = flowMessage('enhance');
+        q('#settings-node-toggle-label').textContent = label;
+        control.setAttribute('aria-label', label);
+        q('#settings-node-toggle-copy').textContent = flowMessage(!enabled ? 'off' : usable ? 'on' : ref ? 'unavailable' : 'choose');
+        q('#settings-node-test-row').hidden = !enabled || !usable;
+        q('#settings-node-test').disabled = !enabled || !usable || q('#settings-node-test').getAttribute('aria-busy') === 'true';
+        q('#settings-model-dot').style.visibility = enabled ? '' : 'hidden';
+      } else {
+        q('#settings-model-dot').style.visibility = '';
+      }
+      bypassWarning.hidden = locked || enabled || !getBypassWarningCopy(selectedNode);
       bypassWarningCopy.textContent = getBypassWarningCopy(selectedNode);
     };
 
@@ -725,93 +736,7 @@
       q('#settings-retries').setAttribute('aria-label', locked ? `${node.dataset.node}不设置重试次数` : `${node.dataset.node}重试次数`);
     };
 
-    const drawBypass = ({ animate = false } = {}) => {
-      if (workflowView !== 'document') {
-        bypassRoutes.forEach((route) => {
-          route.classList.remove('is-active', 'is-activating');
-          route.setAttribute('aria-hidden', 'true');
-        });
-        bypassLayer.classList.remove('is-active');
-        bypassLayer.setAttribute('aria-hidden', 'true');
-        lastBypassKeys = new Set();
-        return;
-      }
-      const metas = getBypassMetas();
-      const activeKeys = new Set(metas.map((meta) => meta.key));
-      bypassRoutes.forEach((route, key) => {
-        route.classList.remove('is-activating');
-        if (!activeKeys.has(key)) {
-          route.classList.remove('is-active');
-          route.setAttribute('aria-hidden', 'true');
-        }
-      });
-      if (!metas.length) {
-        bypassLayer.classList.remove('is-active');
-        bypassLayer.setAttribute('aria-hidden', 'true');
-        lastBypassKeys = new Set();
-        return;
-      }
-      const stageRect = flowStage.getBoundingClientRect();
-      const width = stageRect.width;
-      const height = stageRect.height;
-      if (width < 2 || height < 2) return;
-      bypassLayer.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      bypassLayer.classList.add('is-active');
-      bypassLayer.classList.toggle('is-compact', width < 600);
-      bypassLayer.setAttribute('aria-hidden', 'false');
-      const aria = metas.map((meta) => meta.aria).join('；');
-      bypassLayer.setAttribute('aria-label', aria);
-      bypassTitle.textContent = aria;
-      metas.forEach((meta) => {
-        const route = bypassRoutes.get(meta.key);
-        const fromRect = getFlowNode(meta.from)?.getBoundingClientRect();
-        const toRect = getFlowNode(meta.to)?.getBoundingClientRect();
-        if (!route || !fromRect || !toRect) return;
-        const startX = fromRect.left - stageRect.left + fromRect.width / 2;
-        const endX = toRect.left - stageRect.left + toRect.width / 2;
-        const startY = fromRect.bottom - stageRect.top + 1;
-        const endY = toRect.top - stageRect.top - 2;
-        const edgeX = meta.side > 0
-          ? Math.max(fromRect.right, toRect.right) - stageRect.left
-          : Math.min(fromRect.left, toRect.left) - stageRect.left;
-        const freeLane = meta.side > 0 ? width - edgeX : edgeX;
-        const laneOffset = Math.max(20, Math.min(38, freeLane * .62));
-        const laneX = Math.max(10, Math.min(width - 10, edgeX + meta.side * laneOffset));
-        const shoulder = Math.max(14, Math.min(22, (endY - startY) * .16));
-        const upperY = startY + shoulder;
-        const lowerY = endY - shoulder;
-        const radius = Math.max(6, Math.min(10, shoulder * .55));
-        const direction = meta.side;
-        const path = [
-          `M ${startX} ${startY}`,
-          `L ${startX} ${upperY - radius}`,
-          `Q ${startX} ${upperY} ${startX + direction * radius} ${upperY}`,
-          `L ${laneX - direction * radius} ${upperY}`,
-          `Q ${laneX} ${upperY} ${laneX} ${upperY + radius}`,
-          `L ${laneX} ${lowerY - radius}`,
-          `Q ${laneX} ${lowerY} ${laneX - direction * radius} ${lowerY}`,
-          `L ${endX + direction * radius} ${lowerY}`,
-          `Q ${endX} ${lowerY} ${endX} ${lowerY + radius}`,
-          `L ${endX} ${endY}`
-        ].join(' ');
-        const base = route.querySelector('.desktop-settings-bypass-base');
-        const sweep = route.querySelector('.desktop-settings-bypass-sweep');
-        const label = route.querySelector('.desktop-settings-bypass-label');
-        base.setAttribute('d', path);
-        sweep.setAttribute('d', path);
-        label.textContent = meta.label;
-        label.setAttribute('x', String(laneX));
-        label.setAttribute('y', String((upperY + lowerY) / 2));
-        route.classList.add('is-active');
-        route.setAttribute('aria-hidden', 'false');
-        route.style.setProperty('--desktop-settings-path-length', String(Math.max(1, sweep.getTotalLength())));
-        if (animate && !lastBypassKeys.has(meta.key) && !reducedMotion.matches) {
-          void sweep.getBoundingClientRect();
-          route.classList.add('is-activating');
-        }
-      });
-      lastBypassKeys = activeKeys;
-    };
+    const drawBypass = options => path.draw(workflowView === 'document', options);
 
     const hasHeterogeneousModelConflict = (node) => {
       const producerStep = heterogeneousProducerStep[node?.dataset?.step];
@@ -879,7 +804,7 @@
         node.innerHTML = snapshot.nodeHtml;
       });
       flowList.classList.remove('is-session-refinement');
-      workflowFlow?.setAttribute('aria-label', '文献处理九节点纵向流程；02 仅选择向量嵌入模型，06 同步 02，可选校核节点可受控绕过');
+      workflowFlow?.setAttribute('aria-label', flowMessage('path'));
       if (workflowNote) workflowNote.textContent = '';
     };
 
@@ -931,7 +856,6 @@
         node.setAttribute('aria-label', `${definition.name}，作用：${definition.purpose}，${status}，模型或执行方式：${model}`);
       });
       flowList.classList.add('is-session-refinement');
-      flowList.classList.remove('is-card-review-disabled', 'is-judgment-review-disabled');
       routeCopy.textContent = '01 → 02 → 03 → 04 · 会话精炼';
       const completed = selectedOption && !selectedOption.disabled ? 4 : 3;
       const score = q('#settings-flow-score');
@@ -978,7 +902,6 @@
         node.setAttribute('aria-label',flowText(definition.name)+' · '+model);
       });
       flowList.classList.add('is-session-refinement');
-      flowList.classList.remove('is-card-review-disabled','is-judgment-review-disabled');
       routeCopy.textContent='01 → 02 → 03 → 04 → 05 → 06';
       const ready=selected&&!selected.disabled,score=q('#settings-flow-score');
       score.textContent=ready?'6 / 6':'5 / 6';
@@ -1007,15 +930,11 @@
       steps.forEach((step) => {
         const node = step.querySelector('.desktop-settings-node');
         const disabled = node.dataset.optional === 'true' && node.dataset.enabled === 'false';
-        const requiresConfiguredApi = ['embedding', 'context', 'card', 'analysis', 'logic-review'].includes(node.dataset.step);
+        const vectorStep = node.dataset.step === 'embedding'
+          || (node.dataset.step === 'context' && isFlowNodeEnabled('embedding'));
+        const requiresConfiguredApi = vectorStep || ['card', 'analysis', 'logic-review'].includes(node.dataset.step);
         const mappedOption = configuredModelOptions.find((option) => option.profileRef === node.dataset.profileRef);
-        const configuredApiMapped = node.dataset.step === 'embedding'
-          ? mappedOption?.embeddingEligible === true
-          : node.dataset.step === 'context' ? mappedOption?.embeddingEligible === true : Boolean(mappedOption);
-        const embeddingReady = configuredModelOptions.some((option) => (
-          option.profileRef === getFlowNode('embedding')?.dataset.profileRef
-          && option.embeddingEligible === true
-        ));
+        const configuredApiMapped = vectorStep ? mappedOption?.embeddingEligible === true : Boolean(mappedOption);
         const heterogeneousConflict = hasHeterogeneousModelConflict(node);
         const heterogeneousReady = hasReadyHeterogeneousReviewer(node);
         if (disabled) {
@@ -1052,35 +971,25 @@
             'workflow.status.api-unconfigured',
             '待设置'
           );
-        } else if (node.dataset.step === 'context' && !embeddingReady) {
-          step.classList.remove('state-green', 'state-red', 'state-disabled', 'link-green', 'link-red');
-          step.classList.add('state-yellow');
-          if (step !== steps.at(-1)) step.classList.add('link-yellow');
-          setWorkflowStatus(node, 'status-dot yellow', '', '待设置');
         } else {
           setWorkflowStepReady(step, node, steps);
         }
         const displayModel = node.querySelector('[data-node-model]');
-        if (displayModel) displayModel.textContent = mappedOption?.model || (node.dataset.model?.startsWith('[默认]') ? node.dataset.model : '—');
+        if (displayModel) displayModel.textContent = node.dataset.step === 'context' ? node.dataset.model : mappedOption?.model || (node.dataset.model?.startsWith('[默认]') ? node.dataset.model : '—');
         const status = Memorive.i18n.chinese(node.querySelector('[data-flow-state]').textContent);
         const bypassState = disabled ? '，当前路径绕过此节点' : '';
         const purpose = node.dataset.purpose || node.querySelector('[data-node-purpose]')?.textContent || '作用说明未提供';
         node.setAttribute('aria-label', `${node.dataset.node || node.querySelector('strong').textContent}，作用：${purpose}，${status}${bypassState}，模型或执行方式：${node.dataset.model || '不调用模型'}`);
       });
-      const cardReviewEnabled = isFlowNodeEnabled('card-review');
-      const judgmentReviewEnabled = isFlowNodeEnabled('judgment-review');
-      flowList.classList.toggle('is-card-review-disabled', !cardReviewEnabled);
-      flowList.classList.toggle('is-judgment-review-disabled', !judgmentReviewEnabled);
-      const activeRoute = ['01', '02', '03', ...(cardReviewEnabled ? ['04'] : []), '05', '06', '07', ...(judgmentReviewEnabled ? ['08'] : []), '09'];
-      const bypassed = [!cardReviewEnabled ? '04' : '', !judgmentReviewEnabled ? '08' : ''].filter(Boolean);
-      routeCopy.textContent = `${activeRoute.join(' → ')}${bypassed.length ? ` · 绕过 ${bypassed.join('、')}` : ' · 无绕过'}`;
+      routeCopy.textContent = path.summary();
+      q('#settings-flow-score').title = routeCopy.textContent;
       const scoreableSteps = steps.filter((step) => step.querySelector('.desktop-settings-node')?.dataset.scoreable !== 'false');
       const completed = scoreableSteps.filter((step) => step.classList.contains('state-green') || step.classList.contains('state-disabled')).length;
       const severity = scoreableSteps.some((step) => step.classList.contains('state-red')) ? 'red' : scoreableSteps.some((step) => step.classList.contains('state-yellow')) ? 'yellow' : 'green';
       const score = q('#settings-flow-score');
       score.textContent = `${completed} / ${scoreableSteps.length}`;
       score.className = `badge ${severity}`;
-      score.setAttribute('aria-label', `${scoreableSteps.length} 个可配置流程节点中 ${completed} 个已完成，${bypassed.length ? `已绕过 ${bypassed.join('、')}` : '无绕过节点'}；整理分析材料 单源继承 02，卡片准入与人工判断不计入配置分母`);
+      score.setAttribute('aria-label', score.textContent + ' · ' + routeCopy.textContent);
       if (selectedNode) {
         updateNodeTogglePresentation();
         nodeError = selectedNode.closest('.desktop-settings-flow-step')?.classList.contains('state-red') || false;
@@ -1102,6 +1011,9 @@
       return {
         revision:workflowTemplateRevision,
         enabled:{
+          embedding:byStep.get('embedding')?.enabled === 'true',
+          'data-review':byStep.get('data-review')?.enabled !== 'false',
+          'logic-review':byStep.get('logic-review')?.enabled !== 'false',
           'card-review':byStep.get('card-review')?.enabled !== 'false',
           'judgment-review':byStep.get('judgment-review')?.enabled !== 'false'
         },
@@ -1121,7 +1033,7 @@
       if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
-      ['card-review', 'judgment-review'].forEach((step) => {
+      ['embedding', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
         if (typeof template.enabled?.[step] !== 'boolean') return;
         const node = getFlowNode(step);
         if (node) node.dataset.enabled = String(template.enabled[step]);
@@ -1135,6 +1047,7 @@
         if (node.dataset.step === 'ingest') node.dataset.fallbackProfileRef = template.fallbackProfileRefs?.ingest || '';
         const score = template.scores?.[node.dataset.step];
         node.dataset.testScore = Number.isInteger(score) && score >= 0 && score <= 100 ? String(score) : '';
+        if (node.dataset.step === 'embedding') node.dataset.model = model;
         if (!model) return;
         node.dataset.model = model;
         if (node.dataset.modelLocked !== 'true' || node.dataset.profileSourceStep) {
@@ -1307,6 +1220,7 @@
       if (workarea.classList.contains('has-node')) await closeNode({ restoreFocus:false });
       if (workflowView === 'document') documentWorkflowSnapshots = captureDocumentWorkflow();
       workflowView = view;
+      q('#settings-flow-score').removeAttribute('title');
       updateWorkflowHeader();
       if (view === 'document') restoreDocumentWorkflow();
       if (reportView()) {
@@ -1478,6 +1392,7 @@
         .find((option) => option.profileRef === (node.dataset.profileRef || '') || option.model === confirmedModel);
       confirmedModelState = currentOption?.state || (confirmedModel.startsWith('[默认]') ? 'green' : 'yellow');
       q('#settings-current-model').textContent = confirmedModel.startsWith('尚未') ? '—' : (currentOption?.model || (confirmedModel.startsWith('[默认]') ? confirmedModel : '—'));
+      if (node.dataset.step === 'context') q('#settings-current-model').textContent = confirmedModel;
       q('#settings-current-model').title = confirmedModel;
       q('#settings-model-dot').className = 'status-dot ' + confirmedModelState;
       q('#settings-model-copy').textContent = '';
@@ -1515,7 +1430,6 @@
       renderWorkflow({ animateBypass: true });
       if (enabled) showToast(`${selectedNode.dataset.node}已重新启用。`);
       else {
-        const meta = getBypassMetas().find((item) => item.key === selectedNode.dataset.step);
         showToast(`${selectedNode.dataset.node} 已禁用`);
       }
       setNodeDirty();
@@ -1727,7 +1641,9 @@
     inspectorObserver.observe(preview.app, { attributes:true, attributeFilter:['data-right'] });
 
     if ('ResizeObserver' in window) {
-      new ResizeObserver(() => drawBypass()).observe(flowStage);
+      const pathObserver = new ResizeObserver(() => drawBypass());
+      pathObserver.observe(flowStage);
+      pathObserver.observe(flowStage.parentElement);
       new ResizeObserver(() => updatePrimaryResizerBounds()).observe(workarea);
     }
     window.addEventListener('resize', () => {
@@ -1821,6 +1737,7 @@
           void openNode(node);
         }
       },
+      getDocumentWorkflowRows,
       workflowState() {
         const rows = getDocumentWorkflowRows();
         return {

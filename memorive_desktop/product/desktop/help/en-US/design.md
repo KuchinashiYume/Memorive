@@ -92,11 +92,11 @@ Partition by data ownership. Only one subsystem writes a given dataset. Other su
 |---|---|---|
 | `01_DOCUMENT_INGEST` | Original → RawMD → CleanMD → Chunks | Only on pages that need vision |
 | `E2_DATA_REVIEW` | RawMD → numeric check report | None |
-| `02_CHUNK_EMBEDDING` | Chunks → vectors | Embedding model |
+| `02_CHUNK_EMBEDDING` | Chunks → vectors | Embedding model (optional, off by default) |
 | `03_CARD_DISTILL` | Chunks → Card | Chat model |
 | `04_CARD_CROSS_CHECK` | Card + chunks → item-by-item checks | Chat model, preferably from a different provider |
 | `05_CARD_ADMISSION` | Checks → Card status and confidence per item | None |
-| `06_CONTEXT_PACK` | Vectors, chunks, Card → context pack | Same as 02 |
+| `06_CONTEXT_PACK` | Text chunks, Cards, optional vectors → context pack | Paper text or model from 02 |
 | `07_ANALYSIS` | Context pack → Analysis | Chat model |
 | `08_JUDGMENT_CROSS_CHECK` | Conclusions + cited chunks → rebuttals | Chat model |
 | `09_HUMAN_FINAL` | Human review of Card and Analysis → confirmation record | None |
@@ -152,7 +152,7 @@ Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_f
 
 ### 3.4 Analysis
 
-**06** Retrieves candidates in the same vector space as 02 and builds a context pack. Reserve 3 slots for counterexamples. Pack protected counterexamples first, then the rest by weight. Include or drop each block whole. `estimated_tokens ≤ token_hard_limit` always holds. Compute the limit from the selected Analysis model's capacity and report exclusions in a message. **07** Answers a fixed set of questions and attaches `chunk_id` to conclusions. **08** Asks the model to rebut the conclusions using only the conclusions and their cited chunks, without the full text or reasoning. Disputes are `overstatement`, `distortion`, `unsupported`, or `out_of_scope`. This step does not change Card status.
+**06** Selects candidates from paper text, uses the vector space of 02 when enabled, falls back to text on a recognized index read failure and builds a context pack. Reserve 3 slots for counterexamples. Pack protected counterexamples first, then the rest by weight. Include or drop each block whole. `estimated_tokens ≤ token_hard_limit` always holds. Compute the limit from the selected Analysis model's capacity and report exclusions in a message. **07** Answers a fixed set of questions and attaches `chunk_id` to conclusions. **08** Asks the model to rebut the conclusions using only the conclusions and their cited chunks, without the full text or reasoning. Disputes are `overstatement`, `distortion`, `unsupported`, or `out_of_scope`. This step does not change Card status.
 
 ### 3.5 Two Reviews
 
@@ -229,7 +229,7 @@ Cancellation sets `CANCELLED` immediately and is checked between steps. Discard 
 
 Fusion: `Σ 1/(60+名次) × 61/路数`. Omit any channel contribution with a score of 0. Take the top 64, then add the leading excerpt from each document (two for specified materials), capped at 96 candidates.
 
-Vectors come from 02 by default. Each window vector is the overlap-weighted mean of the chunk vectors it contains. A match requires three consecutive identical words, and overlaps below `0.3` are omitted. On 23 questions over 30 real papers and 120 questions over 120 fictional papers, this performs about as well as embedding windows directly. Using only the nearest chunk performs noticeably worse and ranks short chunks too high. A different embedding model can be selected. Local embeddings are filled in automatically. Cloud embeddings require a user action. The question goes to the step 02 service only when the conversation uses a cloud model.
+Research follows 02 by default. Turning it off uses text search. A separate research model remains active. Each window vector is the overlap-weighted mean of the chunk vectors it contains. A match requires three consecutive identical words, and overlaps below `0.3` are omitted. On 23 questions over 30 real papers and 120 questions over 120 fictional papers, this performs about as well as embedding windows directly. Using only the nearest chunk performs noticeably worse and ranks short chunks too high. A different embedding model can be selected. Local embeddings are filled in automatically. Cloud embeddings require a user action. The question goes to the step 02 service only when the conversation uses a cloud model.
 
 **Weights**:
 

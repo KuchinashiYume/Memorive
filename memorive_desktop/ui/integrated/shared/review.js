@@ -656,8 +656,9 @@
       status.append(hint);
     }else if(row.waiting_for_models){
       const note=el('span','','desktop-inbox-wait-note');
-      Memorive.i18n.set(note,'inbox.wait.models');
-      Memorive.i18n.set(note,'inbox.wait.models.tip',{label:{key:'inbox.wait.models'}},'tip');
+      const missing=row.embedding_status==='UNAVAILABLE';
+      Memorive.i18n.set(note,missing?'inbox.wait.embedding':'inbox.wait.models');
+      Memorive.i18n.set(note,missing?'workflow.unavailable':'inbox.wait.models.tip',{label:{key:'inbox.wait.models'}},'tip');
       status.append(note);
     }
     status.append(el('span',t(row.execution_state==='PAUSE_SCHEDULED'?'处理中':row.display_state||row.state)));

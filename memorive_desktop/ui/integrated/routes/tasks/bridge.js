@@ -293,6 +293,7 @@
     if (selectedRun === run) return { status: 'UNCHANGED', run };
     await ensureBound(run);
     selectedRun = run;
+    document.querySelector('#tasks-node-control-feedback').hidden = true;
     selectedNode = null;
     pendingCancel = null;
     selectedRunMissCount = 0;
@@ -461,9 +462,13 @@
     if (!selectedRun) throw new Error('CURRENT_TASK_TASK_SELECTION_REQUIRED');
     if (selectedNode === nodeId) return { status: 'UNCHANGED', node_id: nodeId };
     selectedNode = nodeId;
+    document.querySelector('#tasks-node-control-feedback').hidden = true;
     pendingCancel = null;
     return nativeCall('current_task.select_node', { node_id: nodeId });
   };
+
+  const selectedDefinition = () => bindings.get(selectedRun)?.workflow_nodes
+    ?.find(node => nodeUiKey[node.node_id] === selectedNode);
 
   const beginCancel = async () => {
     if (!selectedRun) throw new Error('CURRENT_TASK_TASK_SELECTION_REQUIRED');
@@ -516,6 +521,8 @@
 
   const submitRecovery = (button, invoke) => {
     if (restartRequestPromise) return restartRequestPromise;
+    const run = selectedRun, step = selectedNode;
+    document.querySelector('#tasks-node-control-feedback').hidden = true;
     button.disabled = true;
     button.setAttribute('aria-busy','true');
     restartRequestPromise = Promise.resolve().then(invoke).then(async(receipt) => {
@@ -530,27 +537,33 @@
         let state=request;
         for (;;) {
           const help=document.querySelector('#tasks-return-help');
-          if (state.status==='FAILED' || state.status==='CANCELLED') {
-            const reason=state.error_code==='Core_ROLLBACK_CURRENT_TASK_NOT_TERMINAL'
-              ? '同一文献已有任务正在处理，请查看当前任务。'
-              : /^STORAGE_/.test(state.error_code || '') ? Memorive.storage.problem(state.error_code)
-              : `重新执行未启动：${state.error_code || state.status}`;
-            if(help)help.textContent=reason;
-            throw new Error(reason);
-          }
+          // A fast successor can already have finished (even failed) by the first poll.
           if (state.successor_job_id) {
             if(help)help.textContent='已创建继续处理的任务，正在打开…';
             await refresh();
             await openProductionRun(state.successor_job_id, state.resume_from_node_id);
             return;
           }
+          if (state.status==='FAILED' || state.status==='CANCELLED') {
+            const reason=state.error_code==='Core_ROLLBACK_CURRENT_TASK_NOT_TERMINAL'
+              ? '同一文献已有任务正在处理，请查看当前任务。'
+              : /^STORAGE_/.test(state.error_code || '') ? Memorive.storage.problem(state.error_code)
+              : Memorive.workflowPath.text('retryBlocked');
+            if(help)help.textContent=reason;
+            throw new Error(reason);
+          }
           if(help)help.textContent='重新执行已排队，正在等待后台确认…';
           await new Promise(resolve=>setTimeout(resolve,1000));
           state=await nativeCall('current_task.restart_status',{request_id:request.request_id});
         }
     }).catch((error) => {
+      if (selectedRun !== run || selectedNode !== step) return;
+      const feedback=document.querySelector('#tasks-node-control-feedback');
       const help=document.querySelector('#tasks-return-help');
-      if(help)help.textContent=error.message || '未能重新执行，请刷新任务状态';
+      const message=help?.textContent === error.message ? error.message : Memorive.workflowPath.text('retryBlocked');
+      feedback.textContent=message;
+      feedback.hidden=false;
+      if(help)help.textContent=message;
     }).finally(() => {
       button.removeAttribute('aria-busy');
       button.disabled=false;
@@ -581,6 +594,17 @@
     if (event.target.closest('#tasks-close')) {
       selectedNode = null;
       pendingCancel = null;
+      return;
+    }
+    const sourceRetry = event.target.closest('#tasks-source-retry');
+    if (sourceRetry) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const job_id = selectedRun;
+      if (!job_id || bindings.get(job_id)?.workflow_kind !== 'CORE_DOCUMENT'
+          || !Memorive.workflowPath.canRetryFromSource(selectedDefinition())) return;
+      if (!Memorive.controls.confirmRestart(sourceRetry,job_id+':'+selectedNode+':source')) return;
+      void submitRecovery(sourceRetry, () => nativeCall('current_task.retry', {job_id, use_source_chunks:true}));
       return;
     }
     const nodeControl = event.target.closest('#tasks-node-control');
@@ -646,6 +670,20 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       const enabled = toggle.getAttribute('aria-checked') !== 'true';
+      if (selectedNode === 'embedding' && bindings.get(selectedRun)?.workflow_kind === 'CORE_DOCUMENT') {
+        const node = selectedDefinition();
+        if (!node?.enable_toggle_eligible) return;
+        if (enabled && !Memorive.tasksView.hasEmbedding(node.profile_ref)) {
+          const picker = document.querySelector('#tasks-adjust-model');
+          const canChoose = node.model_change_eligible && !picker.disabled;
+          publishOverrideState('FAILED', Memorive.workflowPath.text(canChoose ? 'selectToEnable' : 'choose'));
+          if (canChoose) {
+            if (picker.getAttribute('aria-expanded') !== 'true') picker.click();
+            document.querySelector('#tasks-model-menu').dataset.enableFor = selectedRun;
+          }
+          return;
+        }
+      }
       void commitOverride('current_task.set_override', { enabled }, '节点设置已保存。');
       return;
     }
@@ -666,7 +704,13 @@
         event.preventDefault();
         event.stopImmediatePropagation();
       }
+      const menu = model.closest('#tasks-model-menu');
+      const embedding = selectedNode === 'embedding' && bindings.get(selectedRun)?.workflow_kind === 'CORE_DOCUMENT';
+      const enable = embedding && menu.dataset.enableFor === selectedRun && selectedDefinition()?.enable_toggle_eligible;
+      if (embedding && (!selectedDefinition()?.model_change_eligible || !Memorive.tasksView.hasEmbedding(model.dataset.profileRef))) return;
+      if (!refinement) Memorive.tasksView.closeModelMenu();
       void commitOverride('current_task.set_override', {
+        ...(enable ? {enabled:true} : {}),
         model: model.dataset.model,
         profile_ref: model.dataset.profileRef || ''
       }, '模型已切换并保存到当前任务。');

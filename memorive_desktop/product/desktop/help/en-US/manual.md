@@ -102,49 +102,48 @@ For the portable edition, extract the entire folder, then run `Memorive.exe`. Yo
 
 ### 2.2 Two Types of Models
 
-Memorive uses models you connect. It does not come with any models. You need two types:
+Memorive uses the models you connect. Embeddings are optional.
 
 | Model | What it does | Where to get it |
 |---|---|---|
 | Chat model | Reads and writes. It produces Card, checks material, writes Analysis, and answers questions. | An API, a command-line tool, or a local model ([10.1](#101-three-ways-to-connect-models)) |
 | Embedding model | Finds material. It converts a passage into a series of numbers, with similar numbers for passages of similar meaning. | Two are recognized now: bge-m3 (locally, Ollama's `bge-m3`, which needs no key, or a cloud provider's `BAAI/bge-m3`) and Qwen3-VL-Embedding-8B (cloud, `Qwen/Qwen3-VL-Embedding-8B`). |
 
-Processing a paper requires an embedding model. A command-line tool or chat model cannot fill that role. For a scan, you also need a chat model that reads images and turns the pages into text. A PDF with selectable text skips that step.
+Embedding is off by default on new installations. You can process papers and search by text. Scans require a model that can read images. Text PDFs can be read directly.
 
-If you only want to ask about one paper ([3.1](#31-five-minutes-ask-about-a-paper)), one chat model is enough. To process a paper and add it to the library ([3.2](#32-thirty-minutes-complete-the-whole-process)), you need both types.
+For a question about one paper ([3.1](#31-five-minutes-ask-about-a-paper)), one chat model is enough. For processing and admission ([3.2](#32-thirty-minutes-complete-the-whole-process)), assign models to the review steps you enable as well.
 
 ### 2.3 Three Model Setups
 
-Processing a paper gives models three jobs: **find material, write, and check**. Use models from different providers for writing and checking. If one copies something incorrectly, the other is more likely to spot it. All three setups below cover the jobs. Use the table to choose one.
+Use chat models to write and check Cards and Analysis. Different model families can help catch mistakes. Add the embedding model in the table if you want vector search.
 
 *Table 2　Three model setups*
 
-| | I. All on this computer | II. Subscription with local embeddings | III. API only |
+| | I. All on this computer | II. Subscription | III. API only |
 |---|---|---|---|
 | Best for | Your material must stay on this computer and you have a GPU with ample memory. | You already subscribe to Claude or ChatGPT. | You want to install nothing and pay for what you use. |
-| **Find material**<br>Embedding model | bge-m3<br>(small enough to run without a GPU) | bge-m3<br>(same as the first setup, running locally) | bge-m3<br>(hosted by a provider such as SiliconFlow) |
+| **Find material**<br>Optional · Embedding model | bge-m3<br>(small enough to run without a GPU) | bge-m3<br>(same as the first setup, running locally) | bge-m3<br>(hosted by a provider such as SiliconFlow) |
 | **Write Card and Analysis**<br>Chat model | qwen3.8:27b<br>(Alibaba's Qwen, running locally) | Claude Code<br>(Claude's command-line tool) | DeepSeek<br>(cloud API) |
 | **Check Card and Analysis**<br>Chat model from another provider | gemma4:26b<br>(Google's Gemma, running locally) | Codex<br>(ChatGPT's command-line tool) | A model from another provider<br>(for example, Qwen on SiliconFlow) |
 | Cost | None | No additional cost | Pay per use |
 | Keep in mind | Models use GPU memory. Choose ones that fit. | Subscriptions have usage limits. | Material goes to the provider ([11.3](#113-privacy-what-is-sent-and-to-whom)). |
 
-Assign models in the same place for all three setups. Go to **Settings** → **Workflow Model Mapping**. Open each step and click the pencil button on the right. **Embedding** finds material. **Generate cards** and **Analysis** do the writing. **Review cards** and **Review analysis** do the checking. Click **Save**. You can start processing when every step shows **Ready**.
+In **Settings** → **Workflow Model Mapping**, assign models for writing and review. For vector search, open **Embedding**, turn on **Use vector search**, choose a verified model and click **Save**.
 
-**I. All on this computer.** Install Ollama, free software that runs models on your computer. In PowerShell, download the three models. The 27b and 26b in their names indicate the model size. Larger models use more GPU memory.
+**I. All on this computer.** Install Ollama and use PowerShell to download the writing and review models. Larger models need more video memory.
 
 ```powershell
-ollama pull bge-m3
 ollama pull qwen3.8:27b
 ollama pull gemma4:26b
 ```
 
-Go to **Settings** → **Local model** and click **Discover models**. When you see **1 service(s) connected, 3 model(s) available.**, assign them as described above.
+Download bge-m3 if you want local vector search. Under **Settings** → **Local model**, click **Discover models** and assign your models.
 
 Some local models cannot write a Card. Writing one requires copying each passage ID exactly. In testing, gemma4:26b failed both attempts and qwen3.8:27b passed. gemma4:26b worked for checking. Before switching to another model, run an exam ([10.4](#104-model-exams)) or try it on a short paper.
 
-**II. Subscription with local embeddings.** Connect Claude Code and Codex as in [10.2](#102-command-line-tools-and-subscriptions). Download only bge-m3 in Ollama. Under **Local model**, click **Discover models**. No keys are needed.
+**II. Subscription.** Connect Claude Code and Codex as in [10.2](#102-command-line-tools-and-subscriptions). Text search works without installing Ollama.
 
-**III. API only.** Follow [10.1](#101-three-ways-to-connect-models) to add two services, official or relay. Choose one with a chat model, such as DeepSeek, and one with bge-m3. For checking, choose a model from another provider on that service, such as Qwen.
+**III. API only.** Follow [10.1](#101-three-ways-to-connect-models) to add services for writing and review, such as DeepSeek and Qwen. An embedding service is optional.
 
 You can mix the setups or start with one and switch later.
 
@@ -215,7 +214,7 @@ Use Paper B to go from the Inbox to saved knowledge. The figures and answers com
 
 **Step 1　Configure the models.** Choose a setup from [2.3](#23-three-model-setups).
 
-What you see: Every step in **Workflow Model Mapping** shows **Ready**.
+What you see. Enabled steps show **Ready**. The path goes around 02 when it shows **Disabled**.
 
 If you do not see it: **Needs setup** means the step has no model. If you see **Configuration error**, open the step and read the details on the right.
 
@@ -381,11 +380,11 @@ A paper goes through nine steps, numbered 01 to 09 on the page. There are also t
 |---|---|---|---|
 | 01 **Document processing** | Convert to text, clean it, and split it into chunks. | Local processing. Scanned or textless pages can go to a model that reads images. | No |
 | D **Data analysis** | List the numbers in the paper and check them against rules. | Local program, no charge | Yes, before it starts |
-| 02 **Embedding** | Compute an embedding for each chunk for retrieval. | Embedding model | No |
+| 02 **Embedding** | Generate vectors for search. Off by default. | Embedding model | Yes |
 | 03 **Generate cards** | Put the paper's key points into a Card. | Chat model | No |
 | 04 **Review cards** | Check the Card against the original. | Chat model | Yes |
 | 05 **Card admission** | Apply rules to decide whether the Card can be used. | Local rules | No |
-| 06 **Prepare analysis materials** | Use the embeddings from 02 to select passages for Analysis. | Same as 02 | No |
+| 06 **Prepare analysis materials** | Select passages within the Analysis budget. | Paper text or model from 02 | No |
 | 07 **Analysis** | Write the Analysis report. | Chat model | No |
 | 08 **Review analysis** | Check that the Analysis conclusions match the cited passages. | Chat model | Yes |
 | 09 **Human judgment** | Review the results. | You | No |
@@ -475,7 +474,7 @@ Start with the step where the task stopped:
 | Where it stops | Likely cause | What to do |
 |---|---|---|
 | 01 Missing body text or tables | A scan or a complex layout | Choose a model that reads images, or check the original first. |
-| 02 Error | The embedding service rejected the request or ran out of capacity. | Switch models or retry. |
+| 02 or vector-based 06 fails | Embedding service or capacity problem | Retry, or confirm **Continue with paper text**. A retry at 06 reuses admitted Cards. |
 | 03, 07 Incomplete output | The model cannot write the whole result in one call. | Reprocess to generate in sections, or choose a model with more capacity. |
 | 06 Some material was dropped | The Analysis model could not fit it. Messages says how much was kept and dropped. | Choose a model with more context and reprocess from 06. |
 
@@ -520,7 +519,7 @@ Be specific about what to compare, under what conditions, and whether you need n
 After you send the question, Memorive finds material and then asks the model to answer:
 
 1. **Generate search terms.** The chat model turns your question into terms likely to appear in the paper, in the language of the source. This lets you ask in Chinese about English papers. The model receives your question, earlier questions, and the source language. It receives no source text. If term generation fails, search uses the words in the question.
-2. **Find excerpts.** Search by words, search separately for numbers and rare words from the question, then search using the embeddings computed during paper processing. Combine and rank the three lists.
+2. **Find excerpts.** Search by words and separately by numbers and rare words. Vector search adds matches where vectors exist. Text search still covers the other passages.
 3. **Build the request.** Include the most relevant excerpts in full. For the rest, include the matching part. With only a few sources, Memorive also includes full pages. Choose the amount in Settings. **Save usage** uses about 16,000 characters, **Balanced** uses 40,000, and **Thorough** uses 64,000. **Balanced** with a local model uses 24,000 characters.
 4. **Answer.** The model can cite only excerpts it receives. If the answer is invalid, such as an empty response or a citation to an excerpt it did not receive, Memorive asks again. It makes at most three attempts total.
 
@@ -586,7 +585,7 @@ If you know the material is there, check these in order:
 1. Is the paper in this project ([6.1](#61-projects-and-materials))? Add it manually after processing.
 2. Is **Search project materials automatically** on?
 3. Ask again using the paper's wording, or use terms from the paper directly.
-4. If **Context used** says **No search words were written this time; searched by the question's own words** or **Vectors were not used this time; searched by words only**, check that the model works.
+4. Text search is a normal option. Check the relevant model if **Context used** reports a problem generating search terms or accessing the embedding model.
 5. If document processing (01) missed the main text, process the paper before asking again.
 
 ### 6.6 Research Opportunities
@@ -1012,7 +1011,7 @@ A few things to know:
 A few tips:
 
 - For Card generation (03), pick a model that copies accurately. For Analysis (07), pick a model that fits long inputs. For checks (04 and 08), pick models from different providers.
-- If you change the model for embeddings (02), existing embeddings are incompatible. Only reprocessed papers use the new ones.
+- Turning off 02 keeps its binding and existing vectors. Research follows 02 by default. In research weights you can turn embeddings off or select a separate model. Check global and project choices to turn them off everywhere.
 - Turning off both checks costs less and removes a layer of review.
 
 ### 10.4 Model Exams
@@ -1095,7 +1094,7 @@ To take only the settings, use **User Configuration** in **Settings** → **Priv
 | Process a paper | The text needed for each step and images of scanned pages | The model for the step |
 | Use Research Chat | Question, earlier conversation, and retrieved excerpts | The chat model |
 | Generate search terms | Question, earlier questions, and source language | The model generating the terms |
-| Find excerpts with embeddings | The question, when both Embedding (02) and the conversation use cloud models | The step 02 embedding service |
+| Vector search | Question when both 02 and chat use cloud services. Relevant text when a separate cloud service computes embeddings. | Selected embedding service |
 | Look up additional bibliographic data in the app | The paper DOI | Public bibliography services such as Crossref |
 | Run logic review | The full paper or sections | The model you selected for it |
 | Refine a conversation | Conversation content with keys and email addresses masked first | The refinement model |

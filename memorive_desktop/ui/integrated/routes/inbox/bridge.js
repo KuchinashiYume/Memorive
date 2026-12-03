@@ -384,10 +384,13 @@
     // The "!" beside the switch: queued files are waiting because a step of the workflow has no model or key
     // (the projection marks those cards waiting_for_models), so the automatic run does not take them.
     const warning = q('#inbox-auto-warning');
-    warning.hidden = !(nextProjection?.cards || []).some((card) => card.waiting_for_models === true);
+    const waiting = (nextProjection?.cards || []).filter(card => card.waiting_for_models === true);
+    warning.hidden = !waiting.length;
     if (!warning.hidden) {
-      Memorive.i18n.set(warning, 'inbox.auto.models-missing', null, 'tip');
-      Memorive.i18n.set(warning, 'inbox.auto.models-missing', null, 'aria-description');
+      const key = waiting.some(card => card.embedding_status === 'UNAVAILABLE')
+        ? 'workflow.unavailable' : 'inbox.auto.models-missing';
+      Memorive.i18n.set(warning, key, null, 'tip');
+      Memorive.i18n.set(warning, key, null, 'aria-description');
     }
   };
 

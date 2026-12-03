@@ -306,11 +306,11 @@
                       <footer class="desktop-settings-code-actions"><button class="soft-button" id="settings-workflow-code-cancel" type="button">取消</button><button class="soft-button" id="settings-workflow-code-format" type="button">格式化</button><button class="soft-button" id="settings-workflow-code-diff-toggle" type="button" aria-expanded="false" aria-controls="settings-workflow-code-diff">查看差异</button><button class="primary-button" id="settings-workflow-code-save" type="button">保存</button></footer>
                     </section>
                     <div class="desktop-settings-flow-legend" aria-label="配置颜色说明"><span><i class="status-dot green" aria-hidden="true"></i>就绪</span><span><i class="status-dot yellow" aria-hidden="true"></i>待设置</span><span><i class="status-dot red" aria-hidden="true"></i>设置有误</span><span><i class="desktop-settings-legend-disabled" aria-hidden="true"></i>已跳过</span></div>
-                    <p class="desktop-settings-route-status" id="settings-route-status" aria-live="polite"><span class="status-dot green" aria-hidden="true"></span><strong>当前路径</strong><span id="settings-route-copy" data-words="parts">01 → 02 → 03 → 04 → 05 → 06 → 07 → 09 · 绕过 08</span></p>
-                    <div class="desktop-settings-flow" id="settings-workflow-flow" aria-label="文献处理九节点纵向流程；02 选择向量嵌入模型，06 使用相同的嵌入空间整理分析材料；两个异源核对节点可受控绕过">
+                    <p class="desktop-settings-route-status" id="settings-route-status" aria-live="polite"><span class="status-dot green" aria-hidden="true"></span><strong>当前路径</strong><span id="settings-route-copy" data-words="parts"></span></p>
+                    <div class="desktop-settings-flow" id="settings-workflow-flow" aria-label="文献处理流程">
                       <div class="desktop-settings-flow-stage" id="settings-flow-stage">
-                        <svg class="desktop-settings-bypass-layer is-active" id="settings-bypass-layer" role="img" aria-label="当前从 07 Analysis 绕过 08 核对分析，进入 09 人工判断">
-                          <title id="settings-bypass-title">当前从 07 Analysis 绕过 08 核对分析，进入 09 人工判断</title>
+                        <svg class="desktop-settings-bypass-layer" id="settings-bypass-layer" role="img" aria-hidden="true">
+                          <title id="settings-bypass-title"></title>
                           <defs>
                             <linearGradient id="settings-bypass-gradient" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0" stop-color="var(--border-strong)"></stop>
@@ -319,18 +319,23 @@
                             </linearGradient>
                             <marker id="settings-bypass-arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,4 L0,8 Z"></path></marker>
                           </defs>
+                          <g class="desktop-settings-bypass-route" data-bypass-route="embedding" aria-hidden="true">
+                            <path class="desktop-settings-bypass-path desktop-settings-bypass-base"></path>
+                            <path class="desktop-settings-bypass-path desktop-settings-bypass-sweep"></path>
+                            <text class="desktop-settings-bypass-label">绕过向量化</text>
+                          </g>
                           <g class="desktop-settings-bypass-route" data-bypass-route="card-review" aria-hidden="true">
                             <path class="desktop-settings-bypass-path desktop-settings-bypass-base"></path>
                             <path class="desktop-settings-bypass-path desktop-settings-bypass-sweep"></path>
                             <text class="desktop-settings-bypass-label">绕过准入前校核</text>
                           </g>
-                          <g class="desktop-settings-bypass-route is-active" data-bypass-route="judgment-review">
+                          <g class="desktop-settings-bypass-route" data-bypass-route="judgment-review" aria-hidden="true">
                             <path class="desktop-settings-bypass-path desktop-settings-bypass-base"></path>
                             <path class="desktop-settings-bypass-path desktop-settings-bypass-sweep"></path>
                             <text class="desktop-settings-bypass-label">绕过判断类核对</text>
                           </g>
                         </svg>
-                        <ol class="desktop-settings-flow-list is-judgment-review-disabled" id="settings-flow-list">
+                        <ol class="desktop-settings-flow-list" id="settings-flow-list">
                           <li class="desktop-settings-flow-step state-green link-green" data-step="ingest">
                             <button class="desktop-settings-node" type="button" data-step="ingest" data-node="文档处理" data-purpose="转换、切块、识别" data-retries="2" data-model="[默认] 本地解析" data-profile-ref="PARSER_PROFILE" data-model-copy="可切换为已保存的 API、CLI 或本地模型，用于内容理解与复杂版面/OCR" data-toggle-locked="true" data-model-exclusive="true" data-independent="false">
                               <span class="desktop-settings-node-index">01</span><span class="desktop-settings-node-copy"><strong>文档处理</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>转换、切块、识别</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">当前模型</span><span data-node-model>[默认] 本地解析</span></small></span><span class="desktop-settings-node-status"><span class="status-dot green"></span><span data-flow-state>就绪</span></span>
@@ -338,7 +343,7 @@
                           </li>
 <li class="desktop-settings-flow-step state-green" data-step="data-review"><button class="desktop-settings-node" type="button" data-step="data-review" data-node="数据分析" data-purpose="提取并核查数值" data-model="本地统计程序" data-profile-ref="" data-retries="0" data-enabled="true" data-optional="true" data-model-locked="true" data-retry-locked="true" data-scoreable="false"><span class="desktop-settings-node-index">D</span><span class="desktop-settings-node-copy"><strong>数据分析</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>提取并核查数值</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">执行方式</span><span data-node-model>本地统计程序</span></small></span><span class="desktop-settings-node-status"><span class="status-dot green"></span><span data-flow-state>就绪</span></span></button></li>
                           <li class="desktop-settings-flow-step state-yellow link-yellow" data-step="embedding">
-                            <button class="desktop-settings-node" type="button" data-step="embedding" data-node="向量化" data-purpose="生成检索向量" data-retries="2" data-model="尚未选择向量嵌入模型" data-profile-ref="" data-model-copy="选择已验证的向量模型" data-toggle-locked="true" data-independent="false">
+                            <button class="desktop-settings-node" type="button" data-step="embedding" data-node="向量化" data-purpose="生成检索向量" data-retries="2" data-model="尚未选择向量嵌入模型" data-profile-ref="" data-model-copy="选择已验证的向量模型" data-enabled="false" data-optional="true" data-independent="false">
                               <span class="desktop-settings-node-index">02</span><span class="desktop-settings-node-copy"><strong>向量化</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>生成检索向量</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">当前模型</span><span data-node-model>尚未选择向量嵌入模型</span></small></span><span class="desktop-settings-node-status"><span class="status-dot yellow"></span><span data-flow-state>待设置</span></span>
                             </button>
                           </li>
@@ -358,8 +363,8 @@
                             </button>
                           </li>
                           <li class="desktop-settings-flow-step state-yellow link-yellow" data-step="context">
-                            <button class="desktop-settings-node" type="button" data-step="context" data-node="整理分析材料" data-purpose="重排并选材料" data-retries="2" data-model="尚未选择重排模型" data-profile-ref="" data-model-copy="选择已验证的本地、CLI 或 API 重排模型" data-toggle-locked="true" data-independent="false">
-                              <span class="desktop-settings-node-index">06</span><span class="desktop-settings-node-copy"><strong>整理分析材料</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>重排并选材料</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">当前重排器</span><span data-node-model>尚未选择重排模型</span></small></span><span class="desktop-settings-node-status"><span class="status-dot yellow"></span><span data-flow-state>待设置</span></span>
+                            <button class="desktop-settings-node" type="button" data-step="context" data-node="整理分析材料" data-purpose="重排并选材料" data-retries="2" data-model="论文原文" data-model-locked="true" data-scoreable="false" data-profile-ref="" data-toggle-locked="true" data-independent="false">
+                              <span class="desktop-settings-node-index">06</span><span class="desktop-settings-node-copy"><strong>整理分析材料</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>重排并选材料</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">执行方式</span><span data-node-model>论文原文</span></small></span><span class="desktop-settings-node-status"><span class="status-dot yellow"></span><span data-flow-state>待设置</span></span>
                             </button>
                           </li>
                           <li class="desktop-settings-flow-step state-green link-green" data-step="analysis">
@@ -561,6 +566,7 @@
             <div class="desktop-settings-node-head"><div><p class="page-eyebrow" hidden></p><h3 id="settings-node-title">节点</h3></div><div class="desktop-settings-node-actions"><button class="icon-button" id="settings-node-close" type="button" aria-label="关闭节点设置">×</button></div></div>
             <div class="desktop-settings-node-body"><small id="settings-node-purpose"></small>
               <div class="switch-row" id="settings-node-toggle-row"><span class="switch-copy"><strong id="settings-node-toggle-label">启用节点</strong><span id="settings-node-toggle-copy">搬运类校核与核对分析允许受控禁用</span></span><button class="switch" id="settings-node-toggle" data-words-label="node" type="button" role="switch" aria-checked="true"></button></div>
+              <small class="desktop-copy-technical" id="settings-independent-vectors" data-desktop-no-translate="true" aria-live="polite" hidden></small>
               <div class="warning-banner desktop-settings-bypass-warning" id="settings-node-bypass-warning" hidden><span class="status-dot yellow"></span><span id="settings-node-bypass-copy">禁用后将显示绕过分支线；运行中任务仍使用冻结快照。</span></div>
               <div class="desktop-settings-control-row"><span><strong>重试次数</strong><small id="settings-retry-copy"></small></span><div class="desktop-settings-stepper"><button id="settings-retry-minus" type="button">－</button><input id="settings-retries" data-words-label="node" type="number" min="0" value="2" inputmode="numeric"><button id="settings-retry-plus" type="button">＋</button></div></div>
               <div class="warning-banner desktop-settings-risk" id="settings-retry-risk" hidden><span class="status-dot yellow"></span><span id="settings-retry-risk-copy">风险说明</span><button class="soft-button" id="settings-confirm-retry" type="button">仍然使用</button><strong id="settings-retry-count">10 秒</strong></div>
