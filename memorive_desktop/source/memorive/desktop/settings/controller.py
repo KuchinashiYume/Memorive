@@ -977,6 +977,17 @@ class SettingsController:
     def credential_status(self, credential_ref: str) -> dict[str, Any]:
         return self.credentials.status(credential_ref)
 
+    @staticmethod
+    def _reset_removed_profiles(settings, removed_ids):
+        for node in settings["workflow"]["nodes"]:
+            if node.get("fallback_profile_ref") in removed_ids:
+                node["fallback_profile_ref"] = None
+            if node["profile_ref"] in removed_ids:
+                node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
+                node["test_score"] = None
+                if node["node_id"] == "chunk_embedding":
+                    node["enabled"] = False
+
     def credential_delete(
         self, *, credential_ref: str, expected_revision: int
     ) -> dict[str, Any]:
@@ -1001,12 +1012,7 @@ class SettingsController:
             for row in settings["credential_references"]
             if row["credential_ref"] != credential_ref
         ]
-        for node in settings["workflow"]["nodes"]:
-            if node.get("fallback_profile_ref") in removed_config_ids:
-                node["fallback_profile_ref"] = None
-            if node["profile_ref"] in removed_config_ids:
-                node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
-                node["test_score"] = None
+        self._reset_removed_profiles(settings, removed_config_ids)
         saved = self.store.save(settings, expected_revision=expected_revision)
         deletion = self.credentials.delete(credential_ref)
         return {
@@ -1029,12 +1035,7 @@ class SettingsController:
         settings["model_services"] = [
             row for row in settings["model_services"] if row["config_id"] != config_id
         ]
-        for node in settings["workflow"]["nodes"]:
-            if node.get("fallback_profile_ref") == config_id:
-                node["fallback_profile_ref"] = None
-            if node["profile_ref"] == config_id:
-                node["profile_ref"] = DEFAULT_PROFILE_BY_NODE[node["node_id"]]
-                node["test_score"] = None
+        self._reset_removed_profiles(settings, {config_id})
         credential_deleted = not any(
             credential_ref in api_credential_refs(row)
             for row in settings["model_services"]

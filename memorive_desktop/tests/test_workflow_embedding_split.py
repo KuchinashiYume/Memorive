@@ -385,3 +385,21 @@ def test_local_binding_is_dormant_until_reenabled(tmp_path):
     assert build_core_execution_snapshot(settings, settings_revision=2)["embedding_status"] == "OFF"
     node["enabled"] = True
     assert build_core_execution_snapshot(settings, settings_revision=3)["embedding_status"] == "UNAVAILABLE"
+
+
+@pytest.mark.parametrize("remove", ["model_service_remove", "credential_delete"])
+def test_removing_the_bound_vector_service_resets_the_switch_before_the_receipt(tmp_path, monkeypatch, remove):
+    controller, store = _controller(tmp_path)
+    state = store.load()
+    settings = state["settings"]
+    _add_api_model(settings, config_id="vec", model_name="bge-m3")
+    _node(settings, "chunk_embedding").update(enabled=True, profile_ref="vec", test_score=88)
+    saved = store.save(settings, expected_revision=state["revision"])
+    ref = settings["model_services"][0]["credential_ref"]
+    monkeypatch.setattr(controller.credentials, "delete", lambda reference: {"removed": reference})
+    args = {"config_id": "vec"} if remove == "model_service_remove" else {"credential_ref": ref}
+    receipt = getattr(controller, remove)(**args, expected_revision=saved["revision"])
+    reopened = SettingsStore(store.profile_root).load(recover_corruption=False)
+    assert receipt["settings_sha256"] == reopened["settings_sha256"]
+    node = _node(reopened["settings"], "chunk_embedding")
+    assert node["enabled"] is False and node["profile_ref"] is None and node["test_score"] is None
