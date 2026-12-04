@@ -102,29 +102,29 @@ For the portable edition, extract the entire folder, then run `Memorive.exe`. Yo
 
 ### 2.2 Two Types of Models
 
-Memorive uses the models you connect. Embeddings are optional.
+Memorive uses the models you connect.
 
 | Model | What it does | Where to get it |
 |---|---|---|
 | Chat model | Reads and writes. It produces Card, checks material, writes Analysis, and answers questions. | An API, a command-line tool, or a local model ([10.1](#101-three-ways-to-connect-models)) |
-| Embedding model | Finds material. It converts a passage into a series of numbers, with similar numbers for passages of similar meaning. | Two are recognized now: bge-m3 (locally, Ollama's `bge-m3`, which needs no key, or a cloud provider's `BAAI/bge-m3`) and Qwen3-VL-Embedding-8B (cloud, `Qwen/Qwen3-VL-Embedding-8B`). |
+| Embedding model (optional) | Finds passages with similar meanings. It converts a passage into a series of numbers, with similar numbers for passages of similar meaning. | Two are recognized now: bge-m3 (locally, Ollama's `bge-m3`, which needs no key, or a cloud provider's `BAAI/bge-m3`) and Qwen3-VL-Embedding-8B (cloud, `Qwen/Qwen3-VL-Embedding-8B`). |
 
-Embedding is off by default on new installations. You can process papers and search by text. Scans require a model that can read images. Text PDFs can be read directly.
+Embeddings are off by default on new installations. You can search by text. Scans require a model that can read images. Memorive reads text PDFs directly.
 
 For a question about one paper ([3.1](#31-five-minutes-ask-about-a-paper)), one chat model is enough. For processing and admission ([3.2](#32-thirty-minutes-complete-the-whole-process)), assign models to the review steps you enable as well.
 
 ### 2.3 Three Model Setups
 
-Use chat models to write and check Cards and Analysis. Different model families can help catch mistakes. Add the embedding model in the table if you want vector search.
+Use chat models to write and check Cards and Analysis. Different model families can help catch mistakes.
 
 *Table 2　Three model setups*
 
 | | I. All on this computer | II. Subscription | III. API only |
 |---|---|---|---|
 | Best for | Your material must stay on this computer and you have a GPU with ample memory. | You already subscribe to Claude or ChatGPT. | You want to install nothing and pay for what you use. |
-| **Find material**<br>Optional · Embedding model | bge-m3<br>(small enough to run without a GPU) | bge-m3<br>(same as the first setup, running locally) | bge-m3<br>(hosted by a provider such as SiliconFlow) |
 | **Write Card and Analysis**<br>Chat model | qwen3.8:27b<br>(Alibaba's Qwen, running locally) | Claude Code<br>(Claude's command-line tool) | DeepSeek<br>(cloud API) |
 | **Check Card and Analysis**<br>Chat model from another provider | gemma4:26b<br>(Google's Gemma, running locally) | Codex<br>(ChatGPT's command-line tool) | A model from another provider<br>(for example, Qwen on SiliconFlow) |
+| **Vector search**<br>Optional · Embedding model | bge-m3<br>(small enough to run without a GPU) | bge-m3<br>(same as the first setup, running locally) | bge-m3<br>(hosted by a provider such as SiliconFlow) |
 | Cost | None | No additional cost | Pay per use |
 | Keep in mind | Models use GPU memory. Choose ones that fit. | Subscriptions have usage limits. | Material goes to the provider ([11.3](#113-privacy-what-is-sent-and-to-whom)). |
 
@@ -1153,7 +1153,7 @@ When reinstalling, choose the original data folder to pick up where you left off
 
 | Hard to investigate | Possible to investigate |
 |---|---|
-| Search is inaccurate | The project has two papers. I asked "How much lower were the scores for people who slept less?" The answer found nothing. CleanMD has the sentence on page 4, and **Context used** says **Vectors were not used this time; searched by words only**. |
+| Search missed a passage | My project has two papers. I asked how much lower the scores were for people who slept less. The answer said it could not find the information. The sentence is on page 4 of CleanMD, but none of the passages in **Context used** came from that page. |
 
 Remove keys, account details, and private content before sending. For security issues and other matters that should stay private, email [kuchinashiyume01@Gmail.com](mailto:kuchinashiyume01@Gmail.com).
 

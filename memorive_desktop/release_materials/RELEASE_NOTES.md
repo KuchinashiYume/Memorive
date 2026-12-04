@@ -7,7 +7,7 @@
 
 ### Main Changes
 
-- **Research Chat finds more relevant material.** A chat model generates search terms in the language of your materials. Memorive uses those terms with embeddings already computed during paper processing. You can ask in Chinese about English-language papers. Keep asking questions in projects with many sources or a long conversation history. Invalid answers are retried automatically, with at most three requests per question. If there is no material, the answer says what is missing and how to fill the gap.
+- **Research Chat finds more relevant material.** A chat model generates search terms in the language of your materials. You can ask in Chinese about English-language papers. If you enable vector search, Memorive also uses available embeddings. Keep asking questions in projects with many sources or a long conversation history. Invalid answers are retried automatically, with at most three requests per question. If there is no material, the answer says what is missing and how to fill the gap.
 
 - **Your data is stored as files.** Projects, Research Chat conversations and answers, knowledge, memories, Agent work records, and imported conversations are ordinary files in the data folder. Open them in a text editor. The database indexes them and can be rebuilt from the files. The data folder's `README.md` explains what each folder holds and which files you can edit. `AGENTS.md` is for Agents.
 
@@ -107,7 +107,7 @@ Installation, updates, and settings
 
 ### 主要变化
 
-- **研究问答找得更准。** 提问后，聊天模型先按资料语言生成检索词，再结合处理论文时算好的向量，用中文问英文论文也能找到。资料很多、聊了很久的项目也能继续提问。回答不合格时自动再问，一次提问最多发三次请求。找不到资料时会说明缺什么、怎么补。
+- **研究问答找得更准。** 聊天模型按资料的语言生成检索词，用中文问英文论文也能找到。开启向量检索后，还会用上已有的向量。资料很多、聊了很久的项目也能继续提问。回答不合格时自动再问，一次提问最多发三次请求。找不到资料时会说明缺什么、怎么补。
 
 - **资料就是文件。** 项目、研究问答的对话和回答、知识、记忆、Agent 的工作记录、导入的对话，都是资料文件夹里的普通文件，用文本编辑器就能看。数据库是它们的索引，坏了可以从文件重建。资料文件夹里的 `README.md` 说明每个文件夹是什么、哪些能手改，`AGENTS.md` 是写给 Agent 的。
 
@@ -207,7 +207,7 @@ Agent 可以把一件事做到哪、怎么判断的、你定了什么都记进 M
 
 ### 主な変更
 
-- **研究チャットで資料を探しやすくなった。** 質問後に会話モデルが資料の言語で検索語を作る。論文処理時に計算したベクトルも使うため、英語論文について中国語で質問しても資料を見つけられる。資料が多いプロジェクトや、会話が長くなったプロジェクトでも質問を続けられる。回答が要件を満たさなければ自動で再試行する。1つの質問につき最大3回である。資料が見つからなければ、不足と補い方を伝える。
+- **研究チャットで資料を探しやすくなった。** 質問後に会話モデルが資料の言語で検索語を作る。英語の論文を中国語で質問しても資料を見つけられる。ベクトル検索を有効にすると、計算済みのベクトルも使う。資料が多いプロジェクトや、会話が長くなったプロジェクトでも質問を続けられる。回答が要件を満たさなければ自動で再試行する。1つの質問につき最大3回である。資料が見つからなければ、不足と補い方を伝える。
 
 - **データはファイルとして保存する。** プロジェクト、研究チャットの会話と回答、知識、メモリ、Agentの作業記録、取り込んだ会話は、データフォルダー内の普通のファイルである。テキストエディターで読める。データベースはその索引で、壊れてもファイルから作り直せる。データフォルダーの`README.md`に、各フォルダーの内容と手で編集できるファイルを記載する。`AGENTS.md`はAgent向けである。
 

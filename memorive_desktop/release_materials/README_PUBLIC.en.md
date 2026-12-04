@@ -67,7 +67,7 @@ Start with the connection you need. Chat, image reading, embeddings, and review 
 
 ### Complete your first research task
 
-1. **Map the workflow:** choose models for the required steps in Workflow model mapping. Configure embeddings, generation, and review according to their roles.
+1. **Map the workflow.** Choose models for generation and review in Workflow Model Mapping. Embeddings are off by default. For vector search, turn on embedding and choose a model.
 2. **Try one familiar document:** add it to the Inbox, check its preview and automatic-execution setting, then follow it in Current Tasks.
 3. **Review the outputs:** open the original, Card, and Analysis in the Library. Check methods, key numbers, and conclusions against the same source and version.
 4. **Start a research conversation:** select a project, create a conversation, attach files or choose project materials, and check the model and retrieval scope.

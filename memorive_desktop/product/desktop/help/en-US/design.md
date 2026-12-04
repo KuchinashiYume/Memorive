@@ -219,7 +219,7 @@ Cancellation sets `CANCELLED` immediately and is checked between steps. Discard 
 
 ![Figure 5](figures/d-merge.jpg)
 
-*Figure 5　Fuse the three retrieval channels by rank, then rerank by weight.*
+*Figure 5　Combine the available search results by rank, then rerank by weight.*
 
 | Channel | Contents | Availability |
 |---|---|---|
