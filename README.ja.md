@@ -8,7 +8,7 @@
 
 v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
-紹介動画：[YouTube](https://www.youtube.com/watch?v=VIDEO_ID) · [bilibili](https://www.bilibili.com/video/BV_VIDEO_ID)　使用ガイド動画：[YouTube](https://www.youtube.com/watch?v=VIDEO_ID) · [bilibili](https://www.bilibili.com/video/BV_VIDEO_ID)（未公開。リンクは仮のもの）
+紹介動画：[bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)（YouTube は後日）　使用ガイド動画：近日公開
 
 ## v2.00にアップグレードする前に
 
@@ -73,7 +73,7 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 | Memoriveをインストールする（推奨） | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
 | インストールせず使う | [完全版のポータブルパッケージ](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip)。フォルダー全体を展開して実行する |
 | ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
-| 紹介動画 | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（1ファイル。ブラウザーで開くと再生できる。未公開。リンクは仮のもの） |
+| 紹介動画 | [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（1ファイル。ブラウザーで開くと再生できる） |
 | 使用ガイド動画 | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.html)（未公開。リンクは仮のもの） |
 | 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
 | ブラウザー拡張機能 | Memoriveに同梱。「設定」→「会話精製設定」→「ウェブ記録」でブラウザーを接続する |

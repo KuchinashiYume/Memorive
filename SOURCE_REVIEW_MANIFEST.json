@@ -2371,23 +2371,23 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "3af8812c4bafa04e8151c444603fc36a3650625cf713c391e3141afd92ea22fa",
-      "bytes": 19043
+      "sha256": "0d2a6f95edef5b92934021be97c7ea6c9ef466c008c952baf0b7487e7fd6af92",
+      "bytes": 18784
     },
     {
       "path": "README.ja.md",
-      "sha256": "a47bc8d72e3cd026032f5ddbca34082cd1c77c3a57670ffc653e51072c8b307b",
-      "bytes": 21792
+      "sha256": "fde9c22e15639ed42969c6e6e60a18485b6c04499a59eeb5c38eaccd4d83e87e",
+      "bytes": 21543
     },
     {
       "path": "README.md",
-      "sha256": "3af8812c4bafa04e8151c444603fc36a3650625cf713c391e3141afd92ea22fa",
-      "bytes": 19043
+      "sha256": "0d2a6f95edef5b92934021be97c7ea6c9ef466c008c952baf0b7487e7fd6af92",
+      "bytes": 18784
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "c5ce5df80a3c5e79952b6cac15e2f7022146a6db01eb05166bd338731909f936",
-      "bytes": 17167
+      "sha256": "2152e1e1492db7466469ea6d9eb5b6a358c21271e0e4d5bfbf308838d8a053f6",
+      "bytes": 16933
     },
     {
       "path": "SOURCE_VERSION.json",

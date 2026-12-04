@@ -8,7 +8,7 @@ A local research workspace where you can verify findings and pick up where you l
 
 v2.00 · Windows 10 22H2 / Windows 11 · x64 · About 160 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
 
-Promotional video: [YouTube](https://www.youtube.com/watch?v=VIDEO_ID) · [bilibili](https://www.bilibili.com/video/BV_VIDEO_ID)　User Guide video: [YouTube](https://www.youtube.com/watch?v=VIDEO_ID) · [bilibili](https://www.bilibili.com/video/BV_VIDEO_ID) (not yet released; the links are samples)
+Promotional video: [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) (YouTube later)　User Guide video: coming soon
 
 ## Before Upgrading to v2.00
 
@@ -73,7 +73,7 @@ For your first installation, download the installer. Pick other files as needed.
 | Install Memorive (recommended) | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
 | Run without installing | [Full portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip). Extract the whole folder, then run the app. |
 | Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
-| Promotional video | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html) (one file. Open it in a browser to play. Not yet released; the links are samples.) |
+| Promotional video | [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html) (one file. Open it in a browser to play.) |
 | User Guide video | [MP4](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.mp4) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Guide-Video.html) (not yet released; the links are samples) |
 | Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
 | Browser extension | Included with Memorive. Connect the browser in **Settings** → **Conversation Refinement** → **Web recording**. |
