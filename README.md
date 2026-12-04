@@ -104,7 +104,7 @@ Each step can use a different model. For example, choose an image-capable model 
 
 ### 3.4 First Run
 
-1. In **Workflow Model Mapping**, choose models for writing and review. Embeddings are optional and off by default.
+1. In **Workflow Model Mapping**, choose models for writing and review. Embeddings are optional and off by default. Without them, Memorive still processes papers and searches the text.
 2. Drag a familiar paper into **Inbox**. Check its progress in **Current Tasks**.
 3. In **Library**, compare the Card and Analysis report with the original.
 4. Start a research conversation and add papers. Ask a specific question, such as "Compare these two papers' methods, sample conditions, and main limitations. Cite the source for each point."
