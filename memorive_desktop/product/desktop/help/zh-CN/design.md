@@ -404,7 +404,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ## 8 模型考试
 
-针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、核对分析、读图、向量、重排、异常数据检出。榜单分数是通用能力，这里考的是“把这一步做对”。
+针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、读图、向量、重排、异常数据检出。核对分析有考试代码，题包没有发布，现在考不了。榜单分数是通用能力，这里考的是“把这一步做对”。
 
 | 项 | 规则 |
 |---|---|
@@ -424,7 +424,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 比的时候：节点、档位、思考程度要一样；模型有随机性，差几分不算，建议考全量，有疑问再考一次。历史成绩在 `model_validation/workflow_exam_scores/`，页面上还没有对比视图。
 
-**题目从哪来。** 题目、答案、评分规则和图片都是作者合成的，没有用别人的论文，按 MIT 发布，说明在 `release_materials/EXAM_PACKS.md`。异常数据检出的题在源码里（`memorive/exams/assets/data_anomaly/`）。另外六步（读图、向量、抽卡片、核对卡片、重排、分析）的题包只在发布的安装包和便携版里，位置是 `_internal/memorive_model_evaluation/assets`，源码仓库和源码包里没有。从源码打包时给 `build_memorive.py --exam-packs <文件夹>` 才带上，不给就没有这六步的考试；`memorive/exams/resources.py` 先找包里，再找源码文件夹旁边。核对分析没有考试题。题目是公开的，模型可能见过，成绩适合和自己以前的比。
+**题目从哪来。** 题目、答案、评分规则和图片都是作者合成的，没有用别人的论文，按 MIT 发布，说明在 `release_materials/EXAM_PACKS.md`。异常数据检出的题在源码里（`memorive/exams/assets/data_anomaly/`）。另外六步（读图、向量、抽卡片、核对卡片、重排、分析）的题包只在发布的安装包和便携版里，位置是 `_internal/memorive_model_evaluation/assets`，源码仓库和源码包里没有。从源码打包时给 `build_memorive.py --exam-packs <文件夹>` 才带上，不给就没有这六步的考试；`memorive/exams/resources.py` 先找包里，再找 `source/memorive_model_evaluation/assets`（和 `memorive/` 同在 `source/` 下）。核对分析的考试代码在 `memorive/exams/analysis_reviewer/`，题包没有发布，所以考不了。题目是公开的，模型可能见过，成绩适合和自己以前的比。
 
 **代码和测试。** `memorive/exams/`；`tests/test_exam_tiers.py`、`tests/test_scores.py`、`tests/test_specialized_exams.py`、`tests/test_data_anomaly_exam_cost.py`。
 

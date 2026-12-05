@@ -404,7 +404,7 @@ Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and L
 
 ## 8 Model Exams
 
-Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, Analysis cross-check, vision, embedding, reranking, or numerical anomaly detection. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
+Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, vision, embedding, reranking, or numerical anomaly detection. Analysis cross-check has exam code, but its pack is not released, so it cannot be tested yet. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
 
 | Item | Rule |
 |---|---|
@@ -424,7 +424,7 @@ Use fixed questions to test a model at one workflow step: Card extraction, Card 
 
 Compare results at the same node, tier, and reasoning level. Model outputs vary, so a few points of difference are inconclusive. Use the full exam and retest if uncertain. Historical scores are in `model_validation/workflow_exam_scores/`. The page has no comparison view yet.
 
-**Question source.** The author made up the questions, answers, scoring rules, and pictures. No paper by others was used. They are released under the MIT License (`release_materials/EXAM_PACKS.md`). The numerical anomaly questions are in the source (`memorive/exams/assets/data_anomaly/`). The packs for the other six steps (vision, embedding, Card extraction, Card cross-check, reranking, and Analysis) ship only in the released installer and portable package, in `_internal/memorive_model_evaluation/assets`. The source repository and source archives do not contain them. A build from source includes them only with `build_memorive.py --exam-packs <folder>`; without it, those six steps have no exam. `memorive/exams/resources.py` looks in the package first, then beside the source folder. Analysis cross-check has no exam. The questions are public and a model may have seen them, so compare scores with your own earlier ones.
+**Question source.** The author made up the questions, answers, scoring rules, and pictures. No paper by others was used. They are released under the MIT License (`release_materials/EXAM_PACKS.md`). The numerical anomaly questions are in the source (`memorive/exams/assets/data_anomaly/`). The packs for the other six steps (vision, embedding, Card extraction, Card cross-check, reranking, and Analysis) ship only in the released installer and portable package, in `_internal/memorive_model_evaluation/assets`. The source repository and source archives do not contain them. A build from source includes them only with `build_memorive.py --exam-packs <folder>`; without it, those six steps have no exam. `memorive/exams/resources.py` looks in the package first, then in `source/memorive_model_evaluation/assets` (inside `source/`, next to `memorive/`). The exam code for Analysis cross-check is in `memorive/exams/analysis_reviewer/`, but its pack is not released, so it cannot be tested. The questions are public and a model may have seen them, so compare scores with your own earlier ones.
 
 **Code and tests.** `memorive/exams/`. `tests/test_exam_tiers.py`, `tests/test_scores.py`, `tests/test_specialized_exams.py`, `tests/test_data_anomaly_exam_cost.py`.
 
