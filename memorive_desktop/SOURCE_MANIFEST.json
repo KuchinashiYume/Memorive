@@ -832,13 +832,13 @@
     },
     {
       "path": "product/desktop/help/en-US/manual.md",
-      "sha256": "fd09628ebdcce27d9637e0e5aa44896396cc1fcc1e4701a212b9faaccfd2ef45",
-      "bytes": 118065
+      "sha256": "9847058415334db78f7d4a0102eeee7d56c2aa43a26341640739ba85efe58dfa",
+      "bytes": 118060
     },
     {
       "path": "product/desktop/help/en-US/manual.pdf",
-      "sha256": "9976b615fc859cca1299fa267c93cfa411dad743202de7cf7a9aeb3fa3058bdc",
-      "bytes": 7811583
+      "sha256": "019b4007cf64ec67cf145b8865079262db55672dff019fcc91823d7bc8efda53",
+      "bytes": 7809894
     },
     {
       "path": "product/desktop/help/ja-JP/design.md",
@@ -1232,8 +1232,8 @@
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "a1fa8bcb41f9ef9bc061f073c1c8d0d98ca4fc4ed67720cde68f0640d1e2b3d7",
-      "bytes": 575127
+      "sha256": "bfa642afbfced0ee78968d06e645d19cf0fbed79cabd6cdaea0d73569b6f2737",
+      "bytes": 575122
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",

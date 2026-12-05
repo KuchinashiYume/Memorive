@@ -1083,7 +1083,7 @@ The program and data are in separate folders. Data includes settings, conversati
 
 **Back up your data.** Memorive has no separate backup feature. Exit Memorive. Copy the whole data folder and each added storage location. Find the data folder on the built-in row under **Storage locations**. To restore it, exit Memorive and put the backup in its original place. Always exit before copying. Some files cannot be copied while it is open, and the restored data may fail to open.
 
-On the first start after upgrading from an older version, Memo backs up the entire old research database to `workspace\research_workspace\research_workspace_v1.before-files.sqlite3` before exporting records to files. When a damaged database is rebuilt, the old file stays beside it under `research_workspace_v1.damaged-<数字>.sqlite3`. If you tell Memo to forget a memory or conversation, it also clears the same record's original text from these retained databases. A copy too damaged to open and clean is reported in the runtime log on each startup. You can delete that file yourself.
+On the first start after upgrading from an older version, Memo backs up the entire old research database to `workspace\research_workspace\research_workspace_v1.before-files.sqlite3` before exporting records to files. When a damaged database is rebuilt, the old file stays beside it under `research_workspace_v1.damaged-<n>.sqlite3`. If you tell Memo to forget a memory or conversation, it also clears the same record's original text from these retained databases. A copy too damaged to open and clean is reported in the runtime log on each startup. You can delete that file yourself.
 
 **Move to another computer.**
 
