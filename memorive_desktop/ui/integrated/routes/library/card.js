@@ -1,7 +1,8 @@
 /* The card of the open paper as a person reads it (library.card_view, memorive/documents/library/card_reading.py),
-   first in the right panel of a paper that has a card: its research question, main findings, key numbers with
-   what and under which conditions they were measured, and its limitations, each with the places in the paper it
-   comes from. A place opens its passage beneath it (a table with the captions next to it, the card's quote in
+   first in the right panel of a paper that has a card, folded to one line (its research question) so the paper's
+   files stay near: opened, its research question, main findings, key numbers with what and under which conditions
+   they were measured, and its limitations, each with the places in the paper it comes from. Long text, the
+   candidate places and the conditions are shortened until asked for. A place opens its passage beneath it (a table with the captions next to it, the card's quote in
    bold) and, for a PDF, the page itself (library.card_source, drawn by the bundled PDF engine). The other fields
    are folded under "more", the card's own bookkeeping under the technical details. An Agent's card text is made
    from the same view (memorive/research/workspace/connected_notes.py) and names the same version and places.
@@ -11,7 +12,9 @@
   const root = document.getElementById('desktop-library-preview');
   if (!root) return;
   const i18n = Memorive.i18n;
-  const FIRST_NUMBERS = 8;
+  const FIRST_NUMBERS = 4;
+  const LONG_TEXT = 280;  // characters a part's text shows in full; longer text shows its first lines
+  const FEW_CANDIDATES = 2;  // candidate places listed as they are; more are behind a count
   let shown = null;  // {id, sequence, receipt, pdf}
   let sequence = 0;
 
@@ -41,6 +44,15 @@
     return line;
   };
 
+  // The card's head: its name, as the panel's other sections are headed, and one line under it (the research
+  // question, or what keeps the card from showing).
+  const head = (line) => {
+    const words = make('span', 'library-card-summary');
+    words.append(keyed('h4', 'library.card'), line);
+    return words;
+  };
+  const said = (key) => head(keyed('small', key));
+
   const section = () => {
     let element = root.querySelector('#library-card-view');
     if (!element) {
@@ -53,7 +65,8 @@
   };
 
   // Where a part comes from, in the order the Agent's card text has it (connected_notes.where): page, section or
-  // the card's own words for the place, passage, "table", and the candidate mark. compact: page and passage only.
+  // the card's own words for the place, passage, "table", and the candidate mark. compact (the lines of places): page
+  // and passage only when the page is known; the whole place is the button's tip and heads its opened passage.
   const where = (place, { compact = false, marked = true } = {}) => {
     if (place.state === 'unlocated' && !place.label) return keyed('span', 'library.card.unlocated');
     const parts = [];
@@ -84,7 +97,7 @@
     const open = holder.querySelector(':scope > .library-card-passage');
     const same = open?.dataset.chunk === String(place.chunk_id) && open.dataset.button === button.dataset.place;
     open?.remove();
-    holder.querySelectorAll('[aria-expanded="true"]').forEach((item) => item.setAttribute('aria-expanded', 'false'));
+    holder.querySelectorAll('.desktop-library-inline-link[aria-expanded="true"]').forEach((item) => item.setAttribute('aria-expanded', 'false'));
     if (same) return;
     button.setAttribute('aria-expanded', 'true');
     const passage = make('blockquote', 'library-card-passage');
@@ -137,21 +150,46 @@
   };
 
   // The places a field comes from: a line of those it quotes in full, then one of the passages it was only drawn
-  // from, each place set apart from the next.
+  // from, each place set apart from the next. More than a few candidates are behind their count.
   const sourceLines = (holder, sources) => {
     const exact = sources.filter((place) => place.state === 'exact');
     const rest = sources.filter((place) => place.state !== 'exact');
-    [[exact, 'library.card.sources', 0], [rest, 'library.card.candidates', exact.length, { compact:true, marked:false }]]
+    [[exact, 'library.card.sources', 0, { compact:true }], [rest, 'library.card.candidates', exact.length, { compact:true, marked:false }]]
       .forEach(([places, key, start, options]) => {
         if (!places.length) return;
         const line = make('p', 'library-card-sources');
-        line.append(keyed('span', key, null, 'desktop-research-muted'), document.createTextNode(' '));
+        const list = make('span');
         places.forEach((place, index) => {
-          if (index) line.append(keyed('span', 'library.card.separator', null, 'desktop-research-muted'));
-          line.append(sourceButton(holder, place, start + index, options));
+          if (index) list.append(keyed('span', 'library.card.separator', null, 'desktop-research-muted'));
+          list.append(sourceButton(holder, place, start + index, options));
         });
+        if (key === 'library.card.candidates' && places.length > FEW_CANDIDATES) {
+          const count = keyed('button', 'library.card.candidates.count', { count:places.length }, 'text-button desktop-research-muted');
+          count.type = 'button';
+          count.setAttribute('aria-expanded', 'false');
+          list.hidden = true;
+          count.addEventListener('click', () => {
+            list.hidden = !list.hidden;
+            count.setAttribute('aria-expanded', String(!list.hidden));
+          });
+          line.append(count, document.createTextNode(' '), list);
+        } else line.append(keyed('span', key, null, 'desktop-research-muted'), document.createTextNode(' '), list);
         holder.append(line);
       });
+  };
+
+  // A part's own text; a long one shows its first lines until asked for in full.
+  const partText = (tag, words) => {
+    const element = own(tag, words);
+    if (String(words).length <= LONG_TEXT) return [element];
+    element.classList.add('library-card-clamp');
+    const all = keyed('button', 'library.card.text.all', null, 'text-button');
+    all.type = 'button';
+    all.addEventListener('click', () => {
+      const whole = element.classList.toggle('library-card-clamp') === false;
+      i18n.set(all, whole ? 'library.card.text.less' : 'library.card.text.all');
+    });
+    return [element, all];
   };
 
   const field = (part, key) => {
@@ -162,7 +200,7 @@
       const list = make('ul');
       part.items.forEach((item) => list.append(own('li', item)));
       block.append(list);
-    } else part.items.forEach((item) => block.append(own('p', item)));
+    } else part.items.forEach((item) => block.append(...partText('p', item)));
     block.append(checked(part.checked));
     sourceLines(block, part.sources || []);
     return block;
@@ -185,7 +223,7 @@
       about.append(line);
     }
     const line = make('p', 'library-card-sources');
-    line.append(sourceButton(about, entry.source, 0), document.createTextNode(' '), checked(entry.checked));
+    line.append(sourceButton(about, entry.source, 0, { compact:true }), document.createTextNode(' '), checked(entry.checked));
     about.append(line);
     holder.append(value, about);
   };
@@ -221,16 +259,20 @@
       view.limitations.forEach((item, index) => {
         const row = own('li', item.text);
         const line = make('p', 'library-card-sources');
-        line.append(sourceButton(row, item.source, index));
+        line.append(sourceButton(row, item.source, index, { compact:true }));
         row.append(line);
         list.append(row);
       });
       block.append(list);
     } else block.append(keyed('p', 'library.card.limits.none', null, 'desktop-research-muted'));
+    // The conditions are often many, so they are folded under their count.
     const conditions = field(view.conditions, 'library.card.conditions');
     if (conditions) {
-      conditions.querySelector('h4').replaceWith(keyed('p', 'library.card.conditions', null, 'desktop-research-muted'));
-      block.append(conditions);
+      const folded = make('details', 'library-card-conditions');
+      folded.append(keyed('summary', 'library.card.conditions.count', { count:view.conditions.items.length }));
+      conditions.querySelector('h4').remove();
+      folded.append(...conditions.childNodes);
+      block.append(folded);
     }
     return block;
   };
@@ -259,7 +301,7 @@
       view.outlook.forEach((item, index) => {
         const row = own('li', item.text);
         const line = make('p', 'library-card-sources');
-        line.append(sourceButton(row, item.source, index));
+        line.append(sourceButton(row, item.source, index, { compact:true }));
         row.append(line);
         list.append(row);
       });
@@ -277,20 +319,28 @@
     return folded;
   };
 
+  // Folded each time a paper is opened: one line, the card and its research question.
   const render = (element, receipt) => {
     const view = receipt.view;
+    const folded = make('details', 'library-card-fold');
+    const summary = make('summary');
+    const icon = make('span', 'desktop-settings-disclosure-icon', '›');
+    icon.setAttribute('aria-hidden', 'true');
+    const question = view.question?.items?.[0];
+    summary.append(head(question ? own('small', question) : keyed('small', 'library.card.open')), icon);
     const version = make('p', 'desktop-research-muted');
     version.append(keyed('span', 'library.card.version', { hash:String(view.version.sha256 || '').slice(0, 12) }));
-    for (const text of [view.version.made_at ? i18n.dateTime(view.version.made_at) : null, view.version.model]) {
-      if (text) version.append(document.createTextNode(' · '), own('span', text));
+    for (const words of [view.version.made_at ? i18n.dateTime(view.version.made_at) : null, view.version.model]) {
+      if (words) version.append(document.createTextNode(' · '), own('span', words));
     }
     version.title = view.version.sha256 || '';
-    element.replaceChildren(keyed('h4', 'library.card'), version);
-    if (!view.chunks_known) element.append(keyed('p', 'library.card.no-chunks', null, 'desktop-research-muted'));
+    folded.append(summary, version);
+    if (!view.chunks_known) folded.append(keyed('p', 'library.card.no-chunks', null, 'desktop-research-muted'));
     for (const block of [field(view.question, 'library.card.question'), field(view.findings, 'library.card.findings'),
       numbers(view), limitations(view), more(view), machine(view)]) {
-      if (block) element.append(block);
+      if (block) folded.append(block);
     }
+    element.replaceChildren(folded);
   };
 
   const forget = () => {
@@ -312,7 +362,7 @@
       return;
     }
     element.hidden = false;
-    element.replaceChildren(keyed('h4', 'library.card'), keyed('p', 'library.card.reading', null, 'desktop-research-muted'));
+    element.replaceChildren(said('library.card.reading'));
     let receipt;
     try {
       receipt = await Memorive.service.call('library.card_view', { artifact_id:card.dataset.id });
@@ -320,10 +370,8 @@
       if (current !== sequence) return;
       let storage = null;
       try { storage = JSON.parse(card.dataset.storage || 'null'); } catch (_error) { storage = null; }
-      const said = /STORAGE_/.test(String(error?.message || '')) && Memorive.storage
-        ? own('p', Memorive.storage.problem(error, storage), 'desktop-research-muted')
-        : keyed('p', 'library.card.failed', null, 'desktop-research-muted');
-      element.replaceChildren(keyed('h4', 'library.card'), said);
+      element.replaceChildren(/STORAGE_/.test(String(error?.message || '')) && Memorive.storage
+        ? head(own('small', Memorive.storage.problem(error, storage))) : said('library.card.failed'));
       return;
     }
     if (current !== sequence) return;
@@ -333,7 +381,7 @@
       return;
     }
     if (receipt?.status !== 'PASS') {
-      element.replaceChildren(keyed('h4', 'library.card'), keyed('p', 'library.card.unreadable', null, 'desktop-research-muted'));
+      element.replaceChildren(said('library.card.unreadable'));
       return;
     }
     shown = { id:card.dataset.id, receipt, pdf:null };

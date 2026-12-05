@@ -37,6 +37,9 @@ Memorive.i18n.define({
   // as in the card text an Agent gets (memorive/research/workspace/connected_notes.py), so both read the same.
   'library.card': ['卡片', 'Card', 'カード'],
   'library.card.reading': ['正在读卡片…', 'Reading the card…', 'カードを読み込み中…'],
+  'library.card.open': ['展开看研究问题、发现和出处', 'Open for the question, findings and sources', '開くと研究課題・発見・出典を表示'],
+  'library.card.text.all': ['展开全文', 'Show all', '全文を表示'],
+  'library.card.text.less': ['收起', 'Show less', '折りたたむ'],
   'library.card.failed': ['卡片现在读不了，请刷新后再试', 'The card cannot be read now; refresh and try again', 'カードを今は読めません。再読み込みしてからお試しください'],
   'library.card.unreadable': ['这张卡片的格式读不出来，可以在下方用其他程序打开 Card.md', 'This card’s format cannot be read here; open Card.md below in another program', 'このカードの形式はここでは読めません。下の Card.md を別のプログラムで開いてください'],
   'library.card.no-chunks': ['这篇的片段文件读不到，出处只写卡片自己记下的位置', 'The passages of this paper could not be read; places are as the card wrote them', 'この文献の本文断片を読めないため、出典はカードに書かれた位置だけです'],
@@ -59,6 +62,8 @@ Memorive.i18n.define({
   'library.card.sources': ['出处', 'Sources', '出典'],
   'library.card.candidates': ['候选', 'Candidates', '候補'],
   'library.card.separator': ['；', '; ', '；'],
+  'library.card.candidates.count': ['候选 {count} 处', '{count} candidates', '候補 {count} 件'],
+  'library.card.conditions.count': ['适用条件 · {count} 条', 'Conditions · {count}', '適用条件 · {count} 件'],
   'library.card.page': ['第 {pages} 页', 'p. {pages}', '{pages} ページ'],
   'library.card.table': ['表格', 'table', '表'],
   'library.card.candidate-mark': ['（候选）', ' (candidate)', '（候補）'],

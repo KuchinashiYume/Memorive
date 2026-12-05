@@ -49,7 +49,22 @@
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
 /* The card of a paper in the library's right panel (routes/library/card.js): a paper-review-panel with the places
    its parts come from, and the inbox's PDF page beneath an opened passage. */
-#library-card-view .library-card-part {margin-top:18px;}
+#library-card-view {padding-top:4px;padding-bottom:4px;}
+#library-card-view > .library-card-fold {margin:0;}
+#library-card-view > .library-card-fold > summary {display:flex;min-height:42px;align-items:center;justify-content:space-between;gap:10px;list-style:none;}
+#library-card-view > .library-card-fold > summary::-webkit-details-marker {display:none;}
+#library-card-view > .library-card-fold > summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:9px;}
+#library-card-view > .library-card-fold > summary .desktop-settings-disclosure-icon {color:var(--text-secondary);transition:transform 160ms cubic-bezier(.2,.8,.2,1);}
+#library-card-view > .library-card-fold[open] > summary .desktop-settings-disclosure-icon {transform:rotate(90deg);}
+#library-card-view .library-card-summary {display:grid;min-width:0;gap:2px;padding:6px 0;}
+#library-card-view .library-card-summary h4 {margin:0;}
+#library-card-view .library-card-summary small {overflow:hidden;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.45;text-overflow:ellipsis;white-space:nowrap;}
+#library-card-view .library-card-fold[open] .library-card-summary small {display:none;}
+#library-card-view .library-card-part {margin-top:12px;font-size:var(--memo-size-small);line-height:1.5;}
+#library-card-view .library-card-part h4 {margin:0 0 4px;}
+#library-card-view .library-card-part :is(p,li,dd,summary) {margin:0;font-size:var(--memo-size-small);line-height:1.5;}
+#library-card-view .library-card-part :is(ul,details) {margin:4px 0;}
+#library-card-view .library-card-clamp {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:5;}
 #library-card-view .library-card-sources {margin:6px 0 0;font-size:var(--memo-size-small);line-height:1.6;}
 #library-card-view .library-card-sources .desktop-library-inline-link {word-break:normal;}
 #library-card-view .desktop-library-inline-link[aria-expanded="true"] {color:var(--link-hover);text-decoration:underline;}
