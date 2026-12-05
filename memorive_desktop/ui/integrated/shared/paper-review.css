@@ -20,7 +20,7 @@
   #desktop-library-preview .desktop-library-card time {grid-column:1 / 3;}
   #desktop-library-preview .desktop-library-card .badge {grid-column:1 / 3;grid-row:3;justify-self:start;}
 }
-.paper-review-panel {padding-top:16px;border-top:1px solid var(--border-default);min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:90px;}
+.paper-review-panel {min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:90px;}
 #desktop-tasks-preview .desktop-tasks-node-status {min-width:0;max-width:140px;white-space:normal;flex-wrap:wrap;justify-content:flex-end;}
 #desktop-tasks-preview .desktop-tasks-node-status .paper-review-pause-hint {order:-1;max-width:112px;overflow-wrap:anywhere;text-align:right;}
 /* A pause point, or the models a queued file waits for: the line beside the state, left of its dot. Waiting, the dot is yellow. */
@@ -34,8 +34,10 @@
 #desktop-inbox-preview .desktop-inbox-state.has-wait-note .desktop-inbox-wait-note {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #desktop-tasks-preview .paper-review-logic-task p {margin:8px 0;font-size:var(--memo-size-small);}
 :is(.paper-review-dialog,.paper-review-panel) {box-sizing:border-box;font:inherit;line-height:1.65;background:var(--surface-primary,#FFFDF9);color:var(--text-primary,#33302A);}
-:is(.paper-review-dialog,.paper-review-panel)>.toolbar-group {display:flex;align-items:center;justify-content:space-between;gap:16px;}
-:is(.paper-review-dialog,.paper-review-panel) h4 {margin:18px 0 8px;}
+:is(.paper-review-dialog>.toolbar-group,.paper-review-panel>.inspector-section>.toolbar-group) {display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.paper-review-panel>.inspector-section>.toolbar-group h4 {margin:0;}
+.paper-review-dialog h4 {margin:18px 0 8px;}
+.paper-review-panel .paper-review-source-body h4 {margin:16px 0 8px;}
 :is(.paper-review-dialog,.paper-review-panel) select {max-width:100%;background:var(--surface-primary,#FFFDF9);color:inherit;}
 :is(.paper-review-dialog,.paper-review-panel) details {margin:12px 0;}
 :is(.paper-review-dialog,.paper-review-panel) summary {cursor:pointer;}
@@ -45,8 +47,55 @@
 :is(.paper-review-dialog,.paper-review-panel) fieldset {border:1px solid var(--border-subtle,#d8d2c7);border-radius:8px;margin:14px 0;padding:12px;min-width:0;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-field {display:grid;gap:6px;margin:10px 0;}
 :is(.paper-review-dialog,.paper-review-panel) input,:is(.paper-review-dialog,.paper-review-panel) textarea {box-sizing:border-box;width:100%;border-radius:7px;padding:8px;font:inherit;}
-:is(.paper-review-dialog,.paper-review-panel) form>button {margin:10px 8px 0 0;}
+.paper-review-dialog form>button {margin:10px 8px 0 0;}
+.paper-review-panel form {display:grid;gap:8px;}
+.paper-review-panel form>:is(select,textarea) {width:100%;}
+/* A form's buttons are icons (review.js iconButton) in one row at the end, below its fields: add, then save. */
+.paper-review-actions {display:flex;justify-content:flex-end;align-items:center;gap:8px;}
+/* Its fields have the light border and corner of the settings' controls (LAYOUT.md) and a fixed size: a text box is not
+   resized by dragging, so it stays inside the panel. */
+.paper-review-panel form>:is(select,textarea) {border:1px solid var(--border-default);border-radius:var(--radius-control);}
+.paper-review-panel form>textarea {resize:none;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+/* The verdict above a report's details (review.js openReport): a pass in green, each check that failed in red; scoped
+   to the library like the panel's rule that lets paragraphs inherit their colour (route-base.css). */
+.paper-review-verdict {display:grid;gap:6px;margin:10px 0;}
+.paper-review-verdict p {margin:0;}
+#desktop-library-preview .paper-review-verdict p.paper-review-pass {color:var(--green-text);}
+#desktop-library-preview .paper-review-verdict p.paper-review-problem {color:var(--red-text);}
+#desktop-library-preview .paper-review-verdict p.paper-review-concern {color:var(--yellow-text);}
+.paper-review-panel .inspector-section > details {margin:0;}
+.paper-review-panel .inspector-section > details + details {margin-top:8px;}
+.paper-review-more[open] > summary {margin-bottom:8px;}
+.paper-review-panel .paper-review-more-values {margin-top:4px;}
+/* A source's checks in a report as a strip, drawn as the presets of the retrieval weights draw theirs
+   (chat/workspace.css .memo-weight-strip): done in green, chosen but not done in grey, left out by the limit in yellow. */
+.paper-review-panel dd:has(> .paper-review-strip) {display:flex;align-items:center;}
+.paper-review-strip {display:flex;gap:2px;width:100%;height:8px;border-radius:var(--radius-inset);overflow:hidden;background:var(--border-subtle);}
+.paper-review-strip > i {min-width:2px;}
+.paper-review-strip > i.done {background:var(--green-indicator);}
+.paper-review-strip > i.open {background:var(--border-strong);}
+.paper-review-strip > i.left {background:var(--yellow-indicator);}
+.paper-review-panel .paper-review-muted {color:var(--text-secondary);}
+/* A file's numeric check rules, expanded below their button in the inbox's side panel (review.js openBindings): the
+   panel's lines between rules, light fields of a fixed size, no box inside the panel (LAYOUT.md, COLOURS.md). */
+/* The row that opens them is drawn like the logic analysis row above it: icon, name with count and its help; at the
+   end the plus and the arrow, which turns down while the rules are open. */
+#desktop-inbox-preview .paper-review-rules-row {margin-top:12px;}
+#desktop-inbox-preview .paper-review-rules-toggle {display:inline-flex;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--memo-size-small);text-align:left;cursor:pointer;}
+#desktop-inbox-preview .paper-review-rules-row #paper-review-rules-add {margin-left:auto;}
+#desktop-inbox-preview .paper-review-rules-row .desktop-settings-disclosure-icon {display:inline-flex;color:var(--text-secondary);}
+#desktop-inbox-preview .paper-review-rules-row:has(.paper-review-rules-toggle[aria-expanded="true"]) .desktop-settings-disclosure-icon {transform:rotate(90deg);}
+#desktop-inbox-preview .paper-review-bindings {display:grid;gap:10px;margin-top:12px;min-width:0;}
+#desktop-inbox-preview .desktop-inbox-logic-option .paper-review-bindings p {margin:0;}
+#desktop-inbox-preview .paper-review-bindings form {display:grid;gap:10px;min-width:0;}
+#desktop-inbox-preview .paper-review-bindings fieldset {margin:0;padding:12px 0 0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;min-width:0;}
+#desktop-inbox-preview .paper-review-bindings fieldset fieldset {padding-top:8px;border-top:0;}
+#desktop-inbox-preview .paper-review-bindings legend {padding:0;}
+#desktop-inbox-preview .paper-review-bindings .paper-review-field {display:grid;gap:6px;margin:8px 0;}
+#desktop-inbox-preview .paper-review-bindings :is(select,textarea,input:not([type=checkbox])) {box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:inherit;font:inherit;}
+#desktop-inbox-preview .paper-review-bindings textarea {resize:none;}
+#desktop-inbox-preview .paper-review-rule-head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
 /* The card of a paper in the library's right panel (routes/library/card.js): a paper-review-panel with the places
    its parts come from, and the inbox's PDF page beneath an opened passage. */
 #library-card-view {padding-top:4px;padding-bottom:4px;}

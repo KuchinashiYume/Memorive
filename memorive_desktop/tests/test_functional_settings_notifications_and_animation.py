@@ -57,8 +57,8 @@ def _save_directories(api: ProductApi, workspace: Path, artifacts: Path) -> None
 
 def test_external_library_contract_persists_provider_kind() -> None:
     settings = default_settings()
-    assert SETTINGS_SCHEMA_VERSION == "SettingsTemplate-v8"
-    assert STORE_SCHEMA_VERSION == "SettingsStoreEnvelope-v8"
+    assert SETTINGS_SCHEMA_VERSION == "SettingsTemplate-v9"
+    assert STORE_SCHEMA_VERSION == "SettingsStoreEnvelope-v9"
     assert settings["directories"]["external_library"] == {
         "enabled": False,
         "provider_kind": "NONE",

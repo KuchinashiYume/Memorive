@@ -200,7 +200,8 @@ class StructureDesktop:
         with self.lock:
             entry,_,_=self._entry(self._read(),job_id)
             return context_pack(entry['bundle_path'],list(entry['confirmations']),budget=budget)
-    def numeric_review(self,job_id,rules=None):
+    def numeric_review(self,job_id,rules=None,policy=None):
+        """policy: the task's automatic numeric checks (data_review/policy.py); the review service gives it."""
         from memorive.documents.data_review.engine import analyze,extract,NUMBER,UNITS
         with self.lock:
             entry,receipt,value=self._entry(self._read(),job_id)
@@ -233,7 +234,7 @@ class StructureDesktop:
                                           'review_receipt':entry['confirmations'][block['block_id']]}
                         records.append(record)
             raw=(Path(entry['bundle_path'])/receipt['rawmd_file']).read_text('utf-8')
-            report=analyze(raw,source_id=job_id,rules=rules or [],supplemental_records=records)
+            report=analyze(raw,source_id=job_id,rules=rules or [],supplemental_records=records,policy=policy)
             return {'report':report,'confirmed_structure_records':records,'structure_id':value['structure_id'],
                     'admission':'EXPLICIT_RULE_BINDINGS_REQUIRED','cloud_calls':0}
     def call(self,method,params):

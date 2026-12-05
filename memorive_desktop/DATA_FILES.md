@@ -66,7 +66,12 @@ A paper folder is found through its job, as before; a later version gathers them
 Paper folders stay as they are inside. The two reports the library shows as `数据分析摘要.md` and
 `逻辑分析报告.md` are `checks/data.md` and `checks/logic.md` in the folder, written again when a newer one is
 published; reports published before were saved beside the products as `<report id>.md` and are still read there.
-`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A note of the user on a
+`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A data report
+from v2.10 on (`LiteratureDataReport-v2`) also holds `numeric_review`: the automatic checks the task froze from the settings
+(`workflow_config.numeric_review_policy`: sources, limit, rule and format versions), the fixed limits, the source of each rule
+(an automatic source or `SUBMITTED`, bound to the paper in the inbox), and per source whether it was on and how many rules it
+found, how many of those a rule bound by hand with the same id took the place of, and how many it chose, completed and left
+out by the limit. Reports before it, and the card-gap rechecks of those, have no such field and are read as they are. A note of the user on a
 finding is a line of `review.jsonl` (written before its row in the review database); the review service's start
 gives the database the notes the files hold and writes the files for notes only the database holds. When the review database is lost, the start first makes the review job of each document job again (from the job's own snapshot) where `checks/history/` holds its reports, takes each report whose `report_sha256` holds, and the current one `data.jsonl` / `logic.jsonl` names; a location offline is looked at again at the next start.
 

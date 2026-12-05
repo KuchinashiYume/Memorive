@@ -32,6 +32,22 @@ def render(report):
     }.items():
         if key in scope:
             lines+=['- '+t(*names)+': '+str(scope[key])]
+    review=report.get('numeric_review')
+    if review:  # reports from before v2.10 keep no automatic-check settings, and their bytes stay as written
+        sources={'printed_arithmetic':('印刷算式','Printed arithmetic','印刷された計算式'),
+                 'table_percentage':('比例表','Percentage tables','割合の表'),
+                 'p_domain':('p 值取值范围','p-value range','p 値の範囲'),
+                 'spread_domain':('SD、SE 取值范围','SD and SE range','SD・SE の範囲'),
+                 'explicit_sd_se':('写明的 SE = SD/√n','Written SE = SD/√n','明記された SE = SD/√n')}
+        lines+=['','## '+t('自动核查设置','Automatic checks','自動確認の設定'),'',
+                t('每篇最多自动核查：','Automatic checks per paper at most: ','1 本あたりの自動確認の上限：')+str(review['policy']['max_auto_checks'])]
+        for source,row in review['sources'].items():
+            done=(row['selected'],row['completed'],row['left_by_limit'])
+            lines.append('- '+t(*sources[source])+': '+(t('已关闭','turned off','オフ') if not row['enabled'] else t(
+                '选入 {}，完成 {}，因上限未查 {}','{} chosen, {} completed, {} left out by the limit','選択 {}、完了 {}、上限で未確認 {}').format(*done)))
+        bound=review['submitted']
+        lines.append('- '+t('本篇人工规则','Rules bound to this paper','この論文に指定したルール')+': '+t(
+            '{} 项，完成 {} 项','{}, {} completed','{} 件、完了 {} 件').format(bound['selected'],bound['completed']))
     if report.get('descriptions'):
         d=report['descriptions'];lines+=['','## '+t('数值描述','Numeric descriptions','数値の記述'),'',
           t('数值对象：','Numeric objects: ','数値項目：')+str(d['record_count'])+'; '+t('表格：','Tables: ','表：')+str(d['table_count']),

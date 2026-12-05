@@ -2287,7 +2287,8 @@
 
 #desktop-settings-preview .desktop-settings-risk { display:grid; grid-template-columns:10px minmax(0,1fr) auto auto; align-items:center; gap:8px; }
 
-#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:start; gap:8px; }
+/* What a switched-off step means for new tasks: a yellow dot and its words, without a ground (one frame per block). */
+#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:center; gap:8px; color:var(--text-secondary); font-size:var(--memo-size-small); }
 
 #desktop-settings-preview .desktop-settings-bypass-warning[hidden] { display:none; }
 
@@ -3562,7 +3563,7 @@
 #desktop-library-preview .desktop-library-card .badge { display:flex; width:max-content; min-width:calc(4em + 30px); max-width:100%; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 
 /* A paper's outcome in the detail column: its parts go to the next line when the column is narrow. */
-.key-value dd[data-library-paper-row] .badge { flex-wrap:wrap; white-space:normal; border-radius:12px; }
+.key-value dd[data-library-paper-row] .badge { flex-wrap:wrap; white-space:normal; border-radius:var(--radius-control); }
 #desktop-chat-preview .desktop-library-card .badge { display:flex; width:88px; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
@@ -4168,6 +4169,8 @@
 #desktop-settings-preview .desktop-refinement-help { display:inline-flex; margin-left:8px; vertical-align:middle; }
 
 #desktop-settings-preview #settings-refinement-content-section .switch-copy > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-review :is(.switch-copy, #settings-numeric-limit-label) > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-right:12px; }
 
 #desktop-settings-preview .desktop-refinement-help .desktop-settings-help-tooltip { width:min(430px,calc(100cqw - 44px)); }
 

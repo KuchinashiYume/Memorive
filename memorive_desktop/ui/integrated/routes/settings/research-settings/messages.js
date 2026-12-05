@@ -146,7 +146,7 @@ Memorive.i18n.define({
   // Advanced › memory: a project connected to folders of the user's own (memory-folder.js).
   'rs.pf.open': ['项目文件夹', 'Project folders', 'プロジェクトフォルダー'],
   'rs.pf.title': ['项目文件夹 · {name}', 'Project folders · {name}', 'プロジェクトフォルダー · {name}'],
-  'rs.pf.help': ['把项目接到你电脑上的一个文件夹，比如代码仓库。在那里打开 Claude Code、Codex，它们从 AGENTS.md 里 memo 写的一段知道去哪接着做。写之前先列出要改的每个文件。', 'Connect the project to a folder on your computer, such as a code repository. Claude Code or Codex opened there learns from memo’s part of AGENTS.md where to resume the work. Every file to change is listed before anything is written.', 'プロジェクトを PC 上のフォルダー（コードのリポジトリなど）につなぎます。そこで開いた Claude Code や Codex は、AGENTS.md の memo の段落から作業の再開場所を知ります。書き込む前に、変更するファイルを一つずつ表示します。'],
+  'rs.pf.help': ['把项目接到电脑上的一个文件夹，比如代码仓库；在那里打开的 Claude Code、Codex 从 AGENTS.md 知道去哪接着做。', 'Connects the project to a folder on your computer, such as a code repository; Claude Code or Codex opened there learns from AGENTS.md where to resume.', 'プロジェクトを PC 上のフォルダー（コードのリポジトリなど）につなぎ、そこで開いた Claude Code や Codex が AGENTS.md から続きの場所を知るようにします。'],
   'rs.pf.none': ['还没有接文件夹', 'No folder connected yet', 'まだフォルダーにつないでいません'],
   'rs.pf.connected': ['已接上', 'Connected', '接続中'],
   'rs.pf.at': ['项目文件夹：{folder}', 'Project folder: {folder}', 'プロジェクトフォルダー：{folder}'],

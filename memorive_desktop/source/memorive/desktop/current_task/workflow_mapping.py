@@ -11,7 +11,7 @@ from memorive.platform.json_files import canonical_sha256
 from memorive.models.capabilities import EMBEDDING, infer_api_model_capability
 from memorive.documents.workflow.capacity import describe_capacity
 from memorive.documents.workflow.contracts import (
-    ANALYSIS_FOR_CARD, BASE_CARD, CARD_WITH_ANALYSIS, bind_context_profile, plan_definition,
+    ANALYSIS_FOR_CARD, BASE_CARD, CARD_WITH_ANALYSIS, DATA_NODE, bind_context_profile, plan_definition,
 )
 
 
@@ -400,6 +400,10 @@ def build_core_execution_snapshot(
         runtime_ids = {settings_id: runtime_id for settings_id, runtime_id, *_ in Core_NODES}
         payload["readiness_reasons"] = [{"node_id": runtime_ids[node_id], "reason_code": reason}
                                         for node_id, reason in blockers.items()]
+    if any(node["node_id"] == DATA_NODE for node in payload["workflow_definition"]["nodes"]):
+        # The data review's automatic checks as the settings choose them now; the task keeps them (policy.py).
+        from memorive.documents.data_review.policy import frozen
+        payload["workflow_config"]["numeric_review_policy"] = frozen(accepted["workflow"]["numeric_review"])
     if document_structure_config is not None:
         from memorive.documents.processing.document_structure.bundle import normalize_config
         payload["workflow_config"]["document_structure"] = normalize_config(deepcopy(dict(document_structure_config)))

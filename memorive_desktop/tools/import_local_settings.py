@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,hashlib,json,shutil,sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'source'))
-from memorive.desktop.settings.contracts import validate_settings,STORE_SCHEMA_VERSION
+from memorive.desktop.settings.contracts import validate_settings,SETTINGS_SCHEMA_VERSION,STORE_SCHEMA_VERSION
 from memorive.platform.json_files import canonical_sha256
 from memorive.platform.sensitive import scan_sensitive
 
@@ -78,6 +78,18 @@ def import_settings(source:Path,destination:Path):
    elif set(value)!={'schema_version','enabled','shortcut_entries','reminder_scope','hide_sensitive_names'}:
     raise ValueError('ASSISTANT_SETTINGS_FIELDS_INVALID')
   if relative==SETTINGS_FILES[0]:
+   if value.get('schema_version')=='SettingsStoreEnvelope-v8':
+    # COMPATIBILITY (兼容): an earlier v2.10 copy, checked as it was written, then given the choice of automatic
+    # numeric checks it did not have (desktop/settings/store.py add_numeric_review) in the new profile's copy.
+    from memorive.desktop.settings.store import add_numeric_review
+    old=value.get('settings')
+    if not isinstance(old,dict) or old.get('schema_version')!='SettingsTemplate-v8' or value.get('settings_sha256')!=canonical_sha256(old):
+     raise ValueError('SETTINGS_CHECKSUM_MISMATCH')
+    old['schema_version']=SETTINGS_SCHEMA_VERSION;add_numeric_review(old)
+    value.update(schema_version=STORE_SCHEMA_VERSION,settings=validate_settings(old),revision=int(value['revision'])+1)
+    value['settings_sha256']=canonical_sha256(value['settings'])
+    migrations.append({'path':relative,'source_sha256':hashlib.sha256(raw).hexdigest(),'schema_version':STORE_SCHEMA_VERSION})
+    raw=(json.dumps(value,ensure_ascii=False,indent=2)+'\n').encode('utf8')
    if value.get('schema_version')!=STORE_SCHEMA_VERSION:raise ValueError('SETTINGS_VERSION_UNSUPPORTED')
    settings=validate_settings(value['settings'])
    if value.get('settings_sha256')!=canonical_sha256(settings):raise ValueError('SETTINGS_CHECKSUM_MISMATCH')
