@@ -708,7 +708,7 @@ The Agent and your material are on this computer. They communicate through a sma
 
 In Research Chat, open the project you want to share. Go to **Settings** → **Research Chat & Connections** and select **Normal Mode** at the upper right. In **For your agents**, click your Agent and choose what it can do. Click **Connect**, then **Copy the configuration**. Paste the configuration as shown below and reopen the Agent.
 
-| Agent | Where to paste it (`~` is your user folder, usually `C:\Users\你的用户名`) |
+| Agent | Where to paste it (`~` is your user folder, usually `C:\Users\your-username`) |
 |---|---|
 | Codex | At the end of `~/.codex/config.toml` |
 | Claude Code | In `.mcp.json` in the project folder. Create it if needed. Approve the server when asked the first time. |
@@ -777,6 +777,13 @@ A project contains work items, each with a name, status (active, paused, or done
 | Lesson | Something useful elsewhere | The API returns at most 32 items per call. |
 
 Each record shows the Agent that wrote it, when it wrote it, and what it relied on, such as your words or a file. Ask the Agent to correct a mistake. The previous version is retained.
+
+**Connect your own project folder.** A research project can connect to a folder on your computer, such as a code repository. Once connected, Memo writes two things to that folder.
+
+- `.memorive/project.json` records the project ID and the locations of `STATE.md`, `conventions.md`, and `inbox.md`.
+- A short English section between two markers in `AGENTS.md` tells the Agent to read `STATE.md` and `conventions.md` first. It lists the tools for resuming and recording work and says to use `inbox.md` when Memo is closed. If a `CLAUDE.md` exists in the folder or a parent folder (Claude Code then does not read `AGENTS.md`), Memo writes the same section to the folder's `CLAUDE.md` as well.
+
+Go to **Settings** → **Research Chat & Connections**, select **Advanced Configuration** at the upper right, and find **Memory folder** under **Memory**. (In Normal Mode, **Manage memories** on the **Memory** row leads to the same place.) On the project's row, click **Project folders**, then **Choose a folder to connect**. After you choose a folder, Memo lists every file it will change and writes only when you click **Connect**. It leaves the text outside the markers intact, and after you click **Disconnect** the files are as they were. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
 
 Four things to know:
 
@@ -1076,7 +1083,7 @@ The program and data are in separate folders. Data includes settings, conversati
 
 **Back up your data.** Memorive has no separate backup feature. Exit Memorive. Copy the whole data folder and each added storage location. Find the data folder on the built-in row under **Storage locations**. To restore it, exit Memorive and put the backup in its original place. Always exit before copying. Some files cannot be copied while it is open, and the restored data may fail to open.
 
-On the first start after upgrading from an older version, Memo backs up the entire old research database to `workspace\research_workspace\research_workspace_v1.before-files.sqlite3` before exporting records to files. When a damaged database is rebuilt, the old file stays beside it under `research_workspace_v1.damaged-<数字>.sqlite3`. If you tell Memo to forget a memory or conversation, it also clears the same record's original text from these retained databases. A copy too damaged to open and clean is reported in the runtime log on each startup. You can delete that file yourself.
+On the first start after upgrading from an older version, Memo backs up the entire old research database to `workspace\research_workspace\research_workspace_v1.before-files.sqlite3` before exporting records to files. When a damaged database is rebuilt, the old file stays beside it under `research_workspace_v1.damaged-<n>.sqlite3`. If you tell Memo to forget a memory or conversation, it also clears the same record's original text from these retained databases. A copy too damaged to open and clean is reported in the runtime log on each startup. You can delete that file yourself.
 
 **Move to another computer.**
 
