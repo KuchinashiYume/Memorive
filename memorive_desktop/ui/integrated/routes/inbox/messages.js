@@ -18,12 +18,4 @@ Memorive.i18n.define({
   'inbox.processed.state.FAILED': ['失败', 'Failed', '失敗'],
   'inbox.processed.state.CANCELLED': ['已取消', 'Cancelled', '取消済み'],
   'inbox.processed.state.RUNNING': ['处理中', 'Running', '処理中'],
-  // The analysis choice of the chosen card (shared/review.js, inbox.set_processing_plan): the plan of this paper,
-  // by default the one in the settings. {plan} is one of the two plan names below.
-  'inbox.plan.label': ['做分析', 'Analyse', '分析する'],
-  'inbox.plan.settings': ['按设置：{plan}。在这里改只对这篇生效。', 'From the settings: {plan}. A change here is for this paper only.', '設定どおり：{plan}。ここで変えるとこの論文だけに適用します。'],
-  'inbox.plan.chosen': ['这篇：{plan}。', 'This paper: {plan}.', 'この論文：{plan}。'],
-  'inbox.plan.frozen': ['已随任务冻结：{plan}。', 'Frozen with the task: {plan}.', 'タスクとともに固定：{plan}。'],
-  'inbox.plan.base_card': ['只做基础卡', 'base card only', '基本カードのみ'],
-  'inbox.plan.card_with_analysis': ['卡片和分析', 'card and analysis', 'カードと分析'],
 });

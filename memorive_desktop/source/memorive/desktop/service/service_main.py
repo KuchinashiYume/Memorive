@@ -502,8 +502,8 @@ async def run(
     from memorive.documents.processing.document_structure.desktop import StructureDesktop
     structure_controller=StructureDesktop(MaterialPlaces(folders.path_for).jobs,MaterialPlaces(folders.path_for))
 
-    def core_workflow_snapshot(plan: str | None = None) -> Mapping[str, object]:
-        """The job shape for a new task: plan base_card or card_with_analysis, by default the settings' choice."""
+    def core_workflow_snapshot() -> Mapping[str, object]:
+        """The job shape for a new task; its processing plan follows the analysis step's switch in the settings."""
         state = settings_controller.get_state()
         settings = state.get("settings") if isinstance(state, Mapping) else None
         revision = state.get("revision") if isinstance(state, Mapping) else None
@@ -520,7 +520,6 @@ async def run(
             settings_revision=revision,
             local_model_profiles=local_profiles,
             document_structure_config=structure_controller.snapshot(),
-            plan=plan,
         )
 
     inbox_controller.workflow_snapshot_provider = core_workflow_snapshot

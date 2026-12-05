@@ -930,7 +930,7 @@
       const steps = [...flowList.querySelectorAll('.desktop-settings-flow-step')];
       steps.forEach((step) => {
         const node = step.querySelector('.desktop-settings-node');
-        // With the analysis off a new task is a base card (01–05): the steps after the analysis are not in its plan.
+        // With the analysis off a new task is a base card (01–05): the steps that only serve the analysis are skipped with it.
         const notPlanned = !isFlowNodeEnabled('analysis') && ['context', 'judgment-review', 'human'].includes(node.dataset.step);
         node.dataset.planned = String(!notPlanned);
         const disabled = notPlanned || (node.dataset.optional === 'true' && node.dataset.enabled === 'false');
@@ -944,7 +944,7 @@
         if (disabled) {
           step.classList.remove('state-green', 'state-yellow', 'state-red', 'link-green', 'link-yellow', 'link-red');
           step.classList.add('state-disabled');
-          if (notPlanned) setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.not-planned', '不在计划内');
+          if (notPlanned) setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.not-planned', '随分析跳过');
           else setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.disabled', '已禁用');
         } else if ((mappedOption && mappedOption.state !== 'green')
           || (node.dataset.profileRef?.startsWith('cli:') && !mappedOption)) {

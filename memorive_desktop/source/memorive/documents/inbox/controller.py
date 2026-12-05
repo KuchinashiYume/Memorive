@@ -735,11 +735,7 @@ class InboxController:
                     str(item.get("item_id") or ""),
                 ),
             )
-            waiting_plans: set = set()
             for item in candidates:
-                # A full task without an analysis model does not hold up the base cards queued after it.
-                if item.get("processing_plan") in waiting_plans:
-                    continue
                 next_attempt = int(item.get("dispatch_attempt", 0)) + 1
                 try:
                     receipt = self.dispatch(
@@ -749,8 +745,7 @@ class InboxController:
                         ),
                     )
                 except WorkflowNotReady:
-                    waiting_plans.add(item.get("processing_plan"))  # the files of this plan wait for the same models
-                    continue
+                    break  # every other file waits for the same models
                 dispatched_item_ids.append(str(item["item_id"]))
                 if receipt.get("replayed") is not True:
                     new_dispatch_count += 1
@@ -867,25 +862,6 @@ class InboxController:
         (WorkflowNotReady), and its card says so."""
         return item.get('item_kind') != 'SESSION_REFINEMENT' and item.get('source_kind') in {'picker', 'drop'}
 
-    def _workflow_snapshot(self, provider, item: Mapping[str, Any]):
-        """The job shape a task of this file would freeze: the processing plan chosen for it (set_processing_plan),
-        else the one in settings at the time."""
-        plan = item.get("processing_plan")
-        return provider(plan) if plan else provider()
-
-    def _plan_from_settings(self) -> str | None:
-        """The plan a new task takes from the settings now (base_card or card_with_analysis); None when the
-        workflow cannot be read: the detail then shows the choice without saying what the settings give."""
-        provider = getattr(self, "workflow_snapshot_provider", None)
-        if provider is None:
-            return None
-        try:
-            plan = provider()["workflow_definition"].get("processing_plan") or {}
-        except Exception as error:  # noqa: BLE001
-            _LOG.warning("inbox detail: workflow snapshot failed (%s)", type(error).__name__)
-            return None
-        return plan.get("kind")
-
     @_freeze_selection
     def dispatch(self, item_id: str, *, idempotency_key: str, failpoint: str | None = None) -> dict[str, Any]:
         key = require_identifier(idempotency_key, "idempotency_key")
@@ -913,7 +889,8 @@ class InboxController:
         if self._uses_workflow(item):
             provider=getattr(self,'workflow_snapshot_provider',None)
             if provider:
-                params['workflow_snapshot']=self._workflow_snapshot(provider, item)
+                # The plan (whether the analysis runs) is the workflow's, set in the settings; dispatch freezes it.
+                params['workflow_snapshot']=provider()
                 if params['workflow_snapshot'].get('configuration_ready') is not True:
                     raise WorkflowNotReady()  # before any intent is written (contracts.py)
                 params['literature_review']={'logic_selected':bool(item.get('logic_review_selected',False)),
@@ -957,20 +934,6 @@ class InboxController:
                 raise InboxError('INBOX_REVIEW_ALREADY_DISPATCHED')
             row['logic_review_selected']=selected
         return self.store.update_item(item_id,'LOGIC_REVIEW_SELECTION',change)
-
-    @_freeze_selection
-    def set_processing_plan(self, item_id: str, *, plan: str | None) -> dict[str, Any]:
-        """One paper's plan: base_card (the card only) or card_with_analysis; None follows the settings. Like the
-        logic review choice, it can change until the file is dispatched; the dispatch freezes it."""
-        if plan not in {None, 'base_card', 'card_with_analysis'}:
-            raise InboxError('INBOX_PROCESSING_PLAN_INVALID')
-        def change(row):
-            if row.get('item_kind')=='SESSION_REFINEMENT' or row.get('state') not in {'QUEUED','ERROR'} or row.get('job_id'):
-                raise InboxError('INBOX_REVIEW_ALREADY_DISPATCHED')
-            if self.store.has_pending_intent(item_id):
-                raise InboxError('INBOX_REVIEW_ALREADY_DISPATCHED')
-            row['processing_plan']=plan
-        return self.store.update_item(item_id,'PROCESSING_PLAN_SELECTION',change)
 
     @_freeze_selection
     def set_data_bindings(self, item_id: str, *, bindings: list) -> dict[str, Any]:
@@ -1432,19 +1395,16 @@ class InboxController:
         waiting: dict[str, Mapping[str, Any]] = {}
         if provider:
             pending = {intent["item_id"] for intent in self.store.list_intents("PENDING")}
-            by_plan: dict[Any, list[Mapping[str, Any]]] = {}
-            for item in visible:
-                if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending:
-                    by_plan.setdefault(item.get("processing_plan"), []).append(item)
-            # Asked once per plan: a full task can wait for the analysis model while a base card is ready.
-            for items in by_plan.values():
+            items = [item for item in visible
+                     if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending]
+            if items:
                 # The list only shows: when the workflow cannot be read (settings state, local models, document
                 # structure), the cards say "queued" as before and dispatch reports the error.
                 try:
-                    snapshot = self._workflow_snapshot(provider, items[0])
+                    snapshot = provider()
                 except Exception as error:  # noqa: BLE001
                     _LOG.warning("inbox projection: workflow snapshot failed (%s)", type(error).__name__)
-                    continue
+                    snapshot = {"configuration_ready": True}
                 if snapshot.get("configuration_ready") is not True:
                     waiting.update({item["item_id"]: snapshot for item in items})
         cards = []
@@ -1467,7 +1427,6 @@ class InboxController:
                     "waiting_for_models": item["item_id"] in waiting,
                     "embedding_status": waiting[item["item_id"]].get("embedding_status") if item["item_id"] in waiting else None,
                     "waiting_for_steps": list(waiting[item["item_id"]].get("readiness_blockers") or []) if item["item_id"] in waiting else [],
-                    "processing_plan": item.get("processing_plan"),
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),
@@ -1571,11 +1530,6 @@ class InboxController:
             "message_count": item.get("message_count"),
             "job_id": item.get("job_id"),
             "logic_review_selected":bool(item.get('logic_review_selected',False)),
-            "processing_plan":item.get('processing_plan'),
-            # The plan choice applies to files processed with the workflow's models; the settings' plan is what
-            # "follow the settings" (processing_plan None) would freeze now.
-            "plan_choice":self._uses_workflow(item),
-            "plan_from_settings":self._plan_from_settings() if self._uses_workflow(item) else None,
             **({"outcome": self._outcome(item["job_id"], look_for_files=True)}
                if item["state"] in {"HANDED_OFF", "ERROR"} and item.get("job_id") else {}),
             "review_choice_frozen":bool(item.get('job_id') or self.store.has_pending_intent(item_id)),

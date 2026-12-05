@@ -332,7 +332,7 @@ def build_core_execution_snapshot(
     elif plan not in (BASE_CARD, CARD_WITH_ANALYSIS):
         raise ValueError("CORE_PROCESSING_PLAN_KIND_INVALID")
     definitions, execution_nodes, unbound = _core_node_definitions(accepted, services, cli_service_enabled)
-    # The plan decides whether 07 runs; a full plan chosen for one paper runs it with analysis off in settings.
+    # The plan decides whether 07 runs.
     execution_nodes["07_ANALYSIS"]["enabled"] = plan == CARD_WITH_ANALYSIS
     # Node 06 depends on two nodes: vector retrieval stays in node 02's embedding space, while how much
     # material it may assemble is planned against node 07's analysis capacity. Both stay explicit so the UI
