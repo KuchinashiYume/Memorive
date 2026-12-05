@@ -482,13 +482,13 @@
     },
     {
       "path": "product/desktop/help/en-US/design.md",
-      "sha256": "f7723a98f54dc6e2cf69e7161e6b8e91f2fdb17cab9a1a68e066dc77d0f6e4ac",
-      "bytes": 91339
+      "sha256": "150d4351f0e824424dfc3b5fdd89187e74f834312fb1addd94c72f81535f3e05",
+      "bytes": 91430
     },
     {
       "path": "product/desktop/help/en-US/design.pdf",
-      "sha256": "9300c0a4278b55647b8be88f1f612e4a1dc1bc1f5b9ed96ee02a6660fff307df",
-      "bytes": 3719240
+      "sha256": "c809629eeb56e3050e955893f275bbfee06ed84e5a8c8ec415770526c94eff23",
+      "bytes": 3557444
     },
     {
       "path": "product/desktop/help/en-US/figures/1-2-walk.jpg",
@@ -842,13 +842,13 @@
     },
     {
       "path": "product/desktop/help/ja-JP/design.md",
-      "sha256": "48e58e164df3b36b658bcb2cd4b1fabbd3944b8ff4335a5bf48b0b0f8369445c",
-      "bytes": 105644
+      "sha256": "b463cbf897033697884d3b048ae1dc834a1131f2ba85b982b8126c83b335d0b9",
+      "bytes": 105965
     },
     {
       "path": "product/desktop/help/ja-JP/design.pdf",
-      "sha256": "c3a81540c7baba3c20d61c43328186184fee5ae5c838218370a00ff171ae7ae1",
-      "bytes": 5394831
+      "sha256": "3e30c9d52136ccb3a3707b6a7b17a99bb753493f2fde4cc49e9dcf90f28159f8",
+      "bytes": 5330017
     },
     {
       "path": "product/desktop/help/ja-JP/figures/1-2-walk.jpg",
@@ -1232,13 +1232,13 @@
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "55d269e43f56ae02c8aaf58b833a595151d7f0c8149aff597e6d280f140ead7b",
-      "bytes": 571823
+      "sha256": "6028abf34a56675cf3a84ae18b7a8128889f44843de35ee9da72e67095b8fb8c",
+      "bytes": 571914
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",
-      "sha256": "fc3f2462d416992082ad2e8abdec57d316caab51f72dc6f79315ebd6e982a5a7",
-      "bytes": 614853
+      "sha256": "6bfb1884f56872d1665645776914a6a80d9636666bbde5d250246fb876017daa",
+      "bytes": 615174
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
