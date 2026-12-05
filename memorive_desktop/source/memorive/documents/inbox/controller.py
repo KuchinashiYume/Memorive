@@ -57,6 +57,18 @@ def _freeze_selection(method):
     return locked
 
 
+# The item of an analysis asked of a card (documents/workflow/card_analysis.py ITEM_KIND): it refers to a delivered card
+# and holds no file. Its request is made through request_card_analysis below.
+_CARD_ANALYSIS = "CARD_ANALYSIS"
+
+
+def _asked_fields(item: Mapping[str, Any]) -> dict[str, Any]:
+    """What an analysis asked of a card shows of its request: the card it is about and the question as typed."""
+    if item.get("item_kind") != _CARD_ANALYSIS:
+        return {}
+    return {"card_ref": immutable(item.get("card_ref")), "user_question": item.get("user_question")}
+
+
 class InboxController:
     def __init__(
         self,
@@ -120,6 +132,8 @@ class InboxController:
 
     def _dropped(self, item) -> None:
         sha256 = item.get("content_sha256")
+        if item.get("item_kind") == _CARD_ANALYSIS:
+            return   # an analysis asked of a card holds no file of the paper
         if self.mover is not None and sha256 and not self.store.active_content_items(sha256, exclude_item_id=item["item_id"]):
             self.mover.dropped(sha256)
 
@@ -777,7 +791,9 @@ class InboxController:
     def retry_import(self, item_id: str, source: Path | str, *, retry_id: str) -> dict[str, Any]:
         require_identifier(retry_id, "retry_id")
         current = self.store.read_item(item_id)
-        if current["state"] != "ERROR" or not current.get("error", {}).get("retryable"):
+        # An analysis asked of a card imports nothing: a failed one is retried from its task.
+        if (current["state"] != "ERROR" or not current.get("error", {}).get("retryable")
+                or current.get("item_kind") == _CARD_ANALYSIS):
             raise InboxError("INBOX_IMPORT_RETRY_NOT_ALLOWED")
         self.store.update_item(
             item_id,
@@ -825,6 +841,14 @@ class InboxController:
                     lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None}),
                 )
             pending_intents.append(intent["intent_id"])
+        # An analysis asked of a card whose request stopped between its item and its intent: it says so instead of
+        # waiting as queued; asking again with the same request writes the intent (card_analysis.request).
+        with_intent = {intent["item_id"] for intent in self.store.list_intents()}
+        for item in self.store.list_items():
+            if (item.get("item_kind") == _CARD_ANALYSIS and item["state"] == "QUEUED" and not item.get("job_id")
+                    and item["item_id"] not in with_intent):
+                recovered.append(self._mark_error(item["item_id"], InboxError("INBOX_CARD_ANALYSIS_REQUEST_INCOMPLETE",
+                                                                              retryable=True)))
         return {
             "schema_version": "InboxRecoveryReceipt-v1",
             "recovered_item_ids": [row["item_id"] for row in recovered],
@@ -1191,6 +1215,10 @@ class InboxController:
         skipped = []
         for item_id in accepted_item_ids:
             item = self.store.read_item(item_id)
+            if item.get("item_kind") == _CARD_ANALYSIS:
+                # Not a file: an analysis asked of a card is stopped from its task, and undo could not queue it again.
+                skipped.append({"item_id": item_id, "reason": "CARD_ANALYSIS_STOPPED_FROM_TASK"})
+                continue
             if item["state"] not in {"QUEUED", "ERROR"}:
                 skipped.append({"item_id": item_id, "reason": f"STATE_{item['state']}_INELIGIBLE"})
                 continue
@@ -1413,7 +1441,8 @@ class InboxController:
         for item in sorted(visible, key=key):
             state = item["state"]
             is_refinement = item.get("item_kind") == "SESSION_REFINEMENT"
-            selectable = state in {"QUEUED", "ERROR"} and not is_refinement
+            asked = item.get("item_kind") == _CARD_ANALYSIS
+            selectable = state in {"QUEUED", "ERROR"} and not is_refinement and not asked
             cards.append(
                 {
                     "item_id": item["item_id"],
@@ -1440,11 +1469,13 @@ class InboxController:
                             else {"QUEUED", "ERROR"}
                         )
                         and not batch_mode
+                        and not asked
                     ),
+                    **_asked_fields(item),
                     "selectable": selectable if batch_mode else False,
                     "selection_disabled_reason": None if selectable else ("处理中不可批量操作" if state == "PROCESSING" else "导入中不可批量操作"),
                     "preview_mode": "NONE"
-                    if item.get("item_kind") == "SESSION_REFINEMENT"
+                    if item.get("item_kind") in {"SESSION_REFINEMENT", _CARD_ANALYSIS}
                     else "PROPERTY_ONLY"
                     if item.get("extension") in {".docx", ".pptx", ".xlsx"}
                     else "READ_ONLY_PREVIEW",
@@ -1537,15 +1568,40 @@ class InboxController:
             "review_choice_frozen":bool(item.get('job_id') or self.store.has_pending_intent(item_id)),
             "data_review_bindings":immutable(item.get('data_review_bindings',[])),
             "error": immutable(item.get("error")),
+            **_asked_fields(item),
             "sample": item.get("source_kind") == "sample",
             "created_at": item.get("created_at"),
             "updated_at": item.get("updated_at"),
             "preview_mode": "NONE"
-            if item.get("item_kind") == "SESSION_REFINEMENT"
+            if item.get("item_kind") in {"SESSION_REFINEMENT", _CARD_ANALYSIS}
             else "PROPERTY_ONLY"
             if item.get("extension") in {".docx", ".pptx", ".xlsx"}
             else "READ_ONLY_PREVIEW",
         }
+
+    def request_card_analysis(self, request_id: str, card_ref: Any, source_ref: Any, user_question: Any) -> dict[str, Any]:
+        """Ask a question of a delivered card: a task of its own that runs 06 to 08 on that card and its chunks
+        (documents/workflow/card_analysis.py request). The window sends its request id, the card and chunks as the
+        paper's detail gives them (card_ref, source_ref) and the question as typed. The answer: QUEUED with item_id and
+        intent_id (job_id once the worker has started it; item_detail follows it), NOT_READY with the steps that have
+        no usable model (nothing is kept), or the first answer again for the same request id."""
+        require_identifier(request_id, "request_id")
+        requester = getattr(self, "card_analysis_requester", None)
+        if requester is None:
+            raise InboxError("INBOX_CARD_ANALYSIS_UNAVAILABLE")
+        from memorive.documents.workflow.card_analysis import CardAnalysisRefused
+        try:
+            return requester(request_key="desktop:" + request_id, card_ref=card_ref, source_ref=source_ref,
+                             user_question=user_question)
+        except CardAnalysisRefused as refused:
+            raise InboxError(str(refused)) from None
+
+    def card_analysis_readiness(self) -> dict[str, Any]:
+        """Whether a question can be asked of a card now: the same readiness a request gets (no task, no call)."""
+        provider = getattr(self, "card_analysis_readiness_provider", None)
+        if provider is None:
+            raise InboxError("INBOX_CARD_ANALYSIS_UNAVAILABLE")
+        return provider()
 
     def close_session(self) -> dict[str, Any]:
         pending = [item for item in self.store.list_items() if item["state"] == "TRASHED"]

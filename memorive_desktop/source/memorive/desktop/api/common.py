@@ -61,6 +61,7 @@ STORAGE_METHODS=frozenset(_STORAGE_METHODS)
 
 INBOX_METHODS = frozenset({
     "inbox.set_logic_review", "inbox.set_data_bindings",
+    "inbox.request_card_analysis", "inbox.card_analysis_readiness",
     "inbox.get_contract", "inbox.import_paths", "inbox.enqueue_session_refinement",
     "inbox.find_session_refinement", "inbox.begin_session_refinement",
     "inbox.complete_session_refinement", "inbox.get_auto_run",

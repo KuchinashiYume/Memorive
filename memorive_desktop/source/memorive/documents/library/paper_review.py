@@ -6,6 +6,11 @@ What has to be opened before the run can be confirmed follows the plan the run's
 full plan and for every task from before plans existed. A plan this version cannot read is never confirmed, nor
 is a task none of whose products can be shown. Before a confirmation the files are looked for again: the library
 list keeps what it saw of a job until the job changes.
+
+An analysis asked of a card later (documents/workflow/card_analysis.py) is reviewed on its own: opening and
+confirming that version (its task and its hash) is kept apart from the paper's receipt, under "subjects" in the same
+state file. It never confirms the card, the card's confirmation never covers it, and two analyses with the same text
+are two versions. Earlier programs read the file as before and leave "subjects" alone.
 """
 from copy import deepcopy
 import hashlib
@@ -52,7 +57,8 @@ class PaperReview:
         if not self.path.exists():
             return {'schema_version':'DesktopPaperReviewState-v1','versions':{}}
         value = json.loads(self.path.read_text(encoding='utf-8'))
-        if value.get('schema_version') != 'DesktopPaperReviewState-v1' or not isinstance(value.get('versions'), dict):
+        if (value.get('schema_version') != 'DesktopPaperReviewState-v1' or not isinstance(value.get('versions'), dict)
+                or not isinstance(value.get('subjects', {}), dict)):
             raise ValueError('PAPER_REVIEW_STATE_INVALID')
         return value
 
@@ -144,9 +150,84 @@ class PaperReview:
                     'review_files_valid':valid, 'review_manifest_sha256':digest,
                     'file_review_states':{key:('复核通过' if confirmed else '待人工复核') for key in manifest['files']}}
 
+    def asked_analysis(self, artifact_id):
+        """The library entry of the analysis file of an analysis asked of a card, or None for any other file."""
+        entry = self.library.core_entries_by_artifact_id.get(artifact_id)
+        if entry and entry['artifact_kind'] == 'CORE_ANALYSIS' and (entry.get('row') or {}).get('card_analysis'):
+            return entry
+        return None
+
+    @staticmethod
+    def _subject_key(entry):
+        """One analysis version: its task and its hash."""
+        return 'analysis:' + entry['job_id'] + ':' + entry['content_sha256']
+
+    def analysis_metadata(self, artifact_id):
+        """The review of one analysis asked of a card, by its file's id: opened and confirmed on its own. Its file is
+        compared with its hash again once it was written since the last look."""
+        with self.lock:
+            entry = self.asked_analysis(artifact_id) if artifact_id else None
+            if entry is None:
+                # Its analysis file is gone (artifact_id None in asked_analyses): nothing to open or confirm.
+                return {'review_opened':False, 'review_confirmed':False, 'review_opened_at':None,
+                        'review_confirmed_at':None, 'review_files_valid':True, 'review_required':['core-analysis'],
+                        'review_missing':['core-analysis'], 'review_version_sha256':None}
+            subject = self._load().get('subjects', {}).get(self._subject_key(entry), {})
+            present, valid = os.path.isfile(entry['private_path']), True
+            if subject and present:
+                try:
+                    found = os.stat(entry['private_path'])
+                    written = (found.st_mtime_ns, found.st_size)
+                    if self._compared.get(self._subject_key(entry)) != written:
+                        self.library.read_core_entry_file(entry, root_field='artifact_root', path_field='private_path',
+                                                          sha256_field='content_sha256', error_scope='ARTIFACT')
+                        self._compared[self._subject_key(entry)] = written
+                except (OSError, ValueError):
+                    valid = False
+            opened = present and valid and artifact_id in subject.get('opened_files', {})
+            confirmed = opened and bool(subject.get('confirmed_at'))
+            return {'review_opened':opened, 'review_confirmed':confirmed,
+                    'review_opened_at':subject.get('opened_at') if opened else None,
+                    'review_confirmed_at':subject.get('confirmed_at') if confirmed else None,
+                    'review_files_valid':valid, 'review_required':['core-analysis'],
+                    'review_missing':[] if present else ['core-analysis'],
+                    'review_version_sha256':entry['content_sha256']}
+
+    def _open_analysis(self, artifact_id, entry):
+        self.library.read_core_entry_file(entry, root_field='artifact_root', path_field='private_path',
+                                          sha256_field='content_sha256', error_scope='ARTIFACT')
+        state = self._load()
+        subject = state.setdefault('subjects', {}).setdefault(self._subject_key(entry), {
+            'subject_kind':'analysis', 'job_id':entry['job_id'], 'artifact_id':artifact_id,
+            'sha256':entry['content_sha256'],
+            'based_on_card':deepcopy(entry['row']['card_analysis']['based_on_card']), 'opened_files':{}})
+        subject['opened_files'][artifact_id] = entry['content_sha256']
+        subject['opened_at'] = self.library.utc_now()
+        self._write(state)
+        return self.analysis_metadata(artifact_id)
+
+    def _confirm_analysis(self, artifact_id, entry, expected_sha256):
+        if expected_sha256 is not None and str(expected_sha256).upper() != entry['content_sha256']:
+            raise ValueError('PAPER_REVIEW_VERSION_CHANGED')
+        if not os.path.isfile(entry['private_path']):
+            raise ValueError('PAPER_REVIEW_REQUIRED_FILE_MISSING:core-analysis')
+        self.library.read_core_entry_file(entry, root_field='artifact_root', path_field='private_path',
+                                          sha256_field='content_sha256', error_scope='ARTIFACT')
+        state = self._load()
+        subject = state.get('subjects', {}).get(self._subject_key(entry))
+        if not subject or artifact_id not in subject.get('opened_files', {}):
+            raise ValueError('PAPER_REVIEW_OPEN_ANALYSIS_REQUIRED')
+        subject.setdefault('confirmed_at', self.library.utc_now())
+        self._write(state)
+        return {'status':'PASS', 'artifact_id':artifact_id, 'review':self.analysis_metadata(artifact_id),
+                'source_file_mutations':0, 'canonical_registry_mutations':0}
+
     def open(self, artifact_id):
         # Native caller invokes only after a successful external file open.
         with self.lock:
+            asked = self.asked_analysis(artifact_id)
+            if asked is not None:
+                return self._open_analysis(artifact_id, asked)
             logical,digest,manifest,required,complete = self.snapshot(artifact_id, verify=True)
             state = self._load()
             key = logical + ':' + digest
@@ -157,14 +238,23 @@ class PaperReview:
             self._write(state)
             return self.metadata(logical)
 
-    def confirm(self, artifact_id):
+    def confirm(self, artifact_id, expected_sha256=None):
+        """Confirm a paper's run (by its row or any of its run's files), or one analysis asked of its card (by that
+        analysis file). expected_sha256: the version the person saw (review_manifest_sha256 of the run,
+        review_version_sha256 of an analysis); another one now is refused (PAPER_REVIEW_VERSION_CHANGED), so a
+        version that changed meanwhile is opened again first."""
         with self.lock:
+            asked = self.asked_analysis(artifact_id)
+            if asked is not None:
+                return self._confirm_analysis(artifact_id, asked, expected_sha256)
             names, missing, refusal = self._wanted(self.library.core_row_aliases.get(artifact_id, artifact_id), look=True)
             if refusal:
                 raise ValueError(refusal)
             if missing:
                 raise ValueError('PAPER_REVIEW_REQUIRED_FILE_MISSING:' + ','.join(missing))
             logical,digest,manifest,required,complete = self.snapshot(artifact_id, verify=True)
+            if expected_sha256 is not None and str(expected_sha256) != digest:
+                raise ValueError('PAPER_REVIEW_VERSION_CHANGED')
             state = self._load()
             row = state['versions'].get(logical + ':' + digest)
             if not complete or not row or not required.issubset(set(row['opened_files'])):
