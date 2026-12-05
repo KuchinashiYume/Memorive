@@ -29,7 +29,9 @@ start" below).
   (`memorive/research/analysis`, `memorive/research/retrieval`) → the library (`memorive/documents/library`) shows the results. The
   current-task page lists the jobs (`CurrentTaskProductController.core_job_rows`); the library gets
   a row for each delivered file from `memorive/documents/library/core_products.py`, which keeps what it
-  knows of a job until the job's version changes and opens no file. Processing always happens in the
+  knows of a job until the job's version changes. Listing opens no product file; once per job version it
+  reads the job's own records of how its checks ran (`worker_result.json`, `worker_failure_receipt.json`,
+  through `memorive/documents/workflow/outcome.py`). Processing always happens in the
   data; a paper that belongs in another storage location is moved there when none of its jobs is at work
   (`memorive/documents/storage/mover.py`), its copies in the data are cleared, and fetched when a job of
   it starts (`copies.py`).

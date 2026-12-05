@@ -1,4 +1,5 @@
-"""The library lists the files of finished document jobs without reading them.
+"""The library lists the files of finished document jobs without opening them; it reads only each job's own records
+of how its checks ran, once per job version.
 
 The library page asks for every row on each click. What the listing knows of a job (CoreProducts) is kept until
 the job's version changes; a file's content is compared with the job's record when the file is opened.
@@ -89,7 +90,7 @@ def no_reading(monkeypatch):
     return start
 
 
-def test_a_listing_opens_no_file(desk, no_reading):
+def test_a_listing_opens_no_product_file(desk, no_reading):
     no_reading()
     rows = desk.shown()
     assert set(rows) == {"core-source-document", "core-card", "core-folder-manifest"}
