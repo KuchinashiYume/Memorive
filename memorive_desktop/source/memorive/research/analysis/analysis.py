@@ -439,10 +439,13 @@ def _default_region_check() -> None:
 def analyze(context_pack, question: str, *,
             data_ownership=None, legacy_data_ownership=None,
             ownership_route_profile=None, model_call=None,
-            region_check=None, output_language: str | None = None) -> AnalysisResult:
+            region_check=None, output_language: str | None = None,
+            question_origin: str = "app") -> AnalysisResult:
     """data_ownership is the old name of legacy_data_ownership, compared only. model_call defaults to
     call("analysis") with a cost record; an injected one is the manual (subscription) path or a test,
     without gateway or cost record. By default region_check runs for an overseas provider.
+    question_origin "user": a question the user asked of a delivered card, in whatever language they wrote it;
+    it is input, so the source-language check that the workflow's own question passes does not apply to it.
     """
     if not isinstance(question, str) or not question.strip():
         raise ValueError("RESEARCH_ANALYSIS: 问题为空(fail-loud、不发空 prompt)")
@@ -451,7 +454,8 @@ def analyze(context_pack, question: str, *,
                                              ownership_route_profile, model_call)
     by_cid = _blocks_by_chunk(context_pack)
     _check_region(region_check, model_call)
-    language, source_text = _question_language(context_pack, question, output_language)
+    language, source_text = _question_language(context_pack, question, output_language,
+                                               user_asked=question_origin == "user")
 
     payload = build_payload(context_pack, question, output_language=language)
     resp = (model_call or _default_model_call)(payload)
@@ -472,6 +476,7 @@ def analyze(context_pack, question: str, *,
     review_limits = review_limitations(getattr(context_pack, "card_review_qualifications", ()) or (), language)
     result = AnalysisResult(
         question=question.strip(),
+        question_origin=question_origin,
         review_limitations=review_limits,
         literature_support=tuple(lit),
         ai_general_knowledge=ai_general,
@@ -582,7 +587,7 @@ def _check_region(region_check, model_call):
         _default_region_check()
 
 
-def _question_language(context_pack, question, output_language):
+def _question_language(context_pack, question, output_language, *, user_asked=False):
     language = (
         normalize_source_language(output_language)
         if output_language is not None
@@ -592,7 +597,7 @@ def _question_language(context_pack, question, output_language):
         str(getattr(block, "content", "") or "")
         for block in getattr(context_pack, "blocks", ()) or ()
     )
-    if language is not None:
+    if language is not None and not user_asked:
         try:
             validate_generated_language(
                 source_text=source_text,

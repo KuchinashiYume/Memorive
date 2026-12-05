@@ -502,8 +502,9 @@ async def run(
     from memorive.documents.processing.document_structure.desktop import StructureDesktop
     structure_controller=StructureDesktop(MaterialPlaces(folders.path_for).jobs,MaterialPlaces(folders.path_for))
 
-    def core_workflow_snapshot() -> Mapping[str, object]:
-        """The job shape for a new task; its processing plan follows the analysis step's switch in the settings."""
+    def workflow_snapshot(plan: str | None = None) -> Mapping[str, object]:
+        """The job shape of a task: by default the plan the settings give; plan analysis_for_card for a question asked
+        of a delivered card (documents/workflow/card_analysis.py), an action of its own."""
         state = settings_controller.get_state()
         settings = state.get("settings") if isinstance(state, Mapping) else None
         revision = state.get("revision") if isinstance(state, Mapping) else None
@@ -520,7 +521,12 @@ async def run(
             settings_revision=revision,
             local_model_profiles=local_profiles,
             document_structure_config=structure_controller.snapshot(),
+            plan=plan,
         )
+
+    def core_workflow_snapshot() -> Mapping[str, object]:
+        """The job shape for a new task; its processing plan follows the analysis step's switch in the settings."""
+        return workflow_snapshot()
 
     inbox_controller.workflow_snapshot_provider = core_workflow_snapshot
     core_task_controls = TaskControlStore(folders.path_for("Core_TASK_CONTROLS"))
@@ -557,6 +563,12 @@ async def run(
         facade.get_job(job_id), core_worker.places, overrides=core_task_controls.overrides(job_id),
         look_for_files=look_for_files)
     core_worker.executor.review_service=reviews
+    # A question asked of a delivered card (documents/workflow/card_analysis.py): its task's input is frozen against
+    # the card task's record and products, and the workflow of plan analysis_for_card.
+    from memorive.documents.workflow import card_analysis
+    inbox_controller.card_analysis_requester = lambda **request: card_analysis.request(
+        inbox_controller, facade, core_worker.places, workflow_snapshot, **request)
+    inbox_controller.card_analysis_readiness_provider = lambda: card_analysis.readiness(workflow_snapshot)
     from memorive.documents.storage.copies import PaperCopies
     from memorive.documents.storage.mover import PaperMover
     from memorive.documents.storage.papers import PaperJobs

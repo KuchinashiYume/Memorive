@@ -15,7 +15,7 @@ from typing import Any, Mapping
 
 from memorive.platform.clock import utc_now
 from memorive.platform.folders import product_relative
-from memorive.documents.workflow.contracts import expected_products, plans_analysis, processing_plan
+from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, expected_products, plans_analysis, processing_plan
 
 CHECK_NODES = ("04_CARD_CROSS_CHECK", "08_JUDGMENT_CROSS_CHECK")
 
@@ -78,6 +78,9 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
         "missing_products": [],
         "products_checked_at": None,
     }
+    if plan is not None and plan["kind"] == ANALYSIS_FOR_CARD:
+        # An analysis asked of a card (card_analysis.py): the version it delivered, from the same record, or None.
+        outcome["analysis_version"] = (delivered.get("analysis_versions") or [None])[0]
     if products is not None:
         outcome.update(products=dict(products["products"]), products_checked_at=products["checked_at"],
                        missing_products=[artifact_id for artifact_id, row in products["products"].items()

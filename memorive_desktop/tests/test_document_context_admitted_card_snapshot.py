@@ -49,7 +49,8 @@ def test_context_uses_a_matching_card_body_and_binding(tmp_path, monkeypatch, mo
     monkeypatch.setattr(document_context, "document_candidates_from_sidecar", from_sidecar)
     run = SimpleNamespace(node_ids=[],completed=set(),stage_root=tmp_path,folder=tmp_path,paper_id="sample",
                           embedding={"enabled": mode != "source"}, bridge=SimpleNamespace(nodes={"06_CONTEXT_PACK": {}}),
-                          card_path=path,question="example",start=started.append)
+                          card_path=path,question="example",start=started.append,
+                          plan={"version": 1, "kind": "card_with_analysis"},question_origin="app",source_chunks_reason=None)
     executor = CorePipelineExecutor.__new__(CorePipelineExecutor)
     monkeypatch.setattr(executor,"_load_chunks",lambda folder,paper:([],{}))
     monkeypatch.setattr(executor, "prepare_vector_store", lambda: models.append("prepare"))

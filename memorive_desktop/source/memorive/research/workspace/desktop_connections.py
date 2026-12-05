@@ -159,10 +159,11 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             return None
         item = desktop_call('inbox.item_detail', {'item_id': previous['item_id']})
         job_id = item.get('job_id')
-        results, control_state = [], None
+        results, control_state, refs = [], None, None
         if job_id:
             job = service.call('get_job', {'job_id': job_id})
             control_state = job.get('control_state', job.get('job_control_state'))
+            refs = card_refs(job) if control_state == 'SUCCEEDED' else None
             # A finished job's card and analysis do not change; the paper may be in a storage location that
             # cannot be reached now.
             known = workspace.connections.results_of(document)
@@ -172,7 +173,47 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                 results = job_results(library, job_id)
         processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state, error=item.get('error'))
         processing.pop('last_observed_at', None)  # COMPATIBILITY (兼容): it was written at every look before
+        if refs:
+            processing['card_analysis_refs'] = refs   # what memo.job_submit kind analysis_for_card takes
         return {'processing': processing, 'results': results}
+
+    def analysis_submit(action):
+        """An analysis an app asked of a card: the inbox's common request (documents/workflow/card_analysis.py), keyed
+        by the action, so the action taken again after a restart reaches the same task."""
+        receipt = desktop_call('inbox.request_card_analysis', {
+            'request_id': action['id'], 'card_ref': action['card_ref'], 'source_ref': action['source_ref'],
+            'user_question': action['question']})
+        if receipt['status'] == 'NOT_READY':
+            raise ValueError('CARD_ANALYSIS_NOT_READY:' + ','.join(
+                blocker['node_id'] + ':' + blocker['reason_code'] for blocker in receipt['readiness']['blockers']))
+        return {'item_id': receipt['item_id'], 'intent_id': receipt['intent_id'], 'job_id': receipt['job_id'],
+                'state': 'QUEUED', 'route': 'inbox'}
+
+    def analysis_status(action):
+        """What became of an analysis an app asked: its task, and once it succeeded the analysis and its version record
+        (read with the library's hash check; reading opens nothing for a person and confirms nothing)."""
+        item = desktop_call('inbox.item_detail', {'item_id': action['result']['item_id']})
+        job_id, control_state, results, version = item.get('job_id'), None, [], None
+        if job_id:
+            job = service.call('get_job', {'job_id': job_id})
+            control_state = job.get('control_state', job.get('job_control_state'))
+            if control_state == 'SUCCEEDED':
+                results = job_results(library, job_id)
+                version = next((record['row'].get('card_analysis', {}).get('version')
+                                for _id, record, _path, _raw in library.core_job_files(job_id, {'CORE_ANALYSIS'})), None)
+        return {'item_id': item['item_id'], 'job_id': job_id, 'state': item['state'], 'control_state': control_state,
+                'error': item.get('error'), 'results': results, 'version': version}
+
+    def card_refs(job):
+        """The card and chunks of a delivered task, as an app passes them back to ask a question of the card."""
+        bindings = {row.get('artifact_id'): row for row in job.get('artifact_bindings') or []}
+        source = str((job.get('request', {}).get('input_hashes') or {}).get('input') or '').upper()
+        if 'core-card' not in bindings or 'core-chunks' not in bindings or not source:
+            return None
+        return {'card_ref': {'source_sha256': source, 'job_id': job['job_id'], 'artifact_id': 'core-card',
+                             'sha256': str(bindings['core-card']['sha256']).upper()},
+                'source_ref': {'job_id': job['job_id'], 'source_sha256': source,
+                               'chunks_ref': {'artifact_id': 'core-chunks', 'sha256': str(bindings['core-chunks']['sha256']).upper()}}}
 
     def retry(document, request_id):
         previous = (status(document) or {}).get('processing') or {}
@@ -184,6 +225,7 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     workspace.connections.processing_submit = submit
     workspace.connections.processing_status = status
     workspace.connections.processing_retry = retry
+    workspace.connections.analysis_submit = analysis_submit
     workspace.connections.processing_bibliography = bibliography
 
     # Actions still running when the desktop stopped did not finish; the user checks before retrying.
@@ -210,6 +252,9 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                 # The document is stored first: a refresh refused by another job's data
                 # leaves only the home page behind (kept as the last error below).
                 library.refresh_core_products()
+        # Analyses apps asked of cards, until their tasks end (memo.job_status reads what is kept).
+        for action in workspace.connections.asked_analyses():
+            workspace.connections.observe_action(action['id'], analysis_status(action))
 
     def pump():
         parted = False

@@ -27,6 +27,7 @@ _LOCALIZED_TEXT = {
     "zh": {
         "disclaimer": DISCLAIMER,
         "question": "问题：",
+        "custom": "【自定义分析】（问题原话随请求另行显示）",
         "literature": LABEL_LITERATURE,
         "ai_general": LABEL_AI_GENERAL,
         "risks": LABEL_RISKS,
@@ -46,6 +47,7 @@ _LOCALIZED_TEXT = {
     "en": {
         "disclaimer": "These are suggestions only; final judgment and writing remain your responsibility.",
         "question": "Question:",
+        "custom": "Custom analysis (the question, in the user's own words, is shown with the request)",
         "literature": "【Literature support with citations】",
         "ai_general": "【AI general knowledge not verified against your library】",
         "risks": "【Risks and uncertainties】",
@@ -65,6 +67,7 @@ _LOCALIZED_TEXT = {
     "ja": {
         "disclaimer": "以上は提案です。最終的な判断と執筆は利用者自身が行ってください。",
         "question": "質問：",
+        "custom": "【カスタム分析】（質問の原文は依頼とともに表示されます）",
         "literature": "【文献に基づく内容（引用付き）】",
         "ai_general": "【資料庫で未検証の AI 一般知識】",
         "risks": "【リスクと不確実性】",
@@ -187,10 +190,15 @@ class AnalysisResult:
     ownership_preflight_status: str | None = None
     ownership_propagation_receipt: dict | None = None
     review_limitations: tuple[str, ...] = ()
+    # "user": a question the user asked of a delivered card (v2.10), kept word for word in any language. The
+    # rendered analysis then opens with a heading in the source language; the question is shown with the request,
+    # never copied into the analysis text. "app": the workflow's own question (default; older pickles load as it).
+    question_origin: str = "app"
 
     def render(self, *, language: str | None = None) -> str:
         labels = _localized(language)
-        L = [f"{labels['question']} {self.question}", "", labels["literature"]]
+        heading = labels["custom"] if self.question_origin == "user" else f"{labels['question']} {self.question}"
+        L = [heading, "", labels["literature"]]
         if self.literature_support and any(c.facet_ids for c in self.literature_support):
             grouped = {}
             for claim in self.literature_support:

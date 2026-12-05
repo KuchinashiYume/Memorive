@@ -3,7 +3,9 @@ lists rows() and research's periodic reports read job_rows(). A job whose files 
 one row saying so (library/core-unavailable). Content is checked against the job's record when it is
 opened, not when listed. What is known of a job is kept until its version changes, since the library
 page asks for all rows on every click. A paper in a storage location that cannot be reached keeps
-its rows.
+its rows. An analysis asked of a card (documents/workflow/card_analysis.py) is a job of its own: its rows
+show the paper's original as the card's task shows it and say which card they were made from
+(row card_analysis); the library hangs them under that paper (product_controller.py).
 """
 from __future__ import annotations
 
@@ -58,6 +60,10 @@ class _Job(NamedTuple):
     held_elsewhere: Mapping[str, Any] | None = None  # its original stays in Zotero or Obsidian (storage/external.py)
     outcome: Mapping[str, Any] | None = None  # its plan and checks (documents/workflow/outcome.py)
     expected: tuple = ()  # the products a delivered job of its plan has
+    # An analysis asked of a card: its frozen input (resolved_task_input.card_analysis) and, once delivered, the
+    # version it recorded (worker_result.json, metrics.analysis_versions).
+    card_analysis: Mapping[str, Any] | None = None
+    analysis_version: Mapping[str, Any] | None = None
 
 
 class _Files(NamedTuple):
@@ -114,7 +120,11 @@ class CoreProducts:
             try:
                 rows.extend(self._rows_of(job, review_states, language))
             except (OSError, RuntimeError, ValueError) as error:
-                rows.append(self.unavailable_row(job.row, error))
+                row = self.unavailable_row(job.row, error)
+                if job.card_analysis is not None:
+                    # Still an analysis of the paper's card, which never takes the paper row's place.
+                    row["card_analysis"] = self._asked_of(job)
+                rows.append(row)
         return rows
 
     def failed_job_rows(self) -> list[dict[str, Any]]:
@@ -224,9 +234,13 @@ class CoreProducts:
                                          held_elsewhere=bool(resolved.get("held_elsewhere"))) if completed else ()
         except (KeyError, TypeError, ValueError):
             expected = ()   # a definition this version cannot read: only its bound files are shown
+        asked = resolved.get("card_analysis") if isinstance(resolved.get("card_analysis"), Mapping) else None
+        # Its version record comes with the outcome, from the one reading of the job's delivery record.
+        version = outcome.get("analysis_version")
         return _Job(status.get("observed_version"), row, bindings,
                     str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"],
-                    resolved.get("held_elsewhere"), outcome, tuple(expected))
+                    resolved.get("held_elsewhere"), outcome, tuple(expected), deepcopy(dict(asked)) if asked else None,
+                    deepcopy(dict(version)) if isinstance(version, Mapping) else None)
 
     def _files_of(self, job: _Job) -> _Files:
         """The files of a job. They are looked for again when the job changed, its products are in another place, or
@@ -240,8 +254,9 @@ class CoreProducts:
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
         files = self._find_files(job, products.resolve(strict=False))
-        # A missing source or product is looked for again on the next listing, so a restored file comes back.
-        if files.source_error is None and files.held is None and not files.missing:
+        # A missing source or product is looked for again on the next listing, so a restored file comes back. An
+        # analysis asked of a card shows the original as its card's task shows it now: never kept.
+        if files.source_error is None and files.held is None and not files.missing and job.card_analysis is None:
             self._files[job_id] = (job.version, products, files)
         return files
 
@@ -280,6 +295,8 @@ class CoreProducts:
         missing.extend((artifact_id, "BINDING_MISSING") for artifact_id in job.expected
                        if artifact_id not in bound and artifact_id != "core-source-document")
         checked_at = utc_now()
+        if job.card_analysis is not None:
+            return self._card_analysis_files(job, root, found, tuple(missing), checked_at)
 
         originals = [row for row in found if row[0] == "core-source-document"]
         if len(originals) > 1:
@@ -330,6 +347,26 @@ class CoreProducts:
             shown_files.append((artifact_id, file, sha256, file.stat().st_size))
         return _Files(root, shown_files, source, source_root, source_sha256, source_missing, looked_for,
                       held.get("held_by") if held else None, held_state, held, tuple(missing), checked_at)
+
+    def _card_analysis_files(self, job: _Job, root: Path, found: list, missing: tuple, checked_at: str) -> _Files:
+        """The files of an analysis asked of a card: its own products, and the paper's original as the card's task
+        shows it. Never looked for in the inbox or in an earlier layout: such a task keeps no input file."""
+        shown = [(artifact_id, file, sha256, file.stat().st_size) for artifact_id, file, sha256, _relative in found]
+        card_task = next(iter(self._delivered(str(job.card_analysis["card_ref"]["job_id"]))), None)
+        if card_task is None:
+            return _Files(root, shown, None, None, job.source_sha256, "Core_LIBRARY_CARD_TASK_UNAVAILABLE", None,
+                          missing=missing, checked_at=checked_at)
+        try:
+            card = self._files_of(card_task)
+        except (OSError, RuntimeError, ValueError) as error:
+            # The card's task cannot be shown (its products are gone, say): this task's own files still are.
+            return _Files(root, shown, None, None, job.source_sha256, self.projection_error_code(error), None,
+                          missing=missing, checked_at=checked_at)
+        # A card task whose products are gone may name no reason for its missing original; the rows of this task
+        # still need one, or they would not be grouped under the paper.
+        error = card.source_error or (None if card.source is not None else "Core_LIBRARY_CARD_SOURCE_UNAVAILABLE")
+        return _Files(root, shown, card.source, card.source_root, card.source_sha256, error,
+                      card.source_looked_for, card.held_by, card.held_state, card.held, missing, checked_at)
 
     def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
         """The file a binding names, its recorded sha256, and its path below the products."""
@@ -499,12 +536,24 @@ class CoreProducts:
         storage = {"id": BUILT_IN, "name": "", "path": "", "online": True} if location is None else {
             "id": location.id, "name": location.name, "path": str(location.path),
             "online": self.places.storage.online(location)}
+        asked = self._asked_of(job) if job.card_analysis is not None else None
         for row in rows:
             row.update(source)
             row["storage"] = dict(storage)
             row["product_files"] = deepcopy(product_files)
             row["processing"] = deepcopy(processing)
+            if asked is not None:
+                row["card_analysis"] = deepcopy(asked)
         return rows
+
+    @staticmethod
+    def _asked_of(job: _Job) -> dict[str, Any]:
+        """What every row of an analysis asked of a card carries, from its frozen input (card_analysis.py): which card
+        it was made from, what was asked and, once delivered, what was read."""
+        return {"based_on_card": deepcopy(job.card_analysis["card_ref"]),
+                "user_question": job.card_analysis["user_question"],
+                "question_origin": job.card_analysis["question_origin"],
+                "version": deepcopy(job.analysis_version)}
 
     def _review_meta(
         self, artifact_id: str, review_states: Callable[[], dict]
