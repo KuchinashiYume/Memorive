@@ -24,10 +24,10 @@ def test_the_report_says_what_each_source_checked_and_what_the_limit_left_out():
     review = report["numeric_review"]
     assert report["schema_version"] == "LiteratureDataReport-v2"
     assert review["policy"] == policy(["printed_arithmetic", "p_domain"], 1)
-    assert review["sources"]["printed_arithmetic"] == {"enabled": True, "found": 2, "selected": 1, "completed": 1,
-                                                       "left_by_limit": 1}
-    assert review["sources"]["table_percentage"] == {"enabled": False, "found": 0, "selected": 0, "completed": 0,
-                                                     "left_by_limit": 0}
+    assert review["sources"]["printed_arithmetic"] == {"enabled": True, "found": 2, "replaced_by_hand": 0, "selected": 1,
+                                                       "completed": 1, "left_by_limit": 1}
+    assert review["sources"]["table_percentage"] == {"enabled": False, "found": 0, "replaced_by_hand": 0, "selected": 0,
+                                                     "completed": 0, "left_by_limit": 0}
     assert review["automatic_rule_limit_reached"] is True and review["submitted"] == {"selected": 0, "completed": 0}
     assert set(review["origins"].values()) == {"printed_arithmetic"}
 
@@ -43,6 +43,24 @@ def test_a_card_gap_recheck_checks_again_only_what_was_chosen_with_its_sources_a
     # Checked as bound rules instead, the chosen one would leave room for the other sum, 4 + 4 = 9.
     plain = analyze(TWO_SUMS, source_id="paper", rules=first["rule_bindings"], policy=policy(limit=1))
     assert len(plain["rule_bindings"]) == 2
+
+
+def test_a_recheck_of_a_report_from_before_keeps_its_rules_and_says_nothing_of_their_sources():
+    first = {key: value for key, value in analyze(TWO_SUMS, source_id="paper").items() if key != "numeric_review"}
+    again = analyze(TWO_SUMS, source_id="paper", rules=first["rule_bindings"], policy=policy(),
+                    chosen={"origins": None, "automatic_rule_limit_reached": False})  # as card_ready gives it
+    assert "numeric_review" not in again  # its automatic rules are not counted as bound by hand
+    assert [rule["rule_id"] for rule in again["rule_bindings"]] == [rule["rule_id"] for rule in first["rule_bindings"]]
+    assert [check["status"] for check in again["checks"]] == [check["status"] for check in first["checks"]]
+
+
+def test_a_rule_bound_by_hand_in_place_of_an_automatic_one_is_counted_as_found_and_not_as_left_out():
+    automatic = analyze(TWO_SUMS, source_id="paper")["rule_bindings"]
+    by_hand = dict(automatic[0], binding_source={"kind": "SUBMITTED"})  # the same id, bound by hand
+    review = analyze(TWO_SUMS, source_id="paper", rules=[by_hand], policy=policy(limit=1))["numeric_review"]
+    assert review["sources"]["printed_arithmetic"] == {"enabled": True, "found": 2, "replaced_by_hand": 1, "selected": 1,
+                                                       "completed": 1, "left_by_limit": 0}
+    assert review["submitted"] == {"selected": 1, "completed": 1} and review["automatic_rule_limit_reached"] is False
 
 
 def test_the_kept_computation_is_found_again_only_for_the_same_policy():

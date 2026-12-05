@@ -307,10 +307,11 @@ class ReviewService:
                     rule.setdefault('inputs',{})[parameter]=record['record_id']
         if not attempts:
             return
-        # Only the rules the first computation chose are checked again, each with its source and the same limit; an
-        # earlier report without that record is checked as it was then.
+        # Only the rules the first computation chose are checked again, each with its source and the same limit; the
+        # rules of a report from before v2.10, which recorded no sources, are checked again as they are.
         report=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=rules,supplemental_records=records,
-                       checkpoint=execution_checkpoint,policy=policy,chosen=base.get('numeric_review'))
+                       checkpoint=execution_checkpoint,policy=policy,chosen=base.get('numeric_review') or {
+                           'origins':None,'automatic_rule_limit_reached':bool(base.get('scope',{}).get('automatic_rule_limit_reached'))})
         report['language_context']=state.get('language_context') or source_language_context(raw)
         report.update(predecessor_report_id=old['report_id'],card_sha256=card_sha256,card_assistance=attempts,
             automatic_card_associations=associations,original_document_sha256=context.source_sha256,

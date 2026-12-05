@@ -772,21 +772,26 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
     by_id={r['record_id']:r for r in rows}
     provided=rules or []
     if chosen:
-        origins=dict(chosen['origins'])
-        found={source:row['found'] for source,row in chosen['sources'].items()}
+        # Each rule keeps the source the earlier report gave it. A report from before v2.10 gave none (origins None):
+        # its rules are checked as they were, and this report says nothing of sources it cannot know.
+        origins=None if chosen['origins'] is None else dict(chosen['origins'])
+        found={source:row['found'] for source,row in chosen.get('sources',{}).items()}
+        replaced={source:row.get('replaced_by_hand',0) for source,row in chosen.get('sources',{}).items()}
         auto_limited=chosen['automatic_rule_limit_reached']
         bound=list(provided)
     else:
         table=table_bindings(parsed,text.splitlines()) if 'table_percentage' in policy['auto_sources'] else []
         automatic=[*table,*formats['rules']]
-        provided_ids={r.get('rule_id') for r in provided}
-        automatic=[r for r in automatic if r.get('rule_id') not in provided_ids]
-        room=min(policy['max_auto_checks'],MAX_RULES-len(provided))  # rules bound by hand go first for the total
-        auto_limited=len(automatic)>room
-        bound=[*automatic[:room],*provided]
-        # Where each rule came from: an automatic source (policy.py), or SUBMITTED, bound to this paper by hand.
+        # Where each rule came from: an automatic source (policy.py), or SUBMITTED, bound to this paper by hand. A
+        # source found every rule it made, also one a rule bound by hand with the same id takes the place of.
         sources={**{r['rule_id']:'table_percentage' for r in table},**formats['rule_sources']}
         found=Counter(sources[r['rule_id']] for r in automatic)
+        provided_ids={r.get('rule_id') for r in provided}
+        replaced=Counter(sources[r['rule_id']] for r in automatic if r.get('rule_id') in provided_ids)
+        automatic=[r for r in automatic if r.get('rule_id') not in provided_ids]
+        room=min(policy['max_auto_checks'],MAX_RULES-len(provided))  # rules bound by hand go first for the total
+        auto_limited=len(automatic)>room  # a rule taken over by hand is checked: it is not left out
+        bound=[*automatic[:room],*provided]
         origins={**{r['rule_id']:sources[r['rule_id']] for r in automatic[:room]},**{r.get('rule_id'):'SUBMITTED' for r in provided}}
     for record in supplemental_records or []:
         if record['record_id'] in by_id:
@@ -831,16 +836,18 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
         ids=[i for i,o in origins.items() if o==source]
         return {'selected':len(ids),'completed':sum(i in done for i in ids)}
     # What the policy let the automatic checks do, and what it left out; a source turned off was not looked for.
-    numeric_review={'policy':dict(policy),
+    numeric_review=None if origins is None else {'policy':dict(policy),
         'limits':{'text_bytes':MAX_BYTES,'numeric_records':MAX_RECORDS,'checks':MAX_RULES,'seconds':max_seconds},
         'automatic_rule_limit_reached':auto_limited,'origins':origins,
-        'sources':{source:{'enabled':source in policy['auto_sources'],'found':found.get(source,0),**counted(source),
-                           'left_by_limit':found.get(source,0)-counted(source)['selected']} for source in AUTO_SOURCES},
+        'sources':{source:{'enabled':source in policy['auto_sources'],'found':found.get(source,0),
+                           'replaced_by_hand':replaced.get(source,0),**counted(source),
+                           'left_by_limit':found.get(source,0)-replaced.get(source,0)-counted(source)['selected']}
+                   for source in AUTO_SOURCES},
         'submitted':counted('SUBMITTED')}
     limited=parsed['limited'] or auto_limited or bool(parsed['input_issues']) or completed<len(checks)
     color='YELLOW' if findings else 'GREEN' if completed and not limited else None
     report={'schema_version':'LiteratureDataReport-v2','engine_version':ENGINE_VERSION,'rule_version':RULE_VERSION,
-            'numeric_review':numeric_review,
+            **({'numeric_review':numeric_review} if numeric_review else {}),
             'source_id':source_id,'source_sha256':actual,'binding_sha256':digest(bound),
             'status':'COMPLETED_LIMITED' if limited or not completed else 'COMPLETED','kind':'DATA',
             'color':color,'color_scope':'BOUND_CHECKS_ONLY' if color else 'NO_EFFECTIVE_CHECK_VERDICT',
