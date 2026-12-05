@@ -1,5 +1,11 @@
 """A person's read confirmation, bound to every file of a paper's current run. Receipts never admit a
 card or enter the artifact registry; earlier versions and the source language are left as they are.
+
+What has to be opened before the run can be confirmed follows the plan the run's task was frozen with
+(documents/workflow/contracts.py REVIEW_ARTIFACTS): the card for a basic card, the card and the analysis for the
+full plan and for every task from before plans existed. A plan this version cannot read is never confirmed, nor
+is a task none of whose products can be shown. Before a confirmation the files are looked for again: the library
+list keeps what it saw of a job until the job changes.
 """
 from copy import deepcopy
 import hashlib
@@ -8,6 +14,24 @@ import os
 import threading
 import uuid
 
+from memorive.documents.workflow.contracts import REVIEW_ARTIFACTS
+
+# The library kind of each file a person reads to review a run.
+_KINDS = {'core-card': 'CORE_CARD', 'core-analysis': 'CORE_ANALYSIS'}
+
+
+def _review_kinds(entry):
+    """The kinds of the files to open before a run is confirmed, from the plan its task ran (the library row's
+    processing.plan, documents/workflow/outcome.py). A row without that record (its task from before plans, or
+    a projection that does not carry it) needs the card and the analysis, as always; a plan this version cannot
+    read gives None."""
+    processing = (entry.get('row') or {}).get('processing')
+    if not isinstance(processing, dict):
+        return {'CORE_CARD', 'CORE_ANALYSIS'}
+    plan = processing.get('plan')
+    if not isinstance(plan, dict) or plan.get('kind') not in REVIEW_ARTIFACTS:
+        return None
+    return {_KINDS[artifact_id] for artifact_id in REVIEW_ARTIFACTS[plan['kind']]}
 
 
 def _held_and_gone(entry):
@@ -40,15 +64,22 @@ class PaperReview:
             os.fsync(stream.fileno())
         os.replace(temporary, self.path)
 
+    def _children(self, logical):
+        """The files of the run a paper row shows (its job's products of the same source)."""
+        entries = self.library.core_entries_by_artifact_id
+        entry = entries[logical]
+        return {key:value for key,value in entries.items()
+                if value['job_id'] == entry['job_id'] and key != logical
+                and value['source_content_sha256'] == entry['source_content_sha256']}
+
     def snapshot(self, artifact_id, verify=False):
         lib = self.library
         logical = lib.core_row_aliases.get(artifact_id, artifact_id)
         entry = lib.core_entries_by_artifact_id[logical]
-        children = {key:value for key,value in lib.core_entries_by_artifact_id.items()
-                    if value['job_id'] == entry['job_id'] and key != logical
-                    and value['source_content_sha256'] == entry['source_content_sha256']}
+        children = self._children(logical)
+        wanted = _review_kinds(entry)
         required = {key for key,value in children.items()
-                    if value['artifact_kind'] in {'CORE_CARD','CORE_ANALYSIS'}}
+                    if value['artifact_kind'] in (wanted or ())}
         kinds = {children[key]['artifact_kind'] for key in required}
         files = {key:value['content_sha256'] for key,value in children.items()}
         manifest = {'source_sha256':entry['source_content_sha256'], 'job_id':entry['job_id'], 'files':files}
@@ -60,7 +91,24 @@ class PaperReview:
             for child in children.values():
                 lib.read_core_entry_file(child,root_field='artifact_root',path_field='private_path',
                     sha256_field='content_sha256',error_scope='ARTIFACT')
-        return logical, digest, manifest, required, kinds == {'CORE_CARD','CORE_ANALYSIS'}
+        return logical, digest, manifest, required, wanted is not None and kinds == wanted
+
+    def _wanted(self, logical, *, look=False):
+        """The files a person opens for this run (core-card, core-analysis), those of them that are missing (never
+        delivered, or gone from disk; with look, as the disk is now rather than as the list last saw it), and a
+        refusal code when nothing can be said: a task none of whose products can be shown is one unavailable row
+        (core_products.unavailable_row) without a plan record, PAPER_REVIEW_FILES_UNAVAILABLE; a plan this version
+        cannot read, PAPER_REVIEW_PLAN_UNSUPPORTED. The run cannot be confirmed while a file is missing."""
+        children = self._children(logical)
+        if any(child['artifact_kind'] == 'Core_UNAVAILABLE' for child in children.values()):
+            return None, None, 'PAPER_REVIEW_FILES_UNAVAILABLE'
+        wanted = _review_kinds(self.library.core_entries_by_artifact_id[logical])
+        if wanted is None:
+            return None, None, 'PAPER_REVIEW_PLAN_UNSUPPORTED'
+        present = {child['artifact_kind'] for child in children.values()
+                   if not look or os.path.isfile(child['private_path'])}
+        names = [artifact_id for artifact_id,kind in _KINDS.items() if kind in wanted]
+        return names, [artifact_id for artifact_id in names if _KINDS[artifact_id] not in present], None
 
     def _written(self, logical):
         entries = self.library.core_entries_by_artifact_id
@@ -86,7 +134,11 @@ class PaperReview:
                     valid = False
             opened = valid and complete and required.issubset(set(row.get('opened_files',{})))
             confirmed = opened and bool(row.get('confirmed_at'))
+            names, missing, _refusal = self._wanted(logical)
             return {'review_opened':opened, 'review_confirmed':confirmed,
+                    # What has to be opened, and what of it is missing (the run cannot be confirmed then); None
+                    # for both when that is not known (a plan this version cannot read, no product to show).
+                    'review_required':names, 'review_missing':missing,
                     'review_opened_at':row.get('opened_at') if opened else None,
                     'review_confirmed_at':row.get('confirmed_at') if confirmed else None,
                     'review_files_valid':valid, 'review_manifest_sha256':digest,
@@ -107,11 +159,17 @@ class PaperReview:
 
     def confirm(self, artifact_id):
         with self.lock:
+            names, missing, refusal = self._wanted(self.library.core_row_aliases.get(artifact_id, artifact_id), look=True)
+            if refusal:
+                raise ValueError(refusal)
+            if missing:
+                raise ValueError('PAPER_REVIEW_REQUIRED_FILE_MISSING:' + ','.join(missing))
             logical,digest,manifest,required,complete = self.snapshot(artifact_id, verify=True)
             state = self._load()
             row = state['versions'].get(logical + ':' + digest)
             if not complete or not row or not required.issubset(set(row['opened_files'])):
-                raise ValueError('PAPER_REVIEW_OPEN_CURRENT_CARD_AND_ANALYSIS_REQUIRED')
+                raise ValueError('PAPER_REVIEW_OPEN_CURRENT_CARD_AND_ANALYSIS_REQUIRED' if 'core-analysis' in names
+                                 else 'PAPER_REVIEW_OPEN_CURRENT_CARD_REQUIRED')
             row.setdefault('confirmed_at', self.library.utc_now())
             self._write(state)
             return {'status':'PASS','artifact_id':logical,'review':self.metadata(logical),

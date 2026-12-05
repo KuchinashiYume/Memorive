@@ -150,12 +150,19 @@ def expected_products(definition, *, held_elsewhere=False):
     return products + ANALYSIS_PRODUCTS if plans_analysis(definition) else products
 
 
+# What a person reads to review a task of each plan: the card, and the analysis when one was planned; for an
+# analysis asked of a card, that analysis alone (the card has its own review).
+REVIEW_ARTIFACTS = {
+    BASE_CARD: ('core-card',),
+    CARD_WITH_ANALYSIS: ('core-card', 'core-analysis'),
+    ANALYSIS_FOR_CARD: ('core-analysis',),
+}
+
+
 def expected_review_artifacts(definition):
-    """What a person reads to review a task of this plan: the card, and the analysis when one was planned; for an
-    analysis asked of a card, that analysis alone (the card has its own review)."""
-    if not makes_card(definition):
-        return ('core-analysis',)
-    return ('core-card', 'core-analysis') if plans_analysis(definition) else ('core-card',)
+    """What a person reads to review a task of this definition (REVIEW_ARTIFACTS); tasks from before plans existed
+    read as the full plan."""
+    return REVIEW_ARTIFACTS[processing_plan(definition)['kind']]
 
 
 @dataclass(frozen=True)
@@ -199,6 +206,7 @@ __all__ = [
     "BASE_CARD",
     "CARD_WITH_ANALYSIS",
     "Core_NODE_IDS",
+    "REVIEW_ARTIFACTS",
     "expected_products",
     "expected_review_artifacts",
     "makes_card",

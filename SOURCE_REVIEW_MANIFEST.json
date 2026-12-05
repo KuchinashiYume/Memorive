@@ -2401,8 +2401,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b4e305d637368d9f2b164159cef3218831cc5a82df3b00a2bcc6407101e8b14c",
-      "bytes": 272687
+      "sha256": "21f8e82615d4e6243ab6db73408e9323153a7118125d46528e83939767b4001f",
+      "bytes": 272689
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -5506,8 +5506,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/paper_review.py",
-      "sha256": "c1335006a8c7a96eed62fd135c8a40e73ca075fac43f9cb45ed1c89f2106193d",
-      "bytes": 6656
+      "sha256": "16ba5d81c56d3f6c99f1cb8af31b925e7b58dbbb5ba3c5868236a1e375d8650d",
+      "bytes": 10499
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/product_controller.py",
@@ -6416,8 +6416,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/contracts.py",
-      "sha256": "dabbfd6b1e9d70394125c76715c8f1ddbec8fa2907a93b90a19187b1b66b93a5",
-      "bytes": 9979
+      "sha256": "364653f20d9a815ef4c79b2aaaf8f4261a00ac08e21703b9295dbce18089e8ce",
+      "bytes": 10205
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
