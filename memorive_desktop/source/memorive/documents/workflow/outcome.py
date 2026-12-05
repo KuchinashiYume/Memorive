@@ -55,8 +55,11 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
     ids = [str(row.get("node_id")) for row in definition.get("nodes", []) if isinstance(row, Mapping)]
     problems: list[dict[str, str]] = []
     result = _read(job_folder / "worker_result.json", problems) if state == "SUCCEEDED" else {}
-    delivered = (result or {}).get("metrics") or {}
-    recorded_checks = (delivered.get("checks") or {}) if isinstance(delivered, Mapping) else None
+    # Only an absent or null field is "not recorded"; any other value has to be of the shape that is read.
+    delivered = (result or {}).get("metrics")
+    delivered = {} if delivered is None else delivered
+    recorded_checks = delivered.get("checks") if isinstance(delivered, Mapping) else delivered
+    recorded_checks = {} if recorded_checks is None else recorded_checks
     if result is not None and not isinstance(recorded_checks, Mapping):
         problems.append({"record": "worker_result.json", "error": "METRICS_INVALID"})
     unreadable = bool(problems)

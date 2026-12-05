@@ -3477,8 +3477,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/outcome.py",
-      "sha256": "e7f02e5672b8462ea1f31fdb3d123bed5e63bc46ed99816314f0730b41295042",
-      "bytes": 8484
+      "sha256": "16b9f668399082b99864b90d08642e53024fbf836542a68f073525c95e6def4a",
+      "bytes": 8713
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",

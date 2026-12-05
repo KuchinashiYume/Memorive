@@ -33,6 +33,14 @@ def test_a_delivered_task_without_a_result_record_shows_its_checks_as_not_record
     assert outcome["record_problems"] == []
 
 
+@pytest.mark.parametrize("record", [{}, {"metrics": None}, {"metrics": {}}, {"metrics": {"checks": None}}])
+def test_a_result_record_without_checks_is_an_older_task_s(tmp_path, record):
+    (tmp_path / "worker_result.json").write_text(json.dumps(record), encoding="utf-8")
+    outcome = task_outcome(job("SUCCEEDED"), tmp_path)
+    assert outcome["checks"] == {CARD_CHECK: {"outcome": "NOT_RECORDED"}, ANALYSIS_CHECK: {"outcome": "NOT_RECORDED"}}
+    assert outcome["record_problems"] == []
+
+
 def test_a_recorded_check_is_shown_as_recorded(tmp_path):
     record = {"metrics": {"checks": {CARD_CHECK: {"outcome": "CHECKED"}}}}
     (tmp_path / "worker_result.json").write_text(json.dumps(record), encoding="utf-8")
@@ -47,6 +55,9 @@ def test_a_recorded_check_is_shown_as_recorded(tmp_path):
     ('["not", "an", "object"]', "NOT_AN_OBJECT"),
     (json.dumps({"metrics": {"checks": [{"outcome": "CHECKED"}]}}), "METRICS_INVALID"),
     (json.dumps({"metrics": ["CHECKED"]}), "METRICS_INVALID"),
+    (json.dumps({"metrics": []}), "METRICS_INVALID"),
+    (json.dumps({"metrics": ""}), "METRICS_INVALID"),
+    (json.dumps({"metrics": {"checks": []}}), "METRICS_INVALID"),
 ])
 def test_a_damaged_result_record_is_named_and_its_checks_show_as_unreadable(tmp_path, content, error):
     (tmp_path / "worker_result.json").write_text(content, encoding="utf-8")
