@@ -122,6 +122,8 @@ class Connections:
         self.processing_submit = None
         self.processing_status = None
         self.processing_retry = None
+        # An analysis asked of a card: the desktop queues it (desktop_connections.py bind) and follows its task.
+        self.analysis_submit = None
         self.processing_bibliography = None  # a processed paper's bibliography changed in the app: its short name follows
         self.on_waiting = None  # called by the desktop's pump when an app sent papers to look through (product_api.py)
         self.said_online, self.said_waiting = float('-inf'), set()
@@ -958,17 +960,21 @@ class Connections:
         return {'status': 'EXPORTED', 'path': str(path), 'sha256': digest(body.encode('utf-8')), 'original_notes_modified': False}
 
     def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
-              source_ids=None):
-        """Queue an action for the desktop: ask, agent, process (the PDF) or process_retry. A question may be about some
-        papers only (source_ids). The same request id gives back the same action."""
+              source_ids=None, card_ref=None, source_ref=None):
+        """Queue an action for the desktop: ask, agent, process (the PDF), process_retry, or analysis_for_card (a question
+        asked of the paper's delivered card: card_ref and source_ref as memo.outputs gives them in the document's
+        processing, card_analysis_refs). A question may be about some papers only (source_ids). The same request id gives
+        back the same action."""
         connection = self.connection(connection_id)
-        if kind not in {'ask', 'agent', 'process', 'process_retry'}:
+        if kind not in {'ask', 'agent', 'process', 'process_retry', 'analysis_for_card'}:
             raise ValueError('CONNECTOR_ACTION_INVALID')
         if kind in {'ask', 'agent'} and not limited(question, 8000).strip():
             raise ValueError('QUESTION_INVALID')
         document = self.document(connection, source_id) if source_id else None
         if kind in {'process', 'process_retry'} and (not document or not document['path']):
             raise ValueError('ATTACHMENT_REQUIRED')
+        if kind == 'analysis_for_card':
+            card_ref, source_ref = self._asked_of_card(document, question, card_ref, source_ref)
         if thread_id:
             self.shared_thread(connection, thread_id)
         if client_id:
@@ -980,6 +986,8 @@ class Connections:
         if source_ids:
             self._materials(connection, source_ids)
             payload['source_ids'] = list(source_ids)
+        if kind == 'analysis_for_card':
+            payload.update(card_ref=card_ref, source_ref=source_ref)
         if client_id:
             payload.update(client_id=client_id, grant_revision=grant_revision)
         with self.store.tx() as db:
@@ -995,6 +1003,45 @@ class Connections:
                     raise ValueError('AUTOMATION_QUEUE_FULL')
             return self.store.put('connector_action', identity, connection['project'],
                                   dict(payload, request_hash=digest(payload), status='QUEUED', created_at=now()), db=db)
+
+    @staticmethod
+    def _asked_of_card(document, question, card_ref, source_ref):
+        """The card and chunks a question is asked of, checked as far as this side can: the paper this connection
+        brought in (the card's source is its file) and a question of at most a paragraph. The desktop checks them
+        against the card's task when it takes the action (documents/workflow/card_analysis.py)."""
+        if not document:
+            raise ValueError('SOURCE_REQUIRED')
+        if not isinstance(question, str) or not question.strip() or len(question) > 4000:
+            raise ValueError('QUESTION_INVALID')
+        chunks = source_ref.get('chunks_ref') if isinstance(source_ref, dict) else None
+        if (not isinstance(card_ref, dict) or card_ref.get('artifact_id') != 'core-card' or not isinstance(chunks, dict)
+                or chunks.get('artifact_id') != 'core-chunks'
+                or not all(isinstance(value, str) and value for value in (
+                    card_ref.get('job_id'), card_ref.get('sha256'), card_ref.get('source_sha256'), source_ref.get('job_id'),
+                    source_ref.get('source_sha256'), chunks.get('sha256')))):
+            raise ValueError('CARD_ANALYSIS_REFERENCE_INVALID')
+        if card_ref['source_sha256'].upper() != str(document.get('file_hash') or '').upper():
+            raise ValueError('CARD_ANALYSIS_SOURCE_MISMATCH')
+        return ({k: card_ref[k] for k in ('source_sha256', 'job_id', 'artifact_id', 'sha256')},
+                {'job_id': source_ref['job_id'], 'source_sha256': source_ref['source_sha256'],
+                 'chunks_ref': {'artifact_id': 'core-chunks', 'sha256': chunks['sha256']}})
+
+    def asked_analyses(self):
+        """Analyses asked of cards that the desktop took and that have not ended: the desktop follows them."""
+        with self.store.read() as db:
+            found = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_action' AND "
+                                                 "json_extract(body,'$.kind')='analysis_for_card' AND "
+                                                 "json_extract(body,'$.status')='DISPATCHED'")]
+        actions = [self.store.get('connector_action', identity) for identity in found]
+        return [a for a in actions if a and (a.get('observation') or {}).get('control_state') not in {'SUCCEEDED', 'FAILED', 'CANCELLED'}]
+
+    def observe_action(self, action_id, observation):
+        """Keep what the desktop saw of an action's task (an analysis asked of a card), when it changed, so memo.job_status
+        of another process can read it."""
+        with self.store.tx() as db:
+            fresh = self.store.get('connector_action', action_id, db=db)
+            if fresh and fresh.get('observation') != observation:
+                self.store.put('connector_action', action_id, fresh['project'], dict(fresh, observation=observation), db=db)
 
     def shared_thread(self, connection, thread_id):
         """A conversation of the connection's project that may be used outside the window; a temporary one stays in it."""
@@ -1057,6 +1104,12 @@ class Connections:
             self.ws.developer.authorize_action(action['client_id'], action['connection_id'], action['kind'], action.get('grant_revision'))
         connection = self.connection(action['connection_id'])
         document = self.document(connection, action['source_id']) if action['source_id'] else None
+        if action['kind'] == 'analysis_for_card':
+            if not self.analysis_submit:
+                raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')
+            if document['state'] != 'active':
+                raise ValueError('DOCUMENT_SOURCE_CHANGED')
+            return self.analysis_submit(action)
         if action['kind'] in {'ask', 'agent'}:
             asked = action.get('source_ids') or ([document['id']] if document else None)
             materials = self._materials(connection, asked) if asked else None

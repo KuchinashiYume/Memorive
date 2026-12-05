@@ -23,6 +23,11 @@ TEXT={'type':'string','minLength':1,'maxLength':16000}
 IDS={'type':'array','items':TEXT,'maxItems':2000}
 def spec(properties,required=()):
     return {'type':'object','properties':properties,'required':list(required),'additionalProperties':False}
+# The card and chunks a question is asked of (memo.job_submit kind analysis_for_card), as memo.outputs gives them in
+# the document's processing (card_analysis_refs).
+CARD_REF=spec({'source_sha256':TEXT,'job_id':TEXT,'artifact_id':TEXT,'sha256':TEXT},['source_sha256','job_id','artifact_id','sha256'])
+SOURCE_REF=spec({'job_id':TEXT,'source_sha256':TEXT,'chunks_ref':spec({'artifact_id':TEXT,'sha256':TEXT},['artifact_id','sha256'])},
+    ['job_id','source_sha256','chunks_ref'])
 SCHEMAS={
     'memo.capabilities':spec({}),
     'memo.projects':spec({}),
@@ -34,7 +39,8 @@ SCHEMAS={
     'memo.export':spec({'connection_id':TEXT,'source_id':TEXT,'output_ids':IDS},['connection_id','source_id']),
     'memo.writeback_prepare':spec({'connection_id':TEXT,'source_id':TEXT,'external_note_id':TEXT,'existing_text':{'type':'string','maxLength':2097152},'output_ids':IDS,'format':{'enum':['markdown','html']}},['connection_id','source_id','external_note_id']),
     'memo.writeback_ack':spec({'connection_id':TEXT,'plan_id':TEXT,'text_hash':TEXT,'host_text':{'type':'string','maxLength':2097152},'host_note_id':TEXT},['connection_id','plan_id','text_hash']),
-    'memo.job_submit':spec({'connection_id':TEXT,'kind':{'enum':['ask','agent','process','process_retry']},'source_id':TEXT,'question':TEXT,'thread_id':TEXT,'request_id':TEXT},['connection_id','kind','request_id']),
+    'memo.job_submit':spec({'connection_id':TEXT,'kind':{'enum':['ask','agent','process','process_retry','analysis_for_card']},'source_id':TEXT,'question':TEXT,'thread_id':TEXT,'request_id':TEXT,
+        'card_ref':CARD_REF,'source_ref':SOURCE_REF},['connection_id','kind','request_id']),
     'memo.job_status':spec({'job_id':TEXT},['job_id']),
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
@@ -160,6 +166,13 @@ class DeveloperAPI:
                 # DISPATCHED means handed to the mainline, never completed.
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(processing.get('control_state'),
                     'ERROR' if processing.get('state')=='ERROR' else action['status'])
+            elif action['kind']=='analysis_for_card':
+                # What the desktop saw of the analysis's task (connections.observe_action): its task, the analysis and
+                # the version it recorded (the card it was made from, what was read). Reading it confirms nothing.
+                seen=action.get('observation') or {}
+                value['analysis']=seen
+                value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(seen.get('control_state'),
+                    'ERROR' if seen.get('state')=='ERROR' else action['status'])
         return value
     def temporary(self,artifact_id,db):
         """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
@@ -192,7 +205,8 @@ class DeveloperAPI:
         if a['kind'] in {'ask','agent'} and result.get('job_id'):
             self.ws.cancel(result['job_id'])
             return self.job_projection(a)
-        raise ValueError('JOB_USE_CURRENT_TASK_CONTROLS' if a['kind'].startswith('process') else 'JOB_DISPATCH_IN_PROGRESS')
+        raise ValueError('JOB_USE_CURRENT_TASK_CONTROLS' if a['kind'].startswith('process') or a['kind']=='analysis_for_card'
+                         else 'JOB_DISPATCH_IN_PROGRESS')
     def events(self,c,cursor=0,limit=100):
         projects=c['projects']
         marks=','.join('?' for _ in projects)

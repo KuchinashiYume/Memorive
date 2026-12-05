@@ -535,7 +535,8 @@
             "ask",
             "agent",
             "process",
-            "process_retry"
+            "process_retry",
+            "analysis_for_card"
           ]
         },
         "source_id": {
@@ -557,6 +558,79 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 16000
+        },
+        "card_ref": {
+          "type": "object",
+          "properties": {
+            "source_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "job_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "artifact_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            }
+          },
+          "required": [
+            "source_sha256",
+            "job_id",
+            "artifact_id",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "source_ref": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "source_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000
+            },
+            "chunks_ref": {
+              "type": "object",
+              "properties": {
+                "artifact_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "artifact_id",
+                "sha256"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "job_id",
+            "source_sha256",
+            "chunks_ref"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
