@@ -4169,6 +4169,7 @@
 #desktop-settings-preview .desktop-refinement-help { display:inline-flex; margin-left:8px; vertical-align:middle; }
 
 #desktop-settings-preview #settings-refinement-content-section .switch-copy > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-review :is(.switch-copy, #settings-numeric-limit-label) > strong { display:inline; }
 
 #desktop-settings-preview .desktop-refinement-help .desktop-settings-help-tooltip { width:min(430px,calc(100cqw - 44px)); }
 

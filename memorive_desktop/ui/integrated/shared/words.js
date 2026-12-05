@@ -11,6 +11,21 @@
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
+    // The data review's automatic checks (settings, the data review step): their help buttons.
+    '自动核查': ['Automatic checks', '自動確認'],
+    '每篇最多自动核查': ['Automatic checks per paper at most', '1 本あたりの自動確認の上限'],
+    '印刷算式': ['Printed arithmetic', '印刷された計算式'],
+    '比例表': ['Percentage tables', '割合の表'],
+    'p 值取值范围': ['p-value range', 'p 値の範囲'],
+    'SD、SE 取值范围': ['SD and SE range', 'SD・SE の範囲'],
+    '写明的 SE = SD/√n': ['Written SE = SD/√n', '明記された SE = SD/√n'],
+    '保存后用于新派发任务；本篇数值和原文在收件箱绑定。': ['Used by tasks started after saving; the values and quotes of one paper are bound in the Inbox.', '保存後に開始するタスクに使います。論文ごとの数値と原文は受信箱で指定します。'],
+    '1–200 项；本篇人工规则先占合计 200 项的额度': ['1–200; rules bound to the paper come first within the total of 200', '1–200 件。論文に指定したルールが合計 200 件の枠を先に使います'],
+    '原文写出的加减乘除，如 2 + 3 = 5': ['A sum, difference, product or quotient written out, such as 2 + 3 = 5', '原文に書かれた四則演算（2 + 3 = 5 など）'],
+    '未加权计数、分母、百分比三列，或 n/N (%) 单元格': ['Unweighted count, denominator and percent columns, or n/N (%) cells', '重みなし度数・分母・百分率の列、または n/N (%) のセル'],
+    '明确标为 p 值的正文或表列落在 0–1': ['Values marked as p-values in the text or a column lie in 0–1', 'p 値と明記された本文や列の値が 0–1 にあるか'],
+    '标为 SD、SE、SEM 的表列不为负': ['SD, SE and SEM columns are not negative', 'SD・SE・SEM の列が負でないか'],
+    '同一段写出公式和 SD、SE、n 的值': ['The formula with SD, SE and n in the same paragraph', '同じ段落に式と SD・SE・n の値がある場合'],
     '随分析跳过': ['Skipped with analysis', '分析とともにスキップ'],
     '07 做分析已关闭，这一步随分析跳过；打开 07 后按这里的设置执行。': ['Analysis (07) is off, so this step is skipped with it; once 07 is on it runs as set here.', '07 の分析がオフのため、この手順は分析とともにスキップします。07 をオンにするとここの設定どおりに実行します。'],
     '新任务只做基础卡（01–05），再交人工判断（09）；06、08 随分析跳过。': ['New tasks make the base card (01–05), then go to your review (09); 06 and 08 are skipped with the analysis.', '新しいタスクは基本カード（01–05）を作り、人の判断（09）に回します。06、08 は分析とともにスキップします。'],

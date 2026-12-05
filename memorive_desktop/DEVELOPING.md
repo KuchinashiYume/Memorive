@@ -214,6 +214,7 @@ can ask again from the window.
 
 | To change | Open | Run |
 | --- | --- | --- |
+| How a page is laid out: type, sizes, corners, frames, colour, text beside controls, settings rows, the side panel, results | `ui/integrated/LAYOUT.md` (the rules), the style sheets it names | `build_pages.py`, `test_page_*.py` |
 | When a failed model call is tried again, which reply to a research question cannot be used and is asked for again, how often, how long to wait | `memorive/models/execution/retry.py` | `test_model_execution.py` |
 | How a model profile is frozen and a call is sent once | `memorive/models/execution/runs.py` | `test_model_execution.py` |
 | Which model profiles research may choose | `profile_options` in `memorive/research/reports/models.py`; the desktop supplies its data in `catalog()`, the window-less process in `memorive/research/workspace/headless_models.py` | `test_research_model_catalog.py` |

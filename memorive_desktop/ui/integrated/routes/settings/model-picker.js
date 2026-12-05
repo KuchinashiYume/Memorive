@@ -736,6 +736,16 @@
     // workflow.numeric_review. The contract of the settings gives the fixed limits and versions shown.
     const NUMERIC_SOURCES = ['printed_arithmetic', 'table_percentage', 'p_domain', 'spread_domain', 'explicit_sd_se'];
     const NUMERIC_DEFAULT_LIMIT = 200;
+    // Each source's name and what it checks, worded by their Chinese (shared/words.js) as the help buttons are.
+    const NUMERIC_HELP = {
+      printed_arithmetic: ['印刷算式', '原文写出的加减乘除，如 2 + 3 = 5'],
+      table_percentage: ['比例表', '未加权计数、分母、百分比三列，或 n/N (%) 单元格'],
+      p_domain: ['p 值取值范围', '明确标为 p 值的正文或表列落在 0–1'],
+      spread_domain: ['SD、SE 取值范围', '标为 SD、SE、SEM 的表列不为负'],
+      explicit_sd_se: ['写明的 SE = SD/√n', '同一段写出公式和 SD、SE、n 的值']
+    };
+    Memorive.settingsControls?.help(q('#settings-numeric-head'), '自动核查', '保存后用于新派发任务；本篇数值和原文在收件箱绑定。');
+    Memorive.settingsControls?.help(q('#settings-numeric-limit-label'), '每篇最多自动核查', '1–200 项；本篇人工规则先占合计 200 项的额度');
     let numericContract = null;
     const numericChoiceOf = (dataset) => ({
       auto_sources: dataset?.numericSources === undefined ? [...NUMERIC_SOURCES] : dataset.numericSources.split(',').filter(Boolean),
@@ -756,11 +766,12 @@
         row.className = 'switch-row';
         const copy = document.createElement('span');
         copy.className = 'switch-copy';
+        // The name, and what the source checks behind the settings page's help button after it (as the rows of the
+        // refinement settings show theirs).
         const name = document.createElement('strong');
-        const hint = document.createElement('span');
         Memorive.i18n.set(name, `settings.numeric.source.${source}`);
-        Memorive.i18n.set(hint, `settings.numeric.source.${source}.hint`);
-        copy.append(name, hint);
+        copy.append(name);
+        Memorive.settingsControls?.help(copy, NUMERIC_HELP[source][0], NUMERIC_HELP[source][1]);
         const box = document.createElement('button');
         box.type = 'button';
         box.className = 'switch';

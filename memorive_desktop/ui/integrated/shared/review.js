@@ -380,14 +380,16 @@
     dialog.hidden=false;
     dialog.dataset.reportId=id;
     dialog.replaceChildren();
+    // Laid out as the other parts of the side panel: sections with a small heading, divided by a thin line, facts as
+    // key and value, technical parts folded (route-base.css .inspector-section, .key-value, .desktop-copy-technical).
     const head=el('div',null,'toolbar-group');
-    const close=el('button',t('关闭'),'soft-button');
+    const close=el('button',t('关闭'),'text-button');
     close.type='button';
     close.onclick=()=>{
       dialog.hidden=true;
       library.querySelector('.paper-review-report-risk')?.focus();
     };
-    head.append(el('h3',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
+    head.append(el('h4',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
     // The verdict first: a pass is the one word; a problem is each check that failed (each finding of a logic
     // review), in red. Everything else opens below it.
     const quoted=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
@@ -406,14 +408,16 @@
     const body=el('div',null,'paper-review-source-body');
     body.setAttribute('translate','no');
     more.append(body);
-    dialog.append(head,verdict,more);
+    const summary=el('section',null,'inspector-section');
+    summary.append(head,verdict,more);
+    dialog.append(summary);
     const sourceLocale=report.language_context?.template_locale||report.language_context?.effective_output_locale||'en-US';
     const rt=s=>copy[s]?.[sourceLocale==='ja-JP'?1:sourceLocale==='en-US'?0:2]||s;
     // Punctuation between a label and its text and between items, in the report's language like rt.
     const english=sourceLocale==='en-US',{colon,comma}=Memorive.i18n.marks(sourceLocale);
-    const scope=report.scope||{},summary=el('dl',null,'paper-review-facts');
-    body.append(el('h4',rt('已检查范围')),summary);
-    const fact=(title,value)=>{if(value!=null){summary.append(el('dt',rt(title)),el('dd',String(value)));}};
+    const scope=report.scope||{},facts=el('dl',null,'key-value');
+    body.append(el('h4',rt('已检查范围')),facts);
+    const fact=(title,value)=>{if(value!=null){facts.append(el('dt',rt(title)),el('dd',String(value)));}};
     fact('原文行数',scope.processed_lines);
     fact('数值对象',scope.numeric_objects);
     fact('已完成核查',scope.completed_checks==null?null:scope.completed_checks+' / '+scope.planned_checks);
@@ -438,7 +442,7 @@
       if(!review)block.append(el('p',rt('此报告未记录自动规则设置。')));
       else{
         // One row per source, laid out as the checked scope above.
-        const rows=el('dl',null,'paper-review-facts'),row=(title,value)=>rows.append(el('dt',title),el('dd',value));
+        const rows=el('dl',null,'key-value'),row=(title,value)=>rows.append(el('dt',title),el('dd',value));
         row(rt('每篇最多自动核查'),String(review.policy.max_auto_checks));
         for(const [source,counts] of Object.entries(review.sources))row(rt(sourceNames[source]||source),counts.enabled
           ?[rt('选入')+' '+counts.selected,rt('完成')+' '+counts.completed,rt('因上限未查')+' '+counts.left_by_limit].join(comma):rt('未启用'));
@@ -512,8 +516,10 @@
       body.append(disclosure);
     }
     if(data.dispositions.length){
-      dialog.append(el('h4',t('人工意见记录')));
-      for(const item of data.dispositions)dialog.append(el('p',t(({EXPLAINED:'已解释',CONFIRMED_REPORT_ISSUE:'确认报告问题',NEEDS_MATERIAL:'待补材料',DEFERRED:'暂缓',REOPENED:'重新打开'})[item.action]||item.action)+' · '+item.reason+'\n'+(item.evidence||''),'paper-review-source'));
+      const notes=el('section',null,'inspector-section');
+      dialog.append(notes);
+      notes.append(el('h4',t('人工意见记录')));
+      for(const item of data.dispositions)notes.append(el('p',t(({EXPLAINED:'已解释',CONFIRMED_REPORT_ISSUE:'确认报告问题',NEEDS_MATERIAL:'待补材料',DEFERRED:'暂缓',REOPENED:'重新打开'})[item.action]||item.action)+' · '+item.reason+'\n'+(item.evidence||''),'paper-review-source'));
     }
     if(report.findings?.length){
       const form=el('form');
@@ -559,17 +565,21 @@
           save.disabled=false;
         }
       };
-      dialog.append(form);
+      const opinion=el('section',null,'inspector-section');
+      opinion.append(form);
+      dialog.append(opinion);
     }
-    const technical=el('details');
+    const machine=el('section',null,'inspector-section');
+    const technical=el('details',null,'desktop-copy-technical');
     technical.append(el('summary','ID / SHA-256'),el('pre',report.report_id+'\n'+report.report_sha256+'\n'+report.source_sha256,'paper-review-source'));
-    dialog.append(technical);
-    const calculation=el('details');
+    machine.append(technical);
+    dialog.append(machine);
+    const calculation=el('details',null,'desktop-copy-technical');
     calculation.append(el('summary',t('原始计算记录')));
     calculation.addEventListener('toggle',()=>{
       if(calculation.open&&calculation.childElementCount===1)calculation.append(el('pre',JSON.stringify(report,null,2),'paper-review-source'));
     });
-    dialog.append(calculation);
+    machine.append(calculation);
     dialog.scrollIntoView({block:'start'});
     dialog.focus({preventScroll:true});
   }

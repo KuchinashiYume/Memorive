@@ -20,7 +20,7 @@
   #desktop-library-preview .desktop-library-card time {grid-column:1 / 3;}
   #desktop-library-preview .desktop-library-card .badge {grid-column:1 / 3;grid-row:3;justify-self:start;}
 }
-.paper-review-panel {padding-top:16px;border-top:1px solid var(--border-default);min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:90px;}
+.paper-review-panel {min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:90px;}
 #desktop-tasks-preview .desktop-tasks-node-status {min-width:0;max-width:140px;white-space:normal;flex-wrap:wrap;justify-content:flex-end;}
 #desktop-tasks-preview .desktop-tasks-node-status .paper-review-pause-hint {order:-1;max-width:112px;overflow-wrap:anywhere;text-align:right;}
 /* A pause point, or the models a queued file waits for: the line beside the state, left of its dot. Waiting, the dot is yellow. */
@@ -34,8 +34,10 @@
 #desktop-inbox-preview .desktop-inbox-state.has-wait-note .desktop-inbox-wait-note {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #desktop-tasks-preview .paper-review-logic-task p {margin:8px 0;font-size:var(--memo-size-small);}
 :is(.paper-review-dialog,.paper-review-panel) {box-sizing:border-box;font:inherit;line-height:1.65;background:var(--surface-primary,#FFFDF9);color:var(--text-primary,#33302A);}
-:is(.paper-review-dialog,.paper-review-panel)>.toolbar-group {display:flex;align-items:center;justify-content:space-between;gap:16px;}
-:is(.paper-review-dialog,.paper-review-panel) h4 {margin:18px 0 8px;}
+:is(.paper-review-dialog>.toolbar-group,.paper-review-panel>.inspector-section>.toolbar-group) {display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.paper-review-panel>.inspector-section>.toolbar-group h4 {margin:0;}
+.paper-review-dialog h4 {margin:18px 0 8px;}
+.paper-review-panel .paper-review-source-body h4 {margin:16px 0 8px;}
 :is(.paper-review-dialog,.paper-review-panel) select {max-width:100%;background:var(--surface-primary,#FFFDF9);color:inherit;}
 :is(.paper-review-dialog,.paper-review-panel) details {margin:12px 0;}
 :is(.paper-review-dialog,.paper-review-panel) summary {cursor:pointer;}
@@ -45,12 +47,17 @@
 :is(.paper-review-dialog,.paper-review-panel) fieldset {border:1px solid var(--border-subtle,#d8d2c7);border-radius:8px;margin:14px 0;padding:12px;min-width:0;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-field {display:grid;gap:6px;margin:10px 0;}
 :is(.paper-review-dialog,.paper-review-panel) input,:is(.paper-review-dialog,.paper-review-panel) textarea {box-sizing:border-box;width:100%;border-radius:7px;padding:8px;font:inherit;}
-:is(.paper-review-dialog,.paper-review-panel) form>button {margin:10px 8px 0 0;}
+.paper-review-dialog form>button {margin:10px 8px 0 0;}
+.paper-review-panel form {display:grid;gap:8px;}
+.paper-review-panel form>:is(select,textarea) {width:100%;}
+.paper-review-panel form>button {justify-self:start;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
 /* The verdict above a report's details (review.js openReport): a pass in green, each check that failed in red; scoped
    to the library like the panel's rule that lets paragraphs inherit their colour (route-base.css). */
-.paper-review-verdict {display:grid;gap:6px;margin:10px 0 14px;}
+.paper-review-verdict {display:grid;gap:6px;margin:10px 0;}
 .paper-review-verdict p {margin:0;}
 #desktop-library-preview .paper-review-verdict p.paper-review-pass {color:var(--green-text);}
 #desktop-library-preview .paper-review-verdict p.paper-review-problem {color:var(--red-text);}
-.paper-review-more > summary {cursor:pointer;margin-bottom:8px;}
+.paper-review-panel .inspector-section > details {margin:0;}
+.paper-review-panel .inspector-section > details + details {margin-top:8px;}
+.paper-review-more[open] > summary {margin-bottom:8px;}
