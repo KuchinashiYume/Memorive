@@ -2401,8 +2401,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "9c095b15126d7c80796007a65020803800df3f9e480c6db40b94deaf439b575b",
-      "bytes": 272309
+      "sha256": "61a61004db30ea0c578be91d889502106c4ab9287583523dd5dcf29dd4e96e80",
+      "bytes": 272310
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -6416,8 +6416,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/contracts.py",
-      "sha256": "6f47bb206a93505a4ec394ae533c404c046ebdcc146b829d464310c15d0ce9c2",
-      "bytes": 2921
+      "sha256": "22cadcc5fa2ac4b0941bf7e4baedf8eb5bb99034e373a83868a141c78e630913",
+      "bytes": 7598
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
@@ -7566,8 +7566,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/contracts.py",
-      "sha256": "dd4d20a36e4cca44283621a1a82babdbdd2d0f12a45ed921c425e72f44cc49b8",
-      "bytes": 9753
+      "sha256": "1d1557a8bb3a9d88b9a3f7c46dc93e1aa35ed911bcdd609ae2dac09d450723f0",
+      "bytes": 10122
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/events.py",

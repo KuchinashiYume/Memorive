@@ -42,11 +42,89 @@ def bind_context_profile(context, embedding, *, source_only=False):
     context["retrieval_embedding_profile_source_node_id"] = context["profile_source_node_id"]
 
 
-def node_ids_for(definition):
+# The processing plan: how far a task goes. It is frozen with the task in workflow_definition.processing_plan;
+# the definition's nodes are the steps this plan walks, in order.
+#   base_card           01 (data review) 02 03 04 05: the card is admitted and delivered, no analysis.
+#   card_with_analysis  the nine (or ten) steps: context, analysis, judgment check and human material too.
+PLAN_VERSION = 1
+BASE_CARD = 'base_card'
+CARD_WITH_ANALYSIS = 'card_with_analysis'
+ADMISSION_NODE = '05_CARD_ADMISSION'
+BASE_CARD_NODE_IDS = Core_NODE_IDS[:5]
+BASE_CARD_DATA_REVIEW_NODE_IDS = DATA_REVIEW_NODE_IDS[:6]
+ANALYSIS_NODE_IDS = Core_NODE_IDS[5:]
+TOPOLOGIES = {
+    BASE_CARD: (BASE_CARD_NODE_IDS, BASE_CARD_DATA_REVIEW_NODE_IDS),
+    CARD_WITH_ANALYSIS: (Core_NODE_IDS, DATA_REVIEW_NODE_IDS),
+}
+# COMPATIBILITY (兼容): tasks of the development builds before v1.01 had eight steps (card 02, admission 04,
+# context 05, analysis 06, human 08). No release ever ran them; they are read, shown and never resumed.
+EARLY_DEVELOPMENT_NODE_IDS = (
+    '01_DOCUMENT_INGEST', '02_CARD_DISTILL', '03_CARD_CROSS_CHECK', '04_CARD_ADMISSION',
+    '05_CONTEXT_PACK', '06_ANALYSIS', '07_JUDGMENT_CROSS_CHECK', '08_HUMAN_FINAL',
+)
+# The files a delivered task of each plan has. core-source-document only when the original is kept in the
+# library (not for a paper held in Zotero or Obsidian).
+BASE_CARD_PRODUCTS = ('core-source-document', 'core-raw-document', 'core-clean-document', 'core-chunks',
+                      'core-card', 'core-folder-manifest')
+ANALYSIS_PRODUCTS = ('core-context-pack', 'core-analysis', 'core-judgment-review', 'core-human-review')
+
+
+def processing_plan(definition):
+    """The plan of a frozen workflow definition: {version, kind, resumable}. A definition from before plans
+    existed is read by its shape: the nine or ten steps are the full plan (version 0)."""
     ids = tuple(row['node_id'] for row in definition.get('nodes', []))
-    if ids not in (Core_NODE_IDS, DATA_REVIEW_NODE_IDS):
+    plan = definition.get('processing_plan')
+    if plan is None:
+        if ids in TOPOLOGIES[CARD_WITH_ANALYSIS]:
+            return {'version': 0, 'kind': CARD_WITH_ANALYSIS, 'resumable': True}
+        if ids == EARLY_DEVELOPMENT_NODE_IDS:
+            return {'version': 0, 'kind': CARD_WITH_ANALYSIS, 'resumable': False}
         raise ValueError('CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED')
-    return ids
+    # A plan written by a newer version could call models this one does not know to call: it is not guessed.
+    if not isinstance(plan, Mapping) or plan.get('version') != PLAN_VERSION:
+        raise ValueError('CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED')
+    if plan.get('kind') not in TOPOLOGIES or ids not in TOPOLOGIES[plan['kind']]:
+        raise ValueError('CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED')
+    return {'version': PLAN_VERSION, 'kind': plan['kind'], 'resumable': True}
+
+
+def node_ids_for(definition):
+    """The steps a task runs, in order; a task this version cannot run raises."""
+    if not processing_plan(definition)['resumable']:
+        raise ValueError('CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED')
+    return tuple(row['node_id'] for row in definition['nodes'])
+
+
+def plans_analysis(definition):
+    return processing_plan(definition)['kind'] == CARD_WITH_ANALYSIS
+
+
+def plan_definition(definition, kind):
+    """A workflow definition (as build_core_execution_snapshot writes it, all nine or ten steps) cut to a plan."""
+    if kind not in TOPOLOGIES:
+        raise ValueError('CORE_PROCESSING_PLAN_KIND_INVALID')
+    nodes = [dict(row) for row in definition['nodes']]
+    if kind == BASE_CARD:
+        nodes = [row for row in nodes if row['node_id'] not in ANALYSIS_NODE_IDS]
+    planned = {**definition, 'schema_version': 'MemoriveCoreWorkflowDefinition-v3',
+               'processing_plan': {'version': PLAN_VERSION, 'kind': kind}, 'nodes': nodes}
+    processing_plan(planned)
+    return planned
+
+
+def expected_products(definition, *, held_elsewhere=False):
+    """The products a delivered task of this definition has. A task from before plans existed is held only to
+    the card and the analysis, which every release delivered; its other files followed the layout of its time."""
+    if processing_plan(definition)['version'] == 0:
+        return ('core-card', 'core-analysis')
+    products = BASE_CARD_PRODUCTS[1:] if held_elsewhere else BASE_CARD_PRODUCTS
+    return products + ANALYSIS_PRODUCTS if plans_analysis(definition) else products
+
+
+def expected_review_artifacts(definition):
+    """What a person reads to review a task of this plan: the card, and the analysis when one was planned."""
+    return ('core-card', 'core-analysis') if plans_analysis(definition) else ('core-card',)
 
 
 @dataclass(frozen=True)
@@ -83,7 +161,15 @@ class CoreExecutionResult:
 
 
 __all__ = [
+    "BASE_CARD",
+    "CARD_WITH_ANALYSIS",
     "Core_NODE_IDS",
+    "expected_products",
+    "expected_review_artifacts",
+    "node_ids_for",
+    "plan_definition",
+    "plans_analysis",
+    "processing_plan",
     "CoreArtifact",
     "CoreExecutionContext",
     "CoreExecutionResult",
