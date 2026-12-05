@@ -69,7 +69,9 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
         "analysis_disposition": None if plan is None else ("PLANNED" if plans_analysis(definition) else "NOT_PLANNED"),
         "checks": checks,
         "control_state": state,
-        "failed_node_id": failure.get("error_node_id"),
+        # A full plan delivers while its last step is still open, so the receipt names that step; delivery
+        # belongs to no step.
+        "failed_node_id": None if failure.get("failure_stage") == "delivery" else failure.get("error_node_id"),
         "failure_stage": failure.get("failure_stage"),
         "reason_code": failure.get("reason_code"),
         "products": None,
