@@ -80,6 +80,12 @@ class LibraryIntake:
             source, sha256, name = self._source(artifact)
             attempt = record['attempt'] + 1 if record else 0  # a paper taken out of the inbox since: a new one
             staged = self.stage([str(source)], names=[name])
+            # The inbox imports the staged copy, so that copy is what must hold the attachment's bytes: the file in
+            # the conversation can change between being found and being copied. The record is written only after
+            # this, so a staged copy found again after a crash holds the same bytes.
+            if staged['sha256s'] != [sha256.upper()]:
+                self._clear(artifact, staged['paths'])
+                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
             record = self.store.put(KIND, artifact['id'], artifact['project'], {
                 'attachment_id': artifact['id'], 'sha256': sha256.upper(), 'attempt': attempt,
                 'request_id': 'intake_' + digest([artifact['project'], artifact['id'], sha256, attempt])[:32],
@@ -89,15 +95,7 @@ class LibraryIntake:
             'promoted_from': [{'kind': 'research_attachment', 'attachment_id': artifact['id'], 'project': artifact['project']}]})
         item = batch['items'][0]['item']
         if item['state'] != 'ERROR':
-            for path in record['staged_paths']:  # the inbox has its own copy now
-                try:
-                    os.remove(windows_io_path(Path(path)))
-                except OSError:
-                    pass
-            try:
-                os.rmdir(windows_io_path(Path(record['staged_paths'][0]).parent))  # the folder staged for this file
-            except OSError:
-                pass
+            self._clear(artifact, record['staged_paths'])  # the inbox has its own copy now
         # The same file in the library before (from the inbox, or another attachment taken in): that paper.
         item_id = item['duplicate_of'] if item['state'] == 'DEDUPLICATED' else item['item_id']
         return self.store.put(KIND, artifact['id'], artifact['project'], dict(record, item_id=item_id))
@@ -113,9 +111,29 @@ class LibraryIntake:
             raise ValueError('IMPORT_FORMAT_UNSUPPORTED')
         if Path(name).suffix.lower() != source.suffix.lower():
             name = source.name  # a title without the file's extension
-        if digest(windows_io_path(source).read_bytes()) != sha256:
-            raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
         return source, sha256, name
+
+    def _clear(self, artifact, paths):
+        """Take away the copy staged for the inbox and its folder, after the import or when the copy was refused.
+        One gone already (a taking in done again after a crash) is done. Any other failure changes nothing of the
+        result; it is one entry in the runtime log for this taking in, with the step, the attachment (after an import
+        its record keeps where the copy is) and the kinds of error, no file name or path."""
+        failed = []
+        steps = [(os.remove, Path(path)) for path in paths] + [(os.rmdir, Path(paths[0]).parent)]  # copy, then folder
+        for take_away, path in steps:
+            try:
+                take_away(windows_io_path(path))
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                failed.append(type(error).__name__)
+        if failed:
+            try:
+                from memorive.platform.logs import log_error
+                log_error('LibraryIntake', '未能清理暂存副本(副本留在暂存区,入库结果不变)', context={
+                    'step': 'clear_staged', 'error': ', '.join(sorted(set(failed))), 'attachment_id': artifact['id']})
+            except Exception:  # a log that cannot be written changes nothing of the taking in
+                pass
 
     def _item(self, item_id):
         """The inbox item, or None once it was taken out of the inbox."""

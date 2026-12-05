@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -204,6 +205,77 @@ def test_an_import_whose_answer_was_lost_is_found_again_and_not_made_twice(desk)
     status = desk.promote(artifact["id"])
     assert status["status"] == "PROCESSING"
     assert [item["item_id"] for item in desk.inbox.store.list_items()] == [status["item_id"]]
+
+
+def test_a_file_changed_while_it_is_copied_for_the_inbox_is_refused_and_its_copy_does_not_stay(desk):
+    artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
+    stage, kept = desk.ws.library_intake.stage, []
+
+    def changed_meanwhile(paths, **kwargs):
+        kept.append(Path(paths[0]))
+        kept[0].write_bytes(OTHER)  # the conversation's copy changes just before it is copied
+        return stage(paths, **kwargs)
+    desk.ws.library_intake.stage = changed_meanwhile
+    with pytest.raises(ValueError, match="ATTACHMENT_SNAPSHOT_CONFLICT"):
+        desk.promote(artifact["id"])
+    assert desk.inbox.store.list_items() == [] and list(desk.staging.iterdir()) == []
+    assert desk.status(artifact["id"])["status"] == "NOT_TAKEN_IN"
+
+    # The file as it was added: taken in, and its record and the inbox item name the same bytes.
+    desk.ws.library_intake.stage = stage
+    kept[0].write_bytes(NOTE)
+    item = desk.inbox.item_detail(desk.promote(artifact["id"])["item_id"])
+    assert item["content_sha256"] == item["promoted_from"]["sha256"] == sha256(NOTE)
+    assert desk.ws.store.get("library_intake", artifact["id"])["sha256"] == sha256(NOTE)
+
+
+def logged(folder):
+    path = folder / "log.txt"
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def test_a_copy_that_cannot_be_taken_away_after_the_import_is_logged_and_the_paper_stays_taken_in(
+        desk, monkeypatch, tmp_path):
+    monkeypatch.setenv("MEMORIVE_RUNTIME_LOG_LOG_DIR", str(tmp_path / "log"))
+    artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
+    remove = os.remove
+
+    def held(path):  # another program has the staged copy open
+        if Path(path).parent.name.startswith("stage_"):
+            raise PermissionError(13, "in use", str(path))
+        remove(path)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "remove", held)
+        status = desk.promote(artifact["id"])
+    assert status["status"] == "PROCESSING"
+    assert [path.name for folder in desk.staging.iterdir() for path in folder.iterdir()] == ["notes.md"]
+    [entry] = [e for e in logged(tmp_path / "log") if (e.get("context") or {}).get("step") == "clear_staged"]
+    assert entry["context"] == {"step": "clear_staged", "error": "OSError, PermissionError",  # the copy, then its folder
+                                "attachment_id": artifact["id"]}
+    [folder] = desk.staging.iterdir()
+    assert not {"notes.md", folder.name} & set(json.dumps(entry, ensure_ascii=False).replace('"', " ").split())
+    # Taken in again: the same paper, not started a second time.
+    assert desk.promote(artifact["id"])["item_id"] == status["item_id"]
+    assert len(desk.inbox.store.list_intents()) == 1
+
+
+def test_a_copy_already_gone_when_a_stopped_taking_in_is_done_again_is_no_failure(desk, monkeypatch, tmp_path):
+    monkeypatch.setenv("MEMORIVE_RUNTIME_LOG_LOG_DIR", str(tmp_path / "log"))
+    artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
+    store, put = desk.ws.store, desk.ws.store.put
+
+    def stopped(kind, key, project, value, **kwargs):  # the app stops after the import, before it notes the paper
+        if kind == "library_intake" and value.get("item_id"):
+            raise ConnectionError("stopped")
+        return put(kind, key, project, value, **kwargs)
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "put", stopped)
+        with pytest.raises(ConnectionError):
+            desk.promote(artifact["id"])
+    assert list(desk.staging.iterdir()) == []
+    assert desk.promote(artifact["id"])["status"] == "PROCESSING"
+    assert len(desk.inbox.store.list_items()) == 1
+    assert [e for e in logged(tmp_path / "log") if (e.get("context") or {}).get("step") == "clear_staged"] == []
 
 
 def test_a_source_package_an_agent_converted_is_taken_in_by_the_file_it_was_made_from(desk, tmp_path):

@@ -90,6 +90,26 @@ def test_with_every_source_off_and_nothing_bound_a_paper_gets_its_descriptions_a
     assert report["descriptions"]["record_count"] == analyze(SAMPLE, source_id="paper")["descriptions"]["record_count"]
 
 
+@pytest.mark.parametrize("on", [(), *[(source,) for source in AUTO_SOURCES]])
+def test_a_source_turned_off_is_not_looked_for_and_a_recheck_looks_for_nothing(on, monkeypatch):
+    from memorive.documents.data_review import formats
+    made, source_rule = [], formats.source_rule
+
+    def counted(ident, *args, **kwargs):
+        made.append(ident)
+        return source_rule(ident, *args, **kwargs)
+    monkeypatch.setattr(formats, "source_rule", counted)
+    full = analyze(SAMPLE, source_id="paper")
+    made.clear()
+    report = analyze(SAMPLE, source_id="paper", policy=policy(on))
+    # Every rule made is one the report checks: none is made for a source turned off and thrown away.
+    assert set(made) <= set(report["numeric_review"]["origins"]) and (made or not on)
+    assert report["numeric_blocks"] == full["numeric_blocks"] and report["descriptions"] == full["descriptions"]
+    made.clear()
+    analyze(SAMPLE, source_id="paper", rules=report["rule_bindings"], policy=policy(on), chosen=report["numeric_review"])
+    assert made == []  # a card gap recheck checks again what was chosen; it finds nothing new
+
+
 def test_a_choice_is_checked_and_kept_in_catalog_order():
     assert checked_choice({"auto_sources": ["explicit_sd_se", "printed_arithmetic"], "max_auto_checks": 7}) == {
         "auto_sources": ["printed_arithmetic", "explicit_sd_se"], "max_auto_checks": 7}

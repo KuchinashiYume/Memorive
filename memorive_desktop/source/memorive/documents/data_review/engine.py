@@ -835,14 +835,16 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
     def counted(source):
         ids=[i for i,o in origins.items() if o==source]
         return {'selected':len(ids),'completed':sum(i in done for i in ids)}
+    def source_row(source):
+        row={'enabled':source in policy['auto_sources'],'found':found.get(source,0),
+             'replaced_by_hand':replaced.get(source,0),**counted(source)}
+        row['left_by_limit']=row['found']-row['replaced_by_hand']-row['selected']
+        return row
     # What the policy let the automatic checks do, and what it left out; a source turned off was not looked for.
     numeric_review=None if origins is None else {'policy':dict(policy),
         'limits':{'text_bytes':MAX_BYTES,'numeric_records':MAX_RECORDS,'checks':MAX_RULES,'seconds':max_seconds},
         'automatic_rule_limit_reached':auto_limited,'origins':origins,
-        'sources':{source:{'enabled':source in policy['auto_sources'],'found':found.get(source,0),
-                           'replaced_by_hand':replaced.get(source,0),**counted(source),
-                           'left_by_limit':found.get(source,0)-replaced.get(source,0)-counted(source)['selected']}
-                   for source in AUTO_SOURCES},
+        'sources':{source:source_row(source) for source in AUTO_SOURCES},
         'submitted':counted('SUBMITTED')}
     limited=parsed['limited'] or auto_limited or bool(parsed['input_issues']) or completed<len(checks)
     color='YELLOW' if findings else 'GREEN' if completed and not limited else None
