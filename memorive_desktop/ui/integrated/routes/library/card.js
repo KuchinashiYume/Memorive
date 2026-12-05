@@ -116,7 +116,8 @@
     });
     const text = shown?.receipt?.view?.passages?.[place.chunk_id];
     if (text) passage.append(quoted(text, place.quote));
-    else passage.append(keyed('p', place.state === 'unlocated' ? 'library.card.passage.none' : 'library.card.passage.missing'));
+    // A passage the card names that was not kept, or a place the card gave in its own words only.
+    else passage.append(keyed('p', place.chunk_id ? 'library.card.passage.missing' : 'library.card.passage.none'));
     if (shown?.receipt?.pages && place.page_start !== null && place.page_start !== undefined && place.state !== 'unlocated') {
       const show = keyed('button', 'library.card.page.show', null, 'soft-button');
       show.type = 'button';
