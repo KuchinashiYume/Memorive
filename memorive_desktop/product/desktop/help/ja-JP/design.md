@@ -424,7 +424,7 @@ API中継サービスはインターフェース形式とHTTPSアドレスで指
 
 比較するなら、ノード、段階、推論レベルをそろえる。モデルの出力は揺れるため、数点差では判断しない。全量で試験し、疑問があれば再度試す。過去の成績は`model_validation/workflow_exam_scores/`にあり、画面にはまだ比較表示がない。
 
-〔未定。正式リリースのパッケージに問題セットを含めるか。決まり次第、問題の出典を記す。〕
+**問題の出典。** 問題、解答、採点規則、画像は作者が合成したもので、他者の論文は使っていない。MITライセンスで公開する（`release_materials/EXAM_PACKS.md`）。異常データ検出の問題はソースにある（`memorive/exams/assets/data_anomaly/`）。ほかの6手順（画像読み取り、埋め込み、Card抽出、Card照合、再ランキング、Analysis）の試験パックは、公開するインストーラーとポータブル版の`_internal/memorive_model_evaluation/assets`にだけ入っており、ソースリポジトリとソースパッケージには含まれない。ソースからビルドする場合は`build_memorive.py --exam-packs <フォルダー>`を指定したときだけ入り、指定しなければこの6手順の試験はない。`memorive/exams/resources.py`はパッケージ内、ソースフォルダーの隣の順に探す。Analysis照合の試験はない。問題は公開されておりモデルが既に見ている可能性があるため、スコアは自分の過去の結果と比べるのに向く。
 
 **コードとテスト。** `memorive/exams/`。`tests/test_exam_tiers.py`、`tests/test_scores.py`、`tests/test_specialized_exams.py`、`tests/test_data_anomaly_exam_cost.py`。
 
