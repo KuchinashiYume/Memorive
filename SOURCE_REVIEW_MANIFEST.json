@@ -2401,8 +2401,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "10b4fe65dc59ad21cb69f9eb96a451906a4b2c9eb8d3203dff6a01f8ad4b1adf",
-      "bytes": 272495
+      "sha256": "92081b99cfb23a1624608fe1075001ec3d0927fbdb98db70fb6f4844bb89ac79",
+      "bytes": 272683
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -6351,13 +6351,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/engine.py",
-      "sha256": "3b4cde21b2541b3ba36bd70b9b8a5cb95007f75ea87f4dede2eddde12f5230a0",
-      "bytes": 45910
+      "sha256": "b8aca9253d92fc82ddfe11d6f1d9f412bffebc190dc3d28b3cf1b09fec19504f",
+      "bytes": 46505
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/formats.py",
-      "sha256": "e03eb47d04d8292bae6a53c64375ab7854bf0ce121f92461ccc76015a9bc53e6",
-      "bytes": 9605
+      "sha256": "2319413220db20a782596ef6a759325f2ed8bde1b3f19274af14bc8bbc46828d",
+      "bytes": 10173
     },
     {
       "path": "memorive_desktop/source/memorive/documents/data_review/gaps.py",
@@ -6388,6 +6388,11 @@
       "path": "memorive_desktop/source/memorive/documents/data_review/store.py",
       "sha256": "725f33c63384fed9d47e0e69c5a1f56f914b0b14af9fbd1942f2901573a2436b",
       "bytes": 27628
+    },
+    {
+      "path": "memorive_desktop/source/memorive/documents/data_review/policy.py",
+      "sha256": "d66d04160a278e985a266f1fb9776dc005443300fcfd9950203efd3d3dae2cd8",
+      "bytes": 4205
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/__init__.py",

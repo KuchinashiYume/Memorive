@@ -2812,13 +2812,13 @@
     },
     {
       "path": "source/memorive/documents/data_review/engine.py",
-      "sha256": "3b4cde21b2541b3ba36bd70b9b8a5cb95007f75ea87f4dede2eddde12f5230a0",
-      "bytes": 45910
+      "sha256": "b8aca9253d92fc82ddfe11d6f1d9f412bffebc190dc3d28b3cf1b09fec19504f",
+      "bytes": 46505
     },
     {
       "path": "source/memorive/documents/data_review/formats.py",
-      "sha256": "e03eb47d04d8292bae6a53c64375ab7854bf0ce121f92461ccc76015a9bc53e6",
-      "bytes": 9605
+      "sha256": "2319413220db20a782596ef6a759325f2ed8bde1b3f19274af14bc8bbc46828d",
+      "bytes": 10173
     },
     {
       "path": "source/memorive/documents/data_review/gaps.py",
@@ -2839,6 +2839,11 @@
       "path": "source/memorive/documents/data_review/pdf_assist.py",
       "sha256": "22cc0ecd4f2648c744924d41ffc375600c44df82da5b8cb073eeef45ffcda957",
       "bytes": 5778
+    },
+    {
+      "path": "source/memorive/documents/data_review/policy.py",
+      "sha256": "d66d04160a278e985a266f1fb9776dc005443300fcfd9950203efd3d3dae2cd8",
+      "bytes": 4205
     },
     {
       "path": "source/memorive/documents/data_review/service.py",

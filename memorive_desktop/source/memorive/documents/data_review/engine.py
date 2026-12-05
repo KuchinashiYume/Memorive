@@ -14,11 +14,10 @@ import re
 import time
 from typing import Any, Callable, Mapping
 
+from memorive.documents.data_review.policy import MAX_BYTES, MAX_RECORDS, MAX_RULES, TIME_BUDGET_SECONDS
+
 ENGINE_VERSION = 'MemoriveDataEngine-v9'
 RULE_VERSION = 'ExplicitNumericRules-v7'
-MAX_BYTES = 4_000_000
-MAX_RECORDS = 20_000
-MAX_RULES = 200
 # A sentence period may follow a complete numeric token. A further decimal
 # component may not: never backtrack away from a percent sign to satisfy it.
 NUMBER = re.compile(r'(?:(?P<relation><=|>=|<|>|≤|≥|=)\s*|(?<![\w.]))(?P<value>(?:[+−-]\s*)?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+−-]?\d+)?)(?P<percent>\s*%)?(?!\w|\.\d)')
@@ -742,7 +741,9 @@ def evaluate(rule: Mapping[str,Any], records: dict[str,dict], *, checkpoint:Call
     return result
 
 def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|None=None, supplemental_records:list|None=None,
-            checkpoint:Callable[[],None]=lambda:None, max_seconds:float=20) -> dict:
+            checkpoint:Callable[[],None]=lambda:None, max_seconds:float=TIME_BUDGET_SECONDS, policy:Mapping|None=None) -> dict:
+    """policy: the task's automatic sources and limit (policy.py policy_of); every source up to the total without
+    one. Rules bound by hand (rules) are checked whatever it says, and go first for the total."""
     if not isinstance(text,str):
         raise ValueError('RAW_MD_TEXT_REQUIRED')
     raw=text.encode('utf-8')
@@ -761,15 +762,19 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
     text=body_text(text)
     parsed=extract(text,source_sha256=actual,checkpoint=check)
     from memorive.documents.data_review.formats import discover
-    formats=discover(text,parsed)
+    from memorive.documents.data_review.policy import DEFAULT_CHOICE, frozen
+    policy=policy or frozen(DEFAULT_CHOICE)
+    formats=discover(text,parsed,policy['auto_sources'])
     rows=parsed['records']
     by_id={r['record_id']:r for r in rows}
-    automatic=[*table_bindings(parsed,text.splitlines()),*formats['rules']]
+    table=table_bindings(parsed,text.splitlines()) if 'table_percentage' in policy['auto_sources'] else []
+    automatic=[*table,*formats['rules']]
     provided=rules or []
     provided_ids={r.get('rule_id') for r in provided}
     automatic=[r for r in automatic if r.get('rule_id') not in provided_ids]
-    auto_limited=len(automatic)>MAX_RULES-len(provided)
-    bound=[*automatic[:MAX_RULES-len(provided)],*provided]
+    room=min(policy['max_auto_checks'],MAX_RULES-len(provided))  # rules bound by hand go first for the total
+    auto_limited=len(automatic)>room
+    bound=[*automatic[:room],*provided]
     for record in supplemental_records or []:
         if record['record_id'] in by_id:
             raise ValueError('SUPPLEMENTAL_RECORD_ID_CONFLICT')
