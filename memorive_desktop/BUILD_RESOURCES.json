@@ -115,12 +115,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.md",
       "destination": "help/en-US/manual.md",
-      "sha256": "9847058415334db78f7d4a0102eeee7d56c2aa43a26341640739ba85efe58dfa"
+      "sha256": "2e3446647702469a75658966db88cbfb86d6e39ef24b1830674b712e2b33bad5"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.pdf",
       "destination": "help/en-US/manual.pdf",
-      "sha256": "019b4007cf64ec67cf145b8865079262db55672dff019fcc91823d7bc8efda53"
+      "sha256": "35588f42994979b1f149fcc8e36cb314a178ff6cd2c8a39283c51f5cba6fb022"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/design.md",
@@ -140,12 +140,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.md",
       "destination": "help/ja-JP/manual.md",
-      "sha256": "9688260097216187d02bf1658cc6af5db26eb083260755cad93800fbf74926b2"
+      "sha256": "ea410fb23840c2d1df496f19e0648d4d8ff7136843623e13f1e124b7cd27efc7"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.pdf",
       "destination": "help/ja-JP/manual.pdf",
-      "sha256": "6eaff574d98d43daf6b37e6a4c20b0cce765d90a69a966f464dd4329e01a3a9c"
+      "sha256": "abb5c6e28dede108008048c7f3d9736d1d125ef10c169e4b6ef7c288528a1742"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.md",
@@ -1500,12 +1500,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/en-US.js",
       "destination": "help/site/content/en-US.js",
-      "sha256": "bfa642afbfced0ee78968d06e645d19cf0fbed79cabd6cdaea0d73569b6f2737"
+      "sha256": "c10d832ed17319a4d205b269e77c5ddc8736b8e96059fef0acf535117cc8bd6a"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/content/ja-JP.js",
       "destination": "help/site/content/ja-JP.js",
-      "sha256": "b6b0a3781aac261761d24cef079479cfa3cc8746eb2c1476d4a0af6ff609debd"
+      "sha256": "8135286e3aa9d3997be7f04bdb327e454bff5dda88e44dae9eb79212010ad5fa"
     }
   ],
   "icon": {
