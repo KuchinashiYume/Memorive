@@ -85,7 +85,8 @@ function show(...artifacts) {
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const line = id => list.querySelector(`.memo-intake-note[data-attachment-id="${id}"]`);
-const words = id => line(id).children.map(e => e.textContent);
+// What the line says: each state's word, each error, each button's name (an icon's name is its label).
+const words = id => line(id).children.map(e => e.getAttribute?.('aria-label') || e.textContent);
 const reading = (status, more = {}) => () => ({status, reason: null, item_id: 'item_1', job_id: null, library_locator: null, ...more});
 
 async function test(scenario) {
