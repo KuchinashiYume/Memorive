@@ -89,15 +89,7 @@ class LibraryIntake:
             'promoted_from': [{'kind': 'research_attachment', 'attachment_id': artifact['id'], 'project': artifact['project']}]})
         item = batch['items'][0]['item']
         if item['state'] != 'ERROR':
-            for path in record['staged_paths']:  # the inbox has its own copy now
-                try:
-                    os.remove(windows_io_path(Path(path)))
-                except OSError:
-                    pass
-            try:
-                os.rmdir(windows_io_path(Path(record['staged_paths'][0]).parent))  # the folder staged for this file
-            except OSError:
-                pass
+            self._clear(artifact, record['staged_paths'])  # the inbox has its own copy now
         # The same file in the library before (from the inbox, or another attachment taken in): that paper.
         item_id = item['duplicate_of'] if item['state'] == 'DEDUPLICATED' else item['item_id']
         return self.store.put(KIND, artifact['id'], artifact['project'], dict(record, item_id=item_id))
@@ -116,6 +108,28 @@ class LibraryIntake:
         if digest(windows_io_path(source).read_bytes()) != sha256:
             raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
         return source, sha256, name
+
+    def _clear(self, artifact, paths):
+        """Take away the copy staged for the inbox and its folder once the inbox has its own.
+        One gone already (a taking in done again after a crash) is done. Any other failure changes nothing of the
+        result; it is one entry in the runtime log for this taking in, with the step, the attachment (after an import
+        its record keeps where the copy is) and the kinds of error, no file name or path."""
+        failed = []
+        steps = [(os.remove, Path(path)) for path in paths] + [(os.rmdir, Path(paths[0]).parent)]  # copy, then folder
+        for take_away, path in steps:
+            try:
+                take_away(windows_io_path(path))
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                failed.append(type(error).__name__)
+        if failed:
+            try:
+                from memorive.platform.logs import log_error
+                log_error('LibraryIntake', '未能清理暂存副本(副本留在暂存区,入库结果不变)', context={
+                    'step': 'clear_staged', 'error': ', '.join(sorted(set(failed))), 'attachment_id': artifact['id']})
+            except Exception:  # a log that cannot be written changes nothing of the taking in
+                pass
 
     def _item(self, item_id):
         """The inbox item, or None once it was taken out of the inbox."""
