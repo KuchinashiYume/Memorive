@@ -1,0 +1,44 @@
+{
+  "schema_version": "0.1",
+  "fixture_id": "P04-Retrieval-A0-CARD-DRAFT-001",
+  "title": "Offline Deterministic Candidate Staging Synthetic Study",
+  "fields": {
+    "research_question": "The synthetic study asks whether offline deterministic staging preserves candidate identity.",
+    "research_object": [
+      "The research object is one Memorive-authored public-safe synthetic candidate record."
+    ],
+    "method": [
+      "The method applies exact approval, identity, rights, path, and paper identity gates before local materialization."
+    ],
+    "key_results": "The deterministic run keeps the Candidate Card pending and blocks every formal reader and writer.",
+    "author_conclusion": "The synthetic authors conclude that a review-ready result is only a mechanical readiness signal.",
+    "boundary_conditions": [
+      "The result is limited to offline fixtures and does not establish semantic validity for any real paper."
+    ]
+  },
+  "by_field": {
+    "research_question": [
+      {"chunk_id": "Synthetic2026#c0001", "quote": "The synthetic study asks whether offline deterministic staging preserves candidate identity.", "section_page": "page 1"}
+    ],
+    "research_object": [
+      {"chunk_id": "Synthetic2026#c0002", "quote": "The research object is one Memorive-authored public-safe synthetic candidate record.", "section_page": "page 1"}
+    ],
+    "method": [
+      {"chunk_id": "Synthetic2026#c0003", "quote": "The method applies exact approval, identity, rights, path, and paper identity gates before local materialization.", "section_page": "page 1"}
+    ],
+    "key_results": [
+      {"chunk_id": "Synthetic2026#c0004", "quote": "The deterministic run keeps the Candidate Card pending and blocks every formal reader and writer.", "section_page": "page 1"}
+    ],
+    "author_conclusion": [
+      {"chunk_id": "Synthetic2026#c0005", "quote": "The synthetic authors conclude that a review-ready result is only a mechanical readiness signal.", "section_page": "page 1"}
+    ],
+    "boundary_conditions": [
+      {"chunk_id": "Synthetic2026#c0006", "quote": "The result is limited to offline fixtures and does not establish semantic validity for any real paper.", "section_page": "page 1"}
+    ]
+  },
+  "key_data": [],
+  "distill_model": "offline-fixture-no-model",
+  "distilled_at": "2026-08-11T00:00:00+09:00",
+  "card_schema_version": 6,
+  "expected_chunk_count": 6
+}

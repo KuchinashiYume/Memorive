@@ -2356,8 +2356,8 @@
     },
     {
       "path": "memorive_desktop/tools/historical_names.json",
-      "sha256": "7bda738b560c90d71ba2dd6393abbc3140e55b5ac3bc7c6939b3b518e185695f",
-      "bytes": 9002
+      "sha256": "ce842459eb8f64aaeade4a328b446737764dbdb3ec7b745417fabc64b7f471bd",
+      "bytes": 9719
     },
     {
       "path": "memorive_desktop/tools/build_pages.py",
