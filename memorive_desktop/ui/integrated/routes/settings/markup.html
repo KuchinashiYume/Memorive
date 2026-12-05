@@ -15,7 +15,7 @@
                     <button class="desktop-toolbar-icon desktop-toolbar-ghost desktop-action-code" type="button" data-mode="developer" aria-pressed="false" aria-label="开发者模式" data-desktop-tip="开发者模式">开发者模式</button>
                   </div>
                   <button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-undo" id="settings-revert" type="button" aria-label="恢复已保存" data-desktop-tip="恢复已保存" disabled>恢复已保存</button>
-                  <button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-reset" id="settings-reset" type="button" hidden aria-label="恢复当前项默认" data-desktop-tip="恢复当前项默认">恢复当前项默认</button>
+                  <button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-restore" id="settings-reset" type="button" hidden aria-label="恢复当前项默认" data-desktop-tip="恢复当前项默认">恢复当前项默认</button>
                   <button class="primary-button desktop-toolbar-icon desktop-toolbar-primary desktop-action-save" id="settings-save" type="button" aria-label="保存" disabled data-desktop-tip="无待保存修改" data-desktop-placement="bottom">保存</button>
                 </div>
               </header>
@@ -249,7 +249,7 @@
                     </section>
                     <div class="desktop-settings-api-list" id="settings-api-list">
                       <article class="desktop-settings-api-card desktop-settings-draft" id="settings-api-draft" hidden>
-                        <div class="desktop-settings-draft-head"><strong>添加模型 API</strong><button class="icon-button" id="settings-cancel-api" type="button" aria-label="取消未保存草稿">×</button></div>
+                        <div class="desktop-settings-draft-head"><strong>添加模型 API</strong><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-close" id="settings-cancel-api" type="button" aria-label="取消未保存草稿" data-desktop-tip="取消未保存草稿"></button></div>
                         <div class="desktop-settings-form-grid">
                           <label class="field-label">服务商<input class="field" id="settings-provider" type="text" maxlength="64" autocomplete="organization" placeholder="服务名"></label>
                           <label class="field-label">API Key<span class="desktop-settings-inline"><input class="field mono" id="settings-api-key" type="password" value="" placeholder="••••••••••••••••" autocomplete="off"><button class="soft-button" id="settings-validate-draft" type="button">安全保存</button></span></label>
@@ -563,7 +563,7 @@
 
         <aside class="desktop-right-panel" id="desktop-right-panel" aria-label="第三级节点设置边栏" aria-hidden="true">
           <div class="desktop-settings-node-settings" id="settings-node-settings" aria-label="节点设置" aria-hidden="true" hidden>
-            <div class="desktop-settings-node-head"><div><p class="page-eyebrow" hidden></p><h3 id="settings-node-title">节点</h3></div><div class="desktop-settings-node-actions"><button class="icon-button" id="settings-node-close" type="button" aria-label="关闭节点设置">×</button></div></div>
+            <div class="desktop-settings-node-head"><div><p class="page-eyebrow" hidden></p><h3 id="settings-node-title">节点</h3></div><div class="desktop-settings-node-actions"><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-close" id="settings-node-close" type="button" aria-label="关闭节点设置" data-desktop-tip="关闭节点设置"></button></div></div>
             <div class="desktop-settings-node-body"><small id="settings-node-purpose"></small>
               <div class="switch-row" id="settings-node-toggle-row"><span class="switch-copy"><strong id="settings-node-toggle-label">启用节点</strong><span id="settings-node-toggle-copy">搬运类校核与核对分析允许受控禁用</span></span><button class="switch" id="settings-node-toggle" data-words-label="node" type="button" role="switch" aria-checked="true"></button></div>
               <small class="desktop-copy-technical" id="settings-independent-vectors" data-desktop-no-translate="true" aria-live="polite" hidden></small>

@@ -871,6 +871,7 @@ Memorive.words = (() => {
     '请求预览': ['Request preview', 'リクエストのプレビュー'],
     '看看会发出去的请求。': ['Shows the request that would be sent.', '送信されるリクエストを表示します。'],
     '模型目录太长，读到一半停下了。': ['The model catalog is too long; reading stopped part way.', 'モデルカタログが長すぎるため、途中で読み込みを止めました。'],
+    '前往任务': ['Go to the task', 'タスクへ移動'],
     '最终判断和写作由你完成': ['You make the final judgement and do the writing', '最終的な判断と執筆はあなたが行います'],
   };
   const PATTERNS = [

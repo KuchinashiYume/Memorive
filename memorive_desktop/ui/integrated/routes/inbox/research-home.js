@@ -43,7 +43,7 @@
    if(cls)n.className=cls;
    return n;
  };
- const actionIcons={'继续研究':'message','查找新文献':'search','查找相关文献':'search','查看收件箱':'mail-check','查看资料库':'archive','AI 近况':'ai-updates','查看进度':'current-task','查看结果':'archive','恢复结果投递':'restore','生成':'auto','更新':'refresh','查看任务':'current-task','取消':'reset','取消生成':'reset','重试未完成步骤':'refresh','在资料库查看':'archive','打开 AI 近况':'ai-updates','确定':'mail-check'};
+ const actionIcons={'继续研究':'message','查找新文献':'search','查找相关文献':'search','查看收件箱':'mail-check','查看资料库':'archive','AI 近况':'ai-updates','查看进度':'current-task','查看结果':'archive','恢复结果投递':'restore','生成':'auto','更新':'refresh','查看任务':'current-task','取消':'cancel','取消生成':'cancel','重试未完成步骤':'refresh','在资料库查看':'archive','打开 AI 近况':'ai-updates','确定':'mail-check'};
  const setIcon=(n,label,icon)=>{
    paint(n,label);
    attr(n,'aria-label',label);
