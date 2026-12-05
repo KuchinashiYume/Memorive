@@ -18,7 +18,8 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     - local_models: the local model registry, or None
     - profile_root: the user profile folder, recorded for headless_models.py
     - workspace_root: the folder of the workspace's store
-    - desktop_call, stage_inbox_paths: ProductApi methods a connected app's files go through
+    - desktop_call, stage_inbox_paths: ProductApi methods a connected app's files and attachments taken into the
+      library go through
     """
     from memorive.research.reports.models import processing_embedding,processing_enabled,profiles_offered
     def interest_get():
@@ -70,6 +71,11 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     bind(workspace,library)
     from memorive.research.workspace.desktop_connections import bind as bind_connections
     bind_connections(workspace,library=library,service=service,desktop_call=desktop_call,stage_inbox_paths=stage_inbox_paths)
+    from memorive.research.workspace.library_intake import LibraryIntake
+    def job_state(job_id):
+        job=service.call('get_job',{'job_id':job_id})
+        return job.get('control_state',job.get('job_control_state'))
+    workspace.library_intake=LibraryIntake(workspace,desktop_call=desktop_call,stage_inbox_paths=stage_inbox_paths,job_state=job_state)
     # Folders bound to a project whose link still names the memory folder of before the data folder moved.
     from memorive.research.workspace.project_folders import start_following
     start_following(workspace)

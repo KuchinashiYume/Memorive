@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import re
-from typing import Any
+from typing import Any, Mapping
 
 from memorive.platform.errors import ApplicationError
 
@@ -47,6 +47,24 @@ def start_key(item_id: str) -> str:
     a file just imported, so the job starts once.
     """
     return f"auto:{item_id}"
+
+
+PROMOTED_FROM_KINDS = frozenset({"research_attachment"})
+
+
+def checked_promoted_from(value: Any) -> dict[str, str] | None:
+    """Where in Memorive a file given to the inbox was kept before (import_paths promoted_from): a file added to a
+    research conversation and taken into the library (research/workspace/library_intake.py). The window sends it,
+    so its form is checked here; the inbox adds the sha256 of the bytes it binds, and the paper's task keeps it in
+    its resolved input.
+    """
+    if value is None:
+        return None
+    if (not isinstance(value, Mapping) or set(value) != {"kind", "attachment_id", "project"}
+            or value["kind"] not in PROMOTED_FROM_KINDS
+            or not all(isinstance(value[key], str) and 0 < len(value[key]) <= 200 for key in ("attachment_id", "project"))):
+        raise InboxError("INBOX_PROMOTED_FROM_INVALID")
+    return dict(value)
 
 
 def utc_now() -> str:
@@ -103,6 +121,7 @@ __all__ = [
     "batch_id_for",
     "canonical_bytes",
     "canonical_sha256",
+    "checked_promoted_from",
     "immutable",
     "item_id_for",
     "require_identifier",

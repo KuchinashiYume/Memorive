@@ -24,6 +24,7 @@ from memorive.documents.inbox.contracts import (
     WorkflowNotReady,
     batch_id_for,
     canonical_sha256,
+    checked_promoted_from,
     immutable,
     item_id_for,
     require_identifier,
@@ -275,6 +276,8 @@ class InboxController:
                     # earlier: another reader may have saved into it since.
                     **({"held_elsewhere": dict(row["held_elsewhere"], sha256=str(content_sha).upper(), bytes=int(binding["bytes"]))}
                        if row.get("held_elsewhere") else {}),
+                    # The version of the research attachment it came from is the bytes bound here.
+                    **({"promoted_from": dict(row["promoted_from"], sha256=str(content_sha).upper())} if row.get("promoted_from") else {}),
                     "extension": str(preflight["extension"]),
                     "source_identity": immutable(binding["source_identity"]),
                     "source_handle_stable_during_copy": True,
@@ -338,11 +341,14 @@ class InboxController:
         source_kind: str = "picker",
         storage_location: str | None = None,
         held_elsewhere: Sequence[Mapping[str, Any] | None] | None = None,
+        promoted_from: Sequence[Mapping[str, Any] | None] | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
         """storage_location: where the papers go when they are processed; None: the default location.
         held_elsewhere: for each path, where its original stays (a PDF of Zotero or Obsidian; documents/storage/
-        external.py) or None; the inbox's copy of such a paper goes once it has been processed."""
+        external.py) or None; the inbox's copy of such a paper goes once it has been processed.
+        promoted_from: for each path, where Memorive kept the file before (a research attachment taken into the
+        library; contracts.py checked_promoted_from) or None."""
         accepted_request = require_identifier(request_id, "request_id")
         if source_kind not in {"picker", "drop", "sample"}:
             raise InboxError("INBOX_IMPORT_SOURCE_KIND_INVALID")
@@ -353,6 +359,9 @@ class InboxController:
             raise InboxError("INBOX_HELD_ELSEWHERE_INVALID") from None
         if len(elsewhere) != len(paths):
             raise InboxError("INBOX_HELD_ELSEWHERE_INVALID")
+        origins = [checked_promoted_from(value) for value in (promoted_from or [None] * len(paths))]
+        if len(origins) != len(paths):
+            raise InboxError("INBOX_PROMOTED_FROM_INVALID")
         if storage_location is not None:
             require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
@@ -419,6 +428,7 @@ class InboxController:
                     "updated_at": utc_now(),
                     **({} if storage_location is None else {"storage_location": storage_location}),
                     **({} if elsewhere[index] is None else {"held_elsewhere": elsewhere[index]}),
+                    **({} if origins[index] is None else {"promoted_from": origins[index]}),
                 }
             )
             if item_id not in batch["item_ids"]:
@@ -1553,6 +1563,7 @@ class InboxController:
             "bound_locator": item.get("bound_locator"),
             "content_sha256": item.get("content_sha256"),
             **({"held_elsewhere": immutable(item["held_elsewhere"])} if item.get("held_elsewhere") else {}),
+            **({"promoted_from": immutable(item["promoted_from"])} if item.get("promoted_from") else {}),
             "storage_location": self._storage_location(item),
             "source_kind": item.get("source_kind"),
             "item_kind": item.get("item_kind", "FILE"),

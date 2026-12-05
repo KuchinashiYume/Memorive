@@ -535,6 +535,8 @@ class CoreVerticalWorker:
                 "bound_locator": str(item.get("bound_locator") or ""),
                 **({"held_elsewhere": deepcopy(dict(item["held_elsewhere"]))} if item.get("held_elsewhere") else {}),
                 **({"card_analysis": deepcopy(dict(asked))} if asked else {}),
+                # A research attachment taken into the library: which one, in which project, at which sha256.
+                **({"promoted_from": deepcopy(dict(item["promoted_from"]))} if item.get("promoted_from") else {}),
             },
             "workflow_definition": deepcopy(snapshot["workflow_definition"]),
             "workflow_config": deepcopy(snapshot["workflow_config"]),

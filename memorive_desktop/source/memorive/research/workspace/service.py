@@ -5,7 +5,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - answer_saves.py: saved answer versions
 - answering.py: answering a queued question
 - evidence.py: the evidence index
-- attachments.py: a conversation's material and files
+- attachments.py: a conversation's material and files; library_intake.py takes one into the library
 - conversations.py: list, archive, duplicate, export
 - connections.py: connected apps
 - handoffs.py: agent hand-off packs and returns
@@ -86,6 +86,7 @@ class ResearchWorkspace:
         self.interest_get = interest_get
         self.interest_set = interest_set
         self.vision = vision
+        self.library_intake = None  # takes an attachment into the library (library_intake.py); set by desktop.py
         self.agent_model = None
         self.words_model = None  # writes search words (search_words.py); the answering model when not set
         self.handoffs = Handoffs(self)
