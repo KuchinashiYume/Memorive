@@ -873,6 +873,7 @@
     "memo.work_list": "work",
     "memo.work_resume": "work",
     "memo.work_update": "work",
+    "memo.work_report": "work",
     "memo.work_search": "work"
   },
   "compatibility": "Public major API version is independent of desktop build. Legacy unscoped local companions remain compatible.",

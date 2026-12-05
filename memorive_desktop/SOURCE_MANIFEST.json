@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
-      "sha256": "e3cbb95cb0c9ff0e0788cded83506c7103b2d09a6e4bc07dd060c257e17b586f",
-      "bytes": 24319
+      "sha256": "8bd0cfb93e5280f84125ea5211b6f7b4f9debdab3310a4c04dc45fb7ac722036",
+      "bytes": 24352
     },
     {
       "path": "integrations/developer/examples/import_and_search.py",
