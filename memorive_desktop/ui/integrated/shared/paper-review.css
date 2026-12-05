@@ -49,6 +49,7 @@
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
 /* The card of a paper in the library's right panel (routes/library/card.js): a paper-review-panel with the places
    its parts come from, and the inbox's PDF page beneath an opened passage. */
+#library-card-view .library-card-part {margin-top:18px;}
 #library-card-view .library-card-sources {margin:6px 0 0;font-size:var(--memo-size-small);line-height:1.6;}
 #library-card-view .library-card-sources .desktop-library-inline-link {word-break:normal;}
 #library-card-view .desktop-library-inline-link[aria-expanded="true"] {color:var(--link-hover);text-decoration:underline;}

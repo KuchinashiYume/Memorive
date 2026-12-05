@@ -136,20 +136,22 @@
     return button;
   };
 
-  // The places a field comes from: those it quotes in full, then the passages it was only drawn from.
+  // The places a field comes from: a line of those it quotes in full, then one of the passages it was only drawn
+  // from, each place set apart from the next.
   const sourceLines = (holder, sources) => {
-    if (!sources.length) return;
     const exact = sources.filter((place) => place.state === 'exact');
     const rest = sources.filter((place) => place.state !== 'exact');
-    const line = make('p', 'library-card-sources');
-    line.append(keyed('span', 'library.card.sources', null, 'desktop-research-muted'), document.createTextNode(' '));
-    exact.forEach((place, index) => line.append(sourceButton(holder, place, index), document.createTextNode(' ')));
-    if (rest.length) {
-      line.append(keyed('span', 'library.card.candidates', null, 'desktop-research-muted'), document.createTextNode(' '));
-      rest.forEach((place, index) => line.append(
-        sourceButton(holder, place, exact.length + index, { compact:true, marked:false }), document.createTextNode(' ')));
-    }
-    holder.append(line);
+    [[exact, 'library.card.sources', 0], [rest, 'library.card.candidates', exact.length, { compact:true, marked:false }]]
+      .forEach(([places, key, start, options]) => {
+        if (!places.length) return;
+        const line = make('p', 'library-card-sources');
+        line.append(keyed('span', key, null, 'desktop-research-muted'), document.createTextNode(' '));
+        places.forEach((place, index) => {
+          if (index) line.append(keyed('span', 'library.card.separator', null, 'desktop-research-muted'));
+          line.append(sourceButton(holder, place, start + index, options));
+        });
+        holder.append(line);
+      });
   };
 
   const field = (part, key) => {
@@ -210,11 +212,11 @@
     return block;
   };
 
+  // Shown also when the authors wrote none, as in an Agent's card text: the reader then knows nothing was cut.
   const limitations = (view) => {
-    if (!view.limitations?.length && !view.conditions?.items?.length) return null;
     const block = make('div', 'library-card-part');
     block.append(keyed('h4', 'library.card.limits'));
-    if (view.limitations.length) {
+    if (view.limitations?.length) {
       const list = make('ul');
       view.limitations.forEach((item, index) => {
         const row = own('li', item.text);

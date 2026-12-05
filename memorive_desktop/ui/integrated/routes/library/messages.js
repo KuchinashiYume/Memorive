@@ -58,6 +58,7 @@ Memorive.i18n.define({
   'library.card.machine': ['技术详情', 'Technical details', '技術的な詳細'],
   'library.card.sources': ['出处', 'Sources', '出典'],
   'library.card.candidates': ['候选', 'Candidates', '候補'],
+  'library.card.separator': ['；', '; ', '；'],
   'library.card.page': ['第 {pages} 页', 'p. {pages}', '{pages} ページ'],
   'library.card.table': ['表格', 'table', '表'],
   'library.card.candidate-mark': ['（候选）', ' (candidate)', '（候補）'],
