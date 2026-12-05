@@ -749,7 +749,8 @@ class Connections:
         if self.processing_status:
             self.observed(document, self.processing_status(document))
             document = self.document(connection, source_id)
-        items.extend(dict(i, markdown=connected_notes.readable(i['markdown'], language)) for i in self.results_of(document))
+        items.extend(dict(i, markdown=connected_notes.readable(i['markdown'], language, i.get('places'), i.get('source_hash')))
+                     for i in self.results_of(document))
         job = (document.get('processing') or {}).get('job_id')
         places = job and self.ws.index.files.places
         if not (places and places.offline(job)):

@@ -49,6 +49,8 @@ LIBRARY_METHODS = frozenset(
         "library.restore",
         "library.effect_metrics",
         "library.rename_paper",
+        "library.card_view",
+        "library.card_source",
     }
 )
 
@@ -353,10 +355,11 @@ class LibraryProductController:
         return entries
 
     def core_job_files(
-        self, job_id: str, kinds: Collection[str]
+        self, job_id: str, kinds: Collection[str], optional: Collection[str] = ()
     ) -> list[tuple[str, dict[str, Any], Path, bytes]]:
         """Only this job's rows are built, and the library's own index is left as it is. Each file is read once
-        and checked like read_core_artifact; the records are copies, in the provider's order.
+        and checked like read_core_artifact; the records are copies, in the provider's order. A file of an optional
+        kind that cannot be read or no longer has its recorded bytes is left out; one of the other kinds is an error.
         """
         if self.include_synthetic_projection or self._core_artifact_provider is None:
             entries = self.core_entries_by_artifact_id
@@ -373,15 +376,20 @@ class LibraryProductController:
             )
         files = []
         for artifact_id, entry in entries.items():
-            if entry["job_id"] != job_id or entry["artifact_kind"] not in kinds:
+            if entry["job_id"] != job_id or entry["artifact_kind"] not in {*kinds, *optional}:
                 continue
-            path, data = self.read_core_entry_file(
-                entry,
-                root_field="artifact_root",
-                path_field="private_path",
-                sha256_field="content_sha256",
-                error_scope="ARTIFACT",
-            )
+            try:
+                path, data = self.read_core_entry_file(
+                    entry,
+                    root_field="artifact_root",
+                    path_field="private_path",
+                    sha256_field="content_sha256",
+                    error_scope="ARTIFACT",
+                )
+            except LibraryProductError:
+                if entry["artifact_kind"] in optional:
+                    continue
+                raise
             files.append((artifact_id, deepcopy(entry), path, data))
         return files
 
@@ -1712,6 +1720,12 @@ class LibraryProductController:
         if method == "library.rename_paper":
             self._require_keys(accepted, {"artifact_id", "short_name"})
             return self.rename_paper(str(accepted["artifact_id"]), accepted["short_name"])
+        if method in {"library.card_view", "library.card_source"}:
+            # A paper's card as a person reads it, and its PDF for showing a page (card_reading.py).
+            self._require_keys(accepted, {"artifact_id"})
+            from memorive.documents.library import card_reading
+            read = card_reading.view if method == "library.card_view" else card_reading.source
+            return read(self, str(accepted["artifact_id"]))
         if method == "library.refresh":
             self._require_keys(accepted, set())
             if self.forget_core_files:
