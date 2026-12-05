@@ -84,7 +84,7 @@ function show(...artifacts) {
   chat.renderMaterials();
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const line = id => list.querySelector(`.memo-intake[data-attachment-id="${id}"]`);
+const line = id => list.querySelector(`.memo-intake-note[data-attachment-id="${id}"]`);
 const words = id => line(id).children.map(e => e.textContent);
 const reading = (status, more = {}) => () => ({status, reason: null, item_id: 'item_1', job_id: null, library_locator: null, ...more});
 
@@ -96,7 +96,7 @@ async function test(scenario) {
       'memo.attachment_promote': reading('CARD_NOT_MADE', {reason: 'INBOX_WORKFLOW_NOT_READY'})};
     show(attachment('a1', 'K12.md', 'other'), {id: 'lib1', title: 'From the library', kind: 'library', state: 'active'});
     await settle();
-    assert.equal(list.querySelectorAll('.memo-intake').length, 1);  // only a file added to the conversation
+    assert.equal(list.querySelectorAll('.memo-intake-note').length, 1);  // only a file added to the conversation
     assert.deepEqual(words('a1'), ['chat.intake.take']);
     await line('a1').children[0].click();
     assert.deepEqual(calls.at(-1), ['memo.attachment_promote', {project: 'other', artifact_id: 'a1'}]);

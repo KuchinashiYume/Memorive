@@ -253,10 +253,11 @@
   // A file added to the conversation taken into the library as a paper of its own (memo.attachment_promote), and
   // what became of it (memo.attachment_promotion; the states: research/workspace/library_intake.py). Each reading
   // is kept per attachment and read again when the list is drawn a few seconds later; while the card is being
-  // made it is read again every few seconds for as long as the list shows it. Reading starts nothing.
+  // made it is read again every few seconds for as long as the list shows it. Reading starts nothing. The line is
+  // small text, as the line above it (shared/app.js gives a '-note' class the small type).
   const intake=new Map(),polling=new Set(),INTAKE_FRESH=5000,{i18n}=Memorive;
   const INTAKE_ERRORS={IMPORT_FORMAT_UNSUPPORTED:'chat.intake.error.format',ATTACHMENT_SNAPSHOT_CONFLICT:'chat.intake.error.changed'};
-  const shownIntake=id=>q(`#memo-material-list .memo-intake[data-attachment-id="${CSS.escape(id)}"]`);
+  const shownIntake=id=>q(`#memo-material-list .memo-intake-note[data-attachment-id="${CSS.escape(id)}"]`);
   function remember(id,project,value){
     intake.set(id,{...value,at:performance.now()});
     const line=shownIntake(id);
@@ -273,7 +274,7 @@
   const readIntake=(id,project)=>call('memo.attachment_promotion',{project,artifact_id:id})
     .then(value=>remember(id,project,value),()=>remember(id,project,{status:'NOT_TAKEN_IN'}));
   function intakeLine(a){
-    const line=create('div',null,'memo-intake'),known=intake.get(a.id);
+    const line=create('div',null,'memo-intake-note'),known=intake.get(a.id);
     Object.assign(line.dataset,{attachmentId:a.id,project:a.project||chat.project});
     if(known)fillIntake(line,known);
     if(!known||performance.now()-known.at>INTAKE_FRESH)readIntake(a.id,line.dataset.project);
