@@ -7,16 +7,16 @@ this file and a style sheet differ, the style sheet is right and this file is co
 
 ## Type, sizes, corners, spacing
 
-- **Type** (`shared/typography.css`): three faces (interface, reading, code), three sizes (title 26, body 16,
+- **Type** (`integrated/shared/typography.css`): three faces (interface, reading, code), three sizes (title 26, body 16,
   small 14, times the font size setting) and two weights (400, and 700 for page and section titles and emphasis).
   Other style sheets name a face, size or weight only through its variables; `tests/test_page_type_rule.py` refuses
   any other.
-- **Control heights** (`shared/control-sizes.css`): text buttons, fields and selects are 38
+- **Control heights** (`integrated/shared/control-sizes.css`): text buttons, fields and selects are 38
   (`--desktop-control`); icon buttons 38 on a page, 30 in a panel's head or inside a field.
-- **Corners** (`shared/tokens.css`): `--radius-control` 10 for controls, list cards and pop-ups;
+- **Corners** (`integrated/shared/tokens.css`): `--radius-control` 10 for controls, list cards and pop-ups;
   `--radius-panel` 14 for a block; `--radius-inset` 6 for something close inside another. Round things (switches,
   avatars, count marks, status dots) stay round. Corners are given by these variables, not by numbers.
-- **Spacing** (`shared/layout-system.css`): page gutter 16, page inset 12, gap between list items 8.
+- **Spacing** (`integrated/shared/layout-system.css`): page gutter 16, page inset 12, gap between list items 8.
 - **Fields**: text fields, text boxes and selects have the light border (`--border-default`, as the settings'
   steppers) and the control corner. A text box has a fixed size: it is not resized by dragging (`resize:none`), so it
   never reaches out of its panel.
@@ -27,7 +27,7 @@ this file and a style sheet differ, the style sheet is right and this file is co
   what floats over the page), or a background. Inside it, groups are told apart by spacing, a small heading and a
   1px divider, never by another box.
 - **Colour means state.** Red, yellow, green and blue (`--red-text`, `--red-bg`, `--red-indicator` and the like in
-  `shared/route-base.css`) say how something stands: failed, waiting, done, running. They are never decoration, and
+  `integrated/shared/route-base.css`) say how something stands: failed, waiting, done, running. They are never decoration, and
   there are no coloured side bars on cards. A quotation of the source has a 2px neutral line on its left.
 - **Every colour and its role**: `COLOURS.md`.
 
@@ -35,8 +35,8 @@ this file and a style sheet differ, the style sheet is right and this file is co
 
 - A control has its name and nothing under it. What it does, when it applies and what it does not do are left out;
   the few things a person needs before choosing go behind the help button after the name:
-  `Memorive.settingsControls.help(host, name, text)` (`routes/settings/controls.js`), whose text is worded by its
-  Chinese through `shared/words.js`.
+  `Memorive.settingsControls.help(host, name, text)` (`integrated/routes/settings/controls.js`), whose text is worded by its
+  Chinese through `integrated/shared/words.js`.
 - Kept as text: empty states, format limits ("PNG / JPEG / WebP · 5 MB at most"), status words, errors and their
   reasons.
 - More explanation belongs in the user guide and the design document.
@@ -61,7 +61,7 @@ bars appear and go at once. Easter eggs marked `EASTER EGG (彩蛋), intentional
 ## The side panel
 
 The panel to the right of a list (library, tasks, messages, inbox) is a column of `section.inspector-section`
-(`shared/route-base.css`): each section has a small `h4` heading, sections are divided by a thin line at their top,
+(`integrated/shared/route-base.css`): each section has a small `h4` heading, sections are divided by a thin line at their top,
 facts are a `dl.key-value` (name, value), and technical parts (ids, hashes, raw records) are folded in a
 `details.desktop-copy-technical`. A form in the panel is a section of its own, its fields one under the other at the
 panel's width and its button below them.
@@ -89,8 +89,8 @@ side panel's sections are.
 ## Words in three languages
 
 New text gets a key with its three wordings in the part's `messages.js` (`Memorive.i18n.define`, see
-`shared/i18n.js`) and is named in markup by `data-i18n`. Text worded by its Chinese (help texts, older texts) has its
-row in `shared/words.js`.
+`integrated/shared/i18n.js`) and is named in markup by `data-i18n`. Text worded by its Chinese (help texts, older texts) has its
+row in `integrated/shared/words.js`.
 
 ## Before a page change is reviewed
 

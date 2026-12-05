@@ -1,7 +1,7 @@
 # The window's colours
 
-Every colour of the window is defined once, in `shared/tokens.css` (the `--desktop-*` values) and in the short names
-the routes use (`--surface`, `--text-secondary`, `--red-text`, ... in `shared/route-base.css`). Each one has a
+Every colour of the window is defined once, in `integrated/shared/tokens.css` (the `--desktop-*` values) and in the short names
+the routes use (`--surface`, `--text-secondary`, `--red-text`, ... in `integrated/shared/route-base.css`). Each one has a
 fixed role, settled by the project's author in the page reviews of November 2026 and kept since. A new part of a page
 takes the colour of its role from the table below and never writes a colour value of its own. When a role seems to
 need a colour that is not here, the part is shaped like one that exists, or the author decides. Layout: `LAYOUT.md`.

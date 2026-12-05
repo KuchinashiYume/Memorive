@@ -78,7 +78,18 @@
       box.append(rules);
     }
     rules.textContent='数值核查规则 · '+(item.data_review_bindings||[]).length;
-    rules.onclick=()=>openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true);
+    // The rules open below the button and fold again on it; another file, or the same one after a save, starts folded.
+    q('#paper-review-bindings')?.remove();
+    rules.setAttribute('aria-expanded','false');
+    rules.setAttribute('aria-controls','paper-review-bindings');
+    rules.onclick=()=>{
+      if(rules.getAttribute('aria-expanded')==='true'){
+        q('#paper-review-bindings')?.remove();
+        rules.setAttribute('aria-expanded','false');
+        return;
+      }
+      openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true,rules);
+    };
   };
   q('#inbox-logic-analysis')?.addEventListener('change',async e=>{
     const selected=e.target.checked,id=itemId;
@@ -181,14 +192,17 @@
     '未加权计数':['Unweighted counts','重みなしの件数'],'舍入方式':['Rounding','丸め方'],'各部分互斥':['Mutually exclusive parts','互いに排他的な内訳'],'各部分穷尽总体':['Exhaustive parts','全体を網羅する内訳'],'SE 定义':['SE definition','SE の定義'],'明确为同一量':['Explicitly the same quantity','同じ量と明示'],'离散步长':['Discrete step','刻み幅'],'起点':['Origin','原点'],'等权':['Equal weights','等しい重み'],'分布':['Distribution','分布'],'尾部':['Tail','裾'],'校正':['Adjustment','補正'],'自由度':['Degrees of freedom','自由度'],'分子自由度':['Numerator df','分子の自由度'],'分母自由度':['Denominator df','分母の自由度'],'缺失值处理':['Missing values','欠測値の扱い'],'权重':['Weights','重み'],'标准差定义':['SD definition','標準偏差の定義'],
     '四舍五入':['Nearest','最近接丸め'],'向零截断':['Toward zero','ゼロ方向に切り捨て'],'未舍入（如人数、计数）':['Not rounded (counts, for example)','丸めなし（人数・件数など）'],'独立、等权均值':['Independent, equally weighted mean','独立・等加重の平均'],'正态':['Normal','正規'],'卡方':['Chi-square','カイ二乗'],'双侧':['Two-sided','両側'],'上尾':['Upper','上側'],'下尾':['Lower','下側'],'未校正':['Unadjusted','補正なし'],'无缺失':['No missing values','欠測なし'],'样本':['Sample','標本'],'总体':['Population','母集団']
   });
-  function openBindings(id,saved,frozen){
-    const d=el('dialog',null,'paper-review-dialog');
-    (q('#desktop-inbox-preview')||document.body).append(d);
-    const head=el('div',null,'toolbar-group'),close=el('button',t('关闭'),'soft-button');
-    close.type='button';
-    close.onclick=()=>d.close();
-    head.append(el('h3',t('数值核查规则')),close);
-    d.append(head,el('p',t('只填写有明确依据的参数。未填写的项目保留为信息不足。')));
+  function openBindings(id,saved,frozen,button){
+    // Expanded in the side panel below its button (no dialog: LAYOUT.md), with the panel's lines, fields and buttons.
+    const d=el('div',null,'paper-review-bindings');
+    d.id='paper-review-bindings';
+    button.after(d);
+    button.setAttribute('aria-expanded','true');
+    const fold=()=>{
+      d.remove();
+      button.setAttribute('aria-expanded','false');
+    };
+    d.append(el('p',t('只填写有明确依据的参数。未填写的项目保留为信息不足。')));
     d.append(el('p',t('自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。')));
     const form=el('form'),list=el('div');
     d.append(form);
@@ -311,7 +325,9 @@
     save.disabled=frozen;
     const status=el('p');
     status.setAttribute('role','status');
-    form.append(addButton,save,status);
+    const actions=el('div',null,'toolbar-group');
+    actions.append(addButton,save);
+    form.append(actions,status);
     form.onsubmit=async event=>{
       event.preventDefault();
       save.disabled=true;
@@ -348,16 +364,14 @@
         return {...e.rule,card_gap_bindings:gaps,rule_id:e.rule.rule_id||'user-'+crypto.randomUUID(),type:e.type.value,inputs,parameters,binding_source:{kind:'EXPLICIT_USER_MAPPING',note:e.basis.value.trim()}};
         });
         await call('inbox.set_data_bindings',{item_id:id,bindings});
-        d.close();
+        fold();
         await inbox(id);
       }catch(error){
           status.textContent=error.message;
           save.disabled=false;
         }
     };
-    d.addEventListener('close',()=>d.remove(),{once:true});
-    d.showModal();
-    close.focus();
+    d.querySelector('select,button')?.focus();
   }
   let dialog;
   Object.assign(copy,{'核查报告':['Review report','確認レポート'],

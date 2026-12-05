@@ -65,3 +65,15 @@
 .paper-review-panel .inspector-section > details {margin:0;}
 .paper-review-panel .inspector-section > details + details {margin-top:8px;}
 .paper-review-more[open] > summary {margin-bottom:8px;}
+/* A file's numeric check rules, expanded below their button in the inbox's side panel (review.js openBindings): the
+   panel's lines between rules, light fields of a fixed size, no box inside the panel (LAYOUT.md, COLOURS.md). */
+#desktop-inbox-preview .paper-review-bindings {display:grid;gap:10px;margin-top:12px;min-width:0;}
+#desktop-inbox-preview .desktop-inbox-logic-option .paper-review-bindings p {margin:0;}
+#desktop-inbox-preview .paper-review-bindings form {display:grid;gap:10px;min-width:0;}
+#desktop-inbox-preview .paper-review-bindings fieldset {margin:0;padding:12px 0 0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;min-width:0;}
+#desktop-inbox-preview .paper-review-bindings fieldset fieldset {padding-top:8px;border-top:0;}
+#desktop-inbox-preview .paper-review-bindings legend {padding:0;}
+#desktop-inbox-preview .paper-review-bindings .paper-review-field {display:grid;gap:6px;margin:8px 0;}
+#desktop-inbox-preview .paper-review-bindings :is(select,textarea,input:not([type=checkbox])) {box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:inherit;font:inherit;}
+#desktop-inbox-preview .paper-review-bindings textarea {resize:none;}
+#desktop-inbox-preview .paper-review-bindings .toolbar-group {display:flex;flex-wrap:wrap;gap:8px;}
