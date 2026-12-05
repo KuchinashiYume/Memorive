@@ -1977,8 +1977,8 @@
     },
     {
       "path": "source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "382a5681dbc0e9b2e6df8d7106b0b72df5629bf628aa68549f5293fe69ebb238",
-      "bytes": 19560
+      "sha256": "24a4e59442f057378431a5c42218d356c9543d9f39a8470a5b93dcb1c331ba85",
+      "bytes": 19954
     },
     {
       "path": "source/memorive/desktop/harness/__init__.py",
@@ -2227,8 +2227,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/contracts.py",
-      "sha256": "68fd1a76d1bf2a1596adfeb2fe3f2cf36a6b8be0f87905913ec9e3026660d292",
-      "bytes": 51645
+      "sha256": "ba32671ca01bbbb64fbeccf15edfad0fd2abdeab356c42c9b501dcaad8a18010",
+      "bytes": 53053
     },
     {
       "path": "source/memorive/desktop/settings/controller.py",
@@ -2317,8 +2317,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/store.py",
-      "sha256": "7898e17fa03c6281803502c1025aa276e02374c63df9f060afafe9f924381cc9",
-      "bytes": 22761
+      "sha256": "44d6e7fd56e258cde93d81f2dc39c28fe973aab00e4c41903d2271b61d81bcc5",
+      "bytes": 23954
     },
     {
       "path": "source/memorive/desktop/settings/user_preferences.py",

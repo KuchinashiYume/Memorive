@@ -2321,8 +2321,8 @@
     },
     {
       "path": "memorive_desktop/tools/import_local_settings.py",
-      "sha256": "2300744323c2f1063d35167cf7356c7f2b0aaba2aa4a0828b609ed43c8e27fe4",
-      "bytes": 6838
+      "sha256": "8262910ba48cc0533d4361c0f3d9c120f14eb8ee71eb64981e793f103c36453a",
+      "bytes": 7902
     },
     {
       "path": "memorive_desktop/tools/package_companions.py",
@@ -2401,7 +2401,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "92081b99cfb23a1624608fe1075001ec3d0927fbdb98db70fb6f4844bb89ac79",
+      "sha256": "900dd04390849dea4abd4b1a8d5c3344cec2f70d6c9b3faee1bfaa8ed8f2f6b0",
       "bytes": 272683
     },
     {
@@ -7616,8 +7616,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "382a5681dbc0e9b2e6df8d7106b0b72df5629bf628aa68549f5293fe69ebb238",
-      "bytes": 19560
+      "sha256": "24a4e59442f057378431a5c42218d356c9543d9f39a8470a5b93dcb1c331ba85",
+      "bytes": 19954
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/harness/__init__.py",
@@ -7831,8 +7831,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/settings/contracts.py",
-      "sha256": "68fd1a76d1bf2a1596adfeb2fe3f2cf36a6b8be0f87905913ec9e3026660d292",
-      "bytes": 51645
+      "sha256": "ba32671ca01bbbb64fbeccf15edfad0fd2abdeab356c42c9b501dcaad8a18010",
+      "bytes": 53053
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/settings/controller.py",
@@ -7911,8 +7911,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/settings/store.py",
-      "sha256": "7898e17fa03c6281803502c1025aa276e02374c63df9f060afafe9f924381cc9",
-      "bytes": 22761
+      "sha256": "44d6e7fd56e258cde93d81f2dc39c28fe973aab00e4c41903d2271b61d81bcc5",
+      "bytes": 23954
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/settings/user_preferences.py",
