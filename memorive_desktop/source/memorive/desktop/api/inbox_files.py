@@ -124,11 +124,17 @@ class InboxFilesMixin(SystemOpenMixin):
         attributes = getattr(path.lstat(), "st_file_attributes", 0)
         return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
 
-    def stage_inbox_paths(self, paths: list[str]) -> dict[str, Any]:
+    def stage_inbox_paths(self, paths: list[str], names: list[str] | None = None) -> dict[str, Any]:
+        """Copies of files for the inbox to import, in a folder of their own under its staging folder. names: the
+        name each copy takes in place of its file's, with the same extension (a research attachment is kept under
+        its sha256 and staged under the name it was added with: research/workspace/library_intake.py)."""
         if not isinstance(paths, list) or not 1 <= len(paths) <= 32:
             raise ValueError("INBOX_STAGE_PATH_COUNT_INVALID")
-        accepted: list[tuple[Path, Path]] = []
-        for value in paths:
+        if names is not None and (not isinstance(names, list) or len(names) != len(paths)
+                                  or any(not isinstance(name, str) for name in names)):
+            raise ValueError("INBOX_STAGE_NAME_INVALID")
+        accepted: list[tuple[Path, Path, str]] = []
+        for index, value in enumerate(paths):
             if not isinstance(value, str) or not value:
                 raise ValueError("INBOX_STAGE_PATH_INVALID")
             candidate = Path(value).resolve(strict=False)
@@ -142,7 +148,11 @@ class InboxFilesMixin(SystemOpenMixin):
             size = candidate_io.stat().st_size
             if size <= 0 or size > 64 * 1024 * 1024:
                 raise ValueError("INBOX_STAGE_SOURCE_SIZE_INVALID")
-            accepted.append((candidate, candidate_io))
+            name = candidate.name if names is None else names[index]
+            # A name given stays a file name of this folder, of the file's own kind (the inbox goes by the extension).
+            if Path(name).name != name or name in {"", ".", ".."} or Path(name).suffix.lower() != candidate.suffix.lower():
+                raise ValueError("INBOX_STAGE_NAME_INVALID")
+            accepted.append((candidate, candidate_io, name))
         batch_id = "stage_" + uuid.uuid4().hex
         batch_root = (self._inbox_source_root / batch_id).resolve(strict=False)
         if not batch_root.is_relative_to(self._inbox_source_root.resolve(strict=False)):
@@ -152,12 +162,11 @@ class InboxFilesMixin(SystemOpenMixin):
         hashes: list[str] = []
         used_names: set[str] = set()
         original_names_preserved = True
-        for index, (source, source_io) in enumerate(accepted):
-            target_name = source.name
+        for index, (source, source_io, target_name) in enumerate(accepted):
             suffix_number = index + 1
             while target_name.casefold() in used_names:
                 original_names_preserved = False
-                target_name = f"{source.stem}_{suffix_number}{source.suffix}"
+                target_name = f"{Path(target_name).stem}_{suffix_number}{source.suffix}"
                 suffix_number += 1
             used_names.add(target_name.casefold())
             target = batch_root / target_name
