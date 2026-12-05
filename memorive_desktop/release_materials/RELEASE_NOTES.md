@@ -30,7 +30,7 @@ v2.01 fixes the two known issues of v2.00, removes the Chinese text left in the 
 
 ### Before Upgrading
 
-- v2.01 uses a v2.00 data folder as it is. Nothing is converted, and your settings stay as they were. 〔待定：从 v2.00 覆盖安装是否实测，打包后补〕
+- Install v2.01 over v2.00. It uses the v2.00 data folder as it is: nothing is converted, and your settings stay as they were. We tested this upgrade: the data folder, conversations, attached papers, Library and settings were unchanged afterwards.
 - If you are upgrading from v1.03 or an earlier version, read **Before Upgrading** in the [v2.00 release notes](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00) first. Everything there applies.
 - The Obsidian and Zotero plugins stay at 2.0.0, and the browser extension is unchanged.
 
@@ -68,7 +68,7 @@ v2.01 修好了 v2.00 的两个已知问题，去掉了英文、日文界面里�
 
 ### 升级前请看
 
-- v2.01 直接用 v2.00 的资料目录，不做转换，设置不变。〔待定：从 v2.00 覆盖安装是否实测，打包后补〕
+- 直接用 v2.01 安装包覆盖安装 v2.00。v2.01 照用 v2.00 的资料目录，不做转换，设置不变。这种升级实测过：装完后资料目录、对话、附上的论文、资料库和设置都没变。
 - 从 v1.03 等旧版升级的，先看 [v2.00 说明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)里的「升级前请看」，那里写的都适用。
 - Obsidian 和 Zotero 插件仍是 2.0.0，浏览器插件没变。
 
@@ -106,7 +106,7 @@ v2.01では、v2.00の既知の問題2件を直し、英語と日本語の画面
 
 ### アップグレード前に確認する
 
-- v2.01はv2.00のデータフォルダーをそのまま使う。変換はなく、設定も変わらない。〔待定：从 v2.00 覆盖安装是否实测，打包后补〕
+- v2.00の上にv2.01のインストーラーをそのまま実行する。v2.01はv2.00のデータフォルダーをそのまま使い、変換はなく、設定も変わらない。このアップグレードは実際に試し、データフォルダー、会話、添付した論文、資料ライブラリ、設定が変わらないことを確かめた。
 - v1.03などの旧版からアップグレードする場合は、先に[v2.00の説明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)の「アップグレード前に確認する」を読む。そこに書いたことはすべて当てはまる。
 - ObsidianとZoteroのプラグインは2.0.0のまま、ブラウザー拡張機能も変わらない。
 
@@ -118,28 +118,26 @@ v2.01では、v2.00の既知の問題2件を直し、英語と日本語の画面
 
 ## Downloads
 
-〔待定：文件大小，以及插件、表情包、Skill、Memorive-PDF 这次是否重新上传，打包后定〕
-
 | File | Use |
 | --- | --- |
-| `Memorive-Setup-2.01-x64.exe` (about 〔待定〕 MB) | Installer, recommended |
-| `Memorive-Portable-2.01-x64.zip` (about 〔待定〕 MB) | Portable package. Extract the whole folder, then run it |
+| `Memorive-Setup-2.01-x64.exe` (about 160 MB) | Installer, recommended |
+| `Memorive-Portable-2.01-x64.zip` (about 160 MB) | Portable package. Extract the whole folder, then run it |
 | `Memorive-2.01-Documentation.zip` | User Guide and design document in Simplified Chinese, English, and Japanese, as PDF, Markdown, and web pages |
 | `Memorive-2.01-Expression-Pack.zip` | The author's expression pack, optional. Unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder |
 | `Memorive-Obsidian-Companion-2.0.0.zip`, `Memorive-Zotero-Companion-2.0.0.xpi` | Obsidian and Zotero plugins 2.0.0, unchanged. Install them from **Connections & sync** |
 | `Memorive-Research-Skill-2.01.zip` | The memo-research Skill on its own. Memorive already includes it |
 | `Memorive-2.01-desktop-source.zip` | Desktop source code, including the research Skill. Third-party dependency source is the same as in v1.02: [Memorive-1.02-third-party-sources.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) |
-| `Memorive-PDF-2.00-x64.zip` (about 91 MB) | Optional, unchanged. See Memorive-PDF below |
-| `Memorive-PDF-2.00-source.zip` (about 195 MB) | Source code of Memorive-PDF |
+| `Memorive-PDF-2.01-x64.zip` (about 91 MB) | Optional. See Memorive-PDF below |
+| `Memorive-PDF-2.01-source.zip` (about 195 MB) | Source code of Memorive-PDF |
 | `SHA256SUMS.txt` | Checksums. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.01-x64.exe` and compare the result with this file |
 
 ## Memorive-PDF (optional)
 
-> A few papers set in old fonts, and some damaged PDFs, are more than Memorive can read by itself. If you meet one, download `Memorive-PDF-2.00-x64.zip`, unpack it anywhere, and open `Memorive-PDF.exe` once. From then on, Memorive uses it for such PDFs. It is a separate program that uses PyMuPDF and is licensed under AGPL-3.0. Its source is `Memorive-PDF-2.00-source.zip`. It is unsigned, so Windows asks once when you first open it. Ordinary papers do not need it.
+> A few papers set in old fonts, and some damaged PDFs, are more than Memorive can read by itself. If you meet one, download `Memorive-PDF-2.01-x64.zip`, unpack it anywhere, and open `Memorive-PDF.exe` once. From then on, Memorive uses it for such PDFs. It is a separate program that uses PyMuPDF and is licensed under AGPL-3.0. Its source is `Memorive-PDF-2.01-source.zip`. It is unsigned, so Windows asks once when you first open it. Ordinary papers do not need it.
 
-> 少数用旧字体排的论文，和个别损坏的 PDF，Memorive 自己读不全。遇到了再下载 `Memorive-PDF-2.00-x64.zip`，解压到任意位置，打开一次 `Memorive-PDF.exe`，以后 Memorive 会用它转换这样的 PDF。它是单独的程序，使用 PyMuPDF，按 AGPL-3.0 授权，源码在 `Memorive-PDF-2.00-source.zip`。没有签名，第一次打开时 Windows 会问一次。平常的论文用不到它。
+> 少数用旧字体排的论文，和个别损坏的 PDF，Memorive 自己读不全。遇到了再下载 `Memorive-PDF-2.01-x64.zip`，解压到任意位置，打开一次 `Memorive-PDF.exe`，以后 Memorive 会用它转换这样的 PDF。它是单独的程序，使用 PyMuPDF，按 AGPL-3.0 授权，源码在 `Memorive-PDF-2.01-source.zip`。没有签名，第一次打开时 Windows 会问一次。平常的论文用不到它。
 
-> 古いフォントで組まれた一部の論文や、壊れたPDFの中には、Memorive だけでは読み切れないものがある。必要になったら`Memorive-PDF-2.00-x64.zip`をダウンロードし、好きな場所に展開して`Memorive-PDF.exe`を一度開く。以後、そうしたPDFの変換に使われる。PyMuPDFを使う別のプログラムで、ライセンスはAGPL-3.0、ソースは`Memorive-PDF-2.00-source.zip`にある。署名がないため、最初に開くときにWindowsが一度確認する。普段の論文には必要ない。
+> 古いフォントで組まれた一部の論文や、壊れたPDFの中には、Memorive だけでは読み切れないものがある。必要になったら`Memorive-PDF-2.01-x64.zip`をダウンロードし、好きな場所に展開して`Memorive-PDF.exe`を一度開く。以後、そうしたPDFの変換に使われる。PyMuPDFを使う別のプログラムで、ライセンスはAGPL-3.0、ソースは`Memorive-PDF-2.01-source.zip`にある。署名がないため、最初に開くときにWindowsが一度確認する。普段の論文には必要ない。
 
 ## License
 

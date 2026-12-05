@@ -4,9 +4,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
+### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+v2.01 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 紹介動画：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用ガイド動画：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -70,25 +70,25 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 
 | 用途 | ダウンロード |
 | --- | --- |
-| Memoriveをインストールする（推奨） | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
-| インストールせず使う | [完全版のポータブルパッケージ](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip)。フォルダー全体を展開して実行する |
-| ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
+| Memoriveをインストールする（推奨） | [Memorive-Setup-2.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe) |
+| インストールせず使う | [完全版のポータブルパッケージ](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Portable-2.01-x64.zip)。フォルダー全体を展開して実行する |
+| ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Documentation.zip) |
 | 紹介動画 | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（1ファイル。ブラウザーで開くと再生できる） |
 | 使用ガイド動画 | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
+| 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
 | ブラウザー拡張機能 | Memoriveに同梱。「設定」→「会話精製設定」→「ウェブ記録」でブラウザーを接続する |
-| Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
-| 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
-| 古いフォントの論文（任意） | Memorive-PDF。[v2.00のリリースページ](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)からダウンロードする。古いフォントで組まれた一部の論文や壊れたPDFを読み切るのに使う。普段の論文には不要。ライセンスはAGPL-3.0 |
-| ソースコード | [v2.00デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
-| チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
+| Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
+| 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Research-Skill-2.01.zip) |
+| 古いフォントの論文（任意） | Memorive-PDF。[v2.01のリリースページ](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)からダウンロードする。古いフォントで組まれた一部の論文や壊れたPDFを読み切るのに使う。普段の論文には不要。ライセンスはAGPL-3.0 |
+| ソースコード | [v2.01デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
+| チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/SHA256SUMS.txt) |
 
 旧版は[リリースページ](https://github.com/KuchinashiYume/Memorive/releases)にある。GitHubが自動で付けるSource codeの圧縮ファイルに入っているのはソースコードだけである。インストールには上の表のインストーラーを使う。
 
 ### 3.2 インストール
 
 1. Windows 10 22H2以降、またはWindows 11（x64）が必要である。
-2. インストーラーを実行する。Windowsのコード署名がないため、セキュリティの警告が出る場合がある。ファイルを確かめるには、PowerShellで`Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe`を実行し、`SHA256SUMS.txt`の値と比べる。
+2. インストーラーを実行する。Windowsのコード署名がないため、セキュリティの警告が出る場合がある。ファイルを確かめるには、PowerShellで`Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.01-x64.exe`を実行し、`SHA256SUMS.txt`の値と比べる。
 3. インストーラーの「システム確認」に、不足しているコンポーネント（.NET Framework 4.8、WebView2 Runtime、Visual C++ v14 x64）が出る。案内に従ってインストールする。Pythonは内蔵されている。
 4. プログラムとデータを入れるフォルダーを選ぶ。別々の場所も指定できる。初回起動後に「設定」→「文書と外部表示」でデータの保存先を確かめる。
 
@@ -154,7 +154,8 @@ Memoriveの一番の課題は、実際の利用環境でのテストがまだ足
 
 ## バージョン履歴
 
-- **v2.00**：データをデータフォルダー内の普通のファイルとして保存するようになった。ObsidianとZoteroのプラグイン、会話の精製を作り直し、ブラウザー拡張機能は記録方式に変更した。表情パック、別ドライブへの資料の保存、Agentによる作業の引き継ぎ（ベータ版）を追加した。モデルランキングはEpoch AIとLMArenaに替え、ライセンスはMITに変更した。アップグレード前に資料と設定をバックアップする。
+- **v2.01**：v2.00の既知の問題2件を直し、英語と日本語の画面に残っていた中国語をなくした。文献分析を改善し、研究プロジェクトを自分のフォルダーにつなぐ入口を設定に加えた。v2.00のデータフォルダーをそのまま使う。
+- **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**：データをデータフォルダー内の普通のファイルとして保存するようになった。ObsidianとZoteroのプラグイン、会話の精製を作り直し、ブラウザー拡張機能は記録方式に変更した。表情パック、別ドライブへの資料の保存、Agentによる作業の引き継ぎ（ベータ版）を追加した。モデルランキングはEpoch AIとLMArenaに替え、ライセンスはMITに変更した。アップグレード前に資料と設定をバックアップする。
 - **[v1.03](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.03)**：memo-research Skillを追加した。Agentが読んだ論文を研究チャットに直接追加でき、現在の質問をAgentに渡すこともできる。テストコンソールは簡体字中国語、英語、日本語に対応し、確認と結果のページ、共有用の要約が加わった。
 - **[v1.02.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02.01)**：設定の保存とバージョン検出を修正した。
 - **[v1.02](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02)**：文献発見、AIの最新動向、カスタムCLI、多言語出力、会話のアーカイブ、署名付き更新。

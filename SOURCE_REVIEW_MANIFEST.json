@@ -506,7 +506,7 @@
     },
     {
       "path": "memorive_desktop/BUILDING.md",
-      "sha256": "778634401adb77bd5acbe436b28e5611e5eeb014cc7adb78803e1517b7d98779",
+      "sha256": "d2e5a5314941bb58b12a7822b826c497f8880b2d3e0a69d93f47366a6b084888",
       "bytes": 8463
     },
     {
@@ -1256,8 +1256,8 @@
     },
     {
       "path": "memorive_desktop/PUBLISHING.md",
-      "sha256": "b0589cca4707380d3a5914894871507ae6f1ea6f976f313cee55493e4033de90",
-      "bytes": 5531
+      "sha256": "c7695081057e84aa0966688bf79161073b92d93d85d8a96bec134aef19a62c10",
+      "bytes": 5955
     },
     {
       "path": "memorive_desktop/README_PUBLIC.en.md",
@@ -1276,8 +1276,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_CHECKS.md",
-      "sha256": "831863fb77e45bedc3d0f559928318c96da55b0ff6d5a3ba72667e80bbb39243",
-      "bytes": 2201
+      "sha256": "8b056128a8976fc437818d5e41f435f58e15cd43f557904c679849f4602e094a",
+      "bytes": 2231
     },
     {
       "path": "memorive_desktop/release_materials/ARTWORK_RIGHTS.md",
@@ -1291,7 +1291,7 @@
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
-      "sha256": "b2ecd666b836848c4faa2ff622bde1c8fbdedc53fe4df1b793cf0f64e3da91ab",
+      "sha256": "7ba61cfda5f911fb8c835cdbe07b2e696b459abfa6031443435b11e922a94c65",
       "bytes": 4734
     },
     {
@@ -2156,8 +2156,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/PUBLISHING.md",
-      "sha256": "b0589cca4707380d3a5914894871507ae6f1ea6f976f313cee55493e4033de90",
-      "bytes": 5531
+      "sha256": "c7695081057e84aa0966688bf79161073b92d93d85d8a96bec134aef19a62c10",
+      "bytes": 5955
     },
     {
       "path": "memorive_desktop/release_materials/README_PUBLIC.en.md",
@@ -2176,17 +2176,17 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_CHECKS.md",
-      "sha256": "c4d1c79e55a72a76a3ebe0a97ba875c5116d057ca7ccb83d2ad8fd1fa10369f7",
-      "bytes": 596
+      "sha256": "918ea5d7fb0804fad3575596d6ec225bd6ca7afea38e95f18ac8df554e9c6314",
+      "bytes": 626
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "7fc640cfb2476066bfdebd0fd30b39a58ba1f2c042ba371f04556cc5d8c7da44",
-      "bytes": 19426
+      "sha256": "fda762eb97dbda3cc70a55e17df25f79fa7b1ed43db675c7893fdbd16dd490c1",
+      "bytes": 19627
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
-      "sha256": "edf3ce4cf96df37958dd16ee113b13b2c6a7648860a4d48a8f464c8a79340d8e",
+      "sha256": "6a74db14437bee9fac1d38506919bee29c7d629d17bd143e6cb38dbe674a765c",
       "bytes": 279
     },
     {
@@ -2236,12 +2236,12 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "7fc640cfb2476066bfdebd0fd30b39a58ba1f2c042ba371f04556cc5d8c7da44",
-      "bytes": 19426
+      "sha256": "fda762eb97dbda3cc70a55e17df25f79fa7b1ed43db675c7893fdbd16dd490c1",
+      "bytes": 19627
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
-      "sha256": "edf3ce4cf96df37958dd16ee113b13b2c6a7648860a4d48a8f464c8a79340d8e",
+      "sha256": "6a74db14437bee9fac1d38506919bee29c7d629d17bd143e6cb38dbe674a765c",
       "bytes": 279
     },
     {
@@ -2366,28 +2366,28 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "5413c305d528391fb2971a2a7490665b8321058e106a3aab0aba9db4a156eeda",
-      "bytes": 43338
+      "sha256": "fda762eb97dbda3cc70a55e17df25f79fa7b1ed43db675c7893fdbd16dd490c1",
+      "bytes": 19627
     },
     {
       "path": "README.en.md",
-      "sha256": "9fe00ed38f12012eb425fd485e89eb0e1f861646eb39224229d2c1f047577f42",
-      "bytes": 18855
+      "sha256": "d3588e7f46c7fc5c2d3b381226b51d49c5efec5d718a412f2e86c5565d7af91b",
+      "bytes": 19183
     },
     {
       "path": "README.ja.md",
-      "sha256": "4e4950570671de50ab26885adca944708c2238152f64914238bd986b0133d514",
-      "bytes": 21606
+      "sha256": "a117593585f799dcc7cffdd9316634d6fa17d473dd04f2d34cffd6ff21ffb320",
+      "bytes": 21974
     },
     {
       "path": "README.md",
-      "sha256": "9fe00ed38f12012eb425fd485e89eb0e1f861646eb39224229d2c1f047577f42",
-      "bytes": 18855
+      "sha256": "d3588e7f46c7fc5c2d3b381226b51d49c5efec5d718a412f2e86c5565d7af91b",
+      "bytes": 19183
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "5d06f87664142b8dc1c7fe7c8077dd89a27221c1f0a00876a8254a9aae9ab10d",
-      "bytes": 16999
+      "sha256": "de4fabea14bf67b67bc55cfdd425a88fafb746836582c01d5b4ddcb76c2811f0",
+      "bytes": 17274
     },
     {
       "path": "SOURCE_VERSION.json",
