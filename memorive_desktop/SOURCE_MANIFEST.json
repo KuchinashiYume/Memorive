@@ -3477,8 +3477,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/worker.py",
-      "sha256": "530fa3f3284054f73dca21441ce49302b33fd38d9c6e98c2b8559cd7315d07ba",
-      "bytes": 58384
+      "sha256": "3a181724b2571339efafad5cce55497dfbc5091123c2924e3433024cd98f7e70",
+      "bytes": 58431
     },
     {
       "path": "source/memorive/exams/__init__.py",

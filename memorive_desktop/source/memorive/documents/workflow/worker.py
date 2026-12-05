@@ -27,7 +27,7 @@ from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
 
 from memorive.documents.workflow.contracts import (
-    CARD_WITH_ANALYSIS, Core_NODE_IDS, DATA_REVIEW_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
+    CARD_WITH_ANALYSIS, Core_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
@@ -73,7 +73,8 @@ def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
 class _CheckpointStore:
     def __init__(self, run_root: Path, node_ids=Core_NODE_IDS):
         self.node_ids=tuple(node_ids)
-        self.schema="DesktopCoreCheckpoint-v2" if self.node_ids==DATA_REVIEW_NODE_IDS else "DesktopCoreCheckpoint-v1"
+        # v2 marks a task with the data-review step, whichever plan it runs.
+        self.schema="DesktopCoreCheckpoint-v2" if DATA_NODE in self.node_ids else "DesktopCoreCheckpoint-v1"
         self.path = run_root / "core_checkpoint.json"
 
     def load(self) -> dict[str, Any]:
