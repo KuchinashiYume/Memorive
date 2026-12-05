@@ -80,6 +80,12 @@ class LibraryIntake:
             source, sha256, name = self._source(artifact)
             attempt = record['attempt'] + 1 if record else 0  # a paper taken out of the inbox since: a new one
             staged = self.stage([str(source)], names=[name])
+            # The inbox imports the staged copy, so that copy is what must hold the attachment's bytes: the file in
+            # the conversation can change between being found and being copied. The record is written only after
+            # this, so a staged copy found again after a crash holds the same bytes.
+            if staged['sha256s'] != [sha256.upper()]:
+                self._clear(artifact, staged['paths'])
+                raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
             record = self.store.put(KIND, artifact['id'], artifact['project'], {
                 'attachment_id': artifact['id'], 'sha256': sha256.upper(), 'attempt': attempt,
                 'request_id': 'intake_' + digest([artifact['project'], artifact['id'], sha256, attempt])[:32],
@@ -105,12 +111,10 @@ class LibraryIntake:
             raise ValueError('IMPORT_FORMAT_UNSUPPORTED')
         if Path(name).suffix.lower() != source.suffix.lower():
             name = source.name  # a title without the file's extension
-        if digest(windows_io_path(source).read_bytes()) != sha256:
-            raise ValueError('ATTACHMENT_SNAPSHOT_CONFLICT')
         return source, sha256, name
 
     def _clear(self, artifact, paths):
-        """Take away the copy staged for the inbox and its folder once the inbox has its own.
+        """Take away the copy staged for the inbox and its folder, after the import or when the copy was refused.
         One gone already (a taking in done again after a crash) is done. Any other failure changes nothing of the
         result; it is one entry in the runtime log for this taking in, with the step, the attachment (after an import
         its record keeps where the copy is) and the kinds of error, no file name or path."""

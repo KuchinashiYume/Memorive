@@ -207,6 +207,28 @@ def test_an_import_whose_answer_was_lost_is_found_again_and_not_made_twice(desk)
     assert [item["item_id"] for item in desk.inbox.store.list_items()] == [status["item_id"]]
 
 
+def test_a_file_changed_while_it_is_copied_for_the_inbox_is_refused_and_its_copy_does_not_stay(desk):
+    artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
+    stage, kept = desk.ws.library_intake.stage, []
+
+    def changed_meanwhile(paths, **kwargs):
+        kept.append(Path(paths[0]))
+        kept[0].write_bytes(OTHER)  # the conversation's copy changes just before it is copied
+        return stage(paths, **kwargs)
+    desk.ws.library_intake.stage = changed_meanwhile
+    with pytest.raises(ValueError, match="ATTACHMENT_SNAPSHOT_CONFLICT"):
+        desk.promote(artifact["id"])
+    assert desk.inbox.store.list_items() == [] and list(desk.staging.iterdir()) == []
+    assert desk.status(artifact["id"])["status"] == "NOT_TAKEN_IN"
+
+    # The file as it was added: taken in, and its record and the inbox item name the same bytes.
+    desk.ws.library_intake.stage = stage
+    kept[0].write_bytes(NOTE)
+    item = desk.inbox.item_detail(desk.promote(artifact["id"])["item_id"])
+    assert item["content_sha256"] == item["promoted_from"]["sha256"] == sha256(NOTE)
+    assert desk.ws.store.get("library_intake", artifact["id"])["sha256"] == sha256(NOTE)
+
+
 def logged(folder):
     path = folder / "log.txt"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
