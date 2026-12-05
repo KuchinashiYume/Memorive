@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "40c2d0c931c23aa36de33a95ed951ca127fd918e50773bfdb76ced0747b74a88",
-      "bytes": 3025502
+      "sha256": "771aba62bf0cd5c39b9f825dd82b0d94c498fe2a8e1c4dff84f387e43b20f478",
+      "bytes": 3032590
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "bb2a9a1f60bcb82126098d4313d64c63da7cd07ebc463559d16bfbc81c5971f1",
+      "sha256": "c2466ba09a50776c1e71fa04744240089e97a502c8eb5c5e43ca47d30a63b25c",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b4fdba5c08175e1a2b7c9ae8fa7a14503d55fd6bfdc80d418dff3d44b1b3daf5",
+      "sha256": "ea986bbeee26ae1475dc0d60d8c6e50e9320514287a3f6bbd9c62e410269c2fc",
       "bytes": 272503
     },
     {
@@ -2971,8 +2971,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.css",
-      "sha256": "27598e8bba8810fbb8234d4b259b393befdb79a5cc807365ebe56c254c568a71",
-      "bytes": 69222
+      "sha256": "8b8ef488aa418ac28ab25567d865191cd00082bbbae86e32546f191bbe356bcf",
+      "bytes": 69586
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
@@ -2981,8 +2981,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/messages.js",
-      "sha256": "abc7bc5cbee8ffe1dbc65270480bf14a5ee2444ca2ffb3160d99286a6b64ae1d",
-      "bytes": 507
+      "sha256": "b44d6f7637cd48ec4c87176de82806f626d4d88d0452037773725ac45fffd98c",
+      "bytes": 3436
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/agents.js",
@@ -3016,8 +3016,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/materials.js",
-      "sha256": "1e9552dd84fcd5b28f4f524ab4116f37d90ca22e254a4d77b5a19e17381258ce",
-      "bytes": 23501
+      "sha256": "637dca3112ee6aa9227a79feb2b8081da10119a2a22a8f35d5f4591b87d8cc9d",
+      "bytes": 27296
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/settings-form.js",

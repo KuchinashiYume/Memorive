@@ -1,6 +1,6 @@
 /* The materials of a research conversation or project: adding files or library items, the material list and a
-   material's preview with its records (importance, bibliography), removing materials, and the index. Part of
-   Memorive.chatPage (base.js). */
+   material's preview with its records (importance, bibliography), removing materials, taking a file added to the
+   conversation into the library, and the index. Part of Memorive.chatPage (base.js). */
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
@@ -250,6 +250,61 @@
     }
     return true;
   }
+  // A file added to the conversation taken into the library as a paper of its own (memo.attachment_promote), and
+  // what became of it (memo.attachment_promotion; the states: research/workspace/library_intake.py). Each reading
+  // is kept per attachment and read again when the list is drawn a few seconds later; while the card is being
+  // made it is read again every few seconds for as long as the list shows it. Reading starts nothing.
+  const intake=new Map(),polling=new Set(),INTAKE_FRESH=5000,{i18n}=Memorive;
+  const INTAKE_ERRORS={IMPORT_FORMAT_UNSUPPORTED:'chat.intake.error.format',ATTACHMENT_SNAPSHOT_CONFLICT:'chat.intake.error.changed'};
+  const shownIntake=id=>q(`#memo-material-list .memo-intake[data-attachment-id="${CSS.escape(id)}"]`);
+  function remember(id,project,value){
+    intake.set(id,{...value,at:performance.now()});
+    const line=shownIntake(id);
+    if(line)fillIntake(line,intake.get(id));
+    if(value.status==='PROCESSING'&&!polling.has(id)){
+      polling.add(id);
+      setTimeout(()=>{
+        polling.delete(id);
+        if(shownIntake(id))readIntake(id,project);
+      },INTAKE_FRESH);
+    }
+  }
+  // A reading that fails shows the entry as not taken in: taking it in again finds the paper it became.
+  const readIntake=(id,project)=>call('memo.attachment_promotion',{project,artifact_id:id})
+    .then(value=>remember(id,project,value),()=>remember(id,project,{status:'NOT_TAKEN_IN'}));
+  function intakeLine(a){
+    const line=create('div',null,'memo-intake'),known=intake.get(a.id);
+    Object.assign(line.dataset,{attachmentId:a.id,project:a.project||chat.project});
+    if(known)fillIntake(line,known);
+    if(!known||performance.now()-known.at>INTAKE_FRESH)readIntake(a.id,line.dataset.project);
+    return line;
+  }
+  function fillIntake(line,value){
+    const {attachmentId:id,project}=line.dataset,
+      said=(key,cls)=>{const e=create('span',null,cls);i18n.set(e,key);return e;},
+      act=(key,fn)=>{const b=button('',fn,'memo-quiet-button');i18n.set(b,key);return b;};
+    const take=act('chat.intake.take',async()=>{
+      try{remember(id,project,await call('memo.attachment_promote',{project,artifact_id:id}));}
+      catch(error){
+        if(errors[error?.message])throw error;  // the page's status line says it (the service is not running, ...)
+        line.replaceChildren(said(INTAKE_ERRORS[error?.message]||'chat.intake.error.other','memo-inline-error'),take);
+      }
+    });
+    i18n.set(take,'chat.intake.take.tip',null,'tip');
+    const openTask=key=>act(key,()=>Memorive.currentTaskBridge.openTask(value.job_id));
+    const shown={
+      NOT_TAKEN_IN:()=>[take],
+      REMOVED:()=>[said('chat.intake.removed'),take],
+      PROCESSING:()=>[said('chat.intake.processing')],
+      CARD_READY:()=>[said('chat.intake.ready'),...(value.library_locator?[act('chat.intake.open',()=>Memorive.libraryBridge.openArtifactByLocator(value.library_locator))]:[])],
+      CARD_NOT_MADE:()=>[said('chat.intake.waiting'),...(value.reason==='INBOX_WORKFLOW_NOT_READY'?[said('chat.intake.reason.models')]:[]),take],
+      CANCELLED:()=>[said('chat.intake.cancelled'),openTask('chat.intake.retry')],
+      // A failed task is on the task page; a file the inbox could not import waits there with its reason.
+      FAILED:()=>value.job_id?[said('chat.intake.failed.task','memo-inline-error'),openTask('chat.intake.task')]
+        :[said('chat.intake.failed','memo-inline-error'),act('chat.intake.inbox',()=>route('inbox'))]
+    };
+    line.replaceChildren(...(shown[value.status]||shown.NOT_TAKEN_IN)());
+  }
   function renderMaterials(){
     if(!chat.state)return;
     const list=q('#memo-material-list');
@@ -283,6 +338,8 @@
       if(failed){
         card.append(create('p',t(errors[failed.error]||'文件未能读取，请更换模型后重试。'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
       }
+      const attached=group.items.find(item=>item.kind==='attachment');
+      if(attached)card.append(intakeLine(attached));
       list.append(card);
     }
     for(const error of importFailures.get(chat.thread?.id)||[]){

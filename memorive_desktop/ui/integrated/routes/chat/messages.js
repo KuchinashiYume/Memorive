@@ -4,4 +4,22 @@ Memorive.i18n.define({
   // What a cited source is, written in Chinese after its name when it was indexed ("name · 原始转换文档"; the names
   // of documents/library/core_products.py), shown in the interface language (workspace.js). Card and the others
   // read the same in every language.
+  // A file added to a conversation taken into the library, and what became of it (materials.js).
+  'chat.intake.take': ['收进资料库', 'Add to library', 'ライブラリに追加'],
+  'chat.intake.take.tip': ['作为一篇论文收进资料库，按设置的处理方案制卡；附件仍留在这个对话里', 'Adds it to the library as a paper and makes its card with the processing plan in Settings; the attachment stays in this chat', '論文としてライブラリに追加し、設定の処理プランでカードを作ります。添付ファイルはこのチャットに残ります'],
+  'chat.intake.removed': ['已从资料库移出', 'Removed from the library', 'ライブラリから外されました'],
+  'chat.intake.processing': ['正在制卡…', 'Making its card…', 'カードを作成中…'],
+  'chat.intake.ready': ['已在资料库', 'In the library', 'ライブラリにあります'],
+  'chat.intake.open': ['打开', 'Open', '開く'],
+  'chat.intake.waiting': ['原文可查，卡片尚未生成', 'The original can be read; its card is not made yet', '原文は読めます。カードはまだできていません'],
+  'chat.intake.reason.models': ['没有可用的制卡模型，选好模型后再点「收进资料库」', 'No model is available to make the card. Choose one, then select Add to library again', 'カードを作るモデルがありません。モデルを選んでから、もう一度「ライブラリに追加」を選んでください'],
+  'chat.intake.cancelled': ['已取消', 'Cancelled', 'キャンセル済み'],
+  'chat.intake.retry': ['到「当前任务」重试', 'Retry in Current Tasks', '「現在のタスク」で再試行'],
+  'chat.intake.failed.task': ['制卡没有完成', 'The card was not finished', 'カードの作成が完了しませんでした'],
+  'chat.intake.task': ['到「当前任务」查看', 'See it in Current Tasks', '「現在のタスク」で確認'],
+  'chat.intake.failed': ['没能收进资料库', 'Could not be added to the library', 'ライブラリに追加できませんでした'],
+  'chat.intake.inbox': ['到收件箱查看', 'See it in the Inbox', '受信箱で確認'],
+  'chat.intake.error.format': ['这种格式不能收进资料库', 'This format cannot be added to the library', 'この形式はライブラリに追加できません'],
+  'chat.intake.error.changed': ['附件文件和添加时不一样了，请重新添加后再收进资料库', 'The attachment file changed since it was added. Add it again, then add it to the library', '添付ファイルが追加時から変わっています。もう一度添付してからライブラリに追加してください'],
+  'chat.intake.error.other': ['没能收进资料库，请再试一次', 'Could not add it to the library. Try again', 'ライブラリに追加できませんでした。もう一度お試しください'],
 });
