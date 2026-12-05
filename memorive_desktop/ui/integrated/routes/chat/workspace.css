@@ -238,6 +238,7 @@
 #desktop-chat-preview .memo-intake-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--text-secondary)}
 #desktop-chat-preview .memo-intake-note:empty{display:none}
 #desktop-chat-preview .memo-intake-note .memo-intake-state{display:inline-flex;align-items:center;gap:6px}
+#desktop-chat-preview .memo-intake-note .status-dot.neutral{background:none;box-shadow:none;border:1px solid var(--border-strong)}  /* as the task page's neutral dot */
 #desktop-chat-preview .memo-intake-note .desktop-toolbar-icon{--desktop-toolbar-size:30px}
 #desktop-chat-preview .memo-review{border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface-raised)}
 #memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:var(--radius-inset);transition:background-color 140ms ease,box-shadow 140ms ease}
