@@ -178,7 +178,7 @@ def default_nodes(
             'model_change':False,'locked':False}, *topology[1:])
     plan = workflow_definition.get("processing_plan") if isinstance(workflow_definition, Mapping) else None
     if isinstance(plan, Mapping) and plan.get("kind") == "base_card":
-        # A basic-card task walks only its own steps (to 05); the analysis steps are not part of it.
+        # A basic-card task walks only its own steps (to 05, then 09); 06 to 08 are not part of it.
         topology = tuple(row for row in topology if row["node_id"] in configured_ids)
     return deepcopy(list(topology))
 

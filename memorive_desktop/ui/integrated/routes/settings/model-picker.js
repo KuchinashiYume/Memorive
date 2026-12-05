@@ -691,7 +691,7 @@
       if (!node) return '';
       if (node.dataset.step === 'card-review') return '跳过核对可能遗漏卡片错误。';
       if (node.dataset.step === 'judgment-review') return '跳过核对可能遗漏分析错误。';
-      if (node.dataset.step === 'analysis') return '新任务只做基础卡（01–05）：卡片可读，待人工复核。';
+      if (node.dataset.step === 'analysis') return '新任务只做基础卡（01–05），再交人工判断（09）；06、08 随分析跳过。';
       return '';
     };
 
@@ -930,8 +930,9 @@
       const steps = [...flowList.querySelectorAll('.desktop-settings-flow-step')];
       steps.forEach((step) => {
         const node = step.querySelector('.desktop-settings-node');
-        // With the analysis off a new task is a base card (01–05): the steps that only serve the analysis are skipped with it.
-        const notPlanned = !isFlowNodeEnabled('analysis') && ['context', 'judgment-review', 'human'].includes(node.dataset.step);
+        // With the analysis off a new task is a base card (01–05, then the human review 09): the steps that only
+        // serve the analysis are skipped with it.
+        const notPlanned = !isFlowNodeEnabled('analysis') && ['context', 'judgment-review'].includes(node.dataset.step);
         node.dataset.planned = String(!notPlanned);
         const disabled = notPlanned || (node.dataset.optional === 'true' && node.dataset.enabled === 'false');
         const vectorStep = node.dataset.step === 'embedding'

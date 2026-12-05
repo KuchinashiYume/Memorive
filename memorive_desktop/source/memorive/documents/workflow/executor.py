@@ -309,6 +309,54 @@ def render_human_review(
     return "\n".join(lines)
 
 
+def render_card_review(
+    *, title: str, paper_id: str, source_sha256: str, card_check: Mapping[str, Any], source_language: str,
+    synthetic: bool,
+) -> str:
+    """09 for a basic card: what the person checks when no analysis was made. Labels in the source's language
+    (zh, ja, otherwise en), as render_human_review."""
+    labels = _review_labels(source_language)
+    language = normalize_source_language(source_language)
+    if language not in ("zh", "ja"):
+        language = "en"
+    words = {
+        "zh": {"check": "卡片核对", "CHECKED": "已核对", "SKIPPED_BY_USER": "已按设置跳过", "NOT_RECORDED": "未记录",
+               "scope": "复核范围",
+               "scope_text": "本任务按设置未做分析，只生成文献卡片。请对照原文复核卡片的字段和数值，卡片里标为未核实的地方重点看。",
+               "skipped": "卡片核对已按设置跳过；卡片内容未经异源核对，须人工审核。"},
+        "en": {"check": "Card check", "CHECKED": "Checked", "SKIPPED_BY_USER": "Skipped by setting",
+               "NOT_RECORDED": "Not recorded", "scope": "What to review",
+               "scope_text": "No analysis was made for this task, as set in the workflow; it produced the literature card only. Check the card's fields and numbers against the original, above all the parts marked unverified.",
+               "skipped": "The card check was skipped by setting; the card was not cross-checked and requires human review."},
+        "ja": {"check": "カードの照合", "CHECKED": "照合済み", "SKIPPED_BY_USER": "設定によりスキップ", "NOT_RECORDED": "記録なし",
+               "scope": "確認の範囲",
+               "scope_text": "設定により、このタスクでは分析を行わず文献カードだけを作成しました。カードの項目と数値を原文と照らし合わせ、未検証と示された箇所を重点的に確認してください。",
+               "skipped": "設定によりカードの照合をスキップしました。カードは異種モデルで照合されておらず、人による確認が必要です。"},
+    }[language]
+    outcome = str(card_check.get("outcome") or "NOT_RECORDED")
+    lines = [
+        f"# {labels['title']}: {title}",
+        "",
+        f"- paper_id: `{paper_id}`",
+        f"- {labels['input_sha']}: `{source_sha256}`",
+        f"- {words['check']}: {words.get(outcome, words['NOT_RECORDED'])}",
+        "",
+        f"## {words['scope']}",
+        "",
+        words["scope_text"],
+        "",
+        f"## {labels['boundary']}",
+        "",
+        labels["boundary_text"],
+    ]
+    if outcome == "SKIPPED_BY_USER":
+        lines.extend(["", words["skipped"]])
+    if synthetic:
+        lines.append(labels["synthetic"])
+    lines.append("")
+    return "\n".join(lines)
+
+
 def _source_record(held: Mapping[str, Any] | None) -> dict[str, Any]:
     """The source field of the folder manifest: memo holds the original, or the app that does and where."""
     if not held:
@@ -337,8 +385,8 @@ class _PaperRun:
     release_lanes: Callable[[], None]
     mark: Callable[[str], None]
     start: Callable[..., None]
-    # The task's processing plan (contracts.processing_plan): whether context, analysis and the human material
-    # follow the admitted card.
+    # The task's processing plan (contracts.processing_plan): whether context, analysis and the judgment check
+    # come between the admitted card and the human review.
     plan: dict[str, Any] | None = None
     analysis_planned: bool = True
     # The paper's source and its language.
@@ -785,13 +833,13 @@ class CorePipelineExecutor:
             self._distill_card(run)
             self._review_and_admit_card(run)
             self._card_ready(run)
-            # A basic-card task ends with the admitted card: no context, analysis, judgment check or human material.
+            # A basic-card task has no context, analysis or judgment check; every task ends with the human review.
             if run.analysis_planned:
                 self._build_context_pack(run)
                 self._load_context_pack(run)
                 self._analyze(run)
                 self._cross_check_judgment(run)
-                self._write_human_review(run)
+            self._write_human_review(run)
             self._deliver(run)
             return self._finish_paper(run)
         finally:
@@ -1299,23 +1347,28 @@ class CorePipelineExecutor:
                 run.analysis_md = revision_root / "analysis.md"
 
     def _write_human_review(self, run: _PaperRun) -> None:
-        """09: write the human review package."""
+        """09: write the human review package: of the analysis, or of the card alone for a basic card."""
         run.review_md = run.stage_root / "09_human_review.md"
         if "09_HUMAN_FINAL" not in run.completed:
             run.start("09_HUMAN_FINAL")
-            review_text = render_human_review(
-                title=run.title,
-                paper_id=run.paper_id,
-                source_sha256=run.context.source_sha256,
-                question=run.question,
-                analysis=run.analysis,
-                judgment=run.judgment,
-                source_language=run.source_language,
-                synthetic=(
-                    "synthetic_one_page_literature_test"
-                    in run.context.source_name.casefold()
-                ),
-            )
+            synthetic = "synthetic_one_page_literature_test" in run.context.source_name.casefold()
+            if not run.analysis_planned:
+                receipt = json.loads((run.stage_root / "04_05_review_admission.json").read_text(encoding="utf-8"))
+                review_text = render_card_review(
+                    title=run.title, paper_id=run.paper_id, source_sha256=run.context.source_sha256,
+                    card_check=receipt.get("card_check") or {}, source_language=run.source_language,
+                    synthetic=synthetic)
+            else:
+                review_text = render_human_review(
+                    title=run.title,
+                    paper_id=run.paper_id,
+                    source_sha256=run.context.source_sha256,
+                    question=run.question,
+                    analysis=run.analysis,
+                    judgment=run.judgment,
+                    source_language=run.source_language,
+                    synthetic=synthetic,
+                )
             validate_generated_language(
                 source_text=run.source_text,
                 generated_text=review_text,
@@ -1415,6 +1468,18 @@ class CorePipelineExecutor:
         )
         if run.analysis_planned:
             run.artifact_specs += self._analysis_product_specs(run)
+        run.artifact_specs += ((
+            "core-human-review",
+            "CORE_HUMAN_REVIEW",
+            run.review_md,
+            document_artifact_path(
+                run.context.artifact_root,
+                artifact_kind="HumanReview",
+                paper_id=run.paper_id,
+                title=run.title,
+            ),
+            "人工最终复核包",
+        ),)
         # Page structure candidates keep their own source-bound bundle.
         structure_root=run.context.run_root/'structure-candidate'
         if (structure_root/'bundle.json').is_file():
@@ -1423,7 +1488,7 @@ class CorePipelineExecutor:
 
     @staticmethod
     def _analysis_product_specs(run: _PaperRun) -> tuple:
-        """The products of the analysis part of a task (06 to 09)."""
+        """The products of the analysis part of a task (06 to 08)."""
         return (
             (
                 "core-context-pack",
@@ -1460,18 +1525,6 @@ class CorePipelineExecutor:
                     title=run.title,
                 ),
                 "判断类异源校对",
-            ),
-            (
-                "core-human-review",
-                "CORE_HUMAN_REVIEW",
-                run.review_md,
-                document_artifact_path(
-                    run.context.artifact_root,
-                    artifact_kind="HumanReview",
-                    paper_id=run.paper_id,
-                    title=run.title,
-                ),
-                "人工最终复核包",
             ),
         )
 
@@ -1627,7 +1680,7 @@ class CorePipelineExecutor:
             "context_pack": run.context_pack_summary,
             "model_accounting": run.bridge.metrics(),
             "human_final_state": ("REVIEW_PACKAGE_READY_NO_AUTOMATED_SCIENTIFIC_VERDICT" if run.analysis_planned
-                                  else "CARD_READY_NO_ANALYSIS_PLANNED"),
+                                  else "CARD_REVIEW_PACKAGE_READY_NO_ANALYSIS_PLANNED"),
             **self._delivery_record(run),
         }
         _atomic_json(run.context.run_root / "core_execution_summary.json", metrics)

@@ -942,7 +942,8 @@ class CoreVerticalWorker:
                 return self._cancelled_receipt(job_id, item, intent, checkpoint)
             failed_completed = tuple(failed_checkpoint["completed_node_ids"])
             # Delivery is listing, copying and binding the products. When every step of the plan is done, a
-            # failure there belongs to no step: it is retried from the admitted card (or the last step's output).
+            # failure there belongs to no step: it is retried from the human review (09), which reads the saved
+            # card or analysis.
             delivery = getattr(error, "failure_stage", None) == "delivery" or delivering
             failed_node_id = (
                 node_ids[len(failed_completed)] if len(failed_completed) < len(node_ids) else None

@@ -44,15 +44,17 @@ def bind_context_profile(context, embedding, *, source_only=False):
 
 # The processing plan: how far a task goes. It is frozen with the task in workflow_definition.processing_plan;
 # the definition's nodes are the steps this plan walks, in order.
-#   base_card           01 (data review) 02 03 04 05: the card is admitted and delivered, no analysis.
-#   card_with_analysis  the nine (or ten) steps: context, analysis, judgment check and human material too.
+#   base_card           01 (data review) 02 03 04 05 09: the card is admitted, a person reviews it, no analysis.
+#   card_with_analysis  the nine (or ten) steps: context, analysis and judgment check before the human review.
+# The human review (09) is in every plan.
 PLAN_VERSION = 1
 BASE_CARD = 'base_card'
 CARD_WITH_ANALYSIS = 'card_with_analysis'
 ADMISSION_NODE = '05_CARD_ADMISSION'
-BASE_CARD_NODE_IDS = Core_NODE_IDS[:5]
-BASE_CARD_DATA_REVIEW_NODE_IDS = DATA_REVIEW_NODE_IDS[:6]
-ANALYSIS_NODE_IDS = Core_NODE_IDS[5:]
+HUMAN_NODE = '09_HUMAN_FINAL'
+BASE_CARD_NODE_IDS = (*Core_NODE_IDS[:5], HUMAN_NODE)
+BASE_CARD_DATA_REVIEW_NODE_IDS = (*DATA_REVIEW_NODE_IDS[:6], HUMAN_NODE)
+ANALYSIS_NODE_IDS = Core_NODE_IDS[5:8]
 TOPOLOGIES = {
     BASE_CARD: (BASE_CARD_NODE_IDS, BASE_CARD_DATA_REVIEW_NODE_IDS),
     CARD_WITH_ANALYSIS: (Core_NODE_IDS, DATA_REVIEW_NODE_IDS),
@@ -66,8 +68,8 @@ EARLY_DEVELOPMENT_NODE_IDS = (
 # The files a delivered task of each plan has. core-source-document only when the original is kept in the
 # library (not for a paper held in Zotero or Obsidian).
 BASE_CARD_PRODUCTS = ('core-source-document', 'core-raw-document', 'core-clean-document', 'core-chunks',
-                      'core-card', 'core-folder-manifest')
-ANALYSIS_PRODUCTS = ('core-context-pack', 'core-analysis', 'core-judgment-review', 'core-human-review')
+                      'core-card', 'core-human-review', 'core-folder-manifest')
+ANALYSIS_PRODUCTS = ('core-context-pack', 'core-analysis', 'core-judgment-review')
 
 
 def processing_plan(definition):

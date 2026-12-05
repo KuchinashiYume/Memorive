@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "5ebbb5339022f5d6959a0d6505a7b5fd028152a078b204dc619103fa24b65730",
-      "bytes": 3035626
+      "sha256": "6cfa0b9e52efc99db2f5e2884507785549c1579acf15fb349f12e7311b9a61c0",
+      "bytes": 3035756
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "939239d2f81758fc74d87d9a3839f9b01a97b3daa2d4b4e6956f5cb1acc64ab5",
+      "sha256": "326fad49c90cc35d980e7fa4dae1df771bd6cad5ac6f2dec497646602ae6781e",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "2441d0f2b4d8859c9066b67988acdda1db479ad4c2ab8f3d0fffc7684dc0fe22",
+      "sha256": "7c6755f2c65694d13a766006f2fab35e10b422ca3b116fd96a09b1f9e04c10eb",
       "bytes": 272495
     },
     {
@@ -3171,8 +3171,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/model-picker.js",
-      "sha256": "8375adbe058675b6f37558ddd70171c2105bc98ea9c30095b968ab3fb62d24ab",
-      "bytes": 93770
+      "sha256": "144096b62d5d0005e8ee067ca34fadde6d13d40eb82e703ad6d8253ec2d819e6",
+      "bytes": 93821
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-connections.js",
@@ -6416,13 +6416,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/contracts.py",
-      "sha256": "22cadcc5fa2ac4b0941bf7e4baedf8eb5bb99034e373a83868a141c78e630913",
-      "bytes": 7598
+      "sha256": "f0596d83c5fffd47200ffce058938fe4ddca3be105307b299957d57c5bbdf2c3",
+      "bytes": 7717
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
-      "sha256": "052829d84b0678e05288fd509de049039f6ad47f0af96fd332392f3090e63c1f",
-      "bytes": 82635
+      "sha256": "8507c183e0fea0d84cb9c9923a5a791bcc4f8995b74f6bbd705e3a5d7fde202f",
+      "bytes": 86086
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",
@@ -6446,13 +6446,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/worker.py",
-      "sha256": "abe973dc16037ec8c15c128ff1a57b5891979ef2ee05ed497ffc7bea7bcee4bf",
-      "bytes": 58647
+      "sha256": "8c37d7440c3374dc88759466447fa3db423d643096a414c1f827163780f7f606",
+      "bytes": 58678
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/outcome.py",
-      "sha256": "501556a32296f3bb2234f98e8f23f1ca050af41fcbe3662e8d685e675ce280ad",
-      "bytes": 7071
+      "sha256": "ed748239bd94a30327370f933135fb687c9ef33113a1477d57ca18abdc17685a",
+      "bytes": 7075
     },
     {
       "path": "memorive_desktop/source/memorive/exams/assets/data_anomaly/answer_key_v1.json",
@@ -7571,8 +7571,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/contracts.py",
-      "sha256": "1d1557a8bb3a9d88b9a3f7c46dc93e1aa35ed911bcdd609ae2dac09d450723f0",
-      "bytes": 10122
+      "sha256": "22b89c86da9b9721758fac70aa1d27b65f785cb69cec5c363147627732fd9354",
+      "bytes": 10121
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/events.py",
@@ -7586,8 +7586,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/product_controller.py",
-      "sha256": "c490c9a68d0a9c34fd89bb31216140dc0103a2d02c48da97389818548de2d130",
-      "bytes": 91188
+      "sha256": "c3783ce882a6d5c05faa56a28406938bdb09cd345b9df1e31b01d70c83b029c4",
+      "bytes": 91192
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/projection.py",
@@ -9236,8 +9236,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/words.js",
-      "sha256": "dd8fc612689b1d70c8cf8505be78126437a22a68e34010150349d7bec24f516c",
-      "bytes": 149468
+      "sha256": "85919ec452a8447762fb7ad4cd74011af0a1d5139c73cf07c6f8460a162e25a7",
+      "bytes": 149547
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/control-sizes.css",

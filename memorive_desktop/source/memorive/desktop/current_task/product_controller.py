@@ -1516,7 +1516,7 @@ class CurrentTaskProductController:
             nodes = projection["graph"]["workflow_nodes"]
             if failed_node is None and nodes and all(row.get("state") in {"COMPLETED", "DISABLED"} for row in nodes):
                 # Every step is done and the products did not reach the library (a delivery failure): the plan's
-                # last step runs again from its saved input (the admitted card for a basic card), without a model.
+                # last step (09) runs again from its saved input (the admitted card or the analysis), without a model.
                 failed_node = nodes[-1]
             if not isinstance(failed_node, Mapping):
                 raise ValueError("CURRENT_TASK_Core_FAILED_NODE_UNRESOLVED")
