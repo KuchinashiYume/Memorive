@@ -14,7 +14,7 @@ v2.01 fixes the two known issues of v2.00, removes the Chinese text left in the 
 
 - **Analysis cites pages and stays on the question.**
   - A citation of a passage from the original shows its pages, such as "p. 4" or "pp. 4–5", in place of "unlocated". Text, web, and Office files have no page numbers, so their citations show no page. Analysis files written before v2.01 keep their text.
-  - Analysis lists at most 40 points that answer the question, strongest evidence first, and puts further places under **Suggested source locations to recheck**. Before this, a local model could copy a paper sentence by sentence into about 300 items and run for over 20 minutes.
+  - Analysis asks the model for at most 40 points that answer the question, strongest evidence first, with further places under **Suggested source locations to recheck**. Before this, a local model could copy a paper sentence by sentence into about 300 items and run for over 20 minutes.
   - When Analysis reports what the authors concluded, it keeps their hedges, such as "unlikely" or "we conjecture", in every section, **Risks and uncertainties** included.
   - In a two-column PDF, a sentence that continues at the top of the next column below a table or caption stays in one paragraph, and the table follows it. Papers processed earlier change only when you process them again.
 
@@ -52,7 +52,7 @@ v2.01 修好了 v2.00 的两个已知问题，去掉了英文、日文界面里�
 
 - **文献分析标出页码，只答问到的事。**
   - 引原文段落时，引文里显示页码（如「第 4 页」「第 4–5 页」），不再显示「未定位」。文本、网页和 Office 文件没有页码，引文里就不写页。v2.01 以前写好的 Analysis 文件保持原样。
-  - 分析最多列 40 条回答问题的要点，证据强的在前，其余位置放进「建议回查原文的位置」。以前本机模型会把论文逐句抄成三百来条，跑二十多分钟。
+  - 分析要求模型最多列 40 条回答问题的要点，证据强的在前，其余位置放进「建议回查原文的位置」。以前本机模型会把论文逐句抄成三百来条，跑二十多分钟。
   - 转述作者的结论时，保留作者的推测语气（「不太可能」「我们推测」等），「风险与不确定性」里也一样。
   - 双栏 PDF 里，句子跨到下一栏、下一栏顶上是表格或图注时，句子连成一段，表格放在这段后面。以前处理过的论文要重新处理才会变。
 
@@ -89,8 +89,8 @@ v2.01では、v2.00の既知の問題2件を直し、英語と日本語の画面
 - **英語と日本語の画面に中国語が出なくなった。** 次の表示が画面の言語に従う：「ライブラリ」の論文ファイルにある2つの確認レポートの名前（ディスク上のファイル名は変わらない）、「現在のタスク」の手順の説明とサンプルのモデル、内蔵の表情パック「顔文字」の名前、ブラウザー拡張機能で記録した会話のサブタイトル、CLIモデルの思考モードのヒント、モデルを精製に使えない理由、「確認済み」のヒント、ランキングのモデルのスコア、設定のいくつかのメッセージ。部分をつないだ文は、英語では「: 」「, 」を使い、日本語では「：」「、」のままにする。英語はアメリカ式のつづり（canceled、recognized）にそろえた。
 
 - **文献分析がページを示し、問いに答える。**
-  - 原文の段落を引用するとき、「未定位」ではなくページ（「4 ページ」「4–5 ページ」など）を示す。テキスト、ウェブ、Officeのファイルにはページ番号がないため、ページを示さない。v2.01より前に書いたAnalysisファイルはそのまま残る。
-  - 分析は問いに答える要点を最大40件、根拠の強い順に挙げ、残りの箇所は「原文で再確認する箇所」に入れる。以前はローカルモデルが論文を一文ずつ写して約300件にし、20分以上かかることがあった。
+  - 原文の段落を引用するとき、「位置未特定」ではなくページ（「4 ページ」「4–5 ページ」など）を示す。テキスト、ウェブ、Officeのファイルにはページ番号がないため、ページを示さない。v2.01より前に書いたAnalysisファイルはそのまま残る。
+  - 分析ではモデルに、問いに答える要点を最大40件、根拠の強い順に挙げ、残りの箇所を「原文で再確認する箇所」に入れるよう求める。以前はローカルモデルが論文を一文ずつ写して約300件にし、20分以上かかることがあった。
   - 著者の結論を伝えるとき、「可能性は低い」「と推測される」のような著者の推測の言い方を残す。「リスクと不確実性」でも同じ。
   - 2段組みのPDFで、文が次の段に続き、その段の上に表や図表のキャプションがある場合、文を一つの段落につなぎ、表はその後に置く。以前に処理した論文は、処理し直したときに変わる。
 
