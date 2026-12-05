@@ -691,6 +691,7 @@
       if (!node) return '';
       if (node.dataset.step === 'card-review') return '跳过核对可能遗漏卡片错误。';
       if (node.dataset.step === 'judgment-review') return '跳过核对可能遗漏分析错误。';
+      if (node.dataset.step === 'analysis') return '新任务只做基础卡（01–05）：卡片可读，待人工复核。';
       return '';
     };
 
@@ -929,7 +930,10 @@
       const steps = [...flowList.querySelectorAll('.desktop-settings-flow-step')];
       steps.forEach((step) => {
         const node = step.querySelector('.desktop-settings-node');
-        const disabled = node.dataset.optional === 'true' && node.dataset.enabled === 'false';
+        // With the analysis off a new task is a base card (01–05): the steps after the analysis are not in its plan.
+        const notPlanned = !isFlowNodeEnabled('analysis') && ['context', 'judgment-review', 'human'].includes(node.dataset.step);
+        node.dataset.planned = String(!notPlanned);
+        const disabled = notPlanned || (node.dataset.optional === 'true' && node.dataset.enabled === 'false');
         const vectorStep = node.dataset.step === 'embedding'
           || (node.dataset.step === 'context' && isFlowNodeEnabled('embedding'));
         const requiresConfiguredApi = vectorStep || ['card', 'analysis', 'logic-review'].includes(node.dataset.step);
@@ -940,7 +944,8 @@
         if (disabled) {
           step.classList.remove('state-green', 'state-yellow', 'state-red', 'link-green', 'link-yellow', 'link-red');
           step.classList.add('state-disabled');
-          setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.disabled', '已禁用');
+          if (notPlanned) setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.not-planned', '不在计划内');
+          else setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.disabled', '已禁用');
         } else if ((mappedOption && mappedOption.state !== 'green')
           || (node.dataset.profileRef?.startsWith('cli:') && !mappedOption)) {
           step.classList.remove('state-green', 'state-red', 'state-disabled', 'link-green', 'link-red');
@@ -1012,6 +1017,7 @@
         revision:workflowTemplateRevision,
         enabled:{
           embedding:byStep.get('embedding')?.enabled === 'true',
+          analysis:byStep.get('analysis')?.enabled !== 'false',
           'data-review':byStep.get('data-review')?.enabled !== 'false',
           'logic-review':byStep.get('logic-review')?.enabled !== 'false',
           'card-review':byStep.get('card-review')?.enabled !== 'false',
@@ -1033,7 +1039,7 @@
       if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
-      ['embedding', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
+      ['embedding', 'analysis', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
         if (typeof template.enabled?.[step] !== 'boolean') return;
         const node = getFlowNode(step);
         if (node) node.dataset.enabled = String(template.enabled[step]);

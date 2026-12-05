@@ -71,13 +71,21 @@ def desk(tmp_path):
 
 @pytest.fixture
 def no_reading(monkeypatch):
-    """Opening a file fails from here on."""
-    def refuse(self, *args, **kwargs):
-        raise AssertionError(f"opened {self.name}")
+    """Opening a file fails from here on, except the job's own records of what it delivered or where it failed:
+    the rows say how the job's checks ran (documents/workflow/outcome.py)."""
+    read_bytes, open_ = Path.read_bytes, Path.open
+    records = {"worker_result.json", "worker_failure_receipt.json"}
+
+    def refuse(original):
+        def opened(self, *args, **kwargs):
+            if self.name in records:
+                return original(self, *args, **kwargs)
+            raise AssertionError(f"opened {self.name}")
+        return opened
 
     def start():
-        monkeypatch.setattr(Path, "read_bytes", refuse)
-        monkeypatch.setattr(Path, "open", refuse)
+        monkeypatch.setattr(Path, "read_bytes", refuse(read_bytes))
+        monkeypatch.setattr(Path, "open", refuse(open_))
     return start
 
 
@@ -118,10 +126,21 @@ def test_a_file_that_changed_is_listed_and_refused_when_opened(desk):
 def test_files_that_are_missing_are_looked_for_again(desk):
     card = desk.folder / "[Card] Paper.md"
     card.rename(desk.root / "away.md")
+    # The paper's other files stay listed, and each row says which product is gone.
+    rows = desk.shown()
+    assert set(rows) == {"core-source-document", "core-folder-manifest"}
+    assert all([(m["artifact_id"], m["reason"]) for m in row["processing"]["missing_products"]] == [("core-card", "FILE_MISSING")]
+               for row in rows.values())
+    (desk.root / "away.md").rename(card)
+    rows = desk.shown()
+    assert "core-card" in rows and all(row["processing"]["missing_products"] == [] for row in rows.values())
+    # With every product gone, the job is one row that says so. Files found are kept until the job is read
+    # again (here: it changed); the task page looks at them each time it is opened.
+    for name in ("[Card] Paper.md", "[FolderManifest] Paper.json", "[PDF] Paper.pdf"):
+        (desk.folder / name).unlink()
+    desk.job["version"] += 1
     [row] = desk.products.rows()
     assert row["source_error_code"] == "Core_LIBRARY_FILENOTFOUNDERROR"
-    (desk.root / "away.md").rename(card)
-    assert "core-card" in desk.shown()
 
 
 def test_the_rows_say_when_a_review_no_longer_holds(desk):

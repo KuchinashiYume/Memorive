@@ -28,6 +28,7 @@
                   <article class="desktop-inbox-card new-file importing-indeterminate" aria-disabled="true" hidden><div></div><div><strong>new file</strong><small><span class="status-spinner"></span> 正在复制</small></div><div></div><div></div></article>
 <div class="empty-state desktop-inbox-empty" id="inbox-empty"><div><strong>收件箱为空</strong><span></span></div></div>
                 </div>
+                <details class="desktop-copy-technical desktop-inbox-processed" id="inbox-processed" hidden><summary data-i18n="inbox.processed" data-i18n-values='{"count":0}'>已处理 · 0</summary><div class="desktop-inbox-processed-list" id="inbox-processed-list"></div></details>
                 <div class="desktop-inbox-drop" id="inbox-drop" hidden><div><strong>释放以添加</strong><span></span></div></div>
                 <div class="desktop-inbox-context" id="inbox-context" role="menu" hidden><button type="button" role="menuitem" data-open-action="preview">预览</button><button type="button" role="menuitem" data-open-action="folder">在文件管理器中定位</button><button type="button" role="menuitem" data-open-action="external">Research Vault ↗</button></div>
               </div>
@@ -48,6 +49,12 @@
               <input id="inbox-logic-analysis" type="checkbox" aria-describedby="inbox-logic-analysis-help">
             </label>
             <p id="inbox-logic-analysis-help" data-i18n="inbox.logic.queued">原文就绪后排队，使用为它选的模型。</p>
+            <label class="desktop-inbox-logic-label" for="inbox-plan-analysis" data-plan-choice>
+              <svg class="desktop-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#desktop-icon-chart"></use></svg>
+              <span data-i18n="inbox.plan.label">做分析</span>
+              <input id="inbox-plan-analysis" type="checkbox" aria-describedby="inbox-plan-help">
+            </label>
+            <p id="inbox-plan-help" data-plan-choice></p>
           </div><section class="inspector-section"><h4 id="inbox-properties-heading">文件属性</h4><dl class="key-value"><dt>文件类型</dt><dd id="inbox-detail-type">—</dd><dt>文件大小</dt><dd id="inbox-detail-size">—</dd><dt>文件状态</dt><dd id="inbox-detail-state">—</dd><dt>创建时间</dt><dd id="inbox-detail-created">—</dd><dt>修改时间</dt><dd id="inbox-detail-modified">—</dd><dt>文件路径</dt><dd class="mono" id="inbox-detail-path" data-words="inbox">—</dd><dt id="inbox-storage-term" data-i18n="storage.location" hidden>存储位置</dt><dd id="inbox-storage-place" hidden><div class="desktop-storage-menu-wrap"><button class="soft-button desktop-storage-menu-button" id="inbox-storage-button" type="button"><span></span><span aria-hidden="true">▾</span></button></div></dd></dl><details class="desktop-copy-technical"><summary>技术详情</summary><dl class="key-value"><dt>ID</dt><dd class="mono" id="inbox-detail-id">—</dd></dl></details></section><section class="inspector-section"><h4 id="inbox-preview-heading" hidden>预览</h4><div class="desktop-inbox-preview" id="inbox-preview"></div></section></div></aside>
 
         <button class="desktop-resizer desktop-right-resizer" id="desktop-resize-right" type="button" role="separator" aria-label="调整右侧面板宽度" aria-controls="desktop-right-panel" aria-orientation="vertical" aria-valuemin="160" aria-valuemax="900" aria-valuenow="40" aria-valuetext="内容区 40%" hidden></button>

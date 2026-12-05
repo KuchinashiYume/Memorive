@@ -11,6 +11,7 @@
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
+    '新任务只做基础卡（01–05）：卡片可读，待人工复核。': ['New tasks make the base card only (01–05): the card can be read and waits for your review.', '新しいタスクは基本カードのみ（01–05）：カードは読めます。人の確認待ちです。'],
     '逻辑分析': ['Logic analysis', '論理分析'],
     '本地统计程序': ['Local statistical program', 'ローカル統計プログラム'],
     '提取并核查数值': ['Extract and check values', '数値を抽出・確認'],

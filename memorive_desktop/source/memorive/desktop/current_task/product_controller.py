@@ -635,7 +635,13 @@ class CurrentTaskProductController:
                 node['model_change_eligible']=False
                 node['enable_toggle_eligible']=False
                 node['recovery_request']=deepcopy(conflict)
+        result['outcome'] = self._outcome(job)
         return result
+
+    def _outcome(self, job: Mapping[str, Any]) -> dict[str, Any]:
+        """The task's outcome (documents/workflow/outcome.py), with its product files looked for now."""
+        from memorive.documents.workflow.outcome import job_outcome
+        return job_outcome(job, self._job_places, overrides=self._core_overrides(str(job['job_id'])))
 
     def _apply_node_control(self, job_id: str, action: str) -> None:
         identity = f"node-{action}-{uuid.uuid4().hex}"
@@ -1025,6 +1031,7 @@ class CurrentTaskProductController:
                     "recovery_request": task_projection.get("recovery_request"),
                     "workflow_nodes": workflow_nodes,
                     "literature_review":deepcopy(task_projection.get("literature_review")),
+                    "outcome": deepcopy(task_projection.get("outcome")),
                     "context_pack": deepcopy(context_pack_summary),
                     "progress": deepcopy(task_projection["progress"]),
                     "artifact_count": len(task_projection["artifacts"]["rows"]),

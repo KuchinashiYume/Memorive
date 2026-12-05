@@ -280,6 +280,7 @@
         card.dataset.reviewConfirmedAt = String(row.review_confirmed_at || '');
         // Where the paper is kept, and the paper itself by the hash of its source document (storage.js).
         card.dataset.storage = JSON.stringify(row.storage || null);
+        card.dataset.processing = row.processing ? JSON.stringify(row.processing) : '';
         card.dataset.paper = (Array.isArray(row.lineage) ? row.lineage : []).find((item) => String(item).startsWith('sha256:'))?.slice(7) || '';
 
         const copy = document.createElement('div');
@@ -358,6 +359,22 @@
     // In the basic information of a paper: where its short name came from, its file's name and its bibliography.
     const showPaperRows = (card) => {
       qa('[data-library-paper-row]').forEach((element) => element.remove());
+      const processing = card.dataset.processing ? JSON.parse(card.dataset.processing) : null;
+      if (processing) {
+        // A delivered paper: its products are listed by id here, how each went missing is in processing itself.
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        Memorive.workflowPath.showOutcome(badge, {...processing, control_state:'SUCCEEDED',
+          missing_products:(processing.missing_products || []).map((row) => row.artifact_id)});
+        if (!badge.hidden) {
+          const name = document.createElement('dt');
+          Memorive.i18n.set(name, 'library.processing');
+          const shown = document.createElement('dd');
+          shown.append(badge);
+          name.dataset.libraryPaperRow = shown.dataset.libraryPaperRow = 'true';
+          q('#library-detail-status').after(name, shown);
+        }
+      }
       if (!card.dataset.shortName) return;
       let about = null;
       try {

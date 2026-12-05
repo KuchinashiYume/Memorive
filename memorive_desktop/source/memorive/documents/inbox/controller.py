@@ -873,6 +873,19 @@ class InboxController:
         plan = item.get("processing_plan")
         return provider(plan) if plan else provider()
 
+    def _plan_from_settings(self) -> str | None:
+        """The plan a new task takes from the settings now (base_card or card_with_analysis); None when the
+        workflow cannot be read: the detail then shows the choice without saying what the settings give."""
+        provider = getattr(self, "workflow_snapshot_provider", None)
+        if provider is None:
+            return None
+        try:
+            plan = provider()["workflow_definition"].get("processing_plan") or {}
+        except Exception as error:  # noqa: BLE001
+            _LOG.warning("inbox detail: workflow snapshot failed (%s)", type(error).__name__)
+            return None
+        return plan.get("kind")
+
     @_freeze_selection
     def dispatch(self, item_id: str, *, idempotency_key: str, failpoint: str | None = None) -> dict[str, Any]:
         key = require_identifier(idempotency_key, "idempotency_key")
@@ -1449,6 +1462,7 @@ class InboxController:
                     "waiting_for_models": item["item_id"] in waiting,
                     "embedding_status": waiting[item["item_id"]].get("embedding_status") if item["item_id"] in waiting else None,
                     "waiting_for_steps": list(waiting[item["item_id"]].get("readiness_blockers") or []) if item["item_id"] in waiting else [],
+                    "processing_plan": item.get("processing_plan"),
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),
@@ -1496,9 +1510,34 @@ class InboxController:
             "queued_count": sum(1 for item in visible if item['state'] == 'QUEUED' or (item['state'] == 'PROCESSING' and item.get('execution_waiting'))),
             "visible_count": len(cards),
             "cards": cards,
+            "processed": self._processed(),
             "history": history,
             "global_capability_block_changes_file_state": False,
         }
+
+    def _outcome(self, job_id: str, *, look_for_files: bool) -> Mapping[str, Any] | None:
+        """What became of the task a file was handed to (documents/workflow/outcome.py), from the provider the
+        service sets (task_outcome_provider); None when there is none or the task cannot be read."""
+        provider = getattr(self, "task_outcome_provider", None)
+        if provider is None:
+            return None
+        try:
+            return provider(job_id, look_for_files=look_for_files)
+        except Exception as error:  # noqa: BLE001 - the list only shows; the task page reports the error
+            _LOG.warning("inbox: outcome of a handed-off task unreadable (%s)", type(error).__name__)
+            return None
+
+    def _processed(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Files handed to a document task, newest first: the 已处理 list. Their products are looked for only when
+        one is opened (item_detail)."""
+        handed = [item for item in self.store.list_items()
+                  if item["state"] == "HANDED_OFF" and item.get("job_id") and item.get("item_kind", "FILE") == "FILE"
+                  and (self.include_sample_projection or item.get("source_kind") != "sample")]
+        handed.sort(key=lambda item: (str(item.get("updated_at") or ""), item["item_id"]), reverse=True)
+        return [{"item_id": item["item_id"], "name": item["source_name"], "job_id": item["job_id"],
+                 "terminal_state": item.get("terminal_state"), "updated_at": item.get("updated_at"),
+                 "outcome": self._outcome(item["job_id"], look_for_files=False)}
+                for item in handed[:limit]]
 
     def item_detail(self, item_id: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)
@@ -1528,6 +1567,12 @@ class InboxController:
             "job_id": item.get("job_id"),
             "logic_review_selected":bool(item.get('logic_review_selected',False)),
             "processing_plan":item.get('processing_plan'),
+            # The plan choice applies to files processed with the workflow's models; the settings' plan is what
+            # "follow the settings" (processing_plan None) would freeze now.
+            "plan_choice":self._uses_workflow(item),
+            "plan_from_settings":self._plan_from_settings() if self._uses_workflow(item) else None,
+            **({"outcome": self._outcome(item["job_id"], look_for_files=True)}
+               if item["state"] in {"HANDED_OFF", "ERROR"} and item.get("job_id") else {}),
             "review_choice_frozen":bool(item.get('job_id') or self.store.has_pending_intent(item_id)),
             "data_review_bindings":immutable(item.get('data_review_bindings',[])),
             "error": immutable(item.get("error")),

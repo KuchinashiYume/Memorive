@@ -2746,6 +2746,16 @@
 
 #desktop-inbox-preview .desktop-inbox-logic-option p { margin:7px 0 0 27px; color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.6; }
 
+#desktop-inbox-preview .desktop-inbox-processed { margin-top:14px; }
+
+#desktop-inbox-preview .desktop-inbox-processed[hidden] { display:none; }
+
+#desktop-inbox-preview .desktop-inbox-processed-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; align-items:center; gap:10px; min-height:40px; border-bottom:1px solid var(--border-subtle); color:var(--text-primary); }
+
+#desktop-inbox-preview .desktop-inbox-processed-row > strong { overflow:hidden; font-weight:400; text-overflow:ellipsis; white-space:nowrap; }
+
+#desktop-inbox-preview .desktop-inbox-processed-row > time { color:var(--text-secondary); }
+
 #desktop-inbox-preview .desktop-inbox-empty { padding:30px; color:var(--text-secondary); text-align:center; }
 
 @container desktop-inbox (min-width:620px) {

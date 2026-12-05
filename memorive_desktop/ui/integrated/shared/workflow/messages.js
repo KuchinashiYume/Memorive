@@ -48,4 +48,14 @@ Memorive.i18n.define({
   'workflow.truncated': ['材料已截断，保留约 {kept} / {total} tokens。请核对原文。', 'Material truncated to about {kept} / {total} tokens. Check the paper.', '資料を約 {kept} / {total} トークンに短縮しました。原文を確認してください。'],
   'workflow.selectToEnable': ['选择已验证的向量模型后，将为本任务开启向量化。', 'Choose a verified embedding model to enable vector search for this task.', '検証済みの埋め込みモデルを選ぶと、このタスクでベクトル化が有効になります。'],
   'workflow.inherit': ['沿用 02 · {model}', 'From 02 · {model}', '02 と共通 · {model}'],
+  // What became of a document task (task outcome, documents/workflow/outcome.py): Memorive.workflowPath.outcome() joins them into one badge (Current Task, Inbox, Library).
+  'workflow.outcome.baseCardDone': ['基础卡已完成 · 按计划未做分析', 'Base card done · no analysis planned', '基本カード完了 · 計画どおり分析なし'],
+  'workflow.outcome.baseCard': ['基础卡 · 按计划不做分析', 'Base card · no analysis planned', '基本カード · 計画上分析なし'],
+  'workflow.outcome.cardCheckSkipped': ['已按设置跳过核对卡片', 'Card review skipped by setting', '設定によりカード確認を省略'],
+  'workflow.outcome.analysisCheckSkipped': ['已按设置跳过核对分析', 'Analysis review skipped by setting', '設定により分析確認を省略'],
+  'workflow.outcome.deliveryFailed': ['处理失败 · 交付', 'Failed at delivery', '受け渡しで失敗'],
+  'workflow.outcome.analysisMissing': ['分析成品缺失', 'Analysis file missing', '分析ファイルがありません'],
+  'workflow.outcome.cardMissing': ['卡片成品缺失', 'Card file missing', 'カードファイルがありません'],
+  'workflow.outcome.filesMissing': ['{count} 个成品文件缺失', '{count} product files missing', '成果ファイル {count} 件がありません'],
+  'workflow.outcome.offline': ['成品所在位置现在打不开', 'Where the products are kept cannot be reached now', '成果の保存場所に今は接続できません'],
 });

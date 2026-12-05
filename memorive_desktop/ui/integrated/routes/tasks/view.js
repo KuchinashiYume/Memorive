@@ -635,6 +635,7 @@
       const total = Number(binding.progress?.total_units || workflowNodes.length || 9);
       q('#tasks-flow-source').textContent = `实际文献处理作业 · ${completed}/${total} 节点`;
       q('#tasks-flow-help').textContent = '该任务使用收件箱派发时冻结的模型映射与输入哈希；未开始的节点可建立任务级覆盖，失败节点可在继续前调整。';
+      Memorive.workflowPath.showOutcome(q('#tasks-flow-outcome'), binding.workflow_kind === 'CORE_DOCUMENT' ? binding.outcome : null);
       q('#tasks-research-actions')?.remove();
       if(binding.workflow_kind.startsWith('RESEARCH_')){
         q('#tasks-flow-source').textContent='实际研究任务 · '+completed+'/'+total+' 节点';
@@ -656,6 +657,7 @@
     const renderTaskFlow = ({ animateBypass = false } = {}) => {
       if (!currentTask) return;
       Memorive.workflowPath.setTitle(q('#tasks-flow-title'), null);
+      q('#tasks-flow-outcome').hidden = true;   // renderProductionTaskFlow shows it for document tasks
       if(!currentTask.dataset.workflowKind?.startsWith('RESEARCH_'))q('#tasks-research-actions')?.remove();
       if (currentTask.dataset.workflowKind === 'SESSION_REFINEMENT') {
         renderRefinementTaskFlow();
@@ -1230,6 +1232,7 @@
       context_pack:row?.context_pack || null,
       collection_state:row?.collection_state || null,
       literature_review:row?.literature_review || null,
+      outcome:row?.outcome ? {...row.outcome, products_checked_at:null} : null,
       progress:row?.progress || null,
       artifact_count:Number(row?.artifact_count || 0),
       model_calls:Number(row?.model_calls || 0),

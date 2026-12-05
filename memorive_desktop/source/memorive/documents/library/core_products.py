@@ -18,6 +18,9 @@ import stat
 from typing import Any, Callable, Mapping, NamedTuple
 
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, product_relative
+from memorive.platform.clock import utc_now
+from memorive.documents.workflow.contracts import expected_products
+from memorive.documents.workflow.outcome import task_outcome
 from memorive.platform.language.text import choose
 
 
@@ -53,6 +56,8 @@ class _Job(NamedTuple):
     input_locator: str  # of its file in the inbox
     source_sha256: str  # of its source document, as the job's input has it
     held_elsewhere: Mapping[str, Any] | None = None  # its original stays in Zotero or Obsidian (storage/external.py)
+    outcome: Mapping[str, Any] | None = None  # its plan and checks (documents/workflow/outcome.py)
+    expected: tuple = ()  # the products a delivered job of its plan has
 
 
 class _Files(NamedTuple):
@@ -68,6 +73,8 @@ class _Files(NamedTuple):
     held_by: str | None = None  # the app that keeps the original, for one memo keeps no copy of
     held_state: str | None = None  # present, missing or changed (storage/external.py)
     held: Mapping[str, Any] | None = None  # the record of where it is (held_elsewhere)
+    missing: tuple = ()  # (artifact id, BINDING_MISSING or FILE_MISSING) of products that are not there
+    checked_at: str | None = None  # when the files were looked for
 
 
 class CoreProducts:
@@ -207,9 +214,15 @@ class CoreProducts:
             "review_only": not completed,
             "raw_private_content_included": False,
         }
+        outcome = task_outcome(job, self.places.job(job_id))
+        try:
+            expected = expected_products(job["snapshots"]["workflow_definition"]["content"],
+                                         held_elsewhere=bool(resolved.get("held_elsewhere"))) if completed else ()
+        except (KeyError, TypeError, ValueError):
+            expected = ()   # a definition this version cannot read: only its bound files are shown
         return _Job(status.get("observed_version"), row, bindings,
                     str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"],
-                    resolved.get("held_elsewhere"))
+                    resolved.get("held_elsewhere"), outcome, tuple(expected))
 
     def _files_of(self, job: _Job) -> _Files:
         """The files of a job. They are looked for again when the job changed, its products are in another place, or
@@ -223,7 +236,8 @@ class CoreProducts:
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
         files = self._find_files(job, products.resolve(strict=False))
-        if files.source_error is None and files.held is None:
+        # A missing source or product is looked for again on the next listing, so a restored file comes back.
+        if files.source_error is None and files.held is None and not files.missing:
             self._files[job_id] = (job.version, products, files)
         return files
 
@@ -247,12 +261,21 @@ class CoreProducts:
         job_id = job.row["job_id"]
         review_only = job.row["review_only"]
         root = products.resolve(strict=True)
-        found = []
+        found, missing = [], []
         for binding in job.bindings:
             artifact_id = str(binding.get("artifact_id") or "")
             if review_only and not artifact_id.startswith(_REVIEW_PREFIXES) and artifact_id != "core-source-document":
                 continue
-            found.append((artifact_id, *self._bound_file(job_id, binding, products, root)))
+            try:
+                found.append((artifact_id, *self._bound_file(job_id, binding, products, root)))
+            except FileNotFoundError:
+                # Deleted on disk: the job's other files still show. A missing original is the source fields' to say.
+                if artifact_id != "core-source-document":
+                    missing.append((artifact_id, "FILE_MISSING"))
+        bound = {str(binding.get("artifact_id") or "") for binding in job.bindings}
+        missing.extend((artifact_id, "BINDING_MISSING") for artifact_id in job.expected
+                       if artifact_id not in bound and artifact_id != "core-source-document")
+        checked_at = utc_now()
 
         originals = [row for row in found if row[0] == "core-source-document"]
         if len(originals) > 1:
@@ -260,16 +283,16 @@ class CoreProducts:
         # A job of this version has a folder manifest, and its original among its products: its input need
         # not be in the inbox any more.
         current = any(row[0] == "core-folder-manifest" for row in found)
-        in_inbox, missing, looked_for = None, None, None
+        in_inbox, source_missing, looked_for = None, None, None
         # An original held in Zotero or Obsidian is read where it is: present, or the products' text alone is left.
         held, held_state = (job.held_elsewhere if not originals else None), None
         if held:
             from memorive.documents.storage import external
             held_state, held_path = external.where(held)
             if held_state != external.PRESENT:
-                missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), held_path
+                source_missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), held_path
         elif not originals or not (current or review_only):
-            in_inbox, missing, looked_for = self._original_in_inbox(job)
+            in_inbox, source_missing, looked_for = self._original_in_inbox(job)
         projection = None
         if not review_only and not current and found and (
             in_inbox is not None
@@ -301,8 +324,8 @@ class CoreProducts:
             if artifact_id in shown_by_id:
                 file = Path(shown_by_id[artifact_id]).resolve(strict=True)
             shown_files.append((artifact_id, file, sha256, file.stat().st_size))
-        return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for,
-                      held.get("held_by") if held else None, held_state, held)
+        return _Files(root, shown_files, source, source_root, source_sha256, source_missing, looked_for,
+                      held.get("held_by") if held else None, held_state, held, tuple(missing), checked_at)
 
     def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
         """The file a binding names, its recorded sha256, and its path below the products."""
@@ -454,6 +477,19 @@ class CoreProducts:
             }
             for row in rows
         ]
+        if not rows and files.missing:
+            raise FileNotFoundError("every product of the job is missing")   # shown as one unavailable row
+        outcome = job.outcome or {}
+        processing = {
+            "plan": deepcopy(outcome.get("plan")),
+            "analysis_disposition": outcome.get("analysis_disposition"),
+            "checks": deepcopy(outcome.get("checks") or {}),
+            "missing_products": [
+                {"artifact_id": artifact_id, "reason": reason,
+                 "kind": choose(language, *_KIND_NAMES.get(artifact_id.replace("-", "_").upper(), (artifact_id,) * 3))}
+                for artifact_id, reason in files.missing],
+            "products_checked_at": files.checked_at,
+        }
         source = self._source_fields(job, files)
         location = self.places.storage.of_job(job_id)
         storage = {"id": BUILT_IN, "name": "", "path": "", "online": True} if location is None else {
@@ -463,6 +499,7 @@ class CoreProducts:
             row.update(source)
             row["storage"] = dict(storage)
             row["product_files"] = deepcopy(product_files)
+            row["processing"] = deepcopy(processing)
         return rows
 
     def _review_meta(

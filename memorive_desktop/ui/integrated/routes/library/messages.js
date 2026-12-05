@@ -2,6 +2,9 @@
    texts of the page are translated by their Chinese wording (shared/words.js). */
 Memorive.i18n.define({
   // The search in the toolbar (library.list_artifacts with search).
+  // A paper's processing in the right panel: its plan, skipped checks and missing product files
+  // (row.processing, documents/library/core_products.py; shown by Memorive.workflowPath.showOutcome).
+  'library.processing': ['处理', 'Processing', '処理'],
   'library.search': ['搜索文献', 'Search papers', '文献を検索'],
   'library.search.field': ['短名、作者、DOI', 'Short name, author, DOI', '略称、著者、DOI'],
   'library.search.close': ['关闭搜索', 'Close search', '検索を閉じる'],

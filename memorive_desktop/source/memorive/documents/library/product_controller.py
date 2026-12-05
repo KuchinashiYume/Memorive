@@ -324,6 +324,8 @@ class LibraryProductController:
                 "external_target": "",
                 "task": job_id,
                 "literature_review":deepcopy(raw.get("literature_review")),
+                # The plan, how its checks ran and which products are missing (documents/workflow/outcome.py).
+                "processing": deepcopy(raw.get("processing")),
                 "partial_result":bool(raw.get('partial_result')),
                 "updated_at": updated_at,
                 "size_bytes": size_bytes,

@@ -1,4 +1,5 @@
-/* Paper review (data and logic checks): its report dialog and its parts on the inbox and current-task pages. */
+/* Paper review (data and logic checks): its report dialog and its parts on the inbox and current-task pages.
+   Beside the logic review choice of an inbox card sits the paper's analysis choice (inbox.set_processing_plan). */
 (() => {
   const q=s=>document.querySelector(s);
   const copy={
@@ -70,6 +71,7 @@
     const help=q('#inbox-logic-analysis-help');
     if(input.disabled)Memorive.i18n.set(help,'inbox.logic.frozen');
     else Memorive.i18n.set(help,'inbox.logic.queued');
+    showPlan(item);
     let rules=q('#paper-review-binding-button');
     if(!rules){
       rules=el('button',t('数值核查规则'),'soft-button');
@@ -80,6 +82,39 @@
     rules.textContent='数值核查规则 · '+(item.data_review_bindings||[]).length;
     rules.onclick=()=>openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true);
   };
+  // The analysis choice: checked is card_with_analysis. Unchanged (processing_plan null) it follows the settings;
+  // choosing what the settings give goes back to following them.
+  let planItem=null;
+  const planName=kind=>({key:'inbox.plan.'+(kind==='base_card'?'base_card':'card_with_analysis')});
+  const showPlan=item=>{
+    planItem=item;
+    document.querySelectorAll('[data-plan-choice]').forEach(row=>{row.hidden=item.plan_choice!==true;});
+    const input=q('#inbox-plan-analysis'),help=q('#inbox-plan-help');
+    if(!input||item.plan_choice!==true)return;
+    const frozen=item.review_choice_frozen===true;
+    const kind=frozen&&item.outcome?.plan?.kind||item.processing_plan||item.plan_from_settings;
+    input.checked=kind!=='base_card';
+    input.disabled=frozen;
+    if(frozen)Memorive.i18n.set(help,'inbox.plan.frozen',{plan:planName(kind)});
+    else if(item.processing_plan)Memorive.i18n.set(help,'inbox.plan.chosen',{plan:planName(item.processing_plan)});
+    else if(item.plan_from_settings)Memorive.i18n.set(help,'inbox.plan.settings',{plan:planName(item.plan_from_settings)});
+    else{Memorive.i18n.set(help,null);help.textContent='';}
+  };
+  q('#inbox-plan-analysis')?.addEventListener('change',async e=>{
+    const id=itemId,chosen=e.target.checked?'card_with_analysis':'base_card';
+    e.target.disabled=true;
+    try{
+      await call('inbox.set_processing_plan',{item_id:id,plan:chosen===planItem?.plan_from_settings?null:chosen});
+      await inbox(id);
+    }
+    catch(error){
+      e.target.checked=!e.target.checked;
+      const help=q('#inbox-plan-help');
+      Memorive.i18n.set(help,null);
+      help.textContent=String(error.message);
+      e.target.disabled=false;
+    }
+  });
   q('#inbox-logic-analysis')?.addEventListener('change',async e=>{
     const selected=e.target.checked,id=itemId;
     e.target.disabled=true;
