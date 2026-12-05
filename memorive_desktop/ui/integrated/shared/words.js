@@ -11,6 +11,8 @@
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
+    '随分析跳过': ['Skipped with analysis', '分析とともにスキップ'],
+    '07 做分析已关闭，这一步随分析跳过；打开 07 后按这里的设置执行。': ['Analysis (07) is off, so this step is skipped with it; once 07 is on it runs as set here.', '07 の分析がオフのため、この手順は分析とともにスキップします。07 をオンにするとここの設定どおりに実行します。'],
     '新任务只做基础卡（01–05），再交人工判断（09）；06、08 随分析跳过。': ['New tasks make the base card (01–05), then go to your review (09); 06 and 08 are skipped with the analysis.', '新しいタスクは基本カード（01–05）を作り、人の判断（09）に回します。06、08 は分析とともにスキップします。'],
     '逻辑分析': ['Logic analysis', '論理分析'],
     '本地统计程序': ['Local statistical program', 'ローカル統計プログラム'],

@@ -700,13 +700,18 @@
       const control = q('#settings-node-toggle');
       const enabled = selectedNode.dataset.enabled !== 'false';
       const locked = selectedNode.dataset.toggleLocked === 'true';
-      control.setAttribute('aria-checked', String(enabled));
-      control.disabled = locked;
+      // With the analysis (07) off, 06 and 08 are not in a new task whatever their own switch says: the switch
+      // shows off and cannot be changed here; its saved value counts again once 07 is on.
+      const notPlanned = selectedNode.dataset.planned === 'false';
+      control.setAttribute('aria-checked', String(enabled && !notPlanned));
+      control.disabled = locked || notPlanned;
       const lockedLabel = '必经步骤';
       const lockedCopy = '';
-      q('#settings-node-toggle-label').textContent = locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
-      q('#settings-node-toggle-copy').textContent = locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
-      control.setAttribute('aria-label', locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
+      q('#settings-node-toggle-label').textContent = notPlanned ? '随分析跳过' : locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
+      q('#settings-node-toggle-copy').textContent = notPlanned ? '07 做分析已关闭，这一步随分析跳过；打开 07 后按这里的设置执行。'
+        : locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
+      control.setAttribute('aria-label', notPlanned ? `${selectedNode.dataset.node}随分析跳过`
+        : locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
       const embedding = selectedNode.dataset.step === 'embedding';
       void showIndependentScopes(embedding && !enabled);
       if (embedding) {
@@ -722,7 +727,7 @@
       } else {
         q('#settings-model-dot').style.visibility = '';
       }
-      bypassWarning.hidden = locked || enabled || !getBypassWarningCopy(selectedNode);
+      bypassWarning.hidden = locked || notPlanned || enabled || !getBypassWarningCopy(selectedNode);
       bypassWarningCopy.textContent = getBypassWarningCopy(selectedNode);
     };
 
