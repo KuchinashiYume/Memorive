@@ -832,8 +832,8 @@
     },
     {
       "path": "product/desktop/help/en-US/manual.md",
-      "sha256": "bad54cdfc1ae642c2bebf0239f3a7f7a4aeb5ee7bbfa9f071457779827bad285",
-      "bytes": 116427
+      "sha256": "4770cb2e58fbc9ffe22b33093ec2c236a016e700907f68291a940232eaa0af5e",
+      "bytes": 117751
     },
     {
       "path": "product/desktop/help/en-US/manual.pdf",
@@ -1192,8 +1192,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/manual.md",
-      "sha256": "dac7b3ed2f6a62a23282117c0f877d68decac1f4d19905c5dc01999c894c4c9a",
-      "bytes": 134921
+      "sha256": "4dbfd88314db554cec02e490359e3c883af0e6c2f191ea072c5bb8fe7e2e8c1a",
+      "bytes": 136451
     },
     {
       "path": "product/desktop/help/ja-JP/manual.pdf",
@@ -1232,18 +1232,18 @@
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "6028abf34a56675cf3a84ae18b7a8128889f44843de35ee9da72e67095b8fb8c",
-      "bytes": 571914
+      "sha256": "274bd0a4c6b1b217878fdc18263d266fd175b1c14a4e956cb24a4d34129f8d2b",
+      "bytes": 573468
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",
-      "sha256": "6bfb1884f56872d1665645776914a6a80d9636666bbde5d250246fb876017daa",
-      "bytes": 615174
+      "sha256": "f2cf511f3855c8025bcf21b3ad4b1bee57444507c76744f831ea7283c7074e73",
+      "bytes": 616934
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "9f3f3e5a9a4566e20165ef9dac681f11471c92165d2dc77bb216a47466909083",
-      "bytes": 525938
+      "sha256": "0b64466207c284d20fb159c90bf71b74edce681cb8f981c02e064a9f188f76b6",
+      "bytes": 527413
     },
     {
       "path": "product/desktop/help/site/index.html",
@@ -1607,8 +1607,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "cef69511326c5c767646f47c723efcfa2f2cf7089fb8e0ad7b5db29a21693154",
-      "bytes": 101515
+      "sha256": "dfa1e6133978c58faa5e7a725a6464e9899baa332ffa52e7bdf22c855c3e8de7",
+      "bytes": 102760
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
