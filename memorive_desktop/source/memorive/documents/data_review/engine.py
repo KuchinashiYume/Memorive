@@ -14,9 +14,9 @@ import re
 import time
 from typing import Any, Callable, Mapping
 
-from memorive.documents.data_review.policy import MAX_BYTES, MAX_RECORDS, MAX_RULES, TIME_BUDGET_SECONDS
+from memorive.documents.data_review.policy import AUTO_SOURCES, MAX_BYTES, MAX_RECORDS, MAX_RULES, TIME_BUDGET_SECONDS
 
-ENGINE_VERSION = 'MemoriveDataEngine-v9'
+ENGINE_VERSION = 'MemoriveDataEngine-v10'
 RULE_VERSION = 'ExplicitNumericRules-v7'
 # A sentence period may follow a complete numeric token. A further decimal
 # component may not: never backtrack away from a percent sign to satisfy it.
@@ -741,9 +741,12 @@ def evaluate(rule: Mapping[str,Any], records: dict[str,dict], *, checkpoint:Call
     return result
 
 def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|None=None, supplemental_records:list|None=None,
-            checkpoint:Callable[[],None]=lambda:None, max_seconds:float=TIME_BUDGET_SECONDS, policy:Mapping|None=None) -> dict:
+            checkpoint:Callable[[],None]=lambda:None, max_seconds:float=TIME_BUDGET_SECONDS, policy:Mapping|None=None,
+            chosen:Mapping|None=None) -> dict:
     """policy: the task's automatic sources and limit (policy.py policy_of); every source up to the total without
-    one. Rules bound by hand (rules) are checked whatever it says, and go first for the total."""
+    one. Rules bound by hand (rules) are checked whatever it says, and go first for the total.
+    chosen: the numeric_review of an earlier report whose rule bindings (given as rules) are checked again, with card
+    gaps filled (service.py card_ready): nothing more is found, and each rule keeps its source and the earlier limit."""
     if not isinstance(text,str):
         raise ValueError('RAW_MD_TEXT_REQUIRED')
     raw=text.encode('utf-8')
@@ -764,17 +767,27 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
     from memorive.documents.data_review.formats import discover
     from memorive.documents.data_review.policy import DEFAULT_CHOICE, frozen
     policy=policy or frozen(DEFAULT_CHOICE)
-    formats=discover(text,parsed,policy['auto_sources'])
+    formats=discover(text,parsed,() if chosen else policy['auto_sources'])
     rows=parsed['records']
     by_id={r['record_id']:r for r in rows}
-    table=table_bindings(parsed,text.splitlines()) if 'table_percentage' in policy['auto_sources'] else []
-    automatic=[*table,*formats['rules']]
     provided=rules or []
-    provided_ids={r.get('rule_id') for r in provided}
-    automatic=[r for r in automatic if r.get('rule_id') not in provided_ids]
-    room=min(policy['max_auto_checks'],MAX_RULES-len(provided))  # rules bound by hand go first for the total
-    auto_limited=len(automatic)>room
-    bound=[*automatic[:room],*provided]
+    if chosen:
+        origins=dict(chosen['origins'])
+        found={source:row['found'] for source,row in chosen['sources'].items()}
+        auto_limited=chosen['automatic_rule_limit_reached']
+        bound=list(provided)
+    else:
+        table=table_bindings(parsed,text.splitlines()) if 'table_percentage' in policy['auto_sources'] else []
+        automatic=[*table,*formats['rules']]
+        provided_ids={r.get('rule_id') for r in provided}
+        automatic=[r for r in automatic if r.get('rule_id') not in provided_ids]
+        room=min(policy['max_auto_checks'],MAX_RULES-len(provided))  # rules bound by hand go first for the total
+        auto_limited=len(automatic)>room
+        bound=[*automatic[:room],*provided]
+        # Where each rule came from: an automatic source (policy.py), or SUBMITTED, bound to this paper by hand.
+        sources={**{r['rule_id']:'table_percentage' for r in table},**formats['rule_sources']}
+        found=Counter(sources[r['rule_id']] for r in automatic)
+        origins={**{r['rule_id']:sources[r['rule_id']] for r in automatic[:room]},**{r.get('rule_id'):'SUBMITTED' for r in provided}}
     for record in supplemental_records or []:
         if record['record_id'] in by_id:
             raise ValueError('SUPPLEMENTAL_RECORD_ID_CONFLICT')
@@ -813,9 +826,21 @@ def analyze(text:str, *, source_id:str, source_sha256:str|None=None, rules:list|
     for finding in findings:
         groups.setdefault(finding['root_cause_key'],[]).append(finding['finding_id'])
     completed=sum(r['status'] in ('COMPATIBLE','INCONSISTENT') for r in checks)
+    done={r['rule_id'] for r in checks if r['status'] in ('COMPATIBLE','INCONSISTENT')}
+    def counted(source):
+        ids=[i for i,o in origins.items() if o==source]
+        return {'selected':len(ids),'completed':sum(i in done for i in ids)}
+    # What the policy let the automatic checks do, and what it left out; a source turned off was not looked for.
+    numeric_review={'policy':dict(policy),
+        'limits':{'text_bytes':MAX_BYTES,'numeric_records':MAX_RECORDS,'checks':MAX_RULES,'seconds':max_seconds},
+        'automatic_rule_limit_reached':auto_limited,'origins':origins,
+        'sources':{source:{'enabled':source in policy['auto_sources'],'found':found.get(source,0),**counted(source),
+                           'left_by_limit':found.get(source,0)-counted(source)['selected']} for source in AUTO_SOURCES},
+        'submitted':counted('SUBMITTED')}
     limited=parsed['limited'] or auto_limited or bool(parsed['input_issues']) or completed<len(checks)
     color='YELLOW' if findings else 'GREEN' if completed and not limited else None
-    report={'schema_version':'LiteratureDataReport-v1','engine_version':ENGINE_VERSION,'rule_version':RULE_VERSION,
+    report={'schema_version':'LiteratureDataReport-v2','engine_version':ENGINE_VERSION,'rule_version':RULE_VERSION,
+            'numeric_review':numeric_review,
             'source_id':source_id,'source_sha256':actual,'binding_sha256':digest(bound),
             'status':'COMPLETED_LIMITED' if limited or not completed else 'COMPLETED','kind':'DATA',
             'color':color,'color_scope':'BOUND_CHECKS_ONLY' if color else 'NO_EFFECTIVE_CHECK_VERDICT',
