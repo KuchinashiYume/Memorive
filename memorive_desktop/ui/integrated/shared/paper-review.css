@@ -51,6 +51,10 @@
 .paper-review-panel form {display:grid;gap:8px;}
 .paper-review-panel form>:is(select,textarea) {width:100%;}
 .paper-review-panel form>button {justify-self:start;}
+/* Its fields have the light border and corner of the settings' controls (LAYOUT.md) and a fixed size: a text box is not
+   resized by dragging, so it stays inside the panel. */
+.paper-review-panel form>:is(select,textarea) {border:1px solid var(--border-default);border-radius:var(--radius-control);}
+.paper-review-panel form>textarea {resize:none;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
 /* The verdict above a report's details (review.js openReport): a pass in green, each check that failed in red; scoped
    to the library like the panel's rule that lets paragraphs inherit their colour (route-base.css). */

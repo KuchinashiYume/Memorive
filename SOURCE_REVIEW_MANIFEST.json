@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "0c09a3e0c179e96509c25268b961073b1d00b07c995ef7a6706a1f6a7c5ba219",
-      "bytes": 3057995
+      "sha256": "42cb4cb5a4db84160fc7bbcdd84265f30eb847247f494472b1336f15681a327d",
+      "bytes": 3058350
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "1923b85e3f7c695ba0f41e052913b2cb674f532f7a5e6a495aa91b5dcae5ce4c",
+      "sha256": "26ccaada0ca3f2dda639768642e4c69bf4694c226a4ffc0075d8285408c4b5f8",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "c1f9531f98057502f2401c9b145f996e3612abd55ca847ebc60e01fc32f4a31c",
+      "sha256": "9047dd3a36e466f12388ce724a89d09f6d4cafeb9a621abb25567922488edd57",
       "bytes": 272683
     },
     {
@@ -3366,8 +3366,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "b7283280f5d466b2aa68487572446263a979bca55a45223b21e207cbae529710",
-      "bytes": 6656
+      "sha256": "862f4e3990b9f4a890da5832bdfaef81996905e8ee0e217c98106d3184630bde",
+      "bytes": 7011
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",
@@ -3451,8 +3451,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "b7465c5e8d1848e50c0e69824f79c36c9a878e1309032d1ca8ccb750e9bd95f6",
-      "bytes": 54317
+      "sha256": "db01d10eb22b8d02ce6c662b6b00152a855984de93f6589cae0c53694b2a0f29",
+      "bytes": 54379
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
@@ -10776,8 +10776,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/LAYOUT.md",
-      "sha256": "cfef41a21f478b58981ee9848cabc749f6f45eeec68a99f775473b8b2edd6caa",
-      "bytes": 5638
+      "sha256": "c0327ac3b237e5831f1771aeb39b11de407886627ff7927fd34cc6ea9af1eed9",
+      "bytes": 5947
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/COLOURS.md",
+      "sha256": "ff2ebcceeb71682135e39994e6ad45265e3f592e489b6addc39b9a89f217e2c3",
+      "bytes": 4443
     }
   ]
 }

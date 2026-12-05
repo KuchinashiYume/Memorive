@@ -17,6 +17,9 @@ this file and a style sheet differ, the style sheet is right and this file is co
   `--radius-panel` 14 for a block; `--radius-inset` 6 for something close inside another. Round things (switches,
   avatars, count marks, status dots) stay round. Corners are given by these variables, not by numbers.
 - **Spacing** (`shared/layout-system.css`): page gutter 16, page inset 12, gap between list items 8.
+- **Fields**: text fields, text boxes and selects have the light border (`--border-default`, as the settings'
+  steppers) and the control corner. A text box has a fixed size: it is not resized by dragging (`resize:none`), so it
+  never reaches out of its panel.
 
 ## Frames and colour
 
@@ -26,6 +29,7 @@ this file and a style sheet differ, the style sheet is right and this file is co
 - **Colour means state.** Red, yellow, green and blue (`--red-text`, `--red-bg`, `--red-indicator` and the like in
   `shared/route-base.css`) say how something stands: failed, waiting, done, running. They are never decoration, and
   there are no coloured side bars on cards. A quotation of the source has a 2px neutral line on its left.
+- **Every colour and its role**: `COLOURS.md`.
 
 ## Text beside controls
 
