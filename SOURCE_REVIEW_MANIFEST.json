@@ -2401,8 +2401,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6b35b3344c013ddac22ccf12e2b37c161772306500a1a9d6d9880617f673bcd4",
-      "bytes": 272116
+      "sha256": "662603c5c1113732819644064079d68510c01613d06c1a253d73596e9e0d3b72",
+      "bytes": 272309
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -4760,6 +4760,11 @@
       "bytes": 3329
     },
     {
+      "path": "memorive_desktop/source/memorive/models/gateway/prompts/analysis/v7.md",
+      "sha256": "c90841a1a6957e7add396d19561ceb07f461a7a361c58fe1083b4a018af9bff2",
+      "bytes": 4062
+    },
+    {
       "path": "memorive_desktop/source/memorive/models/gateway/prompts/card_review_atomic_completion/v1.md",
       "sha256": "3db2fc81663235647de288d3885827124f58e1ef08d0f60f337eeaa3ecee45b4",
       "bytes": 887
@@ -6511,7 +6516,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/analysis.py",
-      "sha256": "726409ddf99ff2607ca46402a9bc5e987eca483927069107715950faa4ccda20",
+      "sha256": "5d861bf1aba6a4ffef875b1ae0285e0b4b0693a787bf68ee76306480c16e8b17",
       "bytes": 34660
     },
     {

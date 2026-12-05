@@ -44,7 +44,7 @@ from memorive.research.analysis.types import (
 _PROMPT_ROOT = PROMPT_DIR / "analysis"
 _PROMPT_PATHS = {
     "legacy": _PROMPT_ROOT / "v4.md",  # COMPATIBILITY (兼容): calls that name no output language
-    "source_language": _PROMPT_ROOT / "v6.md",
+    "source_language": _PROMPT_ROOT / "v7.md",
 }
 
 _TIMEOUT = 180          # a reasoning model; analyses take long
