@@ -2321,8 +2321,8 @@
     },
     {
       "path": "memorive_desktop/tools/import_local_settings.py",
-      "sha256": "8262910ba48cc0533d4361c0f3d9c120f14eb8ee71eb64981e793f103c36453a",
-      "bytes": 7902
+      "sha256": "32564b10b37bc9da5312c22e4940147b8618076e9751d9e218e4cbe40293dec5",
+      "bytes": 8024
     },
     {
       "path": "memorive_desktop/tools/package_companions.py",
