@@ -708,7 +708,7 @@ The Agent and your material are on this computer. They communicate through a sma
 
 In Research Chat, open the project you want to share. Go to **Settings** → **Research Chat & Connections** and select **Normal Mode** at the upper right. In **For your agents**, click your Agent and choose what it can do. Click **Connect**, then **Copy the configuration**. Paste the configuration as shown below and reopen the Agent.
 
-| Agent | Where to paste it (`~` is your user folder, usually `C:\Users\你的用户名`) |
+| Agent | Where to paste it (`~` is your user folder, usually `C:\Users\your-username`) |
 |---|---|
 | Codex | At the end of `~/.codex/config.toml` |
 | Claude Code | In `.mcp.json` in the project folder. Create it if needed. Approve the server when asked the first time. |
