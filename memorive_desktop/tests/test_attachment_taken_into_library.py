@@ -97,11 +97,11 @@ def test_an_attachment_taken_in_is_processed_as_a_paper_whose_task_says_where_it
 
     item = desk.inbox.item_detail(status["item_id"])
     ref = {"kind": "research_attachment", "attachment_id": artifact["id"], "project": "default", "sha256": sha256(NOTE)}
-    assert (item["name"], item["content_sha256"], item["source_ref"]) == ("Growth of K12.md", sha256(NOTE), ref)
+    assert (item["name"], item["content_sha256"], item["promoted_from"]) == ("Growth of K12.md", sha256(NOTE), ref)
     assert list(desk.staging.iterdir()) == []  # the staged copy goes once the inbox has its own
     desk.worker.run_pending_once()
     job = desk.facade.get_job(desk.inbox.item_detail(status["item_id"])["job_id"])
-    assert job["snapshots"]["resolved_task_input"]["content"]["source_ref"] == ref
+    assert job["snapshots"]["resolved_task_input"]["content"]["promoted_from"] == ref
     assert (job["control_state"], desk.status(artifact["id"])["status"]) == ("SUCCEEDED", "CARD_READY")
 
     # The attachment stays in its conversation, temporary as before.
@@ -236,13 +236,13 @@ def test_only_a_file_added_to_a_conversation_is_taken_in_and_only_by_the_window(
     assert desk.inbox.store.list_items() == [] and list(desk.staging.iterdir()) == []
 
 
-def test_the_inbox_takes_a_source_reference_only_in_its_own_form(desk):
+def test_the_inbox_takes_where_a_file_was_promoted_from_only_in_its_own_form(desk):
     staged = desk.window.stage_inbox_paths([str(desk.file("notes.md", NOTE))])
     good = {"kind": "research_attachment", "attachment_id": "art_1", "project": "default"}
     for wrong in (dict(good, sha256=sha256(OTHER)), dict(good, kind="note"), dict(good, project=""), "art_1"):
-        with pytest.raises(InboxError, match="INBOX_SOURCE_REF_INVALID"):
+        with pytest.raises(InboxError, match="INBOX_PROMOTED_FROM_INVALID"):
             desk.service.call("inbox.import_paths", {"paths": staged["paths"], "request_id": "with-a-reference",
-                                                     "source_refs": [wrong]})
+                                                     "promoted_from": [wrong]})
     assert desk.inbox.store.list_items() == []
 
 

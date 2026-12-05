@@ -49,11 +49,11 @@ def start_key(item_id: str) -> str:
     return f"auto:{item_id}"
 
 
-SOURCE_REF_KINDS = frozenset({"research_attachment"})
+PROMOTED_FROM_KINDS = frozenset({"research_attachment"})
 
 
-def checked_source_ref(value: Any) -> dict[str, str] | None:
-    """Where in Memorive a file given to the inbox was kept before (import_paths source_refs): a file added to a
+def checked_promoted_from(value: Any) -> dict[str, str] | None:
+    """Where in Memorive a file given to the inbox was kept before (import_paths promoted_from): a file added to a
     research conversation and taken into the library (research/workspace/library_intake.py). The window sends it,
     so its form is checked here; the inbox adds the sha256 of the bytes it binds, and the paper's task keeps it in
     its resolved input.
@@ -61,9 +61,9 @@ def checked_source_ref(value: Any) -> dict[str, str] | None:
     if value is None:
         return None
     if (not isinstance(value, Mapping) or set(value) != {"kind", "attachment_id", "project"}
-            or value["kind"] not in SOURCE_REF_KINDS
+            or value["kind"] not in PROMOTED_FROM_KINDS
             or not all(isinstance(value[key], str) and 0 < len(value[key]) <= 200 for key in ("attachment_id", "project"))):
-        raise InboxError("INBOX_SOURCE_REF_INVALID")
+        raise InboxError("INBOX_PROMOTED_FROM_INVALID")
     return dict(value)
 
 
@@ -121,7 +121,7 @@ __all__ = [
     "batch_id_for",
     "canonical_bytes",
     "canonical_sha256",
-    "checked_source_ref",
+    "checked_promoted_from",
     "immutable",
     "item_id_for",
     "require_identifier",

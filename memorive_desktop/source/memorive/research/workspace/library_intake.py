@@ -4,7 +4,7 @@ the library, processed like a file chosen in the inbox, without the user looking
 copy is staged under the name it was added with and goes through the inbox's import (the app's own copy, the same
 file found again: documents/inbox/controller.py) and its dispatch, which freezes the processing plan of the
 settings: the card is made, the analysis too when the settings say so. The inbox item and the paper's task keep
-where it came from (source_ref: the attachment, its project and the sha256 of its bytes).
+where it came from (promoted_from: the attachment, its project and the sha256 of its bytes).
 
 The attachment stays as it was, in its conversation and with its reach. Another attachment of the same file is
 not taken in with it; taking that one in finds the same paper. Taking one in again finds the paper it became, or
@@ -85,7 +85,7 @@ class LibraryIntake:
                 'staged_paths': staged['paths'], 'item_id': None, 'taken_in_at': now()})
         batch = self.call('inbox.import_paths', {
             'paths': record['staged_paths'], 'request_id': record['request_id'], 'source_kind': 'picker',
-            'source_refs': [{'kind': 'research_attachment', 'attachment_id': artifact['id'], 'project': artifact['project']}]})
+            'promoted_from': [{'kind': 'research_attachment', 'attachment_id': artifact['id'], 'project': artifact['project']}]})
         item = batch['items'][0]['item']
         if item['state'] != 'ERROR':
             for path in record['staged_paths']:  # the inbox has its own copy now
