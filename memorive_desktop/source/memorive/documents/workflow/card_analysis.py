@@ -236,17 +236,25 @@ def request(inbox: Any, facade: Any, places: Any, provider: Any, *, request_key:
     digest = hashlib.sha256(request_key.encode("utf-8")).hexdigest()
     item_id, batch_id, key = f"inbox_analysis_{digest[:20]}", f"batch_analysis_{digest[:20]}", f"card-analysis:{digest[:40]}"
     store = inbox.store
+    # Only a record that is not there counts as missing; one that cannot be read stops the request with its own code,
+    # before anything is looked up or written over it.
     try:
         item = store.read_item(item_id)
-    except InboxError:
+    except InboxError as error:
+        if error.code != "INBOX_ITEM_NOT_FOUND":
+            raise
         item = None
     if item is not None:
         if item.get("request_sha256") != fingerprint:
             raise CardAnalysisRefused("CARD_ANALYSIS_REQUEST_CONFLICT")
         try:
-            return _receipt(store.read_item(item_id), store.read_intent(key), replayed=True)
-        except InboxError:
-            pass   # stopped between the item and its intent: the intent is written now
+            intent = store.read_intent(key)
+        except InboxError as error:
+            if error.code != "INBOX_DISPATCH_INTENT_NOT_FOUND":
+                raise
+        else:
+            return _receipt(item, intent, replayed=True)
+        # Stopped between the item and its intent: the intent is written now.
     frozen = frozen_input(facade, places, card_ref=card, source_ref=source, user_question=question,
                           request_key=request_key)
     snapshot = bind_retrieval(provider(ANALYSIS_FOR_CARD), frozen)
