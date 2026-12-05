@@ -54,6 +54,7 @@ PLAN_VERSION = 1
 BASE_CARD = 'base_card'
 CARD_WITH_ANALYSIS = 'card_with_analysis'
 ANALYSIS_FOR_CARD = 'analysis_for_card'
+ANALYSIS_KINDS = (CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD)   # the plans that run an analysis
 ADMISSION_NODE = '05_CARD_ADMISSION'
 HUMAN_NODE = '09_HUMAN_FINAL'
 BASE_CARD_NODE_IDS = (*Core_NODE_IDS[:5], HUMAN_NODE)
@@ -114,8 +115,9 @@ def node_ids_for(definition):
 
 
 def plans_analysis(definition):
-    """The task runs an analysis: the full plan, or an analysis asked of a delivered card."""
-    return processing_plan(definition)['kind'] in (CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD)
+    """The task runs an analysis: the full plan, or an analysis asked of a delivered card. A caller that already
+    has the plan (processing_plan) asks plan['kind'] in ANALYSIS_KINDS instead of reading the definition again."""
+    return processing_plan(definition)['kind'] in ANALYSIS_KINDS
 
 
 def makes_card(definition):
@@ -147,7 +149,7 @@ def expected_products(definition, *, held_elsewhere=False):
     if plan['kind'] == ANALYSIS_FOR_CARD:
         return CARD_ANALYSIS_PRODUCTS
     products = BASE_CARD_PRODUCTS[1:] if held_elsewhere else BASE_CARD_PRODUCTS
-    return products + ANALYSIS_PRODUCTS if plans_analysis(definition) else products
+    return products + ANALYSIS_PRODUCTS if plan['kind'] in ANALYSIS_KINDS else products
 
 
 # What a person reads to review a task of each plan: the card, and the analysis when one was planned; for an
@@ -203,6 +205,7 @@ class CoreExecutionResult:
 
 __all__ = [
     "ANALYSIS_FOR_CARD",
+    "ANALYSIS_KINDS",
     "BASE_CARD",
     "CARD_WITH_ANALYSIS",
     "Core_NODE_IDS",

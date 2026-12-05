@@ -17,7 +17,7 @@ from typing import Any, Mapping
 
 from memorive.platform.clock import utc_now
 from memorive.platform.folders import product_relative
-from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, expected_products, plans_analysis, processing_plan
+from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, ANALYSIS_KINDS, expected_products, processing_plan
 
 CHECK_NODES = ("04_CARD_CROSS_CHECK", "08_JUDGMENT_CROSS_CHECK")
 
@@ -83,7 +83,7 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
     outcome = {
         "schema_version": "CoreTaskOutcome-v1",
         "plan": None if plan is None else {"version": plan["version"], "kind": plan["kind"]},
-        "analysis_disposition": None if plan is None else ("PLANNED" if plans_analysis(definition) else "NOT_PLANNED"),
+        "analysis_disposition": None if plan is None else ("PLANNED" if plan["kind"] in ANALYSIS_KINDS else "NOT_PLANNED"),
         "checks": checks,
         "control_state": state,
         # Every plan delivers while its last step (09) is still open, so the receipt names that step; delivery

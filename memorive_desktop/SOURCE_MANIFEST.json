@@ -3462,8 +3462,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/contracts.py",
-      "sha256": "364653f20d9a815ef4c79b2aaaf8f4261a00ac08e21703b9295dbce18089e8ce",
-      "bytes": 10205
+      "sha256": "7cdfbd776ed0e3fc33e4e7204baba2846374c0a9d68e151a01681de93c9eab38",
+      "bytes": 10435
     },
     {
       "path": "source/memorive/documents/workflow/executor.py",
@@ -3477,8 +3477,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/outcome.py",
-      "sha256": "f2393159d1713f3c2116d8e1a9bb7f16cc7dce24685790133062c38e498eab98",
-      "bytes": 8480
+      "sha256": "e7f02e5672b8462ea1f31fdb3d123bed5e63bc46ed99816314f0730b41295042",
+      "bytes": 8484
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",
