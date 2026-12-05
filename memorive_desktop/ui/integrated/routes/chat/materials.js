@@ -79,12 +79,9 @@
     records.append(create('summary',t('批注与引用记录'),'desktop-settings-disclosure'));
     for(const key of ['annotations','citations'])for(const item of value[key]){
       const line=create('div',null,'memo-source-row');
-      const remove=button('',async()=>{
+      line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),button('×',async()=>{
         await save({[key]:value[key].filter(r=>r.id!==item.id)});
-      },'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
-      remove.setAttribute('aria-label',t('移除'));
-      remove.dataset.desktopTip=t('移除');
-      line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),remove);
+      }));
       records.append(line);
     }
     const note=field('添加记录',''),kind=create('select',null,'select');
@@ -275,7 +272,7 @@
         open=button(group.title,()=>previewMaterial(a),'memo-material-title');
       open.setAttribute('data-desktop-no-translate','');
       open.title=group.title;
-      const remove=button('',()=>removeMaterials(group.items.map(r=>r.id)),'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
+      const remove=button('×',()=>removeMaterials(group.items.map(r=>r.id)),'icon-button memo-material-remove');
       remove.setAttribute('aria-label',t('移除资料')+' '+group.title);
       remove.setAttribute('data-desktop-tip',t('从当前对话移除'));
       remove.disabled=blocked();

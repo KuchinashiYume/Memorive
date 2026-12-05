@@ -285,6 +285,8 @@
 #memo-chat-page #memo-composer-scope{font-size:var(--memo-size-small)}
 #desktop-chat-preview .memo-material-line{display:flex;align-items:flex-start;gap:6px}
 #desktop-chat-preview .memo-material-line .memo-material-title{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.65;font-size:var(--memo-size-small)}
+#desktop-chat-preview .memo-material-remove{flex:0 0 28px;width:28px;height:28px;min-width:28px;background:transparent;border:0;box-shadow:none;font-size:var(--memo-size-body);color:var(--text-secondary)}
+#desktop-chat-preview .memo-material-remove:hover{background:var(--nav-hover);color:var(--text-primary)}
 #desktop-chat-preview .memo-material-row{padding:10px 12px;transition:background-color 140ms ease}
 #desktop-chat-preview .memo-material-row:hover{background:var(--nav-hover,var(--surface-subtle))}
 #desktop-chat-preview .memo-library-selection{display:flex;flex-direction:column;gap:5px;margin-top:10px}

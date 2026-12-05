@@ -123,9 +123,8 @@ side panel's sections are.
   (`icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-close`, 30, its name as the tip) at the right
   end of the heading or field, on every page; no × character (the author's choice of 2026-12-05). A side panel's close
   keeps `desktop-detail-close` for its place. Taking one item out of a list or a set of tags (a keyword, a paper, an
-  attachment, a material, a citation) is the trash icon (`icon-button desktop-toolbar-icon desktop-toolbar-ghost
-  desktop-action-trash`, 30, its name as the tip) at the item's right end, no × either (the author's choice of
-  2026-12-06). Icons at the right end line up with the switches and fields below them.
+  attachment, a material, a citation) keeps its small × at the item's right end, with its name as the label: the
+  trash icon was too big there (the author's choice of 2026-12-06). Icons at the right end line up with the switches and fields below them.
 - One `primary-button` (or primary icon) per block, the others soft; `text-button` for actions that read as words;
   `danger-button` for deleting.
 - A row that opens more below it has its name on the left and the arrow `›` at the right end, turned down while
