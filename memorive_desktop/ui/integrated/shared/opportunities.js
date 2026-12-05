@@ -307,9 +307,10 @@
     };
     const showKeywords = () => {
       words.replaceChildren(...keywords.map((word) => {
-        const tag = make('span', null, 'desktop-research-opportunity-word'), x = make('button', '×', 'memo-quiet-button');
+        const tag = make('span', null, 'desktop-research-opportunity-word'), x = make('button', null, 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
         x.type = 'button';
         x.setAttribute('aria-label', t('移除关键词') + ' ' + word);
+        x.dataset.desktopTip = t('移除关键词');
         x.onclick = () => {
           keywords = keywords.filter((w) => w !== word);
           showKeywords();
@@ -631,7 +632,7 @@
   function groupPapers(group) {
     const chips = make('div', null, 'memo-attachments desktop-research-opportunity-papers');
     const chip = (title, note, ended, remove, error) => {
-      const box = make('div', null, 'memo-attachment'), name = make('span', title, 'memo-attachment-name'), x = make('button', '×', 'memo-quiet-button');
+      const box = make('div', null, 'memo-attachment'), name = make('span', title, 'memo-attachment-name'), x = make('button', null, 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
       name.setAttribute('data-desktop-no-translate', '');
       name.title = error ? title + ' · ' + error : title;
       if (note) box.append(name, make('small', note)); else box.append(name);
