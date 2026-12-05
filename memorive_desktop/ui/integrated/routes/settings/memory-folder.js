@@ -90,9 +90,14 @@
     panel.replaceChildren();
     status = null;
   };
-  const fill = (project, body, buttons) => {
+  // The panel's heading is its title, with a help button after it when the panel has something to explain (help: the
+  // key of that sentence), and the close button at the end.
+  const fill = (project, body, buttons, help = '') => {
     const head = make('header', 'memo-inline-heading'), stack = make('div', 'desktop-settings-form-stack'), foot = make('footer', 'memo-actions');
-    head.append(make('strong', '', 'rs.pf.title', { name: project.name }), soft('rs.pf.close', async () => shut()));
+    const title = make('span', 'desktop-settings-inline');
+    title.append(make('strong', '', 'rs.pf.title', { name: project.name }));
+    if (help) Memorive.settingsControls?.help(title, i18n.text('rs.pf.title', { name: project.name }), i18n.text(help));
+    head.append(title, soft('rs.pf.close', async () => shut()));
     status = make('p', 'memo-status');
     status.setAttribute('role', 'status');
     status.hidden = true;
@@ -117,11 +122,11 @@
       words.append(plain(make('strong'), folder), make('small', '', 'rs.pf.connected'));
       return entry(words, soft('rs.pf.unbind', () => preview(project, folder, 'unbind')));
     });
-    fill(project, [make('p', 'memo-settings-note', 'rs.pf.help'), ...(folders.length ? folders : [make('p', 'memo-settings-note', 'rs.pf.none')])],
+    fill(project, folders.length ? folders : [make('p', 'memo-settings-note', 'rs.pf.none')],
       [soft('rs.pf.pick', async () => {
         const picked = await api().memo_pick_vault();
         if (picked?.path) await preview(project, picked.path, 'bind');
-      })]);
+      })], 'rs.pf.help');
   };
 
   // Each file memo would change in the folder, named from the folder down, with what it is for and memo's part.

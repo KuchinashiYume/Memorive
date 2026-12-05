@@ -49,6 +49,8 @@
     if(cls)e.className=cls;
     return e;
   };
+  // What the numeric check rules are for, behind the help button after their name (no explanation on the page).
+  const RULES_HELP='只填写有明确依据的参数。未填写的项目保留为信息不足。自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。';
   // An icon button of the page (toolbar-icons.css): the icon by its kind, the name as its tip and for screen readers.
   // The same action has the same icon everywhere: plus adds, trash removes, save saves, the cross closes.
   Object.assign(copy,{'移除规则':['Remove rule','ルールを削除'],'关闭核查报告':['Close report','レポートを閉じる']});
@@ -82,28 +84,43 @@
     else Memorive.i18n.set(help,'inbox.logic.queued');
     let rules=q('#paper-review-binding-button');
     if(!rules){
-      // A row like the logic analysis one above it: its icon, the name with the count, and the arrow that opens it.
-      rules=el('button',null,'desktop-inbox-logic-label paper-review-rules-toggle');
+      // A row like the logic analysis one above it: its icon and its name with the count, the help after the name, and
+      // at the end the plus that adds a rule and the arrow that opens them (turned down while open). A click anywhere
+      // on the row but its other buttons opens or folds the rules.
+      const row=el('div',null,'desktop-inbox-logic-label paper-review-rules-row');
+      rules=el('button',null,'paper-review-rules-toggle');
       rules.id='paper-review-binding-button';
       rules.type='button';
       rules.innerHTML='<svg class="desktop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"></rect>'
-        +'<path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path></svg>'
-        +'<span></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span>';
-      box.append(rules);
+        +'<path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path></svg><span></span>';
+      row.append(rules);
+      Memorive.settingsControls?.help(row,'数值核查规则',RULES_HELP);
+      const plus=iconButton('添加规则','desktop-toolbar-soft desktop-action-plus');
+      plus.id='paper-review-rules-add';
+      const arrow=el('span','›','desktop-settings-disclosure-icon');
+      arrow.setAttribute('aria-hidden','true');
+      row.append(plus,arrow);
+      row.onclick=e=>{if(!e.target.closest('button'))rules.click();};
+      box.append(row);
     }
     rules.children[1].textContent=t('数值核查规则')+' · '+(item.data_review_bindings||[]).length;
-    // The rules open below the button and fold again on it; another file, or the same one after a save, starts folded.
+    // The rules open below the row and fold again on it; another file, or the same one after a save, starts folded.
+    // The plus opens them first when they are folded, then adds an empty rule.
     q('#paper-review-bindings')?.remove();
     rules.setAttribute('aria-expanded','false');
     rules.setAttribute('aria-controls','paper-review-bindings');
+    const frozen=item.review_choice_frozen===true,open=()=>openBindings(id,item.data_review_bindings||[],frozen,rules);
     rules.onclick=()=>{
       if(rules.getAttribute('aria-expanded')==='true'){
         q('#paper-review-bindings')?.remove();
         rules.setAttribute('aria-expanded','false');
         return;
       }
-      openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true,rules);
+      open();
     };
+    const plus=q('#paper-review-rules-add');
+    plus.disabled=frozen;
+    plus.onclick=()=>(q('#paper-review-bindings')||open()).addRule();
   };
   q('#inbox-logic-analysis')?.addEventListener('change',async e=>{
     const selected=e.target.checked,id=itemId;
@@ -210,14 +227,12 @@
     // Expanded in the side panel below its button (no dialog: LAYOUT.md), with the panel's lines, fields and buttons.
     const d=el('div',null,'paper-review-bindings');
     d.id='paper-review-bindings';
-    button.after(d);
+    button.parentElement.after(d);
     button.setAttribute('aria-expanded','true');
     const fold=()=>{
       d.remove();
       button.setAttribute('aria-expanded','false');
     };
-    d.append(el('p',t('只填写有明确依据的参数。未填写的项目保留为信息不足。')));
-    d.append(el('p',t('自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。')));
     const form=el('form'),list=el('div');
     d.append(form);
     form.append(list);
@@ -338,16 +353,18 @@
       render();
     }
     for(const r of saved)add(r);
-    const addButton=iconButton('添加规则','desktop-toolbar-soft desktop-action-plus');
-    addButton.disabled=frozen;
-    addButton.onclick=()=>add();
+    // The plus in the row above adds an empty rule at the end and moves to it.
+    d.addRule=()=>{
+      add();
+      list.lastElementChild?.querySelector('select')?.focus();
+    };
     const save=iconButton('保存规则','desktop-toolbar-primary desktop-action-save');
     save.type='submit';
     save.disabled=frozen;
     const status=el('p');
     status.setAttribute('role','status');
     const actions=el('div',null,'paper-review-actions');
-    actions.append(addButton,save);
+    actions.append(save);
     form.append(actions,status);
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -393,6 +410,7 @@
         }
     };
     d.querySelector('select,button')?.focus();
+    return d;
   }
   let dialog;
   Object.assign(copy,{'核查报告':['Review report','確認レポート'],
@@ -418,7 +436,11 @@
     // Laid out as the other parts of the side panel: sections with a small heading, divided by a thin line, facts as
     // key and value, technical parts folded (route-base.css .inspector-section, .key-value, .desktop-copy-technical).
     const head=el('div',null,'toolbar-group');
-    const close=iconButton('关闭核查报告','desktop-toolbar-ghost desktop-action-close');
+    // Closed by the cross the panel's own detail has (controls.js draws it), at the end of the heading row.
+    const close=el('button','×','icon-button desktop-detail-close');
+    close.type='button';
+    close.setAttribute('aria-label',t('关闭核查报告'));
+    close.dataset.desktopTip=t('关闭核查报告');
     close.onclick=()=>{
       dialog.hidden=true;
       library.querySelector('.paper-review-report-risk')?.focus();
@@ -475,12 +497,31 @@
       block.append(el('summary',rt('自动核查设置')));
       if(!review)block.append(el('p',rt('此报告未记录自动规则设置。')));
       else{
-        // One row per source, laid out as the checked scope above.
-        const rows=el('dl',null,'key-value'),row=(title,value)=>rows.append(el('dt',title),el('dd',value));
+        // One row per source, laid out as the checked scope above. Its checks are a strip like the presets of the
+        // retrieval weights: done in green, chosen but not done in grey, left out by the limit in yellow; the numbers on
+        // hover. A source that was off says so in grey.
+        const rows=el('dl',null,'key-value'),row=(title,value)=>{
+          const dd=el('dd');
+          dd.append(value);
+          rows.append(el('dt',title),dd);
+        };
+        const strip=(selected,completed,left=0)=>{
+          const bar=el('span',null,'paper-review-strip'),
+            tip=[rt('选入')+' '+selected,rt('完成')+' '+completed,...(left?[rt('因上限未查')+' '+left]:[])].join(comma);
+          bar.dataset.desktopTip=tip;
+          bar.setAttribute('role','img');
+          bar.setAttribute('aria-label',tip);
+          for(const [share,part] of [[completed,'done'],[selected-completed,'open'],[left,'left']])if(share>0){
+            const piece=el('i',null,part);
+            piece.style.flexGrow=share;
+            bar.append(piece);
+          }
+          return bar;
+        };
         row(rt('每篇最多自动核查'),String(review.policy.max_auto_checks));
         for(const [source,counts] of Object.entries(review.sources))row(rt(sourceNames[source]||source),counts.enabled
-          ?[rt('选入')+' '+counts.selected,rt('完成')+' '+counts.completed,rt('因上限未查')+' '+counts.left_by_limit].join(comma):rt('未启用'));
-        row(rt('本篇人工规则'),[review.submitted.selected,rt('完成')+' '+review.submitted.completed].join(comma));
+          ?strip(counts.selected,counts.completed,counts.left_by_limit):el('span',rt('未启用'),'paper-review-muted'));
+        row(rt('本篇人工规则'),strip(review.submitted.selected,review.submitted.completed));
         block.append(rows);
       }
       body.append(block);

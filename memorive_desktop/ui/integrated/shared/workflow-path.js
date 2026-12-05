@@ -178,17 +178,25 @@
     if (skipped('08_JUDGMENT_CROSS_CHECK')) parts.push({key:key + 'analysisCheckSkipped'});
     return {parts, tone};
   }
+  // The badge shows one word in its tone: the most pressing part (a failure, then missing files, then where the
+  // products are, then the base card, then skipped reviews). All the parts are on hover.
+  const WORDS = [['deliveryFailed', 'failed'], ['filesMissing', 'missing'], ['analysisMissing', 'missing'],
+    ['cardMissing', 'missing'], ['offline', 'offline'], ['baseCardDone', 'baseCard'], ['baseCard', 'baseCard'],
+    ['cardCheckSkipped', 'skipped'], ['analysisCheckSkipped', 'skipped']];
   function showOutcome(badge, value) {
     if (!badge) return;
     const {parts, tone} = outcomeParts(value);
     badge.hidden = parts.length === 0;
     badge.classList.remove('red', 'yellow');
     if (tone) badge.classList.add(tone);
-    badge.replaceChildren(...parts.flatMap((part, index) => {
-      const span = document.createElement('span');
-      Memorive.i18n.set(span, part.key, part.values || {});
-      return index ? [document.createTextNode(' · '), span] : [span];
-    }));
+    badge.replaceChildren();
+    delete badge.dataset.desktopTip;
+    if (!parts.length) return;
+    const [name, word] = WORDS.find(([part]) => parts.some(row => row.key.endsWith('.' + part)));
+    const span = document.createElement('span');
+    Memorive.i18n.set(span, 'workflow.outcome.word.' + word, parts.find(row => row.key.endsWith('.' + name)).values || {});
+    badge.append(span);
+    badge.dataset.desktopTip = parts.map(part => Memorive.i18n.text(part.key, part.values || {})).join(' · ');
   }
   Memorive.workflowPath = Object.freeze({bind, plan, text, setTitle, canRetryFromSource, contextInfo, showOutcome});
 })();

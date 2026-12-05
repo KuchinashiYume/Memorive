@@ -6,13 +6,18 @@ fixed role, settled by the project's author in the page reviews of November 2026
 takes the colour of its role from the table below and never writes a colour value of its own. When a role seems to
 need a colour that is not here, the part is shaped like one that exists, or the author decides. Layout: `LAYOUT.md`.
 
+These rules are for new code. Older code keeps, until it is next changed, the older names `--surface-primary`,
+`--surface-secondary`, `--link-hover` and `--status-error`, fallbacks written as `var(--x,#…)`, and the `color-mix` on
+the border of `warning-banner`. New code uses the names in these tables (`--link-hover` is `--action-primary-hover`)
+and writes no fallback colour.
+
 ## Surfaces: one step at a time
 
 | Role | Name | Value | Where it is used now |
 |---|---|---|---|
 | The page behind panels | `--canvas` | #F5F2EC | the window's ground |
 | A panel, a card, a field | `--surface`, `--surface-raised` | #FFFDF9 | lists, side panel, settings blocks, inputs |
-| The slightly darker level | `--surface-subtle` | #F0EDE6 | left navigation, segmented switches, notice bars, preview boxes, status blocks |
+| The slightly darker level | `--surface-subtle` | #F0EDE6 | left navigation, segmented switches, a notice bar at the top of a page (inside a block a state is a dot with its words: `LAYOUT.md`) |
 | Under the pointer | `--surface-hover` | #F0EDE6 | rows, cards and buttons on hover |
 | Pressed | `--surface-pressed` | #E8E3DA | a button held down |
 | Chosen | `--surface-selected` with `--selection-border` | #EFEAE0, #D9D1C2 | the selected row, card, option or tab |
@@ -33,15 +38,15 @@ another value. The steps are counted from what the page uses: before choosing, c
 
 | Role | Name | Value |
 |---|---|---|
-| Dividers between rows and between sections | `--border-subtle` | #E8E3DA |
-| The one frame of a block, a card; the border of fields, selects and steppers | `--border-default` | #DFD9CF |
+| Dividers between rows and sections; the one frame of a settings block (`one-frame.css`) | `--border-subtle` | #E8E3DA |
+| A list card; the border of fields, selects and steppers | `--border-default` | #DFD9CF |
 | A frame or card under the pointer; the lines of the workflow diagrams | `--border-strong` | #B6AEA3 |
 | A chosen item | `--selection-border` | #D9D1C2 |
 | Focus of the keyboard | `--focus-ring` | #A9573A |
 
 Fields take the light `--border-default`, as the settings' steppers do; the darker `--border-control` (#8E877E) that
 older fields still carry is not used for new ones. A quotation of the source has a 2px line in a neutral grey on
-its left; no other side lines.
+its left and a light ground, as in `integrated/shared/paper-review.css`; no other side lines.
 
 ## The one accent
 

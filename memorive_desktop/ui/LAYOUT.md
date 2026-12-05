@@ -15,7 +15,8 @@ this file and a style sheet differ, the style sheet is right and this file is co
   (`--desktop-control`); icon buttons 38 on a page, 30 in a panel's head or inside a field.
 - **Corners** (`integrated/shared/tokens.css`): `--radius-control` 10 for controls, list cards and pop-ups;
   `--radius-panel` 14 for a block; `--radius-inset` 6 for something close inside another. Round things (switches,
-  avatars, count marks, status dots) stay round. Corners are given by these variables, not by numbers.
+  avatars, count marks, status dots) stay round. Corners are given by these variables, not by numbers. Kept on purpose
+  after the re-measure of 2026-11-29: segmented buttons 12 and the buttons inside them 8, chat bubbles 16, round 999.
 - **Spacing** (`integrated/shared/layout-system.css`): page gutter 16, page inset 12, gap between list items 8.
 - **Fields**: text fields, text boxes and selects have the light border (`--border-default`, as the settings'
   steppers) and the control corner. A text box has a fixed size: it is not resized by dragging (`resize:none`), so it
@@ -25,7 +26,11 @@ this file and a style sheet differ, the style sheet is right and this file is co
 
 - **One frame per block.** A block has at most one frame, made of one thing only: a thin border, or a shadow (for
   what floats over the page), or a background. Inside it, groups are told apart by spacing, a small heading and a
-  1px divider, never by another box.
+  1px divider, never by another box. A notice bar, a preview box or a status block inside a block is a box too: there
+  it is a status dot with its words, without a ground.
+- The settings' blocks follow `integrated/shared/one-frame.css`: a 1px line of `--border-subtle`, corner 14, no shadow,
+  no ground, rows divided by lines. Still cards: storage locations, saved memories and the memory folder, the
+  developer lists, and the list cards of each page.
 - **Colour means state.** Red, yellow, green and blue (`--red-text`, `--red-bg`, `--red-indicator` and the like in
   `integrated/shared/route-base.css`) say how something stands: failed, waiting, done, running. They are never decoration, and
   there are no coloured side bars on cards. A quotation of the source has a 2px neutral line on its left.
@@ -38,13 +43,21 @@ this file and a style sheet differ, the style sheet is right and this file is co
   `Memorive.settingsControls.help(host, name, text)` (`integrated/routes/settings/controls.js`), whose text is worded by its
   Chinese through `integrated/shared/words.js`.
 - Kept as text: empty states, format limits ("PNG / JPEG / WebP · 5 MB at most"), status words, errors and their
-  reasons.
+  reasons, and what the author chose to keep: one line under each of the four answer styles (2026-11-29) and the short
+  lines kept and shortened in the review of 2026-11-28.
+- Words that repeat the page's title or the group's name are left out; so are internal words (field and file names,
+  versions, hashes, internal numbers), which go into the folded technical details if a person needs them, and the
+  scope of a setting (where it applies, whom a change reaches), which goes behind the help button if anywhere.
+- The help button is the one `Memorive.settingsControls.help` makes (`button.desktop-setting-help`); older markup
+  draws the same mark as `span.desktop-settings-help-trigger` with its tooltip.
 - More explanation belongs in the user guide and the design document.
 
 ## Motion
 
 Only what shows that something is in progress moves: spinners, the running dot, a progress bar. Panels, toasts and
-bars appear and go at once. Easter eggs marked `EASTER EGG (彩蛋), intentional` stay.
+bars appear and go at once (no sliding, fading or keyframes). Short transitions of 160 ms or less stay: a colour on
+hover, a disclosure arrow turning (the settings' arrow 160 ms, the research Q&A rows on hover 140 ms). Easter eggs
+marked `EASTER EGG (彩蛋), intentional` stay.
 
 ## Settings
 
@@ -80,18 +93,30 @@ side panel's sections are.
 
 ## Buttons
 
+- **Graphic wherever it can be.** What a picture can say is not written: an action is an icon with its name on hover,
+  a state is a status dot, a badge or a progress bar, a share or a composition is a strip (as the presets of the
+  retrieval weights), a number of things is a count mark, a flow is its diagram of nodes. Words stay for what a
+  picture cannot say: names, the reasons of errors, format limits.
 - **An icon wherever one says the action.** A button is `icon-button desktop-toolbar-icon` with its kind and the
   icon of its action (`desktop-action-*` in `integrated/shared/toolbar-icons.css` and `route-base.css`); its name is
   the tip and the label for screen readers (`data-desktop-tip`, `aria-label`). Kinds: `desktop-toolbar-primary` for
   the one main action of a part, `desktop-toolbar-soft` for the others, `desktop-toolbar-ghost` inside lists, rows
   and headings. Words stay only where no icon says the action, or where the button is a name with a count.
+- **The same kind of button is the same button** on every page: class, icon, size and place. A new part first looks for
+  the button that already does its action and uses it as it is. The code box's format and see-changes buttons sit in
+  its `desktop-settings-code-actions` bar at the right inside the box.
 - **One action, one icon**, everywhere: add an item or a setting `plus`, add a file `file-plus`, remove `trash`, save
   `save`, confirm `confirm`, close a panel or a part `close`, stop what is running `cancel`, back to the defaults
   `restore`, refresh `refresh`, open outside the window `external`, open a folder `folder-open`, edit `edit`, more
-  `more`. An icon is not used for a second meaning.
-- **Where they go.** A group's buttons are at the right end of its heading row, the heading on the left. A form's
-  buttons are in one row at the end, below its fields: add, then save. A row's own remove button is at the right end
-  of that row's heading. Icons at the right end line up with the switches and fields below them.
+  `more`, open a task `current-task`. An icon is not used for a second meaning. Icon lines are 1.7 wide. Characters
+  (☆ × ↗ ▾) are not used as icons in new parts; the back mark ‹, the settings' disclosure arrow › and the steppers'
+  － ＋ stay as they are (measured centred on 2026-11-29). PDF / Markdown / HTML stay words.
+- **Where they go.** A group's buttons are at the right end of its heading row, the heading on the left; adding one
+  more item is the soft plus there. A form's save is at the end, below its fields. A row's own remove button is at the
+  right end of that row's heading. Closing a part of a side panel is the panel's own cross (`desktop-detail-close`) at
+  the right end of the part's heading. Icons at the right end line up with the switches and fields below them.
+- One `primary-button` (or primary icon) per block, the others soft; `text-button` for actions that read as words;
+  `danger-button` for deleting.
 - A row that opens more below it has its name on the left and the arrow `›` at the right end, turned down while
   open, as the settings' disclosures.
 - No new dialogs: what a dialog would show opens in place, below the button that opens it.

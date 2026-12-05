@@ -67,13 +67,24 @@
 .paper-review-panel .inspector-section > details + details {margin-top:8px;}
 .paper-review-more[open] > summary {margin-bottom:8px;}
 .paper-review-panel .paper-review-more-values {margin-top:4px;}
+/* A source's checks in a report as a strip, drawn as the presets of the retrieval weights draw theirs
+   (chat/workspace.css .memo-weight-strip): done in green, chosen but not done in grey, left out by the limit in yellow. */
+.paper-review-panel dd:has(> .paper-review-strip) {display:flex;align-items:center;}
+.paper-review-strip {display:flex;gap:2px;width:100%;height:8px;border-radius:var(--radius-inset);overflow:hidden;background:var(--border-subtle);}
+.paper-review-strip > i {min-width:2px;}
+.paper-review-strip > i.done {background:var(--green-indicator);}
+.paper-review-strip > i.open {background:var(--border-strong);}
+.paper-review-strip > i.left {background:var(--yellow-indicator);}
+.paper-review-panel .paper-review-muted {color:var(--text-secondary);}
 /* A file's numeric check rules, expanded below their button in the inbox's side panel (review.js openBindings): the
    panel's lines between rules, light fields of a fixed size, no box inside the panel (LAYOUT.md, COLOURS.md). */
-/* The row that opens them is drawn like the logic analysis row above it, its arrow where that row's box is; the arrow
-   turns down while the rules are open. */
-#desktop-inbox-preview .paper-review-rules-toggle {width:100%;margin-top:12px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--memo-size-small);text-align:left;}
-#desktop-inbox-preview .paper-review-rules-toggle .desktop-settings-disclosure-icon {display:inline-flex;margin-left:auto;color:var(--text-secondary);}
-#desktop-inbox-preview .paper-review-rules-toggle[aria-expanded="true"] .desktop-settings-disclosure-icon {transform:rotate(90deg);}
+/* The row that opens them is drawn like the logic analysis row above it: icon, name with count and its help; at the
+   end the plus and the arrow, which turns down while the rules are open. */
+#desktop-inbox-preview .paper-review-rules-row {margin-top:12px;}
+#desktop-inbox-preview .paper-review-rules-toggle {display:inline-flex;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--memo-size-small);text-align:left;cursor:pointer;}
+#desktop-inbox-preview .paper-review-rules-row #paper-review-rules-add {margin-left:auto;}
+#desktop-inbox-preview .paper-review-rules-row .desktop-settings-disclosure-icon {display:inline-flex;color:var(--text-secondary);}
+#desktop-inbox-preview .paper-review-rules-row:has([aria-expanded="true"]) .desktop-settings-disclosure-icon {transform:rotate(90deg);}
 #desktop-inbox-preview .paper-review-bindings {display:grid;gap:10px;margin-top:12px;min-width:0;}
 #desktop-inbox-preview .desktop-inbox-logic-option .paper-review-bindings p {margin:0;}
 #desktop-inbox-preview .paper-review-bindings form {display:grid;gap:10px;min-width:0;}

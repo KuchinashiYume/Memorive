@@ -435,10 +435,12 @@
       const time = document.createElement('time');
       time.dateTime = String(row.updated_at || '');
       time.textContent = Memorive.i18n.dateTime(row.updated_at);
+      // The task icon, as the research home opens a task: its name on hover.
       const open = document.createElement('button');
       open.type = 'button';
-      open.className = 'text-button';
-      Memorive.i18n.set(open, 'inbox.processed.open');
+      open.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-current-task';
+      Memorive.i18n.set(open, 'inbox.processed.open', null, 'tip');
+      Memorive.i18n.set(open, 'inbox.processed.open', null, 'aria-label');
       open.addEventListener('click', () => void Memorive.currentTaskBridge?.openTask(row.job_id));
       line.append(name, badge, time, open);
       return line;

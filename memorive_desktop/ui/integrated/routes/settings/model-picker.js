@@ -708,8 +708,8 @@
       const lockedLabel = '必经步骤';
       const lockedCopy = '';
       q('#settings-node-toggle-label').textContent = notPlanned ? '随分析跳过' : locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
-      q('#settings-node-toggle-copy').textContent = notPlanned ? '07 做分析已关闭，这一步随分析跳过；打开 07 后按这里的设置执行。'
-        : locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
+      // The name says it (随分析跳过), as a required step's does: nothing under the switch.
+      q('#settings-node-toggle-copy').textContent = notPlanned ? '' : locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
       control.setAttribute('aria-label', notPlanned ? `${selectedNode.dataset.node}随分析跳过`
         : locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
       const embedding = selectedNode.dataset.step === 'embedding';
