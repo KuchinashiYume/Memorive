@@ -15,7 +15,7 @@
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
-      "sha256": "6cfa0b9e52efc99db2f5e2884507785549c1579acf15fb349f12e7311b9a61c0"
+      "sha256": "2d231b312a40f554e8d4513e837c84469887827e8c9b8c5a2d9e38c56caa4314"
     },
     {
       "source": "memorive_desktop/product/desktop/PDFJS-LICENSE.txt",

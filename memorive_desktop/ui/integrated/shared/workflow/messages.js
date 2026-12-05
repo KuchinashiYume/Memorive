@@ -49,8 +49,8 @@ Memorive.i18n.define({
   'workflow.selectToEnable': ['选择已验证的向量模型后，将为本任务开启向量化。', 'Choose a verified embedding model to enable vector search for this task.', '検証済みの埋め込みモデルを選ぶと、このタスクでベクトル化が有効になります。'],
   'workflow.inherit': ['沿用 02 · {model}', 'From 02 · {model}', '02 と共通 · {model}'],
   // What became of a document task (task outcome, documents/workflow/outcome.py): Memorive.workflowPath.outcome() joins them into one badge (Current Task, Inbox, Library).
-  'workflow.outcome.baseCardDone': ['基础卡已完成 · 按计划未做分析', 'Base card done · no analysis planned', '基本カード完了 · 計画どおり分析なし'],
-  'workflow.outcome.baseCard': ['基础卡 · 按计划不做分析', 'Base card · no analysis planned', '基本カード · 計画上分析なし'],
+  'workflow.outcome.baseCardDone': ['基础卡已完成 · 未做分析', 'Base card done · no analysis', '基本カード完了 · 分析なし'],
+  'workflow.outcome.baseCard': ['基础卡 · 不做分析', 'Base card · no analysis', '基本カード · 分析なし'],
   'workflow.outcome.cardCheckSkipped': ['已按设置跳过核对卡片', 'Card review skipped by setting', '設定によりカード確認を省略'],
   'workflow.outcome.analysisCheckSkipped': ['已按设置跳过核对分析', 'Analysis review skipped by setting', '設定により分析確認を省略'],
   'workflow.outcome.deliveryFailed': ['处理失败 · 交付', 'Failed at delivery', '受け渡しで失敗'],
