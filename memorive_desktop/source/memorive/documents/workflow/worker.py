@@ -656,6 +656,8 @@ class CoreVerticalWorker:
             bound = params.get('successor_job_id') or self.inbox.store.read_item(item['item_id']).get('job_id')
             if bound:
                 self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+(refusal or type(error).__name__))
+            # Without this the file stayed queued in the inbox, though nothing would run it.
+            self.inbox.record_dispatch_failure(item['item_id'], refusal or 'Core_DISPATCH_FAILED', job_id=bound or None)
             return receipt
         finally:
             with self._dispatch_state['lock']:

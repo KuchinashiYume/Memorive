@@ -1139,23 +1139,29 @@ class InboxController:
         }
         intent, replayed = self.store.update_intent(idempotency_key, state, receipt)
         if succeeded:
-            next_state = "HANDED_OFF" if terminal else "PROCESSING"
-            error = None
+            self._settle_item(intent["item_id"], "HANDED_OFF" if terminal else "PROCESSING", None, job_id)
         else:
-            next_state = "ERROR"
-            error = {
-                "schema_version": "InboxFileError-v1",
-                "code": reason_code,
-                "retryable": True,
-                "scope": "FILE",
-                "global_capability_block": False,
-            }
-        current = self.store.read_item(intent["item_id"])
+            self.record_dispatch_failure(intent["item_id"], reason_code, job_id=job_id)
+        return {"schema_version": "InboxDispatchReceiptResult-v1", "intent": intent, "replayed": replayed}
+
+    def record_dispatch_failure(self, item_id: str, reason_code: str, *, job_id: str | None = None) -> None:
+        """The file's task failed, or its dispatch was refused before the task ran (a resume whose kept files are
+        gone): the file shows the error and can be started again from the inbox."""
+        self._settle_item(item_id, "ERROR", {
+            "schema_version": "InboxFileError-v1",
+            "code": reason_code,
+            "retryable": True,
+            "scope": "FILE",
+            "global_capability_block": False,
+        }, job_id)
+
+    def _settle_item(self, item_id: str, next_state: str, error: Mapping[str, Any] | None, job_id: str | None) -> None:
+        current = self.store.read_item(item_id)
         if job_id and current.get("job_id") not in {None, "", job_id}:
             raise InboxError("INBOX_Core_JOB_BINDING_CONFLICT")
         if current["state"] != next_state or current.get("error") != error:
             self.store.update_item(
-                intent["item_id"],
+                item_id,
                 "DISPATCH_RECEIPT_RECORDED",
                 lambda row: row.update(
                     {
@@ -1168,7 +1174,6 @@ class InboxController:
                     }
                 ),
             )
-        return {"schema_version": "InboxDispatchReceiptResult-v1", "intent": intent, "replayed": replayed}
 
     def cancel_dispatch(self, item_id: str, *, idempotency_key: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)

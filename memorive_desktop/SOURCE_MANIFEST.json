@@ -2867,8 +2867,8 @@
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "c8d8b5e17f31954455b1c9570193e9820229ffdcc64ac9386361915ec021630d",
-      "bytes": 79253
+      "sha256": "9897faf659bd2dc6d784c6b3f5374fb8ef3365d924dc0aedc61aa1a2b962b67e",
+      "bytes": 79745
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",
@@ -3477,8 +3477,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/worker.py",
-      "sha256": "3a181724b2571339efafad5cce55497dfbc5091123c2924e3433024cd98f7e70",
-      "bytes": 58431
+      "sha256": "abe973dc16037ec8c15c128ff1a57b5891979ef2ee05ed497ffc7bea7bcee4bf",
+      "bytes": 58647
     },
     {
       "path": "source/memorive/exams/__init__.py",
