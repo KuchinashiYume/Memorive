@@ -119,8 +119,10 @@ side panel's sections are.
   － ＋ stay as they are (measured centred on 2026-11-29). PDF / Markdown / HTML stay words.
 - **Where they go.** A group's buttons are at the right end of its heading row, the heading on the left; adding one
   more item is the soft plus there. A form's save is at the end, below its fields. A row's own remove button is at the
-  right end of that row's heading. Closing a part of a side panel is the panel's own cross (`desktop-detail-close`) at
-  the right end of the part's heading. Icons at the right end line up with the switches and fields below them.
+  right end of that row's heading. Closing a panel, a part of it, a search box or a draft is the one close icon
+  (`icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-close`, 30, its name as the tip) at the right
+  end of the heading or field, on every page; no × character (the author's choice of 2026-12-05). A side panel's close
+  keeps `desktop-detail-close` for its place. Icons at the right end line up with the switches and fields below them.
 - One `primary-button` (or primary icon) per block, the others soft; `text-button` for actions that read as words;
   `danger-button` for deleting.
 - A row that opens more below it has its name on the left and the arrow `›` at the right end, turned down while
