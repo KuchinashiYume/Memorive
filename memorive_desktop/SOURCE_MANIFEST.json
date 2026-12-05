@@ -357,8 +357,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "75d2bf90e8a743150ca0d05e7d638e2bfcb55fdcacc785d2ea465722a82da9c9",
-      "bytes": 3068114
+      "sha256": "0cfff741e7443fc3305eeebc5d741bad2120b03bebe70f0ed17a4a09852e7903",
+      "bytes": 3068481
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -6582,8 +6582,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connected_notes.py",
-      "sha256": "9c4523462dd8d21d1313c173cd4ec4929938ef96e7c56092ab179b9926ca0540",
-      "bytes": 17769
+      "sha256": "9d20979712c7455c4e76413cb1cb2a5c7fb0248af600a48d17672d72ab2edf1a",
+      "bytes": 18061
     },
     {
       "path": "source/memorive/research/workspace/connections.py",

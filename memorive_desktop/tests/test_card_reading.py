@@ -193,6 +193,28 @@ def test_without_its_chunks_a_card_shows_with_the_places_it_wrote_itself(tmp_pat
     assert "Appendix p.9" in text and "- **19.38 %** top-1 error" in text and "not located yet" in text
 
 
+def test_what_the_check_found_follows_the_check(tmp_path):
+    """The review's words on a field or number it found wrong, or whose place it doubts, in the view and after the
+    check in an Agent's card text; a part it found right says only that."""
+    written(tmp_path)
+    card_writer.apply_field_credibility(
+        tmp_path / "card.md",
+        {**{f: {"credibility": "verified", "note": None} for f in card_writer.CONTENT_FIELDS},
+         "key_results": {"credibility": "anchor_uncertain", "note": "[ANCHOR] the row is in Table 4"}},
+        [{"credibility": "flagged", "note": "[VALUE]  the table\nsays 19.83"}, {"credibility": "verified", "note": None}])
+    view = card_view((tmp_path / "card.md").read_bytes(), places(ROWS))
+    assert (view["findings"]["checked"], view["findings"]["check_note"]) == ("anchor_uncertain", "[ANCHOR] the row is in Table 4")
+    assert view["numbers"][0]["checked"] == "flagged" and view["question"]["check_note"] is None
+    for language, found, number, right in (
+            (EN, "*place to be checked: [ANCHOR] the row is in Table 4*", "the check found a problem: [VALUE] the table says 19.83",
+             "*checked*"),
+            (ZH, "*位置待核：[ANCHOR] the row is in Table 4*", "核对发现问题：[VALUE] the table says 19.83", "*已核对*")):
+        text = connected_notes.card_text(view, language)
+        assert found in text and right in text
+        [line] = [line for line in text.splitlines() if number in line]
+        assert line.startswith("  " + connected_notes.where(view["numbers"][0]["source"], language))
+
+
 def test_the_page_of_a_paper_comes_from_its_checked_pdf(tmp_path):
     desk = paper_desk(tmp_path, written(tmp_path))
     shelf = library(desk, tmp_path)

@@ -84,11 +84,14 @@
     return line;
   };
 
-  const checked = (state) => {
+  // How a part was checked and, where the check found something, what it found (the review's own words), as an
+  // Agent's card text says it (connected_notes._checked).
+  const checked = ({ checked: state, check_note: note }) => {
     const tone = { verified: 'green', anchor_uncertain: 'yellow', flagged: 'red' }[state] || 'neutral';
     const line = make('span', 'desktop-research-muted');
     line.append(make('span', `status-dot desktop-library-status-dot ${tone}`), document.createTextNode(' '),
       keyed('span', `library.card.check.${['verified', 'anchor_uncertain', 'flagged'].includes(state) ? state : 'unknown'}`));
+    if (note) line.append(keyed('span', 'library.card.check.found'), own('span', String(note).replace(/\s+/g, ' ').trim()));
     return line;
   };
 
@@ -201,7 +204,7 @@
       part.items.forEach((item) => list.append(own('li', item)));
       block.append(list);
     } else part.items.forEach((item) => block.append(...partText('p', item)));
-    block.append(checked(part.checked));
+    block.append(checked(part));
     sourceLines(block, part.sources || []);
     return block;
   };
@@ -223,7 +226,7 @@
       about.append(line);
     }
     const line = make('p', 'library-card-sources');
-    line.append(sourceButton(about, entry.source, 0, { compact:true }), document.createTextNode(' '), checked(entry.checked));
+    line.append(sourceButton(about, entry.source, 0, { compact:true }), document.createTextNode(' '), checked(entry));
     about.append(line);
     holder.append(value, about);
   };

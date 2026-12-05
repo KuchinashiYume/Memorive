@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "75d2bf90e8a743150ca0d05e7d638e2bfcb55fdcacc785d2ea465722a82da9c9",
-      "bytes": 3068114
+      "sha256": "0cfff741e7443fc3305eeebc5d741bad2120b03bebe70f0ed17a4a09852e7903",
+      "bytes": 3068481
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "7103e5b142eabd5e7a6babc153a43fada44e7ef19ec256a6233dd2603f341d5c",
+      "sha256": "c63db8061fc872fa41e7556bf3987c8cc6105388079222e946d65917176ccaf9",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6d50eee59ebbb224bb51276a1c9cc3472a3bbf659af15d0babfdc49df4b0a995",
+      "sha256": "a92b4267a1cf894fdfd5d7b21e0c289cacdecfa832e9c9a662d4a7dbe9eada32",
       "bytes": 272879
     },
     {
@@ -3096,13 +3096,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/messages.js",
-      "sha256": "99e74de4af70da55b1370188a926f94c945a94b891e5dfbd1f970da5942dd84d",
-      "bytes": 8689
+      "sha256": "725ce2be14952c8f6d51b95e3cfd5fe866b08a435b4a691386542096007b813d",
+      "bytes": 8742
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/card.js",
-      "sha256": "b281477434e713ca336ce4f9b604485a0a08b018eead3a5b43abc527eb933f65",
-      "bytes": 22968
+      "sha256": "afe8aba644b9a58e139d6134aef1fc0554ad77594520da9ae9e3e0746b18ab45",
+      "bytes": 23282
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",
@@ -7421,8 +7421,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connected_notes.py",
-      "sha256": "9c4523462dd8d21d1313c173cd4ec4929938ef96e7c56092ab179b9926ca0540",
-      "bytes": 17769
+      "sha256": "9d20979712c7455c4e76413cb1cb2a5c7fb0248af600a48d17672d72ab2edf1a",
+      "bytes": 18061
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/companion_setup.py",

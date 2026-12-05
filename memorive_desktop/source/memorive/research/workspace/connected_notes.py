@@ -83,12 +83,19 @@ def _sources(sources, language):
     return lines + ['']
 
 
+def _checked(part, language):
+    """How a part of a card was checked and, where the check found something, what it found (the review's words)."""
+    said = choose(language, *CHECKED.get(part['checked'], CHECKED['unknown']))
+    note = ' '.join(str(part.get('check_note') or '').split())
+    return said + choose(language, '：', ': ', '：') + note if note else said
+
+
 def _field(part, language, name=None):
     if not part['items']:
         return []
     lines = ['### ' + choose(language, *CARD_PARTS[name or part['field']]), '']
     lines += ['- ' + v for v in part['items']] if part['list'] else part['items']
-    lines += ['', '*' + choose(language, *CHECKED.get(part['checked'], CHECKED['unknown'])) + '*', '']
+    lines += ['', '*' + _checked(part, language) + '*', '']
     return lines + _sources(part['sources'], language)
 
 
@@ -108,7 +115,7 @@ def card_text(view, language):
             if any(context):
                 said += ' — ' + '; '.join(x for x in context if x)
             lines.append('- ' + said)
-            lines.append('  ' + _source(n['source'], language) + ' · ' + choose(language, *CHECKED.get(n['checked'], CHECKED['unknown'])))
+            lines.append('  ' + _source(n['source'], language) + ' · ' + _checked(n, language))
         lines.append('')
     # Shown also when the authors wrote none, as on the desktop: a reader then knows the card was not cut short.
     lines += ['### ' + choose(language, *CARD_PARTS['limitations']), '']

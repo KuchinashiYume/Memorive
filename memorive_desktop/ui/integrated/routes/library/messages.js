@@ -72,6 +72,7 @@ Memorive.i18n.define({
   'library.card.check.anchor_uncertain': ['位置待核', 'place to be checked', '位置を要確認'],
   'library.card.check.flagged': ['核对发现问题', 'the check found a problem', '確認で問題あり'],
   'library.card.check.unknown': ['未核对，引用前请看原文', 'not checked; read the source before citing', '未確認。引用前に原文を確認してください'],
+  'library.card.check.found': ['：', ': ', '：'],
   'library.card.caption.before': ['前一段的表题：', 'Caption before it: ', '直前の表題：'],
   'library.card.caption.after': ['后一段的表题：', 'Caption after it: ', '直後の表題：'],
   'library.card.passage.missing': ['这一段的原文没有存下', 'The text of this passage was not kept', 'この部分の本文は保存されていません'],
