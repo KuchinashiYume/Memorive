@@ -32,9 +32,10 @@ def test_every_row_is_in_both_languages_and_keeps_its_parts():
     for zh, en, ja in [(zh, *row) for zh, row in exact.items()] + patterns:
         assert en.strip() and ja.strip(), zh
         assert not re.search(r"[㐀-鿿]", en), (zh, en)
-        assert re.search(r"[一-鿿]", zh), zh
+        # a row of the labelled place is only its parts and a full-width mark
+        assert re.search(r"[一-鿿]", zh) or re.fullmatch(r"(?:\{\d[#tbw*l]?\}|[：、；])+", zh), zh
     for zh, en, ja in patterns:
-        parts = sorted(re.findall(r"\{(\d)[#tbw*]?\}", zh))
+        parts = sorted(re.findall(r"\{(\d)[#tbw*l]?\}", zh))
         assert parts and sorted(re.findall(r"\{(\d)\}", en)) == sorted(re.findall(r"\{(\d)\}", ja)) == parts, zh
 
 
