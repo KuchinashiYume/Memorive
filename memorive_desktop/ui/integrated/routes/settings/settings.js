@@ -687,7 +687,9 @@
     const detail = {
       template: {
         revision: Math.max(1, revision + 1), enabled, retries, models,
-        profileRefs, fallbackProfileRefs, profileSources, scores
+        profileRefs, fallbackProfileRefs, profileSources, scores,
+        // The data review's automatic checks and what the settings contract says of them (model-picker.js).
+        numericReview: settings.workflow.numeric_review, numericContract: contract?.numeric_review
       },
       configuredModelOptions: configuredModelOptions(settings),
       localModelProfiles
@@ -2014,6 +2016,12 @@
       }
       target.test_score = /^\d+$/.test(row.testScore || '')
         ? Number(row.testScore) : null;
+      if (nodeId === 'data_review' && row.numericLimit) {
+        next.workflow.numeric_review = {
+          auto_sources: (row.numericSources || '').split(',').filter(Boolean),
+          max_auto_checks: Number(row.numericLimit)
+        };
+      }
     });
 
     for (const service of next.model_services) {

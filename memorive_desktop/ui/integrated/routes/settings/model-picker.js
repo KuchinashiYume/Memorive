@@ -731,6 +731,83 @@
       bypassWarningCopy.textContent = getBypassWarningCopy(selectedNode);
     };
 
+    // The data review's automatic checks (documents/data_review/policy.py), kept on the data review step as
+    // data-numeric-sources (a comma list, empty for none) and data-numeric-limit; settings.js saves them as
+    // workflow.numeric_review. The contract of the settings gives the fixed limits and versions shown.
+    const NUMERIC_SOURCES = ['printed_arithmetic', 'table_percentage', 'p_domain', 'spread_domain', 'explicit_sd_se'];
+    const NUMERIC_DEFAULT_LIMIT = 200;
+    let numericContract = null;
+    const numericChoiceOf = (dataset) => ({
+      auto_sources: dataset?.numericSources === undefined ? [...NUMERIC_SOURCES] : dataset.numericSources.split(',').filter(Boolean),
+      max_auto_checks: Number(dataset?.numericLimit || NUMERIC_DEFAULT_LIMIT)
+    });
+    const keepNumericChoice = (node, choice) => {
+      node.dataset.numericSources = NUMERIC_SOURCES.filter((source) => choice.auto_sources.includes(source)).join(',');
+      node.dataset.numericLimit = String(choice.max_auto_checks);
+    };
+    const renderNumericReview = (node = selectedNode) => {
+      const host = q('#settings-numeric-review');
+      host.hidden = !node || node.dataset.step !== 'data-review' || workflowView !== 'document';
+      if (host.hidden) return;
+      const choice = numericChoiceOf(node.dataset);
+      q('#settings-numeric-sources').replaceChildren(...NUMERIC_SOURCES.map((source) => {
+        // The same switch as the step's own (#settings-node-toggle).
+        const row = document.createElement('div');
+        row.className = 'switch-row';
+        const copy = document.createElement('span');
+        copy.className = 'switch-copy';
+        const name = document.createElement('strong');
+        const hint = document.createElement('span');
+        Memorive.i18n.set(name, `settings.numeric.source.${source}`);
+        Memorive.i18n.set(hint, `settings.numeric.source.${source}.hint`);
+        copy.append(name, hint);
+        const box = document.createElement('button');
+        box.type = 'button';
+        box.className = 'switch';
+        box.setAttribute('role', 'switch');
+        box.setAttribute('aria-checked', String(choice.auto_sources.includes(source)));
+        Memorive.i18n.set(box, `settings.numeric.source.${source}`, null, 'aria-label');
+        box.dataset.numericSource = source;
+        box.addEventListener('click', () => {
+          box.setAttribute('aria-checked', String(box.getAttribute('aria-checked') !== 'true'));
+          changeNumericReview();
+        });
+        row.append(copy, box);
+        return row;
+      }));
+      q('#settings-numeric-limit').value = String(choice.max_auto_checks);
+      const fixed = numericContract?.fixed;
+      const fixedCopy = q('#settings-numeric-fixed');
+      fixedCopy.closest('details').hidden = !fixed;
+      if (fixed) Memorive.i18n.set(fixedCopy, 'settings.numeric.fixedCopy', {
+        bytes: fixed.text_bytes.toLocaleString(), records: fixed.numeric_records.toLocaleString(), checks: fixed.checks,
+        seconds: fixed.seconds, rules: numericContract.versions.rule_version, formats: numericContract.versions.format_version
+      });
+    };
+    const changeNumericReview = (choice = null) => {
+      if (!selectedNode || selectedNode.dataset.step !== 'data-review') return;
+      const typed = Number.parseInt(q('#settings-numeric-limit').value, 10);
+      keepNumericChoice(selectedNode, choice || {
+        auto_sources: qa('[data-numeric-source]').filter((box) => box.getAttribute('aria-checked') === 'true')
+          .map((box) => box.dataset.numericSource),
+        max_auto_checks: Math.min(NUMERIC_DEFAULT_LIMIT, Math.max(1, Number.isInteger(typed) ? typed : NUMERIC_DEFAULT_LIMIT))
+      });
+      renderNumericReview(selectedNode);
+      setNodeDirty();
+    };
+    q('#settings-numeric-limit').addEventListener('change', () => changeNumericReview());
+    q('#settings-numeric-minus').addEventListener('click', () => {
+      q('#settings-numeric-limit').value = String(Number.parseInt(q('#settings-numeric-limit').value, 10) - 1);
+      changeNumericReview();
+    });
+    q('#settings-numeric-plus').addEventListener('click', () => {
+      q('#settings-numeric-limit').value = String(Number.parseInt(q('#settings-numeric-limit').value, 10) + 1);
+      changeNumericReview();
+    });
+    q('#settings-numeric-reset').addEventListener('click', () => changeNumericReview({
+      auto_sources: [...NUMERIC_SOURCES], max_auto_checks: NUMERIC_DEFAULT_LIMIT
+    }));
+
     const updateNodeRetryPresentation = (node = selectedNode) => {
       if (!node) return;
       const locked = node.dataset.retryLocked === 'true';
@@ -1036,7 +1113,8 @@
         scores:Object.fromEntries(rows.map((row) => [
           row.step,
           /^\d+$/.test(row.testScore || '') ? Number(row.testScore) : null
-        ]))
+        ])),
+        numericReview:numericChoiceOf(byStep.get('data-review'))
       };
     };
     const applyWorkflowTemplateState = (template) => {
@@ -1045,6 +1123,8 @@
       if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
+      if (template.numericContract) numericContract = template.numericContract;
+      if (template.numericReview && getFlowNode('data-review')) keepNumericChoice(getFlowNode('data-review'), template.numericReview);
       ['embedding', 'analysis', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
         if (typeof template.enabled?.[step] !== 'boolean') return;
         const node = getFlowNode(step);
@@ -1416,6 +1496,7 @@
       q('#settings-node-test-score').textContent = /^\d+$/.test(node.dataset.testScore || '') ? node.dataset.testScore : '—';
       renderModelMenu(node);
       renderFallback(node);
+      renderNumericReview(node);
       updateNodeTogglePresentation();
       nodeError = node.closest('.desktop-settings-flow-step')?.classList.contains('state-red') || false;
       retryError = false;

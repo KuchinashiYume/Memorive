@@ -129,7 +129,19 @@
     ci_p:[['lower','upper','p'],['relationship','alpha','null_value','rounding']]};
   const choices={rounding:[['nearest','四舍五入'],['toward_zero','向零截断'],['exact','未舍入（如人数、计数）']],definition:[['independent_equal_weight_mean','独立、等权均值']],distribution:[['normal','正态'],['t','t'],['chi_square','卡方'],['f','F']],tail:[['two_sided','双侧'],['upper','上尾'],['lower','下尾']],adjustment:[['none','未校正']],missing_policy:[['no_missing','无缺失']],weights:[['equal','等权']],sd_denominator:[['sample','样本'],['population','总体']],
     relationship:[['same_two_sided_test_inversion','区间由同一双侧检验反演'],['different_model_or_method','区间与检验采用不同方法']]};
+  // The automatic sources of the data review (documents/data_review/policy.py), as the report detail names them.
+  const sourceNames={printed_arithmetic:'印刷算式',table_percentage:'比例表',p_domain:'p 值取值范围',spread_domain:'SD、SE 取值范围',
+    explicit_sd_se:'写明的 SE = SD/√n'};
   Object.assign(copy,{
+    '自动核查设置':['Automatic checks','自動確認の設定'],
+    '通过':['Passed','合格'],'查看细节':['Details','詳細'],
+    '此报告未记录自动规则设置。':['This report did not record its automatic check settings.','このレポートには自動確認の設定が記録されていません。'],
+    '每篇最多自动核查':['Automatic checks per paper at most','1 本あたりの自動確認の上限'],
+    '选入':['Chosen','選択'],'完成':['completed','完了'],'因上限未查':['left out by the limit','上限で未確認'],'未启用':['Turned off','オフ'],
+    '本篇人工规则':['Rules bound to this paper','この論文に指定したルール'],
+    '比例表':['Percentage tables','割合の表'],'p 值取值范围':['p-value range','p 値の範囲'],'SD、SE 取值范围':['SD and SE range','SD・SE の範囲'],
+    '写明的 SE = SD/√n':['Written SE = SD/√n','明記された SE = SD/√n'],
+    '这条规则由程序绑定，这里不能改写。':['This rule was bound by a program and cannot be changed here.','このルールはプログラムが指定したため、ここでは変更できません。'],
     '置信区间与 p 值':['Confidence interval and p value','信頼区間と p 値'],
     '报告样本量':['Reported sample size','報告された標本数'],'报告均值':['Reported mean','報告された平均'],'报告标准差':['Reported SD','報告された標準偏差'],
     '区间下限':['Lower endpoint','区間の下限'],'区间上限':['Upper endpoint','区間の上限'],
@@ -194,8 +206,9 @@
       const section=el('fieldset');
       list.append(section);
       const type=el('select',null,'select');
-      for(const [key,name] of Object.entries(ruleNames)){
-        const o=el('option',t(name));
+      // A new rule is one of the eight kinds with a form; a rule of another kind, bound by a program, keeps its own.
+      for(const key of [...Object.keys(spec),...(rule.type&&!spec[rule.type]?[rule.type]:[])]){
+        const o=el('option',t(ruleNames[key]||key));
         o.value=key;
         type.append(o);
       }
@@ -222,6 +235,10 @@
         entry.parameters={};
         const definition=spec[type.value];
         entry.gaps={};
+        if(!definition){
+          body.append(el('p',t('这条规则由程序绑定，这里不能改写。')));
+          return;
+        }
         if(type.value==='raw_summary')body.append(el('p',t('选填报告样本量、均值或标准差可逐项对照原始值。')));
         for(const key of definition[0]){
           const group=el('fieldset');
@@ -300,6 +317,7 @@
       save.disabled=true;
       try{
         const bindings=entries.map(e=>{
+          if(!spec[e.type.value])return e.rule;  // bound by a program: kept as it is
           const inputs={},parameters={};
           for(const [k,x] of Object.entries(e.fields)){
             const multiple=['parts','values'].includes(k);
@@ -370,10 +388,25 @@
       library.querySelector('.paper-review-report-risk')?.focus();
     };
     head.append(el('h3',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
-    dialog.append(head,el('p',riskText({...report,...data.source_status})),el('p',t('机器报告保留不变，人工意见另行记录。')));
+    // The verdict first: a pass is the one word; a problem is each check that failed (each finding of a logic
+    // review), in red. Everything else opens below it.
+    const quoted=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
+    const problems=report.kind==='DATA'
+      ?(report.checks||[]).filter(check=>check.status==='INCONSISTENT').map(check=>{
+        const row=quoted.get((check.input_ids||[])[0]);
+        return t(ruleNames[check.type]||check.type)+' · '+t('条件不相容')+(row?' · L'+(row.source.line||'?')+' · '+row.raw:'');
+      })
+      :(report.findings||[]).filter(finding=>finding.claim).map(finding=>finding.claim);
+    const verdict=el('div',null,'paper-review-verdict');
+    if(problems.length)for(const problem of problems)verdict.append(el('p',problem,'paper-review-problem'));
+    else if(report.color==='GREEN')verdict.append(el('p',t('通过'),'paper-review-pass'));
+    else verdict.append(el('p',riskText({...report,...data.source_status})));
+    const more=el('details',null,'paper-review-more');
+    more.append(el('summary',t('查看细节')),el('p',riskText({...report,...data.source_status})),el('p',t('机器报告保留不变，人工意见另行记录。')));
     const body=el('div',null,'paper-review-source-body');
     body.setAttribute('translate','no');
-    dialog.append(body);
+    more.append(body);
+    dialog.append(head,verdict,more);
     const sourceLocale=report.language_context?.template_locale||report.language_context?.effective_output_locale||'en-US';
     const rt=s=>copy[s]?.[sourceLocale==='ja-JP'?1:sourceLocale==='en-US'?0:2]||s;
     // Punctuation between a label and its text and between items, in the report's language like rt.
@@ -396,6 +429,22 @@
       block.append(el('summary',rt('数值列摘要')+' · '+columns.length));
       for(const c of columns)block.append(el('p',c.header_literal+' · L'+c.header_line+' · '+c.record_count+' · '+c.minimum+' — '+c.maximum));
       block.append(el('p',rt('字面加减对')+' · '+(report.numeric_blocks.plus_minus_pairs||[]).length),el('p',rt('这些数值来自不同对象。')));
+      body.append(block);
+    }
+    if(report.kind==='DATA'){
+      // The automatic checks the task's settings allowed and what they left out; reports before v2.10 kept none.
+      const review=report.numeric_review,block=el('details');
+      block.append(el('summary',rt('自动核查设置')));
+      if(!review)block.append(el('p',rt('此报告未记录自动规则设置。')));
+      else{
+        // One row per source, laid out as the checked scope above.
+        const rows=el('dl',null,'paper-review-facts'),row=(title,value)=>rows.append(el('dt',title),el('dd',value));
+        row(rt('每篇最多自动核查'),String(review.policy.max_auto_checks));
+        for(const [source,counts] of Object.entries(review.sources))row(rt(sourceNames[source]||source),counts.enabled
+          ?[rt('选入')+' '+counts.selected,rt('完成')+' '+counts.completed,rt('因上限未查')+' '+counts.left_by_limit].join(comma):rt('未启用'));
+        row(rt('本篇人工规则'),[review.submitted.selected,rt('完成')+' '+review.submitted.completed].join(comma));
+        block.append(rows);
+      }
       body.append(block);
     }
     if(scope.global_relationship_check){

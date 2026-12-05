@@ -10,12 +10,12 @@
     {
       "source": "memorive_desktop/DATA_FILES.md",
       "destination": "DATA_FILES.md",
-      "sha256": "2dcb2adb6c0a0f6da66163c26efacc58a81f113c6ab788e283f14f77a5c89396"
+      "sha256": "fcd406947002329670f1ec441808572c0773951a359bb56e4637346fdc5055b7"
     },
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
-      "sha256": "7220bd171a74ca4665c270e1529a74e9abed45d155abcffddfd56a92cfc111b6"
+      "sha256": "0ab2bc7023ec082b364f8ea13ab6fc3e270701ce78352a1650073115d9bdab1d"
     },
     {
       "source": "memorive_desktop/product/desktop/PDFJS-LICENSE.txt",

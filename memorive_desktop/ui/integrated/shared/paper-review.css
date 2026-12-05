@@ -47,3 +47,10 @@
 :is(.paper-review-dialog,.paper-review-panel) input,:is(.paper-review-dialog,.paper-review-panel) textarea {box-sizing:border-box;width:100%;border-radius:7px;padding:8px;font:inherit;}
 :is(.paper-review-dialog,.paper-review-panel) form>button {margin:10px 8px 0 0;}
 :is(.paper-review-dialog,.paper-review-panel) .paper-review-source {white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+/* The verdict above a report's details (review.js openReport): a pass in green, each check that failed in red; scoped
+   to the library like the panel's rule that lets paragraphs inherit their colour (route-base.css). */
+.paper-review-verdict {display:grid;gap:6px;margin:10px 0 14px;}
+.paper-review-verdict p {margin:0;}
+#desktop-library-preview .paper-review-verdict p.paper-review-pass {color:var(--green-text);}
+#desktop-library-preview .paper-review-verdict p.paper-review-problem {color:var(--red-text);}
+.paper-review-more > summary {cursor:pointer;margin-bottom:8px;}
