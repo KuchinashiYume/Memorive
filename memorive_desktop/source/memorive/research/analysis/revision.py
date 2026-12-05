@@ -13,7 +13,7 @@ from memorive.models.gateway import call
 from memorive.models.gateway.prompts import PROMPT_DIR
 from memorive.platform.language.source_preservation import validate_generated_language
 from memorive.research.analysis.analysis import (analysis_binding_payload, build_payload, build_analysis_request_envelope,
-    _default_region_check, _block_origin, _block_facets, _analysis_quality_metrics)
+    _default_region_check, _block_origin, _block_facets, _cited, _analysis_quality_metrics)
 from memorive.research.analysis.types import LiteratureClaim
 
 REVISION_MARKER='RESEARCH_ANALYSIS_ANALYSIS_TARGETED_REVISION_V1'
@@ -89,7 +89,7 @@ def revise_analysis(previous, context_pack, review, *, output_language='en', mod
         block=blocks[cid]
         validate_generated_language(source_text='\n'.join(b.content for b in context_pack.blocks),
             generated_text=text,source_language=output_language,artifact_name='Analysis revision')
-        claims[row['index']]=LiteratureClaim(text=text,source_id=dict(block.source),
+        claims[row['index']]=LiteratureClaim(text=text,source_id=_cited(block),
             origin=_block_origin(block),facet_ids=_block_facets(block))
     result=bind_successor(replace(previous,literature_support=tuple(claims),
         quality_metrics=_analysis_quality_metrics(claims,blocks,context_pack)))

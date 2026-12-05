@@ -604,6 +604,15 @@ def _question_language(context_pack, question, output_language):
     return language, source_text
 
 
+def _cited(block):
+    """The source of a cited block, with its pages: the rendered citation shows them when no card field holds
+    the sentence (types.py, _cited_at)."""
+    source = dict(block.source)
+    if block.page_start is not None:
+        source.update(page_start=block.page_start, page_end=block.page_end)
+    return source
+
+
 def _sort_claims(parsed, by_cid):
     """possibly_irrelevant first, so its verdict wins over literature_support; otherwise a block cited both
     ways would show as support and as off topic.
@@ -617,7 +626,7 @@ def _sort_claims(parsed, by_cid):
             flagged.append(FlaggedClaim(text=item["text"], claimed_chunk_id=cid))
         else:
             possibly_irrelevant.append(PossiblyIrrelevantClaim(
-                text=item["text"], source_id=dict(block.source), reason=item.get("reason")))
+                text=item["text"], source_id=_cited(block), reason=item.get("reason")))
             irrelevant_chunk_ids.add(cid)
 
     for item in parsed["literature_support"]:
@@ -630,7 +639,7 @@ def _sort_claims(parsed, by_cid):
         else:                              # source_id rebuilt from the block, not taken from the model
             lit.append(LiteratureClaim(
                 text=item["text"],
-                source_id=dict(block.source),
+                source_id=_cited(block),
                 origin=_block_origin(block),
                 facet_ids=_block_facets(block),
             ))

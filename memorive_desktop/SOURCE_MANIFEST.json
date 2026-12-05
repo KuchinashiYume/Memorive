@@ -5732,8 +5732,8 @@
     },
     {
       "path": "source/memorive/research/analysis/analysis.py",
-      "sha256": "d0cc8c8e4473dc5a94fb25fdbe569a5031d8cbc6fd5cdd19dbe8294f379d4b29",
-      "bytes": 34324
+      "sha256": "726409ddf99ff2607ca46402a9bc5e987eca483927069107715950faa4ccda20",
+      "bytes": 34660
     },
     {
       "path": "source/memorive/research/analysis/cost_query.py",
@@ -5757,8 +5757,8 @@
     },
     {
       "path": "source/memorive/research/analysis/revision.py",
-      "sha256": "d23b4b5c4c5873fe52302f72bce5e0ba22c2dc577d350ed931ae3144855d64c3",
-      "bytes": 7070
+      "sha256": "60e5b7f5fc4714ae64ca1a7318ed63f9afc6ac316bf0f472ae1314c06ed2bb8a",
+      "bytes": 7073
     },
     {
       "path": "source/memorive/research/analysis/templates/custom_topic_analysis_request.md.tmpl",
@@ -5767,8 +5767,8 @@
     },
     {
       "path": "source/memorive/research/analysis/types.py",
-      "sha256": "6e537506cf44c0869003e0613f56904e1493089e680d3daa83f556428bdc711f",
-      "bytes": 11173
+      "sha256": "0609263559e542dd1f329303a18c798567457f52cd22e91aa553200a43ac86c5",
+      "bytes": 11348
     },
     {
       "path": "source/memorive/research/briefing/__init__.py",
