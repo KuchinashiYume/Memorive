@@ -111,10 +111,11 @@ def card_view(card, chunk_places=None):
 
 def cited_places(card, rows):
     """places() of only the chunks a card cites, without their text: what an Agent's card text needs, kept with
-    the card's result (research/workspace/desktop_connections.py job_results)."""
+    the card's result (research/workspace/desktop_connections.py job_results). A chunk the model cited that is not
+    among the passages is left out: its place reads 'not located yet', as on the desktop."""
     known = places(rows)
     view = card_view(card, known)
-    return {cid: known[cid] for cid in set(_chunks_of(view))} if view else {}
+    return {cid: known[cid] for cid in set(_chunks_of(view)) if cid in known} if view else {}
 
 
 def _missing(value):
