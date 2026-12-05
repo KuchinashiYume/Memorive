@@ -897,10 +897,15 @@ class InboxController:
                     'data_bindings':item.get('data_review_bindings',[]),'source_sha256':item['content_sha256']}
         params_sha = canonical_sha256(params)
         intent_id = "intent_" + hashlib.sha256(f"{key}\0{params_sha}".encode("utf-8")).hexdigest()[:24]
-        if item["state"] == "ERROR" and item.get("job_id"):
-            # The failed task it names is finished. Unbound before the intent is written: a worker that took the
-            # intent while the file still named that task would take the new start for a duplicate.
-            self.store.update_item(item_id, "FAILED_JOB_UNBOUND", lambda row: row.update({"job_id": ""}))
+        if item["state"] == "ERROR":
+            # Queued, and unbound from the failed task it may name (that task is finished), before the intent is
+            # written: a worker taking the intent binds the new task only to a queued file, and takes a file that
+            # still names a task for a duplicate start. A crash before the intent leaves a queued file to start again.
+            self.store.update_item(
+                item_id,
+                "DISPATCH_QUEUED",
+                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None, "job_id": ""}),
+            )
         intent, replayed = self.store.enqueue_intent(
             {
                 "schema_version": "InboxDispatchIntent-v1",
@@ -918,13 +923,6 @@ class InboxController:
         )
         if failpoint == "after_enqueue":
             raise SimulatedCrash("SIMULATED_CRASH_AFTER_OUTBOX_ENQUEUE")
-        current = self.store.read_item(item_id)
-        if current["state"] == "ERROR":
-            self.store.update_item(
-                item_id,
-                "DISPATCH_QUEUED",
-                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None}),
-            )
         return {"schema_version": "InboxDispatchEnqueueReceipt-v1", "intent": intent, "replayed": replayed}
 
     @_freeze_selection
