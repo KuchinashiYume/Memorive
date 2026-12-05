@@ -3452,8 +3452,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/card_analysis.py",
-      "sha256": "3af410934cf566fd2ffb05c04dcfcbd6669ef1f9c59434940416b12d79cee32f",
-      "bytes": 24143
+      "sha256": "d11eee049dacec195549b342bec7926c16154de677951e90e229b00f5aceaba5",
+      "bytes": 24268
     },
     {
       "path": "source/memorive/documents/workflow/card_review.py",

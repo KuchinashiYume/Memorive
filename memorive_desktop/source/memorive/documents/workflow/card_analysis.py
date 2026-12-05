@@ -28,6 +28,7 @@ from typing import Any, Mapping
 import uuid
 
 from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, bind_context_profile
+from memorive.platform.errors import JobNotFound
 
 INPUT_SCHEMA = "MemoriveCardAnalysisInput-v1"
 # The inbox item of such a task (documents/inbox/card_analysis.py): it refers to the card, it holds no file.
@@ -142,7 +143,9 @@ def frozen_input(facade: Any, places: Any, *, card_ref: Any, source_ref: Any, us
     card, source = references(card_ref, source_ref)
     try:
         job = facade.get_job(card["job_id"])
-    except Exception as error:  # noqa: BLE001 - the facade's own not-found errors differ by store
+    except JobNotFound as error:
+        # Only a task the job store does not have; a store that cannot be read is the service's error, not a card to
+        # make again.
         raise CardAnalysisRefused("CARD_ANALYSIS_CARD_TASK_NOT_FOUND") from error
     if (job.get("request") or {}).get("job_type") != "memorive-core":
         raise CardAnalysisRefused("CARD_ANALYSIS_CARD_TASK_NOT_FOUND")

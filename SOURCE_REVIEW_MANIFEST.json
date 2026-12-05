@@ -2401,7 +2401,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b1f6416d623aa091f42dc7db612a47fe660f4f7c1c9dcdbea61e77b93ba69c6c",
+      "sha256": "0767736e1b407c4638de41706e548ff0401258b24744fc1332aa03a05b909eda",
       "bytes": 273454
     },
     {
@@ -6476,8 +6476,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/card_analysis.py",
-      "sha256": "3af410934cf566fd2ffb05c04dcfcbd6669ef1f9c59434940416b12d79cee32f",
-      "bytes": 24143
+      "sha256": "d11eee049dacec195549b342bec7926c16154de677951e90e229b00f5aceaba5",
+      "bytes": 24268
     },
     {
       "path": "memorive_desktop/source/memorive/exams/assets/data_anomaly/answer_key_v1.json",
