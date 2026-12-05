@@ -17,8 +17,8 @@ from pathlib import Path
 from memorive.platform.logs import log_reason
 from memorive.documents.card_states import ACTIVE, DecisionError, Trigger, transition
 from memorive.documents.card_distillation.card import (CONTENT_FIELDS, CRED_ANCHOR_UNCERTAIN, CRED_FLAGGED, CRED_UNKNOWN,
-                             CRED_VERIFIED, DANGER_UNKNOWN_FIELD, DANGER_UNKNOWN_KD,
-                             apply_field_credibility)
+                             CRED_VERIFIED, apply_field_credibility, detect_card_lang,
+                             unverified_marks)
 
 from memorive.documents.card_review.mechanical import _read_frontmatter
 from memorive.documents.card_review.errors import BatchContractExhausted
@@ -66,46 +66,61 @@ class AdmitResult:
     key_data_credibility: list | None = None
 
 
-def _mark(cred, rp, note: str, *, numeric: bool):
-    what = "数值" if numeric else "该字段"
+def _mark(cred, rp, note: str, *, numeric: bool, language: str = "zh"):
+    """The warning on a field or number, in the card's language: an English paper's card must not gain Chinese
+    the paper does not have (delivery checks that)."""
+    if cred == CRED_UNKNOWN:                                # the same mark text the card writer uses
+        return unverified_marks(language)[1 if numeric else 0]
     if cred == CRED_FLAGGED:
         rules = ",".join(sorted({p.kind for p in rp if not _is_anchor_uncertain(p)}))
+        if language == "en":
+            return f"⚠⚠ This {'value' if numeric else 'field'} breaks the source ({rules}); check the source before citing. Check: {note}"
+        if language == "ja":
+            return f"⚠⚠ この{'数値' if numeric else '項目'}は原文と食い違います（{rules}）。引用前に原文を確認してください。判定: {note}"
+        what = "数值" if numeric else "该字段"
         return f"⚠⚠ {what}经 EVIDENCE_REVIEW 异源判有真违规({rules})·勿直接引·须核原文 ── EVIDENCE_REVIEW 判词:{note}"
     if cred == CRED_ANCHOR_UNCERTAIN:
+        if language == "en":
+            return f"⚠ This {'value' if numeric else 'field'} is probably elsewhere in the source; check the source before citing. {note}"
+        if language == "ja":
+            return f"⚠ この{'数値' if numeric else '項目'}は原文の別の箇所にある可能性があります。引用前に原文を確認してください。{note}"
+        what = "数值" if numeric else "该字段"
         return f"⚠ {what} EVIDENCE_REVIEW 疑锚点归位·未能在本块证实·勿直接引·须核原文 ── {note}"
-    if cred == CRED_UNKNOWN:                                # the same mark text the card writer uses
-        return DANGER_UNKNOWN_KD if numeric else DANGER_UNKNOWN_FIELD
     return None
 
 
-def _grade_one(cred_or_none, rp, note, *, numeric):
+def _grade_one(cred_or_none, rp, note, *, numeric, language="zh"):
     cred, note = (CRED_UNKNOWN, None) if cred_or_none is None else (cred_or_none, note)
-    return {"credibility": cred, "note": note, "danger": _mark(cred, rp, note, numeric=numeric)}
+    return {"credibility": cred, "note": note, "danger": _mark(cred, rp, note, numeric=numeric, language=language)}
 
 
-def grade_from_report(rep, key_data_count: int):
+def _card_language(fm) -> str:
+    return detect_card_lang(fm.get(f) for f in CONTENT_FIELDS) if isinstance(fm, dict) else "zh"
+
+
+def grade_from_report(rep, key_data_count: int, *, language: str = "zh"):
     """Only locations in rep.checked_locations (a prompt was really sent) are graded; the rest are unknown,
-    never verified.
+    never verified. language: the card's (detect_card_lang), for the warnings.
     """
     problems = list(getattr(rep, "problems", []) or [])
     checked = set(getattr(rep, "checked_locations", None) or [])
     field_cred = {}
     for f in CONTENT_FIELDS:
         if f"by_field.{f}" not in checked:
-            field_cred[f] = _grade_one(None, [], None, numeric=False)
+            field_cred[f] = _grade_one(None, [], None, numeric=False, language=language)
             continue
         rp = _r_problems([p for p in problems if getattr(p, "field", None) == f])
         cred, note = _classify(rp)
-        field_cred[f] = _grade_one(cred, rp, note, numeric=False)
+        field_cred[f] = _grade_one(cred, rp, note, numeric=False, language=language)
     kd_cred = []
     for i in range(key_data_count):
         loc = f"key_data[{i}]"
         if loc not in checked:
-            kd_cred.append(_grade_one(None, [], None, numeric=True))
+            kd_cred.append(_grade_one(None, [], None, numeric=True, language=language))
             continue
         rp = _r_problems([p for p in problems if getattr(p, "location", None) == loc])
         cred, note = _classify(rp)
-        kd_cred.append(_grade_one(cred, rp, note, numeric=True))
+        kd_cred.append(_grade_one(cred, rp, note, numeric=True, language=language))
     return field_cred, kd_cred
 
 
@@ -117,7 +132,7 @@ def admit_unreviewed(card_path, **_ignored) -> AdmitResult:
     fm = _read_frontmatter(card_path)
     kd = fm.get("key_data") if isinstance(fm, dict) else None
     unchecked = type("Unchecked", (), {"problems": [], "checked_locations": []})()
-    field_cred, kd_cred = grade_from_report(unchecked, len(kd) if isinstance(kd, list) else 0)
+    field_cred, kd_cred = grade_from_report(unchecked, len(kd) if isinstance(kd, list) else 0, language=_card_language(fm))
     apply_field_credibility(card_path, field_cred, kd_cred)
     reason = "卡片核对（04）已关闭：没有核对，各字段都标为未核，不能直接引用"
     transition(card_path, ACTIVE, trigger=Trigger.GRADED_ADMIT, reason=reason)
@@ -171,7 +186,7 @@ def grade_and_admit(card_path, *, call_verify=None, region_check=None, escalate_
         return AdmitResult(outcome="escalated", attempts=consecutive + 1, report_id=rep.report_id)
     fm = _read_frontmatter(card_path)
     kd = fm.get("key_data") if isinstance(fm, dict) else None
-    field_cred, kd_cred = grade_from_report(rep, len(kd) if isinstance(kd, list) else 0)
+    field_cred, kd_cred = grade_from_report(rep, len(kd) if isinstance(kd, list) else 0, language=_card_language(fm))
     apply_field_credibility(card_path, field_cred, kd_cred)      # writes the credibilities only, never the field values
     flagged_fields = [f for f, c in field_cred.items() if c["credibility"] == CRED_FLAGGED]
     unknown_fields = [f for f, c in field_cred.items() if c["credibility"] == CRED_UNKNOWN]

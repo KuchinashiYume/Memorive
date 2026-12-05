@@ -394,12 +394,13 @@ class CoreVerticalWorker:
                 _atomic_json(successor_stage / (seed_name + '_binding.json'), {
                     'sha256':expected_hash, 'predecessor_job_id':predecessor_job_id,
                     'source_sha256':job['request']['input_hashes']['input']})
-        if resume_index > node_ids.index("06_CONTEXT_PACK"):
-            required.extend(["06_context_pack.pkl", "06_context_pack.json"])
-        if resume_index > node_ids.index("07_ANALYSIS"):
-            required.extend(["07_analysis.pkl", "07_analysis.json", "07_analysis.md"])
-        if resume_index > node_ids.index("08_JUDGMENT_CROSS_CHECK"):
-            required.append("08_judgment.json")
+        # A basic-card task has no analysis steps, so nothing of them is carried.
+        seeds = (("06_CONTEXT_PACK", ["06_context_pack.pkl", "06_context_pack.json"]),
+                 ("07_ANALYSIS", ["07_analysis.pkl", "07_analysis.json", "07_analysis.md"]),
+                 ("08_JUDGMENT_CROSS_CHECK", ["08_judgment.json"]))
+        for node_id, names in seeds:
+            if node_id in node_ids and resume_index > node_ids.index(node_id):
+                required.extend(names)
         if resume_from == '05_CARD_ADMISSION':
             # Node 04 already completed. Carry its source-bound private review
             # receipt so admission can publish without another model review.
@@ -642,14 +643,18 @@ class CoreVerticalWorker:
         except Exception as error:
             # Preparation failures must be visible and must not kill the whole
             # queue. Execution failures already produce per-job receipts below.
+            # A refusal of ours (a resume whose kept files are gone, say) keeps its code, so the task says why.
+            refusal = str(error) if str(error).startswith('Core_') else None
             receipt = {'status':'FAILED', 'item_id':item['item_id'],
                        'error_type':type(error).__name__, 'reason_code':'Core_DISPATCH_FAILED',
+                       'root_reason_code':refusal,
                        'updated_at':utc_now(), 'production_ingestion_performed':False}
             self.inbox.store.update_intent(intent['idempotency_key'], 'FAILED', receipt)
             _atomic_json(self.places.jobs / ('dispatch_failure_'+str(intent['intent_id'])+'.json'), receipt)
-            bound = self.inbox.store.read_item(item['item_id']).get('job_id')
+            params = intent.get('params') if isinstance(intent.get('params'), Mapping) else {}
+            bound = params.get('successor_job_id') or self.inbox.store.read_item(item['item_id']).get('job_id')
             if bound:
-                self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+type(error).__name__)
+                self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+(refusal or type(error).__name__))
             return receipt
         finally:
             with self._dispatch_state['lock']:
@@ -869,6 +874,7 @@ class CoreVerticalWorker:
                 last_checkpoint_ref=f"core-checkpoint:{job_id}",
             )
 
+        delivering = False
         try:
             from memorive.models.scheduling import activity_scope
             from memorive.platform.progress import session_scope, facade_session
@@ -887,6 +893,7 @@ class CoreVerticalWorker:
             final_checkpoint = checkpoint.load()
             if tuple(final_checkpoint["completed_node_ids"]) != node_ids:
                 raise ValueError("Core_EXECUTOR_INCOMPLETE")
+            delivering = True
             for artifact in result.artifacts:
                 self.execution_checkpoint(job_id)
                 self.bind_artifact(context, artifact)
@@ -930,15 +937,18 @@ class CoreVerticalWorker:
             if self.facade.get_job(job_id)['control_state'] == 'CANCELLED':
                 return self._cancelled_receipt(job_id, item, intent, checkpoint)
             failed_completed = tuple(failed_checkpoint["completed_node_ids"])
-            failed_node_id = node_ids[
-                min(len(failed_completed), len(node_ids) - 1)
-            ]
+            # Delivery is listing, copying and binding the products. When every step of the plan is done, a
+            # failure there belongs to no step: it is retried from the admitted card (or the last step's output).
+            delivery = getattr(error, "failure_stage", None) == "delivery" or delivering
+            failed_node_id = (
+                node_ids[len(failed_completed)] if len(failed_completed) < len(node_ids) else None
+            )
             self.facade.record_progress(
                 job_id,
                 completed_units=len(failed_completed),
                 total_units=len(node_ids),
-                phase_code=failed_node_id,
-                phase_label=failed_node_id,
+                phase_code=failed_node_id or "DELIVERY",
+                phase_label=failed_node_id or "DELIVERY",
                 last_checkpoint_ref=f"core-checkpoint:{job_id}",
             )
             code = re.sub(r"[^A-Z0-9_:-]", "_", str(error).upper())[:120]
@@ -965,6 +975,7 @@ class CoreVerticalWorker:
                 "caused_by": caused_by,
                 "error_type": type(error).__name__,
                 "error_node_id": failed_node_id,
+                "failure_stage": "delivery" if delivery else "node",
                 "completed_node_ids": list(failed_completed),
                 "production_ingestion_performed": True,
                 "updated_at": utc_now(),

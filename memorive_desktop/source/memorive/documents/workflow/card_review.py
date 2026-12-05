@@ -30,7 +30,9 @@ class CardAdmissionError(RuntimeError):
         super().__init__(message)
 
 
-def review_card_revision(card_path, source_folder, stage_root, *, reviewer=None, before_publish=None):
+def review_card_revision(card_path, source_folder, stage_root, *, reviewer=None, before_publish=None, card_check=None):
+    """card_check: how node 04 ran ({outcome, chosen_in}), kept in the admission receipt so a resumed or delivered
+    task still shows whether the card was checked."""
     from memorive.documents.card_review import grade_and_admit
     from memorive.documents.card_states.card_io import read_status, write_status
     card_path,source_folder,stage_root=map(Path,(card_path,source_folder,stage_root))
@@ -60,6 +62,8 @@ def review_card_revision(card_path, source_folder, stage_root, *, reviewer=None,
             raise CardAdmissionError(result)
         receipt={**asdict(result),'input_binding':binding,'card_sha256':_hash(draft),
                  'schema_version':'MemoCardReviewRevision-v1'}
+        if card_check is not None:
+            receipt['card_check']=dict(card_check)
         tmp=receipt_path.with_suffix('.'+uuid.uuid4().hex+'.tmp')
         with tmp.open('x',encoding='utf8') as stream:
             json.dump(receipt,stream,ensure_ascii=False,sort_keys=True)

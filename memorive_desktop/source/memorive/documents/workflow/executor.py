@@ -19,7 +19,7 @@ from typing import Any, Callable, Mapping
 import uuid
 
 from memorive.documents.workflow.contracts import (
-    Core_NODE_IDS, DATA_NODE, node_ids_for,
+    Core_NODE_IDS, DATA_NODE, node_ids_for, plans_analysis, processing_plan,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
@@ -337,6 +337,10 @@ class _PaperRun:
     release_lanes: Callable[[], None]
     mark: Callable[[str], None]
     start: Callable[..., None]
+    # The task's processing plan (contracts.processing_plan): whether context, analysis and the human material
+    # follow the admitted card.
+    plan: dict[str, Any] | None = None
+    analysis_planned: bool = True
     # The paper's source and its language.
     folder: Path | None = None
     source_rows: list[dict[str, Any]] | None = None
@@ -359,6 +363,8 @@ class _PaperRun:
     judgment_json: Path | None = None
     judgment: dict[str, Any] | None = None
     review_md: Path | None = None
+    # How node 04 ran: checked, or skipped because the workflow or the task turned it off.
+    card_check: dict[str, Any] | None = None
     # The products.
     artifact_specs: tuple | None = None
     source_document_text: str = ""
@@ -768,6 +774,8 @@ class CorePipelineExecutor:
             context=context, completed=completed, node_ids=node_ids, paper_id=paper_id, title=title,
             stage_root=stage_root, bridge=bridge, gateway_binding=gateway_binding,
             release_lanes=release_lanes, mark=mark, start=start,
+            plan=processing_plan(context.workflow_definition),
+            analysis_planned=plans_analysis(context.workflow_definition),
         )
         try:
             self._ingest_document(run)
@@ -776,15 +784,15 @@ class CorePipelineExecutor:
             self._embed_chunks(run)
             self._distill_card(run)
             self._review_and_admit_card(run)
-            self._build_context_pack(run)
-            self._load_context_pack(run)
-            self._analyze(run)
-            self._cross_check_judgment(run)
-            self._write_human_review(run)
-            self._list_products(run)
-            self._copy_products(run)
-            if run.context.held_elsewhere:
-                self._drop_working_original(run)
+            self._card_ready(run)
+            # A basic-card task ends with the admitted card: no context, analysis, judgment check or human material.
+            if run.analysis_planned:
+                self._build_context_pack(run)
+                self._load_context_pack(run)
+                self._analyze(run)
+                self._cross_check_judgment(run)
+                self._write_human_review(run)
+            self._deliver(run)
             return self._finish_paper(run)
         finally:
             run.release_lanes()
@@ -845,6 +853,8 @@ class CorePipelineExecutor:
         from memorive.platform.language.source import describe
         run.source_language_evidence = describe(run.source_text)
         run.source_language = run.source_language_evidence['language']
+        if not run.analysis_planned:
+            return
         run.question = self._question(run.context, run.source_language)
         validate_generated_language(
             source_text=run.source_text,
@@ -858,7 +868,7 @@ class CorePipelineExecutor:
         if "02_CHUNK_EMBEDDING" not in run.completed:
             run.start("02_CHUNK_EMBEDDING")
         run.embedding = run.bridge.effective_node("02_CHUNK_EMBEDDING")
-        if self.task_control_store is not None:
+        if self.task_control_store is not None and run.analysis_planned:
             effective = self.task_control_store.effective_workflow_config(run.context.job_id, run.context.workflow_config)
             run.bridge.nodes["06_CONTEXT_PACK"] = effective["nodes"]["06_CONTEXT_PACK"]
         if "02_CHUNK_EMBEDDING" in run.completed:
@@ -961,10 +971,16 @@ class CorePipelineExecutor:
                 run.start("05_CARD_ADMISSION")
             # Node 04 may be turned off in the workflow settings: the card is then admitted unchecked.
             reviewer = None
-            if not run.bridge.node_enabled("04_CARD_CROSS_CHECK"):
+            checked = run.bridge.node_enabled("04_CARD_CROSS_CHECK")
+            if not checked:
                 from memorive.documents.card_review.grading import admit_unreviewed as reviewer
+            overrides = (self.task_control_store.overrides(run.context.job_id)
+                         if self.task_control_store is not None else {})
+            card_check = {"outcome": "CHECKED" if checked else "SKIPPED_BY_USER",
+                          "chosen_in": "TASK" if "enabled" in overrides.get("04_CARD_CROSS_CHECK", {}) else "WORKFLOW"}
             run.card_path = review_card_revision(review_input, run.folder, run.stage_root,
-                                            reviewer=reviewer, before_publish=before_admission)
+                                            reviewer=reviewer, before_publish=before_admission,
+                                            card_check=card_check)
             admitted_seed = run.stage_root / "05_admitted_card.md"
             receipt = json.loads((run.stage_root / "04_05_review_admission.json").read_text(encoding="utf-8"))
             admitted = run.card_path.read_bytes()
@@ -981,12 +997,15 @@ class CorePipelineExecutor:
             run.mark("04_CARD_CROSS_CHECK")
             run.mark("05_CARD_ADMISSION")
 
-    def _build_context_pack(self, run: _PaperRun) -> None:
-        """Tell the data review the card is ready; 06: retrieve the paper's chunks for the question and pack
-        them within the analysis model's context budget."""
-        run.pack_pickle = run.stage_root / "06_context_pack.pkl"
+    def _card_ready(self, run: _PaperRun) -> None:
+        """Tell the data review the admitted card is ready (it looks for numbers the card left out)."""
         if DATA_NODE in run.node_ids and self.review_service:
             self.review_service.card_ready(run.context,run.card_path,source_rows=run.source_rows)
+
+    def _build_context_pack(self, run: _PaperRun) -> None:
+        """06: retrieve the paper's chunks for the question and pack them within the analysis model's context
+        budget."""
+        run.pack_pickle = run.stage_root / "06_context_pack.pkl"
         run.pack_json = run.stage_root / "06_context_pack.json"
         if "06_CONTEXT_PACK" not in run.completed:
             run.start("06_CONTEXT_PACK")
@@ -1393,6 +1412,19 @@ class CorePipelineExecutor:
                 ),
                 "Card",
             ),
+        )
+        if run.analysis_planned:
+            run.artifact_specs += self._analysis_product_specs(run)
+        # Page structure candidates keep their own source-bound bundle.
+        structure_root=run.context.run_root/'structure-candidate'
+        if (structure_root/'bundle.json').is_file():
+            from memorive.documents.processing.document_structure.bundle import publication_specs
+            run.artifact_specs += publication_specs(structure_root,managed_folder/'structure')
+
+    @staticmethod
+    def _analysis_product_specs(run: _PaperRun) -> tuple:
+        """The products of the analysis part of a task (06 to 09)."""
+        return (
             (
                 "core-context-pack",
                 "CORE_CONTEXT_PACK",
@@ -1442,11 +1474,18 @@ class CorePipelineExecutor:
                 "人工最终复核包",
             ),
         )
-        # Page structure candidates keep their own source-bound bundle.
-        structure_root=run.context.run_root/'structure-candidate'
-        if (structure_root/'bundle.json').is_file():
-            from memorive.documents.processing.document_structure.bundle import publication_specs
-            run.artifact_specs += publication_specs(structure_root,managed_folder/'structure')
+
+    def _deliver(self, run: _PaperRun) -> None:
+        """List and copy the products into the library. A failure here is a delivery failure (the worker records
+        failure_stage 'delivery'): the steps of the plan are done, and a retry starts from the admitted card."""
+        try:
+            self._list_products(run)
+            self._copy_products(run)
+            if run.context.held_elsewhere:
+                self._drop_working_original(run)
+        except Exception as error:
+            error.failure_stage = "delivery"
+            raise
 
     def _copy_products(self, run: _PaperRun) -> None:
         """Recheck the language of each text product, copy the products into the library, write the folder
@@ -1540,8 +1579,32 @@ class CorePipelineExecutor:
             in copied_artifacts
         )
 
+    def _delivery_record(self, run: _PaperRun) -> dict[str, Any]:
+        """What this task delivered, kept in the worker result: its plan, how the checks ran, the exact card and
+        the analysis made from it (none for a basic card)."""
+        products = {artifact.artifact_id: artifact for artifact in run.artifacts}
+        card_ref = {"source_sha256": run.context.source_sha256, "job_id": run.context.job_id,
+                    "artifact_id": "core-card", "sha256": products["core-card"].sha256}
+        receipt = run.stage_root / "04_05_review_admission.json"
+        # COMPATIBILITY (兼容): admission receipts written before v2.10 do not say how 04 ran.
+        card_check = (json.loads(receipt.read_text(encoding="utf-8")).get("card_check")
+                      if receipt.is_file() else None)
+        checks = {"04_CARD_CROSS_CHECK": card_check or {"outcome": "NOT_RECORDED"}}
+        analysis_versions = []
+        if run.analysis_planned:
+            overrides = (self.task_control_store.overrides(run.context.job_id)
+                         if self.task_control_store is not None else {})
+            checks["08_JUDGMENT_CROSS_CHECK"] = {
+                "outcome": "SKIPPED_BY_USER" if run.judgment.get("execution_status") == "SKIPPED" else "CHECKED",
+                "chosen_in": "TASK" if "enabled" in overrides.get("08_JUDGMENT_CROSS_CHECK", {}) else "WORKFLOW"}
+            analysis_versions.append({"job_id": run.context.job_id, "artifact_id": "core-analysis",
+                                      "sha256": products["core-analysis"].sha256, "based_on_card": card_ref})
+        return {"plan_version": run.plan["version"], "plan_kind": run.plan["kind"], "checks": checks,
+                "card_ref": card_ref, "analysis_versions": analysis_versions}
+
     def _finish_paper(self, run: _PaperRun) -> Any:
-        """Write the run summary, mark 09 done and return the products and metrics."""
+        """Write the run summary, mark the plan's last step done and return the products and metrics."""
+        context_node = run.bridge.nodes.get("06_CONTEXT_PACK") or {}
         metrics = {
             "paper_id": run.paper_id,
             "question": run.question,
@@ -1559,13 +1622,16 @@ class CorePipelineExecutor:
             "long_document_distill": run.capabilities_distill_metrics,
             "embedding_enabled": run.embedding["enabled"],
             "embedding_profile_ref": run.embedding.get("profile_ref") if run.embedding["enabled"] else None,
-            "context_profile_source_node_id": run.bridge.nodes["06_CONTEXT_PACK"].get("profile_source_node_id"),
+            "context_profile_source_node_id": (context_node.get("profile_source_node_id")
+                                               if run.analysis_planned else None),
             "context_pack": run.context_pack_summary,
             "model_accounting": run.bridge.metrics(),
-            "human_final_state": "REVIEW_PACKAGE_READY_NO_AUTOMATED_SCIENTIFIC_VERDICT",
+            "human_final_state": ("REVIEW_PACKAGE_READY_NO_AUTOMATED_SCIENTIFIC_VERDICT" if run.analysis_planned
+                                  else "CARD_READY_NO_ANALYSIS_PLANNED"),
+            **self._delivery_record(run),
         }
         _atomic_json(run.context.run_root / "core_execution_summary.json", metrics)
-        if "09_HUMAN_FINAL" not in run.completed:
+        if "09_HUMAN_FINAL" in run.node_ids and "09_HUMAN_FINAL" not in run.completed:
             run.mark("09_HUMAN_FINAL")
         return CoreExecutionResult(artifacts=run.artifacts, metrics=metrics)
 
