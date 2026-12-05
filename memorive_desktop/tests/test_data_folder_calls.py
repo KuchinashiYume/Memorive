@@ -6,6 +6,7 @@ import time
 
 import pytest
 
+from memorive.research.workspace.project_folders import ProjectFolders
 from memorive.research.workspace.service import ResearchWorkspace
 
 
@@ -33,6 +34,22 @@ def test_the_memory_folder_lists_each_project_with_its_folder(workspace, tmp_pat
     assert all(p["path"] and p["path"].startswith(state["path"]) for p in state["projects"])
     assert state["rebuild"] is None
 
+
+def test_the_memory_folder_lists_the_folders_a_project_is_connected_to(workspace, tmp_path):
+    # The settings page lists them under the project and disconnects them from there.
+    repo = tmp_path / "code" / "repo"
+    repo.mkdir(parents=True)
+    folders = ProjectFolders(workspace)
+
+    def bound():
+        state = workspace.call("memo.memory_folder", {}, desktop=True)
+        return next(p["bound"] for p in state["projects"] if p["id"] == "default")
+
+    assert bound() == []
+    for action in ("bind", "unbind"):
+        shown = folders.preview("default", str(repo), action)
+        folders.apply("default", str(repo), action, shown["token"])
+        assert bound() == ([str(repo.resolve())] if action == "bind" else [])
 
 def test_a_rebuild_runs_in_the_background_and_reports_when_done(workspace):
     workspace.project_save("Sleep study")

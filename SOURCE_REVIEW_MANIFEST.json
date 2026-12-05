@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "51c6907ff584b8c1c7617b630ed446a6e25f90d6f0e2300abcb032f2dfb976d4",
-      "bytes": 3009658
+      "sha256": "74a14197e78f8cd5f38f4d17c5d8074e87f3824499bd6053b5ff3ba7bcd0d128",
+      "bytes": 3024022
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "bb383195b5ffcbf78523db1b11acca184f0facab0cfc50f818a494248bb90fac",
+      "sha256": "29cc8ef8807bfbca1634e4348b5c9bb6e77cb81f4a2d7772ade145195b97c077",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "5d6497ba77d6412157fc60fff5832dfeab77521b09f0303b767857c05d62e332",
+      "sha256": "2cc594ca6966cc13cbdd26ba2fc40b5dd8ca28519765a8cb9b6cb9731492aa75",
       "bytes": 272116
     },
     {
@@ -7466,8 +7466,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/data_folder.py",
-      "sha256": "e4761d149296d41ddc7dcf7b3d0af1ee9203d6cd6e48d48c6742e331680d07b6",
-      "bytes": 4993
+      "sha256": "a7634703fbd072dc4c598eb3683ff3959ea589ca51e9519736950975fe625357",
+      "bytes": 5365
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/project_folders.py",
@@ -9386,8 +9386,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-settings/messages.js",
-      "sha256": "c6c01dc723740f0bf0a5f1c339a817cfda55a81349eb1c38c5f76aa95f428cc5",
-      "bytes": 18287
+      "sha256": "83749819498116903ef3463047145d2684edea55c12ac375d8b4cf3919d38119",
+      "bytes": 26321
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/research-settings/modes.css",
@@ -9406,8 +9406,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/memory-folder.js",
-      "sha256": "ef737b34cc841d68f102e3300230ce04ba44727c60252fabcd710a0b921679c2",
-      "bytes": 5981
+      "sha256": "ef606d028c2d6dea6da59fd5558d2f30bbb9399afd5a52a5a8dbbace708d8428",
+      "bytes": 12311
     },
     {
       "path": "memorive_desktop/release_materials/licenses/pypdfium2/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
