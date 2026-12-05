@@ -4170,6 +4170,7 @@
 
 #desktop-settings-preview #settings-refinement-content-section .switch-copy > strong { display:inline; }
 #desktop-settings-preview #settings-numeric-review :is(.switch-copy, #settings-numeric-limit-label) > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-right:12px; }
 
 #desktop-settings-preview .desktop-refinement-help .desktop-settings-help-tooltip { width:min(430px,calc(100cqw - 44px)); }
 

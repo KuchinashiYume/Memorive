@@ -78,13 +78,27 @@ A result says its verdict first and nothing else until it is opened:
 Everything else (scope, settings used, each check, the records) is folded below under "details", laid out as the
 side panel's sections are.
 
-## Buttons and status
+## Buttons
 
-- `primary-button` for the one main action of a part, `soft-button` for the others, `text-button` for actions that
-  read as words (open, close, locate), `danger-button` for deleting; icon buttons are `icon-button
-  desktop-toolbar-icon`.
-- A state is a `status-dot` with its word, or a `badge` with its tone.
-- New parts use these; no new dialogs.
+- **An icon wherever one says the action.** A button is `icon-button desktop-toolbar-icon` with its kind and the
+  icon of its action (`desktop-action-*` in `integrated/shared/toolbar-icons.css` and `route-base.css`); its name is
+  the tip and the label for screen readers (`data-desktop-tip`, `aria-label`). Kinds: `desktop-toolbar-primary` for
+  the one main action of a part, `desktop-toolbar-soft` for the others, `desktop-toolbar-ghost` inside lists, rows
+  and headings. Words stay only where no icon says the action, or where the button is a name with a count.
+- **One action, one icon**, everywhere: add an item or a setting `plus`, add a file `file-plus`, remove `trash`, save
+  `save`, confirm `confirm`, close a panel or a part `close`, stop what is running `cancel`, back to the defaults
+  `restore`, refresh `refresh`, open outside the window `external`, open a folder `folder-open`, edit `edit`, more
+  `more`. An icon is not used for a second meaning.
+- **Where they go.** A group's buttons are at the right end of its heading row, the heading on the left. A form's
+  buttons are in one row at the end, below its fields: add, then save. A row's own remove button is at the right end
+  of that row's heading. Icons at the right end line up with the switches and fields below them.
+- A row that opens more below it has its name on the left and the arrow `›` at the right end, turned down while
+  open, as the settings' disclosures.
+- No new dialogs: what a dialog would show opens in place, below the button that opens it.
+
+## Status
+
+A state is a `status-dot` with its word, or a `badge` with its tone.
 
 ## Words in three languages
 

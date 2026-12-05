@@ -49,6 +49,16 @@
     if(cls)e.className=cls;
     return e;
   };
+  // An icon button of the page (toolbar-icons.css): the icon by its kind, the name as its tip and for screen readers.
+  // The same action has the same icon everywhere: plus adds, trash removes, save saves, the cross closes.
+  Object.assign(copy,{'移除规则':['Remove rule','ルールを削除'],'关闭核查报告':['Close report','レポートを閉じる']});
+  const iconButton=(name,kind,words=t)=>{
+    const b=el('button',null,'icon-button desktop-toolbar-icon '+kind);
+    b.type='button';
+    b.setAttribute('aria-label',words(name));
+    b.dataset.desktopTip=words(name);
+    return b;
+  };
   let itemId=null,selectionSequence=0;
   // A failure on the line under the logic review choice: written as it is, without the line's key.
   const sayInHelp=text=>{const help=q('#inbox-logic-analysis-help');Memorive.i18n.set(help,null);help.textContent=text;};
@@ -72,12 +82,16 @@
     else Memorive.i18n.set(help,'inbox.logic.queued');
     let rules=q('#paper-review-binding-button');
     if(!rules){
-      rules=el('button',t('数值核查规则'),'soft-button');
+      // A row like the logic analysis one above it: its icon, the name with the count, and the arrow that opens it.
+      rules=el('button',null,'desktop-inbox-logic-label paper-review-rules-toggle');
       rules.id='paper-review-binding-button';
       rules.type='button';
+      rules.innerHTML='<svg class="desktop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"></rect>'
+        +'<path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path></svg>'
+        +'<span></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span>';
       box.append(rules);
     }
-    rules.textContent='数值核查规则 · '+(item.data_review_bindings||[]).length;
+    rules.children[1].textContent=t('数值核查规则')+' · '+(item.data_review_bindings||[]).length;
     // The rules open below the button and fold again on it; another file, or the same one after a save, starts folded.
     q('#paper-review-bindings')?.remove();
     rules.setAttribute('aria-expanded','false');
@@ -227,16 +241,24 @@
         type.append(o);
       }
       type.value=rule.type||'percentage';
-      field(section,'规则',type);
-      const body=el('div'),basis=el('textarea'),remove=el('button',t('移除'),'soft-button');
+      // A heading row as the panel's other groups have: the rule's name on the left, the button that removes it at the
+      // end; its kind below at the panel's width.
+      const head=el('div',null,'paper-review-rule-head');
+      const remove=iconButton('移除规则','desktop-toolbar-ghost desktop-action-trash');
+      head.append(el('span',t('规则')),remove);
+      section.append(head);
+      const kind=el('label',null,'paper-review-field');
+      type.setAttribute('aria-label',t('规则'));
+      type.disabled=frozen;
+      kind.append(type);
+      section.append(kind);
+      const body=el('div'),basis=el('textarea');
       basis.value=rule.binding_source?.note||'';
       basis.required=true;
       basis.maxLength=2000;
       section.append(body);
       field(section,'适用条件依据',basis);
-      remove.type='button';
       remove.disabled=frozen;
-      section.append(remove);
       const entry={section,type,basis,rule,fields:{},parameters:{}};
       entries.push(entry);
       remove.onclick=()=>{
@@ -316,16 +338,15 @@
       render();
     }
     for(const r of saved)add(r);
-    const addButton=el('button',t('添加规则'),'soft-button');
-    addButton.type='button';
+    const addButton=iconButton('添加规则','desktop-toolbar-soft desktop-action-plus');
     addButton.disabled=frozen;
     addButton.onclick=()=>add();
-    const save=el('button',t('保存规则'),'primary-button');
+    const save=iconButton('保存规则','desktop-toolbar-primary desktop-action-save');
     save.type='submit';
     save.disabled=frozen;
     const status=el('p');
     status.setAttribute('role','status');
-    const actions=el('div',null,'toolbar-group');
+    const actions=el('div',null,'paper-review-actions');
     actions.append(addButton,save);
     form.append(actions,status);
     form.onsubmit=async event=>{
@@ -397,8 +418,7 @@
     // Laid out as the other parts of the side panel: sections with a small heading, divided by a thin line, facts as
     // key and value, technical parts folded (route-base.css .inspector-section, .key-value, .desktop-copy-technical).
     const head=el('div',null,'toolbar-group');
-    const close=el('button',t('关闭'),'text-button');
-    close.type='button';
+    const close=iconButton('关闭核查报告','desktop-toolbar-ghost desktop-action-close');
     close.onclick=()=>{
       dialog.hidden=true;
       library.querySelector('.paper-review-report-risk')?.focus();
@@ -516,8 +536,7 @@
       const disclosure=el('details');
       disclosure.append(el('summary',rt('数值与原文')+' · '+report.records.length));
       const list=el('div');
-      const more=el('button',rt('更多数值'),'soft-button');
-      more.type='button';
+      const more=iconButton('更多数值','desktop-toolbar-ghost desktop-action-more paper-review-more-values',rt);
       let count=0;
       const next=()=>{
         for(const r of report.records.slice(count,count+30))list.append(el('p',r.raw+(r.unit_literal?' '+r.unit_literal:'')+' · L'+r.source.line+' · '+r.source.quote,'paper-review-source'));
@@ -563,11 +582,13 @@
       evidence.maxLength=8000;
       evidence.setAttribute('aria-label',t('依据或出处'));
       evidence.placeholder=t('依据或出处');
-      const save=el('button',t('保存意见'),'primary-button');
+      const save=iconButton('保存意见','desktop-toolbar-primary desktop-action-save');
       save.type='submit';
       const status=el('p');
       status.setAttribute('role','status');
-      form.append(select,action,reason,evidence,save,status);
+      const actions=el('div',null,'paper-review-actions');
+      actions.append(save);
+      form.append(select,action,reason,evidence,actions,status);
       form.onsubmit=async e=>{
         e.preventDefault();
         save.disabled=true;

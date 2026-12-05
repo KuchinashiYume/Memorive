@@ -50,7 +50,8 @@
 .paper-review-dialog form>button {margin:10px 8px 0 0;}
 .paper-review-panel form {display:grid;gap:8px;}
 .paper-review-panel form>:is(select,textarea) {width:100%;}
-.paper-review-panel form>button {justify-self:start;}
+/* A form's buttons are icons (review.js iconButton) in one row at the end, below its fields: add, then save. */
+.paper-review-actions {display:flex;justify-content:flex-end;align-items:center;gap:8px;}
 /* Its fields have the light border and corner of the settings' controls (LAYOUT.md) and a fixed size: a text box is not
    resized by dragging, so it stays inside the panel. */
 .paper-review-panel form>:is(select,textarea) {border:1px solid var(--border-default);border-radius:var(--radius-control);}
@@ -65,8 +66,14 @@
 .paper-review-panel .inspector-section > details {margin:0;}
 .paper-review-panel .inspector-section > details + details {margin-top:8px;}
 .paper-review-more[open] > summary {margin-bottom:8px;}
+.paper-review-panel .paper-review-more-values {margin-top:4px;}
 /* A file's numeric check rules, expanded below their button in the inbox's side panel (review.js openBindings): the
    panel's lines between rules, light fields of a fixed size, no box inside the panel (LAYOUT.md, COLOURS.md). */
+/* The row that opens them is drawn like the logic analysis row above it, its arrow where that row's box is; the arrow
+   turns down while the rules are open. */
+#desktop-inbox-preview .paper-review-rules-toggle {width:100%;margin-top:12px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--memo-size-small);text-align:left;}
+#desktop-inbox-preview .paper-review-rules-toggle .desktop-settings-disclosure-icon {display:inline-flex;margin-left:auto;color:var(--text-secondary);}
+#desktop-inbox-preview .paper-review-rules-toggle[aria-expanded="true"] .desktop-settings-disclosure-icon {transform:rotate(90deg);}
 #desktop-inbox-preview .paper-review-bindings {display:grid;gap:10px;margin-top:12px;min-width:0;}
 #desktop-inbox-preview .desktop-inbox-logic-option .paper-review-bindings p {margin:0;}
 #desktop-inbox-preview .paper-review-bindings form {display:grid;gap:10px;min-width:0;}
@@ -76,4 +83,4 @@
 #desktop-inbox-preview .paper-review-bindings .paper-review-field {display:grid;gap:6px;margin:8px 0;}
 #desktop-inbox-preview .paper-review-bindings :is(select,textarea,input:not([type=checkbox])) {box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--border-default);border-radius:var(--radius-control);background:var(--surface);color:inherit;font:inherit;}
 #desktop-inbox-preview .paper-review-bindings textarea {resize:none;}
-#desktop-inbox-preview .paper-review-bindings .toolbar-group {display:flex;flex-wrap:wrap;gap:8px;}
+#desktop-inbox-preview .paper-review-rule-head {display:flex;align-items:center;justify-content:space-between;gap:12px;}

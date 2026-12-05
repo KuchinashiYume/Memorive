@@ -744,7 +744,7 @@
       spread_domain: ['SD、SE 取值范围', '标为 SD、SE、SEM 的表列不为负'],
       explicit_sd_se: ['写明的 SE = SD/√n', '同一段写出公式和 SD、SE、n 的值']
     };
-    Memorive.settingsControls?.help(q('#settings-numeric-head'), '自动核查', '保存后用于新派发任务；本篇数值和原文在收件箱绑定。');
+    Memorive.settingsControls?.help(q('#settings-numeric-title'), '自动核查', '保存后用于新派发任务；本篇数值和原文在收件箱绑定。');
     Memorive.settingsControls?.help(q('#settings-numeric-limit-label'), '每篇最多自动核查', '1–200 项；本篇人工规则先占合计 200 项的额度');
     let numericContract = null;
     const numericChoiceOf = (dataset) => ({
