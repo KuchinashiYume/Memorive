@@ -143,6 +143,17 @@ def test_files_that_are_missing_are_looked_for_again(desk):
     assert row["source_error_code"] == "Core_LIBRARY_FILENOTFOUNDERROR"
 
 
+def test_the_page_refresh_finds_a_file_deleted_after_the_listing(desk):
+    desk.shown()
+    (desk.folder / "[Card] Paper.md").unlink()
+    assert "core-card" in desk.shown()  # the job did not change: its files are known
+    desk.products.forget_files()  # library.refresh
+    rows = desk.shown()
+    assert "core-card" not in rows
+    assert all([(m["artifact_id"], m["reason"]) for m in row["processing"]["missing_products"]] == [("core-card", "FILE_MISSING")]
+               for row in rows.values())
+
+
 def test_the_rows_say_when_a_review_no_longer_holds(desk):
     """The state of a review changes without its document job changing."""
     reviews = ReviewStore(desk.root / "core_jobs")
