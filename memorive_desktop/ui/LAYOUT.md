@@ -67,8 +67,11 @@ marked `EASTER EGG (彩蛋), intentional` stay.
   (−, field, +) on the right.
 - A **group heading** inside a panel is a `strong` like `.desktop-settings-model-heading`, with its help button
   after it when it needs one.
-- **Folded content** that is reference only (fixed limits, versions, lists to look things up in) is a
-  `details.desktop-copy-technical`; a list of terms and their meanings inside it is a `dl.key-value`.
+- **Folded content** is for technical details only (ids, hashes, raw records): a `details.desktop-copy-technical`.
+  Fixed limits, versions and lists of what each rule needs are not on the page; they are in the design document, and
+  the page keeps what can be changed (the author's decision of 2026-12-05).
+- What a switched-off step means for new tasks is a yellow status dot with a few words under its switch, without a
+  ground; a notice bar with a ground is only at the top of a page or a side panel.
 - A change marks the page as changed and is saved with the page's save button, as every other setting is.
 
 ## The side panel

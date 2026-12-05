@@ -688,8 +688,8 @@
       template: {
         revision: Math.max(1, revision + 1), enabled, retries, models,
         profileRefs, fallbackProfileRefs, profileSources, scores,
-        // The data review's automatic checks and what the settings contract says of them (model-picker.js).
-        numericReview: settings.workflow.numeric_review, numericContract: contract?.numeric_review
+        // The data review's automatic checks (model-picker.js).
+        numericReview: settings.workflow.numeric_review
       },
       configuredModelOptions: configuredModelOptions(settings),
       localModelProfiles

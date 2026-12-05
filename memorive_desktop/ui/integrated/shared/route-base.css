@@ -2287,7 +2287,8 @@
 
 #desktop-settings-preview .desktop-settings-risk { display:grid; grid-template-columns:10px minmax(0,1fr) auto auto; align-items:center; gap:8px; }
 
-#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:start; gap:8px; }
+/* What a switched-off step means for new tasks: a yellow dot and its words, without a ground (one frame per block). */
+#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:center; gap:8px; color:var(--text-secondary); font-size:var(--memo-size-small); }
 
 #desktop-settings-preview .desktop-settings-bypass-warning[hidden] { display:none; }
 

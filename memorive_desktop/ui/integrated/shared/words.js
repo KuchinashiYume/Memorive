@@ -29,7 +29,7 @@ Memorive.words = (() => {
     // The inbox's numeric check rules: the help button after their name (shared/review.js).
     '只填写有明确依据的参数。未填写的项目保留为信息不足。自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。': ['Supply only parameters supported by evidence; omitted fields remain insufficient information. Supported explicit formats and numeric summaries run automatically; the rule form adds conditions. Card gaps are linked by their source anchors; the optional locators only add to that.', '根拠のある条件のみ入力してください。未記入は情報不足として保持します。明示された形式と数値要約は自動処理し、ルールの入力欄で条件を補います。Card の欠落は原文のアンカーで自動的に結び付け、位置指定は任意の補足です。'],
     '随分析跳过': ['Skipped with analysis', '分析とともにスキップ'],
-    '新任务只做基础卡（01–05），再交人工判断（09）；06、08 随分析跳过。': ['New tasks make the base card (01–05), then go to your review (09); 06 and 08 are skipped with the analysis.', '新しいタスクは基本カード（01–05）を作り、人の判断（09）に回します。06、08 は分析とともにスキップします。'],
+    '只做基础卡': ['Base card only', '基本カードのみ'],
     '逻辑分析': ['Logic analysis', '論理分析'],
     '本地统计程序': ['Local statistical program', 'ローカル統計プログラム'],
     '提取并核查数值': ['Extract and check values', '数値を抽出・確認'],

@@ -691,7 +691,7 @@
       if (!node) return '';
       if (node.dataset.step === 'card-review') return '跳过核对可能遗漏卡片错误。';
       if (node.dataset.step === 'judgment-review') return '跳过核对可能遗漏分析错误。';
-      if (node.dataset.step === 'analysis') return '新任务只做基础卡（01–05），再交人工判断（09）；06、08 随分析跳过。';
+      if (node.dataset.step === 'analysis') return '只做基础卡';
       return '';
     };
 
@@ -746,7 +746,6 @@
     };
     Memorive.settingsControls?.help(q('#settings-numeric-title'), '自动核查', '保存后用于新派发任务；本篇数值和原文在收件箱绑定。');
     Memorive.settingsControls?.help(q('#settings-numeric-limit-label'), '每篇最多自动核查', '1–200 项；本篇人工规则先占合计 200 项的额度');
-    let numericContract = null;
     const numericChoiceOf = (dataset) => ({
       auto_sources: dataset?.numericSources === undefined ? [...NUMERIC_SOURCES] : dataset.numericSources.split(',').filter(Boolean),
       max_auto_checks: Number(dataset?.numericLimit || NUMERIC_DEFAULT_LIMIT)
@@ -787,13 +786,6 @@
         return row;
       }));
       q('#settings-numeric-limit').value = String(choice.max_auto_checks);
-      const fixed = numericContract?.fixed;
-      const fixedCopy = q('#settings-numeric-fixed');
-      fixedCopy.closest('details').hidden = !fixed;
-      if (fixed) Memorive.i18n.set(fixedCopy, 'settings.numeric.fixedCopy', {
-        bytes: fixed.text_bytes.toLocaleString(), records: fixed.numeric_records.toLocaleString(), checks: fixed.checks,
-        seconds: fixed.seconds, rules: numericContract.versions.rule_version, formats: numericContract.versions.format_version
-      });
     };
     const changeNumericReview = (choice = null) => {
       if (!selectedNode || selectedNode.dataset.step !== 'data-review') return;
@@ -1134,7 +1126,6 @@
       if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
-      if (template.numericContract) numericContract = template.numericContract;
       if (template.numericReview && getFlowNode('data-review')) keepNumericChoice(getFlowNode('data-review'), template.numericReview);
       ['embedding', 'analysis', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
         if (typeof template.enabled?.[step] !== 'boolean') return;
