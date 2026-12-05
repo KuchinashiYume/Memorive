@@ -271,6 +271,38 @@ def test_a_numbered_list_is_no_table(tmp_path):
     assert '|---' not in convert(pdf, tmp_path).markdown[0]
 
 
+LEFT = ['The deeper network was trained in the same way as', 'the shorter one, with the same rate and the same',
+        'number of steps, and its training error fell to a', 'value below one percent at the end of the run.',
+        'Its test error, though, is higher than that of the', 'shorter network on the same data, although both']
+REST = ['have a similar training error. We argue that this', 'is because the deeper network overfits the small',
+        'made-up data set that it was trained on here.']
+
+
+@pytest.mark.parametrize('cut', [True, False])
+def test_a_sentence_broken_by_a_table_at_the_top_of_the_next_column_is_one_paragraph(tmp_path, cut):
+    """cut: the left column ends inside the sentence; otherwise with a full stop, and the table stays between."""
+    pdf = MadePdf()
+    page = pdf.page()
+    prose(page, 700, 50, LEFT[:-1] + ([LEFT[-1]] if cut else [LEFT[-1] + '.']), size=10)
+    y = 700
+    page.rule(320, 540, y + 14)
+    for k, row in enumerate([('Network', 'Layers', 'Error'), ('Shorter', '110', '6.43'), ('Deeper', '1202', '7.93')]):
+        for x, cell in zip((320, 420, 480), row):
+            page.text(x, y, cell, 10)
+        if k == 0:
+            page.rule(320, 540, y - 4)
+        y -= 14
+    page.rule(320, 540, y + 9)
+    page.text(320, y - 12, 'Table 1. Made-up test errors of the two networks.', 9)
+    prose(page, y - 40, 320, REST, size=10)
+    text = convert(pdf, tmp_path).markdown[0]
+    table = text.index('| Network')
+    if cut:
+        assert 'although both\nhave a similar training error' in text and table > text.index('trained on here.')
+    else:
+        assert text.index('although both.') < table < text.index('have a similar training error')
+
+
 # ---- margins
 
 def test_running_heads_and_page_numbers_go_and_the_text_stays(tmp_path):

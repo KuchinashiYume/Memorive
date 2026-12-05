@@ -759,6 +759,10 @@ class CoreVerticalWorker:
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
             job = self.facade.get_job(job_id)
+        if job["control_state"] == "SUCCEEDED":
+            # The app stopped after the job was marked succeeded and before the inbox receipt: finish the
+            # wrap-up from the job's record, without running anything again.
+            return self._finish_succeeded(job, item, intent, self.places.job(job_id))
         if job["control_state"] != "CANCELLED":
             if self.mover is not None:
                 self.mover.copies.fetch(str(item.get('content_sha256') or ''))
@@ -895,6 +899,15 @@ class CoreVerticalWorker:
                     current=self.facade.get_job(job_id)
                     self.facade.cancel_job(job_id,expected_version=current['version'],idempotency_key='review-cancel:'+job_id)
                     return self._cancelled_receipt(job_id,item,intent,checkpoint,mainline_result=result)
+            # The run's statistics go into the job folder before the job is marked succeeded, so a restart
+            # between that mark and the inbox receipt finishes from this record (_finish_succeeded).
+            _atomic_json(run_root / "worker_result.json", {
+                "schema_version": "DesktopCoreWorkerResult-v1",
+                "job_id": job_id,
+                "completed_node_ids": list(final_checkpoint["completed_node_ids"]),
+                "artifact_ids": [row.artifact_id for row in result.artifacts],
+                "metrics": deepcopy(dict(result.metrics)),
+            })
             job = self.facade.get_job(job_id)
             if job["control_state"] != "SUCCEEDED":
                 self.facade.transition(
@@ -903,47 +916,7 @@ class CoreVerticalWorker:
                     "SUCCEEDED",
                     "Core_VERTICAL_PIPELINE_SUCCEEDED",
                 )
-            self._release_held_elsewhere(item)
-            terminal = self.facade.get_terminal_receipt(job_id)
-            inbox_receipt = self.inbox.record_dispatch_receipt(
-                intent["idempotency_key"],
-                succeeded=True,
-                terminal=True,
-                reason_code="NONE",
-                production_ingestion_performed=True,
-                job_id=job_id,
-                terminal_receipt=terminal,
-            )
-            receipt = {
-                "schema_version": "DesktopCoreWorkerReceipt-v1",
-                "status": "SUCCEEDED",
-                "job_id": job_id,
-                "item_id": item["item_id"],
-                "completed_node_ids": list(final_checkpoint["completed_node_ids"]),
-                "artifact_ids": [row.artifact_id for row in result.artifacts],
-                "metrics": deepcopy(dict(result.metrics)),
-                "terminal_receipt_sha256": terminal["receipt_sha256"],
-                "inbox_intent_state": inbox_receipt["intent"]["state"],
-                "production_ingestion_performed": True,
-                "predecessor_job_id": (
-                    retry_metadata.get("predecessor_job_id")
-                    if isinstance(retry_metadata, Mapping)
-                    else None
-                ),
-                "resume_from_node_id": (
-                    retry_metadata.get("resume_from_node_id")
-                    if isinstance(retry_metadata, Mapping)
-                    else None
-                ),
-            }
-            if isinstance(retry_metadata, Mapping) and self.task_control_store is not None:
-                self.task_control_store.update_rollback(
-                    str(retry_metadata["rollback_request_id"]),
-                    status="SUCCEEDED",
-                    successor_job_id=job_id,
-                )
-            _atomic_json(run_root / "worker_terminal_receipt.json", receipt)
-            return receipt
+            return self._finish_succeeded(job, item, intent, run_root)
         except ExecutionControlSignal as signal:
             if signal.state == 'CANCELLED':
                 return self._cancelled_receipt(job_id, item, intent, checkpoint)
@@ -1005,6 +978,58 @@ class CoreVerticalWorker:
                 )
             _atomic_json(run_root / "worker_failure_receipt.json", failure)
             return failure
+
+    def _finish_succeeded(self, job: Mapping[str, Any], item: Mapping[str, Any], intent: Mapping[str, Any],
+                          run_root: Path) -> dict[str, Any]:
+        """Wrap up a job marked succeeded: drop the inbox copy of a paper held elsewhere, record the inbox receipt
+        and the worker receipt. Reads the run's statistics from worker_result.json in the job folder, so a restart
+        that finds the job already succeeded finishes the same way."""
+        job_id = str(job["job_id"])
+        saved = run_root / "worker_result.json"
+        if saved.is_file():
+            finished = json.loads(saved.read_text(encoding="utf-8"))
+        else:
+            # COMPATIBILITY (兼容): a job an earlier version marked succeeded has no result record; its statistics
+            # are lost, the rest is in the job.
+            node_ids = node_ids_for(job["snapshots"]["workflow_definition"]["content"])
+            finished = {"completed_node_ids": list(_CheckpointStore(run_root, node_ids).load()["completed_node_ids"]),
+                        "artifact_ids": [row["artifact_id"] for row in job.get("artifact_bindings", [])],
+                        "metrics": {}}
+        retry = job.get("request", {}).get("core_retry")
+        retry = retry if isinstance(retry, Mapping) else None
+        self._release_held_elsewhere(item)
+        terminal = self.facade.get_terminal_receipt(job_id)
+        inbox_receipt = self.inbox.record_dispatch_receipt(
+            intent["idempotency_key"],
+            succeeded=True,
+            terminal=True,
+            reason_code="NONE",
+            production_ingestion_performed=True,
+            job_id=job_id,
+            terminal_receipt=terminal,
+        )
+        receipt = {
+            "schema_version": "DesktopCoreWorkerReceipt-v1",
+            "status": "SUCCEEDED",
+            "job_id": job_id,
+            "item_id": item["item_id"],
+            "completed_node_ids": finished["completed_node_ids"],
+            "artifact_ids": finished["artifact_ids"],
+            "metrics": finished["metrics"],
+            "terminal_receipt_sha256": terminal["receipt_sha256"],
+            "inbox_intent_state": inbox_receipt["intent"]["state"],
+            "production_ingestion_performed": True,
+            "predecessor_job_id": retry.get("predecessor_job_id") if retry else None,
+            "resume_from_node_id": retry.get("resume_from_node_id") if retry else None,
+        }
+        if retry and self.task_control_store is not None:
+            self.task_control_store.update_rollback(
+                str(retry["rollback_request_id"]),
+                status="SUCCEEDED",
+                successor_job_id=job_id,
+            )
+        _atomic_json(run_root / "worker_terminal_receipt.json", receipt)
+        return receipt
 
     async def run_forever(
         self,

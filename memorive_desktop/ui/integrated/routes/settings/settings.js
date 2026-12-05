@@ -543,6 +543,19 @@
     ) || null;
   };
 
+  // settings.credential_replace stores the key under Memorive's own reference and returns it. A reference
+  // elsewhere (an imported settings file can carry one) moves there with every config that used it, so a
+  // draft read before the call is moved the same way.
+  const movedCredentialRef = (services, from, to) => {
+    if (!from || !to || from === to) return;
+    for (const service of services) {
+      if (service.credential_ref === from) service.credential_ref = to;
+      for (const [name, ref] of Object.entries(service.api_header_refs || {})) {
+        if (ref === from) service.api_header_refs[name] = to;
+      }
+    }
+  };
+
   const cachedWorkflowExamScore = (nodeId, identity) => {
     if (!nodeId || !identity) return null;
     const entries = state?.workflow_exam_score_catalog?.entries;
@@ -2863,10 +2876,10 @@
   };
 
   const writeDeveloperApiCredentials = async (documentValue, createdCredentialRefs) => {
-    const originalById = new Map(state.settings.model_services.map((service) => [service.config_id, service]));
     const newCredentialRefs = new Map();
     for (const entry of documentValue.model_services) {
-      const existingService = originalById.get(entry.config_id);
+      // Read again after each key write, which can move configs to another reference (movedCredentialRef).
+      const existingService = state.settings.model_services.find((service) => service.config_id === entry.config_id);
       let credentialRef = existingService?.credential_ref
         || providerReference(entry.provider)?.credential_ref
         || null;
@@ -2883,11 +2896,16 @@
         continue;
       }
       if (credentialRef) {
-        await call('settings.credential_replace', {
+        const receipt = await call('settings.credential_replace', {
           credential_ref: credentialRef,
           secret_input: entry.api_key,
           expected_revision: state.revision
         });
+        movedCredentialRef(documentValue.model_services, credentialRef, receipt.credential_ref);
+        for (const [configId, ref] of newCredentialRefs) {
+          if (ref === credentialRef) newCredentialRefs.set(configId, receipt.credential_ref);
+        }
+        credentialRef = receipt.credential_ref;
       } else {
         const receipt = await call('settings.credential_create', {
           provider: entry.provider.trim(),
@@ -3313,14 +3331,18 @@
       return null;
     }
     let createdReference = null;
+    let replacedReference = null;
     let verifyAfterSave = false;
     input.value = '';
     if (credentialRefToWrite && secretInput) {
-      await call('settings.credential_replace', {
+      const receipt = await call('settings.credential_replace', {
         credential_ref: existing.credential_ref,
         secret_input: secretInput,
         expected_revision: state.revision
       });
+      replacedReference = receipt.credential_ref;
+      // The draft edits that config further if this save fails, now under the reference the key moved to.
+      if (credentialRefAtStart && replacingCredentialRef === credentialRefAtStart) replacingCredentialRef = replacedReference;
     } else if (!credentialRefToWrite) {
       const receipt = await call('settings.credential_create', {
         provider,
@@ -3332,12 +3354,13 @@
     }
     await refresh({ apply: false });
     const reference = state.settings.credential_references.find(
-      (row) => row.credential_ref === (createdReference || credentialRefToWrite)
+      (row) => row.credential_ref === (createdReference || replacedReference || credentialRefToWrite)
     );
     if (!reference) throw new Error('CREDENTIAL_REFERENCE_NOT_PERSISTED');
 
     const next = structuredClone(options.settingsDraft || state.settings);
     next.credential_references = structuredClone(state.settings.credential_references);
+    movedCredentialRef(next.model_services, credentialRefToWrite, replacedReference);
     next.mode = settingsDraftMode();
     let service = configIdAtStart
       ? next.model_services.find((row) => row.config_id === configIdAtStart)

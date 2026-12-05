@@ -939,12 +939,20 @@ class SettingsController:
         settings = deepcopy(current["settings"])
         invalidated_model_service_count = 0
         kimi_auto_route_cache_cleared_count = 0
+        # bind stores the key under Memorive's own reference. A reference elsewhere (an imported settings file
+        # can carry one) moves there with every config that used it; another program's place is not written.
+        reference = metadata["credential_ref"]
+        if reference != credential_ref:
+            settings["credential_references"] = [
+                row for row in settings["credential_references"] if row["credential_ref"] != reference
+            ]
         for row in settings["credential_references"]:
             if row["credential_ref"] == credential_ref:
                 row.update(
                     {
                         key: metadata[key]
                         for key in (
+                            "credential_ref",
                             "status",
                             "created_at",
                             "updated_at",
@@ -952,8 +960,15 @@ class SettingsController:
                     }
                 )
         for service in settings["model_services"]:
-            if credential_ref not in api_credential_refs(service):
+            if not {credential_ref, reference} & api_credential_refs(service):
                 continue
+            if service["credential_ref"] == credential_ref:
+                service["credential_ref"] = reference
+            if service.get("api_header_refs"):
+                service["api_header_refs"] = {
+                    name: reference if ref == credential_ref else ref
+                    for name, ref in service["api_header_refs"].items()
+                }
             service["connection_status"] = "UNVERIFIED"
             invalidated_model_service_count += 1
             if (

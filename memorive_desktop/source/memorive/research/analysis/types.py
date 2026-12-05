@@ -37,7 +37,8 @@ _LOCALIZED_TEXT = {
         "retrieval": LABEL_RETRIEVAL_LIMITATIONS,
         "none": "（无）",
         "no_literature": "（无文献支持内容）",
-        "unlocated": "未定位",
+        "page": "第 {} 页",
+        "pages": "第 {}–{} 页",
         "source": "来源",
         "invalid_source": "模型挂的无效来源",
         "criterion": "判据",
@@ -55,7 +56,8 @@ _LOCALIZED_TEXT = {
         "retrieval": "【Retrieval limitations】",
         "none": "(None)",
         "no_literature": "(No literature-supported content)",
-        "unlocated": "unlocated",
+        "page": "p. {}",
+        "pages": "pp. {}–{}",
         "source": "Source",
         "invalid_source": "Invalid source claimed by model",
         "criterion": "Reason",
@@ -73,7 +75,8 @@ _LOCALIZED_TEXT = {
         "retrieval": "【検索上の制約】",
         "none": "（なし）",
         "no_literature": "（文献に基づく内容なし）",
-        "unlocated": "位置未特定",
+        "page": "{} ページ",
+        "pages": "{}–{} ページ",
         "source": "出典",
         "invalid_source": "モデルが示した無効な出典",
         "criterion": "理由",
@@ -85,6 +88,23 @@ def disclaimer_for(language: str | None) -> str:
     return _localized(language)["disclaimer"]
 
 
+def page_number(value) -> int | None:
+    """A page as a citation shows it: a positive whole number, else none. Only PDFs mark their pages; the
+    chunks of a text, web or Office file say page 0, and older analysis results kept that 0."""
+    return value if isinstance(value, int) and value > 0 else None
+
+
+def _cited_at(source: dict | None, labels: dict[str, str]) -> str:
+    """paper · where · chunk. Where is the card field holding the sentence, else the pages of the cited block
+    (kept since the context block has them), else nothing."""
+    source = source or {}
+    where = source.get("field")
+    start, end = page_number(source.get("page_start")), page_number(source.get("page_end"))
+    if not where and start:
+        where = labels["page"].format(start) if end in (None, start) else labels["pages"].format(start, end)
+    return " · ".join(str(part) for part in (source.get("paper_id"), where, source.get("chunk_id")) if part)
+
+
 def _localized(language: str | None) -> dict[str, str]:
     key = "zh" if language is None else normalize_source_language(language)
     return _LOCALIZED_TEXT.get(key, _LOCALIZED_TEXT["en"])
@@ -93,7 +113,7 @@ def _localized(language: str | None) -> dict[str, str]:
 @dataclass(frozen=True)
 class LiteratureClaim:
     text: str
-    source_id: dict          # {"chunk_id", "paper_id", "field"}; field may be None
+    source_id: dict          # {"chunk_id", "paper_id", "field", "page_start", "page_end"}; field and pages may be absent
     origin: str = "unknown"
     facet_ids: tuple[str, ...] = ()
 
@@ -179,17 +199,11 @@ class AnalysisResult:
             for facet, claims in grouped.items():
                 L.append(f"### {facet}")
                 for i, c in enumerate(claims, 1):
-                    s = c.source_id or {}
-                    field = s.get("field")
-                    field_disp = field if field is not None else labels["unlocated"]
-                    src = f"{s.get('paper_id')} · {field_disp} · {s.get('chunk_id')}"
+                    src = _cited_at(c.source_id, labels)
                     L.append(f"{i}. {c.text}  [{labels['source']}: {src} | origin={c.origin}]")
         elif self.literature_support:
             for i, c in enumerate(self.literature_support, 1):
-                s = c.source_id or {}
-                field = s.get("field")
-                field_disp = field if field is not None else labels["unlocated"]
-                src = f"{s.get('paper_id')} · {field_disp} · {s.get('chunk_id')}"
+                src = _cited_at(c.source_id, labels)
                 L.append(f"{i}. {c.text}  [{labels['source']}: {src}]")
         else:
             L.append(labels["no_literature"])
@@ -228,10 +242,7 @@ class AnalysisResult:
         if self.possibly_irrelevant:
             L += ["", labels["irrelevant"]]
             for c in self.possibly_irrelevant:
-                s = c.source_id or {}
-                field = s.get("field")
-                field_disp = field if field is not None else labels["unlocated"]
-                src = f"{s.get('paper_id')} · {field_disp} · {s.get('chunk_id')}"
+                src = _cited_at(c.source_id, labels)
                 reason = f" | {labels['criterion']}: {c.reason}" if c.reason else ""
                 L.append(f"- {c.text}  [{labels['source']}: {src}{reason}]")
         L += ["", f"—— {self.disclaimer}",
