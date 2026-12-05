@@ -108,6 +108,8 @@ class LibraryProductController:
         # Where a sync of Zotero has brought a changed original: (held record) -> {connection_id, source_id} or None
         # (research/workspace/desktop_connections.py bind).
         self.reprocess_for: Callable[[Mapping[str, Any]], Mapping[str, str] | None] | None = None
+        # Drops what is known of the jobs' product files, so the page's refresh finds a file deleted since (ProductApi).
+        self.forget_core_files: Callable[[], None] | None = None
         self.control_store = control_store
         self.contract_root = contract_root.resolve()
         self.fixture_root = fixture_root.resolve()
@@ -1653,6 +1655,8 @@ class LibraryProductController:
             return self.rename_paper(str(accepted["artifact_id"]), accepted["short_name"])
         if method == "library.refresh":
             self._require_keys(accepted, set())
+            if self.forget_core_files:
+                self.forget_core_files()
             return {"schema_version": "LibraryLibraryRefreshReceipt-v1", "catalog_count": len(self._rows_by_id), "canonical_artifact_registry_actual_reads": 0, "status": "PASS"}
         if method == "library.inject_fault":
             return self._inject_fault(accepted)

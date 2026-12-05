@@ -241,6 +241,7 @@ class ProductApi(
                 bibliography=importlib.import_module("memorive.documents.library.bibliography").PaperBibliography(
                     self._profile_path("LIBRARY") / "bibliography.jsonl"),
             )
+            self._library.forget_core_files = self._core_products.forget_files
             sessions_module = importlib.import_module("memorive.sessions.controller")
             if session_visible_ui_reader is None:
                 visible_ui_module = importlib.import_module("memorive.sessions.edge_visible_ui")

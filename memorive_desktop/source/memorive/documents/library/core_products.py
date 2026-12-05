@@ -97,6 +97,10 @@ class CoreProducts:
         self._reviews: Any = None
         self._reports: dict[str, dict[str, Any]] = {}  # published review reports, which do not change
 
+    def forget_files(self) -> None:
+        """The next listing looks for every job's files again (the library page's refresh)."""
+        self._files.clear()
+
     def rows(self, job_id: str | None = None) -> list[dict[str, Any]]:
         """Each job on its own, so one old defect cannot fail the whole page."""
 
