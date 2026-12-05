@@ -7,13 +7,16 @@ Timestamps and the quarantine file name are left out of the golden file.
 """
 import json
 from pathlib import Path
+import re
 
-from memorive.desktop.settings.contracts import default_settings
+from memorive.desktop.settings.contracts import STORE_SCHEMA_VERSION, default_settings
 from memorive.platform.json_files import canonical_sha256
 from memorive.desktop.settings.store import SettingsCorrupt, SettingsStore
 from tests.characterize.golden import check
 
 HERE = Path(__file__).parent
+# One past the version this program writes.
+NEWER_STORE_VERSION = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), STORE_SCHEMA_VERSION)
 
 
 def _summary(store, result=None, error=None):
@@ -60,6 +63,12 @@ def _load(store, **kwargs):
         return _summary(store, error=f"{type(error).__name__}: {error}")
 
 
+def _newer(summary):
+    """The version in the error is written <newer>: it moves with each settings version."""
+    summary["error"] = summary["error"] and summary["error"].replace(NEWER_STORE_VERSION, "<newer>")
+    return summary
+
+
 def _hand_edit(value):
     value["settings"]["preferences"]["language"] = "ja-JP"
 
@@ -72,7 +81,8 @@ def test_loading_edited_and_foreign_files(tmp_path):
         "hand_edited_strict": _load(_store_with(tmp_path, "edited_strict", _hand_edit), recover_corruption=False),
         "field_added_by_newer_version": _load(_store_with(tmp_path, "extra", lambda v: v.update(new_field=1))),
         "settings_field_added": _load(_store_with(tmp_path, "inner_extra", lambda v: v["settings"].update(new_section={}))),
-        "newer_store_version": _load(_store_with(tmp_path, "newer", lambda v: v.update(schema_version="SettingsStoreEnvelope-v8"))),
+        "newer_store_version": _newer(_load(_store_with(tmp_path, "newer",
+                                                  lambda v: v.update(schema_version=NEWER_STORE_VERSION)))),
         "revision_negative": _load(_store_with(tmp_path, "revision", lambda v: v.update(revision=-1))),
         "checksum_lowercase": _load(_store_with(tmp_path, "lower", lambda v: v.update(settings_sha256=v["settings_sha256"].lower()))),
         "not_json": _load(_store_with(tmp_path, "garbage", raw=b"{not json")),

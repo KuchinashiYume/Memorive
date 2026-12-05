@@ -151,7 +151,7 @@
   "recovery": null
  },
  "newer_store_version": {
-  "error": "SettingsFromNewerVersion: SETTINGS_STORE_SCHEMA_NEWER:SettingsStoreEnvelope-v8",
+  "error": "SettingsFromNewerVersion: SETTINGS_STORE_SCHEMA_NEWER:<newer>",
   "file_fields": [
    "revision",
    "schema_version",
