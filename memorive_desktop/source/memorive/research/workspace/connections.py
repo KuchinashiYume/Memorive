@@ -1007,25 +1007,23 @@ class Connections:
 
     @staticmethod
     def _asked_of_card(document, question, card_ref, source_ref):
-        """The card and chunks a question is asked of, checked as far as this side can: the paper this connection
-        brought in (the card's source is its file) and a question of at most a paragraph. The desktop checks them
-        against the card's task when it takes the action (documents/workflow/card_analysis.py)."""
+        """The card and chunks a question is asked of, checked as far as this side can: the question and the two
+        references by the desktop's own rules (documents/workflow/card_analysis.py), and that the card's source is the
+        file this connection brought in. The desktop checks them against the card's task when it takes the action."""
+        from memorive.documents.workflow.card_analysis import CardAnalysisRefused, question_of, references
         if not document:
             raise ValueError('SOURCE_REQUIRED')
-        if not isinstance(question, str) or not question.strip() or len(question) > 4000:
-            raise ValueError('QUESTION_INVALID')
-        chunks = source_ref.get('chunks_ref') if isinstance(source_ref, dict) else None
-        if (not isinstance(card_ref, dict) or card_ref.get('artifact_id') != 'core-card' or not isinstance(chunks, dict)
-                or chunks.get('artifact_id') != 'core-chunks'
-                or not all(isinstance(value, str) and value for value in (
-                    card_ref.get('job_id'), card_ref.get('sha256'), card_ref.get('source_sha256'), source_ref.get('job_id'),
-                    source_ref.get('source_sha256'), chunks.get('sha256')))):
-            raise ValueError('CARD_ANALYSIS_REFERENCE_INVALID')
-        if card_ref['source_sha256'].upper() != str(document.get('file_hash') or '').upper():
+        try:
+            question_of(question)
+            card, source = references(card_ref, source_ref)
+        except CardAnalysisRefused as refused:
+            # An agent is told QUESTION_INVALID for a question, as for its other actions; the references keep the
+            # desktop's codes.
+            code = str(refused)
+            raise ValueError('QUESTION_INVALID' if code == 'CARD_ANALYSIS_QUESTION_INVALID' else code) from None
+        if card['source_sha256'] != str(document.get('file_hash') or '').upper():
             raise ValueError('CARD_ANALYSIS_SOURCE_MISMATCH')
-        return ({k: card_ref[k] for k in ('source_sha256', 'job_id', 'artifact_id', 'sha256')},
-                {'job_id': source_ref['job_id'], 'source_sha256': source_ref['source_sha256'],
-                 'chunks_ref': {'artifact_id': 'core-chunks', 'sha256': chunks['sha256']}})
+        return card, source
 
     def asked_analyses(self):
         """Analyses asked of cards that the desktop took and that have not ended: the desktop follows them."""

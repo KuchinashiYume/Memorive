@@ -28,6 +28,7 @@ from typing import Any, Mapping
 import uuid
 
 from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, bind_context_profile
+from memorive.platform.errors import JobNotFound
 
 INPUT_SCHEMA = "MemoriveCardAnalysisInput-v1"
 # The inbox item of such a task (documents/inbox/card_analysis.py): it refers to the card, it holds no file.
@@ -133,16 +134,17 @@ def _original_state(places: Any, job: Mapping[str, Any], bindings: Mapping[str, 
     return "PRESENT" if path is not None and path.is_file() else "MISSING"
 
 
-def frozen_input(facade: Any, places: Any, *, card_ref: Any, source_ref: Any, user_question: Any,
+def frozen_input(facade: Any, places: Any, *, card: Mapping[str, Any], source: Mapping[str, Any], question: str,
                  request_key: str) -> dict[str, Any]:
-    """What a task asking user_question of card_ref freezes (resolved_task_input.card_analysis). Refused with a
+    """What a task asking question of card freezes (resolved_task_input.card_analysis). The request has checked them
+    already: card and source as references() gives them, question as question_of() does. Refused with a
     CARD_ANALYSIS_ code when the card's task did not deliver that card and those chunks, or their files are not
     where and what it recorded."""
-    question = question_of(user_question)
-    card, source = references(card_ref, source_ref)
     try:
         job = facade.get_job(card["job_id"])
-    except Exception as error:  # noqa: BLE001 - the facade's own not-found errors differ by store
+    except JobNotFound as error:
+        # Only a task the job store does not have; a store that cannot be read is the service's error, not a card to
+        # make again.
         raise CardAnalysisRefused("CARD_ANALYSIS_CARD_TASK_NOT_FOUND") from error
     if (job.get("request") or {}).get("job_type") != "memorive-core":
         raise CardAnalysisRefused("CARD_ANALYSIS_CARD_TASK_NOT_FOUND")
@@ -236,19 +238,26 @@ def request(inbox: Any, facade: Any, places: Any, provider: Any, *, request_key:
     digest = hashlib.sha256(request_key.encode("utf-8")).hexdigest()
     item_id, batch_id, key = f"inbox_analysis_{digest[:20]}", f"batch_analysis_{digest[:20]}", f"card-analysis:{digest[:40]}"
     store = inbox.store
+    # Only a record that is not there counts as missing; one that cannot be read stops the request with its own code,
+    # before anything is looked up or written over it.
     try:
         item = store.read_item(item_id)
-    except InboxError:
+    except InboxError as error:
+        if error.code != "INBOX_ITEM_NOT_FOUND":
+            raise
         item = None
     if item is not None:
         if item.get("request_sha256") != fingerprint:
             raise CardAnalysisRefused("CARD_ANALYSIS_REQUEST_CONFLICT")
         try:
-            return _receipt(store.read_item(item_id), store.read_intent(key), replayed=True)
-        except InboxError:
-            pass   # stopped between the item and its intent: the intent is written now
-    frozen = frozen_input(facade, places, card_ref=card, source_ref=source, user_question=question,
-                          request_key=request_key)
+            intent = store.read_intent(key)
+        except InboxError as error:
+            if error.code != "INBOX_DISPATCH_INTENT_NOT_FOUND":
+                raise
+        else:
+            return _receipt(item, intent, replayed=True)
+        # Stopped between the item and its intent: the intent is written now.
+    frozen = frozen_input(facade, places, card=card, source=source, question=question, request_key=request_key)
     snapshot = bind_retrieval(provider(ANALYSIS_FOR_CARD), frozen)
     if snapshot.get("configuration_ready") is not True:
         if item is not None and item["state"] == "QUEUED" and not item.get("job_id"):
