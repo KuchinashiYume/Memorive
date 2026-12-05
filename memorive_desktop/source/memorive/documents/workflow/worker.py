@@ -1,5 +1,6 @@
 """CoreVerticalWorker: takes the inbox's dispatch intents and runs one job at a time through
-executor.py; an interruption leaves the intent pending so the job resumes after a restart.
+executor.py; an interruption leaves the intent pending so the job resumes after a restart. An intent of an
+analysis asked of a card (card_analysis.py) runs as a job of its own on the copies of that card and its chunks.
 """
 from __future__ import annotations
 
@@ -27,12 +28,13 @@ from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
 
 from memorive.documents.workflow.contracts import (
-    Core_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
+    ANALYSIS_FOR_CARD, processing_plan, Core_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
 )
 from memorive.documents.workflow.task_controls import TaskControlStore
+from memorive.documents.workflow import card_analysis
 from memorive.models.calls.ledger import execution_control, ExecutionControlSignal
 
 
@@ -253,7 +255,8 @@ class CoreVerticalWorker:
             if (head_input.get('item_id') != request['item_id'] or
                     head_input.get('content_sha256') != item.get('content_sha256')):
                 raise ValueError('Core_ROLLBACK_CURRENT_INPUT_MISMATCH')
-            if self.mover is not None:
+            # An analysis asked of a card reads the card task's products, which its run checks; not the original.
+            if self.mover is not None and item.get('item_kind') != card_analysis.ITEM_KIND:
                 self.mover.copies.check_reachable(str(item.get('content_sha256') or ''))
             policy = {
                 "request_id": f"core-rollback-request-{request_id}",
@@ -345,7 +348,8 @@ class CoreVerticalWorker:
                 kept = run_root / 'model_calls/ocr_pages' / page.name
                 if not kept.exists():
                     _atomic_json(kept, json.loads(page.read_text(encoding='utf-8')))
-        if resume_index > node_ids.index('03_CARD_DISTILL'):
+        # An analysis asked of a card has no card steps: its card is the copy the worker makes before it runs.
+        if '03_CARD_DISTILL' in node_ids and resume_index > node_ids.index('03_CARD_DISTILL'):
             predecessor = self.facade.get_job(predecessor_job_id)
             admitted = resume_index > node_ids.index('05_CARD_ADMISSION')
             seed_name = '05_admitted_card' if admitted else '03_card_seed'
@@ -404,8 +408,23 @@ class CoreVerticalWorker:
                 required.extend(names)
         # The admission receipt says how 04 ran; the human review of a basic card and the delivery record read it.
         receipt_name = '04_05_review_admission.json'
-        if resume_index > node_ids.index('05_CARD_ADMISSION') and (predecessor_stage / receipt_name).is_file():
+        if '05_CARD_ADMISSION' in node_ids and resume_index > node_ids.index('05_CARD_ADMISSION') and (predecessor_stage / receipt_name).is_file():
             required.append(receipt_name)
+        if "08_JUDGMENT_CROSS_CHECK" in node_ids and resume_index >= node_ids.index("08_JUDGMENT_CROSS_CHECK"):
+            # What 08 already paid for, so a retry does not ask for it again. An analysis asked of a card completes 08
+            # only with its revision: a retry from 08 reads its saved check back. The revision is carried when it
+            # completed (with the combined check); one sent and not confirmed is sent again only on such a retry, by
+            # the user's choice (the task itself, resumed after a stop, waits for its receipt).
+            at_check = resume_index == node_ids.index("08_JUDGMENT_CROSS_CHECK")
+            asked = processing_plan(job["snapshots"]["workflow_definition"]["content"])["kind"] == ANALYSIS_FOR_CARD
+            if at_check and asked and (predecessor_stage / "08_judgment.json").is_file():
+                required.append("08_judgment.json")
+            revision = predecessor_stage / "08_analysis_revision"
+            if (revision / "completed.json").is_file() and (asked or not at_check):
+                required.extend(path.relative_to(predecessor_stage).as_posix()
+                                for path in sorted(revision.rglob("*")) if path.is_file())
+                if (predecessor_stage / "08_final_judgment.json").is_file():
+                    required.append("08_final_judgment.json")
         if resume_from == '05_CARD_ADMISSION':
             # Node 04 already completed. Carry its source-bound private review
             # receipt so admission can publish without another model review.
@@ -469,7 +488,10 @@ class CoreVerticalWorker:
         self,
         item: Mapping[str, Any],
         snapshot: Mapping[str, Any],
+        asked: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """The start request of an item's job. asked: the frozen input of an analysis asked of a card, kept in the
+        job's resolved_task_input (card_analysis.py)."""
         settings_sha256 = str(snapshot.get("settings_sha256") or "").upper()
         input_sha256 = str(item.get("content_sha256") or "").upper()
         if (
@@ -512,6 +534,7 @@ class CoreVerticalWorker:
                 "content_sha256": input_sha256,
                 "bound_locator": str(item.get("bound_locator") or ""),
                 **({"held_elsewhere": deepcopy(dict(item["held_elsewhere"]))} if item.get("held_elsewhere") else {}),
+                **({"card_analysis": deepcopy(dict(asked))} if asked else {}),
             },
             "workflow_definition": deepcopy(snapshot["workflow_definition"]),
             "workflow_config": deepcopy(snapshot["workflow_config"]),
@@ -699,7 +722,7 @@ class CoreVerticalWorker:
             # class when a profile later starts in production mode.
             if (
                 item.get("item_kind") == "SESSION_REFINEMENT"
-                or item.get("source_kind") not in {"picker", "drop"}
+                or item.get("source_kind") not in {"picker", "drop", card_analysis.SOURCE_KIND}
             ):
                 skipped_non_core += 1
                 continue
@@ -767,7 +790,7 @@ class CoreVerticalWorker:
             snapshot = deepcopy(dict(frozen or self.workflow_snapshot_provider()))
             if intent_params.get('literature_review') is not None:
                 snapshot['workflow_config']['literature_review']=deepcopy(intent_params['literature_review'])
-            request = self._request(item, snapshot)
+            request = self._request(item, snapshot, intent_params.get('card_analysis'))
             handle = self.facade.start_job(request, intent["idempotency_key"])
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
@@ -776,7 +799,11 @@ class CoreVerticalWorker:
             # The app stopped after the job was marked succeeded and before the inbox receipt: finish the
             # wrap-up from the job's record, without running anything again.
             return self._finish_succeeded(job, item, intent, self.places.job(job_id))
-        if job["control_state"] != "CANCELLED":
+        asked = (job.get("snapshots", {}).get("resolved_task_input", {}).get("content") or {}).get("card_analysis")
+        if asked:
+            # No original is read: the card and the chunks are copied from the card task's products when it runs.
+            source_path = self.places.job(job_id) / "core_stages" / card_analysis.INPUT_FOLDER
+        elif job["control_state"] != "CANCELLED":
             if self.mover is not None:
                 self.mover.copies.fetch(str(item.get('content_sha256') or ''))
             source_path = self.source_path(item)
@@ -821,6 +848,7 @@ class CoreVerticalWorker:
             workflow_definition=job["snapshots"]["workflow_definition"]["content"],
             workflow_config=job["snapshots"]["workflow_config"]["content"],
             held_elsewhere=item.get("held_elsewhere"),
+            card_analysis=asked,
         )
 
         if self.review_service and DATA_NODE in node_ids:
@@ -890,6 +918,10 @@ class CoreVerticalWorker:
                                    interrupt=lambda: self.execution_interrupt(job_id)), activity_scope(on_activity), session_scope(facade_session(self.facade, job_id, job['attempt_id'])):
                 on_activity('WAITING')
                 self.execution_checkpoint(job_id)
+                if asked:
+                    # The card task's products may have moved, gone offline or changed since the request: the
+                    # task then fails at its first step with the reason, and can be retried once they are back.
+                    card_analysis.stage_input(self.places, asked, run_root / "core_stages")
                 result = self.review_service.restore_result(job_id) if self.review_service else None
                 if result is None:
                     result = self.executor.execute(

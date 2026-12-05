@@ -46,19 +46,27 @@ def bind_context_profile(context, embedding, *, source_only=False):
 # the definition's nodes are the steps this plan walks, in order.
 #   base_card           01 (data review) 02 03 04 05 09: the card is admitted, a person reviews it, no analysis.
 #   card_with_analysis  the nine (or ten) steps: context, analysis and judgment check before the human review.
+#   analysis_for_card   06 07 08 09 on a card another task delivered (plan version 2, v2.10): a question the user
+#                       asks of that card, in a task of its own (documents/workflow/card_analysis.py). Nothing
+#                       before 06 runs again and the card's task keeps its files; its human review is of the analysis.
 # The human review (09) is in every plan.
 PLAN_VERSION = 1
 BASE_CARD = 'base_card'
 CARD_WITH_ANALYSIS = 'card_with_analysis'
+ANALYSIS_FOR_CARD = 'analysis_for_card'
 ADMISSION_NODE = '05_CARD_ADMISSION'
 HUMAN_NODE = '09_HUMAN_FINAL'
 BASE_CARD_NODE_IDS = (*Core_NODE_IDS[:5], HUMAN_NODE)
 BASE_CARD_DATA_REVIEW_NODE_IDS = (*DATA_REVIEW_NODE_IDS[:6], HUMAN_NODE)
 ANALYSIS_NODE_IDS = Core_NODE_IDS[5:8]
+CARD_ANALYSIS_NODE_IDS = (*ANALYSIS_NODE_IDS, HUMAN_NODE)
 TOPOLOGIES = {
     BASE_CARD: (BASE_CARD_NODE_IDS, BASE_CARD_DATA_REVIEW_NODE_IDS),
     CARD_WITH_ANALYSIS: (Core_NODE_IDS, DATA_REVIEW_NODE_IDS),
+    ANALYSIS_FOR_CARD: (CARD_ANALYSIS_NODE_IDS,),
 }
+# The plan version that writes each kind. A version 1 program reads version 2 as unsupported and does not run it.
+PLAN_VERSIONS = {BASE_CARD: PLAN_VERSION, CARD_WITH_ANALYSIS: PLAN_VERSION, ANALYSIS_FOR_CARD: 2}
 # COMPATIBILITY (兼容): tasks of the development builds before v1.01 had eight steps (card 02, admission 04,
 # context 05, analysis 06, human 08). No release ever ran them; they are read, shown and never resumed.
 EARLY_DEVELOPMENT_NODE_IDS = (
@@ -70,6 +78,9 @@ EARLY_DEVELOPMENT_NODE_IDS = (
 BASE_CARD_PRODUCTS = ('core-source-document', 'core-raw-document', 'core-clean-document', 'core-chunks',
                       'core-card', 'core-human-review', 'core-folder-manifest')
 ANALYSIS_PRODUCTS = ('core-context-pack', 'core-analysis', 'core-judgment-review')
+# An analysis asked of a delivered card: its material, the analysis (revised when 08 found disputes), the check and
+# the human review of that analysis.
+CARD_ANALYSIS_PRODUCTS = (*ANALYSIS_PRODUCTS, 'core-human-review')
 
 
 def processing_plan(definition):
@@ -84,11 +95,15 @@ def processing_plan(definition):
             return {'version': 0, 'kind': CARD_WITH_ANALYSIS, 'resumable': False}
         raise ValueError('CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED')
     # A plan written by a newer version could call models this one does not know to call: it is not guessed.
-    if not isinstance(plan, Mapping) or plan.get('version') != PLAN_VERSION:
+    if not isinstance(plan, Mapping) or plan.get('version') not in PLAN_VERSIONS.values():
         raise ValueError('CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED')
-    if plan.get('kind') not in TOPOLOGIES or ids not in TOPOLOGIES[plan['kind']]:
+    kind = plan.get('kind')
+    # Version 2 brought one kind (an analysis asked of a card); any other kind with it comes from a newer program.
+    if plan['version'] != PLAN_VERSION and PLAN_VERSIONS.get(kind) != plan['version']:
+        raise ValueError('CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED')
+    if PLAN_VERSIONS.get(kind) != plan['version'] or ids not in TOPOLOGIES[kind]:
         raise ValueError('CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED')
-    return {'version': PLAN_VERSION, 'kind': plan['kind'], 'resumable': True}
+    return {'version': PLAN_VERSIONS[kind], 'kind': kind, 'resumable': True}
 
 
 def node_ids_for(definition):
@@ -99,7 +114,13 @@ def node_ids_for(definition):
 
 
 def plans_analysis(definition):
-    return processing_plan(definition)['kind'] == CARD_WITH_ANALYSIS
+    """The task runs an analysis: the full plan, or an analysis asked of a delivered card."""
+    return processing_plan(definition)['kind'] in (CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD)
+
+
+def makes_card(definition):
+    """The task distills and delivers a card of its own (an analysis asked of a card uses another task's)."""
+    return processing_plan(definition)['kind'] != ANALYSIS_FOR_CARD
 
 
 def plan_definition(definition, kind):
@@ -109,8 +130,10 @@ def plan_definition(definition, kind):
     nodes = [dict(row) for row in definition['nodes']]
     if kind == BASE_CARD:
         nodes = [row for row in nodes if row['node_id'] not in ANALYSIS_NODE_IDS]
+    elif kind == ANALYSIS_FOR_CARD:
+        nodes = [row for row in nodes if row['node_id'] in CARD_ANALYSIS_NODE_IDS]
     planned = {**definition, 'schema_version': 'MemoriveCoreWorkflowDefinition-v3',
-               'processing_plan': {'version': PLAN_VERSION, 'kind': kind}, 'nodes': nodes}
+               'processing_plan': {'version': PLAN_VERSIONS[kind], 'kind': kind}, 'nodes': nodes}
     processing_plan(planned)
     return planned
 
@@ -118,14 +141,20 @@ def plan_definition(definition, kind):
 def expected_products(definition, *, held_elsewhere=False):
     """The products a delivered task of this definition has. A task from before plans existed is held only to
     the card and the analysis, which every release delivered; its other files followed the layout of its time."""
-    if processing_plan(definition)['version'] == 0:
+    plan = processing_plan(definition)
+    if plan['version'] == 0:
         return ('core-card', 'core-analysis')
+    if plan['kind'] == ANALYSIS_FOR_CARD:
+        return CARD_ANALYSIS_PRODUCTS
     products = BASE_CARD_PRODUCTS[1:] if held_elsewhere else BASE_CARD_PRODUCTS
     return products + ANALYSIS_PRODUCTS if plans_analysis(definition) else products
 
 
 def expected_review_artifacts(definition):
-    """What a person reads to review a task of this plan: the card, and the analysis when one was planned."""
+    """What a person reads to review a task of this plan: the card, and the analysis when one was planned; for an
+    analysis asked of a card, that analysis alone (the card has its own review)."""
+    if not makes_card(definition):
+        return ('core-analysis',)
     return ('core-card', 'core-analysis') if plans_analysis(definition) else ('core-card',)
 
 
@@ -154,6 +183,9 @@ class CoreExecutionContext:
     # Where the paper's original stays when it is a PDF of Zotero or Obsidian (documents/storage/external.py):
     # the products then hold no copy of it.
     held_elsewhere: Mapping[str, Any] | None = None
+    # A task of plan analysis_for_card: its frozen input (card_analysis.frozen_input), the card and chunks it reads
+    # are copied below run_root/core_stages/card_analysis_input before it runs.
+    card_analysis: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -163,11 +195,13 @@ class CoreExecutionResult:
 
 
 __all__ = [
+    "ANALYSIS_FOR_CARD",
     "BASE_CARD",
     "CARD_WITH_ANALYSIS",
     "Core_NODE_IDS",
     "expected_products",
     "expected_review_artifacts",
+    "makes_card",
     "node_ids_for",
     "plan_definition",
     "plans_analysis",

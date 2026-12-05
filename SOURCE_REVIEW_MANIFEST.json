@@ -2401,8 +2401,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d01bf21578fb57c3b274ea1d3c94493e1b7d1c79c18731453f4dd1c022719b7e",
-      "bytes": 272495
+      "sha256": "b4e305d637368d9f2b164159cef3218831cc5a82df3b00a2bcc6407101e8b14c",
+      "bytes": 272687
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -5481,8 +5481,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/store.py",
-      "sha256": "75d479bf161cc2e12a1db51136cbe3eb693c6f70de1ff4b52a2d18097eafe3df",
-      "bytes": 21632
+      "sha256": "14db49d4a5963c082bddf0062b5d33264a515b13347aaffe56410f326f2c76ac",
+      "bytes": 22193
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/workload.py",
@@ -6416,13 +6416,13 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/contracts.py",
-      "sha256": "f0596d83c5fffd47200ffce058938fe4ddca3be105307b299957d57c5bbdf2c3",
-      "bytes": 7717
+      "sha256": "dabbfd6b1e9d70394125c76715c8f1ddbec8fa2907a93b90a19187b1b66b93a5",
+      "bytes": 9979
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
-      "sha256": "a9d1499a0a4099a75160f5774064b2b793c75507873fd877bbda7e44c9a3d56e",
-      "bytes": 86321
+      "sha256": "dbb1a309a3521367b9f87e1c36590ec9a76214a8256c5994b6c6758cb4143329",
+      "bytes": 97496
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/model_bridge.py",
@@ -6446,13 +6446,18 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/worker.py",
-      "sha256": "1251ade606c78cb2b3be6d4303bb0a7b3e0b5c01bb89802a584d26c5753f6c82",
-      "bytes": 58981
+      "sha256": "d8832a118db459687c14a251320d27159047d58b396eabd60d4a022463fd17ec",
+      "bytes": 62016
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/outcome.py",
       "sha256": "ed748239bd94a30327370f933135fb687c9ef33113a1477d57ca18abdc17685a",
       "bytes": 7075
+    },
+    {
+      "path": "memorive_desktop/source/memorive/documents/workflow/card_analysis.py",
+      "sha256": "8f2db1ed6f590929b2a7b7d69e297804a7f2bccc160321ff5ec0ac72a3857853",
+      "bytes": 23779
     },
     {
       "path": "memorive_desktop/source/memorive/exams/assets/data_anomaly/answer_key_v1.json",
@@ -6521,8 +6526,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/analysis.py",
-      "sha256": "c3212bfa2784b9d5cb3397b290a6d0023cbc39361f5d3fdf276803bcd4637d8a",
-      "bytes": 34679
+      "sha256": "10e149097ec972faf5a573f2c5297c59e5399705f17e5135dba09f331cb63761",
+      "bytes": 35111
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/cost_query.py",
@@ -6556,8 +6561,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/analysis/types.py",
-      "sha256": "421a3a4907e2e748c3681acf65de7946f5f4a23431e2597ba4e48aba9c5030b9",
-      "bytes": 11677
+      "sha256": "b6d19a5a2b3dbeb9d043104a089cf758189a1eca2bc108ba7ffc3f072f3163ad",
+      "bytes": 12430
     },
     {
       "path": "memorive_desktop/source/memorive/research/discovery/__init__.py",
@@ -7571,8 +7576,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/contracts.py",
-      "sha256": "22b89c86da9b9721758fac70aa1d27b65f785cb69cec5c363147627732fd9354",
-      "bytes": 10121
+      "sha256": "e3a240b7989bd34d8da58ff0f4ad257c80258476c33d663d8f16a15ebfa0c9e1",
+      "bytes": 10385
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/events.py",
@@ -7611,8 +7616,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/current_task/workflow_mapping.py",
-      "sha256": "382a5681dbc0e9b2e6df8d7106b0b72df5629bf628aa68549f5293fe69ebb238",
-      "bytes": 19560
+      "sha256": "da8504c67fbfd1425050a768aede253f15b8027e67490756e9f655522adc2bdb",
+      "bytes": 20960
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/harness/__init__.py",

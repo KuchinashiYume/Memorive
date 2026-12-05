@@ -10,7 +10,9 @@ from memorive.desktop.settings.contracts import validate_settings
 from memorive.platform.json_files import canonical_sha256
 from memorive.models.capabilities import EMBEDDING, infer_api_model_capability
 from memorive.documents.workflow.capacity import describe_capacity
-from memorive.documents.workflow.contracts import BASE_CARD, CARD_WITH_ANALYSIS, bind_context_profile, plan_definition
+from memorive.documents.workflow.contracts import (
+    ANALYSIS_FOR_CARD, BASE_CARD, CARD_WITH_ANALYSIS, bind_context_profile, plan_definition,
+)
 
 
 Core_NODES = (
@@ -257,21 +259,29 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
 def _plan_blockers(kind, settings_nodes, unbound, embedding_status, configured_models):
     """The steps that keep a task of this plan from starting: a step the plan runs without a usable model, a
     model it uses whose key is not stored, an enabled embedding that is unavailable. Models the plan does not
-    use (an analysis API for a base card) do not count."""
-    used = ["ingest", "card_distill"]
-    if settings_nodes["transport_review"]["enabled"]:
-        used.append("transport_review")
-    if kind == CARD_WITH_ANALYSIS:
-        used.append("analysis")
-        if settings_nodes["judgment_review"]["enabled"]:
-            used.append("judgment_review")
+    use (an analysis API for a base card) do not count. Each blocker comes with its reason: MODEL_NOT_CONFIGURED
+    (no usable model chosen) or MODEL_CREDENTIAL_MISSING (the model's key is not stored)."""
+    if kind == ANALYSIS_FOR_CARD:
+        # An analysis asked of a delivered card runs 06 to 08 only. Its material falls back to the card's chunks
+        # when the embedding cannot be used (documents/workflow/card_analysis.py): the embedding never holds it up.
+        used = ["analysis"]
+    else:
+        used = ["ingest", "card_distill"]
+        if settings_nodes["transport_review"]["enabled"]:
+            used.append("transport_review")
+        if kind == CARD_WITH_ANALYSIS:
+            used.append("analysis")
+    if kind != BASE_CARD and settings_nodes["judgment_review"]["enabled"]:
+        used.append("judgment_review")
     refs = {node_id: {settings_nodes[node_id]["profile_ref"]} for node_id in used}
-    refs["ingest"].add(settings_nodes["ingest"].get("fallback_profile_ref"))
+    if "ingest" in refs:
+        refs["ingest"].add(settings_nodes["ingest"].get("fallback_profile_ref"))
     keyless = {row["profile_ref"] for row in configured_models
                if row["capability"] != EMBEDDING and not row["credential_reference_stored"]}
-    blockers = [node_id for node_id in used if node_id in unbound or refs[node_id] & keyless]
-    if embedding_status == "UNAVAILABLE":
-        blockers.append("chunk_embedding")
+    blockers = {node_id: "MODEL_NOT_CONFIGURED" if node_id in unbound else "MODEL_CREDENTIAL_MISSING"
+                for node_id in used if node_id in unbound or refs[node_id] & keyless}
+    if embedding_status == "UNAVAILABLE" and kind != ANALYSIS_FOR_CARD:
+        blockers["chunk_embedding"] = "EMBEDDING_UNAVAILABLE"
     return blockers
 
 
@@ -312,7 +322,8 @@ def build_core_execution_snapshot(
     plan: str | None = None,
 ) -> dict[str, Any]:
     """Saved settings as the immutable Core job shape of one processing plan: base_card or card_with_analysis,
-    by default the analysis switch of the settings. Binds configuration only: it reads no credentials, enables
+    by default the analysis switch of the settings, or analysis_for_card (06 to 08, for a question asked of a
+    delivered card; documents/workflow/card_analysis.py binds it to that card). Binds configuration only: it reads no credentials, enables
     no route and sends nothing. The model catalog stays complete (settings page, task model choice, research
     reports); readiness counts only the models this plan uses.
     """
@@ -329,11 +340,12 @@ def build_core_execution_snapshot(
     settings_nodes = {row["node_id"]: row for row in accepted["workflow"]["nodes"]}
     if plan is None:
         plan = CARD_WITH_ANALYSIS if settings_nodes["analysis"]["enabled"] else BASE_CARD
-    elif plan not in (BASE_CARD, CARD_WITH_ANALYSIS):
+    elif plan not in (BASE_CARD, CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD):
         raise ValueError("CORE_PROCESSING_PLAN_KIND_INVALID")
     definitions, execution_nodes, unbound = _core_node_definitions(accepted, services, cli_service_enabled)
-    # The plan decides whether 07 runs.
-    execution_nodes["07_ANALYSIS"]["enabled"] = plan == CARD_WITH_ANALYSIS
+    # The plan decides whether 07 runs: the full plan, and an analysis asked of a card, which runs it with analysis
+    # off in the settings.
+    execution_nodes["07_ANALYSIS"]["enabled"] = plan in (CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD)
     # Node 06 depends on two nodes: vector retrieval stays in node 02's embedding space, while how much
     # material it may assemble is planned against node 07's analysis capacity. Both stay explicit so the UI
     # and the frozen job never mix them up.
@@ -377,12 +389,17 @@ def build_core_execution_snapshot(
         # before the web view. It holds no credential values.
         "profile_catalog": profile_catalog,
         "configuration_ready": not blockers,
-        "readiness_blockers": blockers,
+        "readiness_blockers": list(blockers),
         "embedding_status": embedding_status,
         "external_route_activated": False,
         "credential_values_read": 0,
         "external_model_calls": 0,
     }
+    if plan == ANALYSIS_FOR_CARD:
+        # Why each blocked step cannot run, for the request's answer (documents/workflow/card_analysis.py).
+        runtime_ids = {settings_id: runtime_id for settings_id, runtime_id, *_ in Core_NODES}
+        payload["readiness_reasons"] = [{"node_id": runtime_ids[node_id], "reason_code": reason}
+                                        for node_id, reason in blockers.items()]
     if document_structure_config is not None:
         from memorive.documents.processing.document_structure.bundle import normalize_config
         payload["workflow_config"]["document_structure"] = normalize_config(deepcopy(dict(document_structure_config)))

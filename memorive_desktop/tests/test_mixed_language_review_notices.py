@@ -82,7 +82,8 @@ def test_cut_context_pack_of_a_mixed_or_undetermined_source(tmp_path, text):
 
     def summary(language):
         run = SimpleNamespace(pack_pickle=pack_pickle, pack_json=tmp_path / "06_context_pack.json",
-                              retrieval=None, source_language=language)
+                              retrieval=None, source_language=language,
+                              plan={"version": 1, "kind": "card_with_analysis"})
         CorePipelineExecutor._load_context_pack(object.__new__(CorePipelineExecutor), run)
         assert run.context_pack_summary["retrieval"] is None  # no mode recorded on a legacy pack
         return run.context_pack_summary

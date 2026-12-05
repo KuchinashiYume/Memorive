@@ -1,12 +1,13 @@
 """CorePipelineExecutor: runs a paper's nodes in order: document processing, card distillation,
 card review, retrieval and analysis, writing each node's artifacts into the job folder (including
-06_context_pack.pkl and 07_analysis.pkl). worker.py calls it for each job.
+06_context_pack.pkl and 07_analysis.pkl). worker.py calls it for each job. A task of plan analysis_for_card
+(card_analysis.py) runs 06 to 08 on a card another task delivered.
 """
 from __future__ import annotations
 from memorive.models.scheduling import scheduled
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, is_dataclass, replace
 from enum import Enum
 import hashlib
 import json
@@ -19,7 +20,7 @@ from typing import Any, Callable, Mapping
 import uuid
 
 from memorive.documents.workflow.contracts import (
-    Core_NODE_IDS, DATA_NODE, node_ids_for, plans_analysis, processing_plan,
+    ANALYSIS_FOR_CARD, Core_NODE_IDS, DATA_NODE, node_ids_for, plans_analysis, processing_plan,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
@@ -89,10 +90,19 @@ def _validate_context_pack_language(artifact: Mapping[str, Any], *, source_text:
     # every other field is still checked.
     from memorive.research.retrieval.structured_context import _FACET_SPECS
     content = _jsonable(artifact)
+    user_question = content.get("question") if content.get("question_origin") == "user" else None
     for facet in content.get("pack", {}).get("query_facets", []):
         spec = _FACET_SPECS.get(facet.get("id"))
         if spec and facet.get("query_terms") == list(spec["terms"]):
             facet["query_terms"] = []
+        elif user_question is not None and facet.get("query_terms") == [user_question.strip()]:
+            facet["query_terms"] = []   # the question itself as the search terms of the direct-answer facet
+    if user_question is not None:
+        # A question the user asked of a card is their own words, in any language: the fields that copy it (the
+        # question, and the signal words read from it) are input. Everything the app or a model wrote is checked.
+        content["question"] = ""
+        if isinstance(content.get("understanding"), dict):
+            content["understanding"].update(question="", matched_signals=[])
     validate_generated_language(
         source_text=source_text,
         generated_text=_canonical_bytes(content).decode("utf-8"),
@@ -107,6 +117,9 @@ def _validate_judgment_language(judgment: Mapping[str, Any], *, source_text: str
     content = deepcopy(judgment)
     if isinstance(content.get("debt"), dict):
         content["debt"].pop("path", None)
+    target = content.get("target")
+    if isinstance(target, dict) and target.get("question_origin") == "user":
+        target.pop("question", None)   # the user's own words, copied in by the app (card_analysis.py)
     validate_generated_language(
         source_text=source_text,
         generated_text=_canonical_bytes(content).decode("utf-8"),
@@ -234,6 +247,15 @@ def _review_labels(source_language: str) -> dict[str, str]:
     }.get(language, {"title":"Human final review package","input_sha":"Input SHA256","question":"Question","model":"Analysis model","trace":"Citation trace","rulings":"Cross-model rulings","pending":"Items requiring human review","draft":"Analysis draft","boundary":"Boundary","boundary_text":"Suggestions and evidence anchors do not replace scientific judgment.","synthetic":"Synthetic inputs are not real scientific evidence."})
 
 
+def _question_shown(question: str, analysis: Any, source_language: str) -> str:
+    """The question as the review package shows it. A question the user asked of a card is their own words, in any
+    language; it is shown with the request, and the package, in the source's language, says so instead."""
+    if getattr(analysis, "question_origin", "app") != "user":
+        return question
+    from memorive.research.analysis.types import _localized
+    return _localized(source_language)["custom"]
+
+
 def render_human_review(
     *,
     title: str,
@@ -259,7 +281,7 @@ def render_human_review(
         "",
         f"- paper_id: `{paper_id}`",
         f"- {labels['input_sha']}: `{source_sha256}`",
-        f"- {labels['question']}: {question}",
+        f"- {labels['question']}: {_question_shown(question, analysis, source_language)}",
         f"- {labels['model']}: `{analysis.analysis_model}`",
         f"- {labels['trace']}: {judgment.get('trace_resolved')}/{judgment.get('trace_total')}",
         f"- {labels['rulings']}: {len(judgment.get('rulings') or [])}",
@@ -396,6 +418,8 @@ class _PaperRun:
     source_language_evidence: dict[str, Any] | None = None
     source_language: str = ""
     question: str = ""
+    # "user" for an analysis asked of a card (the user's words, any language); "app" for the workflow's question.
+    question_origin: str = "app"
     # Effective after the task has claimed 02. A retry of 06 may explicitly use chunks alone.
     embedding: dict[str, Any] | None = None
     # What the nodes made.
@@ -406,6 +430,8 @@ class _PaperRun:
     pack: Any = None
     context_pack_summary: dict[str, Any] | None = None
     retrieval: str | None = None
+    # Why 06 read the chunks alone instead of the vectors (an analysis asked of a card; card_analysis.py).
+    source_chunks_reason: str | None = None
     analysis_md: Path | None = None
     analysis: Any = None
     judgment_json: Path | None = None
@@ -826,6 +852,8 @@ class CorePipelineExecutor:
             analysis_planned=plans_analysis(context.workflow_definition),
         )
         try:
+            if run.plan["kind"] == ANALYSIS_FOR_CARD:
+                return self._run_card_analysis(run)
             self._ingest_document(run)
             self._prepare_data_review(run)
             self._read_source_language(run)
@@ -845,6 +873,60 @@ class CorePipelineExecutor:
         finally:
             run.release_lanes()
             run.gateway_binding.__exit__(None, None, None)
+
+    def _run_card_analysis(self, run: _PaperRun) -> Any:
+        """A question asked of a card another task delivered (plan analysis_for_card): 06, 07 and 08 on the card
+        and chunks the worker copied into this task's folder, the human review of that analysis (09), then this
+        task's own products."""
+        self._read_card_analysis_input(run)
+        self._build_context_pack(run)
+        self._load_context_pack(run)
+        self._analyze(run)
+        self._cross_check_judgment(run)
+        self._write_human_review(run)
+        self._deliver(run)
+        return self._finish_paper(run)
+
+    def _read_card_analysis_input(self, run: _PaperRun) -> None:
+        """The checked copies of the card and its chunks (card_analysis.stage_input), the paper's language from those
+        chunks, and the user's question word for word. The paper id is the one the chunks carry, which an older task
+        may have named otherwise. Nothing is read from the paper's processing folder, which may hold a newer card."""
+        from memorive.documents.workflow.card_analysis import CARD_FILE, CHUNKS_FILE, INPUT_FOLDER
+        from memorive.platform.language.source import describe
+        asked = run.context.card_analysis
+        if not isinstance(asked, Mapping):
+            raise RuntimeError("Core_CARD_ANALYSIS_INPUT_MISSING")
+        run.folder = run.stage_root / INPUT_FOLDER
+        run.card_path = run.folder / CARD_FILE
+        with (run.folder / CHUNKS_FILE).open(encoding="utf-8") as stream:
+            first = json.loads(stream.readline())
+        run.paper_id = str(first.get("paper_id") or "")
+        run.source_rows, texts = self._load_chunks(run.folder, run.paper_id)
+        run.source_text = "\n".join(texts.values())
+        run.source_language_evidence = describe(run.source_text)
+        run.source_language = run.source_language_evidence["language"]
+        run.question = asked["user_question"]
+        run.question_origin = asked["question_origin"]
+        run.embedding = run.bridge.effective_node("02_CHUNK_EMBEDDING")
+        if self.task_control_store is not None:
+            effective = self.task_control_store.effective_workflow_config(run.context.job_id, run.context.workflow_config)
+            run.bridge.nodes["06_CONTEXT_PACK"] = effective["nodes"]["06_CONTEXT_PACK"]
+
+    def _vector_store_holds(self, paper_id: str, texts: Mapping[str, str]) -> bool:
+        """The vector store holds exactly these chunks of the paper (ids and text). Another version of the paper,
+        processed later, replaces them: its vectors would point at other text."""
+        try:
+            import chromadb
+            from memorive.documents.processing.config import COLLECTION
+            client = chromadb.PersistentClient(path=str(self.chroma_dir))
+            try:
+                stored = client.get_collection(COLLECTION["sandbox"]).get(where={"paper_id": paper_id},
+                                                                          include=["documents"])
+            finally:
+                client.close()
+        except Exception:  # noqa: BLE001 - a store that cannot be read holds nothing usable
+            return False
+        return dict(zip(stored["ids"], stored["documents"])) == dict(texts)
 
     def _ingest_document(self, run: _PaperRun) -> None:
         """01: parse the paper into its processing folder unless that is done, then check the folder's files."""
@@ -1081,7 +1163,14 @@ class CorePipelineExecutor:
             if card_for_context.get("review_status") != "active":
                 raise RuntimeError("Core_CONTEXT_CARD_NOT_ADMITTED")
             context = run.bridge.nodes["06_CONTEXT_PACK"]
-            if not run.embedding["enabled"] or context.get("configuration_source") == "SOURCE_CHUNKS":
+            if run.plan["kind"] == ANALYSIS_FOR_CARD:
+                run.source_chunks_reason = context.get("source_chunks_reason") or (
+                    "EMBEDDING_OFF" if not run.embedding["enabled"] else None)
+                if (run.source_chunks_reason is None and context.get("configuration_source") != "SOURCE_CHUNKS"
+                        and not self._vector_store_holds(run.paper_id, chunk_texts)):
+                    run.source_chunks_reason = "VECTOR_STORE_HOLDS_OTHER_CHUNKS"
+            if (not run.embedding["enabled"] or context.get("configuration_source") == "SOURCE_CHUNKS"
+                    or run.source_chunks_reason is not None):
                 retrieval = "SOURCE_CHUNKS"
                 candidates = document_candidates_from_sidecar(rows, card_for_context, run.paper_id)
             else:
@@ -1160,6 +1249,7 @@ class CorePipelineExecutor:
                 raise RuntimeError("CORE_CONTEXT_PACK_CONTRACT_FAILED")
             _atomic_pickle(run.pack_pickle, run.pack)
             context_pack_artifact = {
+                    **({"question_origin": run.question_origin} if run.question_origin == "user" else {}),
                     "question": run.question,
                     "source_language": run.source_language,
             "source_language_evidence": run.source_language_evidence,
@@ -1182,6 +1272,8 @@ class CorePipelineExecutor:
                         "retained_estimated_tokens": run.pack.estimated_tokens,
                         "dropped_evidence_block_count": run.pack.dropped_evidence_block_count,
                         "dropped_reason_counts": run.pack.dropped_reason_counts,
+                        **({"source_chunks_reason": run.source_chunks_reason}
+                           if run.plan["kind"] == ANALYSIS_FOR_CARD else {}),
                     },
                 }
             _validate_context_pack_language(
@@ -1200,6 +1292,7 @@ class CorePipelineExecutor:
         if run.retrieval is None and run.pack_json.is_file():
             saved = json.loads(run.pack_json.read_text(encoding="utf-8"))
             run.retrieval = saved.get("summary", {}).get("retrieval")
+            run.source_chunks_reason = saved.get("summary", {}).get("source_chunks_reason")
         run.context_pack_summary = {
             "retrieval": run.retrieval,
             "truncated": bool(run.pack.truncated),
@@ -1225,6 +1318,9 @@ class CorePipelineExecutor:
                 else None
             ),
         }
+        if run.plan["kind"] == ANALYSIS_FOR_CARD:
+            run.context_pack_summary.update(source_chunks_reason=run.source_chunks_reason,
+                                            chunk_count=len(run.source_rows))
 
     def _analyze(self, run: _PaperRun) -> None:
         """07: analyze the context pack, or read back the saved analysis; pass it to the research interaction
@@ -1241,15 +1337,18 @@ class CorePipelineExecutor:
                 run.question,
                 data_ownership="self",
                 output_language=run.source_language,
+                question_origin=run.question_origin,
             )
             valid_ids = {block.source.get("chunk_id") for block in run.pack.blocks}
             emitted_ids = [claim.source_id.get("chunk_id") for claim in run.analysis.literature_support]
             if any(chunk_id not in valid_ids for chunk_id in emitted_ids):
                 raise RuntimeError("CORE_ANALYSIS_SOURCE_ID_INVALID")
             rendered_analysis = run.analysis.render(language=run.source_language)
+            # The user's question is their own words (any language); the rest of the record is checked.
+            checked = replace(run.analysis, question="") if run.question_origin == "user" else run.analysis
             validate_generated_language(
                 source_text=run.source_text,
-                generated_text=_canonical_bytes(run.analysis).decode("utf-8"),
+                generated_text=_canonical_bytes(checked).decode("utf-8"),
                 source_language=run.source_language,
                 artifact_name="Analysis.json",
             )
@@ -1265,7 +1364,9 @@ class CorePipelineExecutor:
             run.mark("07_ANALYSIS")
         with analysis_pickle.open("rb") as stream:
             run.analysis = pickle_compat.load(stream)
-        if self.interaction_sink is not None:
+        # The research interests record the workflow's own analyses as automatic, never as the user's interest; a
+        # question the user asked is not one of those.
+        if self.interaction_sink is not None and run.question_origin != "user":
             execution_checkpoint()
             # Separate observation receipt; failure never reruns a completed model call.
             try:
@@ -1286,8 +1387,12 @@ class CorePipelineExecutor:
     def _cross_check_judgment(self, run: _PaperRun) -> None:
         """08: check the analysis claims against the source chunks; when the check ran, revise the analysis."""
         run.judgment_json = run.stage_root / "08_judgment.json"
+        # An analysis asked of a card completes 08 only with its revision (below). After a stop in between, the
+        # check it saved is read back, never asked again.
+        saved_check = run.plan["kind"] == ANALYSIS_FOR_CARD and run.judgment_json.is_file()
         if "08_JUDGMENT_CROSS_CHECK" not in run.completed:
             run.start("08_JUDGMENT_CROSS_CHECK")
+        if "08_JUDGMENT_CROSS_CHECK" not in run.completed and not saved_check:
             if not run.bridge.node_enabled("08_JUDGMENT_CROSS_CHECK"):
                 run.judgment = {
                     "node_id": "08_JUDGMENT_CROSS_CHECK",
@@ -1313,6 +1418,7 @@ class CorePipelineExecutor:
                         "run_id": run.context.job_id,
                         "paper_id": run.paper_id,
                         "question": run.question,
+                        **({"question_origin": "user"} if run.question_origin == "user" else {}),
                         "analysis_model": run.analysis.analysis_model,
                     },
                     max_gpt=2,
@@ -1330,7 +1436,10 @@ class CorePipelineExecutor:
                     source_language=run.source_language,
                 )
             _atomic_json(run.judgment_json, run.judgment)
-            run.mark("08_JUDGMENT_CROSS_CHECK")
+            # A revision already sent when the app stopped waits for its receipt to be reconciled
+            # (ANALYSIS_REVISION_INCOMPLETE_ATTEMPT_...): it is not sent again.
+            if run.plan["kind"] != ANALYSIS_FOR_CARD:
+                run.mark("08_JUDGMENT_CROSS_CHECK")
         run.judgment = json.loads(run.judgment_json.read_text(encoding="utf-8"))
 
         if run.judgment.get("execution_status") != "SKIPPED":
@@ -1345,6 +1454,14 @@ class CorePipelineExecutor:
                 # Original 07/08 artifacts remain immutable; downstream
                 # packaging receives the reviewed successor explicitly.
                 run.analysis_md = revision_root / "analysis.md"
+        if run.plan["kind"] == ANALYSIS_FOR_CARD:
+            if run.analysis_md != run.stage_root / "07_analysis.md":
+                # The check that goes with the revised analysis is the combined one (first check and the check of
+                # the changes); the first check stays in 08_judgment.json.
+                run.judgment_json = run.stage_root / "08_final_judgment.json"
+                if not run.judgment_json.is_file():
+                    _atomic_json(run.judgment_json, run.judgment)
+            run.mark("08_JUDGMENT_CROSS_CHECK")
 
     def _write_human_review(self, run: _PaperRun) -> None:
         """09: write the human review package: of the analysis, or of the card alone for a basic card."""
@@ -1387,6 +1504,13 @@ class CorePipelineExecutor:
         for path in list(run.folder.iterdir()):
             if path.is_file() and (path.name.startswith("[PDF]") or path.name.startswith("[Original]")):
                 remove_file(path)
+
+    def _list_card_analysis_products(self, run: _PaperRun) -> None:
+        """The products of an analysis asked of a card: its context pack, the analysis (the revised one when 08
+        revised it), the check that goes with it and the human review of that analysis. The card, the chunks and
+        the original stay the card task's."""
+        run.source_document_text = run.source_text
+        run.artifact_specs = (*self._analysis_product_specs(run), self._human_review_spec(run))
 
     def _list_products(self, run: _PaperRun) -> None:
         """Find the paper's files and list every product: id, kind, source file, library path and display name."""
@@ -1471,7 +1595,17 @@ class CorePipelineExecutor:
         )
         if run.analysis_planned:
             run.artifact_specs += self._analysis_product_specs(run)
-        run.artifact_specs += ((
+        run.artifact_specs += (self._human_review_spec(run),)
+        # Page structure candidates keep their own source-bound bundle.
+        structure_root=run.context.run_root/'structure-candidate'
+        if (structure_root/'bundle.json').is_file():
+            from memorive.documents.processing.document_structure.bundle import publication_specs
+            run.artifact_specs += publication_specs(structure_root,managed_folder/'structure')
+
+    @staticmethod
+    def _human_review_spec(run: _PaperRun) -> tuple:
+        """The product of 09, which every plan has."""
+        return (
             "core-human-review",
             "CORE_HUMAN_REVIEW",
             run.review_md,
@@ -1482,12 +1616,7 @@ class CorePipelineExecutor:
                 title=run.title,
             ),
             "人工最终复核包",
-        ),)
-        # Page structure candidates keep their own source-bound bundle.
-        structure_root=run.context.run_root/'structure-candidate'
-        if (structure_root/'bundle.json').is_file():
-            from memorive.documents.processing.document_structure.bundle import publication_specs
-            run.artifact_specs += publication_specs(structure_root,managed_folder/'structure')
+        )
 
     @staticmethod
     def _analysis_product_specs(run: _PaperRun) -> tuple:
@@ -1535,7 +1664,10 @@ class CorePipelineExecutor:
         """List and copy the products into the library. A failure here is a delivery failure (the worker records
         failure_stage 'delivery'): the steps of the plan are done, and a retry starts from the admitted card."""
         try:
-            self._list_products(run)
+            if run.plan["kind"] == ANALYSIS_FOR_CARD:
+                self._list_card_analysis_products(run)
+            else:
+                self._list_products(run)
             self._copy_products(run)
             if run.context.held_elsewhere:
                 self._drop_working_original(run)
@@ -1573,6 +1705,13 @@ class CorePipelineExecutor:
             for artifact_id, artifact_kind, source_path, target_path, display_name
             in run.artifact_specs
         ]
+        if run.plan["kind"] == ANALYSIS_FOR_CARD:
+            # No folder manifest: the paper's folder is the card task's; this task's record is its
+            # worker_result.json (analysis_versions), which names the card it was made from.
+            run.artifacts = tuple(self._artifact(artifact_id=artifact_id, kind=artifact_kind, path=target_path,
+                                                 display_name=display_name)
+                                  for artifact_id, artifact_kind, target_path, display_name in copied_artifacts)
+            return
         manifest_path = document_artifact_path(
             run.context.artifact_root,
             artifact_kind="FolderManifest",
@@ -1639,6 +1778,8 @@ class CorePipelineExecutor:
         """What this task delivered, kept in the worker result: its plan, how the checks ran, the exact card and
         the analysis made from it (none for a basic card)."""
         products = {artifact.artifact_id: artifact for artifact in run.artifacts}
+        if run.plan["kind"] == ANALYSIS_FOR_CARD:
+            return self._card_analysis_record(run, products)
         card_ref = {"source_sha256": run.context.source_sha256, "job_id": run.context.job_id,
                     "artifact_id": "core-card", "sha256": products["core-card"].sha256}
         receipt = run.stage_root / "04_05_review_admission.json"
@@ -1657,6 +1798,24 @@ class CorePipelineExecutor:
                                       "sha256": products["core-analysis"].sha256, "based_on_card": card_ref})
         return {"plan_version": run.plan["version"], "plan_kind": run.plan["kind"], "checks": checks,
                 "card_ref": card_ref, "analysis_versions": analysis_versions}
+
+    def _card_analysis_record(self, run: _PaperRun, products: Mapping[str, CoreArtifact]) -> dict[str, Any]:
+        """The delivery record of an analysis asked of a card: card_ref is the card it was made from (another
+        task's), and its one analysis version says what was asked, what was read and how 08 ran."""
+        from memorive.documents.workflow import card_analysis
+        overrides = (self.task_control_store.overrides(run.context.job_id)
+                     if self.task_control_store is not None else {})
+        check = {"outcome": "SKIPPED_BY_USER" if run.judgment.get("execution_status") == "SKIPPED" else "CHECKED",
+                 "chosen_in": "TASK" if "enabled" in overrides.get("08_JUDGMENT_CROSS_CHECK", {}) else "WORKFLOW"}
+        if (run.stage_root / "08_analysis_revision" / "completed.json").is_file():
+            check["revised"] = True
+        asked = run.context.card_analysis
+        scope = card_analysis.source_scope(run.pack, run.context_pack_summary, asked, run.judgment)
+        version = card_analysis.version_record(job_id=run.context.job_id, frozen=asked, products=products,
+                                               check=check, output_language=run.source_language, scope=scope)
+        return {"plan_version": run.plan["version"], "plan_kind": run.plan["kind"],
+                "checks": {"08_JUDGMENT_CROSS_CHECK": check}, "card_ref": dict(asked["card_ref"]),
+                "analysis_versions": [version]}
 
     def _finish_paper(self, run: _PaperRun) -> Any:
         """Write the run summary, mark the plan's last step done and return the products and metrics."""
