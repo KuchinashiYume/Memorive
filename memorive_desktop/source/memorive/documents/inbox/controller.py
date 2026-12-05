@@ -916,10 +916,11 @@ class InboxController:
             raise SimulatedCrash("SIMULATED_CRASH_AFTER_OUTBOX_ENQUEUE")
         current = self.store.read_item(item_id)
         if current["state"] == "ERROR":
+            # The failed task it names is finished; left bound, the worker would take the new start for a duplicate.
             self.store.update_item(
                 item_id,
                 "DISPATCH_QUEUED",
-                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None}),
+                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None, "job_id": ""}),
             )
         return {"schema_version": "InboxDispatchEnqueueReceipt-v1", "intent": intent, "replayed": replayed}
 
