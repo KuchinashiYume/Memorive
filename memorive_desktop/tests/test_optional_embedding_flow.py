@@ -110,6 +110,7 @@ def run(root, mode):
     _add_api_model(settings, config_id="openai", model_name="gpt-5.4")
     for key in ("card_distill", "analysis"):
         _node(settings, key)["profile_ref"] = "deepseek"
+    _node(settings, "analysis")["enabled"] = True  # the whole chain; new settings make the base card
     for key in ("transport_review", "judgment_review"):
         _node(settings, key)["profile_ref"] = "openai"
     _node(settings, "ingest")["fallback_profile_ref"] = "openai"

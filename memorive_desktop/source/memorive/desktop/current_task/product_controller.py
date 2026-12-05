@@ -300,21 +300,27 @@ class CurrentTaskProductController:
             values = projection.get("recognized_models", []) if isinstance(projection, Mapping) else []
             if isinstance(values, list):
                 local_model_profiles = [row for row in values if isinstance(row, Mapping)]
-        snapshot = build_core_execution_snapshot(
-            state["settings"],
-            settings_revision=int(state.get("revision", 0)),
-            local_model_profiles=local_model_profiles,
-        )
-        self._workflow_execution_snapshot = snapshot
-        return deepcopy(snapshot)
+        settings, revision = deepcopy(dict(state["settings"])), int(state.get("revision", 0))
 
-    def bind_core_request(self, request: Mapping[str, Any]) -> dict[str, Any]:
-        """Bind the latest saved mapping to a new Core facade request."""
+        def snapshot_for(plan: str | None = None) -> dict[str, Any]:
+            return build_core_execution_snapshot(
+                settings, settings_revision=revision, local_model_profiles=local_model_profiles, plan=plan)
+
+        self._snapshot_for_plan = snapshot_for
+        self._workflow_execution_snapshot = snapshot_for()
+        return deepcopy(self._workflow_execution_snapshot)
+
+    def bind_core_request(self, request: Mapping[str, Any], plan: str | None = None) -> dict[str, Any]:
+        """Bind the latest saved mapping to a new Core facade request; plan is the processing plan chosen for
+        this task (base_card, card_with_analysis), by default the settings' choice. The inbox builds the same
+        shape (service_main.core_workflow_snapshot)."""
 
         accepted = deepcopy(dict(request))
         if not self._is_core_job_type(accepted.get("job_type")):
             return accepted
         snapshot = self._workflow_execution_snapshot
+        if snapshot is not None and plan is not None:
+            snapshot = self._snapshot_for_plan(plan)
         if snapshot is None or snapshot["configuration_ready"] is not True:
             raise RuntimeError("Core_WORKFLOW_MAPPING_NOT_READY")
         accepted["workflow_definition"] = deepcopy(snapshot["workflow_definition"])
@@ -1371,13 +1377,13 @@ class CurrentTaskProductController:
         }
 
     def _start_core(self, accepted: dict[str, Any]) -> Any:
-        if set(accepted) != {"request", "idempotency_key"}:
+        if not {"request", "idempotency_key"} <= set(accepted) <= {"request", "idempotency_key", "processing_plan"}:
             raise ValueError("CURRENT_TASK_Core_START_PARAMS_INVALID")
         request = accepted["request"]
         idempotency_key = accepted["idempotency_key"]
         if not isinstance(request, Mapping) or not isinstance(idempotency_key, str) or not idempotency_key:
             raise ValueError("CURRENT_TASK_Core_START_REQUEST_INVALID")
-        bound_request = self.bind_core_request(request)
+        bound_request = self.bind_core_request(request, accepted.get("processing_plan"))
         if bound_request.get("workflow_definition") is None:
             raise ValueError("CURRENT_TASK_Core_JOB_TYPE_REQUIRED")
         handle = self.adapter.call(

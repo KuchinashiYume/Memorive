@@ -27,7 +27,7 @@ from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
 
 from memorive.documents.workflow.contracts import (
-    Core_NODE_IDS, DATA_REVIEW_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
+    CARD_WITH_ANALYSIS, Core_NODE_IDS, DATA_REVIEW_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
@@ -756,7 +756,8 @@ class CoreVerticalWorker:
                         'workflow_definition':previous['snapshots']['workflow_definition']['content'],
                         'workflow_config':previous['snapshots']['workflow_config']['content']}
                     frozen['settings_sha256']=previous['request']['profile_snapshot']['config_sha256']
-            snapshot = deepcopy(dict(frozen or self.workflow_snapshot_provider()))
+            # COMPATIBILITY (兼容): an intent saved without its workflow is from before plans: every paper was analysed.
+            snapshot = deepcopy(dict(frozen or self.workflow_snapshot_provider(CARD_WITH_ANALYSIS)))
             if intent_params.get('literature_review') is not None:
                 snapshot['workflow_config']['literature_review']=deepcopy(intent_params['literature_review'])
             request = self._request(item, snapshot)

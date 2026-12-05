@@ -8,7 +8,7 @@ from memorive.documents.inbox.contracts import InboxError, immutable
 
 
 INBOX_METHODS = (
-    "inbox.set_logic_review", "inbox.set_data_bindings",
+    "inbox.set_logic_review", "inbox.set_data_bindings", "inbox.set_processing_plan",
     "inbox.get_contract",
     "inbox.import_paths",
     "inbox.enqueue_session_refinement",

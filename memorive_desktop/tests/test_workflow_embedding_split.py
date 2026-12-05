@@ -242,7 +242,7 @@ def test_v4_to_v6_migration_moves_embedding_without_faking_a_reranker(
     migrated = SettingsStore(profile).load(recover_corruption=False)
     receipt = json.loads((profile / "settings_migration.json").read_text(encoding="utf-8"))
 
-    assert migrated["schema_version"] == "SettingsStoreEnvelope-v7"
+    assert migrated["schema_version"] == STORE_SCHEMA_VERSION
     assert migrated["revision"] == 72
     assert _node(migrated["settings"], "chunk_embedding")["profile_ref"] == expected_embedding_profile
     assert _node(migrated["settings"], "chunk_embedding")["enabled"] is (expected_embedding_profile is not None)
@@ -286,7 +286,7 @@ def test_v5_to_v6_migration_preserves_embedding_and_removes_derived_context(
         (profile / "settings_migration.json").read_text(encoding="utf-8")
     )
 
-    assert migrated["schema_version"] == "SettingsStoreEnvelope-v7"
+    assert migrated["schema_version"] == STORE_SCHEMA_VERSION
     assert migrated["revision"] == 73
     assert _node(migrated["settings"], "chunk_embedding")[
         "profile_ref"

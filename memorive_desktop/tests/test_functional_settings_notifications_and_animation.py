@@ -57,8 +57,8 @@ def _save_directories(api: ProductApi, workspace: Path, artifacts: Path) -> None
 
 def test_external_library_contract_persists_provider_kind() -> None:
     settings = default_settings()
-    assert SETTINGS_SCHEMA_VERSION == "SettingsTemplate-v7"
-    assert STORE_SCHEMA_VERSION == "SettingsStoreEnvelope-v7"
+    assert SETTINGS_SCHEMA_VERSION == "SettingsTemplate-v8"
+    assert STORE_SCHEMA_VERSION == "SettingsStoreEnvelope-v8"
     assert settings["directories"]["external_library"] == {
         "enabled": False,
         "provider_kind": "NONE",
@@ -102,7 +102,7 @@ def test_v3_settings_migrate_provider_kind_without_losing_values(tmp_path: Path)
         ),
     ).load(recover_corruption=False)
 
-    assert migrated["schema_version"] == "SettingsStoreEnvelope-v7"
+    assert migrated["schema_version"] == STORE_SCHEMA_VERSION
     assert migrated["revision"] == 13
     assert migrated["settings"]["directories"]["external_library"] == {
         "enabled": True,

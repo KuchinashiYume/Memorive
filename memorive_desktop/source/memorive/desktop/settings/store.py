@@ -81,7 +81,19 @@ _OLD_FILES = {
         "added_nodes": ["data_review", "logic_review"],
         "old_task_snapshots_modified": False,
     }),
+    "SettingsStoreEnvelope-v7": (7, "v8", False, lambda shape: {
+        "analysis_kept_on": True,
+        "old_task_snapshots_modified": False,
+    }),
 }
+
+
+def keep_analysis_on(settings: dict[str, Any]) -> None:
+    """Settings from before v8 (v2.00, v2.01 and earlier) analysed every paper; an upgraded profile keeps
+    doing so until the user turns analysis off. Only a new profile starts with the base card."""
+    for node in settings.get("workflow", {}).get("nodes", []):
+        if isinstance(node, dict) and node.get("node_id") == "analysis":
+            node["enabled"] = True
 
 
 class SettingsStore:
@@ -186,6 +198,51 @@ class SettingsStore:
 
     def _migrate(self, value: Mapping[str, Any]) -> dict[str, Any]:
         version, receipt, fill_defaults, receipt_fields = _OLD_FILES[value["schema_version"]]
+        if version == 7:
+            settings, shape = self._v7_settings(value), {}
+        else:
+            settings, shape = self._before_v7_settings(value, version, fill_defaults)
+        keep_analysis_on(settings)
+        migrated = self._envelope(settings, int(value["revision"]) + 1)
+        self.write_json(self.path, migrated)
+        self.write_json(
+            self.migration_receipt_path,
+            {
+                "schema_version": f"SettingsMigrationReceipt-{receipt}",
+                "from_schema": f"SettingsTemplate-v{version}",
+                "to_schema": SETTINGS_SCHEMA_VERSION,
+                "result_revision": migrated["revision"],
+                "settings_sha256": migrated["settings_sha256"],
+                **receipt_fields(shape),
+                "status": "PASS",
+            },
+        )
+        return migrated
+
+    def _v7_settings(self, value: Mapping[str, Any]) -> dict[str, Any]:
+        """v7 differs from v8 only in the analysis switch. It is read as leniently as a current file, and the
+        embedding switch is not worked out again (that could turn on a model the user turned off)."""
+        current = deepcopy(dict(value))
+        settings = current.get("settings")
+        if not isinstance(settings, dict) or settings.get("schema_version") != "SettingsTemplate-v7":
+            raise SettingsCorrupt("SETTINGS_V7_TEMPLATE_INVALID")
+        settings["schema_version"] = SETTINGS_SCHEMA_VERSION
+        current["schema_version"] = STORE_SCHEMA_VERSION
+        return self._validate_envelope(current)["settings"]
+
+    def upgrade_old_template(self, settings: dict[str, Any]) -> bool:
+        """COMPATIBILITY (兼容): a v6 or v7 settings template, as a v2.00 or v2.01 export carries it, brought to
+        the current shape in place. Returns False for any other version (validation then decides)."""
+        version = settings.get("schema_version")
+        if version not in {"SettingsTemplate-v6", "SettingsTemplate-v7"}:
+            return False
+        settings["schema_version"] = SETTINGS_SCHEMA_VERSION
+        if version == "SettingsTemplate-v6":
+            self._upgrade_current_shape(settings)
+        keep_analysis_on(settings)
+        return True
+
+    def _before_v7_settings(self, value: Mapping[str, Any], version: int, fill_defaults: bool):
         if version == 1:
             # v1 has no envelope and no checksum: the template plus a revision.
             if set(value) != {"schema_version", "revision", "settings"}:
@@ -210,22 +267,7 @@ class SettingsStore:
             for key, default in defaults["preferences"].items():
                 preferences.setdefault(key, deepcopy(default))
             self._upgrade_external_library(settings)
-        shape = self._upgrade_current_shape(settings)
-        migrated = self._envelope(settings, int(value["revision"]) + 1)
-        self.write_json(self.path, migrated)
-        self.write_json(
-            self.migration_receipt_path,
-            {
-                "schema_version": f"SettingsMigrationReceipt-{receipt}",
-                "from_schema": f"SettingsTemplate-v{version}",
-                "to_schema": SETTINGS_SCHEMA_VERSION,
-                "result_revision": migrated["revision"],
-                "settings_sha256": migrated["settings_sha256"],
-                **receipt_fields(shape),
-                "status": "PASS",
-            },
-        )
-        return migrated
+        return settings, self._upgrade_current_shape(settings)
 
     @staticmethod
     def _upgrade_external_library(settings: dict[str, Any]) -> None:

@@ -828,12 +828,10 @@ class SettingsController:
         if payload.get("credential_values_included") is not False:
             raise ValueError("SETTINGS_IMPORT_CREDENTIAL_VALUE_REJECTED")
         scan_sensitive(payload)
-        if payload.get('settings',{}).get('schema_version')=='SettingsTemplate-v6':
+        upgraded=deepcopy(payload['settings']) if isinstance(payload.get('settings'),Mapping) else None
+        if upgraded is not None and self.store.upgrade_old_template(upgraded):
             payload=deepcopy(dict(payload))
             original_hash=payload['export_sha256']
-            upgraded=deepcopy(payload['settings'])
-            upgraded['schema_version']='SettingsTemplate-v7'
-            self.store._upgrade_current_shape(upgraded)
             payload['settings']=upgraded
             payload['export_sha256']=canonical_sha256({k:v for k,v in payload.items() if k!='export_sha256'})
             self.store.write_json(self.store.profile_root/('import_migration_'+original_hash+'.json'),{'schema_version':'E2ImportedSettingsMigration-v1','source_export_sha256':original_hash,'converted_export_sha256':payload['export_sha256']})

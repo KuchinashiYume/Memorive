@@ -23,8 +23,8 @@ from memorive.models.request_options import validate_reasoning
 from memorive.models.validation.request_template import validate_template
 
 
-SETTINGS_SCHEMA_VERSION = "SettingsTemplate-v7"
-STORE_SCHEMA_VERSION = "SettingsStoreEnvelope-v7"
+SETTINGS_SCHEMA_VERSION = "SettingsTemplate-v8"
+STORE_SCHEMA_VERSION = "SettingsStoreEnvelope-v8"
 MODES = frozenset({"NORMAL", "ADVANCED", "DEVELOPER"})
 PLANS = frozenset({"ECONOMY", "STANDARD", "HIGH_QUALITY", "MAXIMUM"})
 CONNECTION_STATES = frozenset({"UNVERIFIED", "AVAILABLE", "INVALID"})
@@ -54,7 +54,7 @@ WORKFLOW_DEFINITIONS = (
     ("transport_review", "Card 搬运类校核", False, True, "AUTO_HETEROGENEOUS"),
     ("card_admission", "Card 准入", True, False, None),
     ("context_pack", "Context Pack", True, True, None),
-    ("analysis", "Analysis 分析", True, True, "ANALYSIS_PROFILE"),
+    ("analysis", "Analysis 分析", False, True, "ANALYSIS_PROFILE"),
     ("judgment_review", "判断类异源核对", False, True, "AUTO_HETEROGENEOUS"),
     ("human_judgment", "人类最终判断", True, False, None),
     ("logic_review", "逻辑分析（按文献选择）", False, True, None),
@@ -83,7 +83,7 @@ EXCLUSIVE_BUILTIN_PROFILE_OWNERS = {
 LOCKED_ENABLED_IDS = frozenset(
     row[0] for row in WORKFLOW_DEFINITIONS if row[2]
 )
-OPTIONAL_IDS = frozenset({"chunk_embedding", "transport_review", "judgment_review", "data_review", "logic_review"})
+OPTIONAL_IDS = frozenset({"chunk_embedding", "transport_review", "analysis", "judgment_review", "data_review", "logic_review"})
 NO_MODEL_IDS = frozenset({"card_admission", "human_judgment", "data_review"})
 DERIVED_PROFILE_IDS = frozenset(PROFILE_SOURCE_BY_NODE)
 
@@ -153,7 +153,9 @@ def _integer(
 
 
 def _enabled_by_default(node_id):
-    return node_id != "chunk_embedding"
+    # Analysis is the default for new tasks: a new profile makes the base card only. Settings from
+    # earlier releases keep it on (store.py), since every paper was analysed before.
+    return node_id not in {"chunk_embedding", "analysis"}
 
 
 def default_settings(
