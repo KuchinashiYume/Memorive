@@ -778,12 +778,12 @@ A project contains work items, each with a name, status (active, paused, or done
 
 Each record shows the Agent that wrote it, when it wrote it, and what it relied on, such as your words or a file. Ask the Agent to correct a mistake. The previous version is retained.
 
-**Connect your own project folder.**〔TBD: where in Settings and the button names, to be written from the final page〕 A research project can connect to a folder on your computer, such as a code repository. Once connected, Memo writes two things to that folder.
+**Connect your own project folder.** A research project can connect to a folder on your computer, such as a code repository. Once connected, Memo writes two things to that folder.
 
 - `.memorive/project.json` records the project ID and the locations of `STATE.md`, `conventions.md`, and `inbox.md`.
 - A short English section between two markers in `AGENTS.md` tells the Agent to read `STATE.md` and `conventions.md` first. It lists the tools for resuming and recording work and says to use `inbox.md` when Memo is closed. If a `CLAUDE.md` exists in the folder or a parent folder (Claude Code then does not read `AGENTS.md`), Memo writes the same section to the folder's `CLAUDE.md` as well.
 
-Before writing, Memo lists every file it will change. It leaves the text outside the markers intact and restores the files when you disconnect. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
+Go to **Settings** → **Research Chat & Connections**, select **Advanced Configuration** at the upper right, and find **Memory folder** under **Memory**. (In Normal Mode, **Manage memories** on the **Memory** row leads to the same place.) On the project's row, click **Project folders**, then **Choose a folder to connect**. After you choose a folder, Memo lists every file it will change and writes only when you click **Connect**. It leaves the text outside the markers intact, and after you click **Disconnect** the files are as they were. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
 
 Four things to know:
 
