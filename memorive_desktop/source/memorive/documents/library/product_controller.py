@@ -49,6 +49,8 @@ LIBRARY_METHODS = frozenset(
         "library.restore",
         "library.effect_metrics",
         "library.rename_paper",
+        "library.card_view",
+        "library.card_source",
     }
 )
 
@@ -1653,6 +1655,12 @@ class LibraryProductController:
         if method == "library.rename_paper":
             self._require_keys(accepted, {"artifact_id", "short_name"})
             return self.rename_paper(str(accepted["artifact_id"]), accepted["short_name"])
+        if method in {"library.card_view", "library.card_source"}:
+            # A paper's card as a person reads it, and its PDF for showing a page (card_reading.py).
+            self._require_keys(accepted, {"artifact_id"})
+            from memorive.documents.library import card_reading
+            read = card_reading.view if method == "library.card_view" else card_reading.source
+            return read(self, str(accepted["artifact_id"]))
         if method == "library.refresh":
             self._require_keys(accepted, set())
             if self.forget_core_files:

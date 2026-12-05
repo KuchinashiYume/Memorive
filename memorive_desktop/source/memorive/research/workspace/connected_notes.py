@@ -6,28 +6,33 @@ import html
 import json
 import re
 
+from memorive.documents.card_distillation import reading
 from memorive.platform.language.text import choose
 from memorive.research.workspace.store import digest
 
 OWN_TEXT = ('以上由 Memorive 更新，以下由你自己写', 'Memorive keeps the text above up to date; below is yours', '上は Memorive が更新します。下は自由に書けます')
-CARD_FIELDS = {'research_question': ('研究问题', 'Research question', '研究課題'), 'research_object': ('研究对象', 'Object of study', '研究対象'),
-               'method': ('方法', 'Method', '方法'), 'key_results': ('主要结果', 'Key results', '主な結果'),
-               'author_conclusion': ('作者结论', "Authors' conclusion", '著者の結論'),
-               'boundary_conditions': ('适用条件', 'Conditions', '適用条件')}
+# The parts of a card, in the order the card text has them (documents/card_distillation/reading.py makes the view).
+CARD_PARTS = {'research_question': ('研究问题', 'Research question', '研究課題'), 'key_results': ('主要发现', 'Main findings', '主な発見'),
+              'key_data': ('关键数据', 'Key data', '主要データ'), 'limitations': ('局限与适用条件', 'Limitations and conditions', '限界と適用条件'),
+              'research_object': ('研究对象', 'Object of study', '研究対象'), 'method': ('方法', 'Method', '方法'),
+              'author_conclusion': ('作者结论', "Authors' conclusion", '著者の結論'),
+              'comparisons': ('比较组', 'Comparison groups', '比較グループ'), 'outlook': ('展望', 'Outlook', '展望')}
+CHECKED = {'verified': ('已核对', 'checked', '確認済み'), 'anchor_uncertain': ('位置待核', 'place to be checked', '位置を要確認'),
+           'flagged': ('核对发现问题', 'the check found a problem', '確認で問題あり'),
+           'unknown': ('未核对，引用前请看原文', 'not checked; read the source before citing', '未確認。引用前に原文を確認してください')}
 LINK = re.compile(r'\[([^\[\]]+)\]\(((?:https?|zotero|obsidian|file)://[^()\s]+)\)')
+QUOTE_CHARS = 200
 
 
-def readable(text, language):
-    """A result of processing as markdown a reader can read; one that has no form known here stays as it is."""
-    card = re.match(r'---\r?\n(.*?)\r?\n---\r?\n', text, re.S)
-    if card:
-        import yaml
-        try:
-            fields = yaml.safe_load(card[1])
-        except yaml.YAMLError:
-            fields = None
-        if isinstance(fields, dict) and CARD_FIELDS.keys() & fields.keys():
-            return card_text(fields, language)
+def readable(text, language, places=None, card_sha256=None):
+    """A result of processing as markdown a reader can read; one that has no form known here stays as it is.
+    A card is written from the same view as the library's card view on the desktop, so its version and the places
+    of its findings read the same; places are the ones job_results kept for it, card_sha256 the hash of its file."""
+    view = reading.card_view(text.encode('utf-8'), places)
+    if view:
+        if card_sha256:
+            view['version']['sha256'] = card_sha256.upper()
+        return card_text(view, language)
     block = re.fullmatch(r'```json\n(.*)\n```', text.strip(), re.S)
     if block:
         try:
@@ -37,25 +42,93 @@ def readable(text, language):
     return text
 
 
-def card_text(fields, language):
-    checks = fields.get('field_credibility') or {}
-    lines = []
-    for field, names in CARD_FIELDS.items():
-        value = fields.get(field)
-        if not value:
-            continue
-        lines += ['### ' + choose(language, *names), '']
-        lines += ['- ' + str(v) for v in value] if isinstance(value, list) else [str(value)]
-        danger = (checks.get(field) or {}).get('danger')
-        lines += ['', '*' + str(danger) + '*', ''] if danger else ['']
-    numbers = [n for n in fields.get('key_data') or [] if isinstance(n, dict)]
-    if numbers:
-        lines += ['### ' + choose(language, '关键数据', 'Key data', '主要データ'), '']
-        for n in numbers:
-            said = ' '.join(str(n[k]) for k in ('metric', 'value', 'unit') if n.get(k))
-            said += ''.join(' · ' + str(n[k]) for k in ('sample', 'stat') if n.get(k))
-            lines.append('- ' + said + (' *' + str(n['danger']) + '*' if n.get('danger') else ''))
+def where(place, language, marked=True):
+    """Where a part of a card comes from, in the words the desktop's card view uses too."""
+    if place['state'] == 'unlocated' and not place.get('label'):
+        return choose(language, '尚未定位', 'not located yet', '位置未特定')
+    parts = []
+    start, end = place.get('page_start'), place.get('page_end')
+    if start is not None:
+        pages = str(start) if end in (None, start) else str(start) + '–' + str(end)
+        parts.append(choose(language, '第 ' + pages + ' 页', 'p. ' + pages, pages + ' ページ'))
+    parts += [x for x in (place.get('section'), place.get('label'), place.get('chunk')) if x]
+    if place.get('kind') == 'table':
+        parts.append(choose(language, '表格', 'table', '表'))
+    said = ' · '.join(parts)
+    if marked and place['state'] == 'candidate':
+        said += choose(language, '（候选）', ' (candidate)', '（候補）')
+    return said
+
+
+def _source(place, language):
+    said = where(place, language)
+    captions = [c['text'].split('\n', 1)[0] for c in place.get('captions') or []]
+    if captions:
+        said += choose(language, '；相邻表题：', '; captions next to it: ', '；隣接する表題：') + ' / '.join(captions)
+    if place.get('quote'):
+        said += ' — “' + ' '.join(place['quote'].split())[:QUOTE_CHARS] + '”'
+    return said
+
+
+def _sources(sources, language):
+    if not sources:
+        return []
+    exact = [s for s in sources if s['state'] == 'exact']
+    rest = [s for s in sources if s['state'] != 'exact']
+    lines = [choose(language, '出处：', 'Sources:', '出典：')]
+    lines += ['- ' + _source(s, language) for s in exact]
+    if rest:
+        lines.append('- ' + choose(language, '候选：', 'Candidates: ', '候補：')
+                     + choose(language, '；', '; ', '；').join(where(s, language, marked=False) for s in rest))
+    return lines + ['']
+
+
+def _field(part, language, name=None):
+    if not part['items']:
+        return []
+    lines = ['### ' + choose(language, *CARD_PARTS[name or part['field']]), '']
+    lines += ['- ' + v for v in part['items']] if part['list'] else part['items']
+    lines += ['', '*' + choose(language, *CHECKED.get(part['checked'], CHECKED['unknown'])) + '*', '']
+    return lines + _sources(part['sources'], language)
+
+
+def card_text(view, language):
+    version = view['version']
+    made = ' · '.join(x for x in (version['made_at'], version['model']) if x)
+    lines = ['*' + choose(language, '卡片版本 ', 'Card version ', 'カード版 ') + version['sha256'][:12] + (' · ' + made if made else '') + '*', '']
+    lines += _field(view['question'], language) + _field(view['findings'], language)
+    if view['numbers']:
+        lines += ['### ' + choose(language, *CARD_PARTS['key_data']), '']
+        for n in view['numbers']:
+            said = '**' + ' '.join(x for x in (n['value'], n['unit']) if x) + '**' + (' ' + n['metric'] if n['metric'] else '')
+            context = [n['sample'].get(k) for k in ('group', 'phase_time', 'subprocess', 'text')]
+            if n['sample'].get('comparator'):
+                context.append(choose(language, '对照：', 'compared with ', '比較対象：') + n['sample']['comparator'])
+            context += [n['stat'].get(k) for k in ('stat_type', 'n', 'significance', 'text')]
+            if any(context):
+                said += ' — ' + '; '.join(x for x in context if x)
+            lines.append('- ' + said)
+            lines.append('  ' + _source(n['source'], language) + ' · ' + choose(language, *CHECKED.get(n['checked'], CHECKED['unknown'])))
         lines.append('')
+    # Shown also when the authors wrote none, as on the desktop: a reader then knows the card was not cut short.
+    lines += ['### ' + choose(language, *CARD_PARTS['limitations']), '']
+    lines += ['- ' + item['text'] + ' — ' + where(item['source'], language) for item in view['limitations']] or [
+        choose(language, '作者没有写明局限。', 'The authors state no limitations.', '著者は限界を明記していません。')]
+    lines.append('')
+    if view['conditions']['items']:
+        lines += [choose(language, '适用条件：', 'Conditions:', '適用条件：')] + ['- ' + v for v in view['conditions']['items']] + ['']
+        lines += _sources(view['conditions']['sources'], language)
+    for part in view['more']:
+        lines += _field(part, language)
+    if view['comparisons']:
+        lines += ['### ' + choose(language, *CARD_PARTS['comparisons']), '']
+        for c in view['comparisons']:
+            groups = ', '.join(c.get('groups') or [])
+            lines.append('- ' + ' — '.join(x for x in (c.get('object'), c.get('condition'), groups, c.get('scale')) if x))
+        lines.append('')
+    if view['outlook']:
+        lines += ['### ' + choose(language, *CARD_PARTS['outlook']), '']
+        lines += ['- ' + item['text'] + ' — ' + where(item['source'], language) for item in view['outlook']] + ['']
     return '\n'.join(lines)
 
 

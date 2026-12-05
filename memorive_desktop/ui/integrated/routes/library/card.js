@@ -1,0 +1,425 @@
+/* The card of the open paper as a person reads it (library.card_view, memorive/documents/library/card_reading.py),
+   first in the right panel of a paper that has a card: its research question, main findings, key numbers with
+   what and under which conditions they were measured, and its limitations, each with the places in the paper it
+   comes from. A place opens its passage beneath it (a table with the captions next to it, the card's quote in
+   bold) and, for a PDF, the page itself (library.card_source, drawn by the bundled PDF engine). The other fields
+   are folded under "more", the card's own bookkeeping under the technical details. An Agent's card text is made
+   from the same view (memorive/research/workspace/connected_notes.py) and names the same version and places.
+   Keyed text is in messages.js; the card's own words are shown as written. */
+(() => {
+  'use strict';
+  const root = document.getElementById('desktop-library-preview');
+  if (!root) return;
+  const i18n = Memorive.i18n;
+  const FIRST_NUMBERS = 8;
+  let shown = null;  // {id, sequence, receipt, pdf}
+  let sequence = 0;
+
+  const make = (tag, className = '', text = null) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== null) element.textContent = text;
+    return element;
+  };
+  const keyed = (tag, key, values = null, className = '') => {
+    const element = make(tag, className);
+    i18n.set(element, key, values);
+    return element;
+  };
+  // The paper's own words: never translated by the page.
+  const own = (tag, text, className = '') => {
+    const element = make(tag, className, text);
+    element.dataset.desktopNoTranslate = 'true';
+    return element;
+  };
+  const joined = (parts) => {
+    const line = make('span');
+    parts.forEach((part, index) => {
+      if (index) line.append(document.createTextNode(' · '));
+      line.append(part);
+    });
+    return line;
+  };
+
+  const section = () => {
+    let element = root.querySelector('#library-card-view');
+    if (!element) {
+      element = make('section', 'inspector-section paper-review-panel');
+      element.id = 'library-card-view';
+      element.hidden = true;
+      root.querySelector('.desktop-library-inspector-head').after(element);
+    }
+    return element;
+  };
+
+  // Where a part comes from, in the order the Agent's card text has it (connected_notes.where): page, section or
+  // the card's own words for the place, passage, "table", and the candidate mark. compact: page and passage only.
+  const where = (place, { compact = false, marked = true } = {}) => {
+    if (place.state === 'unlocated' && !place.label) return keyed('span', 'library.card.unlocated');
+    const parts = [];
+    if (place.page_start !== null && place.page_start !== undefined) {
+      const pages = place.page_end === null || place.page_end === undefined || place.page_end === place.page_start
+        ? String(place.page_start) : `${place.page_start}–${place.page_end}`;
+      parts.push(keyed('span', 'library.card.page', { pages }));
+    }
+    for (const text of [compact && parts.length ? null : place.section, place.label, place.chunk]) {
+      if (text) parts.push(own('span', text));
+    }
+    if (place.kind === 'table') parts.push(keyed('span', 'library.card.table'));
+    const line = joined(parts);
+    if (marked && place.state === 'candidate') line.append(keyed('span', 'library.card.candidate-mark'));
+    return line;
+  };
+
+  const checked = (state) => {
+    const tone = { verified: 'green', anchor_uncertain: 'yellow', flagged: 'red' }[state] || 'neutral';
+    const line = make('span', 'desktop-research-muted');
+    line.append(make('span', `status-dot desktop-library-status-dot ${tone}`), document.createTextNode(' '),
+      keyed('span', `library.card.check.${['verified', 'anchor_uncertain', 'flagged'].includes(state) ? state : 'unknown'}`));
+    return line;
+  };
+
+  // The passage of a place, opened under its line; one at a time per line, the same place again closes it.
+  const openPassage = (holder, button, place) => {
+    const open = holder.querySelector(':scope > .library-card-passage');
+    const same = open?.dataset.chunk === String(place.chunk_id) && open.dataset.button === button.dataset.place;
+    open?.remove();
+    holder.querySelectorAll('[aria-expanded="true"]').forEach((item) => item.setAttribute('aria-expanded', 'false'));
+    if (same) return;
+    button.setAttribute('aria-expanded', 'true');
+    const passage = make('blockquote', 'library-card-passage');
+    passage.dataset.chunk = String(place.chunk_id);
+    passage.dataset.button = button.dataset.place;
+    const head = make('p', 'desktop-research-muted');
+    head.append(where(place));
+    passage.append(head);
+    (place.captions || []).forEach((caption) => {
+      const line = make('p', 'desktop-research-muted');
+      line.append(keyed('span', `library.card.caption.${caption.side === 'before' ? 'before' : 'after'}`), own('span', caption.text));
+      passage.append(line);
+    });
+    const text = shown?.receipt?.view?.passages?.[place.chunk_id];
+    if (text) passage.append(quoted(text, place.quote));
+    else passage.append(keyed('p', place.state === 'unlocated' ? 'library.card.passage.none' : 'library.card.passage.missing'));
+    if (shown?.receipt?.pages && place.page_start !== null && place.page_start !== undefined && place.state !== 'unlocated') {
+      const show = keyed('button', 'library.card.page.show', null, 'soft-button');
+      show.type = 'button';
+      show.addEventListener('click', () => void showPage(passage, show, Number(place.page_start)));
+      passage.append(show);
+    }
+    holder.append(passage);
+  };
+
+  // The passage as written, the card's quote in bold where the passage has it word for word (spaces aside).
+  const quoted = (text, quote) => {
+    const body = make('p', 'paper-review-source');
+    body.dataset.desktopNoTranslate = 'true';
+    const words = String(quote || '').split(/\s+/).filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const found = words.length ? new RegExp(words.join('\\s+')).exec(text) : null;
+    if (!found) {
+      body.textContent = text;
+      return body;
+    }
+    body.append(document.createTextNode(text.slice(0, found.index)), make('strong', '', found[0]),
+      document.createTextNode(text.slice(found.index + found[0].length)));
+    return body;
+  };
+
+  const sourceButton = (holder, place, index, options) => {
+    const button = make('button', 'text-button desktop-library-inline-link');
+    button.type = 'button';
+    button.dataset.place = String(index);
+    button.setAttribute('aria-expanded', 'false');
+    button.append(where(place, options));
+    if (options?.compact) button.title = where(place).textContent;
+    button.addEventListener('click', () => openPassage(holder, button, place));
+    return button;
+  };
+
+  // The places a field comes from: those it quotes in full, then the passages it was only drawn from.
+  const sourceLines = (holder, sources) => {
+    if (!sources.length) return;
+    const exact = sources.filter((place) => place.state === 'exact');
+    const rest = sources.filter((place) => place.state !== 'exact');
+    const line = make('p', 'library-card-sources');
+    line.append(keyed('span', 'library.card.sources', null, 'desktop-research-muted'), document.createTextNode(' '));
+    exact.forEach((place, index) => line.append(sourceButton(holder, place, index), document.createTextNode(' ')));
+    if (rest.length) {
+      line.append(keyed('span', 'library.card.candidates', null, 'desktop-research-muted'), document.createTextNode(' '));
+      rest.forEach((place, index) => line.append(
+        sourceButton(holder, place, exact.length + index, { compact:true, marked:false }), document.createTextNode(' ')));
+    }
+    holder.append(line);
+  };
+
+  const field = (part, key) => {
+    if (!part?.items?.length) return null;
+    const block = make('div', 'library-card-part');
+    block.append(keyed('h4', key));
+    if (part.list) {
+      const list = make('ul');
+      part.items.forEach((item) => list.append(own('li', item)));
+      block.append(list);
+    } else part.items.forEach((item) => block.append(own('p', item)));
+    block.append(checked(part.checked));
+    sourceLines(block, part.sources || []);
+    return block;
+  };
+
+  const number = (holder, entry, index) => {
+    const value = make('dt');
+    value.append(own('strong', [entry.value, entry.unit].filter(Boolean).join(' ')));
+    const about = make('dd');
+    about.dataset.place = String(index);
+    if (entry.metric) about.append(own('p', entry.metric));
+    const sample = entry.sample || {};
+    const stat = entry.stat || {};
+    const context = [sample.group, sample.phase_time, sample.subprocess, sample.text].filter(Boolean).map((text) => own('span', text));
+    if (sample.comparator) context.push(keyed('span', 'library.card.compared', { name:sample.comparator }));
+    context.push(...[stat.stat_type, stat.n, stat.significance, stat.text].filter(Boolean).map((text) => own('span', text)));
+    if (context.length) {
+      const line = make('p', 'desktop-research-muted');
+      line.append(joined(context));
+      about.append(line);
+    }
+    const line = make('p', 'library-card-sources');
+    line.append(sourceButton(about, entry.source, 0), document.createTextNode(' '), checked(entry.checked));
+    about.append(line);
+    holder.append(value, about);
+  };
+
+  const numbers = (view) => {
+    if (!view.numbers?.length) return null;
+    const block = make('div', 'library-card-part');
+    block.append(keyed('h4', 'library.card.numbers'));
+    const list = make('dl', 'paper-review-facts');
+    view.numbers.forEach((entry, index) => {
+      number(list, entry, index);
+      if (index >= FIRST_NUMBERS) list.lastElementChild.hidden = list.lastElementChild.previousElementSibling.hidden = true;
+    });
+    block.append(list);
+    if (view.numbers.length > FIRST_NUMBERS) {
+      const all = keyed('button', 'library.card.numbers.all', { count:view.numbers.length }, 'text-button');
+      all.type = 'button';
+      all.addEventListener('click', () => {
+        list.querySelectorAll('dt[hidden],dd[hidden]').forEach((item) => { item.hidden = false; });
+        all.remove();
+      });
+      block.append(all);
+    }
+    return block;
+  };
+
+  const limitations = (view) => {
+    if (!view.limitations?.length && !view.conditions?.items?.length) return null;
+    const block = make('div', 'library-card-part');
+    block.append(keyed('h4', 'library.card.limits'));
+    if (view.limitations.length) {
+      const list = make('ul');
+      view.limitations.forEach((item, index) => {
+        const row = own('li', item.text);
+        const line = make('p', 'library-card-sources');
+        line.append(sourceButton(row, item.source, index));
+        row.append(line);
+        list.append(row);
+      });
+      block.append(list);
+    } else block.append(keyed('p', 'library.card.limits.none', null, 'desktop-research-muted'));
+    const conditions = field(view.conditions, 'library.card.conditions');
+    if (conditions) {
+      conditions.querySelector('h4').replaceWith(keyed('p', 'library.card.conditions', null, 'desktop-research-muted'));
+      block.append(conditions);
+    }
+    return block;
+  };
+
+  const more = (view) => {
+    const folded = make('details');
+    folded.append(keyed('summary', 'library.card.more'));
+    const names = { research_object:'library.card.object', method:'library.card.method', author_conclusion:'library.card.conclusion' };
+    (view.more || []).forEach((part) => {
+      const block = field(part, names[part.field] || 'library.card.more');
+      if (block) folded.append(block);
+    });
+    if (view.comparisons?.length) {
+      const block = make('div', 'library-card-part');
+      block.append(keyed('h4', 'library.card.comparisons'));
+      const list = make('ul');
+      view.comparisons.forEach((row) => list.append(own('li',
+        [row.object, row.condition, (row.groups || []).join(', '), row.scale].filter(Boolean).join(' — '))));
+      block.append(list);
+      folded.append(block);
+    }
+    if (view.outlook?.length) {
+      const block = make('div', 'library-card-part');
+      block.append(keyed('h4', 'library.card.outlook'));
+      const list = make('ul');
+      view.outlook.forEach((item, index) => {
+        const row = own('li', item.text);
+        const line = make('p', 'library-card-sources');
+        line.append(sourceButton(row, item.source, index));
+        row.append(line);
+        list.append(row);
+      });
+      block.append(list);
+      folded.append(block);
+    }
+    return folded.childElementCount > 1 ? folded : null;
+  };
+
+  const machine = (view) => {
+    const folded = make('details', 'desktop-copy-technical');
+    folded.append(keyed('summary', 'library.card.machine'));
+    const text = own('pre', JSON.stringify(view.machine || {}, null, 2), 'paper-review-source');
+    folded.append(text);
+    return folded;
+  };
+
+  const render = (element, receipt) => {
+    const view = receipt.view;
+    const version = make('p', 'desktop-research-muted');
+    version.append(keyed('span', 'library.card.version', { hash:String(view.version.sha256 || '').slice(0, 12) }));
+    for (const text of [view.version.made_at ? i18n.dateTime(view.version.made_at) : null, view.version.model]) {
+      if (text) version.append(document.createTextNode(' · '), own('span', text));
+    }
+    version.title = view.version.sha256 || '';
+    element.replaceChildren(keyed('h4', 'library.card'), version);
+    if (!view.chunks_known) element.append(keyed('p', 'library.card.no-chunks', null, 'desktop-research-muted'));
+    for (const block of [field(view.question, 'library.card.question'), field(view.findings, 'library.card.findings'),
+      numbers(view), limitations(view), more(view), machine(view)]) {
+      if (block) element.append(block);
+    }
+  };
+
+  const forget = () => {
+    if (shown?.pdf) void shown.pdf.then((pdf) => pdf?.destroy?.()).catch(() => undefined);
+    shown = null;
+  };
+
+  const show = async (card) => {
+    const element = section();
+    const current = ++sequence;
+    let files = [];
+    try { files = JSON.parse(card?.dataset.libraryFiles || '[]'); } catch (_error) { files = []; }
+    const hasCard = card?.dataset.productKind === 'Core_ARTIFACT'
+      && Array.isArray(files) && files.some((file) => file?.display_name === 'Card.md');
+    if (shown?.id !== card?.dataset.id) forget();
+    if (!hasCard || !window.pywebview?.api?.call) {
+      element.hidden = true;
+      element.replaceChildren();
+      return;
+    }
+    element.hidden = false;
+    element.replaceChildren(keyed('h4', 'library.card'), keyed('p', 'library.card.reading', null, 'desktop-research-muted'));
+    let receipt;
+    try {
+      receipt = await Memorive.service.call('library.card_view', { artifact_id:card.dataset.id });
+    } catch (error) {
+      if (current !== sequence) return;
+      let storage = null;
+      try { storage = JSON.parse(card.dataset.storage || 'null'); } catch (_error) { storage = null; }
+      const said = /STORAGE_/.test(String(error?.message || '')) && Memorive.storage
+        ? own('p', Memorive.storage.problem(error, storage), 'desktop-research-muted')
+        : keyed('p', 'library.card.failed', null, 'desktop-research-muted');
+      element.replaceChildren(keyed('h4', 'library.card'), said);
+      return;
+    }
+    if (current !== sequence) return;
+    if (receipt?.status === 'NO_CARD') {
+      element.hidden = true;
+      element.replaceChildren();
+      return;
+    }
+    if (receipt?.status !== 'PASS') {
+      element.replaceChildren(keyed('h4', 'library.card'), keyed('p', 'library.card.unreadable', null, 'desktop-research-muted'));
+      return;
+    }
+    shown = { id:card.dataset.id, receipt, pdf:null };
+    render(element, receipt);
+  };
+
+  // A page of the paper's PDF under its passage; its document is read once for the open paper.
+  const pdfEngine = async () => {
+    const engine = await (Memorive.loadPdfjs ? Memorive.loadPdfjs() : window.__Desktop_PDFJS_READY__);
+    if (!engine || typeof engine.getDocument !== 'function' || !globalThis.pdfjsWorker?.WorkerMessageHandler) {
+      throw new Error('PDF_RENDERER_NOT_READY');
+    }
+    return engine;
+  };
+  const paperPdf = () => {
+    if (!shown.pdf) {
+      const id = shown.id;
+      shown.pdf = (async () => {
+        const receipt = await Memorive.service.call('library.card_source', { artifact_id:id });
+        const engine = await pdfEngine();
+        const binary = window.atob(receipt.data_base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        return engine.getDocument({ data:bytes, isEvalSupported:false, useWorkerFetch:false, isImageDecoderSupported:false }).promise;
+      })();
+      shown.pdf.catch(() => { if (shown?.id === id) shown.pdf = null; });
+    }
+    return shown.pdf;
+  };
+
+  const showPage = async (passage, button, first) => {
+    const open = passage.querySelector('.desktop-inbox-pdf-shell');
+    if (open) {
+      open.remove();
+      i18n.set(button, 'library.card.page.show');
+      return;
+    }
+    const shell = make('div', 'desktop-inbox-pdf-shell');
+    const toolbar = make('div', 'desktop-inbox-pdf-toolbar');
+    const previous = keyed('button', 'library.card.page.previous', null, 'soft-button');
+    const status = make('span', 'desktop-inbox-pdf-page-status');
+    status.setAttribute('aria-live', 'polite');
+    const next = keyed('button', 'library.card.page.next', null, 'soft-button');
+    previous.type = next.type = 'button';
+    toolbar.append(previous, status, next);
+    const wrap = make('div', 'desktop-inbox-pdf-canvas-wrap');
+    const canvas = make('canvas', 'desktop-inbox-pdf-canvas');
+    wrap.append(canvas);
+    shell.append(toolbar, wrap);
+    i18n.set(status, 'library.card.reading-page');
+    passage.append(shell);
+    i18n.set(button, 'library.card.page.hide');
+    let pdf;
+    try {
+      pdf = await paperPdf();
+    } catch (_error) {
+      i18n.set(status, 'library.card.page.failed');
+      return;
+    }
+    const draw = async (number) => {
+      const page = await pdf.getPage(number);
+      const base = page.getViewport({ scale:1 });
+      const scale = Math.min(2, Math.max(0.65, Math.max(260, wrap.clientWidth - 20) / base.width));
+      const viewport = page.getViewport({ scale });
+      const output = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      canvas.width = Math.max(1, Math.floor(viewport.width * output));
+      canvas.height = Math.max(1, Math.floor(viewport.height * output));
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+      await page.render({ canvasContext:canvas.getContext('2d', { alpha:false }), viewport,
+        transform:output === 1 ? null : [output, 0, 0, output, 0, 0], background:'#FFFFFF' }).promise;
+      shell.dataset.page = String(number);
+      i18n.set(status, 'library.card.page.status', { page:number, pages:pdf.numPages });
+      previous.disabled = number <= 1;
+      next.disabled = number >= pdf.numPages;
+    };
+    previous.addEventListener('click', () => void draw(Number(shell.dataset.page) - 1));
+    next.addEventListener('click', () => void draw(Number(shell.dataset.page) + 1));
+    try {
+      await draw(Math.min(Math.max(1, first), pdf.numPages));
+    } catch (_error) {
+      i18n.set(status, 'library.card.page.failed');
+    }
+  };
+
+  root.addEventListener('desktop:library-detail', (event) => void show(event.detail?.card));
+  root.addEventListener('desktop:inspector-closed', () => {
+    sequence += 1;
+    forget();
+  });
+})();

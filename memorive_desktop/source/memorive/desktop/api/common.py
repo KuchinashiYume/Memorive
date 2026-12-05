@@ -186,6 +186,8 @@ LIBRARY_METHODS = frozenset({
     "library.restore",
     "library.effect_metrics",
     "library.rename_paper",
+    "library.card_view",
+    "library.card_source",
 })
 
 

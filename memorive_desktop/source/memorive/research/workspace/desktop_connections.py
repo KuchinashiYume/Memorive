@@ -12,6 +12,7 @@ import threading
 import time
 from pathlib import Path
 
+from memorive.documents.card_distillation import reading
 from memorive.research.workspace.store import digest, now
 
 # The products a connected device is shown when its document has been processed.
@@ -23,12 +24,24 @@ FINISHED = {'SUCCEEDED', 'FAILED', 'CANCELLED'}
 def job_results(library, job_id):
     results = []
     # Only this job's files are built and read; the library checks the bytes against the hash the job recorded.
-    for artifact_id, record, path, raw in library.core_job_files(job_id, RESULT_KINDS):
+    files = library.core_job_files(job_id, RESULT_KINDS | {'CORE_CHUNKS'})
+    rows = []
+    for *_, raw in (f for f in files if f[1]['artifact_kind'] == 'CORE_CHUNKS'):
+        for line in raw.decode('utf-8-sig').splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue
+    for artifact_id, record, path, raw in (f for f in files if f[1]['artifact_kind'] in RESULT_KINDS):
         text = raw.decode('utf-8-sig')
         if path.suffix.lower() == '.json':
             text = '```json\n' + json.dumps(json.loads(text), ensure_ascii=False, indent=2) + '\n```'
-        results.append({'id': artifact_id, 'title': record['row']['display_name'], 'kind': record['artifact_kind'],
-                        'markdown': text, 'source_path': str(path), 'source_hash': digest(raw)})
+        result = {'id': artifact_id, 'title': record['row']['display_name'], 'kind': record['artifact_kind'],
+                  'markdown': text, 'source_path': str(path), 'source_hash': digest(raw)}
+        if record['artifact_kind'] == 'CORE_CARD':
+            # Where the card's findings are in the paper, so its text names the pages the desktop's card view shows.
+            result['places'] = reading.cited_places(raw, rows)
+        results.append(result)
     return results
 
 
@@ -166,7 +179,9 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             # A finished job's card and analysis do not change; the paper may be in a storage location that
             # cannot be reached now.
             known = workspace.connections.results_of(document)
-            if known and control_state == previous.get('control_state') == 'SUCCEEDED' and job_id == previous.get('job_id'):
+            # COMPATIBILITY (兼容): results kept before a card carried its places are read again once.
+            placed = all('places' in item for item in known if item.get('kind') == 'CORE_CARD')
+            if known and placed and control_state == previous.get('control_state') == 'SUCCEEDED' and job_id == previous.get('job_id'):
                 results = known
             else:
                 results = job_results(library, job_id)
