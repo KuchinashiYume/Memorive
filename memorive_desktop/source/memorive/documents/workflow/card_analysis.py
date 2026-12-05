@@ -134,13 +134,12 @@ def _original_state(places: Any, job: Mapping[str, Any], bindings: Mapping[str, 
     return "PRESENT" if path is not None and path.is_file() else "MISSING"
 
 
-def frozen_input(facade: Any, places: Any, *, card_ref: Any, source_ref: Any, user_question: Any,
+def frozen_input(facade: Any, places: Any, *, card: Mapping[str, Any], source: Mapping[str, Any], question: str,
                  request_key: str) -> dict[str, Any]:
-    """What a task asking user_question of card_ref freezes (resolved_task_input.card_analysis). Refused with a
+    """What a task asking question of card freezes (resolved_task_input.card_analysis). The request has checked them
+    already: card and source as references() gives them, question as question_of() does. Refused with a
     CARD_ANALYSIS_ code when the card's task did not deliver that card and those chunks, or their files are not
     where and what it recorded."""
-    question = question_of(user_question)
-    card, source = references(card_ref, source_ref)
     try:
         job = facade.get_job(card["job_id"])
     except JobNotFound as error:
@@ -258,8 +257,7 @@ def request(inbox: Any, facade: Any, places: Any, provider: Any, *, request_key:
         else:
             return _receipt(item, intent, replayed=True)
         # Stopped between the item and its intent: the intent is written now.
-    frozen = frozen_input(facade, places, card_ref=card, source_ref=source, user_question=question,
-                          request_key=request_key)
+    frozen = frozen_input(facade, places, card=card, source=source, question=question, request_key=request_key)
     snapshot = bind_retrieval(provider(ANALYSIS_FOR_CARD), frozen)
     if snapshot.get("configuration_ready") is not True:
         if item is not None and item["state"] == "QUEUED" and not item.get("job_id"):
