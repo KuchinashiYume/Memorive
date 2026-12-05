@@ -3191,8 +3191,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/settings.js",
-      "sha256": "0eb0f4939128bbbbb3489a9d6f620d4a9d16489f606799f2fac0b0c97b4ed048",
-      "bytes": 250506
+      "sha256": "a387c610b1ae8fc8b348918e8f0967264d368ab3cbe5c7bd55637ff9557913ad",
+      "bytes": 251748
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/settings/update.css",
