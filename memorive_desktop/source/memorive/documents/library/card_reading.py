@@ -19,7 +19,8 @@ PAGE_SUFFIXES = {'.pdf'}
 def view(library, artifact_id):
     """artifact_id: the paper's row in the library or one of its files."""
     entry = library._reachable_core_entry(artifact_id)
-    files = library.core_job_files(entry['job_id'], {'CORE_CARD', 'CORE_CHUNKS'})
+    # Without the chunks the card still shows, its places as the card wrote them (the view says so: chunks_known).
+    files = library.core_job_files(entry['job_id'], {'CORE_CARD'}, optional={'CORE_CHUNKS'})
     cards = [f for f in files if f[1]['artifact_kind'] == 'CORE_CARD']
     receipt = {'schema_version': 'LibraryCardView-v1', 'artifact_id': str(artifact_id),
                'pages': Path(str(entry['row'].get('source_file_name') or '')).suffix.casefold() in PAGE_SUFFIXES}

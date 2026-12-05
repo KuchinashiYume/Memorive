@@ -24,7 +24,8 @@ FINISHED = {'SUCCEEDED', 'FAILED', 'CANCELLED'}
 def job_results(library, job_id):
     results = []
     # Only this job's files are built and read; the library checks the bytes against the hash the job recorded.
-    files = library.core_job_files(job_id, RESULT_KINDS | {'CORE_CHUNKS'})
+    # Without the chunks the card's places are those the card wrote itself, as on the desktop.
+    files = library.core_job_files(job_id, RESULT_KINDS, optional={'CORE_CHUNKS'})
     rows = []
     for *_, raw in (f for f in files if f[1]['artifact_kind'] == 'CORE_CHUNKS'):
         for line in raw.decode('utf-8-sig').splitlines():
@@ -122,6 +123,7 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     and dispatched through the inbox methods; job state comes from the service and results from the
     library.
     """
+    from memorive.documents.library import LibraryProductError
     from memorive.documents.storage import external
     external.locate_with('zotero', lambda record: zotero_path(workspace, record))
     if hasattr(library, 'reprocess_for'):
@@ -179,12 +181,19 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
             # A finished job's card and analysis do not change; the paper may be in a storage location that
             # cannot be reached now.
             known = workspace.connections.results_of(document)
-            # COMPATIBILITY (兼容): results kept before a card carried its places are read again once.
+            kept = known and control_state == previous.get('control_state') == 'SUCCEEDED' and job_id == previous.get('job_id')
+            # COMPATIBILITY (兼容): results kept before a card carried its places are read again once; while their
+            # files cannot be read (the paper's storage location is offline) they are given as they were kept.
             placed = all('places' in item for item in known if item.get('kind') == 'CORE_CARD')
-            if known and placed and control_state == previous.get('control_state') == 'SUCCEEDED' and job_id == previous.get('job_id'):
+            if kept and placed:
                 results = known
             else:
-                results = job_results(library, job_id)
+                try:
+                    results = job_results(library, job_id)
+                except LibraryProductError:
+                    if not kept:
+                        raise
+                    results = known
         processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state, error=item.get('error'))
         processing.pop('last_observed_at', None)  # COMPATIBILITY (兼容): it was written at every look before
         return {'processing': processing, 'results': results}

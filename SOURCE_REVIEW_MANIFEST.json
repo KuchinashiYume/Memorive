@@ -2401,7 +2401,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "908bb9aca24409a0764ea25638b60b043f527ebdf4076ef6d7fd9bb93b4eecfd",
+      "sha256": "6d50eee59ebbb224bb51276a1c9cc3472a3bbf659af15d0babfdc49df4b0a995",
       "bytes": 272879
     },
     {
@@ -5516,8 +5516,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/product_controller.py",
-      "sha256": "e31f2dee6972aeec1942b0e4373acf656c0f13960730e251bc24a506dcd82f2e",
-      "bytes": 91840
+      "sha256": "7c46468967ba0e77d6ae58d79037fd11757766025706785937af7889ba64e0f3",
+      "bytes": 92223
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/refinement_markdown.py",
@@ -5531,8 +5531,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/card_reading.py",
-      "sha256": "01bd6f494d0334b6bb4a99a34dcc899f2f0fd1c2e43f1b9e8d33f54f272d85f5",
-      "bytes": 2808
+      "sha256": "3fe42687a84d00f5d39b973b515eeeee20833c9452637218e1dedc1874716208",
+      "bytes": 2935
     },
     {
       "path": "memorive_desktop/source/memorive/documents/processing/document_conversion/__init__.py",
@@ -7311,8 +7311,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/desktop_connections.py",
-      "sha256": "314681e94055b4b8805c7232aa4a21b300645abae909f3c48dfd96e2badf225e",
-      "bytes": 13653
+      "sha256": "d671f033275c954e98f0bdc93674affc9ad08baedbcded3f02cc98819d12123c",
+      "bytes": 14134
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/developer_api.py",

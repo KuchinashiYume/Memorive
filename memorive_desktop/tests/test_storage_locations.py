@@ -435,7 +435,7 @@ def test_a_connected_device_keeps_the_results_of_a_finished_job(tmp_path):
     from memorive.research.workspace.store import Store
     asked = []
 
-    def files(job_id, _kinds):
+    def files(job_id, _kinds, optional=()):
         asked.append(job_id)
         card = tmp_path / "card.md"
         card.write_text("# Card")
@@ -456,6 +456,43 @@ def test_a_connected_device_keeps_the_results_of_a_finished_job(tmp_path):
         workspace.connections.observed(document, workspace.connections.processing_status(document))
     document = workspace.store.get("connector_document", "doc")
     assert asked == [JOB] and [item["markdown"] for item in workspace.connections.results_of(document)] == ["# Card"]
+
+
+def test_a_connected_device_keeps_the_results_it_had_while_the_paper_is_offline(desk, tmp_path):
+    """Results kept by an earlier version have no places for their card, so they are read again; while the paper's
+    location is offline they are given as they were kept, and once it is back they are read."""
+    from threading import Event
+    from memorive.desktop.service.control_store import ControlStore
+    from memorive.research.workspace import desktop_connections
+    from memorive.research.workspace.connections import Connections
+    from memorive.research.workspace.store import Store
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    products = desk.products(tmp_path)
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=products.rows)
+    stopped = Event()
+    stopped.set()
+    workspace = SimpleNamespace(store=Store(tmp_path / "workspace"), conversations=None, connector_stop=stopped)
+    workspace.connections = Connections(workspace)
+    desktop_connections.bind(
+        workspace, library=library, stage_inbox_paths=None,
+        service=SimpleNamespace(call=lambda *_: {"control_state": "SUCCEEDED"}),
+        desktop_call=lambda *_: {"item_id": "item", "job_id": JOB, "state": "DONE"})
+    workspace.connector_thread.join(5)
+    kept = [{"id": "card", "title": "Card", "kind": "CORE_CARD", "markdown": "# Card"}]
+    workspace.store.put("connector_document", "doc", "default", {"project": "default", "processing": {
+        "item_id": "item", "job_id": JOB, "state": "DONE", "control_state": "SUCCEEDED"}})
+    workspace.store.put("connector_result", "doc", "default", {"items": kept})
+    document = workspace.store.get("connector_document", "doc")
+    desk.unplug()
+    products.places.storage._online.clear()
+    assert workspace.connections.processing_status(document)["results"] == kept
+    desk.plug_in()
+    products.places.storage._online.clear()
+    [card] = workspace.connections.processing_status(document)["results"]
+    assert (card["markdown"], card["places"]) == ("# Card", {})
+
 
 def test_the_discovery_index_leaves_a_paper_whose_drive_is_away_for_later(desk, tmp_path):
     from memorive.research.discovery import indexing

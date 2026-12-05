@@ -177,6 +177,22 @@ def test_the_desktop_and_an_agent_see_the_same_version_and_places(tmp_path):
         assert "Table 3" in text and "Table 4" in text and QUOTED_ROW in text
 
 
+def test_without_its_chunks_a_card_shows_with_the_places_it_wrote_itself(tmp_path):
+    """The chunks file is gone after the library listed it: the desktop and an Agent still get the card."""
+    desk = paper_desk(tmp_path, written(tmp_path))
+    shelf = library(desk, tmp_path)
+    paper = paper_id(shelf)
+    (desk.folder / "[Chunks] Paper.jsonl").unlink()
+    receipt = shelf.call("library.card_view", {"artifact_id": paper})
+    assert receipt["status"] == "PASS" and receipt["view"]["chunks_known"] is False
+    [shape] = [part for part in receipt["view"]["more"] if part["field"] == "research_object"]
+    assert [(s["state"], s["label"]) for s in shape["sources"]] == [("candidate", "Appendix p.9")]
+    [result] = [r for r in job_results(shelf, JOB) if r["kind"] == "CORE_CARD"]
+    assert result["places"] == {}
+    text = connected_notes.readable(result["markdown"], EN, result["places"], result["source_hash"])
+    assert "Appendix p.9" in text and "- **19.38 %** top-1 error" in text and "not located yet" in text
+
+
 def test_the_page_of_a_paper_comes_from_its_checked_pdf(tmp_path):
     desk = paper_desk(tmp_path, written(tmp_path))
     shelf = library(desk, tmp_path)
