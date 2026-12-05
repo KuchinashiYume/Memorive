@@ -180,9 +180,11 @@
   }
   // The badge shows one word in its tone: the most pressing part (a failure, then missing files, then where the
   // products are, then the base card, then skipped reviews). All the parts are on hover.
-  const WORDS = [['deliveryFailed', 'failed'], ['filesMissing', 'missing'], ['analysisMissing', 'missing'],
-    ['cardMissing', 'missing'], ['offline', 'offline'], ['baseCardDone', 'baseCard'], ['baseCard', 'baseCard'],
-    ['cardCheckSkipped', 'skipped'], ['analysisCheckSkipped', 'skipped']];
+  const WORDS = [['deliveryFailed', 'workflow.outcome.word.failed'], ['filesMissing', 'workflow.outcome.word.missing'],
+    ['analysisMissing', 'workflow.outcome.word.missing'], ['cardMissing', 'workflow.outcome.word.missing'],
+    ['offline', 'workflow.outcome.word.offline'], ['baseCardDone', 'workflow.outcome.word.baseCard'],
+    ['baseCard', 'workflow.outcome.word.baseCard'], ['cardCheckSkipped', 'workflow.outcome.word.skipped'],
+    ['analysisCheckSkipped', 'workflow.outcome.word.skipped']];
   function showOutcome(badge, value) {
     if (!badge) return;
     const {parts, tone} = outcomeParts(value);
@@ -194,7 +196,7 @@
     if (!parts.length) return;
     const [name, word] = WORDS.find(([part]) => parts.some(row => row.key.endsWith('.' + part)));
     const span = document.createElement('span');
-    Memorive.i18n.set(span, 'workflow.outcome.word.' + word, parts.find(row => row.key.endsWith('.' + name)).values || {});
+    Memorive.i18n.set(span, word, parts.find(row => row.key.endsWith('.' + name)).values || {});
     badge.append(span);
     badge.dataset.desktopTip = parts.map(part => Memorive.i18n.text(part.key, part.values || {})).join(' · ');
   }
