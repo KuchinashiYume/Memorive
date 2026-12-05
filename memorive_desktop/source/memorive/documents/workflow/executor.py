@@ -1353,7 +1353,10 @@ class CorePipelineExecutor:
             run.start("09_HUMAN_FINAL")
             synthetic = "synthetic_one_page_literature_test" in run.context.source_name.casefold()
             if not run.analysis_planned:
-                receipt = json.loads((run.stage_root / "04_05_review_admission.json").read_text(encoding="utf-8"))
+                receipt_path = run.stage_root / "04_05_review_admission.json"
+                # COMPATIBILITY (兼容): a retry of an earlier build did not carry the receipt; the check is then
+                # shown as not recorded.
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8")) if receipt_path.is_file() else {}
                 review_text = render_card_review(
                     title=run.title, paper_id=run.paper_id, source_sha256=run.context.source_sha256,
                     card_check=receipt.get("card_check") or {}, source_language=run.source_language,

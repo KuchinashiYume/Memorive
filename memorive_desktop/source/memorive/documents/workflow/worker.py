@@ -402,6 +402,10 @@ class CoreVerticalWorker:
         for node_id, names in seeds:
             if node_id in node_ids and resume_index > node_ids.index(node_id):
                 required.extend(names)
+        # The admission receipt says how 04 ran; the human review of a basic card and the delivery record read it.
+        receipt_name = '04_05_review_admission.json'
+        if resume_index > node_ids.index('05_CARD_ADMISSION') and (predecessor_stage / receipt_name).is_file():
+            required.append(receipt_name)
         if resume_from == '05_CARD_ADMISSION':
             # Node 04 already completed. Carry its source-bound private review
             # receipt so admission can publish without another model review.
