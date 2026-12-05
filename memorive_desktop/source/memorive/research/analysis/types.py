@@ -88,13 +88,19 @@ def disclaimer_for(language: str | None) -> str:
     return _localized(language)["disclaimer"]
 
 
+def page_number(value) -> int | None:
+    """A page as a citation shows it: a positive whole number, else none. Only PDFs mark their pages; the
+    chunks of a text, web or Office file say page 0, and older analysis results kept that 0."""
+    return value if isinstance(value, int) and value > 0 else None
+
+
 def _cited_at(source: dict | None, labels: dict[str, str]) -> str:
     """paper · where · chunk. Where is the card field holding the sentence, else the pages of the cited block
     (kept since the context block has them), else nothing."""
     source = source or {}
     where = source.get("field")
-    start, end = source.get("page_start"), source.get("page_end")
-    if not where and start is not None:
+    start, end = page_number(source.get("page_start")), page_number(source.get("page_end"))
+    if not where and start:
         where = labels["page"].format(start) if end in (None, start) else labels["pages"].format(start, end)
     return " · ".join(str(part) for part in (source.get("paper_id"), where, source.get("chunk_id")) if part)
 

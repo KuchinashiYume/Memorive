@@ -98,3 +98,15 @@ def test_a_cited_chunk_without_a_card_field_shows_its_pages():
     assert f"Paper · pp. 4–5 · {GROWTH.chunk_id}" in text
     assert f"Paper · p. 7 · {WEATHER.chunk_id}" in text
     assert "第 4–5 页" in result.render(language="zh")
+
+
+def test_a_chunk_without_page_marks_shows_no_page():
+    # Chunks of a text, web or Office file say page 0: no page in the citation, and none kept for it.
+    model = Model(literature_support=[{"text": "Growth doubled at 37 C.", "source_chunk_id": GROWTH.chunk_id}])
+    result = run(pack(replace(GROWTH, page_start=0, page_end=0)), model)
+    claim = result.literature_support[0]
+    assert "page_start" not in claim.source_id
+    assert f"Paper · {GROWTH.chunk_id}" in result.render(language="en")
+    claim.source_id.update(page_start=0, page_end=0)      # as an older result stored it
+    for language in ("en", "zh", "ja"):
+        assert f"Paper · {GROWTH.chunk_id}" in result.render(language=language)

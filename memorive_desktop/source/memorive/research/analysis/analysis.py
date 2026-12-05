@@ -39,6 +39,7 @@ from memorive.research.analysis.types import (
     LiteratureClaim,
     PossiblyIrrelevantClaim,
     disclaimer_for,
+    page_number,
 )
 
 _PROMPT_ROOT = PROMPT_DIR / "analysis"
@@ -608,7 +609,7 @@ def _cited(block):
     """The source of a cited block, with its pages: the rendered citation shows them when no card field holds
     the sentence (types.py, _cited_at)."""
     source = dict(block.source)
-    if block.page_start is not None:
+    if page_number(block.page_start):
         source.update(page_start=block.page_start, page_end=block.page_end)
     return source
 
