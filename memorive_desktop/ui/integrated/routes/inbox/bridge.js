@@ -740,17 +740,20 @@
     shell.className = 'desktop-inbox-pdf-shell';
     const toolbar = document.createElement('div');
     toolbar.className = 'desktop-inbox-pdf-toolbar';
+    // Page buttons are icons, their names as tips and labels (worded by their Chinese, words.js).
     const previous = document.createElement('button');
-    previous.className = 'soft-button';
+    previous.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-previous';
     previous.type = 'button';
-    previous.textContent = '上一页';
+    previous.setAttribute('aria-label', '上一页');
+    previous.dataset.desktopTip = '上一页';
     const status = document.createElement('span');
     status.className = 'desktop-inbox-pdf-page-status';
     status.setAttribute('aria-live', 'polite');
     const next = document.createElement('button');
-    next.className = 'soft-button';
+    next.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-next';
     next.type = 'button';
-    next.textContent = '下一页';
+    next.setAttribute('aria-label', '下一页');
+    next.dataset.desktopTip = '下一页';
     toolbar.append(previous, status, next);
     const canvasWrap = document.createElement('div');
     canvasWrap.className = 'desktop-inbox-pdf-canvas-wrap';

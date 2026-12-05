@@ -29,6 +29,17 @@
     i18n.set(element, key, values);
     return element;
   };
+  // An icon button of the page (toolbar-icons.css): its name, keyed, as its tip and for screen readers.
+  const iconButton = (key, icon) => {
+    const button = make('button', `icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-${icon}`);
+    button.type = 'button';
+    named(button, key);
+    return button;
+  };
+  const named = (element, key) => {
+    i18n.set(element, key, null, 'aria-label');
+    i18n.set(element, key, null, 'tip');
+  };
   // The paper's own words: never translated by the page.
   const own = (tag, text, className = '') => {
     const element = make(tag, className, text);
@@ -84,14 +95,16 @@
     return line;
   };
 
-  // How a part was checked and, where the check found something, what it found (the review's own words), as an
-  // Agent's card text says it (connected_notes._checked).
+  // How a part was checked: a status dot with its word as the tip and, where the check found something, what it
+  // found (the review's own words), as an Agent's card text says it (connected_notes._checked).
   const checked = ({ checked: state, check_note: note }) => {
     const tone = { verified: 'green', anchor_uncertain: 'yellow', flagged: 'red' }[state] || 'neutral';
     const line = make('span', 'desktop-research-muted');
-    line.append(make('span', `status-dot desktop-library-status-dot ${tone}`), document.createTextNode(' '),
-      keyed('span', `library.card.check.${['verified', 'anchor_uncertain', 'flagged'].includes(state) ? state : 'unknown'}`));
-    if (note) line.append(keyed('span', 'library.card.check.found'), own('span', String(note).replace(/\s+/g, ' ').trim()));
+    const dot = make('span', `status-dot desktop-library-status-dot ${tone}`);
+    dot.setAttribute('role', 'img');
+    named(dot, `library.card.check.${['verified', 'anchor_uncertain', 'flagged'].includes(state) ? state : 'unknown'}`);
+    line.append(dot);
+    if (note) line.append(document.createTextNode(' '), own('span', String(note).replace(/\s+/g, ' ').trim()));
     return line;
   };
 
@@ -119,8 +132,8 @@
     // A passage the card names that was not kept, or a place the card gave in its own words only.
     else passage.append(keyed('p', place.chunk_id ? 'library.card.passage.missing' : 'library.card.passage.none'));
     if (shown?.receipt?.pages && place.page_start !== null && place.page_start !== undefined && place.state !== 'unlocated') {
-      const show = keyed('button', 'library.card.page.show', null, 'soft-button');
-      show.type = 'button';
+      const show = iconButton('library.card.page.show', 'preview');
+      show.setAttribute('aria-expanded', 'false');
       show.addEventListener('click', () => void showPage(passage, show, Number(place.page_start)));
       passage.append(show);
     }
@@ -168,8 +181,11 @@
           list.append(sourceButton(holder, place, start + index, options));
         });
         if (key === 'library.card.candidates' && places.length > FEW_CANDIDATES) {
-          const count = keyed('button', 'library.card.candidates.count', { count:places.length }, 'text-button desktop-research-muted');
+          // The word and the number of candidates in a count badge; they open on it.
+          const count = make('button', 'text-button desktop-research-muted');
           count.type = 'button';
+          count.append(keyed('span', 'library.card.candidates'), document.createTextNode(' '),
+            make('span', 'count-badge', String(places.length)));
           count.setAttribute('aria-expanded', 'false');
           list.hidden = true;
           count.addEventListener('click', () => {
@@ -243,8 +259,10 @@
     });
     block.append(list);
     if (view.numbers.length > FIRST_NUMBERS) {
-      const all = keyed('button', 'library.card.numbers.all', { count:view.numbers.length }, 'text-button');
+      const all = make('button', 'text-button');
       all.type = 'button';
+      all.append(keyed('span', 'library.card.numbers.all'), document.createTextNode(' '),
+        make('span', 'count-badge', String(view.numbers.length)));
       all.addEventListener('click', () => {
         list.querySelectorAll('dt[hidden],dd[hidden]').forEach((item) => { item.hidden = false; });
         all.remove();
@@ -315,9 +333,17 @@
     return folded.childElementCount > 1 ? folded : null;
   };
 
+  // The card's version (file hash, when and by which model it was made) and its machine fields, folded.
   const machine = (view) => {
     const folded = make('details', 'desktop-copy-technical');
     folded.append(keyed('summary', 'library.card.machine'));
+    const version = make('p', 'desktop-research-muted');
+    version.append(keyed('span', 'library.card.version', { hash:String(view.version.sha256 || '').slice(0, 12) }));
+    for (const words of [view.version.made_at ? i18n.dateTime(view.version.made_at) : null, view.version.model]) {
+      if (words) version.append(document.createTextNode(' · '), own('span', words));
+    }
+    version.title = view.version.sha256 || '';
+    folded.append(version);
     const text = own('pre', JSON.stringify(view.machine || {}, null, 2), 'paper-review-source');
     folded.append(text);
     return folded;
@@ -332,13 +358,7 @@
     icon.setAttribute('aria-hidden', 'true');
     const question = view.question?.items?.[0];
     summary.append(head(question ? own('small', question) : keyed('small', 'library.card.open')), icon);
-    const version = make('p', 'desktop-research-muted');
-    version.append(keyed('span', 'library.card.version', { hash:String(view.version.sha256 || '').slice(0, 12) }));
-    for (const words of [view.version.made_at ? i18n.dateTime(view.version.made_at) : null, view.version.model]) {
-      if (words) version.append(document.createTextNode(' · '), own('span', words));
-    }
-    version.title = view.version.sha256 || '';
-    folded.append(summary, version);
+    folded.append(summary);
     if (!view.chunks_known) folded.append(keyed('p', 'library.card.no-chunks', null, 'desktop-research-muted'));
     for (const block of [field(view.question, 'library.card.question'), field(view.findings, 'library.card.findings'),
       numbers(view), limitations(view), more(view), machine(view)]) {
@@ -420,16 +440,16 @@
     const open = passage.querySelector('.desktop-inbox-pdf-shell');
     if (open) {
       open.remove();
-      i18n.set(button, 'library.card.page.show');
+      named(button, 'library.card.page.show');
+      button.setAttribute('aria-expanded', 'false');
       return;
     }
     const shell = make('div', 'desktop-inbox-pdf-shell');
     const toolbar = make('div', 'desktop-inbox-pdf-toolbar');
-    const previous = keyed('button', 'library.card.page.previous', null, 'soft-button');
+    const previous = iconButton('library.card.page.previous', 'previous');
     const status = make('span', 'desktop-inbox-pdf-page-status');
     status.setAttribute('aria-live', 'polite');
-    const next = keyed('button', 'library.card.page.next', null, 'soft-button');
-    previous.type = next.type = 'button';
+    const next = iconButton('library.card.page.next', 'next');
     toolbar.append(previous, status, next);
     const wrap = make('div', 'desktop-inbox-pdf-canvas-wrap');
     const canvas = make('canvas', 'desktop-inbox-pdf-canvas');
@@ -437,7 +457,8 @@
     shell.append(toolbar, wrap);
     i18n.set(status, 'library.card.reading-page');
     passage.append(shell);
-    i18n.set(button, 'library.card.page.hide');
+    named(button, 'library.card.page.hide');
+    button.setAttribute('aria-expanded', 'true');
     let pdf;
     try {
       pdf = await paperPdf();

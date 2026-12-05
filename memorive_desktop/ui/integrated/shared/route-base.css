@@ -2716,7 +2716,6 @@
 
 :is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-toolbar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:8px; padding:7px; border:1px solid var(--border-default); border-radius:9px; background:color-mix(in srgb,var(--surface-raised) 94%,transparent); box-shadow:var(--shadow-soft); }
 
-:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-toolbar button { min-width:72px; }
 
 :is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-page-status { min-width:88px; color:var(--text-secondary); font-family:var(--memo-font-code); font-size:var(--memo-size-small); text-align:center; }
 
