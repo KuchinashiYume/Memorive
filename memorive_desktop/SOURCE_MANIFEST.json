@@ -1,8 +1,8 @@
 {
   "schema": "MemoriveDesktopSourceSnapshot-v1",
-  "revision": "Memorive-2.00-release001",
-  "product_version": "2.00",
-  "candidate_revision": "Memorive-2.00-release001",
+  "revision": "Memorive-2.01-release001",
+  "product_version": "2.01",
+  "candidate_revision": "Memorive-2.01-release001",
   "selected_build_root": "memorive_desktop",
   "files": [
     {
@@ -1672,7 +1672,7 @@
     },
     {
       "path": "product/desktop/release_identity_binding.json",
-      "sha256": "acd65fc844c6331c58832ca4afe96d5be95ab80622de335182a4fe7d3684b467",
+      "sha256": "50900edde1d2da1398c41ae3b9f8ebb38b8e573020250a845060993ff80ceb62",
       "bytes": 1364
     },
     {
@@ -1747,8 +1747,8 @@
     },
     {
       "path": "product/desktop/update_release.json",
-      "sha256": "410e965d23721893feb2d34598f8f000552920a82d4a1cbe85214a96ea29a801",
-      "bytes": 3818
+      "sha256": "e15f404751b2f1308d1da069e23b4638eed09fed0eeaa1d5b5ec6cfdb295f90e",
+      "bytes": 2677
     },
     {
       "path": "product/desktop/update_service.py",
@@ -5672,7 +5672,7 @@
     },
     {
       "path": "source/memorive/platform/records/authors.py",
-      "sha256": "c4aa404e87d0bc47f7e4a41174c2a7c61470197138c1af5cc5a4729599a075a4",
+      "sha256": "591f824446e938256839c61cdbbb5b06bd106ed6cc4f1efefaedf14a2c277ab6",
       "bytes": 641
     },
     {

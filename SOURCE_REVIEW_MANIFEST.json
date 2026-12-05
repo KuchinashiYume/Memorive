@@ -1,6 +1,6 @@
 {
   "schema": "MemoriveSourceExportReview-v1",
-  "version": "2.00",
+  "version": "2.01",
   "public_release_authorized": false,
   "scope": "desktop, multilingual console and research skill",
   "files": [
@@ -1221,7 +1221,7 @@
     },
     {
       "path": "memorive_desktop/product/desktop/release_identity_binding.json",
-      "sha256": "acd65fc844c6331c58832ca4afe96d5be95ab80622de335182a4fe7d3684b467",
+      "sha256": "50900edde1d2da1398c41ae3b9f8ebb38b8e573020250a845060993ff80ceb62",
       "bytes": 1364
     },
     {
@@ -1231,8 +1231,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_release.json",
-      "sha256": "410e965d23721893feb2d34598f8f000552920a82d4a1cbe85214a96ea29a801",
-      "bytes": 3818
+      "sha256": "e15f404751b2f1308d1da069e23b4638eed09fed0eeaa1d5b5ec6cfdb295f90e",
+      "bytes": 2677
     },
     {
       "path": "memorive_desktop/product/desktop/update_service.py",
@@ -2391,17 +2391,17 @@
     },
     {
       "path": "SOURCE_VERSION.json",
-      "sha256": "820d014df55354caa80f70cbe0a33f52a3a69f871c33647ad3d0418715342866",
+      "sha256": "c3db69d6f589a83b024e91ca46518bbe21d5e50da1be2173983ec709b8067d65",
       "bytes": 832
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "7d5444281e7615038d09a7d47be60a9e308940640f6b89f24907170b85068716",
+      "sha256": "bb2a9a1f60bcb82126098d4313d64c63da7cd07ebc463559d16bfbc81c5971f1",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "374358f39a0fee0b8adff9a3c64b444740e0e18be9dc7c403d17b4f439f782dd",
+      "sha256": "9c095b15126d7c80796007a65020803800df3f9e480c6db40b94deaf439b575b",
       "bytes": 272309
     },
     {
@@ -10671,7 +10671,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/authors.py",
-      "sha256": "c4aa404e87d0bc47f7e4a41174c2a7c61470197138c1af5cc5a4729599a075a4",
+      "sha256": "591f824446e938256839c61cdbbb5b06bd106ed6cc4f1efefaedf14a2c277ab6",
       "bytes": 641
     },
     {
@@ -10681,7 +10681,7 @@
     },
     {
       "path": ".github/ISSUE_TEMPLATE/memory-beta.yml",
-      "sha256": "d653742689194afe5dad646717e7f12340d905e5a54b418ca7598bee9b143348",
+      "sha256": "dafcb45c45aeef87523c18b8fcae7ad75dfabb928a3edc7aaaa06d89eff1a08d",
       "bytes": 4499
     },
     {
