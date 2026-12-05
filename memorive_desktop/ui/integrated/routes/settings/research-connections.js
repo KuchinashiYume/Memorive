@@ -422,7 +422,7 @@
   let chosen;
   function show(){
     chosen=review(preview,m,item=>[
-      ...item.attachment_suggestions?.length?[make('small',t('书目中的附件提示：')+item.attachment_suggestions.join('；'))]:[],
+      ...item.attachment_suggestions?.length?[make('small',t('书目中的附件提示')+Memorive.i18n.marks().colon+item.attachment_suggestions.join(Memorive.i18n.marks().semicolon))]:[],
       ...bibliography?[button('关联本地附件',async()=>{
         const r=await window.pywebview.api.memo_pick_materials();
         if(r.paths?.[0]){

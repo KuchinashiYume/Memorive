@@ -2,7 +2,7 @@
    Chinese, English, Japanese. A new text gets a key (shared/i18n.js) instead; these are the older texts of hints, errors and
    rare states, and the Chinese that the services give the page.
    A pattern stands for a text with parts that change: {0#} a number, {0t} a time of day, {0b} the size of a file, {0w} a word, {0*} a
-   text that is translated itself, {0} any text. Titles of papers and conversations go through the same translation, so a pattern
+   text that is translated itself, {0l} a list joined with 、 (English joins it with commas), {0} any text. Titles of papers and conversations go through the same translation, so a pattern
    whose fixed part is ordinary words counts only in its place: inside an element with data-words="<place>", or in the attributes of
    one with data-words-label="<place>" (a toast and the live region are the place "toast"). In the places "parts", "commas" and "lines"
    the text is made of pieces that are translated one by one.
@@ -31,6 +31,8 @@ Memorive.words = (() => {
     '模型标识': ['Model ID', 'モデル ID'],
     // Whole, before the pattern 例如 {0}, which would leave 我的 in Chinese.
     '例如 我的 LM Studio': ['e.g. My LM Studio', '例：自分の LM Studio'],
+    // The thinking mode of a CLI model (routes/settings/settings.js).
+    '例如 high 或 xhigh': ['e.g. high or xhigh', '例：high または xhigh'],
     // Button labels of routes/settings/icons.js.
     '打开': ['Open', '開く'],
     '定位': ['Locate', '場所を表示'],
@@ -45,6 +47,15 @@ Memorive.words = (() => {
     '判断类异源校对': ['Analysis check', '分析の確認'],
     '人工最终复核包': ['Final human review pack', '人による最終確認パック'],
     '文件夹清单': ['Folder list', 'フォルダー一覧'],
+    '数据分析摘要': ['Data review summary', 'データ確認の要約'],
+    '逻辑分析报告': ['Logic review report', '論理確認レポート'],
+    '数据核查记录': ['Data review record', 'データ確認の記録'],
+    '逻辑核查记录': ['Logic review record', '論理確認の記録'],
+    // The name of the expression pack shipped with Memorive (product/desktop/assets/expression_packs/kaomoji/pack.json).
+    '颜文字': ['Kaomoji', '顔文字'],
+    // The two review reports among a paper's files in the library (visible_kinds of documents/library/product_controller.py).
+    '数据分析摘要.md': ['Data review summary.md', 'データ確認の要約.md'],
+    '逻辑分析报告.md': ['Logic review report.md', '論理確認レポート.md'],
     '模型评分': ['Model scores', 'モデルのスコア'],
     '模型资料与报价': ['Model details and prices', 'モデルの情報と価格'],
     '汇率': ['Exchange rates', '為替レート'],
@@ -71,7 +82,7 @@ Memorive.words = (() => {
     '尚未配置 API 或 CLI 模型': ['No API or CLI model is set up', 'API または CLI のモデルが設定されていません'],
     '请先在“模型服务与 API”或“CLI 接入”中保存模型': ['Save a model in “Model Services & API” or “CLI Access” first', '先に「モデルサービスと API」または「CLI 接続」でモデルを保存してください'],
     '待检测': ['Not checked yet', '未確認'],
-    '已取消恢复默认，当前设置未改变。': ['Restore cancelled; the settings are unchanged.', '既定値への復元を取り消しました。設定は変わっていません。'],
+    '已取消恢复默认，当前设置未改变。': ['Restore canceled; the settings are unchanged.', '既定値への復元を取り消しました。設定は変わっていません。'],
     '在文件资源管理器中显示': ['Show in File Explorer', 'エクスプローラーで表示'],
     '文本 / Markdown': ['Text / Markdown', 'テキスト / Markdown'],
     '处理中…': ['Processing…', '処理中…'],
@@ -273,7 +284,7 @@ Memorive.words = (() => {
     '任务状态已变化，请重新确认删除。': ['The task has changed; confirm the deletion again.', 'タスクの状態が変わりました。削除をもう一度確認してください。'],
     '任务状态已变化，请刷新查看。': ['The task has changed; refresh to see it.', 'タスクの状態が変わりました。更新して確認してください。'],
     '已请求取消，任务停止后会移出收件箱。': ['Cancelling; the file leaves the inbox once the task stops.', 'キャンセルを要求しました。タスクの停止後に受信箱から外れます。'],
-    '已取消任务并移出收件箱。': ['The task was cancelled and the file left the inbox.', 'タスクをキャンセルし、受信箱から外しました。'],
+    '已取消任务并移出收件箱。': ['The task was canceled and the file left the inbox.', 'タスクをキャンセルし、受信箱から外しました。'],
     '已从收件箱移除，可在本次会话撤销。': ['Removed from the inbox; you can undo this until Memorive closes.', '受信箱から外しました。Memorive を閉じるまでは元に戻せます。'],
     '上一页': ['Previous page', '前のページ'],
     '下一页': ['Next page', '次のページ'],
@@ -499,10 +510,10 @@ Memorive.words = (() => {
     '步骤 09 · 人工判断': ['Step 09 · Human judgment', 'ステップ 09 · 人による判断'],
     '任务状态尚未识别。': ['The task\'s state is unknown.', 'タスクの状態が不明です。'],
     '文献处理状态尚未识别。': ['The document task\'s state is unknown.', '文献処理の状態が不明です。'],
-    '文献处理任务已取消。': ['The document task was cancelled.', '文献処理タスクをキャンセルしました。'],
+    '文献处理任务已取消。': ['The document task was canceled.', '文献処理タスクをキャンセルしました。'],
     '精炼任务已经完成。': ['The refinement is done.', '精製が完了しました。'],
     '精炼任务执行异常。': ['The refinement failed.', '精製に失敗しました。'],
-    '精炼任务已取消。': ['The refinement was cancelled.', '精製をキャンセルしました。'],
+    '精炼任务已取消。': ['The refinement was canceled.', '精製をキャンセルしました。'],
     '任务已完成，但历史源文件不可用；其他工作日志仍可查看': ['Done, but the source files are no longer available; other log entries are', '完了しましたが、元のファイルを利用できません。他の記録は表示できます'],
     '任务已完成；资料库产物投影暂不可用，工作日志已继续加载': ['Done; the library outputs cannot be listed right now', '完了しました。ライブラリの成果物を今は表示できません'],
     '已设置暂停点；执行到此节点前停止。': ['Pause set; the task stops before this step.', '一時停止を設定しました。このノードの前で止まります。'],
@@ -545,6 +556,28 @@ Memorive.words = (() => {
     'Memorive 确定性执行': ['Memorive, without a model', 'Memorive（モデルなし）'],
     '用户 / 不调用模型': ['You / no model call', 'ユーザー / モデル呼び出しなし'],
     '自动选另一家的模型核对': ['Another vendor\'s model checks, chosen automatically', '別の提供元のモデルを自動で選んで確認'],
+    // Steps of the sample task (memorive/desktop/current_task/product_controller.py) and of the
+    // nine-step contract (contracts.py) that the table above does not have.
+    '文档处理与内容理解': ['Document processing and understanding', '文書の処理と内容理解'],
+    '转换、清洗、切块、内容理解与复杂版面/OCR': ['Convert, clean, chunk, understand content, complex layouts and OCR', '変換、整形、分割、内容理解、複雑なレイアウトと OCR'],
+    '为 chunk 生成可检索的向量嵌入': ['Make searchable embeddings for the chunks', 'チャンクの検索用ベクトル埋め込みを生成'],
+    '生成 chunk 向量嵌入': ['Make chunk embeddings', 'チャンクのベクトル埋め込みを生成'],
+    '忠实抽取并生成待处理 Card': ['Extract faithfully into cards to process', '忠実に抽出して処理待ちの Card を作成'],
+    '回到原文核对字段、来源与搬运准确性': ['Check fields, sources and accuracy against the original', '原文に戻り、項目・出典・転記の正確さを確認'],
+    '按蒸馏模型自动选择异源校核者': ['A checker from another vendor, chosen by the distilling model', '蒸留モデルに応じて別の提供元の確認モデルを自動選択'],
+    '根据准入规则形成可用或隔离状态': ['Mark each card usable or set aside by the admission rules', '受入の規則で使用可能か隔離かを決定'],
+    '用 02 的同一嵌入空间检索并组装分析材料': ['Search in step 02\'s embedding space and assemble the analysis material', '02 と同じ埋め込み空間で検索し、分析資料を組み立てる'],
+    '从原文组装分析上下文，可使用 02 的向量排序': ['Assemble the analysis context from the original; may use step 02\'s vector ranking', '原文から分析の文脈を組み立てる。02 のベクトル順位も使える'],
+    '同步 02': ['Same as 02', '02 と同じ'],
+    '同步 02 · 尚未选择向量嵌入模型': ['Same as 02 · No embedding model chosen yet', '02 と同じ · 埋め込みモデル未選択'],
+    '基于已选材料生成分析建议': ['Suggest an analysis from the chosen material', '選んだ資料から分析案を作成'],
+    '核对分析结论与引用证据': ['Check the analysis findings against the cited evidence', '分析の結論と引用した根拠を確認'],
+    '完成最终判断与写作': ['Make the final judgement and write', '最終判断と執筆を行う'],
+    // Model choices of the sample task's check steps (routes/tasks/view.js).
+    'GPT-5 · 异源校核': ['GPT-5 · Check by another vendor', 'GPT-5 · 別の提供元で確認'],
+    'Claude Sonnet 5 · 异源校核': ['Claude Sonnet 5 · Check by another vendor', 'Claude Sonnet 5 · 別の提供元で確認'],
+    'GPT-5 · 独立核对': ['GPT-5 · Independent check', 'GPT-5 · 独立した確認'],
+    'DeepSeek V4 Pro · 独立核对': ['DeepSeek V4 Pro · Independent check', 'DeepSeek V4 Pro · 独立した確認'],
     '冻结研究设置': ['Fix the research settings', '研究設定を固定'],
     '检索文献来源': ['Search the sources', '文献ソースを検索'],
     '核验身份与本地关系': ['Check identity and relation to your library', '文献の同一性とライブラリとの関係を確認'],
@@ -561,12 +594,13 @@ Memorive.words = (() => {
     '元数据与本地规则 · 不调用模型': ['Metadata and local rules · no model call', 'メタデータとローカル規則 · モデル呼び出しなし'],
     '本机 Codex 会话': ['Local Codex session', 'ローカルの Codex 会話'],
     '本机 Claude Code 会话': ['Local Claude Code session', 'ローカルの Claude Code 会話'],
-    '用户主动录入的当前可见网页会话': ['Web conversation you recorded from the page', 'ページから記録したウェブの会話'],
+    '用户主动录入的当前可见网页会话': ['Recorded from the current web page', '表示中のウェブページから記録'],
     '网页会话本地只读库中的完整会话': ['Complete conversation in the local read-only store', 'ローカルの読み取り専用ライブラリにある完全な会話'],
     'DeepSeek 官方导出': ['DeepSeek official export', 'DeepSeek 公式エクスポート'],
     'DeepSeek 官方导出的本机只读会话': ['Local read-only session from the DeepSeek official export', 'DeepSeek 公式エクスポートのローカル読み取り専用会話'],
     'Gemini 官方活动导出的本机只读会话': ['Local read-only session from the Gemini activity export', 'Gemini 公式アクティビティのローカル読み取り専用会話'],
     '网页可见内容的本机只读记录': ['Local read-only record of what the page showed', 'ページに表示された内容のローカル記録'],
+    '历史浏览器当前页只读快照（兼容）': ['Read-only snapshot of a browser page from an older version', '旧バージョンで保存したブラウザーページの読み取り専用スナップショット'],
     '网页会话本地只读库同步失败，可保留身份后再次同步': ['The local store of web conversations was not synced; sync again', 'ウェブ会話のローカルライブラリを同期できませんでした。もう一度同期できます'],
     '通用 AI 网页 · 当前页录入': ['AI web page · recorded from the page', 'AI のページ · ページから記録'],
     '千问网页 · 当前页录入': ['Qwen on the web · recorded from the page', 'Qwen（ウェブ） · ページから記録'],
@@ -617,6 +651,11 @@ Memorive.words = (() => {
     '已复用成绩': ['earlier score reused', '以前の得点を再利用'],
     '未公开': ['not published', '非公開'],
     '已保留旧数据': ['the old data is kept', '以前のデータを保持'],
+    // After 更新失败 · when an external source is updated (routes/settings/external-sources.js).
+    '请检查网络': ['check the network', 'ネットワークを確認してください'],
+    // Before the attachments a bibliography names (routes/settings/research-connections.js).
+    '书目中的附件提示': ['Attachments named in the bibliography', '書誌に記載された添付ファイル'],
+    '地址不可用': ['the address cannot be used', 'このアドレスは使えません'],
     '暂无可用缓存': ['no cache to use', '利用できるキャッシュがありません'],
     '行数': ['Lines', '行数'],
     '页数': ['Pages', 'ページ数'],
@@ -697,7 +736,7 @@ Memorive.words = (() => {
     '启用 此来源': ['Turn on this source', 'この情報源を有効にする'],
     '删除接入': ['Delete this client', '接続を削除'],
     '取消精炼任务': ['Cancel the refinement', '精製タスクを取り消す'],
-    '已取消精炼任务并从收件箱移除。': ['Refinement cancelled and removed from the inbox.', '精製タスクを取り消し、受信箱から外しました。'],
+    '已取消精炼任务并从收件箱移除。': ['Refinement canceled and removed from the inbox.', '精製タスクを取り消し、受信箱から外しました。'],
     '其他正式文档': ['Other documents', 'その他の文書'],
     'Memorive 文档类型': ['Memorive document type', 'Memorive の文書の種類'],
     '已处理': ['Processed', '処理済み'],
@@ -786,7 +825,7 @@ Memorive.words = (() => {
     '改用内置配置': ['Use the built-in configuration', '組み込みの設定に戻す'],
     '还没有选模型：先读取模型，再从列表里选一个。': ['No model chosen yet: read the models, then choose one from the list.', 'まだモデルが選ばれていません。モデルを読み込んでから一覧で選んでください。'],
     '这个接口目前不提供这个模型。': ['This interface does not offer this model at present.', 'このインターフェースは現在このモデルを提供していません。'],
-    '没能认出 Kimi 的区域，请在接口格式里选你买的那个区域。': ['The Kimi region was not recognised. Choose the region you bought in the interface format.', 'Kimi のリージョンを判別できませんでした。インターフェース形式で購入したリージョンを選んでください。'],
+    '没能认出 Kimi 的区域，请在接口格式里选你买的那个区域。': ['The Kimi region was not recognized. Choose the region you bought in the interface format.', 'Kimi のリージョンを判別できませんでした。インターフェース形式で購入したリージョンを選んでください。'],
     '接口拒绝了当前凭据，请检查 API Key 和认证方式。': ['The interface refused the current credential. Check the API key and the authentication.', 'インターフェースが現在の認証情報を拒否しました。API キーと認証方式を確認してください。'],
     '连接成功，但这个目录里没有这个模型；可以读取模型重新选。': ['Connected, but this catalog does not list this model. Read the models to choose again.', '接続できましたが、このカタログにはこのモデルがありません。モデルを読み込んで選び直せます。'],
     '目录里没有列出模型；可以在高级模式里手填模型 ID。': ['The catalog lists no models; you can type the model ID in advanced mode.', 'カタログにモデルがありません。高度モードでモデル ID を入力できます。'],
@@ -839,11 +878,13 @@ Memorive.words = (() => {
     ['{0#} 条消息', '{0} messages', 'メッセージ {0} 件'],
     ['昨天 {0t}', 'Yesterday {0}', '昨日 {0}'],
     ['今天 {0t}', 'Today {0}', '今日 {0}'],
+    // The tip of the library's confirm-review button once the review is confirmed (routes/library/view.js).
+    ['复核通过 · {0*}', 'Review passed · {0}', '確認済み · {0}'],
     ['{0#} 个模型 · 更新失败', '{0} models · update failed', 'モデル {0} 件 · 更新に失敗'],
     ['{0#} 种币种 · 更新失败', '{0} currencies · update failed', '通貨 {0} 種 · 更新に失敗'],
     ['再次点击取消 · {0#}s', 'Click again to cancel · {0}s', 'もう一度押すと取り消し · {0}s'],
     ['凭据保存失败：{0*}', 'Credential not saved: {0}', '資格情報を保存できません：{0}'],
-    ['{0*}CLI 报告的模型：{1}', '{0} Models the CLI reported: {1}', '{0} CLI が報告したモデル：{1}'],
+    ['{0*}CLI 报告的模型：{1l}','{0} Models the CLI reported: {1}', '{0} CLI が報告したモデル：{1}'],
     ['配置检查通过 · {0#} 个模型', 'Settings check passed · {0} models', '設定の確認に合格 · モデル {0} 件'],
     ['CLI 配置未保存：{0*}', 'CLI settings not saved: {0}', 'CLI の設定を保存できません：{0}'],
     ['保存失败：{0*}', 'Not saved: {0}', '保存できません：{0}'],
@@ -853,7 +894,7 @@ Memorive.words = (() => {
     ['网络检查失败：{0*}', 'Network check failed: {0}', 'ネットワーク確認に失敗：{0}'],
     ['通知测试结果：{0}', 'Notification test: {0}', '通知テストの結果：{0}'],
     ['本地凭据状态：{0}', 'Local credential: {0}', 'ローカルの資格情報：{0}'],
-    ['实时目录：{0}', 'Current catalog: {0}', '現在の一覧：{0}'],
+    ['实时目录：{0l}','Current catalog: {0}', '現在の一覧：{0}'],
     ['已在当前实时模型目录中确认{0*}可用。', '{0} is available in the current model catalog.', '現在のモデル一覧で{0}を利用できることを確認しました。'],
     ['CLI 模型验证失败：{0*}', 'CLI model not verified: {0}', 'CLI モデルの検証に失敗：{0}'],
     ['当前映射没有可执行考试：{0}', 'No exam can run for this mapping: {0}', 'この割り当てで実施できる試験がありません：{0}'],
@@ -964,7 +1005,7 @@ Memorive.words = (() => {
     ['像素 {0w} · {1b}', 'Pixels {0} · {1}', 'ピクセル {0} · {1}'],
     ['属性 {0w} · {1b}', 'Property {0} · {1}', '属性 {0} · {1}'],
     ['{0*} {1#} · 会话精炼队列', '{0} {1} · refinement queue', '{0} {1} · 精製の待機列'],
-    ['[本地] {0}', '[Local] {0}', '[ローカル] {0}'],
+    ['[本地] {0*}', '[Local] {0}', '[ローカル] {0}'],
     ['{0#} 个模型 · —', '{0} models · —', 'モデル {0} 件 · —'],
     ['{0#} 种币种 · —', '{0} currencies · —', '通貨 {0} 種 · —'],
     ['{0#} 种币种 · {1*}', '{0} currencies · {1}', '通貨 {0} 種 · {1}'],
@@ -990,6 +1031,7 @@ Memorive.words = (() => {
     ['同来源百分位（{0#} 个模型）', 'percentile within the source ({0} models)', '同じソース内の百分位（{0} モデル）'],
     ['来源思考档 {0}（与当前档位不同）', 'the source\'s thinking level {0} (not the current one)', 'ソースの思考レベル {0}（現在と異なる）'],
     ['来源思考档 {0}', 'the source\'s thinking level {0}', 'ソースの思考レベル {0}'],
+    ['来源思考档：{0w} · 与当前档位不同', 'The source\'s thinking level: {0} · not the current one', 'ソースの思考レベル：{0} · 現在と異なる'],
     ['来源思考档：{0}', 'The source\'s thinking level: {0}', 'ソースの思考レベル：{0}'],
     ['来源置信区间：{0}', 'The source\'s confidence interval: {0}', 'ソースの信頼区間：{0}'],
     ['合计 {0#}% · 相关性 {1#}%', 'Total {0}% · Relevance {1}%', '合計 {0}% · 関連性 {1}%'],
@@ -1029,6 +1071,11 @@ Memorive.words = (() => {
       ['更新 {0*}', 'Update {0}', '{0} を更新'],
       ['{0*} · 相关：{1}', '{0} · relevant: {1}', '{0} · 関連：{1}'],
       ['{0} · 已停用', '{0} · no longer used', '{0} · 使用停止'],
+    ],
+    // A label and its text: a model's score from a leaderboard (routes/settings/external-sources.js), the state of a CLI
+    // template's capability (routes/settings/settings.js). With the place parts, 'a：b · c：d' is read label by label.
+    labelled: [
+      ['{0*}：{1*}', '{0}: {1}', '{0}：{1}'],
     ],
     library: [
       ['状态：{0*}', 'Status: {0}', '状態：{0}'],
@@ -1074,16 +1121,16 @@ Memorive.words = (() => {
     ],
   };
 
-  const KINDS = { '#': '\\d[\\d,.]*', t: '\\d\\d:\\d\\d', b: '[\\d.]+ [KM]?B', w: '\\S+', '*': '[^\n]+?', '': '[^\n]+?' };
+  const KINDS = { '#': '\\d[\\d,.]*', t: '\\d\\d:\\d\\d', b: '[\\d.]+ [KM]?B', w: '\\S+', '*': '[^\n]+?', l: '[^\n]+?', '': '[^\n]+?' };
   const compile = ([chinese, ...shown]) => {
-    const parts = chinese.split(/\{(\d)([#tbw*]?)\}/), order = [];
+    const parts = chinese.split(/\{(\d)([#tbw*l]?)\}/), order = [];
     let regex = '', longest = '';
     for (let i = 0; i < parts.length; i += 3) {
       regex += parts[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       if (parts[i].length > longest.length) longest = parts[i];
       if (i + 1 < parts.length) {
         regex += `(${KINDS[parts[i + 2]]})`;
-        order.push([parts[i + 1], parts[i + 2] === '*']);
+        order.push([parts[i + 1], parts[i + 2]]);
       }
     }
     return { regex: new RegExp(`^${regex}$`), longest, order, shown };
@@ -1102,7 +1149,8 @@ Memorive.words = (() => {
       for (const row of rows || []) {
         const found = source.includes(row.longest) && row.regex.exec(source);
         if (!found) continue;
-        const values = Object.fromEntries(row.order.map(([number, again], i) => [number, again ? translate(found[i + 1]) : found[i + 1]]));
+        const values = Object.fromEntries(row.order.map(([number, kind], i) => [number,
+          kind === '*' ? translate(found[i + 1]) : kind === 'l' && column === 0 ? found[i + 1].replaceAll('、', ', ') : found[i + 1]]));
         return row.shown[column].replace(/\{(\d)\}/g, (_whole, number) => values[number]);
       }
     }

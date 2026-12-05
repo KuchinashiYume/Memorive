@@ -34,12 +34,12 @@ def review_reply(check,rows,question='',language_context=None):
         claim=re.sub(CITATION_MARK,'',texts[row['id']]).strip()
         labels={'SUPPORTED':('有支持','Supported','支持あり'),'PARTIAL':('部分支持','Partial support','部分的支持'),'UNSUPPORTED':('缺少支持','Unsupported','支持なし'),'CONFLICT':('存在冲突','Conflicting evidence','証拠と矛盾'),'NEEDS_REVIEW':('需复核','Needs review','要確認'),'NOT_REVIEWED':('未审核','Not reviewed','未確認')}
         number=next(i for i,c in enumerate(check['claims'],1) if c['id']==row['id'])
-        line=f"{number}. {claim}\n{say(lang,*labels[row['status']])}：{row['reason']}"
+        line=f"{number}. {claim}\n{say(lang,*labels[row['status']])}{say(lang,'：',': ','：')}{row['reason']}"
         if row.get('conditions'):
             line+='\n'+say(lang,'适用条件：','Conditions: ','適用条件：')+row['conditions']
         if row.get('mechanical_issues'):
             from memorive.platform.language.evidence import generated
-            line+='\n'+ '；'.join(generated(issue,language_context) for issue in row['mechanical_issues'])
+            line+='\n'+say(lang,'；','; ','；').join(generated(issue,language_context) for issue in row['mechanical_issues'])
         for i,ref in enumerate(refs,1):
             line=re.sub(r'\[?'+re.escape(ref['id'])+r'\]?',f'[{i}]',line)
         if citations:
@@ -59,9 +59,9 @@ def coverage_reply(check,lang='zh'):
         for source in facet['sources']:
             state_labels={'partial':('上下文中有线索，充分性未核实','Context contains leads; sufficiency unassessed','コンテキスト内に手掛かりあり、十分性未確認'),'missing':('线索未进入上下文','Leads omitted from context','手掛かりはコンテキスト外'),'not_assessed':('加载范围内未定位线索','No lead located in loaded excerpts','読み込み範囲で手掛かり未特定'),'covered':('已覆盖','Covered','確認済み')}
             state=say(lang,*state_labels[source['status']])
-            states.append(source['title']+'：'+state)
+            states.append(source['title']+say(lang,'：',': ','：')+state)
         labels={'conditions':('研究对象与条件','Objects and conditions','対象と条件'),'methods':('方法与比较基线','Methods and baselines','方法と比較基準'),'sample':('样本与独立性','Samples and independence','標本と独立性'),'results':('结果与不确定性','Results and uncertainty','結果と不確実性'),'limitations':('局限与相反证据','Limitations and contrary evidence','限界と反証'),'question':('本次问题','Current question','今回の質問')}
-        lines.append(say(lang,*labels[facet['id']])+'\n'+'；'.join(states))
+        lines.append(say(lang,*labels[facet['id']])+'\n'+say(lang,'；','; ','；').join(states))
     return '\n\n'.join(lines),check['retained_evidence']
 
 def run_if_requested(ws,identity,question):

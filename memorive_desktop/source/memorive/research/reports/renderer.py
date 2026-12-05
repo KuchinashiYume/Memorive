@@ -130,7 +130,7 @@ def _attention(digest: dict, narrative: dict | None, numbers: dict[str, int]) ->
             if item["event_id"] in cited or item["event_id"] in shown:
                 continue
             shown.add(item["event_id"])
-            lines.append(f"- {tr(title)}：{_when(item['occurred_at'], kind)} · {_text(item['text'], 'text')}"
+            lines.append(f"- {tr(title)}{tr('：')}{_when(item['occurred_at'], kind)} · {_text(item['text'], 'text')}"
                          f"{_refs([item['event_id']], numbers)}")
     return "\n".join(lines) or tr("- 没有需要马上处理的事。")
 

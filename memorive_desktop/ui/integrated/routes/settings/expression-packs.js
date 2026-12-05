@@ -32,6 +32,8 @@
    return n;
  };
  const plain=text=>Object.assign(document.createElement('span'),{textContent:text});
+ // A pack's name as written by its maker; the name of the pack shipped with Memorive is in the page's language.
+ const named=pack=>pack.builtin?t(pack.name):pack.name;
  function status(text,error=false){
    const n=q('#settings-expression-pack-status');
    n.textContent=text;
@@ -59,7 +61,7 @@
  // A row: preview, name, who made it, version and state, and what can be done.
  function row(pack,actions){
    const r=el('div',null,'desktop-settings-control-row memo-dev-client desktop-expression-pack'),text=el('span',null),title=el('strong',null);
-   title.textContent=pack.name||pack.folder;
+   title.textContent=named(pack)||pack.folder;
    title.dataset.desktopNoTranslate='true';
    const about=el('small',null);
    if(pack.error){
@@ -101,11 +103,11 @@
        continue;
      }
      const actions=[];
-     if(!pack.installed)actions.push(button('安装','import',pack.name,async()=>changed(await api().expression_pack_use({id:pack.id}),t('已安装')+' · '+pack.name)));
+     if(!pack.installed)actions.push(button('安装','import',named(pack),async()=>changed(await api().expression_pack_use({id:pack.id}),t('已安装')+' · '+named(pack))));
      else{
-       if(!pack.active)actions.push(button('使用','confirm',pack.name,async()=>changed(await api().expression_pack_use({id:pack.id}),t('使用中')+' · '+pack.name)));
-       actions.push(button(pack.builtin?'卸载':'卸载（移到回收站）','trash',pack.name,
-         async()=>changed(await api().expression_pack_remove({id:pack.id}),t('已卸载')+' · '+pack.name)));
+       if(!pack.active)actions.push(button('使用','confirm',named(pack),async()=>changed(await api().expression_pack_use({id:pack.id}),t('使用中')+' · '+named(pack))));
+       actions.push(button(pack.builtin?'卸载':'卸载（移到回收站）','trash',named(pack),
+         async()=>changed(await api().expression_pack_remove({id:pack.id}),t('已卸载')+' · '+named(pack))));
      }
      list.append(row(pack,actions));
    }

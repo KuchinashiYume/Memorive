@@ -376,6 +376,8 @@
     dialog.append(body);
     const sourceLocale=report.language_context?.template_locale||report.language_context?.effective_output_locale||'en-US';
     const rt=s=>copy[s]?.[sourceLocale==='ja-JP'?1:sourceLocale==='en-US'?0:2]||s;
+    // Punctuation between a label and its text and between items, in the report's language like rt.
+    const english=sourceLocale==='en-US',{colon,comma}=Memorive.i18n.marks(sourceLocale);
     const scope=report.scope||{},summary=el('dl',null,'paper-review-facts');
     body.append(el('h4',rt('已检查范围')),summary);
     const fact=(title,value)=>{if(value!=null){summary.append(el('dt',rt(title)),el('dd',String(value)));}};
@@ -411,7 +413,7 @@
     for(const note of report.missing_parameters||[])body.append(el('p',rt(note)));
     const issues=new Map();
     for(const issue of report.input_issues||[])issues.set(issue.kind,[...(issues.get(issue.kind)||[]),'L'+issue.line]);
-    for(const [kind,lines] of issues)body.append(el('p',rt(kind)+'：'+lines.join('、')));
+    for(const [kind,lines] of issues)body.append(el('p',rt(kind)+colon+lines.join(comma)));
     const statuses={COMPATIBLE:'条件相容',INCONSISTENT:'条件不相容',INSUFFICIENT_INFORMATION:'信息不足',INPUT_ERROR:'输入问题',NOT_APPLICABLE:'不适用'};
     if(report.checks?.length)body.append(el('h4',rt('核查结果')));
     const records=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
@@ -419,12 +421,12 @@
       const d=el('details',null,'paper-review-check');
       d.open=check.status!=='COMPATIBLE';
       d.append(el('summary',rt(ruleNames[check.type]||check.type)+' · '+rt(statuses[check.status]||check.status)));
-      if(check.reason)d.append(el('p',copy[check.reason]?rt(check.reason):rt('没有完成核查')+'（'+check.reason+'）'));
-      if(check.calculation?.formula)d.append(el('p',rt('公式')+'：'+check.calculation.formula));
-      for(const key of ['expected','expected_interval','reported_interval'])if(check.calculation?.[key]!=null)d.append(el('p',rt(key==='reported_interval'?'报告区间':'期待区间')+'：'+[].concat(check.calculation[key]).map(v=>String(v).replace(/^(-?\d+\.\d{6})\d+$/,'$1…')).join(' — ')));
-      if(check.missing?.length)d.append(el('p',rt('缺少参数')+'：'+check.missing.map(k=>rt(inputNames[k.split('.')[1]]||paramNames[k.split('.')[1]]||k)).join('、')));
+      if(check.reason)d.append(el('p',copy[check.reason]?rt(check.reason):rt('没有完成核查')+(english?' ('+check.reason+')':'（'+check.reason+'）')));
+      if(check.calculation?.formula)d.append(el('p',rt('公式')+colon+check.calculation.formula));
+      for(const key of ['expected','expected_interval','reported_interval'])if(check.calculation?.[key]!=null)d.append(el('p',rt(key==='reported_interval'?'报告区间':'期待区间')+colon+[].concat(check.calculation[key]).map(v=>String(v).replace(/^(-?\d+\.\d{6})\d+$/,'$1…')).join(' — ')));
+      if(check.missing?.length)d.append(el('p',rt('缺少参数')+colon+check.missing.map(k=>rt(inputNames[k.split('.')[1]]||paramNames[k.split('.')[1]]||k)).join(comma)));
       const mismatched=check.calculation?.mismatched_reported_fields;
-      if(mismatched?.length)d.append(el('p',rt('与原始值不相容')+'：'+mismatched.map(key=>rt(inputNames[key])).join('、')));
+      if(mismatched?.length)d.append(el('p',rt('与原始值不相容')+colon+mismatched.map(key=>rt(inputNames[key])).join(comma)));
       for(const id of check.input_ids||[]){
         const row=records.get(id);
         if(row){
@@ -440,7 +442,7 @@
       section.append(el('h4',finding.claim),el('p',rt(finding.reasoning)),el('p',rt(finding.alternative_explanation)));
       if(finding.escalation_limited)section.append(el('p',rt(finding.escalation_limited)));
       for(const ref of finding.citations||[])section.append(el('blockquote','L'+ref.line+' · '+ref.quote,'paper-review-source'));
-      if(finding.missing_material?.length)section.append(el('p',rt('待补材料')+'：'+finding.missing_material.join('、')));
+      if(finding.missing_material?.length)section.append(el('p',rt('待补材料')+colon+finding.missing_material.join(comma)));
       body.append(section);
     }
     if(report.records?.length){

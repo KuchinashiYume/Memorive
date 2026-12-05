@@ -1292,7 +1292,9 @@
     if(service.adapter_id==='command_template') {
       const labels={structured_output:'结构化输出',images:'图像',usage:'用量'};
       const text=Object.entries(service.template.capabilities).map(([key,declared])=>`${labels[key]}：${!declared?'未支持':model.connection_status==='INVALID'?'已失效':model.verification?.capabilities?.includes(key)?'已验证':'待测'}`).join(' · ');
-      validationCard.append(create('small','',text));
+      const states=create('small','',text);
+      states.dataset.words='labelled parts';
+      validationCard.append(states);
     }
     row.append(head, grid, validationCard);
     return row;
@@ -1523,7 +1525,11 @@
     const selected = projection?.settings?.profile_ref || '';
     select.replaceChildren(new Option(uiText('refinement.model.none', '未配置模型'), ''));
     for (const model of projection?.model_options || []) {
-      select.append(new Option(model.display_name, model.profile_ref));
+      // A model that cannot refine says why after its name; the two parts are translated one by one.
+      const option = new Option([model.display_name, model.execution_eligible === true ? '' : model.disabled_reason]
+        .filter(Boolean).join(' · '), model.profile_ref);
+      option.dataset.words = 'parts';
+      select.append(option);
     }
     select.value = [...select.options].some((option) => option.value === selected) ? selected : '';
     setSwitch('settings-refinement-tasks', projection?.settings?.include_tasks !== false);
@@ -4201,7 +4207,9 @@
   document.addEventListener('click', (event) => {
     const target = event.target.closest('button');
     if (!target || !root.contains(target)) return;
-    const fail = (prefix) => (error) => showToast(`${prefix}：${error.message}`);
+    // What failed and why, each in the page's language, joined by that language's colon.
+    const fail = (prefix) => (error) => showToast([prefix, error.message].map((text) => Memorive.app?.translate?.(text) || text)
+      .join(Memorive.i18n.marks().colon));
 
     if(target.id==='settings-cli-add'||target.dataset.cliTemplateAction){
       stopOriginal(event);

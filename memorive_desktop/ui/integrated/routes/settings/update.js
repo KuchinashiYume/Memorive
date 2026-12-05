@@ -27,7 +27,7 @@
     DOWNLOADING:['正在下载，可继续使用。','Downloading. You can keep working.','ダウンロード中です。作業を続けられます。'],
     VERIFIED:['下载已验证。启动更新助手后，请正常退出此实例。','Download verified. Open the assistant, then exit this instance normally.','ダウンロードを検証しました。アシスタントを開いてから通常の操作でこのインスタンスを終了してください。'],
     WAITING_IDLE:['更新助手正在等待此实例完成任务并退出。','The update assistant is waiting for this instance to finish and exit.','更新アシスタントはこのインスタンスのタスク完了と終了を待っています。'],
-    CANCELLED:['本次下载已取消。','This download was cancelled.','ダウンロードをキャンセルしました。'],
+    CANCELLED:['本次下载已取消。','This download was canceled.','ダウンロードをキャンセルしました。'],
     COMPLETE:['更新已完成。','Update complete.','更新が完了しました。'],
     RECOVERY_REQUIRED:['上次更新未完成，请打开恢复助手。','The last update is incomplete. Open the recovery assistant.','前回の更新は未完了です。復元アシスタントを開いてください。'],
     UPDATE_NETWORK_FAILED:['连不上更新服务器，请检查网络或代理设置。','Could not reach the update server. Check your network or proxy settings.','更新サーバーに接続できません。ネットワークまたはプロキシの設定を確認してください。'],

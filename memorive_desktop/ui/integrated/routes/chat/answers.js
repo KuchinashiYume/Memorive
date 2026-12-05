@@ -297,10 +297,10 @@
   function diffView(diff,version){
     const H=Memorive.versionHistory,text=H.diffText(diff.blocks);
     const legend=H.legend(t('只在此版本')+' · v'+version.number,t('只在当前版本'));
-    const c=diff.citations,notes=[];
-    if(c.added.length)notes.push(t('新增引用')+' · '+c.added.map(r=>r.title).join('；'));
-    if(c.removed.length)notes.push(t('移除引用')+' · '+c.removed.map(r=>r.title).join('；'));
-    if(c.changed?.length)notes.push(t('引用内容有变化')+' · '+c.changed.map(r=>r.title).join('；'));
+    const c=diff.citations,notes=[],{semicolon}=Memorive.i18n.marks();
+    if(c.added.length)notes.push(t('新增引用')+' · '+c.added.map(r=>r.title).join(semicolon));
+    if(c.removed.length)notes.push(t('移除引用')+' · '+c.removed.map(r=>r.title).join(semicolon));
+    if(c.changed?.length)notes.push(t('引用内容有变化')+' · '+c.changed.map(r=>r.title).join(semicolon));
     if(c.reordered)notes.push(t('引用顺序有调整'));
     const same=H.unchanged(diff.blocks)&&!notes.length;
     return same?[create('p',t('与当前版本内容相同'),'memo-history-label')]:[legend,text,...notes.map(n=>create('p',n,'memo-history-label'))];

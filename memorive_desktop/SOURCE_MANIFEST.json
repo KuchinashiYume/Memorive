@@ -357,8 +357,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "da8af1cdffae3e59928f6ccdf71999660d8a5dfed75021fa55e2113ce2072a61",
-      "bytes": 3002056
+      "sha256": "51c6907ff584b8c1c7617b630ed446a6e25f90d6f0e2300abcb032f2dfb976d4",
+      "bytes": 3009658
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -5457,8 +5457,8 @@
     },
     {
       "path": "source/memorive/platform/language/messages.py",
-      "sha256": "a771106b055ba18898b57988b99806d3294820c375fedf8d0b88033fbd485f38",
-      "bytes": 10542
+      "sha256": "fe6b619b285783e6c0862a8100598a5768f4d43a178355c21b596ca0ae44c56f",
+      "bytes": 10540
     },
     {
       "path": "source/memorive/platform/language/policy.py",
@@ -5472,8 +5472,8 @@
     },
     {
       "path": "source/memorive/platform/language/reports.py",
-      "sha256": "0e63bebaa9a8fd2cb8cd8cff4f8ad634eac811c7ab4065366f9a22b368bd9ef2",
-      "bytes": 9084
+      "sha256": "0d4840f09195711edf321f23dd86479ddb6e25c5e7ae8f1e698adfdf656418b6",
+      "bytes": 9140
     },
     {
       "path": "source/memorive/platform/language/source.py",
@@ -5987,8 +5987,8 @@
     },
     {
       "path": "source/memorive/research/opportunities/finder.py",
-      "sha256": "0201254985eb84838bc171d7c67fe816be1388d08eb63b7e7f91e7a41b358e7b",
-      "bytes": 15264
+      "sha256": "b03c5c20a4925108ec32b664b37bad520f7c624d5db1fd10f5051fd245a93100",
+      "bytes": 15414
     },
     {
       "path": "source/memorive/research/opportunities/groups.py",
@@ -6302,8 +6302,8 @@
     },
     {
       "path": "source/memorive/research/reports/renderer.py",
-      "sha256": "525b6b21d10fdbdcdab565e15db637d7e4150b3ab99fcf0c73499e683c6684e7",
-      "bytes": 13636
+      "sha256": "b37b9fd4f56e67fb9ac4711e0af4536b62254a9e4ece89bbd26aa13a3f96d750",
+      "bytes": 13644
     },
     {
       "path": "source/memorive/research/reports/schedule.py",
@@ -6497,8 +6497,8 @@
     },
     {
       "path": "source/memorive/research/workspace/answer_conversation.py",
-      "sha256": "72e274a7542475d0ce7b7f840e3c80f154a2dece23569ca313bc092ebf4af518",
-      "bytes": 14025
+      "sha256": "0da801bc685797520302dc7b51820f0d5c2e837862d4bc91634f36965d72d0c3",
+      "bytes": 14112
     },
     {
       "path": "source/memorive/research/workspace/answer_coverage.py",
@@ -6982,8 +6982,8 @@
     },
     {
       "path": "source/memorive/sessions/refinement/model_choices.py",
-      "sha256": "6c1802509057f8522185a8372049c46a9467902c73c6d0064a84702591e4c755",
-      "bytes": 8099
+      "sha256": "97a0440b01bbbd829b8b6eeccf09a8c4ae7db9bca45fd95fc0b0082a6043db63",
+      "bytes": 8089
     },
     {
       "path": "source/memorive/sessions/refinement/provider_adapter.py",
