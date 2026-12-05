@@ -3202,7 +3202,7 @@
 
 #desktop-sessions-preview .desktop-sessions-searchbox:not([hidden]), #desktop-library-preview .desktop-library-searchbox:not([hidden]) { display:inline-flex; }
 
-#desktop-sessions-preview .desktop-sessions-searchbox .icon-button, #desktop-library-preview .desktop-library-searchbox .icon-button { position:absolute; top:2px; right:2px; width:30px; height:30px; }
+#desktop-sessions-preview .desktop-sessions-searchbox .icon-button, #desktop-library-preview .desktop-library-searchbox .icon-button { position:absolute !important; top:2px; right:2px; width:30px; height:30px; }
 
 /* The box's own × closes the search; the browser's clear button would be a second one beside it. */
 #desktop-sessions-preview .desktop-sessions-searchbox input::-webkit-search-cancel-button, #desktop-library-preview .desktop-library-searchbox input::-webkit-search-cancel-button { display:none; }

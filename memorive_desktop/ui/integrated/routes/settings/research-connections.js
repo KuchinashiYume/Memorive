@@ -46,7 +46,7 @@
  const icons={'选择材料并预览':'import','插件接入':'code','关闭':'close','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
  function button(text,fn,cls='soft-button'){
    const kind=icons[text],
-     e=make('button',kind?null:t(text),kind?'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-'+kind:cls);
+     e=make('button',kind?null:t(text),kind?`icon-button desktop-toolbar-icon desktop-toolbar-${kind==='close'?'ghost':'soft'} desktop-action-${kind}`:cls);  // closing is ghost everywhere (ui/LAYOUT.md)
    e.type='button';
    if(kind){
      e.setAttribute('aria-label',t(text));

@@ -73,7 +73,7 @@
     setAgentJSON('memo-desktop-agents',configs);
   }
   function agentIcon(label,fn,kind){
-    const b=button('',fn,'icon-button desktop-toolbar-icon desktop-toolbar-soft '+kind);
+    const b=button('',fn,`icon-button desktop-toolbar-icon desktop-toolbar-${kind==='desktop-action-close'?'ghost':'soft'} ${kind}`);  // closing is ghost everywhere (ui/LAYOUT.md)
     b.setAttribute('aria-label',t(label));
     b.dataset.desktopTip=t(label);
     return b;
