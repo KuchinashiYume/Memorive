@@ -4,7 +4,9 @@ analysis check (08) ran, where it failed, and which of its products are missing 
 nothing here changes a task.
 
 Data: the definition and config frozen in the job, the task's own choices (TaskControlStore overrides),
-worker_result.json (what was delivered) and worker_failure_receipt.json (where it failed) in the job folder.
+worker_result.json (what was delivered) and worker_failure_receipt.json (where it failed) in the job folder. A
+record that is missing is an older task's (shown as not recorded); one that is there and cannot be read is named in
+record_problems with the kind of error, and its parts are shown as unreadable, not as missing.
 Whether a product file is there is read when asked, from the place the products are now.
 """
 from __future__ import annotations
@@ -20,12 +22,19 @@ from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, expected_pr
 CHECK_NODES = ("04_CARD_CROSS_CHECK", "08_JUDGMENT_CROSS_CHECK")
 
 
-def _read(path: Path) -> Mapping[str, Any]:
+def _read(path: Path, problems: list[dict[str, str]]) -> Mapping[str, Any] | None:
+    """A worker record: {} when it was never written, None (noted in problems) when it is there and unreadable."""
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
-    return value if isinstance(value, Mapping) else {}
+    except (OSError, ValueError) as error:
+        problems.append({"record": path.name, "error": type(error).__name__})
+        return None
+    if not isinstance(value, Mapping):
+        problems.append({"record": path.name, "error": "NOT_AN_OBJECT"})
+        return None
+    return value
 
 
 def _content(job: Mapping[str, Any], name: str) -> Mapping[str, Any]:
@@ -44,14 +53,20 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
         plan = None   # a plan of a newer version: shown as unknown, never guessed
     state = str(job.get("control_state") or "").upper()
     ids = [str(row.get("node_id")) for row in definition.get("nodes", []) if isinstance(row, Mapping)]
-    delivered = _read(job_folder / "worker_result.json").get("metrics") if state == "SUCCEEDED" else None
-    delivered = delivered if isinstance(delivered, Mapping) else {}
+    problems: list[dict[str, str]] = []
+    result = _read(job_folder / "worker_result.json", problems) if state == "SUCCEEDED" else {}
+    delivered = (result or {}).get("metrics") or {}
+    recorded_checks = (delivered.get("checks") or {}) if isinstance(delivered, Mapping) else None
+    if result is not None and not isinstance(recorded_checks, Mapping):
+        problems.append({"record": "worker_result.json", "error": "METRICS_INVALID"})
+    unreadable = bool(problems)
+    delivered = {} if unreadable else delivered
     config = _content(job, "workflow_config").get("nodes", {})
     checks = {}
     for node_id in CHECK_NODES:
         if node_id not in ids:
             continue   # not in the plan: no check to show
-        recorded = (delivered.get("checks") or {}).get(node_id)
+        recorded = None if unreadable else recorded_checks.get(node_id)
         own = (overrides or {}).get(node_id, {})
         if isinstance(recorded, Mapping):
             checks[node_id] = dict(recorded)
@@ -59,10 +74,12 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
             checks[node_id] = {"outcome": "SET_TO_SKIP", "chosen_in": "TASK"}
         elif isinstance(config.get(node_id), Mapping) and config[node_id].get("enabled") is False:
             checks[node_id] = {"outcome": "SET_TO_SKIP", "chosen_in": "WORKFLOW"}
+        elif unreadable:
+            checks[node_id] = {"outcome": "RECORD_UNREADABLE"}
         elif state == "SUCCEEDED":
             # COMPATIBILITY (兼容): a task delivered before v2.10 did not record how its checks ran.
             checks[node_id] = {"outcome": "NOT_RECORDED"}
-    failure = _read(job_folder / "worker_failure_receipt.json") if state == "FAILED" else {}
+    failure = (_read(job_folder / "worker_failure_receipt.json", problems) if state == "FAILED" else {}) or {}
     outcome = {
         "schema_version": "CoreTaskOutcome-v1",
         "plan": None if plan is None else {"version": plan["version"], "kind": plan["kind"]},
@@ -77,6 +94,7 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
         "products": None,
         "missing_products": [],
         "products_checked_at": None,
+        "record_problems": problems,
     }
     if plan is not None and plan["kind"] == ANALYSIS_FOR_CARD:
         # An analysis asked of a card (card_analysis.py): the version it delivered, from the same record, or None.
