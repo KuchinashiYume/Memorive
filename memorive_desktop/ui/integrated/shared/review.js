@@ -286,6 +286,11 @@
         entry.parameters={};
         const definition=spec[type.value];
         entry.gaps={};
+        // A rule bound by a program keeps its own source (it has no note to write) and is saved as it is: its basis
+        // field is not shown and not required, so it does not stop the form.
+        basis.required=Boolean(definition);
+        basis.disabled=frozen||!definition;
+        basis.parentElement.hidden=!definition;
         if(!definition){
           body.append(el('p',t('这条规则由程序绑定，这里不能改写。')));
           return;
@@ -446,21 +451,25 @@
       library.querySelector('.paper-review-report-risk')?.focus();
     };
     head.append(el('h4',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
-    // The verdict first: a pass is the one word; a problem is each check that failed (each finding of a logic
-    // review), in red. Everything else opens below it.
+    // The verdict first: a pass is the one word; a problem is each check that failed, in red, or each finding of a
+    // logic review that needs review: a priority one in red, one to clarify in yellow (minor findings, which leave the
+    // report green, stay in the details, as logic.py colours the report). A report of an earlier input or task version
+    // says so first and is not called a pass. Everything else opens below it.
+    const status={...report,...data.source_status};
     const quoted=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
     const problems=report.kind==='DATA'
       ?(report.checks||[]).filter(check=>check.status==='INCONSISTENT').map(check=>{
         const row=quoted.get((check.input_ids||[])[0]);
-        return t(ruleNames[check.type]||check.type)+' · '+t('条件不相容')+(row?' · L'+(row.source.line||'?')+' · '+row.raw:'');
+        return [t(ruleNames[check.type]||check.type)+' · '+t('条件不相容')+(row?' · L'+(row.source.line||'?')+' · '+row.raw:''),'paper-review-problem'];
       })
-      :(report.findings||[]).filter(finding=>finding.claim).map(finding=>finding.claim);
+      :(report.findings||[]).filter(finding=>finding.claim&&['PRIORITY','CLARIFY'].includes(finding.level))
+        .map(finding=>[finding.claim,finding.level==='PRIORITY'?'paper-review-problem':'paper-review-concern']);
     const verdict=el('div',null,'paper-review-verdict');
-    if(problems.length)for(const problem of problems)verdict.append(el('p',problem,'paper-review-problem'));
-    else if(report.color==='GREEN')verdict.append(el('p',t('通过'),'paper-review-pass'));
-    else verdict.append(el('p',riskText({...report,...data.source_status})));
+    if(status.stale)verdict.append(el('p',riskText(status)));
+    for(const [problem,tone] of problems)verdict.append(el('p',problem,tone));
+    if(!problems.length&&!status.stale)verdict.append(report.color==='GREEN'?el('p',t('通过'),'paper-review-pass'):el('p',riskText(status)));
     const more=el('details',null,'paper-review-more');
-    more.append(el('summary',t('查看细节')),el('p',riskText({...report,...data.source_status})),el('p',t('机器报告保留不变，人工意见另行记录。')));
+    more.append(el('summary',t('查看细节')),el('p',riskText(status)),el('p',t('机器报告保留不变，人工意见另行记录。')));
     const body=el('div',null,'paper-review-source-body');
     body.setAttribute('translate','no');
     more.append(body);

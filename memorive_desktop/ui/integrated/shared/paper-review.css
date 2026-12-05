@@ -63,6 +63,7 @@
 .paper-review-verdict p {margin:0;}
 #desktop-library-preview .paper-review-verdict p.paper-review-pass {color:var(--green-text);}
 #desktop-library-preview .paper-review-verdict p.paper-review-problem {color:var(--red-text);}
+#desktop-library-preview .paper-review-verdict p.paper-review-concern {color:var(--yellow-text);}
 .paper-review-panel .inspector-section > details {margin:0;}
 .paper-review-panel .inspector-section > details + details {margin-top:8px;}
 .paper-review-more[open] > summary {margin-bottom:8px;}
@@ -84,7 +85,7 @@
 #desktop-inbox-preview .paper-review-rules-toggle {display:inline-flex;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--memo-size-small);text-align:left;cursor:pointer;}
 #desktop-inbox-preview .paper-review-rules-row #paper-review-rules-add {margin-left:auto;}
 #desktop-inbox-preview .paper-review-rules-row .desktop-settings-disclosure-icon {display:inline-flex;color:var(--text-secondary);}
-#desktop-inbox-preview .paper-review-rules-row:has([aria-expanded="true"]) .desktop-settings-disclosure-icon {transform:rotate(90deg);}
+#desktop-inbox-preview .paper-review-rules-row:has(.paper-review-rules-toggle[aria-expanded="true"]) .desktop-settings-disclosure-icon {transform:rotate(90deg);}
 #desktop-inbox-preview .paper-review-bindings {display:grid;gap:10px;margin-top:12px;min-width:0;}
 #desktop-inbox-preview .desktop-inbox-logic-option .paper-review-bindings p {margin:0;}
 #desktop-inbox-preview .paper-review-bindings form {display:grid;gap:10px;min-width:0;}

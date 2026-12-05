@@ -89,7 +89,10 @@ A result says its verdict first and nothing else until it is opened:
 - **Passed**: the one word, in the green status colour.
 - **Failed**: each item that failed, one line each, in the red status colour: what was checked, the verdict, where
   (line, value).
+- **To clarify** (a finding of a logic review that needs a person's answer): one line each in the yellow status
+  colour. Minor findings, which leave the result passed, stay in the details.
 - **Neither** (limited, nothing could be checked): the status sentence.
+- A result of an earlier input or task version says so first, and is not called passed.
 
 Everything else (scope, settings used, each check, the records) is folded below under "details", laid out as the
 side panel's sections are.

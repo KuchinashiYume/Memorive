@@ -59,7 +59,7 @@ Memorive.i18n.define({
   'workflow.outcome.filesMissing': ['{count} 个成品文件缺失', '{count} product files missing', '成果ファイル {count} 件がありません'],
   // The one word the badge shows (the most pressing part above); the parts in full are on hover.
   'workflow.outcome.word.failed': ['交付失败', 'Delivery failed', '受け渡し失敗'],
-  'workflow.outcome.word.missing': ['缺 {count} 个文件', '{count} files missing', 'ファイル {count} 件なし'],
+  'workflow.outcome.word.missing': ['缺 {count} 个文件', 'Missing files: {count}', 'ファイル {count} 件なし'],
   'workflow.outcome.word.offline': ['位置打不开', 'Unreachable', '接続できません'],
   'workflow.outcome.word.baseCard': ['基础卡', 'Base card', '基本カード'],
   'workflow.outcome.word.skipped': ['跳过核对', 'Review skipped', '確認を省略'],
