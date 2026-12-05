@@ -3335,6 +3335,8 @@
         expected_revision: state.revision
       });
       replacedReference = receipt.credential_ref;
+      // The draft edits that config further if this save fails, now under the reference the key moved to.
+      if (credentialRefAtStart && replacingCredentialRef === credentialRefAtStart) replacingCredentialRef = replacedReference;
     } else if (!credentialRefToWrite) {
       const receipt = await call('settings.credential_create', {
         provider,
