@@ -18,6 +18,7 @@ from memorive.desktop.api.inbox_files import InboxFilesMixin
 from memorive.desktop.service.facade import ApplicationFacade
 from memorive.documents.inbox import InboxController, InboxServiceAdapter
 from memorive.documents.inbox.contracts import InboxError
+from memorive.documents.library.product_controller import paper_row_id
 from memorive.documents.workflow.contracts import Core_NODE_IDS, CoreExecutionResult
 from memorive.documents.workflow.worker import CoreVerticalWorker, CoreWorkerInterrupted
 from memorive.platform.jobs.sandbox_store import SandboxJobStore
@@ -102,7 +103,10 @@ def test_an_attachment_taken_in_is_processed_as_a_paper_whose_task_says_where_it
     desk.worker.run_pending_once()
     job = desk.facade.get_job(desk.inbox.item_detail(status["item_id"])["job_id"])
     assert job["snapshots"]["resolved_task_input"]["content"]["promoted_from"] == ref
-    assert (job["control_state"], desk.status(artifact["id"])["status"]) == ("SUCCEEDED", "CARD_READY")
+    done = desk.status(artifact["id"])
+    assert (job["control_state"], done["status"]) == ("SUCCEEDED", "CARD_READY")
+    # The page opens the paper by the library's row of its file.
+    assert done["library_locator"] == "memorive://artifact/" + paper_row_id(sha256(NOTE))
 
     # The attachment stays in its conversation, temporary as before.
     after = desk.ws.store.get("artifact", artifact["id"])
@@ -117,8 +121,8 @@ def test_without_a_model_for_its_steps_the_paper_waits_and_the_attachment_can_st
     desk.ready = False
     artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
     status = desk.promote(artifact["id"])
-    assert (status["status"], status["reason"], status["text_ready"]) == (
-        "CARD_NOT_MADE", "INBOX_WORKFLOW_NOT_READY", True)
+    assert (status["status"], status["reason"], status["text_ready"], status["library_locator"]) == (
+        "CARD_NOT_MADE", "INBOX_WORKFLOW_NOT_READY", True, None)
     assert desk.inbox.item_detail(status["item_id"])["state"] == "QUEUED"
     assert desk.inbox.store.list_intents() == []
     preview = desk.ws.call("memo.material_preview", {"project": "default", "artifact_id": artifact["id"]}, desktop=True)

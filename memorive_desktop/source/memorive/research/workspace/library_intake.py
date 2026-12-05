@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 
 from memorive.documents.inbox.contracts import IMPORTABLE_EXTENSIONS, start_key
+from memorive.documents.library.product_controller import paper_row_id
 from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.store import digest, now
 
@@ -29,7 +30,7 @@ KIND = 'library_intake'
 #                   reason: why it did not start when last taken in, INBOX_WORKFLOW_NOT_READY when a step of the
 #                   plan had no usable model. Taking it in again starts it; reading the status starts nothing.
 #   PROCESSING      its task is queued or running
-#   CARD_READY      its task finished
+#   CARD_READY      its task finished; library_locator opens the paper in the library (None in every other state)
 #   CANCELLED       its task was cancelled; it starts again from the task page, taking it in again finds it
 #   FAILED          the import or the task failed (reason: the import's error code)
 #   REMOVED         taken out of the inbox since; it can be taken in again
@@ -140,7 +141,7 @@ class LibraryIntake:
 
     def _status(self, artifact, record, item):
         result = {'attachment_id': artifact['id'], 'text_ready': artifact['state'] == 'active', 'reason': None,
-                  'item_id': (record or {}).get('item_id'), 'job_id': None}
+                  'item_id': (record or {}).get('item_id'), 'job_id': None, 'library_locator': None}
         if not record or not record.get('item_id'):
             return dict(result, status='NOT_TAKEN_IN')
         if item is None:
@@ -154,4 +155,6 @@ class LibraryIntake:
             status, reason = 'PROCESSING', None
         else:
             status, reason = 'CARD_NOT_MADE', record.get('reason')
-        return dict(result, status=status, reason=reason, item_id=item['item_id'], job_id=job_id)
+        # The library's row of the paper stands for all its tasks, by the sha256 of its file (as the inbox opens it).
+        locator = 'memorive://artifact/' + paper_row_id(item['content_sha256']) if status == 'CARD_READY' else None
+        return dict(result, status=status, reason=reason, item_id=item['item_id'], job_id=job_id, library_locator=locator)
