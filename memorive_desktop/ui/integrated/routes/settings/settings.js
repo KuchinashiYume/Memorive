@@ -1469,8 +1469,10 @@
       verify.dataset.localModelVerify = endpoint.endpoint_id;
       actions.append(verify);
       if (endpoint.user_added) {
-        const remove = create('button', 'text-button', uiText('local.remove', '移除'));
+        const remove = create('button', 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
         remove.type = 'button';
+        remove.setAttribute('aria-label', uiText('local.remove', '移除'));
+        remove.dataset.desktopTip = uiText('local.remove', '移除');
         remove.dataset.localModelRemove = endpoint.endpoint_id;
         actions.append(remove);
       }

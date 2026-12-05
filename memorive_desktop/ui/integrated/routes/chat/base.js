@@ -124,7 +124,10 @@
       head=create('header'),
       body=create('div',null,'memo-dialog-body'),
       footer=create('footer');
-    head.append(create('h3',title),button('关闭',()=>d.close(),'icon-button'));
+    const close=button('',()=>d.close(),'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-close');
+    close.setAttribute('aria-label',t('关闭'));
+    close.dataset.desktopTip=t('关闭');
+    head.append(create('h3',title),close);
     d.append(head,body,footer);
     const host=document.querySelector('.desktop-route-surface:not([hidden]) [id$="-preview"] .desktop-central')||document.querySelector('.desktop-route-surface:not([hidden]) [id$="-preview"]')||document.body;
     host.append(d);

@@ -442,7 +442,7 @@
     // key and value, technical parts folded (route-base.css .inspector-section, .key-value, .desktop-copy-technical).
     const head=el('div',null,'toolbar-group');
     // Closed by the cross the panel's own detail has (controls.js draws it), at the end of the heading row.
-    const close=el('button','×','icon-button desktop-detail-close');
+    const close=iconButton('关闭核查报告','desktop-toolbar-ghost desktop-action-close desktop-detail-close');
     close.type='button';
     close.setAttribute('aria-label',t('关闭核查报告'));
     close.dataset.desktopTip=t('关闭核查报告');

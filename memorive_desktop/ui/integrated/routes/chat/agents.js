@@ -94,7 +94,7 @@
     const head=create('header',null,'memo-inline-heading'),
       body=create('div',null,'memo-handoff-preview'),
       footer=create('footer',null,'memo-actions');
-    head.append(create('strong',t('在桌面 Agent 中继续')),agentIcon('关闭',()=>panel.remove(),'desktop-action-cancel'));
+    head.append(create('strong',t('在桌面 Agent 中继续')),agentIcon('关闭',()=>panel.remove(),'desktop-action-close'));
     panel.append(head,body,footer);
     q('#memo-chat-status').after(panel);
     panel.scrollIntoView({block:'nearest'});

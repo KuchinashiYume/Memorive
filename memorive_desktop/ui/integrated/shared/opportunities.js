@@ -250,7 +250,7 @@
       if (running) built.runActs.append(icon('取消', async () => {
         await call('opportunities.cancel', { run_id: run.run_id });
         await refresh();
-      }, 'desktop-action-reset', 'desktop-toolbar-ghost'));
+      }, 'desktop-action-cancel', 'desktop-toolbar-ghost'));
       for (const b of built.runActs.querySelectorAll('[data-desktop-tip]')) b.dataset.desktopPlacement = 'top';
     }
     const group = currentGroup();

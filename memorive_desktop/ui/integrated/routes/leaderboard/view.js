@@ -527,10 +527,11 @@
     error.setAttribute('role','alert');
     form.append(error);
     const actions=el('div',null,'lb-menu-actions'),
-      clear=el('button',uiText('恢复默认'),'lb-link-btn'),
+      clear=el('button',null,'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-restore'),
       apply=el('button',uiText('应用'),'lb-primary lb-btn');
     clear.type='button';
-    clear.title=uiText('恢复本列筛选与默认排序（能力指数降序）');
+    clear.setAttribute('aria-label',uiText('恢复默认'));
+    clear.dataset.desktopTip=uiText('恢复默认');
     clear.addEventListener('click',()=>{
       delete filters[key];
       sort=defaultOrder.sort;
