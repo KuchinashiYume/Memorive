@@ -19,7 +19,7 @@ from memorive.desktop.service.facade import ApplicationFacade
 from memorive.documents.inbox import InboxController, InboxServiceAdapter
 from memorive.documents.inbox.contracts import InboxError
 from memorive.documents.workflow.contracts import Core_NODE_IDS, CoreExecutionResult
-from memorive.documents.workflow.worker import CoreVerticalWorker
+from memorive.documents.workflow.worker import CoreVerticalWorker, CoreWorkerInterrupted
 from memorive.platform.jobs.sandbox_store import SandboxJobStore
 from memorive.research.workspace.library_intake import LibraryIntake
 from memorive.research.workspace.service import ResearchWorkspace
@@ -150,6 +150,28 @@ def test_one_file_is_one_paper_and_an_attachment_of_the_same_file_is_not_taken_i
     assert sorted(item["content_sha256"] for item in live) == sorted([sha256(NOTE), sha256(OTHER)])
 
 
+def test_a_task_cancelled_on_the_task_page_is_said_cancelled_and_taking_it_in_again_does_not_restart_it(
+        desk, monkeypatch):
+    artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
+    status = desk.promote(artifact["id"])
+
+    def stopped(_item):
+        raise CoreWorkerInterrupted("stopped once its task was made")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.worker, "source_path", stopped)
+        with pytest.raises(CoreWorkerInterrupted):
+            desk.worker.run_pending_once()
+    job_id = desk.inbox.store.read_item(status["item_id"])["job_id"]
+    desk.facade.cancel_job(job_id, expected_version=desk.facade.get_job(job_id)["version"], idempotency_key="cancel")
+    assert desk.worker.run_pending_once()["status"] == "CANCELLED"
+
+    assert desk.status(artifact["id"])["status"] == "CANCELLED"
+    again = desk.promote(artifact["id"])  # the same paper; it starts again from the task page
+    assert (again["status"], again["item_id"], again["job_id"]) == ("CANCELLED", status["item_id"], job_id)
+    assert len(desk.inbox.store.list_intents()) == 1
+
+
 def test_a_paper_taken_out_of_the_inbox_can_be_taken_in_again(desk):
     desk.ready = False  # it waits in the inbox, where it can be taken out
     artifact = desk.attach(desk.ws.thread_create(), "notes.md", NOTE)
@@ -233,7 +255,8 @@ def test_a_copy_is_staged_under_the_name_given_and_a_name_that_leaves_its_folder
     receipt = window.stage_inbox_paths([str(kept)], names=["Growth of K12.pdf"])
     assert Path(receipt["paths"][0]).name == "Growth of K12.pdf"
     assert Path(receipt["paths"][0]).read_bytes() == kept.read_bytes()
-    for name in ("../outside.pdf", "..", "inner/paper.pdf", "C:paper.pdf", "paper.txt", ""):
+    for name in ("../outside.pdf", "..", "inner/paper.pdf", "C:paper.pdf", "paper.txt", "", "Chapter 1: Methods.pdf",
+                 "why?.pdf", "tab\there.pdf"):
         with pytest.raises(ValueError, match="INBOX_STAGE_NAME_INVALID"):
             window.stage_inbox_paths([str(kept)], names=[name])
     assert len(list(window._inbox_source_root.iterdir())) == 1  # a refused name makes no folder

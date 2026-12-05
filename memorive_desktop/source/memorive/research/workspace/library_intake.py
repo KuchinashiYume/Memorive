@@ -30,6 +30,7 @@ KIND = 'library_intake'
 #                   plan had no usable model. Taking it in again starts it; reading the status starts nothing.
 #   PROCESSING      its task is queued or running
 #   CARD_READY      its task finished
+#   CANCELLED       its task was cancelled; it starts again from the task page, taking it in again finds it
 #   FAILED          the import or the task failed (reason: the import's error code)
 #   REMOVED         taken out of the inbox since; it can be taken in again
 GONE = {'INBOX_ITEM_NOT_VISIBLE', 'INBOX_ITEM_NOT_FOUND'}  # a trashed or deleted inbox item
@@ -89,11 +90,11 @@ class LibraryIntake:
         if item['state'] != 'ERROR':
             for path in record['staged_paths']:  # the inbox has its own copy now
                 try:
-                    os.remove(path)
+                    os.remove(windows_io_path(Path(path)))
                 except OSError:
                     pass
             try:
-                os.rmdir(Path(record['staged_paths'][0]).parent)  # the folder staged for this file
+                os.rmdir(windows_io_path(Path(record['staged_paths'][0]).parent))  # the folder staged for this file
             except OSError:
                 pass
         # The same file in the library before (from the inbox, or another attachment taken in): that paper.
@@ -147,8 +148,8 @@ class LibraryIntake:
         job_id = item.get('job_id') or None
         if item['state'] == 'ERROR':
             status, reason = 'FAILED', (item.get('error') or {}).get('code')
-        elif item['state'] == 'HANDED_OFF':
-            status, reason = ('CARD_READY' if self.job_state(job_id) == 'SUCCEEDED' else 'FAILED'), None
+        elif item['state'] == 'HANDED_OFF':  # the task ended: finished, cancelled on the task page, or failed
+            status, reason = {'SUCCEEDED': 'CARD_READY', 'CANCELLED': 'CANCELLED'}.get(self.job_state(job_id), 'FAILED'), None
         elif item['state'] == 'PROCESSING' or item.get('review_choice_frozen') or job_id:
             status, reason = 'PROCESSING', None
         else:

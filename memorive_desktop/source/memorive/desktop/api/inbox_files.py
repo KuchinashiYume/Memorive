@@ -149,8 +149,10 @@ class InboxFilesMixin(SystemOpenMixin):
             if size <= 0 or size > 64 * 1024 * 1024:
                 raise ValueError("INBOX_STAGE_SOURCE_SIZE_INVALID")
             name = candidate.name if names is None else names[index]
-            # A name given stays a file name of this folder, of the file's own kind (the inbox goes by the extension).
-            if Path(name).name != name or name in {"", ".", ".."} or Path(name).suffix.lower() != candidate.suffix.lower():
+            # A name given stays a file name of this folder that Windows takes as it is (no stream after a colon), of
+            # the file's own kind (the inbox goes by the extension).
+            if (Path(name).name != name or name in {"", ".", ".."} or Path(name).suffix.lower() != candidate.suffix.lower()
+                    or any(char in '<>:"|?*' or ord(char) < 32 for char in name)):
                 raise ValueError("INBOX_STAGE_NAME_INVALID")
             accepted.append((candidate, candidate_io, name))
         batch_id = "stage_" + uuid.uuid4().hex
