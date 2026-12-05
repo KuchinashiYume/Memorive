@@ -82,7 +82,7 @@ def _ratio_rules(table, lines, by_id, bad):
 
 def discover(text,parsed,sources=AUTO_SOURCES):
     """The automatic rules of the sources given (policy.py), with the source of each (rule_sources), and the
-    numeric descriptions, which every policy keeps."""
+    numeric descriptions, which every policy keeps. A source not given is not looked for."""
     by_line={}
     for r in parsed['records']:
         by_line.setdefault(r['source']['line'],[]).append(r)
@@ -94,9 +94,8 @@ def discover(text,parsed,sources=AUTO_SOURCES):
     blocks=[]
     missing=[]
     def add(source,rule):
-        if source in sources:
-            rules.append(rule)
-            origin[rule['rule_id']]=source
+        rules.append(rule)
+        origin[rule['rule_id']]=source
     def record(line,column):
         return next((r['record_id'] for r in by_line.get(line,[]) if r['source']['column']==column+1),None)
     # Literal p-value spelling or conventional explicitly marked p notation.
@@ -105,11 +104,11 @@ def discover(text,parsed,sources=AUTO_SOURCES):
     for number,line in enumerate(lines,1):
         if number in bad:
             continue
-        for m in probability.finditer(line):
+        for m in probability.finditer(line) if 'p_domain' in sources else ():
             identity=record(number,m.start(1))
             if identity:
                 add('p_domain',source_rule(f'probability-{number}-{m.start()}','numeric_domain',dict(value=identity),dict(lower='0',upper='1',domain_label='Explicitly marked p-value',unit_basis='PROBABILITY'),number,line))
-        for m in EXPR.finditer(line):
+        for m in EXPR.finditer(line) if 'printed_arithmetic' in sources else ():
             # Do not take a suffix of a longer expression as a complete equation.
             before=line[:m.start()].rstrip()
             after=line[m.end():].lstrip()
@@ -123,7 +122,7 @@ def discover(text,parsed,sources=AUTO_SOURCES):
             ids=[record(number,m.start(i)) for i in (1,2)]
             if all(ids):
                 pairs.append(dict(line=number,quote=m.group(),record_ids=ids,interpretation='Literal plus/minus pair; spread type and experimental unit are not inferred.'))
-        formula=FORMULA.search(line)
+        formula='explicit_sd_se' in sources and FORMULA.search(line)
         if formula:
             # A bounded paragraph is an explicit syntactic unit, not a guessed study group.
             lo=number-1
@@ -153,7 +152,7 @@ def discover(text,parsed,sources=AUTO_SOURCES):
                 input_labels=dict(sd='SD',se='SE',n='n'),block_start=lo+1,block_end=hi,ambiguous_labels=ambiguous))
     by_id={r['record_id']:r for r in parsed['records']}
     for table in parsed['tables']:
-        for rule in _ratio_rules(table, lines, by_id, bad):
+        for rule in _ratio_rules(table, lines, by_id, bad) if 'table_percentage' in sources else ():
             add('table_percentage', rule)
         for col,header in enumerate(table['headers']):
             selected=[by_id[r] for row in table['rows'] for r in row['record_ids'] if by_id[r]['table_column']==col]
@@ -167,10 +166,10 @@ def discover(text,parsed,sources=AUTO_SOURCES):
                     repeated_values=[dict(value=v,count=n) for v,n in Counter(r['value'] for r in selected).most_common(8) if n>1],
                     interpretation='Numeric tokens in this literal column only; not pooled observations or a scientific sample.'))
             bounds=DOMAIN_HEADERS.get(header.strip().casefold())
-            if bounds:
-                probability=bounds[1]=='1'
+            source=bounds and ('p_domain' if bounds[1]=='1' else 'spread_domain')
+            if source in sources:
                 for r in selected:
                     if r['source']['line'] not in bad and r['relation'] in ('','=','<','<=','>','>='):
-                        add('p_domain' if probability else 'spread_domain',source_rule('domain-'+r['record_id'],'numeric_domain',dict(value=r['record_id']),
+                        add(source,source_rule('domain-'+r['record_id'],'numeric_domain',dict(value=r['record_id']),
                             dict(lower=bounds[0],upper=bounds[1],domain_label=header,unit_basis='PROBABILITY' if header.strip().casefold() in ('p-value','p value','p值') else 'LITERAL'),r['source']['line'],r['source']['quote']))
     return dict(rules=rules,rule_sources=origin,table_columns=blocks,plus_minus_pairs=pairs,format_version=FORMAT_VERSION)
