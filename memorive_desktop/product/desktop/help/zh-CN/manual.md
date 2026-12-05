@@ -75,12 +75,12 @@ Agent 同样需要这两样。Claude Code、Codex 能自己写代码、写稿子
 
 ### 2.1 电脑和安装
 
-需要 Windows 10 22H2 或 Windows 11，x64。主窗口最小 960 × 640，按显示缩放换算，屏幕要放得下。安装包是 `Memorive-Setup-2.00-x64.exe`，约 160 MB，装好以后约占 340 MB。
+需要 Windows 10 22H2 或 Windows 11，x64。主窗口最小 960 × 640，按显示缩放换算，屏幕要放得下。安装包是 `Memorive-Setup-<版本>-x64.exe`，约 160 MB，装好以后约占 340 MB。
 
-安装包没有 Windows 代码签名，双击时可能弹出安全提示。想确认文件完好，可在 PowerShell 里运行下面这条命令，将结果和下载页上的 `SHA256SUMS.txt` 对比：
+安装包没有 Windows 代码签名，双击时可能弹出安全提示。想确认文件完好，可在 PowerShell 里运行下面这条命令（`<版本>` 换成你下载的版本号），将结果和下载页上的 `SHA256SUMS.txt` 对比：
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe
+Get-FileHash -Algorithm SHA256 .\Memorive-Setup-<版本>-x64.exe
 ```
 
 安装向导照着点就行，要留意的是这几处：
