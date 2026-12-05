@@ -1,0 +1,33 @@
+{
+  "schema_version": "0.1",
+  "expected_set": "P04-Retrieval-A0-MANDATORY-25-V1",
+  "mandatory_scenarios": [
+    {"id": "structure-01", "expected": "REVIEW_READY", "invariants": ["CARD_PENDING", "PROMOTION_NOT_ELIGIBLE"]},
+    {"id": "structure-02", "expected": "BLOCKED", "invariants": ["MATERIALIZATION_0", "CARD_0"]},
+    {"id": "structure-03", "expected": "BLOCKED", "invariants": ["ALL_WRITES_0"]},
+    {"id": "structure-04", "expected": "BLOCKED", "invariants": ["CARD_NOT_CHECKED"]},
+    {"id": "structure-05", "expected": "BLOCKED", "invariants": ["FULLTEXT_NOT_MATERIALIZED"]},
+    {"id": "structure-06", "expected": "BLOCKED", "invariants": ["NO_AUTOMATIC_SUFFIX"]},
+    {"id": "structure-07", "expected": "PASS", "invariants": ["REAL_SYNTHETIC_ANCHORS", "CARD_PENDING"]},
+    {"id": "structure-08", "expected": "NEEDS_REPAIR", "invariants": ["NO_FORMAL_CHAIN"]},
+    {"id": "structure-09", "expected": "NEEDS_REPAIR", "invariants": ["NOT_REVIEW_READY"]},
+    {"id": "structure-10", "expected": "NEEDS_REPAIR", "invariants": ["M8_CALLS_0"]},
+    {"id": "structure-11", "expected": "NEW_REVISION", "invariants": ["OLD_BUNDLE_UNCHANGED"]},
+    {"id": "structure-12", "expected": "IDEMPOTENT", "invariants": ["SAME_CANONICAL_HASH", "NO_DUPLICATE_INDEX"]},
+    {"id": "structure-13", "expected": "DENIED", "invariants": ["FORMAL_INDEX_MUTATION_0"]},
+    {"id": "structure-14", "expected": "DENIED", "invariants": ["OUTSIDE_RUN_WRITES_0"]},
+    {"id": "structure-15", "expected": "DENIED", "invariants": ["ANALYSIS_ARTIFACTS_0"]},
+    {"id": "structure-16", "expected": "DENIED", "invariants": ["CARD_CORE_UNCHANGED"]},
+    {"id": "structure-17", "expected": "DENIED", "invariants": ["CARD_PENDING"]},
+    {"id": "structure-18", "expected": "DENIED", "invariants": ["EXTERNAL_OCR_EMBEDDING_CALLS_0"]},
+    {"id": "structure-19", "expected": "DENIED", "invariants": ["MODEL_CALLS_0"]},
+    {"id": "structure-20", "expected": "ONLY_DECISION_AXIS_CHANGED", "invariants": ["CARD_AXIS_UNCHANGED"]},
+    {"id": "structure-21", "expected": "DENIED", "invariants": ["Verification_PROFILE_POLICY_UNCHANGED"]},
+    {"id": "structure-22", "expected": "DENIED", "invariants": ["PROMOTION_NOT_ELIGIBLE"]},
+    {"id": "structure-23", "expected": "HASH_MISMATCH_BLOCKED", "invariants": ["ORIGINAL_EVIDENCE_RETAINED"]},
+    {"id": "structure-24", "expected": "PASS", "invariants": ["PRODUCTION_MUTATION_0"]},
+    {"id": "structure-25", "expected": "PASS", "invariants": ["CALLS_0", "TOKENS_0", "COST_0_CNY", "CREDENTIAL_READS_0"]}
+  ],
+  "pass_condition": "ALL_25_MANDATORY_SCENARIOS_PASS_IN_ONE_RUN_AND_ZERO_PRODUCTION_SIDE_EFFECTS",
+  "forbidden_relaxation": true
+}

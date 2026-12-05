@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.2",
+  "fixture_id": "P04-Retrieval-A0-PAPER-RESERVATION-001",
+  "fixture_authority": "MEMORIVE_SELF_AUTHORED_PUBLIC_SAFE_SYNTHETIC",
+  "reservation_status": "RESERVED_CANDIDATE",
+  "candidate_id": "P04-CAND-SYNTHETIC-001",
+  "work_cluster_id": "P04-WORK-SYNTHETIC-001",
+  "manifestation_id": "P04-MANI-SYNTHETIC-001",
+  "paper_id": "Synthetic2026",
+  "surname": "Synthetic",
+  "year": 2026,
+  "explicit_suffix": "",
+  "folder_key": "P04-CAND-SYNTHETIC-001",
+  "first_approval_receipt_hash": "98E253ED6EC795BD9F4E3DE363C8971845DC8B8AA0B21EDA2B9F03FE88520B81",
+  "rights_receipt_hash": "884BBD44FA53763A207D9FE6F9E4DD5F167E6428A0098237CAC558CAB670FCC1",
+  "candidate_registry_before_hash": "BAEFA3BA1413EE46CC394EBBB11836B8CA0E416E1ECEF0F56381A66797CECE6F",
+  "candidate_registry_after_hash": "64B94BC5700A66760A4BD33D13F474E3B86D024729ED12B0303F15A54E527C40"
+}

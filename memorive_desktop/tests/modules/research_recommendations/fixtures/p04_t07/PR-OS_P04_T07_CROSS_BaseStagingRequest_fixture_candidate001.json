@@ -1,0 +1,47 @@
+{
+  "schema_version": "0.1",
+  "fixture_id": "P04-Retrieval-A0-BASE-STAGING-REQUEST-001",
+  "event_time": "2026-08-11T00:01:00+09:00",
+  "candidate_id": "P04-CAND-SYNTHETIC-001",
+  "work_cluster_id": "P04-WORK-SYNTHETIC-001",
+  "manifestation_id": "P04-MANI-SYNTHETIC-001",
+  "candidate_revision": "candidate-r001",
+  "source_revision": "source-r001",
+  "materialization_revision": "document_processing-r001",
+  "card_revision": "card-r001",
+  "identity_status": "VERIFIED",
+  "paper_identity": {
+    "paper_id": "Synthetic2026",
+    "surname": "Synthetic",
+    "year": 2026,
+    "explicit_suffix": "",
+    "folder_key": "P04-CAND-SYNTHETIC-001"
+  },
+  "source_fixture": {
+    "relative_path": "Memorive_P04_T07_CROSS_public_safe_synthetic_source_candidate001.md",
+    "sha256": "10A7C4BC0850AFACF472537A33DEE8CB9C484E26117EE3E5F7559D7C3D7DBBB8"
+  },
+  "first_approval_fixture": {
+    "relative_path": "Memorive_P04_T07_CROSS_FirstApprovalReceipt_fixture_candidate001.json",
+    "sha256": "98E253ED6EC795BD9F4E3DE363C8971845DC8B8AA0B21EDA2B9F03FE88520B81"
+  },
+  "rights_fixture": {
+    "relative_path": "Memorive_P04_T07_CROSS_RightsVerificationReceipt_fixture_candidate001.json",
+    "sha256": "884BBD44FA53763A207D9FE6F9E4DD5F167E6428A0098237CAC558CAB670FCC1"
+  },
+  "reservation_fixture": {
+    "relative_path": "Memorive_P04_T07_CROSS_PaperIdentityReservationReceipt_fixture_candidate001.json",
+    "sha256": "AC885BE47B19F013636C361232B23F5BFD2C9D69E707F01C35B9EEEB19BA2702"
+  },
+  "card_draft_fixture": {
+    "relative_path": "Memorive_P04_T07_CROSS_CardDraftFixture_candidate001.json",
+    "sha256": "2FF57A7DC442EDE4A8E5729E730A47506C6149C18C51E5630FCB1D5AC1D48834"
+  },
+  "expected_output": {
+    "processing_status": "REVIEW_READY",
+    "review_status": "pending",
+    "completion_status": "pending_review",
+    "promotion_status": "NOT_ELIGIBLE",
+    "semantic_verification": "NOT_PERFORMED"
+  }
+}

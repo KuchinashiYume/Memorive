@@ -2922,8 +2922,8 @@
     },
     {
       "path": "source/memorive/documents/library/core_products.py",
-      "sha256": "c719410b2e47ec6d26f0cc59b6542d8d2c2c028e81fc8a8cfb4a97eb0f667df7",
-      "bytes": 37960
+      "sha256": "9bb5da67cfdd1cce22aa09f1582d12a191f63eca9f798bae5e665b116191bc56",
+      "bytes": 38076
     },
     {
       "path": "source/memorive/documents/library/paper_review.py",
@@ -3462,8 +3462,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/contracts.py",
-      "sha256": "364653f20d9a815ef4c79b2aaaf8f4261a00ac08e21703b9295dbce18089e8ce",
-      "bytes": 10205
+      "sha256": "7cdfbd776ed0e3fc33e4e7204baba2846374c0a9d68e151a01681de93c9eab38",
+      "bytes": 10435
     },
     {
       "path": "source/memorive/documents/workflow/executor.py",
@@ -3477,8 +3477,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/outcome.py",
-      "sha256": "c3561b44817bb307a38c92c12d9e87aa10e214abd0935dbee154ab0cd1fb089f",
-      "bytes": 7363
+      "sha256": "16b9f668399082b99864b90d08642e53024fbf836542a68f073525c95e6def4a",
+      "bytes": 8713
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",

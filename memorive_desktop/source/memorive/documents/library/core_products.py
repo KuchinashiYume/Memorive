@@ -1,7 +1,8 @@
 """Finished document jobs as library rows. ProductApi builds one CoreProducts; LibraryProductController
 lists rows() and research's periodic reports read job_rows(). A job whose files cannot be shown gets
 one row saying so (library/core-unavailable). Content is checked against the job's record when it is
-opened, not when listed. What is known of a job is kept until its version changes, since the library
+opened, not when listed; a listing opens no product file, only the job's own records of how its checks ran
+(documents/workflow/outcome.py). What is known of a job is kept until its version changes, since the library
 page asks for all rows on every click. A paper in a storage location that cannot be reached keeps
 its rows. An analysis asked of a card (documents/workflow/card_analysis.py) is a job of its own: its rows
 show the paper's original as the card's task shows it and say which card they were made from

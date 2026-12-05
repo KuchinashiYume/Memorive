@@ -2356,8 +2356,8 @@
     },
     {
       "path": "memorive_desktop/tools/historical_names.json",
-      "sha256": "7bda738b560c90d71ba2dd6393abbc3140e55b5ac3bc7c6939b3b518e185695f",
-      "bytes": 9002
+      "sha256": "ce842459eb8f64aaeade4a328b446737764dbdb3ec7b745417fabc64b7f471bd",
+      "bytes": 9719
     },
     {
       "path": "memorive_desktop/tools/build_pages.py",
@@ -2401,7 +2401,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "3e090580799ce8ea666580774f834046f700885bad169caebf13b339ff669ee2",
+      "sha256": "284b51c2663153ea6458cf72b2d247b739ecf1eedc2c02e5c5133ec3192a9bf7",
       "bytes": 273454
     },
     {
@@ -3456,8 +3456,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "0a31702adab36e3a389cb2a965157e762f334682021fc22f89edee02ef14e16c",
-      "bytes": 55674
+      "sha256": "2a8a22cd233a42a0c6f60faa88f092062bfec8321e4e21ba17cb9e6d5bfa846d",
+      "bytes": 55870
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
@@ -5506,8 +5506,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/core_products.py",
-      "sha256": "c719410b2e47ec6d26f0cc59b6542d8d2c2c028e81fc8a8cfb4a97eb0f667df7",
-      "bytes": 37960
+      "sha256": "9bb5da67cfdd1cce22aa09f1582d12a191f63eca9f798bae5e665b116191bc56",
+      "bytes": 38076
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/paper_review.py",
@@ -6436,8 +6436,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/contracts.py",
-      "sha256": "364653f20d9a815ef4c79b2aaaf8f4261a00ac08e21703b9295dbce18089e8ce",
-      "bytes": 10205
+      "sha256": "7cdfbd776ed0e3fc33e4e7204baba2846374c0a9d68e151a01681de93c9eab38",
+      "bytes": 10435
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/executor.py",
@@ -6471,8 +6471,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/outcome.py",
-      "sha256": "c3561b44817bb307a38c92c12d9e87aa10e214abd0935dbee154ab0cd1fb089f",
-      "bytes": 7363
+      "sha256": "16b9f668399082b99864b90d08642e53024fbf836542a68f073525c95e6def4a",
+      "bytes": 8713
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/card_analysis.py",

@@ -231,7 +231,12 @@ def test_closing_it_hides_it_and_the_end_of_the_program_closes_it(with_pet) -> N
     with_pet(work)
 
 
-def test_a_drag_that_loses_the_mouse_ends_where_it_is(with_pet) -> None:
+def test_a_drag_that_loses_the_mouse_ends_where_it_is(with_pet, monkeypatch) -> None:
+    from desk_assistant import window
+    # The window reads the pointer on press, on each tick and when the capture is lost; held still here, so a mouse
+    # moved on the machine while the test runs cannot shift where the drag ends.
+    monkeypatch.setattr(window, "Cursor", SimpleNamespace(Position=SimpleNamespace(X=120, Y=180)))
+
     def work(pet, api) -> None:
         pet.on_mouse_down(*press(pet))
         pet.drag.cursor_x -= 40

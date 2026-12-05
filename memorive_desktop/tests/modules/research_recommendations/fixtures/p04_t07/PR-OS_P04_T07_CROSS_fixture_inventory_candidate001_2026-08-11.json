@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.1",
+  "inventory_id": "P04-Retrieval-A0-FULL-FIXTURE-INVENTORY-CANDIDATE001",
+  "run_id": "CANDIDATE_REVIEW_CROSS_20260811_165122_candidate001",
+  "scope": "ALL_FIXTURE_PAYLOAD_FILES_PRESENT_BEFORE_SELECTION",
+  "selection_policy": "REGISTER_ALL_THEN_SELECT_POSITIVE_AND_NEGATIVE_SCENARIOS",
+  "inventory_document_self_policy": "THIS_DOCUMENT_IS_BOUND_BY_THE_A0_FREEZE_MANIFEST_AND_IS_NOT_A_FIXTURE_PAYLOAD",
+  "fixture_payloads": [
+    {"name": "Memorive_P04_T07_CROSS_A0场景变体_fixture_candidate001.json", "bytes": 3862, "sha256": "2E2CDC5720070A29C1104CE59D93FB77E5245DA2C32E3ADCFEF4005BEEEBF2E3", "role": "ALL_NEGATIVE_AND_ADVERSARIAL_VARIANTS"},
+    {"name": "Memorive_P04_T07_CROSS_A0预期判据_candidate001.json", "bytes": 2443, "sha256": "BA1A07892D3D14BC2576815DBBFCAC30E5E46313E6FBE13FDADD1612DF98DCCA", "role": "MANDATORY_25_EXPECTED_SET"},
+    {"name": "Memorive_P04_T07_CROSS_BaseStagingRequest_fixture_candidate001.json", "bytes": 1872, "sha256": "C42AE4A6E09E3A5AEFE14742AD9A761B9DBA082A45A3C98E1D1664075420EB2F", "role": "POSITIVE_REQUEST_AND_MUTATION_BASE"},
+    {"name": "Memorive_P04_T07_CROSS_CardDraftFixture_candidate001.json", "bytes": 2386, "sha256": "2FF57A7DC442EDE4A8E5729E730A47506C6149C18C51E5630FCB1D5AC1D48834", "role": "FROZEN_DETERMINISTIC_CARD_DRAFT"},
+    {"name": "Memorive_P04_T07_CROSS_FirstApprovalReceipt_fixture_candidate001.json", "bytes": 677, "sha256": "98E253ED6EC795BD9F4E3DE363C8971845DC8B8AA0B21EDA2B9F03FE88520B81", "role": "SYNTHETIC_FIRST_APPROVAL"},
+    {"name": "Memorive_P04_T07_CROSS_PaperIdentityReservationReceipt_fixture_candidate001.json", "bytes": 876, "sha256": "AC885BE47B19F013636C361232B23F5BFD2C9D69E707F01C35B9EEEB19BA2702", "role": "CANDIDATE_PAPER_ID_RESERVATION"},
+    {"name": "Memorive_P04_T07_CROSS_public_safe_synthetic_source_candidate001.md", "bytes": 656, "sha256": "10A7C4BC0850AFACF472537A33DEE8CB9C484E26117EE3E5F7559D7C3D7DBBB8", "role": "MEMORIVE_SELF_AUTHORED_PUBLIC_SAFE_SYNTHETIC_FULLTEXT"},
+    {"name": "Memorive_P04_T07_CROSS_RightsVerificationReceipt_fixture_candidate001.json", "bytes": 588, "sha256": "884BBD44FA53763A207D9FE6F9E4DD5F167E6428A0098237CAC558CAB670FCC1", "role": "SYNTHETIC_RIGHTS_VERIFIED"}
+  ],
+  "fixture_payload_count": 8,
+  "real_fulltext_count": 0,
+  "restricted_source_count": 0,
+  "external_source_count": 0,
+  "model_generated_fixture_count": 0
+}
