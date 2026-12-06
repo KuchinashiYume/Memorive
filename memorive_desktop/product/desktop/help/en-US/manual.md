@@ -377,7 +377,7 @@ To keep one, select **Add to library** under the attachment in the materials pan
 | **No card yet** | The original can be read; its card is not made yet. If it says no model is available to make the card, choose a model ([10.3](#103-assign-a-model-to-each-step)) and select **Add to library** again. |
 | **The card was not finished**, **Cancelled** | Click the icon after it to see the reason or retry in **Current Tasks**. |
 | **Could not be added to the library** | Click the icon after it to check the Inbox. |
-| **Removed from the library** | The finished card was later removed from the Library. To add it again, select **Add to library** after it. |
+| **Removed from the library** | The paper in the Inbox was later removed (moved to the trash or deleted). This can happen at any stage. To add it again, select **Add to library** after it. |
 
 ## 5 Organize: Prepare Material for Use
 
@@ -403,7 +403,7 @@ A paper goes through nine steps, numbered 01 to 09 on the page. There are also t
 
 For 04 and 08, use a model different from the previous step if possible. The same model still works, and the step keeps a triangular warning. Turn off 04 and the Card goes straight into the library with its fields marked "unchecked."
 
-Whether a paper gets an Analysis depends on the 07 switch in **Settings** → **Workflow Model Mapping**. With 07 off, the Card goes to human judgment (09) when it is done. 06 and 08 are skipped with analysis and show **Skipped with analysis**. The 08 switch keeps its setting and applies again when you turn 07 back on. No analysis model is needed and no Analysis.md is written. New installs start with 07 off. Upgrades from v2.00 or v2.01 keep 07 on, as before.
+Whether a paper gets an Analysis depends on the 07 switch in **Settings** → **Workflow Model Mapping**. With 07 off, the Card goes to human judgment (09) when it is done. 06 and 08 are skipped with analysis and show **Skipped with analysis**. The 08 switch keeps its setting and applies again when you turn 07 back on. No analysis model is needed and no Analysis.md is written. New installs start with 07 off. Upgrades from v2.00 or v2.01 keep 07 on, as before. A paper made as a base card can get an analysis later in the Library ([5.3](#53-check-against-the-original)).
 
 Open a paper in **Current Tasks** to see the workflow and the model for each step. Click a step to read its status and any error on the right. The task keeps the settings it started with. For a step that has yet to start, you can change the model or retry count or turn an optional step on or off for this task.
 
@@ -448,7 +448,13 @@ Open a paper in the Library and check it as follows:
 
 1. Open Card. Check the subjects, sample size, units, and comparison conditions against the corresponding page in the original. If a field says "not found," check whether the paper omits it or the extraction missed it.
 2. If there is an Analysis, open it. Check the citation for each sentence. Look for claims that treat correlation as causation or apply results about one group to everyone.
-3. Click **Confirm review**. If the button is gray, some files made for this paper have not been opened yet. Without an Analysis, opening the Card is enough. Memorive records that you saw this version. It asks you to review again if the files change.
+3. Click **Confirm review**. If the button is gray, its tip names the files to open first: **Open Card.md first** for a paper with only a card, **Open Card.md and Analysis.md first** for one with an analysis. If a file is gone, it says **Analysis.md is gone; the review cannot be confirmed**. Memorive records that you saw this version. It asks you to review again if the files change.
+
+**Ask an analysis.** A paper whose task made no analysis (its **Processing** shows **Base card**) has an **Ask an analysis** section below **Card** in its details. Write a question in **Ask the card one question** and press Enter or click the icon on the right. It runs as a new task through 06 to 08 as set in Settings. The question appears at the top of the list below with **Queued**. Click **Go to the task** to follow it in **Current Tasks**. Each question makes one analysis version, newest first, each with its own Analysis.md. The section stays after an analysis is made, so you can ask again. A paper counts as having an analysis only when its original task delivered Analysis.md, and then the section does not appear.
+
+- **Review.** Open a version's Analysis.md, then click its ✓ to confirm. The yellow dot turns green. **Basic Information** · **Status** shows how many analyses await review. After the card is confirmed, it says **Card confirmed · Analyses to review: N**.
+- **Cannot send.** The line below the question box names what is missing: **“Analysis” has no model chosen** or **The model of “Analysis” has no API key**. The same is listed for Analysis check (08) while it is on. Set it up in **Workflow Model Mapping** ([10.3](#103-assign-a-model-to-each-step)). If the paper's passages are missing, it says **This paper’s passages are missing; no analysis can be asked**.
+- **07 off.** No question box appears. Versions already made stay listed and can be reviewed. With no version, the section does not appear. The switch applies only to the question box on the page. Agents can still ask an analysis.
 
 **Layout and tables.** To check the tables and layout block by block, go to **Settings** → **Workflow Model Mapping** and click 01. In **Structure parsing** on the right, choose **Native parser** or **Local Marker parser** (set up the Marker runtime first). Then process a new paper. Open **Structure & sources** for the paper in the Library to see the original page for each block. You can add a note to blocks you check.
 
