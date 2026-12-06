@@ -10,10 +10,9 @@ conversation is no paper of a project. Card versions are the library's (document
 library folder of the data root the workspace belongs to. The search keeps no record of the query, and paper_limit
 and excerpts_per_paper hold for one request: no setting changes.
 
-The preview reads card versions as the library will keep them, before the library registers them and before the
-project locates entries itself: held() answers as the library's resolve_visible_version will for a project, and
-locate() finds an anchor's quote in the project's text in place of the locating of research/workspace/
-entry_evidence.py. Both keep the shape of what they give, so callers get the same answers when they are replaced.
+The preview reads card versions as the library will keep them, before the library registers them: held() answers
+as the library's resolve_visible_version will for a project, and keeps the shape of what it gives, so callers get
+the same answers when it is replaced. Where an anchor stands in the project's text is entry_evidence.py's.
 """
 from __future__ import annotations
 
@@ -28,13 +27,12 @@ from memorive.documents.library.product_controller import paper_row_id
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.opportunities.facts import CONTEXT_PARTS, EMPTY
 from memorive.research.ranking.word_search import words
+from memorive.research.workspace.entry_evidence import TEXT_LAYERS, EntryEvidence
 from memorive.research.workspace.evidence import material_layer, source_document_hash
 from memorive.research.workspace.library_bridge import MATERIAL_LAYERS
 
 METHODS = frozenset({'memo.paper_search', 'memo.card_entries', 'memo.read_card_entry', 'memo.read_entry_evidence'})
 LAYERS = tuple(MATERIAL_LAYERS.values())
-# The paper's text an anchor is looked for in, in this order: the cleaned text says it as the passages do.
-TEXT_LAYERS = ('cleaned', 'original')
 # What a hit in a layer other than the card is called in reasons; a card's hit is called by its field.
 REASONS = {'original': 'original_text', 'cleaned': 'cleaned', 'analysis': 'analysis'}
 LABEL = 'project_included'
@@ -82,11 +80,12 @@ class PaperReading:
     def held(self, source, cards):
         """The card versions of a paper the project holds, as the library's resolve_visible_version answers for a
         project: {card_version_id, current_state, label, readable_history, matched_by}; card_version_id is the latest
-        held. Each card material is one version, found by the card's hash (paper.json's card_sha256) as for a material
-        that does not keep the job it came from: of several versions with the same bytes, the one of the lowest
-        revision. The other versions are not the project's."""
+        held. Each card material is one version: the version of the material's job with the card's hash (paper.json's
+        card_sha256); for a material added before materials kept their job, the version with the card's hash, of
+        several with the same bytes the one of the lowest revision (matched_by card_hash_only while any material is
+        such). The other versions are not the project's."""
         none = {'card_version_id': None, 'current_state': None, 'label': LABEL, 'readable_history': [],
-                'matched_by': 'card_hash_only'}
+                'matched_by': 'job_and_card_hash' if cards and all(c.get('job_id') for c in cards) else 'card_hash_only'}
         if self.versions is None or not cards:
             return none
         try:
@@ -95,7 +94,8 @@ class PaperReading:
             return dict(none, current_state='missing')
         picked = {}
         for card in cards:
-            same = [v for v in listed if str(v.get('card_sha256')).upper() == str(card['content_hash']).upper()]
+            same = [v for v in listed if str(v.get('card_sha256')).upper() == str(card['content_hash']).upper()
+                    and (not card.get('job_id') or v.get('job_id') == card['job_id'])]
             if same:
                 first = min(same, key=lambda v: v['revision'])
                 picked[first['card_version_id']] = first
@@ -273,46 +273,10 @@ class PaperReading:
                     gaps=gaps, open=list(opened.values()))
 
     def locate(self, project, record, entry, anchor, layers):
-        """(locations, materials read): the places of the anchor's quote in the first text layer that has it, as
-        entry_evidence.py's EntryLocation without project_id. One place is located as far as the version's own
-        evidence for the anchor says (table, row, column, condition); several are candidates, narrowed to the row the
-        evidence names when it names one. An anchor with no quote reads nothing, and a material that cannot be read
-        now is no material read."""
-        quote = anchor['quote']
-        held = next((e for e in entry.get('evidence') or [] if e.get('anchor_id') == anchor['anchor_id']), {})
-        read, unavailable = [], []
-        if not quote:
-            return [], read
-        for layer in TEXT_LAYERS:
-            for material in layers.get(layer, []):
-                base = {'source_sha256': record['source_sha256'], 'card_version_id': record['card_version_id'],
-                        'entry_id': entry['entry_id'], 'anchor_id': anchor['anchor_id'], 'artifact_id': material['id'],
-                        'content_hash': material['content_hash'], 'offset_unit': 'unicode_code_point'}
-                try:
-                    rows = self._excerpts(project, material)
-                except (OSError, ValueError):  # the file changed or cannot be read now
-                    unavailable.append(dict(base, evidence_id=None, text=None, page=None, ranges=[],
-                                            status='source_unavailable', missing=[]))
-                    continue
-                read.append(material['id'])
-                found = [(row, at) for row in rows for at in _occurrences(row['text'], quote)]
-                if len(found) > 1 and held.get('row_name'):
-                    named = [(row, at) for row, at in found if f"| {held['row_name']} |" in _line(row['text'], at)]
-                    found = named or found
-                if found:
-                    return [dict(base, **_place(row, at, quote, held, entry['kind'], unique=len(found) == 1))
-                            for row, at in found], read
-        return unavailable, read
-
-    def _excerpts(self, project, material):
-        """The excerpts of a material (not its card fields), once its files are checked unchanged."""
-        with self.ws.store.read() as db:
-            rows = [dict(r) for r in db.execute(
-                "SELECT id,text,page,line_start,line_end FROM chunks WHERE artifact_id=? AND project=? AND id NOT LIKE 'evf_%' "
-                "ORDER BY page,line_start,id", (material['id'], project))]
-            if rows:
-                self.ws.index.read(rows[0]['id'], project, db=db)
-        return rows
+        """(locations, materials read): entry_evidence.py's EntryLocations of the anchor, without project_id (the
+        request names it)."""
+        locations, read = EntryEvidence(self.ws.index).locate(project, record, entry, anchor, layers)
+        return [{k: v for k, v in place.items() if k != 'project_id'} for place in locations], read
 
 
 def summary(kind, value):
@@ -393,46 +357,6 @@ def _excerpt(row, asked):
     first = (row.get('line_start') or 1) + low
     return {'evidence_id': row['id'], 'layer': row['material_layer'], 'text': '\n'.join(lines[low:high + 1])[:EXCERPT_CHARS],
             'page': row['page'], 'lines': [first, first + high - low]}
-
-
-def _occurrences(text, quote):
-    at, found = text.find(quote), []
-    while at >= 0:
-        found.append(at)
-        at = text.find(quote, at + 1)
-    return found
-
-
-def _line(text, at):
-    start = text.rfind('\n', 0, at) + 1
-    end = text.find('\n', at)
-    return text[start:] if end < 0 else text[start:end]
-
-
-def _place(row, at, quote, held, kind, *, unique):
-    """A place of the quote at code point `at` of an excerpt. Ranges of the version's evidence inside its quote move
-    with it; ranges outside it (a column header, a caption) are the locating's, not this."""
-    ranges = [{'start': at, 'end': at + len(quote), 'role': 'quote'}]
-    of_quote = next((r for r in held.get('ranges') or [] if r['role'] == 'quote'), None)
-    if of_quote and of_quote['end'] - of_quote['start'] == len(quote):
-        ranges += [{'start': at + r['start'] - of_quote['start'], 'end': at + r['end'] - of_quote['start'], 'role': r['role']}
-                   for r in held['ranges'] if r['role'] != 'quote'
-                   and of_quote['start'] <= r['start'] and r['end'] <= of_quote['end']]
-    roles = {r['role'] for r in ranges}
-    if held.get('table'):
-        missing = [k for k in ('row_name', 'col_name', 'condition') if not held.get(k)]
-    else:
-        missing = ['condition'] if kind == 'key_data' and not held.get('condition') else []
-    if not unique:
-        status = 'candidate'
-    elif held.get('table') and {'value_cell', 'row_header'} <= roles and held.get('col_name'):
-        status = 'table_cell_located'
-    elif 'condition' in missing:
-        status = 'quote_found_condition_pending'
-    else:
-        status = 'quote_found'
-    return {'evidence_id': row['id'], 'text': row['text'], 'page': row['page'], 'ranges': ranges, 'status': status,
-            'missing': missing}
 
 
 def _has_text(layers):
