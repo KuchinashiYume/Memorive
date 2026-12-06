@@ -5,6 +5,7 @@ samples/card_entries/first_agent_task.json opened from its ids, each call of the
 workspace (the desktop's way in), in the project that holds the card and the paper's text, in the one that holds only
 the card, and with ids no project holds."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 from tests.test_card_entry_access import ANCHOR, CARD_ONLY, ENTRY_ID, PAPER_ID, TASK, VERSION_ID, WITH_PAPER, Desk
 
 SCRIPT = Path(__file__).with_name("card_entry_page.js")
+DESKTOP = Path(__file__).resolve().parents[1]
 IDS = {"paper_id": PAPER_ID, "card_version_id": VERSION_ID, "entry_id": ENTRY_ID, "anchor_id": ANCHOR}
 
 
@@ -59,6 +61,16 @@ def desk(tmp_path):
 
 def test_a_place_is_cut_in_code_points_and_ids_are_read_as_written():
     run("ranges")
+
+
+def test_every_part_a_place_can_lack_has_its_words():
+    """What a located place still lacks (entry_evidence.py, `missing`) is shown by the word chat.entry.part.<part>; a
+    part without one would show its key."""
+    locating = (DESKTOP / "source/memorive/research/workspace/entry_evidence.py").read_text(encoding="utf-8")
+    parts = {a or b for a, b in re.findall(r"missing\.append\('(\w+)'\)|\('(\w+)', '\w+_header'\)", locating)}
+    assert parts >= {"row_name", "col_name", "condition", "table"}
+    words = (DESKTOP / "ui/integrated/routes/chat/messages.js").read_text(encoding="utf-8")
+    assert not [part for part in parts if f"'chat.entry.part.{part}':" not in words]
 
 
 def test_ids_in_an_agents_sentence_open_the_place_in_the_table(desk):
