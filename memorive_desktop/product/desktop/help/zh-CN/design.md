@@ -99,10 +99,31 @@ v2.10 · 2026 年 12 月
 | `06_CONTEXT_PACK` | 原文段、卡片、可选向量 → 材料包 | 原文或沿用 02 |
 | `07_ANALYSIS` | 材料包 → 分析 | 对话模型 |
 | `08_JUDGMENT_CROSS_CHECK` | 结论 + 所引的段 → 反驳意见 | 对话模型 |
-| `09_HUMAN_FINAL` | 人看过卡片和分析 → 确认记录 | 无 |
+| `09_HUMAN_FINAL` | 人看过卡片（和分析）→ 确认记录 | 无 |
 | `E2_LOGIC_REVIEW` | RawMD → 推理核查报告 | 单独选，API、命令行、本机都行 |
 
-拓扑有两版：旧任务是九个节点，新任务多 `E2_DATA_REVIEW`，旧任务的前缀编号不变。任务开始时把工作流定义、模型快照、提示词版本冻结进任务；运行中只能对还没开始的节点做本次覆盖（`TaskControlStore`）。一篇论文同时只跑一个任务；不同论文的不同节点在各自的队里并行，总容量 9。
+一个任务走哪几个节点，由它的处理计划定。计划写在工作流定义里（`processing_plan: {version, kind}`，定义格式 `MemoriveCoreWorkflowDefinition-v3`），`nodes` 只列这次要走的节点；09 每种计划都有：
+
+| 计划 `kind` | 版本 | 节点 | 09 交人看的 |
+|---|---|---|---|
+| `base_card` 基础卡 | 1 | 01、（`E2_DATA_REVIEW`）、02–05、09 | 卡片 |
+| `card_with_analysis` 卡片加分析 | 1 | 九个，新任务多 `E2_DATA_REVIEW` | 卡片、分析 |
+| `analysis_for_card` 补分析 | 2 | 06、07、08、09，用另一个任务交出的卡（[3.4](#34-分析)） | 分析 |
+
+计划只从设置里 07 的开关来（`workflow.nodes[analysis].enabled`），收件箱没有按篇的选项。新装默认关，做基础卡。此前的版本都做分析，所以设置迁到 v8 时把分析设为开（`keep_analysis_on`），迁移收据记 `analysis_kept_on`。升级时旧资料夹里有东西、设置文件却不在（比如升级前删掉了 `settings.json`），`update_maintenance` 也写一份分析开着的（`settings_initialized_for_upgrade`）。只有新装，或不经升级、自己删掉设置文件的，用默认。
+
+第一次派发成功时，计划随工作流定义、模型快照、提示词版本冻结进任务；重启、续跑、重试、回退都用冻结的这份，之后改设置不影响它。开工前的就绪检查只查这份计划用得到的节点，没配好的模型这次用不到就不挡。运行中只能对还没开始的节点做本次覆盖（`TaskControlStore`）。没有计划的旧定义按形状读：九个节点或多数值核查的十个，读成版本 0 的卡片加分析，能续跑，前缀编号不变；v1.01 以前开发版的八节点任务只读，续跑、重试报 `CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED`；不认识的计划版本拒绝（`CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED`）。一篇论文同时只跑一个任务；不同论文的不同节点在各自的队里并行，总容量 9。
+
+**一篇的结果**由 `documents/workflow/outcome.py` 按任务读一次，「当前任务」、收件箱、资料库都用这一份。交付记录 `worker_result.json` 的 `metrics` 记计划的版本和种类、04 和 08 的结果、卡片引用 `card_ref`、分析版本 `analysis_versions[]`。结果和设置的流程不同，有四种：
+
+| 状态 | 记法 | 页面写 |
+|---|---|---|
+| 按计划未做 | `analysis_disposition=NOT_PLANNED` | 基础卡 |
+| 用户跳过 | 跑到这一步时按设置跳过，记 `checks[节点].outcome=SKIPPED_BY_USER`；设置里关着、还没有核对记录的，记 `SET_TO_SKIP`，`chosen_in` 为 `TASK`（本次覆盖）或 `WORKFLOW`（流程设置） | 跳过核对 |
+| 失败 | `control_state=FAILED`，`failed_node_id` 指出错的节点；步骤都做完、交到资料库时出错的记 `failure_stage=delivery`，不指节点 | 出错的那一步；交付失败 |
+| 丢失 | `products[产物].availability=MISSING`：`BINDING_MISSING` 是没登记，`FILE_MISSING` 是登记了而文件不在；存放位置接不上记 `OFFLINE` | 缺 n 个文件；位置打不开 |
+
+该有哪些产物按计划算（`expected_products`）；丢失对着现在的存放位置查，记下查的时间。
 
 ### 3.2 转换、清理、切段、向量
 
@@ -153,6 +174,12 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 ### 3.4 分析
 
 **06** 从原文取候选，启用 02 时沿用其向量空间，已知索引读取故障时回到原文，装成材料包：给反例留 3 个位置，先装受保护的反例，再按权重装其余；整块装或整块丢，不截断；`estimated_tokens ≤ token_hard_limit` 恒成立，上限按所选分析模型的容量算，装不下的记进消息。**07** 对一组固定的问题作答，结论带 `chunk_id`。**08** 只给结论和它引的段，不给全文和推理，要模型反驳；争议分 `overstatement`、`distortion`、`unsupported`、`out_of_scope`。它不改卡片状态。
+
+**补分析**（`documents/workflow/card_analysis.py`）对一张已交付的卡问一个问题，另开一个任务，计划 `analysis_for_card`。收件箱里记一条 `CARD_ANALYSIS`，指向那张卡，不带文件；派发意图冻结问题的原话（最多 4000 字）、卡和同一任务的片段（按任务、产物、哈希），以及卡的任务用的向量模型。worker 先把卡和片段按哈希抄进新任务自己的文件夹（`card_analysis_input`），执行器只读这两份抄件；文件不在或变了，任务停在第一步并写明原因。卡的任务用的向量模型和现在设置的相同，06 才用向量，否则只用片段，原因记进 06 的配置。
+
+- **请求**：`inbox.request_card_analysis` 带一个请求键。同一个键、同一张卡和片段、同一个问题，返回第一次的回执；换了卡、片段或问题，报 `CARD_ANALYSIS_REQUEST_CONFLICT`。再问一次就是新键、新任务、新的分析版本。07（或开着的 08）没有可用的模型时，回 `NOT_READY` 和缺的是什么（`MODEL_NOT_CONFIGURED`、`MODEL_CREDENTIAL_MISSING`），什么也不留；卡的任务给不出卡或片段，拒绝并给原因（`CARD_ANALYSIS_…`）。`inbox.card_analysis_readiness` 的 `analysis_on` 是设置里 07 的开关，只决定桌面上出不出问题框，Agent 的请求不因它被拒。
+- **版本**：每个补分析任务交出自己的材料包、分析、核对和 09 的复核包，在 `worker_result.json` 的 `analysis_versions` 里记下依据的卡（`based_on_card`：论文、任务、产物、哈希）。资料库按它把版本挂在卡下面。版本以任务和哈希为准，两次写出同样的文字也是两个版本；依据的卡已不是这篇现在显示的那张时，标「依据旧版卡片」，照样列着。
+- **卡不动**：卡的任务的文件、绑定、复核都不改，卡的哈希不变。补分析的确认按版本（任务和哈希）单独记在复核状态文件的 `subjects` 下：确认它不算确认卡，卡的确认也不覆盖它。
 
 ### 3.5 两项核查
 
