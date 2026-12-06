@@ -1066,13 +1066,13 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/en-US/design.md",
-      "sha256": "4d53df4061be740cd5a7cae9785c830a3c74670006fa2e39625e671de40daa3c",
-      "bytes": 101165
+      "sha256": "7015a039dc57e7768718e49c1ba8039e43fc51bcff37677273479ef3264a3d9b",
+      "bytes": 101539
     },
     {
       "path": "memorive_desktop/product/desktop/help/en-US/design.pdf",
-      "sha256": "e4ce7f6c025072a51c28c48329a0b77b6e3d1a697ce9d19a82aefa91fb91363f",
-      "bytes": 3653707
+      "sha256": "cc70f3e6e1771b658744a7482d709294c6ad44817a61e67d4d1134be6e1a2d89",
+      "bytes": 3659467
     },
     {
       "path": "memorive_desktop/product/desktop/help/en-US/index.html",
@@ -1101,13 +1101,13 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/ja-JP/design.md",
-      "sha256": "5143eb4793737006786c71b10d11b5c518b8e92a065bbf2ac5cc0fe62bacab56",
-      "bytes": 117164
+      "sha256": "bb3ab10aa444e5dcd6fb81c73ccc6c987e155ee36bc8b29017752554da2211ec",
+      "bytes": 117592
     },
     {
       "path": "memorive_desktop/product/desktop/help/ja-JP/design.pdf",
-      "sha256": "f946db34586360409e48855da9bd9962afbea86b12f5e7cf4e500212f48775df",
-      "bytes": 5459103
+      "sha256": "0fd498ff0dd4649362a99ca0b494e5ad5c93872534f5ff5e69e4108bdee9d55c",
+      "bytes": 5462672
     },
     {
       "path": "memorive_desktop/product/desktop/help/ja-JP/index.html",
@@ -1136,13 +1136,13 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/design.md",
-      "sha256": "ddff72d5680af378fad24c906fbf47b7fe567a67c15ad5af08c6a576e91f8a2b",
-      "bytes": 85552
+      "sha256": "7f71170dc653e9c9617d386c53a5badf0ed6b7317bee6631922fcad83210fdc1",
+      "bytes": 85855
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/design.pdf",
-      "sha256": "0a02ba65d5e8c8a630eb3437cd6b2e14aa9f9378c46e4fd480ff7395f0f88ce0",
-      "bytes": 5161357
+      "sha256": "6dae9ccdeeb1cf7bc6306980a6c41b1e84a62c416f82e010fbe2e332b31c4f2f",
+      "bytes": 5166290
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/index.html",
@@ -2371,23 +2371,23 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "f98159bb8f66794989cf54206230478dee2bacf51f0f7d3eb651c796d60b6207",
-      "bytes": 19979
+      "sha256": "681b92b302528264b189c607fca586a17a8205633ffb71617f3ddf2bfbbd8ea7",
+      "bytes": 20009
     },
     {
       "path": "README.ja.md",
-      "sha256": "1df20d5771a53d6447f2aea2768365728f1395713ea4edc3f4042b713dacbfa5",
-      "bytes": 22999
+      "sha256": "65e122436ec06803ddf4a35dd69155e263ab470fbd641f121f70f6046db8b8d4",
+      "bytes": 23039
     },
     {
       "path": "README.md",
-      "sha256": "f98159bb8f66794989cf54206230478dee2bacf51f0f7d3eb651c796d60b6207",
-      "bytes": 19979
+      "sha256": "681b92b302528264b189c607fca586a17a8205633ffb71617f3ddf2bfbbd8ea7",
+      "bytes": 20009
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "91842ff42cf052c6ff058221726e4c6f3627653d628d9da112c5c6552bb896c7",
-      "bytes": 17980
+      "sha256": "976ec921faf5e52b94fc85587a4d79dcb802cde53d016aca6d4e36ed0b266c07",
+      "bytes": 18000
     },
     {
       "path": "SOURCE_VERSION.json",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "a6f90b277134fc9ddef1b9a7e6a2bc9b608e460a402156f34446afdcdedf1b10",
+      "sha256": "5d99c7f8bd375aa8cfa1b48d4d317900495eb7ff52df110048e06bd04d631511",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "5a8f45eb05bb7303e650cbc7c6f7b5de3ddde6fbdc191a274f06b0524926f369",
+      "sha256": "db2caffadf95409697ee1f7a1a65ec4e9072ee7d7a62ca9ec6d565cf8126f763",
       "bytes": 273455
     },
     {
@@ -10306,8 +10306,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
-      "sha256": "6fdefb6378a1b582010ad86581bbd5c59c7fa74e3f23326e0b4345275aeb0e90",
-      "bytes": 544297
+      "sha256": "345560c2019b0768172dbcc3f310ae0513ab6a4030a3b3fd8220a636d86fefc3",
+      "bytes": 544672
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/codes.en-US.js",
@@ -10321,13 +10321,13 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/en-US.js",
-      "sha256": "3e0b26847d6b7b332eafa355357e1f19b66681d89a6bc221c337472da87c2151",
-      "bytes": 593894
+      "sha256": "e3ab28a3bc84df0f9477049838e48e5d519be0984d0c1b239cb0e72d184fd1f0",
+      "bytes": 594340
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/content/ja-JP.js",
-      "sha256": "9303e97953c30f2965debc156025eb82e0fe694a63fa8847b6775356abd72956",
-      "bytes": 639345
+      "sha256": "0d5ad5f71cad235d730f45d92293272063517c1d1aac63a3715c8163f6e119e9",
+      "bytes": 639845
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/index.html",
