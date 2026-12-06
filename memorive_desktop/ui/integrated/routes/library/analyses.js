@@ -1,7 +1,8 @@
 /* Analyses asked of the open paper's card, in the right panel under the card (card.js): a one-line question box
    and the versions the analyses made. The question goes word for word to inbox.request_card_analysis with the card
    and chunks the paper's row names (row.card_analysis_refs, documents/library/product_controller.py); the task runs
-   06 to 09 on that card. While its steps have no usable model the box says which step lacks what
+   06 to 09 on that card. The box is there only for a paper whose own task made no Analysis.md, while the analysis
+   step is on in the workflow settings; while its steps have no usable model it says which step lacks what
    (inbox.card_analysis_readiness). A question asked in this window waits in the list with its inbox state and a way
    to its task until its version is there. Each delivered version (row.asked_analyses, with its review) is opened
    and confirmed on its own: its Analysis.md opens as the paper's files do (bridge.js), its ✓ sends
@@ -166,7 +167,17 @@
     const state = make('div', 'library-analysis-blockers');
     state.hidden = true;
     const children = [heading];
-    if (refs) {
+    // A question is offered only for a paper whose own task made no analysis, and only while the analysis step is
+    // on in the workflow settings (the author's choice of 2026-12-06); until the settings answer, nothing of it shows.
+    const files = parsed(card.dataset.libraryFiles, []);
+    const askable = !(Array.isArray(files) && files.some((file) => file?.display_name === 'Analysis.md'));
+    const offered = [];
+    const offer = (...parts) => {
+      parts.forEach((part) => { part.hidden = true; });
+      offered.push(...parts);
+      children.push(...parts);
+    };
+    if (askable && refs) {
       const form = make('form', 'library-analysis-ask');
       const field = make('input', 'field');
       field.type = 'text';
@@ -199,16 +210,23 @@
           if (shownId === id) render(element, card);
         }).catch((error) => said(state, 'red', refusal(error)));
       });
-      children.push(form, state);
-      // What keeps a question from being asked now, before one is typed (nothing is kept, no model is called).
-      const current = sequence;
-      void Memorive.service.call('inbox.card_analysis_readiness', {}).then((readiness) => {
-        if (current === sequence && readiness && readiness.ready === false) blockers(state, readiness.blockers || []);
-      }).catch(() => undefined);
-    } else {
+      offer(form);
+      children.push(state);
+    } else if (askable) {
       const line = make('p', 'library-analysis-state');
       line.append(dot('neutral'), keyed('span', 'library.analysis.no-chunks'));
-      children.push(line);
+      offer(line);
+    }
+    if (offered.length) {
+      // Whether the analysis step is on, and what keeps a question from being asked now, before one is typed
+      // (nothing is kept, no model is called).
+      const current = sequence;
+      void Memorive.service.call('inbox.card_analysis_readiness', {}).then((readiness) => {
+        if (current !== sequence || readiness?.analysis_on !== true) return;
+        offered.forEach((part) => { part.hidden = false; });
+        element.hidden = false;
+        if (refs && readiness.ready === false) blockers(state, readiness.blockers || []);
+      }).catch(() => undefined);
     }
     const shown = [...mine.map(waiting), ...[...versions].reverse().map(version)];
     if (shown.length) {
@@ -217,6 +235,8 @@
       children.push(list);
     }
     element.replaceChildren(...children);
+    // Shown at once when it lists versions; else once the box is offered.
+    element.hidden = !(mine.length || versions.length);
     // Questions still on their way: their state is read again (one inbox read each).
     mine.forEach((entry) => {
       const current = sequence;
@@ -234,8 +254,8 @@
     sequence += 1;
     const hasCard = card?.dataset.productKind === 'Core_ARTIFACT'
       && (card.dataset.cardAnalysisRefs || parsed(card.dataset.askedAnalyses, []).length);
-    element.hidden = !hasCard;
     if (!hasCard) {
+      element.hidden = true;
       shownId = null;
       element.replaceChildren();
       return;

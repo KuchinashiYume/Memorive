@@ -357,8 +357,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "9c14e882c88358d5d5dd3f333717bf6849c06f9668b155620dc09d8d17bb8774",
-      "bytes": 3130336
+      "sha256": "c8a9ad19310fb63c58f6acb638cfa111e464a29183e2c4178715afb57364ad64",
+      "bytes": 3131487
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -3452,8 +3452,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/card_analysis.py",
-      "sha256": "13e45d38bb2ab5e29c2c12041a800a399c6a8d4c6db48b7505b4525a5b00381e",
-      "bytes": 24257
+      "sha256": "339cc0c43c0eacb53ae588d38fadaca5dea76796292e51bf81b13c47c37d4250",
+      "bytes": 24609
     },
     {
       "path": "source/memorive/documents/workflow/card_review.py",

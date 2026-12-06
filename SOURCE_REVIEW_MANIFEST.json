@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "9c14e882c88358d5d5dd3f333717bf6849c06f9668b155620dc09d8d17bb8774",
-      "bytes": 3130336
+      "sha256": "c8a9ad19310fb63c58f6acb638cfa111e464a29183e2c4178715afb57364ad64",
+      "bytes": 3131487
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "28f347eee2151a76a2e207c020fe0e6a32bf57a6da397d6fdf29e4b1e39bdd71",
+      "sha256": "fd23f1b6df39875d3eb083e6093fa07a8c07115fe2302c7823cbf658e4261e6e",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "1745b4d9096e2ceb1e3ab9e9a96d45bb6c3e6169491c252b62a86d586d5e79a9",
+      "sha256": "345fcaad1652bbcbdcbb994e9ce59005ff0db064c2fd5227cb15dd2a105629f3",
       "bytes": 273454
     },
     {
@@ -3106,8 +3106,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/analyses.js",
-      "sha256": "44f517fb01b45c38355f7740505415c1d4ab2186dd5eb879373bc1ed6aea5b1c",
-      "bytes": 13183
+      "sha256": "9e7c50190de90dd7575c3a7191b70085afe6457421f933eff8f634b4131d4d45",
+      "bytes": 14285
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",
@@ -3376,8 +3376,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "e890394eb6c2357291e6bfec39626d1636ce9fab4a2a8e394a0b8dec65ac4a68",
-      "bytes": 14883
+      "sha256": "9cca790d380c318352d2a78bc158dacc08af65a698d5a97824768dc1008dd5b6",
+      "bytes": 14932
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",
@@ -6481,8 +6481,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/workflow/card_analysis.py",
-      "sha256": "13e45d38bb2ab5e29c2c12041a800a399c6a8d4c6db48b7505b4525a5b00381e",
-      "bytes": 24257
+      "sha256": "339cc0c43c0eacb53ae588d38fadaca5dea76796292e51bf81b13c47c37d4250",
+      "bytes": 24609
     },
     {
       "path": "memorive_desktop/source/memorive/exams/assets/data_anomaly/answer_key_v1.json",

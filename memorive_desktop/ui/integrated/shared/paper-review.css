@@ -124,6 +124,7 @@
 /* Analyses asked of the card (routes/library/analyses.js): the one-line question box, what stops a question now, and
    the versions, each opened and confirmed on its own. */
 #library-analysis-view h4 {margin:0 0 8px;}
+#library-analysis-view [hidden] {display:none;}
 #library-analysis-view .library-analysis-ask {display:flex;align-items:center;gap:8px;}
 #library-analysis-view .library-analysis-ask .field {flex:1 1 auto;min-width:0;}
 #library-analysis-view .library-analysis-blockers {display:grid;gap:4px;margin-top:8px;}

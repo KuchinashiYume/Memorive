@@ -707,7 +707,12 @@ def not_ready(root):
     answer = ask(w, "desktop:none")
     expected = [{"node_id": "07_ANALYSIS", "reason_code": "MODEL_NOT_CONFIGURED"}]
     assert answer["status"] == "NOT_READY" and answer["readiness"]["blockers"] == expected, answer
-    assert card_analysis.readiness(w.snapshot) == {"ready": False, "blockers": expected}
+    switch = w.node("analysis")["enabled"]
+    assert card_analysis.readiness(w.snapshot) == {"ready": False, "blockers": expected, "analysis_on": switch}
+    # The analysis step's switch is said with it (the desktop offers a question only while it is on).
+    for on in (not switch, switch):
+        w.node("analysis")["enabled"] = on
+        assert card_analysis.readiness(w.snapshot)["analysis_on"] is on
     w.add_model(config_id="nokey", model_name="nokey-model", credential_status="MISSING")
     w.node("analysis")["profile_ref"] = "nokey"
     answer = ask(w, "desktop:nokey")
