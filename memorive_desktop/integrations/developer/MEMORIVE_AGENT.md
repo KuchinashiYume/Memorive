@@ -20,7 +20,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 | The Memorive server does not start (`MEMO_WORKSPACE_NOT_INITIALIZED`) | Open Memorive's research page once, then restart the Memorive server in this host. If it still fails, the configuration points to another data folder. |
 | Only `memo_capabilities`, and calls fail with `CLIENT_DISABLED_OR_UNKNOWN` | Switch this client on there, or make a new one and give you its configuration. |
 | capabilities returns a `next` with `why` | Do what `why` says (give the client a project, add papers on the research page), then call capabilities again. |
-| A tool you need is in `unavailable` | Do what its `how` says. |
+| A tool you need is in `unavailable` | Do what its `how` says. Do not call that tool, not even to see the error. |
 
 ## Task order
 
@@ -29,7 +29,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
    - `paper_limit` (1–24, default 8) and `excerpts_per_paper` (1–5, default 2) apply to this one request. Nothing is saved; the next call without them uses the defaults again. 「这次多给几篇」 means set `paper_limit` on this call only. The values used come back in `request`.
 3. **`memo_card_entries`** with `project` and `paper_id`. It lists the entries of the card version this project includes. Each `summary` is a short neutral line such as `top-5 error: 5.71%`; read the entry for the full value. Keep the `card_version_id` it returns and use it in every later call. For more entries, pass `next_cursor` as `cursor`. Empty `entries` with `current_state: missing`: the card cannot be read now; report that and stop.
 4. **`memo_read_card_entry`** with `project`, `paper_id`, `card_version_id`, `entry_id`. You get `raw_value` in the paper's language, its `status`, and its `anchors`.
-5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). A location's `text` is the excerpt the place sits in; it is usually enough. Make the call that `open` gives you only when you need the whole passage around it.
+5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time: the paper text this project holds, either its cleaned text or its original conversion. The call in `open` returns `material_layer`, which says which one. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). A location's `text` is the excerpt the place sits in; it is usually enough. Make the call that `open` gives you only when you need the whole passage around it.
 
 `next` and `open` hold complete calls (`method`, `arguments`); use the arguments unchanged. `method` is written with dots. Over MCP, replace the dots with underscores: `memo.read_evidence` becomes `memo_read_evidence`. These reads are safe to retry.
 
@@ -44,6 +44,15 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 ## When the project includes only cards
 
 If `gaps` contains `card_only`, or `original_read` is `false`, you have read the card's quote and nothing else. With card-only access, excerpts come from the card layer only, `evidence_count` is 0 and an entry's `evidence` is empty. Say so: "I only read the quote in the card; I have not checked the original table." Do not say you saw the original page, and do not look for another way to reach it.
+
+## Earlier work in the project
+
+For 「上次为什么……」 or to go on with earlier work, read the project's work records: `memo_work_list`, `memo_work_search` with words from the question, then `memo_work_resume` with the `work_id`.
+
+- Each record names who wrote it (`by`), often another agent. Say who it was.
+- A record's `text` is the writer's account. The user's own words are only those quoted in its `source`. Keep the two apart in your answer.
+- If the list and the search both come back empty, say this project has no record of it. Mark anything you add as your own guess.
+- Do not add or change records unless the user asks.
 
 ## When a call fails
 
