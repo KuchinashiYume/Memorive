@@ -30,6 +30,8 @@
     '存在需要澄清的疑点':['Concerns need clarification','説明を要する疑問点あり'],
     '存在重要疑点，建议优先复核':['Important concerns; prioritize review','重要な疑問点あり。優先的な確認を推奨'],
     '核查受限，无风险色结论':['Limited review; no risk color conclusion','確認範囲に制限あり。色による結論なし'],
+    '未见疑点':['No concerns','疑問点なし'],'需澄清':['To clarify','要確認'],'重要疑点':['Concerns','重要な疑問'],
+    '核查受限':['Limited','確認制限'],'已过时':['Outdated','旧い結果'],
     '历史结果：输入或任务版本已变化':['Historical result: input or task version changed','履歴結果：入力またはタスクの版が変更済み'],
     '关闭':['Close','閉じる'],'已解释':['Explained','説明済み'],'确认报告问题':['Confirmed report issue','報告の問題を確認'],
     '待补材料':['Needs material','資料待ち'],'暂缓':['Deferred','保留'],'重新打开':['Reopened','再検討'],
@@ -146,6 +148,13 @@
   const tones={GREEN:'green',YELLOW:'yellow',RED:'red'};
   const badgeReports=new WeakMap();
   const riskText=report=>t(report.stale?'历史结果：输入或任务版本已变化':report.color==='RED'?'存在重要疑点，建议优先复核':report.color==='YELLOW'?'存在需要澄清的疑点':report.color==='GREEN'?'已检查范围未见重要疑点':'核查受限，无风险色结论');
+  // The report's badge beside its file says it in a word; the sentence is its tip.
+  const riskWord=report=>t(report.stale?'已过时':report.color==='RED'?'重要疑点':report.color==='YELLOW'?'需澄清':report.color==='GREEN'?'未见疑点':'核查受限');
+  const badgeWords=(button,report)=>{
+    button.replaceChildren(button.firstElementChild,document.createTextNode(riskWord(report)));
+    button.setAttribute('aria-label',riskText(report));
+    button.dataset.desktopTip=riskText(report);
+  };
   const reportButton=report=>{
     const button=el('button',null,'text-button paper-review-report-risk');
     button.type='button';
@@ -153,8 +162,8 @@
     badgeReports.set(button,report);
     const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
     dot.setAttribute('aria-hidden','true');
-    button.append(dot,document.createTextNode(riskText(report)));
-    button.setAttribute('aria-label',riskText(report));
+    button.append(dot);
+    badgeWords(button,report);
     button.addEventListener('click',()=>void openReport(report.report_id).catch(error=>{
       button.title=error.message;
       button.textContent=error.message;
@@ -813,9 +822,7 @@
     for(const button of document.querySelectorAll('.paper-review-report-risk')){
       const report=badgeReports.get(button);
       if(!report)continue;
-      const dot=button.firstElementChild;
-      button.replaceChildren(dot,document.createTextNode(riskText(report)));
-      button.setAttribute('aria-label',riskText(report));
+      badgeWords(button,report);
     }
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   document.addEventListener('click',event=>{
