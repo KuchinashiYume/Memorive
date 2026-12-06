@@ -10,18 +10,18 @@ the field was only drawn from that passage as a whole, and "unlocated" when the 
 chunks. A table passage carries the captions of the passages right before and after it: which of them is its own
 is not decided here (a caption can stand above or below its table).
 
-Reads cards of every shape (config.py: v1 to v6); a part a card does not have stays empty. Nothing is written.
+The card's fields and the anchors of each field are read as its entries are (entries.py), before the view folds a
+passage quoted and drawn from into one source; a card's entries keep every anchor. Reads cards of every shape
+(config.py: v1 to v6); a part a card does not have stays empty. Nothing is written.
 """
 from __future__ import annotations
 
 import hashlib
 import re
 
-import yaml
-
 from memorive.documents.card_distillation.card import (
-    CONTENT_FIELDS, CRED_UNKNOWN, KEY_DATA_SAMPLE_SLOTS, KEY_DATA_STAT_SLOTS, _KEY_DATA_LABELS)
-from memorive.documents.front_matter import split_front_matter
+    CRED_UNKNOWN, KEY_DATA_SAMPLE_SLOTS, KEY_DATA_STAT_SLOTS, _KEY_DATA_LABELS)
+from memorive.documents.card_distillation.entries import card_fields, field_anchors
 
 # What the view shows above the fold, in the order shown, and what it keeps for the "more" part.
 FIRST_FIELDS = ('research_question', 'key_results')
@@ -57,17 +57,12 @@ def places(rows, *, with_text=False):
 def card_view(card, chunk_places=None):
     """The view of a card file's bytes, or None for a file that is no card. chunk_places is places() of the same
     paper; without it every place keeps only what the card itself wrote (section_page of a field's anchor)."""
-    text = card.decode('utf-8-sig', errors='replace')
-    parts = split_front_matter(text)
-    try:
-        fields = yaml.safe_load(parts[1]) if parts else None
-    except yaml.YAMLError:
-        return None
-    if not isinstance(fields, dict) or not set(CONTENT_FIELDS) & fields.keys():
+    fields = card_fields(card)
+    if fields is None:
         return None
     known = chunk_places or {}
     checks = fields.get('field_credibility') if isinstance(fields.get('field_credibility'), dict) else {}
-    anchors = _field_anchors(fields)
+    anchors = field_anchors(fields)
 
     def field(name):
         value = fields.get(name)
@@ -125,26 +120,6 @@ def _missing(value):
 def _plain(value):
     # YAML reads a time with seconds as a datetime and a version as a number; the view shows what was written.
     return None if value in (None, '') else str(value)
-
-
-def _field_anchors(fields):
-    """Each field's anchors as [{chunk_id, quote, section_page}], from every shape of by_field."""
-    anchor = fields.get('source_anchor') if isinstance(fields.get('source_anchor'), dict) else {}
-    by_field = anchor.get('by_field') if isinstance(anchor.get('by_field'), dict) else {}
-    found = {}
-    for name in CONTENT_FIELDS:
-        value = by_field.get(name)
-        if isinstance(value, list):        # v4 on: a list of anchors
-            found[name] = [a for a in value if isinstance(a, dict)]
-        elif isinstance(value, dict):      # COMPATIBILITY (兼容): v2, v3 cards: {section_page, chunk_ids}
-            found[name] = [{'chunk_id': c, 'quote': None, 'section_page': value.get('section_page')}
-                           for c in value.get('chunk_ids') or []] or (
-                [{'chunk_id': None, 'quote': None, 'section_page': value.get('section_page')}]
-                if value.get('section_page') else [])
-        elif anchor.get('chunk_id') or anchor.get('section_page'):  # COMPATIBILITY (兼容): v1, one anchor for the card
-            found[name] = [{'chunk_id': anchor.get('chunk_id'), 'quote': None,
-                            'section_page': anchor.get('section_page')}]
-    return found
 
 
 def _place(anchor, known, *, exact=None):

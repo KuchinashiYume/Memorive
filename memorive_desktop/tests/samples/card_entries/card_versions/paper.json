@@ -1,0 +1,31 @@
+{
+  "record_schema_version": 1,
+  "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
+  "paper_id": "core-product-8393cd0c90e65ad93e45e44f",
+  "versions": [
+    {
+      "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
+      "revision": 1,
+      "job_id": "sample-job-a",
+      "parent_card_version_id": null,
+      "published_at": "2026-12-01T22:10+09:00"
+    },
+    {
+      "card_version_id": "4138c140cd25674fe3097b0534dde1346ff99b917023da3d806c280775460ae3",
+      "revision": 2,
+      "job_id": "sample-job-b",
+      "parent_card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
+      "published_at": "2026-12-03T10:05+09:00"
+    }
+  ],
+  "current": {
+    "card_version_id": "4138c140cd25674fe3097b0534dde1346ff99b917023da3d806c280775460ae3",
+    "card_ref": {
+      "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
+      "job_id": "sample-job-b",
+      "artifact_id": "core-card",
+      "sha256": "469756E55AB8BC39B3C03915D7FE0E2DCCE0370CBA73600382860B0D4005C2AE"
+    }
+  },
+  "current_state": "available"
+}

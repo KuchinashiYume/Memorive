@@ -31,6 +31,7 @@ a frozen fixture. A caller can supply additional site-local test files using
 | `tests/` | desktop application: settings, sessions, browser companion, inbox, updates, window |
 | `tests/modules/` | the packages under `source/`, one folder per package |
 | `tests/characterize/` | recorded behaviour; the expected results are in `golden/` |
+| `tests/samples/` | made-up papers, cards and records that several tests read; each folder's README says what is in it |
 
 Some tests skip on purpose: the directory-junction tests outside Windows, and the browser
 companion smoke tests when Node.js with Playwright is not installed.
