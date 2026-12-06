@@ -57,7 +57,8 @@ def test_two_tables_in_one_excerpt_are_read_apart(desk):
     (third,), (b,), (prelu,) = places.values()
     assert third['evidence_id'] == b['evidence_id'] == prelu['evidence_id']  # page 6 is one excerpt
     assert said(third) == {'quote': '| ResNet-152 | 21.43 | 5.71 |', 'value_cell': '5.71', 'row_header': 'ResNet-152',
-                           'column_header': 'top-5 err.', 'table_caption': '10-crop testing'}
+                           'column_header': 'top-5 err.',
+                           'table_caption': 'Error rates (%, 10-crop testing) on ImageNet validation.'}
     assert (said(b)['row_header'], said(prelu)['row_header']) == ('ResNet-34 B', 'PReLU-net')
     for place, table in ((third, 'Table 3.'), (b, 'Table 4.'), (prelu, 'Table 4.')):
         caption = next(r for r in place['ranges'] if r['role'] == 'table_caption')
@@ -73,11 +74,13 @@ def test_two_tables_in_one_excerpt_are_read_apart(desk):
 
 def test_a_value_twice_in_one_table_gives_candidates_without_a_row(desk):
     # Version 1's /key_data/3 quotes only "5.71" and names Table 4: two rows of Table 4 have it, Table 3 a third.
+    # Its condition is Table 4's caption, found in both; only the row is not known.
     shown = read(desk, '/key_data/3', project=desk.first, version=FIRST)
     assert shown['gaps'] == [] and len(shown['locations']) == 2
     for place in shown['locations']:
-        assert place['status'] == 'candidate' and place['missing'] == ['row_name', 'condition']
-        assert said(place) == {'quote': '5.71', 'value_cell': '5.71', 'column_header': 'top-5 err.'}
+        assert place['status'] == 'candidate' and place['missing'] == ['row_name']
+        assert said(place) == {'quote': '5.71', 'value_cell': '5.71', 'column_header': 'top-5 err.',
+                               'table_caption': 'Error rates (%) of single-model results on the ImageNet validation set.'}
         assert place['text'].rfind('Table 4.', 0, place['ranges'][0]['start']) > place['text'].rfind('Table 3.', 0, place['ranges'][0]['start'])
     rows = {line_of(p['text'], p['ranges'][0]['start']).split('|')[1].strip() for p in shown['locations']}
     assert rows == {'PReLU-net', 'ResNet-34 B'}

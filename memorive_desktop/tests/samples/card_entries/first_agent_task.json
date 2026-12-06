@@ -35,7 +35,7 @@
     "layers": {"card": "cards/b.md", "cleaned": "paper.md", "original": "paper.raw.md"},
     "not_granted": ["analysis"],
     "located": {
-      "about": "What memo.read_entry_evidence gives for the entry's anchor /key_data/6 in the project: one place, in the cleaned text (paper.md), in the excerpt of page 6 that holds Table 3 and Table 4. Its ranges count code points in that excerpt's text; each covers the text given here. Its row and column are those of the card version's evidence, read back in the table: the row header, the header of the value's column and, in Table 3's caption above the table, the condition. Table 4's caption, in the same excerpt, is no condition of this row.",
+      "about": "What memo.read_entry_evidence gives for the entry's anchor /key_data/6 in the project: one place, in the cleaned text (paper.md), in the excerpt of page 6 that holds Table 3 and Table 4. Its ranges count code points in that excerpt's text; each covers the text given here. Its row and column are those of the card version's evidence, read back in the table: the row header, the header of the value's column and the condition: Table 3's caption above the table, without its label, as the card version's evidence records it. Table 4's caption, in the same excerpt, is no condition of this row.",
       "layer": "cleaned",
       "page": 6,
       "status": "table_cell_located",
@@ -45,7 +45,7 @@
         {"role": "value_cell", "text": "5.71"},
         {"role": "row_header", "text": "ResNet-152"},
         {"role": "column_header", "text": "top-5 err."},
-        {"role": "table_caption", "text": "10-crop testing"}
+        {"role": "table_caption", "text": "Error rates (%, 10-crop testing) on ImageNet validation."}
       ],
       "caption_above": "Table 3.",
       "also_in_the_excerpt": "Table 4."
@@ -67,7 +67,7 @@
       "text": "10-crop testing on ImageNet validation",
       "from": "the caption of Table 3",
       "caption_passage": "DOC_5A3E5A3E5A3E5A3E#c0005",
-      "caption_range": {"start": 25, "end": 40, "role": "table_caption", "text": "10-crop testing"}
+      "caption_range": {"start": 9, "end": 65, "role": "table_caption", "text": "Error rates (%, 10-crop testing) on ImageNet validation."}
     },
     "same_excerpt_same_value": {
       "about": "Page 6 is one excerpt holding Table 3 and Table 4. Table 4 has 5.71 in the same column twice, under another condition.",
