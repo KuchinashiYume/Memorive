@@ -139,8 +139,12 @@ class DeveloperAPI:
         if scope not in c['scopes']:
             raise ValueError('CLIENT_SCOPE_DENIED:'+scope)
     def project(self,c,project):
+        """A project of the client, by its id. The name of one of them in its place is no id any project has, and an
+        Agent told so asks capabilities for the id; any other project is one the client may not read, whether there
+        is one of that id or not."""
         if project not in c['projects']:
-            raise ValueError('CLIENT_PROJECT_DENIED')
+            names={p['name'].strip().casefold() for p in self.store.list('project') if p['id'] in c['projects']}
+            raise ValueError('PROJECT_NOT_FOUND' if str(project).strip().casefold() in names else 'CLIENT_PROJECT_DENIED')
     def connection(self,c,identity):
         if identity not in c['connection_ids']:
             raise ValueError('CLIENT_CONNECTION_DENIED')

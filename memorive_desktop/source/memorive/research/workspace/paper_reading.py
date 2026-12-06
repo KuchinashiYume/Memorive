@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 from functools import cached_property
 from pathlib import Path
 
@@ -41,6 +42,9 @@ LAYERS = tuple(MATERIAL_LAYERS.values())
 REASONS = {'original': 'original_text', 'cleaned': 'cleaned', 'analysis': 'analysis'}
 LABEL = 'project_included'
 EXCERPT_CHARS = 600
+# A table's label as a quote writes it, and a cell that is a number, not the name of a row.
+TABLE_LABEL = re.compile(r'(?:Table|Tab\.)\s*\d+[A-Za-z]?|表\s*\d+')
+NUMBER = re.compile(r'[-+−]?\d[\d.,]*\s*%?')
 
 
 class PaperReading:
@@ -366,9 +370,9 @@ class PaperReading:
 
 def summary(entry, layers):
     """An entry in one line of the directory, in no language of its own (a page puts its own labels by field_path): a
-    text as the card wrote it; a key number as 'metric: value unit', after the table and row of its value where the
-    evidence names them ('Table 3 · ResNet-152 · top-5 error: 5.71%'), which tells apart the numbers of one value; a
-    comparison as 'object: … | condition: …' with the keys of facts.py's CONTEXT_PARTS in their order, empty parts left
+    text as the card wrote it; a key number as 'metric: value unit', after the table and row of its value, which tell
+    apart the numbers of one value: with the paper's text, where the evidence names them ('Table 3 · ResNet-152 ·
+    top-5 error: 5.71%'); with only the card, as its own quote says them (quoted_place); a comparison as 'object: … | condition: …' with the keys of facts.py's CONTEXT_PARTS in their order, empty parts left
     out; items of a list joined by '; '; at most 200 code points."""
     kind, value = entry['kind'], entry['raw_value']
     if kind == 'key_data' and isinstance(value, dict):
@@ -376,10 +380,11 @@ def summary(entry, layers):
         text = f"{_plain(value.get('metric'))}: {_plain(value.get('value'))}"
         if unit and unit != 'unitless':
             text += unit if unit == '%' else ' ' + unit
-        # The evidence, and so the table and row, only with the paper's text in the project (_evidence).
+        # The evidence, and so the table and row worked out from the text, only with the text in the project.
         cell = next((place for place in _evidence(entry, layers) if _plain(place.get('table'))), None)
-        if cell:
-            text = ' · '.join(part for part in (_plain(cell['table']), _plain(cell.get('row_name')), text) if part)
+        place = (_plain(cell['table']), _plain(cell.get('row_name'))) if cell else () if _has_text(layers) else (
+            quoted_place(entry))
+        text = ' · '.join(part for part in (*place, text) if part)
     elif kind == 'comparison' and isinstance(value, dict):
         text = ' | '.join(f'{key}: {_plain(value.get(key))}' for key, _label in CONTEXT_PARTS if _plain(value.get(key)))
     elif isinstance(value, dict):  # a limitation or an outlook
@@ -389,6 +394,20 @@ def summary(entry, layers):
     else:
         text = _plain(value)
     return text[:200]
+
+
+def quoted_place(entry):
+    """(table, row) of a key number as the card's own quote says them, with nothing of the paper's text: the table
+    only where the quote names it; the row where the quote is a table row whose first cell names it, as
+    '| ResNet-34 B | 21.84 | 5.71 |' does. () when it says neither."""
+    for anchor in entry['anchors']:
+        quote = ' '.join(str(anchor.get('quote') or '').split())
+        label = TABLE_LABEL.search(quote)
+        cells = [cell.strip() for cell in quote.strip('|').split('|')] if quote.startswith('|') else []
+        row = cells[0] if len(cells) > 1 and cells[0] and not NUMBER.fullmatch(cells[0]) else ''
+        if label or row:
+            return (label.group() if label else '', row)
+    return ()
 
 
 def _plain(value):
