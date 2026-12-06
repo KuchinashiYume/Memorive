@@ -412,7 +412,7 @@ class LibraryProductController:
         document_rows: dict[str, dict[str, Any]] = {}
         aliases: dict[str, str] = {}
         visible_kinds = {
-            "CORE_DATA_REVIEW":(5,"数据分析摘要.md"), "CORE_LOGIC_REVIEW":(6,"逻辑分析报告.md"),
+            "CORE_DATA_REVIEW":(5,"DataReview.md"), "CORE_LOGIC_REVIEW":(6,"逻辑分析报告.md"),
             "CORE_CARD": (0, "Card.md"),
             "CORE_ANALYSIS": (1, "Analysis.md"),
             "CORE_RAW_DOCUMENT": (2, "RawMD.md"),

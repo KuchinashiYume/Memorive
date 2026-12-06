@@ -2922,8 +2922,8 @@
     },
     {
       "path": "source/memorive/documents/library/core_products.py",
-      "sha256": "9bb5da67cfdd1cce22aa09f1582d12a191f63eca9f798bae5e665b116191bc56",
-      "bytes": 38076
+      "sha256": "3791ace7ca24b892373d4bd43950394bc267e00456a20f85c717500ded92a388",
+      "bytes": 38022
     },
     {
       "path": "source/memorive/documents/library/paper_review.py",
@@ -2932,8 +2932,8 @@
     },
     {
       "path": "source/memorive/documents/library/product_controller.py",
-      "sha256": "32f6fc4c10862a3c9f81dc1552fcff6404f0d6e2aa599f296713b5c7e25eb125",
-      "bytes": 98456
+      "sha256": "7fe55a8a95e681638bd534a4c6a37114bcd1c7132ef91eadbb67fba1f2c9d54a",
+      "bytes": 98448
     },
     {
       "path": "source/memorive/documents/library/refinement_markdown.py",

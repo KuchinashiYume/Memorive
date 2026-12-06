@@ -63,7 +63,7 @@ them yet. Folders that only change their name or place (paper folders to `librar
 `runtime/` and so on) keep their present names in v2.00.
 
 A paper folder is found through its job, as before; a later version gathers them under `library/papers/`.
-Paper folders stay as they are inside. The two reports the library shows as `数据分析摘要.md` and
+Paper folders stay as they are inside. The two reports the library shows as `DataReview.md` and
 `逻辑分析报告.md` are `checks/data.md` and `checks/logic.md` in the folder, written again when a newer one is
 published; reports published before were saved beside the products as `<report id>.md` and are still read there.
 `data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A data report

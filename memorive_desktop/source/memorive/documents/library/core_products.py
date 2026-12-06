@@ -33,7 +33,7 @@ _REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
 _STEP_FOLDERS = frozenset({"analysis", "card", "context", "document", "review", "verification"})
 # Row names after the paper's title, in the interface language when the library is listed.
 _KIND_NAMES = {
-    "CORE_DATA_REVIEW": ("数据分析摘要", "Data review summary", "データ確認の要約"),
+    "CORE_DATA_REVIEW": ("DataReview",) * 3,
     "CORE_LOGIC_REVIEW": ("逻辑分析报告", "Logic review report", "論理確認レポート"),
     "CORE_DATA_REVIEW_RECORD": ("数据核查记录", "Data review record", "データ確認の記録"),
     "CORE_LOGIC_REVIEW_RECORD": ("逻辑核查记录", "Logic review record", "論理確認の記録"),
