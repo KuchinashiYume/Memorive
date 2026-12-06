@@ -99,10 +99,31 @@ Partition by data ownership. Only one subsystem writes a given dataset. Other su
 | `06_CONTEXT_PACK` | Text chunks, Cards, optional vectors → context pack | Paper text or model from 02 |
 | `07_ANALYSIS` | Context pack → Analysis | Chat model |
 | `08_JUDGMENT_CROSS_CHECK` | Conclusions + cited chunks → rebuttals | Chat model |
-| `09_HUMAN_FINAL` | Human review of Card and Analysis → confirmation record | None |
+| `09_HUMAN_FINAL` | Human review of Card (and Analysis) → confirmation record | None |
 | `E2_LOGIC_REVIEW` | RawMD → reasoning review report | Selected separately. API, CLI, or local. |
 
-Two topology versions exist. Older tasks have nine nodes. New tasks add `E2_DATA_REVIEW`. Older tasks retain their prefix numbering. At task start, the workflow definition, model snapshots, and prompt versions are frozen into the task. Runtime overrides apply only to nodes that have yet to start and only to this task (`TaskControlStore`). Only one task per paper runs at a time. Nodes from different papers run in parallel in their own queues, with a combined capacity of 9.
+The nodes a task runs are set by its processing plan. The plan is part of the workflow definition (`processing_plan: {version, kind}`, definition format `MemoriveCoreWorkflowDefinition-v3`), and `nodes` lists only the nodes of this run. Every plan has 09:
+
+| Plan `kind` | Version | Nodes | What 09 shows the person |
+|---|---|---|---|
+| `base_card` | 1 | 01, (`E2_DATA_REVIEW`), 02–05, 09 | Card |
+| `card_with_analysis` | 1 | The nine; new tasks add `E2_DATA_REVIEW` | Card, Analysis |
+| `analysis_for_card` | 2 | 06, 07, 08, 09 on a card another task delivered ([3.4](#34-analysis)) | Analysis |
+
+The plan comes only from the 07 switch in Settings (`workflow.nodes[analysis].enabled`). The Inbox has no per-paper choice. A new install has it off and makes base cards. Moving settings from v7 to v8 keeps the old value. Earlier versions always ran the analysis, so upgrades keep it on, and the migration receipt records `analysis_kept_on`. An upgrade with no settings file gets one with the analysis on from `update_maintenance` (`settings_initialized_for_upgrade`). A new install, or a settings file the user deleted, gets the default.
+
+At the first successful dispatch the plan is frozen into the task with the workflow definition, model snapshots, and prompt versions. Restart, resume, retry, and rollback all use the frozen copy, so later changes to Settings do not touch it. The readiness check before the start covers only the nodes this plan uses, so a model left unconfigured does not block a run that never calls it. Runtime overrides apply only to nodes that have yet to start and only to this task (`TaskControlStore`). An older definition without a plan is read by its shape. Nine nodes, or ten with the data review, read as version 0 of `card_with_analysis` and can resume, with their prefix numbering unchanged. Eight-node tasks from development builds before v1.01 are read-only, and resume or retry gives `CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED`. An unknown plan version is refused (`CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED`). Only one task per paper runs at a time. Nodes from different papers run in parallel in their own queues, with a combined capacity of 9.
+
+**A paper's result** is read once per task by `documents/workflow/outcome.py`, and **Current Tasks**, the Inbox, and the Library all use that reading. The delivery record `worker_result.json` keeps in `metrics` the plan version and kind, the results of 04 and 08, the card reference `card_ref`, and the analysis versions `analysis_versions[]`. A result that differs from the workflow in Settings is one of four states:
+
+| State | Record | The page shows |
+|---|---|---|
+| Not in the plan | `analysis_disposition=NOT_PLANNED` | **Base card** |
+| Skipped by the user | `checks[node].outcome=SKIPPED_BY_USER` | **Review skipped** |
+| Failed | `control_state=FAILED`, with `failed_node_id` naming the node. When all steps finished and the hand-over to the Library failed, `failure_stage=delivery` and no node | The failed step; **Delivery failed** |
+| Missing | `products[product].availability=MISSING`: `BINDING_MISSING` means never registered, `FILE_MISSING` means registered and the file is gone. A storage location that cannot be reached gives `OFFLINE` | **Missing files: n**; **Unreachable** |
+
+The products a task should have follow from its plan (`expected_products`). Missing files are checked against the current storage location, and the check time is recorded.
 
 ### 3.2 Conversion, Cleaning, Chunking, and Embedding
 
@@ -153,6 +174,12 @@ Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_f
 ### 3.4 Analysis
 
 **06** Selects candidates from paper text, uses the vector space of 02 when enabled, falls back to text on a recognized index read failure and builds a context pack. Reserve 3 slots for counterexamples. Pack protected counterexamples first, then the rest by weight. Include or drop each block whole. `estimated_tokens ≤ token_hard_limit` always holds. Compute the limit from the selected Analysis model's capacity and report exclusions in a message. **07** Answers a fixed set of questions and attaches `chunk_id` to conclusions. **08** Asks the model to rebut the conclusions using only the conclusions and their cited chunks, without the full text or reasoning. Disputes are `overstatement`, `distortion`, `unsupported`, or `out_of_scope`. This step does not change Card status.
+
+**Ask an analysis** (`documents/workflow/card_analysis.py`) puts one question to a delivered card in a task of its own, with the plan `analysis_for_card`. The Inbox records a `CARD_ANALYSIS` item that refers to the card and holds no file. The dispatch intent freezes the question word for word (at most 4,000 characters), the card and the chunks of the same task (by task, product, and hash), and the embedding model the card's task used. The worker first copies the card and the chunks into the new task's own folder (`card_analysis_input`), checked against their hashes, and the executor reads only these copies. If a file is gone or changed, the task stops at its first step with the reason. 06 uses vectors only when the card's task used the embedding model that Settings use now. Otherwise it uses the chunks alone and records the reason in the 06 config.
+
+- **Request.** `inbox.request_card_analysis` takes a request key. The same key with the same card and question returns the first receipt. Another card or question gives `CARD_ANALYSIS_REQUEST_CONFLICT`. Asking again means a new key, a new task, and a new analysis version. When 07 (or 08 while it is on) has no usable model, the answer is `NOT_READY` with what is missing (`MODEL_NOT_CONFIGURED`, `MODEL_CREDENTIAL_MISSING`), and nothing is kept. When the card's task cannot provide the card or the chunks, the request is refused with the reason (`CARD_ANALYSIS_…`). `analysis_on` in `inbox.card_analysis_readiness` is the 07 switch in Settings. It decides only whether the desktop shows the question box. Agent requests are not refused for it.
+- **Versions.** Each such task delivers its own context pack, analysis, check, and 09 review package, and records in `analysis_versions` of `worker_result.json` the card it was based on (`based_on_card`: paper, task, product, hash). The Library hangs the versions under that card. A version is identified by its task and hash, so two runs with the same text are two versions. A version whose card is no longer the one the paper shows is marked **From an earlier card** and stays listed.
+- **The card stays as it is.** The files, bindings, and review of the card's task are not changed, and the card's hash stays the same. Confirming an analysis is recorded per version (task and hash) under `subjects` in the review state file. It does not confirm the card, and the card's confirmation does not cover it.
 
 ### 3.5 Two Reviews
 

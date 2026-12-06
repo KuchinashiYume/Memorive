@@ -42,7 +42,7 @@ An item goes through four steps from import to usable knowledge: Read, Organize,
 
 **Read.** Import materials into **Inbox**. Preview them, then choose when to process them. You can also add a PDF, image, Word document, Markdown, or TXT file directly in Research Chat and ask about it. Select **Add to library** to keep it, and it gets a card like a paper from Inbox. In **Sessions**, organize local Codex and Claude Code histories together with web conversations recorded by the browser extension. Refine them into key points, decisions, and tasks.
 
-**Organize.** Processing produces two full-text Markdown files, one converted and one cleaned, and a paper card. With analysis turned on in Settings, there is also an analysis report. New installs do not analyze by default; upgrades keep their earlier setting. The card records subjects, methods, key numbers, results, and limitations. The report interprets the findings from the card. Compare both with the original in the Library. Processing has nine steps. If one fails, retry from that step. Current Tasks, Inbox, and Library mark papers with no analysis or a skipped review. Missing files are marked in Current Tasks and Library, and a failed delivery in Current Tasks.
+**Organize.** Processing produces two full-text Markdown files, one converted and one cleaned, and a paper card. With analysis turned on in Settings, there is also an analysis report. New installs do not analyze by default; upgrades keep their earlier setting. For a paper with the card only, **Ask an analysis** in the Library puts one question to that card and adds an analysis you review on its own. The card records subjects, methods, key numbers, results, and limitations. The report interprets the findings from the card. Compare both with the original in the Library. Processing has nine steps. If one fails, retry from that step. Current Tasks, Inbox, and Library mark papers with no analysis or a skipped review. Missing files are marked in Current Tasks and Library, and a failed delivery in Current Tasks.
 
 **Verify.** Select several papers in one conversation to compare methods, sample conditions, results, and limitations. A new conversation searches the whole project by default. You can limit it to material added to this conversation. Click a citation in an answer to open its passage and see the page or line number. Check the numbers and conclusions against the text (Figure 3).
 
@@ -106,7 +106,7 @@ Each step can use a different model. For example, choose an image-capable model 
 
 1. In **Workflow Model Mapping**, choose models for writing and review. Embeddings are optional and off by default. Without them, Memorive still processes papers and searches the text. Analysis is off by default too, so processing makes the card only. For an analysis report, select 07, turn it on, and choose a model.
 2. Drag a familiar paper into **Inbox**. Check its progress in **Current Tasks**.
-3. In **Library**, compare the Card with the original, and the Analysis report too when there is one.
+3. In **Library**, compare the Card with the original, and the Analysis report too when there is one. For a paper with the card only, write a question in **Ask an analysis** to add an analysis.
 4. Start a research conversation and add papers. Ask a specific question, such as "Compare these two papers' methods, sample conditions, and main limitations. Cite the source for each point."
 5. Open citations to check the original. When the conclusions check out, add them to the knowledge base.
 
