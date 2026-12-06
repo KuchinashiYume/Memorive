@@ -289,7 +289,7 @@ def test_an_excerpt_is_read_after_the_data_folder_moved(tmp_path):
     try:
         excerpt = moved.index.read(first["id"], "default", expected_hash=material["content_hash"])
         assert excerpt["text"] == first["text"]
-        assert Path(excerpt["path"]).is_relative_to(moved.store.root)
+        assert Path(moved.index.file(excerpt["artifact_id"])).is_relative_to(moved.store.root)
     finally:
         moved.close()
 

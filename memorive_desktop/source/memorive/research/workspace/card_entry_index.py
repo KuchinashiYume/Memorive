@@ -1,6 +1,7 @@
 """The card entry index of a project (data contract 4.3): each entry of the card versions the project holds by the
-parts a search reads (card_entry_fields, a row for each part: research_fields.entry_leaves), and where each of its
-anchors stands in the paper's text the project holds (card_entry_locations: entry_evidence.py's locations).
+parts a search reads (card_entry_fields, a row for each part: research_fields.entry_leaves, and the quotes of its
+anchors: quotes()), and where each of its anchors stands in the paper's text the project holds (card_entry_locations:
+entry_evidence.py's locations).
 
 Both are derived. They are kept in the research workspace database apart from the excerpts: no material's file
 holds them, and clearing them takes no answer's evidence with it. A build reads the versions the project holds of
@@ -32,7 +33,7 @@ from memorive.research.workspace.paper_reading import PaperReading
 from memorive.research.workspace.store import digest, packed
 
 # The shape of this index's rows: a change builds every project again.
-INDEX_FORMAT = 1
+INDEX_FORMAT = 2
 TABLES = (
     'CREATE TABLE IF NOT EXISTS card_entry_fields(project_id TEXT NOT NULL, source_sha256 TEXT NOT NULL, '
     'card_version_id TEXT NOT NULL, entry_id TEXT NOT NULL, leaf TEXT NOT NULL, kind TEXT NOT NULL, '
@@ -100,7 +101,7 @@ class CardEntryIndex:
                 text = any(layers.get(layer) for layer in TEXT_LAYERS)
                 for entry, leaves in citable_entries(record):
                     fields += [(*key, entry['entry_id'], leaf, entry['kind'], entry['field_path'], said)
-                               for leaf, said in leaves]
+                               for leaf, said in leaves + quotes(entry, leaves)]
                     for anchor in entry['anchors'] if text else []:
                         found, _read = locate(project, record, entry, anchor, layers)
                         places += [(*key, entry['entry_id'], anchor['anchor_id'], n, place['artifact_id'],
@@ -151,6 +152,20 @@ class CardEntryIndex:
         with self.store.tx() as db:
             for name in NAMES:
                 db.execute(f'DELETE FROM {name}')
+
+
+def quotes(entry, leaves):
+    """The quotes of an entry's anchors as parts a search reads, [('/anchors/n/quote', text)]: the card's own words of
+    the paper, which a grant to read the card covers (data contract 5), so a table's caption a condition quotes finds
+    the entry with only the card in the project. A quote that is a table row is not taken, as its other cells would
+    find the entry by numbers of other entries, nor one already said by a part of the entry."""
+    said, found = {text for _leaf, text in leaves}, []
+    for n, anchor in enumerate(entry['anchors']):
+        text = ' '.join(str(anchor.get('quote') or '').split())
+        if text and not text.startswith('|') and text not in said:
+            said.add(text)
+            found.append((f'/anchors/{n}/quote', text))
+    return found
 
 
 def built(index, project, step):

@@ -23,7 +23,7 @@
     "quote": "| ResNet-152 | 21.43 | 5.71 |",
     "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
     "card_says": "phase/time: ImageNet validation, 10-crop testing",
-    "summary": "top-5 error: 5.71%"
+    "summary": "Table 3 · ResNet-152 · top-5 error: 5.71%"
   },
   "not_this_entry": [
     {"field_path": "/key_data/1", "why": "the same quoted row, but the number is 21.43 (top-1 error)"},
