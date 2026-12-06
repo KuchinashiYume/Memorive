@@ -145,11 +145,13 @@ def fact_of(card, field):
 def test_a_result_anchored_in_two_tables_takes_the_place_of_neither(anchors):
     results = fact_of(coco_card(anchors), 'key_results')
     assert (results['chunk_id'], results['page'], results['section'], results['quote']) == (None, None, None, None)
-    assert results['location_status'] == 'candidates'
+    assert results['location_status'] == 'field_level_only'
     assert {(c['page'], c['quote']) for c in results['candidates']} == {(5, IMAGENET['quote']), (8, COCO['quote'])}
-    # The key_data entry names its own chunk: it keeps the COCO table and its row, both columns in view.
+    # The key_data entry names its own chunk: it keeps the COCO table and its row, both columns in view. Nobody
+    # has looked it up in the paper, so it has no status: it shows as before.
     row = fact_of(coco_card(anchors), 'key_data')
-    assert (row['page'], row['quote'], row['location_status'], row['candidates']) == (8, COCO['quote'], 'located', [])
+    assert (row['page'], row['quote']) == (8, COCO['quote'])
+    assert 'location_status' not in row and 'candidates' not in row
 
 
 def test_a_number_only_in_a_candidate_quote_does_not_support_an_opportunity():
@@ -167,9 +169,10 @@ def test_a_number_only_in_a_candidate_quote_does_not_support_an_opportunity():
     # 21.43 is only in the ImageNet quote, which is not the results' own: before, it passed as theirs.
     assert dropped == [{'title': 'Detection on COCO from key_results', 'reason': 'NUMBER_NOT_IN_CITED_PAPERS'}]
     results, row = (k['evidence'] for k in kept)
-    assert [(e['location_status'], e['candidate_count'], e['page'], e['quote']) for e in results] == [('candidates', 2, None, None)]
-    assert [c['chunk_id'] for c in results[0]['candidates']] == ['c5', 'c8']
-    assert [(e['location_status'], e['candidate_count'], e['page'], 'candidates' in e) for e in row] == [('located', 0, 8, False)]
+    assert [(e['location_status'], e['page'], e['quote']) for e in results] == [('field_level_only', None, None)]
+    assert [(e.get('location_status'), e['page'], e['quote']) for e in row] == [(None, 8, COCO['quote'])]
+    # A count of candidates goes only with the status 'candidates', which a place looked up in the paper gives.
+    assert not any('candidate_count' in e for e in results + row)
     # The anchors' order is not part of a fact's identity: the same opportunity is recognised again.
     paper_again = dict(paper, facts=facts.sheet(1, coco_card((COCO, IMAGENET)), TABLES))
     again, _ = finder.checked({'opportunities': [claim('27.2', 'key_results')]}, [paper_again])
@@ -182,14 +185,25 @@ def test_older_cards_anchors_are_read_by_their_shape():
           'source_anchor': {'by_field': {
               'research_question': {'section_page': 'p. 5', 'chunk_ids': ['c5']},
               'key_results': {'section_page': 'pp. 5-8', 'chunk_ids': ['c5', 'c8']},
-              'author_conclusion': {'section_page': 'p. 9', 'chunk_ids': ['c9']}}}}    # c9: not in the chunks read now
+              'author_conclusion': {'section_page': 'p. 9', 'chunk_ids': []}}}}    # a page only
     question, results, conclusion = facts.sheet(1, v2, TABLES)
     assert (question['chunk_id'], question['page'], question['quote'], question['location_status']) == ('c5', 5, None, 'field_level_only')
-    assert (results['chunk_id'], results['location_status'], [c['page'] for c in results['candidates']]) == (None, 'candidates', [5, 8])
-    assert (conclusion['chunk_id'], conclusion['page'], conclusion['location_status']) == ('c9', None, 'source_unavailable')
-    # A v1 card has one anchor for the whole card: it is no field's place.
+    assert (results['chunk_id'], results['location_status'], [c['page'] for c in results['candidates']]) == (None, 'field_level_only', [5, 8])
+    assert (conclusion['chunk_id'], conclusion['page'], conclusion['location_status']) == (None, None, 'field_level_only')
+    # A v1 card has one anchor for the whole card: only a card-level source, no field's place.
     v1 = {'key_results': 'Deeper is better.', 'source_anchor': {'chunk_id': 'c5', 'section_page': 'p. 5'}}
-    assert [(f['chunk_id'], f['location_status']) for f in facts.sheet(1, v1, TABLES)] == [(None, 'pending_check')]
+    assert [(f['chunk_id'], f['location_status']) for f in facts.sheet(1, v1, TABLES)] == [(None, 'field_level_only')]
+
+
+def test_a_place_in_chunks_that_cannot_be_read_now_is_marked_so():
+    # The paper's chunks file is offline or gone: chunk_texts gives nothing.
+    by_field = {f['field']: f for f in facts.sheet(1, coco_card(), {})}
+    assert [(by_field[k]['chunk_id'], by_field[k]['location_status']) for k in ('key_data', 'key_results')] == [
+        ('c8', 'source_unavailable'), (None, 'source_unavailable')]
+    # A chunk named that the readable chunks do not hold is no place either, but the source can be read.
+    [conclusion] = facts.sheet(1, {'author_conclusion': 'Go deeper.', 'source_anchor': {'by_field': {
+        'author_conclusion': [{'chunk_id': 'c9', 'quote': None}]}}}, TABLES)
+    assert (conclusion['chunk_id'], conclusion['page'], conclusion['location_status']) == ('c9', None, 'field_level_only')
 
 
 def test_a_field_quoted_twice_in_one_chunk_keeps_the_chunk_but_no_quote():
@@ -207,7 +221,7 @@ def test_the_boundary_conditions_place_is_a_conditions_own_only_when_there_is_on
     [only] = conditions('10-crop testing')
     assert (only['page'], only['quote'], only['location_status']) == (5, '10-crop', 'field_level_only')
     both = conditions('10-crop testing', 'ImageNet validation set')
-    assert [(f['page'], f['quote'], f['location_status'], len(f['candidates'])) for f in both] == [(None, None, 'candidates', 1)] * 2
+    assert [(f['page'], f['quote'], f['location_status'], len(f['candidates'])) for f in both] == [(None, None, 'field_level_only', 1)] * 2
 
 
 def test_opportunities_saved_before_the_place_states_read_as_before(tmp_path):

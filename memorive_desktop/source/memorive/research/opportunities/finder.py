@@ -186,15 +186,16 @@ def checked(response, group: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def _evidence(fact_id: str, paper: dict, fact: dict) -> dict:
-    """One fact of an opportunity's evidence. location_status says how sure its place is (facts.py);
-    candidate_count and, when there are any, candidates give the places a fact without its own place may
-    come from. Opportunities saved before these were added have none of them."""
+    """One fact of an opportunity's evidence. location_status, when the fact has one, says how far its
+    place is known (facts.py); candidate_count goes with the status 'candidates'. Without them, as in
+    opportunities saved before they were added, the place shows as before."""
     row = {'fact_id': fact_id, 'fact_key': fact_key(paper, fact), 'paper': paper['paper'], 'paper_title': paper['title'],
            'card_artifact_id': paper['card_artifact_id'],
-           **{k: fact[k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section', 'location_status')},
-           'candidate_count': len(fact['candidates'])}
-    if fact['candidates']:
-        row['candidates'] = fact['candidates']
+           **{k: fact[k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section')}}
+    if fact.get('location_status'):
+        row['location_status'] = fact['location_status']
+        if fact['location_status'] == 'candidates':
+            row['candidate_count'] = len(fact['candidates'])
     return row
 
 

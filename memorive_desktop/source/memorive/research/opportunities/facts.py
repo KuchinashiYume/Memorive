@@ -1,7 +1,7 @@
 """Paper fact sheets, which research opportunities are found from: one per processed paper, from its
 card and chunks. Each fact has an id (paper.fact), its card field and its place in the paper when the
-card gives one for it; otherwise the places the card gives for its field are candidates
-(location_status, candidates). Only what the card says; nothing is inferred.
+card gives one for it; places the card gives only for a whole field are kept as candidates. Only what
+the card says; nothing is inferred.
 """
 from __future__ import annotations
 
@@ -58,56 +58,65 @@ def _given(value) -> str:
 
 def _field_anchors(card: dict, field: str) -> list[dict]:
     """The anchors a card gives for one field, as [{chunk_id, quote}]. A v1 card's one anchor for the
-    whole card is no field's place, so it gives none."""
+    whole card, and a v2 or v3 page with no chunks, are anchors without a place (the chunk of the whole
+    card is no field's place)."""
     source_anchor = card.get('source_anchor')
-    by_field = source_anchor.get('by_field') if isinstance(source_anchor, dict) else None
-    rows = by_field.get(field) if isinstance(by_field, dict) else None
+    if not isinstance(source_anchor, dict):
+        return []
+    by_field = source_anchor.get('by_field')
+    if not isinstance(by_field, dict):
+        # COMPATIBILITY (兼容): v1 cards give one anchor for the whole card.
+        return [{'chunk_id': None, 'quote': None}] if source_anchor.get('chunk_id') or source_anchor.get('section_page') else []
+    rows = by_field.get(field)
     if isinstance(rows, dict):
         # COMPATIBILITY (兼容): v2, v3 cards write {section_page, chunk_ids}. Read as a list, it raised KeyError: 0.
-        return [{'chunk_id': chunk_id, 'quote': None} for chunk_id in rows.get('chunk_ids') or []]
+        anchors = [{'chunk_id': chunk_id, 'quote': None} for chunk_id in rows.get('chunk_ids') or []]
+        return anchors or ([{'chunk_id': None, 'quote': None}] if rows.get('section_page') else [])
     return [row for row in rows or [] if isinstance(row, dict)]
 
 
 def _located(anchors, chunks: dict[str, dict], *, own=False, part=False) -> dict:
-    """A fact's place and quote from the anchors the card gives for it.
+    """A fact's place and quote from the anchors the card gives for it, and its location_status.
 
-    One anchor is the fact's place: the card gives it for this very item (own: a key_data entry, a
-    limitation), or it is the one anchor of the field the fact is. Several anchors, or one for a field
-    the fact is only a part of (part), are candidates: which of them supports the fact is not known, so
-    it gets no quote; a whole field keeps its chunk when all its anchors are in that one chunk.
+    quote, chunk_id, page and section are the card's own statement of the place; location_status sums
+    up how far that place is known, in the names of the entry locations, and is left out when nothing
+    is known beyond the card's statement. An anchor the card gives for this very item (own: a key_data
+    entry, a limitation) is its place. The one anchor of a field the fact is gives place and quote too:
+    field_level_only. Several anchors, or anchors of a field the fact is only a part of (part), move to
+    candidates: which of them supports the fact is not known, so it gets no quote, and a chunk only when
+    all anchors of the whole field are in that chunk; field_level_only too. source_unavailable: a chunk
+    is named but the paper's chunks cannot be read now.
     Before, the field's first anchor was taken: a COCO result in a paragraph of results showed the page
     of the ImageNet table quoted first, and that quote's numbers passed finder.py's number check as the
     fact's.
     """
+    no_place = {'quote': None, 'chunk_id': None, 'page': None, 'section': None}
     seen = []
     for anchor in anchors:
-        chunk_id, quote = anchor.get('chunk_id') or None, _clean(anchor.get('quote')) or None
-        if (chunk_id or quote) and (chunk_id, quote) not in seen:
-            seen.append((chunk_id, quote))
+        key = (anchor.get('chunk_id') or None, _clean(anchor.get('quote')) or None)
+        if any(key) and key not in seen:
+            seen.append(key)
+    if not seen:
+        # The field has an anchor without a place (v1, a v2 page), or there is none at all.
+        return no_place | ({'location_status': 'field_level_only'} if anchors and not own else {})
     places = []
     for chunk_id, quote in seen:
         chunk = chunks.get(chunk_id or '') or {}
         places.append({'quote': quote, 'chunk_id': chunk_id, 'page': chunk.get('page'), 'section': chunk.get('section')})
-    if not places:
-        return {'quote': None, 'chunk_id': None, 'page': None, 'section': None,
-                'location_status': 'pending_check', 'candidates': []}
+    unreadable = not chunks and any(place['chunk_id'] for place in places)
     if len(places) == 1 and not part:
-        chunk_id = places[0]['chunk_id']
-        status = ('pending_check' if not chunk_id else 'source_unavailable' if chunk_id not in chunks
-                  else 'located' if own else 'field_level_only')
-        return {**places[0], 'location_status': status, 'candidates': []}
+        status = 'source_unavailable' if unreadable else None if own else 'field_level_only'
+        return places[0] | ({'location_status': status} if status else {})
     one_chunk = len({place['chunk_id'] for place in places}) == 1 and places[0]['chunk_id']
     shared = places[0] if one_chunk and not part else {}
-    return {'quote': None, **{key: shared.get(key) for key in ('chunk_id', 'page', 'section')},
-            'location_status': 'candidates', 'candidates': places}
+    return no_place | {key: shared.get(key) for key in ('chunk_id', 'page', 'section')} | {
+        'location_status': 'source_unavailable' if unreadable else 'field_level_only', 'candidates': places}
 
 
 def sheet(number: int, card: dict, chunks: dict[str, dict]) -> list[dict]:
-    """The facts of one card. location_status says how a fact got its place: 'located' (the card names
-    this item's own chunk), 'field_level_only' (the one place the card gives for the field the fact is),
-    'candidates' (several, listed in candidates, none of them the fact's quote), 'source_unavailable'
-    (the chunk named is not among the paper's chunks that can be read now) or 'pending_check' (no
-    chunk named). These are the card's statements; whether the quote is in the chunk is not checked here."""
+    """The facts of one card, each with the keys it always had; location_status and candidates are
+    added when they apply (_located). These are the card's statements: whether a quote is in its chunk
+    is not looked up here."""
     facts: list[dict] = []
 
     def add(field, text, anchors=(), *, own=False, part=False):
