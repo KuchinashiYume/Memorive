@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "3540b1bdddafb3934e6047703609aee50a749f865ac1f74f9297a59cac20d26e",
-      "bytes": 3133435
+      "sha256": "af23576d5824f977b0f0b07d8be621b0bdfd34e3eb378620683fbf137990b9cb",
+      "bytes": 3135614
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "e9d6250b98a628fdb7600320d41fec3f359e1da37c12c61ceadd08def0eb5daa",
+      "sha256": "2d16388f31f42049a27e35c6a26796a1ad827eba609389b4478b7b2da8241605",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "cfafa72fce1c7d65c28be03bf01c9cc184f727843f77372a235c261464a5d832",
+      "sha256": "d211bdfed1ff1bc7c9d19bcf7ecc2d63de8b75112b80f4f53065f8782be5b62c",
       "bytes": 273455
     },
     {
@@ -3086,8 +3086,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/view.js",
-      "sha256": "f385ef7235ada6c3e6a666774206fbf57d086b6102db1bdd0bd6009e17a6cdec",
-      "bytes": 41994
+      "sha256": "710fcd74c1248104d38778d488d2523d2fc869eed7a9e0b0e83e633a799ecfeb",
+      "bytes": 42514
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/storage.js",
@@ -3106,8 +3106,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/analyses.js",
-      "sha256": "ed9655b22cfb8126a9a8d0821033366f5220bf75ee66ba58745adbfba2c30bfc",
-      "bytes": 15018
+      "sha256": "d53ea3c5e590dd793f2ae32ab12f7b16c754b13ef2dc4b69b7b84b5088498855",
+      "bytes": 16308
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",
@@ -3376,8 +3376,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "9cca790d380c318352d2a78bc158dacc08af65a698d5a97824768dc1008dd5b6",
-      "bytes": 14932
+      "sha256": "7012aa5db68bd94c51b0b1ecc75e58bad068aaceb6f5d09bde66b897e412255b",
+      "bytes": 15301
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",
