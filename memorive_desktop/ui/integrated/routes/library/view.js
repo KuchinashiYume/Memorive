@@ -278,6 +278,10 @@
         card.dataset.reviewFilesValid = String(row.review_files_valid !== false);
         card.dataset.reviewOpenedAt = String(row.review_opened_at || '');
         card.dataset.reviewConfirmedAt = String(row.review_confirmed_at || '');
+        // The files a person opens before confirming a paper (core-card, and core-analysis when the plan made one),
+        // and those of them that are missing; null when not known (documents/library/paper_review.py).
+        card.dataset.reviewRequired = JSON.stringify(row.review_required ?? null);
+        card.dataset.reviewMissing = JSON.stringify(row.review_missing ?? null);
         // Where the paper is kept, and the paper itself by the hash of its source document (storage.js).
         card.dataset.storage = JSON.stringify(row.storage || null);
         card.dataset.processing = row.processing ? JSON.stringify(row.processing) : '';
@@ -600,7 +604,7 @@
           ? `复核通过 · ${formatLibraryCardTime(card.dataset.reviewConfirmedAt)}`
           : opened
             ? '确认复核'
-            : isPaper ? (card.dataset.reviewFilesValid==='false'?'文件已变化或不可用，请重新核对当前版本':'请先打开 Card.md 和 Analysis.md') : '请先打开结果';
+            : isPaper ? (card.dataset.reviewFilesValid==='false'?'文件已变化或不可用，请重新核对当前版本':paperReviewTip(card)) : '请先打开结果';
         confirm.setAttribute('aria-disabled', String(!ready));
         confirm.setAttribute('aria-pressed', String(confirmed));
         confirm.setAttribute('aria-label', tip);
@@ -621,6 +625,17 @@
       q('#library-task-copy').textContent = card.dataset.task || '';
       preview.setInspector(true, inspectorWasOpen ? {} : { targetRatio:0.4 });
       requestAnimationFrame(() => q('#library-detail-title').focus({ preventScroll:true }));
+    };
+    // What a paper's ✓ waits for: the files its plan has a person open (Card.md alone for a base card), or the ones
+    // missing, which keep it from being confirmed.
+    const REVIEW_FILES = Object.freeze({ 'core-card':'Card.md', 'core-analysis':'Analysis.md' });
+    const paperReviewTip = (card) => {
+      const files = (list) => (Array.isArray(list) ? list : []).map((id) => REVIEW_FILES[id] || id)
+        .join(Memorive.i18n.text('library.review.joiner'));
+      const missing = files(JSON.parse(card.dataset.reviewMissing || 'null'));
+      if (missing) return Memorive.i18n.text('library.review.missing', { files:missing });
+      const required = files(JSON.parse(card.dataset.reviewRequired || 'null'));
+      return required ? Memorive.i18n.text('library.review.open-first', { files:required }) : '请先打开结果';
     };
     const openDetailById = (artifactId) => {
       const card = cards().find((item) => item.dataset.id === String(artifactId || ''));

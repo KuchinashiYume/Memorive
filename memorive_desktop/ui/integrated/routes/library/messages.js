@@ -83,6 +83,11 @@ Memorive.i18n.define({
   'library.card.reading-page': ['正在打开原页…', 'Opening the page…', 'ページを開いています…'],
   'library.card.page.failed': ['原页没打开，可以在文件夹里用其他程序打开原文', 'The page could not be shown; open the paper from its folder in another program', 'ページを表示できませんでした。フォルダーから別のプログラムで原文を開いてください'],
 
+  // The tip of a paper's ✓ before it can be confirmed (view.js paperReviewTip).
+  'library.review.open-first': ['请先打开 {files}', 'Open {files} first', '先に {files} を開いてください'],
+  'library.review.missing': ['{files} 不在了，不能确认复核', '{files} is gone; the review cannot be confirmed', '{files} がないため、レビューを確認できません'],
+  'library.review.joiner': [' 和 ', ' and ', ' と '],
+
   // An analysis asked of the paper's card (analyses.js; inbox.request_card_analysis) and its versions.
   'library.analysis': ['补分析', 'Ask an analysis', '追加分析'],
   'library.analysis.field': ['一句话问这张卡', 'Ask the card one question', 'このカードに一つ質問する'],
