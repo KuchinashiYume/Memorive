@@ -206,7 +206,7 @@ Each type also takes a rounding method: nearest, toward zero, or not rounded. Th
 
 Comments on both reports are stored separately. The reports themselves are sealed by hash and immutable.
 
-In the paper's folder the reports are `checks/data.md` and `checks/logic.md`. Reports published earlier sit beside the products as `<report id>.md` and are still read there. The Library lists the numeric check report as DataReview.md and the logic review report as Logic review report.md. Only the shown name differs; files and contents stay as they are. The label after a report is one word: No concerns (green), To clarify (yellow), Concerns (red), Limited (no red, yellow, or green), Outdated (the input or task version behind the report has changed). The full sentence is in the hover tip.
+Each published report is saved in the paper's folder as `checks/history/<report id>.md`; the task binds this file and the Library lists it. The latest one is also written to `checks/data.md` or `checks/logic.md`. Reports published by earlier versions sit beside the products as `<report id>.md` and are still read there. The Library lists the numeric check report as DataReview.md and the logic review report as Logic review report.md. Only the shown name differs; files and contents stay as they are. The label after a report is one word: No concerns (green), To clarify (yellow), Concerns (red), Limited (no red, yellow, or green), Outdated (the input or task version behind the report has changed). The full sentence is in the hover tip.
 
 ### 3.6 Stop, Retry, and Reprocess
 

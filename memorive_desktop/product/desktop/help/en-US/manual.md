@@ -433,8 +433,8 @@ When processing finishes, the Library holds these files:
 | Chunks.jsonl | Small chunks from CleanMD. Each has an ID that Card and Analysis use to point to the original. |
 | Card.md | What the paper itself says: research question, subjects, methods, comparison conditions, key numbers and units, results, authors' conclusions, scope, limitations the authors identify, and future work. Each point links to its place in the original. |
 | Analysis.md | An interpretation based on the Card and the original. Written only when 07 is on. |
-| DataReview.md | Results of the numeric checks ([5.4](#54-numeric-checks-and-logic-review)). On disk it is checks/data.md in the paper's folder. Papers processed earlier are listed the same way, and their files stay as they are. |
-| Logic review report.md | Results of the reasoning review. Available only if you selected logic review ([5.4](#54-numeric-checks-and-logic-review)). On disk it is checks/logic.md in the paper's folder. |
+| DataReview.md | Results of the numeric checks ([5.4](#54-numeric-checks-and-logic-review)). On disk it is `checks/history/<report id>.md` in the paper's folder, and the latest one is also saved as `checks/data.md`. Papers processed earlier are listed the same way, and their files stay as they are. |
+| Logic review report.md | Results of the reasoning review. Available only if you selected logic review ([5.4](#54-numeric-checks-and-logic-review)). On disk it is `checks/history/<report id>.md` in the paper's folder, and the latest one is also saved as `checks/logic.md`. |
 
 ![Figure 8](figures/5-3-library.jpg)
 
