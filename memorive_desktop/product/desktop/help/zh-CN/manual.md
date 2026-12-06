@@ -1252,7 +1252,7 @@ Agent 那边会说的：
 |---|---|---|
 | `CLIENT_DISABLED_OR_UNKNOWN` | 接入关掉了、删掉了，或者编号不对 | 在「高级配置 → 接入」里打开，或重新接一次 |
 | `CLIENT_PROJECT_DENIED` | 没有给它这个项目 | 编辑接入，勾上项目 |
-| `PROJECT_NOT_FOUND` | 没有这个编号的项目：项目删掉了，或者它传的是项目名而不是编号 | 让它重新查一遍能用的项目，传项目编号 |
+| `PROJECT_NOT_FOUND` | 它传的是项目名，不是项目编号 | 让它重新查一遍能用的项目，传项目编号 |
 | `CLIENT_SCOPE_DENIED` | 没有给它这项权限 | 需要的话编辑接入，勾上 |
 | `EVIDENCE_STALE` | 原文改过 | 让它重新检索 |
 | `EVIDENCE_NOT_FOUND`、`EVIDENCE_INACTIVE` | 这段没了，或资料已移出 | 让它重新检索 |
