@@ -498,7 +498,7 @@
           "table": "Table 8",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Object detection mAP (%) on COCO validation, Faster R-CNN.",
           "ranges": [
             {
               "start": 76,
@@ -515,7 +515,7 @@
           "table": "Table 3",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Error rates (%, 10-crop testing) on ImageNet validation.",
           "ranges": [
             {
               "start": 170,
@@ -532,7 +532,7 @@
           "table": "Table 3",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Error rates (%, 10-crop testing) on ImageNet validation.",
           "ranges": [
             {
               "start": 141,
@@ -645,7 +645,7 @@
           "table": "Table 3",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Error rates (%, 10-crop testing) on ImageNet validation.",
           "ranges": []
         },
         {
@@ -757,7 +757,7 @@
           "table": "Table 3",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Error rates (%, 10-crop testing) on ImageNet validation.",
           "ranges": []
         },
         {
@@ -860,7 +860,7 @@
           "table": "Table 3",
           "row_name": "ResNet-152",
           "col_name": "top-1 err.",
-          "condition": "10-crop testing",
+          "condition": "Error rates (%, 10-crop testing) on ImageNet validation.",
           "ranges": [
             {
               "start": 170,
@@ -928,7 +928,7 @@
           "table": "Table 4",
           "row_name": "ResNet-152",
           "col_name": "top-1 err.",
-          "condition": "single-model results",
+          "condition": "Error rates (%) of single-model results on the ImageNet validation set.",
           "ranges": [
             {
               "start": 137,
@@ -996,7 +996,7 @@
           "table": "Table 4",
           "row_name": "ResNet-34 B",
           "col_name": "top-5 err.",
-          "condition": "single-model results",
+          "condition": "Error rates (%) of single-model results on the ImageNet validation set.",
           "ranges": [
             {
               "start": 106,
@@ -1064,7 +1064,7 @@
           "table": "Table 4",
           "row_name": null,
           "col_name": null,
-          "condition": null,
+          "condition": "Error rates (%) of single-model results on the ImageNet validation set.",
           "ranges": []
         }
       ]
@@ -1116,7 +1116,7 @@
           "table": "Table 8",
           "row_name": "ResNet-101",
           "col_name": "mAP@.5",
-          "condition": "Faster R-CNN",
+          "condition": "Object detection mAP (%) on COCO validation, Faster R-CNN.",
           "ranges": [
             {
               "start": 76,
@@ -1184,7 +1184,7 @@
           "table": "Table 8",
           "row_name": "ResNet-101",
           "col_name": "mAP@[.5, .95]",
-          "condition": "Faster R-CNN",
+          "condition": "Object detection mAP (%) on COCO validation, Faster R-CNN.",
           "ranges": [
             {
               "start": 76,

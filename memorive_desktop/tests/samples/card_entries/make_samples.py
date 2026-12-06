@@ -7,7 +7,8 @@ Cards are written by the card writer (card.py), so their bytes have the form of 
 under card_versions/ hold the entries of cards a.md and b.md as entries.py reads them; which entry of b.md keeps
 an id of a.md, and which only may correspond to one, is decided by hand in LINEAGE below, following the rule of
 the data contract (same source, the same quoted range or table cell, the same object, metric and qualifiers, one
-on each side).
+on each side). Registering the two cards (card_versions.py) gives the same files; tests/test_card_entry_versions.py
+checks it. c.md (S5) has no version file here: what it keeps of b.md is in expected.json (remade), by hand.
 """
 from __future__ import annotations
 
@@ -159,18 +160,21 @@ NUMBERS = {
     '5.71 T3': number('5.71', 'top-5 error', EN_SAMPLE.format('ResNet-152', 'ImageNet validation, 10-crop testing',
                       'Not given', 'ResNet-50'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
 }
-# Where each number of the cards stands, read off the tables by hand: (quote, value) -> table, row, column and the
-# condition the table's caption gives.
+# Where each number of the cards stands, read off the tables by hand: (quote, value) -> table, row and column.
 CELLS = {
-    (ROW_152_T3, '21.43'): ('Table 3', 'ResNet-152', 'top-1 err.', '10-crop testing'),
-    (ROW_152_T3, '5.71'): ('Table 3', 'ResNet-152', 'top-5 err.', '10-crop testing'),
-    (ROW_152_T4, '19.38'): ('Table 4', 'ResNet-152', 'top-1 err.', 'single-model results'),
-    (ROW_34B_T4, '5.71'): ('Table 4', 'ResNet-34 B', 'top-5 err.', 'single-model results'),
-    (ROW_PRELU_T4, '5.71'): ('Table 4', 'PReLU-net', 'top-5 err.', 'single-model results'),
-    (ROW_101_T8, '48.4'): ('Table 8', 'ResNet-101', 'mAP@.5', 'Faster R-CNN'),
-    (ROW_101_T8, '27.2'): ('Table 8', 'ResNet-101', 'mAP@[.5, .95]', 'Faster R-CNN'),
+    (ROW_152_T3, '21.43'): ('Table 3', 'ResNet-152', 'top-1 err.'),
+    (ROW_152_T3, '5.71'): ('Table 3', 'ResNet-152', 'top-5 err.'),
+    (ROW_152_T4, '19.38'): ('Table 4', 'ResNet-152', 'top-1 err.'),
+    (ROW_34B_T4, '5.71'): ('Table 4', 'ResNet-34 B', 'top-5 err.'),
+    (ROW_PRELU_T4, '5.71'): ('Table 4', 'PReLU-net', 'top-5 err.'),
+    (ROW_101_T8, '48.4'): ('Table 8', 'ResNet-101', 'mAP@.5'),
+    (ROW_101_T8, '27.2'): ('Table 8', 'ResNet-101', 'mAP@[.5, .95]'),
 }
-TABLES = {6: 'Table 3', 8: 'Table 4', 11: 'Table 8'}   # passage number -> its table
+# Passage number of each table -> the table and the condition its caption (the passage before it) gives: the
+# caption without its label.
+TABLES = {6: ('Table 3', 'Error rates (%, 10-crop testing) on ImageNet validation.'),
+          8: ('Table 4', 'Error rates (%) of single-model results on the ImageNet validation set.'),
+          11: ('Table 8', 'Object detection mAP (%) on COCO validation, Faster R-CNN.')}
 
 
 def comparison(obj, condition, groups, scale, scenario, applicability):
@@ -274,8 +278,7 @@ def card_a():
                     checks=checked('boundary_conditions'))
 
 
-def card_b():
-    """The same paper carded again: fields reordered or reworded, CIFAR-10 and 19.38 not taken, two new numbers."""
+def b_fields():
     fields = {
         'research_question': QUESTION,
         'research_object': ['COCO object detection', 'ImageNet 2012 classification (1000 classes)'],
@@ -302,10 +305,36 @@ def card_b():
                                 anchor(12, 'The detection implementation is the same for both networks',
                                        '4.3 Object detection on COCO p.8')],
     }
-    reworded = dict(NUMBERS['21.43'], metric='top-1 error rate')
+    return fields, by_field
+
+
+def card_b():
+    """The same paper carded again: fields reordered or reworded, CIFAR-10 and 19.38 not taken, two new numbers."""
+    fields, by_field = b_fields()
     fm = build(fields, by_field)
-    return finished(fm, key_data=[NUMBERS['27.2'], reworded, NUMBERS['5.71 34B'], NUMBERS['48.4'], NUMBERS['6.0'],
+    return finished(fm, key_data=[NUMBERS['27.2'], REWORDED, NUMBERS['5.71 34B'], NUMBERS['48.4'], NUMBERS['6.0'],
                                   NUMBERS['5.71 PReLU'], NUMBERS['5.71 T3']],
+                    comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
+                    checks=checked())
+
+
+REWORDED = dict(NUMBERS['21.43'], metric='top-1 error rate')
+
+
+def card_c():
+    """S5: the paper carded a third time, from b.md: the question reworded on the same sentence, the key numbers in
+    another order, 48.4 under another unit and 21.43 under another sample, PReLU-net's 5.71 left out, the first
+    boundary condition split in two."""
+    fields, by_field = b_fields()
+    fields['research_question'] = 'Can better networks be learned simply by stacking more layers?'
+    fields['boundary_conditions'] = ['Error rates are measured with 10-crop testing.',
+                                     'Error rates are measured on the ImageNet validation set.',
+                                     'The COCO gain uses the same Faster R-CNN implementation for both networks.']
+    single_crop = dict(REWORDED, sample=EN_SAMPLE.format('ResNet-152', 'ImageNet validation, single-crop testing',
+                                                         'Not given', 'ResNet-50'))
+    fm = build(fields, by_field)
+    return finished(fm, key_data=[NUMBERS['5.71 T3'], dict(NUMBERS['48.4'], unit='percent'), single_crop,
+                                  NUMBERS['27.2'], NUMBERS['6.0'], NUMBERS['5.71 34B']],
                     comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
                     checks=checked())
 
@@ -438,24 +467,26 @@ CANDIDATES = {
 
 
 def evidence(entry, passages):
-    """The entry's places in the passages, one per anchor: page, section, table, row, column and condition where
-    the tables say so (CELLS), and code-point ranges in the passage text of a quote that stands there once, of the
-    value cell and of the row name."""
+    """The entry's places in the passages, one per anchor: page, section, and the table and condition of a table
+    passage (TABLES); code-point ranges in the passage text of a quote that stands there once, and the row, column
+    and ranges of the value cell and the row name where the tables say so (CELLS)."""
     found = []
     for anchor in entry['anchors']:
         passage = passages.get(anchor['chunk_id'] or '')
         number = int(anchor['chunk_id'].rsplit('#c', 1)[1]) if passage else None
+        table, condition = TABLES.get(number, (None, None))
         item = {'anchor_id': anchor['anchor_id'], 'chunk_id': anchor['chunk_id'],
                 'page': passage['page_start'] if passage else None,
-                'section': passage['section_path'] if passage else None, 'table': TABLES.get(number),
-                'row_name': None, 'col_name': None, 'condition': None, 'ranges': []}
+                'section': passage['section_path'] if passage else None, 'table': table,
+                'row_name': None, 'col_name': None, 'condition': condition, 'ranges': []}
         quote = anchor['quote']
         if passage and quote and passage['text'].count(quote) == 1:
             start = passage['text'].index(quote)
             item['ranges'].append({'start': start, 'end': start + len(quote), 'role': 'quote'})
             cell = CELLS.get((quote, entry['raw_value'].get('value'))) if entry['kind'] == 'key_data' else None
             if cell:
-                item.update(table=cell[0], row_name=cell[1], col_name=cell[2], condition=cell[3])
+                assert cell[0] == table
+                item.update(row_name=cell[1], col_name=cell[2])
                 value = start + quote.index(f"| {entry['raw_value']['value']} |") + 2
                 row = start + quote.index(cell[1])
                 item['ranges'] += [{'start': value, 'end': value + len(entry['raw_value']['value']),
@@ -521,6 +552,7 @@ def main():
     a = write_card(HERE / 'cards' / 'a.md', card_a())
     dump(HERE / 'cards' / 'a.json', card_a())
     b = write_card(HERE / 'cards' / 'b.md', card_b())
+    write_card(HERE / 'cards' / 'c.md', card_c())
     for name, fm in legacy_cards().items():
         write_card(HERE / 'cards' / 'legacy' / name, fm)
     (HERE / 'cards' / 'legacy' / 'bad_header.md').write_bytes(

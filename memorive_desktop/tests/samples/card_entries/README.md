@@ -1,6 +1,6 @@
 # Sample paper, cards and card versions
 
-A made-up paper in the shape of a real one (He et al. 2016, deep residual nets), two cards of it made by two jobs,
+A made-up paper in the shape of a real one (He et al. 2016, deep residual nets), three cards of it made by three jobs,
 cards of older shapes, a second paper, and the card versions of the two cards as the library keeps them. The tests
 of card entries, card versions, locating entries in a paper and the field index read these files. No model,
 network or vector store is needed.
@@ -16,6 +16,7 @@ only after changing what the samples hold, and then check `expected.json` by han
 | `chunks.jsonl` | The paper's passages as document processing writes them (`DOC_5A3E5A3E5A3E5A3E#c0001` to `#c0014`). |
 | `cards/a.md`, `cards/a.json` | The first card (job `sample-job-a`), as Markdown and as the same fields in JSON. |
 | `cards/b.md` | The second card of the same paper (job `sample-job-b`). |
+| `cards/c.md` | The third card of the same paper (job `sample-job-c`), made again from `b.md` (S5). |
 | `cards/legacy/` | Cards of schema versions 1, 3, 4, 5 and a qualitative v6 card, a card whose header is not YAML, and a reading note that is no card. |
 | `paper2/` | A second paper (`DOC_B2B2B2B2B2B2B2B2`) with its text, passages and card. |
 | `first_agent_task.json` | The first task an Agent does with Memorive on this paper, with only the card granted as its counterpart: what it should find, where the place is, and where it should stop. |
@@ -65,7 +66,17 @@ an id of version 1 are those the rule of the data contract allows: the same sour
 table cell, the same object, metric and qualifiers, one on each side. Text items anchored only to their whole
 field, comparisons (which have no place of their own) and a reworded paragraph get new ids with candidates;
 version 1's entries that no entry of version 2 keeps are in `not_extracted`. Each entry has its evidence: one
-place per anchor, with page, section, table, row, column and condition where the tables say so, and code-point
-ranges in the passage text (the quote, and for a table cell the value and the row name); an inherited entry's
-`lineage.matched` pairs its places with its parent's. These relations are written by hand
-(`LINEAGE` in `make_samples.py`) to show each kind; how a new card is matched to its parent is tested apart.
+place per anchor, with page, section, table, row, column and condition (the table's caption without its label)
+where the tables say so, and code-point ranges in the passage text (the quote, and for a table cell the value and
+the row name); an inherited entry's `lineage.matched` pairs its places with its parent's. These relations were
+written by hand (`LINEAGE` and `CANDIDATES` in `make_samples.py`); registering the two cards in turn
+(`card_versions.py`) gives the same two files, which `tests/test_card_entry_versions.py` checks.
+
+**S5 · the paper carded again.** `c.md` is `b.md` made again: the question reworded on the same sentence, the key
+numbers in another order, 48.4 under another unit, 21.43 under another sample (single-crop), PReLU-net's 5.71 left
+out and the first boundary condition split in two. `remade` in `expected.json` says, by hand, which entries of
+`c.md` keep an id of `b.md`, which only list candidates and why (`value_changed`, `condition_changed`, `split`,
+`ambiguous` for the 6.0 that stands in no table cell, `text_similar`), and what `b.md` has that `c.md` keeps
+nothing of. `other_source` is `c.md` for an original of the same title whose bytes differ: another paper, every
+entry new. Cards delivered twice, registrations cut off, two cards finishing in turn and analyses of older cards
+need no files of their own; the tests make them from these cards.

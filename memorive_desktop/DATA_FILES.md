@@ -35,6 +35,7 @@ finds a folder by its logical name (`ProfileFolderManager.path_for`), never by s
     notes/                   snapshots of Obsidian and Zotero notes (later)
     locations.json           the storage locations on other drives
     bibliography.jsonl       each paper's bibliography and short name (paper folders, below)
+    card_versions/           each card a paper has had, with its entries (card versions, below)
   projects/                  PROJECTS: one folder per project
     [P-4F2A] Memorive development/
       project.json           identity, bound external folders, settings of the project
@@ -287,6 +288,65 @@ An app's request through a connection (`memo.job_submit` kind `analysis_for_card
 and its version record), which `memo.job_status` gives. The document's `processing.card_analysis_refs` holds the card
 and chunks of its delivered task, as `memo.outputs` gives them.
 
+## Card versions
+
+From v3.00 each card a job delivers for a paper is a version of the paper, and the card's entries (the research
+question, each key number, each limitation and so on; `documents/card_distillation/entries.py`) keep their ids from
+version to version (`documents/library/card_versions.py`). The paper folder and the job's products stay as they are;
+the versions are kept in the library:
+
+```
+library/card_versions/<SHA-256 of the original, lower case>/
+  paper.json                   the versions published for the paper, and the current one
+  paper.json.lock              held while a version is registered, by every process
+  v/<card_version_id>.json     one version: its card, parent, chunks, entries and analyses
+  v/<card_version_id>.card.md  the card's bytes as delivered
+```
+
+`paper.json` (`record_schema_version` 1): `source_sha256` (as the job recorded it, upper case), `paper_id` (the
+paper's library row), `versions`, oldest first (`card_version_id`; `revision`, the number shown, "version 2";
+`job_id`; `card_sha256`; `parent_card_version_id`; `published_at`, local time with its offset) and `current`
+(`card_version_id` and `card_ref`, or null). It is written only when a version is registered, so whether the current
+card can be read is worked out when asked and never kept.
+
+A version's record has `card_ref` as the job's `worker_result.json` has it (`source_sha256`, `job_id`, `artifact_id`
+`core-card`, `sha256`), `parent_card_version_id`, `chunks_ref` (the job's `core-chunks`), `projection_version`,
+`card_schema_version`, `card_language`, `title`, `card` (the card's own state), `entries`, `not_extracted` (the
+parent's entries this version does not keep), `analysis_versions` (the analyses made from this card, as their tasks
+recorded them) and `registered_by` (`delivery` or `legacy_backfill`). Each entry has its `entry_id`, its `evidence`
+(one place per anchor in the chunks the card was made from: chunk, page, section, table, row, column, the table's
+caption as its condition, and ranges in the chunk's text in code points, start included, end excluded) and its
+`lineage` (the parent's entry whose id it keeps and on what ground, which places matched, and the parent's entries it
+may correspond to, with the reason).
+
+`card_version_id` is the SHA-256 of the card reference as canonical JSON, both hashes in lower case: one job's card
+delivered twice is one version, two jobs are two versions even when their cards read the same. `entry_id` is a
+UUIDv5 (namespace `21502380-0226-5c76-9af4-d86ad1e65ab4`) of the version and field path an entry first appears in; a
+later version that keeps the entry keeps the id, and only the stored id is read after that. `revision` comes from
+`paper.json` alone and is no part of a reference; an entry is referred to by `paper_id`, `card_version_id` and
+`entry_id`. An entry keeps its id only from the version that was current when its card's job started, and only when
+it and one entry of that version are each the only one in the same place: a key number in the same cell of the same
+table, with the same value, unit, sample and statistics and a caption on the table; a text entry quoting the same
+passages (page, section and quote, whatever the chunks are numbered). Any other entry gets a new id. Another original
+is another paper.
+
+The document worker registers a job's card once the job has succeeded (`documents/workflow/worker.py`), with the
+version current when the job started as parent (kept in `core_jobs/<job>/card_version_parent.json`), and makes it
+current; an analysis asked of a card is added to that card's version. Under the lock the list is read again and a
+card already listed stays as it is, so a wrap-up run again after a restart moves nothing back. The version's files are
+written first and `paper.json` last, each replaced whole; a registration cut off before `paper.json` leaves files
+nobody reads, written again by the next registration of that card. A registration that fails leaves the job
+succeeded and runs no model again: the worker's receipt has `entry_registration` `pending_recovery` with the reason,
+and the log `制卡成功，条目登记待恢复`.
+
+The library registers the cards made before v3.00 and those a failed registration left (`product_controller.py
+register_card_versions`): once at the first normal start (`library/card_versions_registered_v1.json` in the
+desktop's state folder says it ran) and at each refresh of the library page, never when a paper is opened or an Agent
+reads. Cards are read from the jobs' products and checked against their hashes, oldest first, with no model. A card
+made before v3.00 has no parent and new entry ids; it becomes current only when it is the card the paper row shows and
+the paper has no current version. A card in a storage location that is not connected waits for a refresh after the
+location is back.
+
 ## The order of a write
 
 memo's service is the only writer. A change is written to its file first and to the database after;
@@ -341,7 +401,8 @@ what is fetched or computed again (metadata observed for a DOI, card fields inde
 coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
 conversation leaves, which ends with it.
 
-The library keeps each paper's bibliography and short name in `library/bibliography.jsonl` (paper folders, above).
+The library keeps each paper's bibliography and short name in `library/bibliography.jsonl` (paper folders, above),
+and each paper's card versions in `library/card_versions/` (card versions, above).
 
 ## Outside the data folder
 
