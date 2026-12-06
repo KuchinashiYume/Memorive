@@ -29,7 +29,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
    - `paper_limit` (1–24, default 8) and `excerpts_per_paper` (1–5, default 2) apply to this one request. Nothing is saved; the next call without them uses the defaults again. 「这次多给几篇」 means set `paper_limit` on this call only. The values used come back in `request`.
 3. **`memo_card_entries`** with `project` and `paper_id`. It lists the entries of the card version this project includes. Each `summary` is a short neutral line such as `top-5 error: 5.71%`; read the entry for the full value. Keep the `card_version_id` it returns and use it in every later call. For more entries, pass `next_cursor` as `cursor`. Empty `entries` with `current_state: missing`: the card cannot be read now; report that and stop.
 4. **`memo_read_card_entry`** with `project`, `paper_id`, `card_version_id`, `entry_id`. You get `raw_value` in the paper's language, its `status`, and its `anchors`.
-5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). To read the passage itself, make the call that `open` gives you.
+5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). A location's `text` is the excerpt the place sits in; it is usually enough. Make the call that `open` gives you only when you need the whole passage around it.
 
 `next` and `open` hold complete calls (`method`, `arguments`); use the arguments unchanged. `method` is written with dots. Over MCP, replace the dots with underscores: `memo.read_evidence` becomes `memo_read_evidence`. These reads are safe to retry.
 
@@ -38,7 +38,8 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 - Say which paper, which card version, and where: table, row, column, page.
 - Match table title, row, column, metric, unit and test conditions. The same number in another row does not belong to the same result.
 - If a condition is missing, list what is missing.
-- End with the arguments of `memo_read_entry_evidence` on one line, so the user can paste them into the field at the top of the Citations tab on Memorive's research page and open the source: `project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`.
+- An entry's `needs_review` only says card-making asked its review to look at the number; `credibility` says what that review found. Report `credibility` (`verified`: matched to the paper; `unknown`: not checked). Neither means the user has accepted the result.
+- End with the arguments of `memo_read_entry_evidence` for the entry that answers the question, as one line of plain text (no backticks), so the user can paste them into the field at the top of the Citations tab on Memorive's research page and open the source: `project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`.
 
 ## When the project includes only cards
 
