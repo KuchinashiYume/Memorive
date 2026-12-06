@@ -125,6 +125,12 @@ async function test(scenario, given) {
     const edged = chat.markedPassage('\n\n甲\u{1F600}乙\n', [{start: 4, end: 5, role: 'quote'}]);
     assert.equal(edged.textContent, '甲\u{1F600}乙');
     assert.equal(inBold(edged, 'quote'), '乙');
+    // The words searched, in bold in an excerpt whatever their case, the longer first; a dot is a dot, not any letter.
+    const found = chat.wordsInBold('Top-5 error 5.71%, 5x71 and top-5 \u{1F600}5.71', ' 5.71  TOP-5 top ');
+    assert.equal(found.textContent, 'Top-5 error 5.71%, 5x71 and top-5 \u{1F600}5.71');
+    assert.deepEqual(found.querySelectorAll('strong').map(s => s.textContent), ['Top-5', '5.71', 'top-5', '5.71']);
+    assert.equal(chat.wordsInBold('a (b) [c]', '(b) [c]').querySelectorAll('strong').length, 2);
+    assert.equal(chat.wordsInBold('as written', '').querySelector('strong'), null);
     return;
   }
   chat.project = given.project;
@@ -142,6 +148,19 @@ async function test(scenario, given) {
   const row = body.querySelector(`.memo-paper-row[data-paper-id="${given.paper_id}"]`);
   assert.ok(words(row.querySelector('.memo-paper-facts')).includes(given.expected.card_state));
   if (scenario === 'card-only') assert.ok(!words(row).includes('chat.papers.reason.original'));
+  // The excerpts are folded under their count; open, the words searched are in bold in them, and the fold stays open
+  // when the tab is drawn again.
+  const excerpts = row.querySelector('.memo-paper-excerpts'), fold = row.querySelector('.memo-paper-fold');
+  assert.equal(excerpts.hidden, true);
+  assert.equal(fold.getAttribute('aria-expanded'), 'false');
+  assert.equal(fold.querySelector('.count-badge').textContent, String(excerpts.querySelectorAll('.memo-paper-excerpt').length));
+  await fold.click();
+  assert.equal(excerpts.hidden, false);
+  assert.equal(fold.getAttribute('aria-expanded'), 'true');
+  const bold = excerpts.querySelectorAll('strong').map(s => s.textContent.toLowerCase());
+  assert.ok(bold.length && bold.every(b => b === given.query.toLowerCase()), bold.join(','));
+  chat.showPapers();
+  assert.equal(body.querySelector(`.memo-paper-row[data-paper-id="${given.paper_id}"] .memo-paper-excerpts`).hidden, false);
   await row.querySelector('button.memo-material-title').click();
   await until(() => body.querySelector('.memo-paper-entry'));
   assert.equal(body.querySelectorAll('.memo-paper-entry').length, given.expected.entries);

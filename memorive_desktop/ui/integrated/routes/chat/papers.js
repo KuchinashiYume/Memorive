@@ -10,9 +10,9 @@
   'use strict';
   const chat=Memorive.chatPage,
     {q,t,create,call,fail,button}=chat,{i18n}=Memorive;
-  // What the tab shows: the project and the words searched, the papers found, the open paper's entries and the open
-  // entry. ticket drops the answers of a request the user has moved on from.
-  const view={project:null,query:'',found:null,paper:null,listing:null,entry:null,ticket:0};
+  // What the tab shows: the project and the words searched, the papers found (opened: those whose excerpts are open),
+  // the open paper's entries and the open entry. ticket drops the answers of a request the user has moved on from.
+  const view={project:null,query:'',found:null,opened:new Set(),paper:null,listing:null,entry:null,ticket:0};
   const STATUS='#memo-evidence-status',SEARCH_DELAY=400;
   let searchTimer=0;
   const body=()=>q('#memo-paper-body');
@@ -68,6 +68,20 @@
     return passage;
   }
 
+  // Text with the words searched in bold, found whatever their case; a longer word is found before a shorter one in it.
+  function withWords(text,query){
+    const holder=own('span',null),words=[...new Set(String(query||'').split(/\s+/).filter(Boolean))]
+      .sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    let at=0;
+    if(words.length)for(const m of text.matchAll(new RegExp(words.join('|'),'giu'))){
+      if(m.index>at)holder.append(text.slice(at,m.index));
+      holder.append(create('strong',m[0]));
+      at=m.index+m[0].length;
+    }
+    if(at<text.length)holder.append(text.slice(at));
+    return holder;
+  }
+
   // The names of a paper's hits (memo.paper_search reasons) and of an entry's kind, in the card view's words where it
   // has them (routes/library/messages.js).
   const REASONS={research_question:'library.card.question',key_results:'library.card.findings',key_data:'library.card.numbers',
@@ -98,7 +112,7 @@
       return;
     }
     const ticket=++view.ticket,project=chat.project;
-    Object.assign(view,{project,query,found:null,paper:null,listing:null,entry:null});
+    Object.assign(view,{project,query,found:null,opened:new Set(),paper:null,listing:null,entry:null});
     if(!query)return draw();
     call('memo.paper_search',{project,query}).then(found=>{
       if(ticket!==view.ticket)return;
@@ -122,16 +136,33 @@
       title.title=paper.title;
       row.dataset.paperId=paper.paper_id;
       line.append(title);
-      row.append(line,facts(paper));
-      for(const x of paper.excerpts){
-        const excerpt=create('p',null,'memo-paper-excerpt'),place=chat.excerptPlace({page:x.page,line_start:x.lines?.[0],line_end:x.lines?.[1]});
-        if(place)excerpt.append(create('small',place+' · '));
-        excerpt.append(own('span',x.text.replace(/\s+/g,' ')));
-        row.append(excerpt);
-      }
+      const shown=facts(paper);
+      row.append(line,shown);
+      if(paper.excerpts.length)row.append(excerpts(paper,shown));
       target.append(row);
     }
     if(found.truncated)target.append(keyed('small','chat.papers.truncated',{count:found.papers.length},'memo-paper-note'));
+  }
+  // Where the words were found, folded under their count at the end of the paper's facts (as the library card folds
+  // its candidates); open, the words are in bold.
+  function excerpts(paper,shown){
+    const list=create('div',null,'memo-paper-excerpts'),open=view.opened.has(paper.paper_id),
+      count=button('',()=>{
+        list.hidden=!list.hidden;
+        list.hidden?view.opened.delete(paper.paper_id):view.opened.add(paper.paper_id);
+        count.setAttribute('aria-expanded',String(!list.hidden));
+      },'text-button desktop-research-muted memo-paper-fold');
+    count.append(keyed('span','chat.papers.excerpts'),' ',create('span',String(paper.excerpts.length),'count-badge'));
+    count.setAttribute('aria-expanded',String(open));
+    list.hidden=!open;
+    for(const x of paper.excerpts){
+      const excerpt=create('p',null,'memo-paper-excerpt'),place=chat.excerptPlace({page:x.page,line_start:x.lines?.[0],line_end:x.lines?.[1]});
+      if(place)excerpt.append(create('small',place+' · '));
+      excerpt.append(withWords(x.text.replace(/\s+/g,' '),view.query));
+      list.append(excerpt);
+    }
+    shown.append(count);
+    return list;
   }
   // The paper's card, as far as the project holds it, and where the words were found.
   function facts(paper){
@@ -322,5 +353,5 @@
     e.preventDefault();
     search(true);
   });
-  Object.assign(chat,{utf16,markedPassage:marked,showPapers,papersFollowProject});
+  Object.assign(chat,{utf16,markedPassage:marked,wordsInBold:withWords,showPapers,papersFollowProject});
 })();

@@ -29,6 +29,7 @@ Memorive.i18n.define({
   'chat.papers.query': ['按词查找本项目的论文', 'Find this project’s papers by words', '単語でこのプロジェクトの論文を探す'],
   'chat.papers.empty': ['输入词语，按论文找卡片和出处', 'Type some words to find papers, their cards and sources', '単語を入力すると、論文とカード・出典を探せます'],
   'chat.papers.none': ['没有找到，换用论文原文里的词再试', 'Nothing found. Try words the papers use', '見つかりませんでした。論文本文の言葉で試してください'],
+  'chat.papers.excerpts': ['摘录', 'Excerpts', '抜粋'],
   'chat.papers.truncated': ['只列出前 {count} 篇', 'The first {count} papers only', '最初の {count} 本のみ'],
   'chat.papers.card': ['有卡片', 'Card', 'カードあり'],
   'chat.papers.no_card': ['没有卡片', 'No card', 'カードなし'],
