@@ -32,8 +32,8 @@ entries as `a.md`.
 **S2 · a number the card left out, a table next to another.** Page 6 holds Table 3 (with `21.43` and the
 `10-crop` caption) and Table 4 (with `28.07` and `19.38`) one after the other, so an excerpt of page 6 holds both.
 `b.md` did not take VGG-16's `28.07`: it is still in the paper, in Table 4, and gets none of Table 3's conditions.
-`b.md` gives 10-crop testing as Table 3's condition only, the table its anchor names; Table 4's caption says
-nothing of it.
+10-crop testing is the paper's default (section 3: "unless stated otherwise"); Table 4's caption says nothing
+else, so it holds there too. `b.md` gives it as the default, anchored on that sentence and on Table 3's caption.
 
 **S3 · the same value in other rows, the wrong page first.** `5.71` stands in three rows: Table 3 ResNet-152, and
 Table 4 PReLU-net and ResNet-34 B. One key number of `a.md` quotes its row (`| ResNet-34 B | 21.84 | 5.71 |`),

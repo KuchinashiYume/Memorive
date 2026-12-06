@@ -72,7 +72,7 @@
       "comparisons": {
         "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"]},
         "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"]},
-        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model", "own_words": ["PReLU-net", "ResNet-152"]},
+        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"]},
         "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"]}
       },
       "key_data": {

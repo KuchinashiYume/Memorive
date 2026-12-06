@@ -10,8 +10,8 @@ method:
 key_results: ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation.
 author_conclusion: Residual nets are easy to optimize and gain accuracy from considerably increased depth.
 boundary_conditions:
-- Table 3's error rates are measured with 10-crop testing.
-- Table 3's error rates are measured on the ImageNet validation set.
+- All error rates are measured with 10-crop testing unless stated otherwise.
+- All error rates are measured on the validation set unless stated otherwise.
 - The COCO gain uses the same Faster R-CNN implementation for both networks.
 source_anchor:
   paper_id: DOC_5A3E5A3E5A3E5A3E
@@ -48,6 +48,9 @@ source_anchor:
       quote: Residual nets are easy to optimize and gain accuracy from considerably increased depth.
       section_page: 5. Discussion p.9
     boundary_conditions:
+    - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0003
+      quote: All error rates are measured with 10-crop testing on the validation set unless stated otherwise.
+      section_page: 3. Method p.3
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0005
       quote: Table 3. Error rates (%, 10-crop testing) on ImageNet validation.
       section_page: 4.1 ImageNet classification p.6
@@ -167,7 +170,7 @@ comparison_context:
   scenario: ImageNet classification
   applicability: Projection shortcuts are not essential
 - object: single-model results against earlier methods
-  condition: ImageNet validation, single model
+  condition: ImageNet validation, single model, 10-crop testing
   groups:
   - VGG-16
   - PReLU-net
