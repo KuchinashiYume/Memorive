@@ -199,7 +199,9 @@ class EvidenceIndex:
                          material_layer='unknown', source_content_hash=None, structure_bundle=None, job_id=None):
         """Index a file chosen from the library. It must have expected_hash; the workspace keeps a copy
         of it and cites the copy. structure_bundle: the folder of its page layout, if it has one, of job_id's
-        products."""
+        products. job_id, the library job whose product the file is, is kept in the material: a project's card
+        material finds its card version by it and the card's hash (paper_reading.held). A material added before
+        has none until the library adds it again."""
         if not self.store.get('project', project):
             raise ValueError('PROJECT_NOT_FOUND')
         if material_layer not in LAYERS:
@@ -223,7 +225,8 @@ class EvidenceIndex:
                 'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': count,
                 'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
                 'source_content_hash': source_content_hash.lower() if source_content_hash else None,
-                'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {})}
+                'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {}),
+                **({'job_id': job_id} if job_id else {})}
             return self.store.put('artifact', identity, project, artifact, db=db)
 
         # COMPATIBILITY (兼容): the same text added again keeps the excerpts it was cut into before, unread:
