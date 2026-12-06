@@ -607,9 +607,16 @@
             : isPaper ? (card.dataset.reviewFilesValid==='false'?'文件已变化或不可用，请重新核对当前版本':paperReviewTip(card)) : '请先打开结果';
         confirm.setAttribute('aria-disabled', String(!ready));
         confirm.setAttribute('aria-pressed', String(confirmed));
-        confirm.setAttribute('aria-label', tip);
-        confirm.dataset.desktopTip = tip;
-        q('#library-refinement-review-help').textContent = tip;
+        // A keyed tip ({key, values}) follows the language; the others are translated by their Chinese wording.
+        const help = q('#library-refinement-review-help');
+        const keyed = typeof tip === 'object' ? tip : { key:null };
+        [[confirm, 'aria-label'], [confirm, 'tip'], [help, null]]
+          .forEach(([element, slot]) => Memorive.i18n.set(element, keyed.key, keyed.values, slot));
+        if (!keyed.key) {
+          confirm.setAttribute('aria-label', tip);
+          confirm.dataset.desktopTip = tip;
+          help.textContent = tip;
+        }
       }
 
       const external = q('#library-external');
@@ -627,15 +634,15 @@
       requestAnimationFrame(() => q('#library-detail-title').focus({ preventScroll:true }));
     };
     // What a paper's ✓ waits for: the files its plan has a person open (Card.md alone for a base card), or the ones
-    // missing, which keep it from being confirmed.
+    // missing, which keep it from being confirmed. Given as a message ({key, values}) so it follows the language.
     const REVIEW_FILES = Object.freeze({ 'core-card':'Card.md', 'core-analysis':'Analysis.md' });
     const paperReviewTip = (card) => {
       const files = (list) => (Array.isArray(list) ? list : []).map((id) => REVIEW_FILES[id] || id)
-        .join(Memorive.i18n.text('library.review.joiner'));
+        .reduceRight((rest, name) => rest === null ? name : { key:'library.review.both', values:{ first:name, rest } }, null);
       const missing = files(JSON.parse(card.dataset.reviewMissing || 'null'));
-      if (missing) return Memorive.i18n.text('library.review.missing', { files:missing });
+      if (missing) return { key:'library.review.missing', values:{ files:missing } };
       const required = files(JSON.parse(card.dataset.reviewRequired || 'null'));
-      return required ? Memorive.i18n.text('library.review.open-first', { files:required }) : '请先打开结果';
+      return required ? { key:'library.review.open-first', values:{ files:required } } : '请先打开结果';
     };
     const openDetailById = (artifactId) => {
       const card = cards().find((item) => item.dataset.id === String(artifactId || ''));

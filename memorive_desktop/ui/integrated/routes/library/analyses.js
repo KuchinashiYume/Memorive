@@ -15,6 +15,7 @@
   const i18n = Memorive.i18n;
   const asked = new Map();  // paper id -> [{item_id, question, job_id, state, display_state}], newest first
   let shownId = null;
+  let shownCard = null;
   let sequence = 0;
 
   const make = (tag, className = '', text = null) => {
@@ -75,7 +76,7 @@
     holder.replaceChildren(...list.map((blocker) => {
       const line = make('p', 'library-analysis-state');
       line.append(dot('red'), keyed('span', `library.analysis.blocked.${blocker.reason_code}`,
-        { step:i18n.text(`library.analysis.step.${blocker.node_id}`) }));
+        { step:{ key:`library.analysis.step.${blocker.node_id}` } }));
       return line;
     }));
     holder.hidden = !list.length;
@@ -194,21 +195,28 @@
         event.preventDefault();
         const question = field.value;
         if (!question.trim()) return;
+        // The section may be drawn again while the request is out (queuing refreshes the list; the typed question
+        // stays): the answer goes to the box and state line shown then, and to none once another paper is open.
+        const now = (selector) => shownId === id ? element.querySelector(selector) : null;
         void Memorive.controls.busy(send, async () => {
           said(state, 'blue', { key:'library.analysis.sending' });
           const receipt = await Memorive.service.call('inbox.request_card_analysis', {
             request_id:`library-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
             card_ref:refs.card_ref, source_ref:refs.source_ref, user_question:question });
           if (receipt?.status === 'NOT_READY') {
-            blockers(state, receipt.readiness?.blockers || []);
+            const holder = now('.library-analysis-blockers');
+            if (holder) blockers(holder, receipt.readiness?.blockers || []);
             return;
           }
-          field.value = '';
+          const shownField = now('.library-analysis-ask .field');
+          if (shownField?.value === question) shownField.value = '';
           asked.set(id, [{ item_id:receipt.item_id, question, job_id:receipt.job_id || null, state:'QUEUED',
             display_state:'已排队' }, ...(asked.get(id) || [])]);
-          state.hidden = true;
-          if (shownId === id) render(element, card);
-        }).catch((error) => said(state, 'red', refusal(error)));
+          if (shownId === id) render(element, shownCard);
+        }).catch((error) => {
+          const holder = now('.library-analysis-blockers');
+          if (holder) said(holder, 'red', refusal(error));
+        });
       });
       offer(form);
       children.push(state);
@@ -242,9 +250,10 @@
       const current = sequence;
       void Memorive.service.call('inbox.item_detail', { item_id:entry.item_id }).then((item) => {
         if (current !== sequence || !item) return;
-        const changed = entry.state !== item.state || entry.job_id !== (item.job_id || null);
+        const changed = entry.state !== item.state || entry.display_state !== item.display_state
+          || entry.job_id !== (item.job_id || null);
         Object.assign(entry, { state:item.state, display_state:item.display_state, job_id:item.job_id || null });
-        if (changed && shownId === id) render(element, card);
+        if (changed && shownId === id) render(element, shownCard);
       }).catch(() => undefined);
     });
   };
@@ -257,11 +266,13 @@
     if (!hasCard) {
       element.hidden = true;
       shownId = null;
+      shownCard = null;
       element.replaceChildren();
       return;
     }
     render(element, card);
     shownId = card.dataset.id;
+    shownCard = card;
   };
 
   // Also after the list is read again (a version opened or confirmed): bridge.js opens the detail anew.
@@ -269,5 +280,6 @@
   root.addEventListener('desktop:inspector-closed', () => {
     sequence += 1;
     shownId = null;
+    shownCard = null;
   });
 })();

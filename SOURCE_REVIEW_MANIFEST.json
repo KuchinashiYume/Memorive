@@ -1051,8 +1051,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "c8a9ad19310fb63c58f6acb638cfa111e464a29183e2c4178715afb57364ad64",
-      "bytes": 3131487
+      "sha256": "ff5a607c6369e111f0e39dd06d1d64a282216bbafc4856c502338cece1aa1bca",
+      "bytes": 3132801
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2396,12 +2396,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "fd23f1b6df39875d3eb083e6093fa07a8c07115fe2302c7823cbf658e4261e6e",
+      "sha256": "fc87721d058a2c586762745adc8b31cafefc467704155705444be268c2db1431",
       "bytes": 74654
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "345fcaad1652bbcbdcbb994e9ce59005ff0db064c2fd5227cb15dd2a105629f3",
+      "sha256": "69f9d5047fe7d524cf002399c3aebac2265e0bf97cfc2d9e209abf4d3e38ce3e",
       "bytes": 273454
     },
     {
@@ -3086,8 +3086,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/view.js",
-      "sha256": "659c02f06d437d141804f7edfcc02e3aebb12e02d7ebf4febadc3538f6236b62",
-      "bytes": 41451
+      "sha256": "f385ef7235ada6c3e6a666774206fbf57d086b6102db1bdd0bd6009e17a6cdec",
+      "bytes": 41994
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/storage.js",
@@ -3096,8 +3096,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/messages.js",
-      "sha256": "ea75191fb69a3b162c0fe21586705c2ef2f734c4d8cba6bf98b9bf78d8f0d448",
-      "bytes": 13216
+      "sha256": "6d4308c2612da12dc613d81938db596632bffea105d098306b5765d070648091",
+      "bytes": 13254
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/card.js",
@@ -3106,8 +3106,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/analyses.js",
-      "sha256": "9e7c50190de90dd7575c3a7191b70085afe6457421f933eff8f634b4131d4d45",
-      "bytes": 14285
+      "sha256": "ed9655b22cfb8126a9a8d0821033366f5220bf75ee66ba58745adbfba2c30bfc",
+      "bytes": 15018
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",

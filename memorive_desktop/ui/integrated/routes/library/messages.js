@@ -85,8 +85,8 @@ Memorive.i18n.define({
 
   // The tip of a paper's ✓ before it can be confirmed (view.js paperReviewTip).
   'library.review.open-first': ['请先打开 {files}', 'Open {files} first', '先に {files} を開いてください'],
-  'library.review.missing': ['{files} 不在了，不能确认复核', '{files} is gone; the review cannot be confirmed', '{files} がないため、レビューを確認できません'],
-  'library.review.joiner': [' 和 ', ' and ', ' と '],
+  'library.review.missing': ['{files} 不在了，不能确认复核', 'Missing: {files}; the review cannot be confirmed', '{files} がないため、レビューを確認できません'],
+  'library.review.both': ['{first} 和 {rest}', '{first} and {rest}', '{first} と {rest}'],
 
   // An analysis asked of the paper's card (analyses.js; inbox.request_card_analysis) and its versions.
   'library.analysis': ['补分析', 'Ask an analysis', '追加分析'],
