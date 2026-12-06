@@ -47,6 +47,8 @@ class PaperReading:
 
     def call(self, method, p, *, owner):
         """owner: who pages with the cursors given out, the client id or 'desktop'."""
+        # The schema takes 2.0 as an integer; the slices below do not.
+        p = {k: int(v) if k in ('paper_limit', 'excerpts_per_paper', 'limit') else v for k, v in p.items()}
         try:
             if method == 'memo.paper_search':
                 return self.paper_search(**p)
@@ -79,24 +81,30 @@ class PaperReading:
 
     def held(self, source, cards):
         """The card versions of a paper the project holds, as the library's resolve_visible_version answers for a
-        project: {card_version_id, current_state, label, readable_history}; card_version_id is the latest held. A card
-        material is matched to its version by the card's hash (paper.json's card_sha256): the project's materials do
-        not keep the job they came from."""
-        none = {'card_version_id': None, 'current_state': None, 'label': LABEL, 'readable_history': []}
+        project: {card_version_id, current_state, label, readable_history, matched_by}; card_version_id is the latest
+        held. Each card material is one version, found by the card's hash (paper.json's card_sha256) as for a material
+        that does not keep the job it came from: of several versions with the same bytes, the one of the lowest
+        revision. The other versions are not the project's."""
+        none = {'card_version_id': None, 'current_state': None, 'label': LABEL, 'readable_history': [],
+                'matched_by': 'card_hash_only'}
         if self.versions is None or not cards:
             return none
         try:
-            listed = self.versions.list_versions(source)
+            listed = (self.versions.list_versions(source) or {}).get('versions', [])
         except CardVersionDamaged:
             return dict(none, current_state='missing')
-        hashes = {str(card['content_hash']).upper() for card in cards}
-        held = sorted((v for v in (listed or {}).get('versions', []) if str(v.get('card_sha256')).upper() in hashes),
-                      key=lambda v: v['revision'])
+        picked = {}
+        for card in cards:
+            same = [v for v in listed if str(v.get('card_sha256')).upper() == str(card['content_hash']).upper()]
+            if same:
+                first = min(same, key=lambda v: v['revision'])
+                picked[first['card_version_id']] = first
+        held = sorted(picked.values(), key=lambda v: v['revision'])
         if not held:
             return none
         latest = held[-1]['card_version_id']
-        return {'card_version_id': latest, 'current_state': self._state(source, latest), 'label': LABEL,
-                'readable_history': [{'card_version_id': v['card_version_id'], 'revision': v['revision']} for v in held]}
+        return dict(none, card_version_id=latest, current_state=self._state(source, latest),
+                    readable_history=[{'card_version_id': v['card_version_id'], 'revision': v['revision']} for v in held])
 
     def _state(self, source, version_id):
         try:
@@ -170,11 +178,15 @@ class PaperReading:
             gaps.append('no_card')
         elif held['current_state'] != 'available':
             gaps.append('card_unavailable')
-        if layers.get('card') and not any(layers.get(layer) for layer in TEXT_LAYERS):
+        if layers.get('card') and not _has_text(layers):
             gaps.append('card_only')
         excerpts = []
         for row in rows:  # the cleaned text and the original say a passage alike: it is given once
             shown = _excerpt(row, asked)
+            hit = _card_hits(row, entries, asked)[:1] if row['material_layer'] == 'card' else []
+            if hit:  # a hit in a card is the entry it is in, said as the directory says it, not the card's YAML
+                shown.update(text=summary(hit[0]['kind'], hit[0]['raw_value']), entry_id=hit[0]['entry_id'],
+                             field_path=hit[0]['field_path'])
             if len(excerpts) < keep and all(shown['text'] != e['text'] for e in excerpts):
                 excerpts.append(shown)
         next_calls = []
@@ -202,7 +214,7 @@ class PaperReading:
             if at[:3] != [owner, project, paper_id] or card_version_id and card_version_id.lower() != at[3]:
                 raise ValueError('CURSOR_INVALID')
             card_version_id, offset = at[3], at[4]
-        _source, _layers, version_id, state, record, _held = self._version(project, paper_id, card_version_id)
+        _source, layers, version_id, state, record, _held = self._version(project, paper_id, card_version_id)
         head = {'paper_id': paper_id, 'card_version_id': version_id, 'label': LABEL, 'current_state': state}
         if record is None:
             return dict(head, entries=[], next_cursor=None)
@@ -211,7 +223,7 @@ class PaperReading:
         return dict(head, entries=[{'entry_id': e['entry_id'], 'kind': e['kind'], 'field_path': e['field_path'],
                                     'summary': summary(e['kind'], e['raw_value']),
                                     'credibility': e['status']['credibility'], 'needs_review': e['status']['needs_review'],
-                                    'evidence_count': len(e.get('evidence') or [])} for e in listed[offset:offset + limit]],
+                                    'evidence_count': len(_evidence(e, layers))} for e in listed[offset:offset + limit]],
                     next_cursor=_cursor([owner, project, paper_id, version_id, offset + limit]) if more else None)
 
     def _entry(self, project, paper_id, card_version_id, entry_id):
@@ -225,12 +237,14 @@ class PaperReading:
         return ref, record, entry, layers, {v['card_version_id'] for v in held['readable_history']}
 
     def read_card_entry(self, project, paper_id, card_version_id, entry_id, *, owner):
-        """One entry as the card wrote it. Its lineage names only versions the project holds."""
-        ref, record, entry, _layers, held = self._entry(project, paper_id, card_version_id, entry_id)
+        """One entry as the card wrote it. Its lineage names only versions the project holds; its evidence, worked out
+        from the paper's text when the version was registered, only with that text in the project."""
+        ref, record, entry, layers, held = self._entry(project, paper_id, card_version_id, entry_id)
         anchors = [{k: a[k] for k in ('anchor_id', 'scope', 'quote', 'section_page')} for a in entry['anchors']]
         return {'ref': ref, 'source_sha256': record['source_sha256'], 'kind': entry['kind'],
                 'field_path': entry['field_path'], 'raw_value': entry['raw_value'], 'status': entry['status'],
-                'anchors': anchors, 'evidence': entry.get('evidence') or [], 'lineage': _lineage(entry.get('lineage'), held),
+                'anchors': anchors, 'evidence': _evidence(entry, layers),
+                'lineage': _lineage(entry.get('lineage'), held, with_evidence=_has_text(layers)),
                 'gaps': [] if anchors else ['no_anchor'],
                 'next': [_call('memo.read_entry_evidence', project=project, **ref, anchor_id=a['anchor_id'])
                          for a in anchors]}
@@ -246,7 +260,7 @@ class PaperReading:
             raise ValueError('ANCHOR_NOT_FOUND')
         cards = [a['id'] for a in layers.get('card', [])]
         said = {'ref': ref, 'anchor_id': anchor_id, 'card_quote': anchor['quote']}
-        if not any(layers.get(layer) for layer in TEXT_LAYERS):
+        if not _has_text(layers):
             return dict(said, original_read=False, locations=[], read_scope={'materials': cards}, gaps=['card_only'], open=[])
         locations, read = self.locate(project, record, entry, anchor, layers)
         opened = {}
@@ -255,14 +269,15 @@ class PaperReading:
                 opened[place['evidence_id']] = _call('memo.read_evidence', project=project, evidence_id=place['evidence_id'],
                                                      expected_hash=place['content_hash'])
         gaps = [] if locations else ['not_located' if anchor['quote'] else 'no_quote']
-        return dict(said, original_read=True, locations=locations, read_scope={'materials': cards + read}, gaps=gaps,
-                    open=list(opened.values()))
+        return dict(said, original_read=bool(read), locations=locations, read_scope={'materials': cards + read},
+                    gaps=gaps, open=list(opened.values()))
 
     def locate(self, project, record, entry, anchor, layers):
         """(locations, materials read): the places of the anchor's quote in the first text layer that has it, as
         entry_evidence.py's EntryLocation without project_id. One place is located as far as the version's own
         evidence for the anchor says (table, row, column, condition); several are candidates, narrowed to the row the
-        evidence names when it names one."""
+        evidence names when it names one. An anchor with no quote reads nothing, and a material that cannot be read
+        now is no material read."""
         quote = anchor['quote']
         held = next((e for e in entry.get('evidence') or [] if e.get('anchor_id') == anchor['anchor_id']), {})
         read, unavailable = [], []
@@ -270,7 +285,6 @@ class PaperReading:
             return [], read
         for layer in TEXT_LAYERS:
             for material in layers.get(layer, []):
-                read.append(material['id'])
                 base = {'source_sha256': record['source_sha256'], 'card_version_id': record['card_version_id'],
                         'entry_id': entry['entry_id'], 'anchor_id': anchor['anchor_id'], 'artifact_id': material['id'],
                         'content_hash': material['content_hash'], 'offset_unit': 'unicode_code_point'}
@@ -280,6 +294,7 @@ class PaperReading:
                     unavailable.append(dict(base, evidence_id=None, text=None, page=None, ranges=[],
                                             status='source_unavailable', missing=[]))
                     continue
+                read.append(material['id'])
                 found = [(row, at) for row in rows for at in _occurrences(row['text'], quote)]
                 if len(found) > 1 and held.get('row_name'):
                     named = [(row, at) for row, at in found if f"| {held['row_name']} |" in _line(row['text'], at)]
@@ -301,15 +316,17 @@ class PaperReading:
 
 
 def summary(kind, value):
-    """An entry in one line of the directory: a text as the card wrote it; a key number as metric：value unit; a
-    comparison as 对象：…；条件：… in facts.py's order, empty parts left out; at most 200 code points."""
+    """An entry in one line of the directory, in no language of its own (a page puts its own labels by field_path): a
+    text as the card wrote it; a key number as 'metric: value unit'; a comparison as 'object: … | condition: …' with
+    the keys of facts.py's CONTEXT_PARTS in their order, empty parts left out; items of a list joined by '; '; at
+    most 200 code points."""
     if kind == 'key_data' and isinstance(value, dict):
         unit = _plain(value.get('unit'))
-        text = f"{_plain(value.get('metric'))}：{_plain(value.get('value'))}"
+        text = f"{_plain(value.get('metric'))}: {_plain(value.get('value'))}"
         if unit and unit != 'unitless':
             text += unit if unit == '%' else ' ' + unit
     elif kind == 'comparison' and isinstance(value, dict):
-        text = '；'.join(f'{label}：{_plain(value.get(key))}' for key, label in CONTEXT_PARTS if _plain(value.get(key)))
+        text = ' | '.join(f'{key}: {_plain(value.get(key))}' for key, _label in CONTEXT_PARTS if _plain(value.get(key)))
     elif isinstance(value, dict):  # a limitation or an outlook
         text = _plain(value.get('text')) or _plain(value.get('quote'))
     elif isinstance(value, str):
@@ -321,7 +338,7 @@ def summary(kind, value):
 
 def _plain(value):
     if isinstance(value, list):
-        return '、'.join(part for part in (_plain(v) for v in value) if part)
+        return '; '.join(part for part in (_plain(v) for v in value) if part)
     text = '' if value is None else str(value).strip()
     return '' if text in EMPTY else text
 
@@ -342,9 +359,23 @@ def _card_reasons(row, entries, asked):
     """The card fields a hit in a card is in: those whose entries, with their quotes, hold a word of the query."""
     if row.get('card_field'):  # a JSON card is searched field by field
         return [row['card_field']['field_path'].split('/')[0]]
-    fields = [_field(e) for e in entries
-              if asked & set(words(_leaves(e['raw_value']) + ' ' + _leaves([a['quote'] for a in e['anchors']])))]
-    return list(dict.fromkeys(fields)) or ['card']
+    return list(dict.fromkeys(_field(e) for e in _card_hits(row, entries, asked))) or ['card']
+
+
+def _card_hits(row, entries, asked):
+    """The entries a hit in a card is in, those with most words of the query first, then those the hit's excerpt
+    says, then in the card's order: the entries of the hit's field for a JSON card, else any whose value or quotes
+    hold a word of the query."""
+    if row.get('card_field'):
+        path = '/' + row['card_field']['field_path'].strip('/')
+        entries = [e for e in entries if e['field_path'] == path or e['field_path'].startswith(path + '/')]
+    said = set(words(row['text']))
+    scored = []
+    for n, entry in enumerate(entries):
+        own = set(words(_leaves(entry['raw_value']) + ' ' + _leaves([a['quote'] for a in entry['anchors']])))
+        if asked & own or row.get('card_field'):
+            scored.append((-len(asked & own), -len(said & own), n, entry))
+    return [s[3] for s in sorted(scored, key=lambda s: s[:3])]
 
 
 def _excerpt(row, asked):
@@ -360,8 +391,8 @@ def _excerpt(row, asked):
         high += 1
         size += len(lines[high]) + 1
     first = (row.get('line_start') or 1) + low
-    return {'evidence_id': row['id'], 'text': '\n'.join(lines[low:high + 1])[:EXCERPT_CHARS], 'page': row['page'],
-            'lines': [first, first + high - low]}
+    return {'evidence_id': row['id'], 'layer': row['material_layer'], 'text': '\n'.join(lines[low:high + 1])[:EXCERPT_CHARS],
+            'page': row['page'], 'lines': [first, first + high - low]}
 
 
 def _occurrences(text, quote):
@@ -404,14 +435,26 @@ def _place(row, at, quote, held, kind, *, unique):
             'missing': missing}
 
 
-def _lineage(lineage, held):
-    """lineage of an entry with only the versions the project holds: another would tell of versions it does not."""
+def _has_text(layers):
+    """Whether the project holds the paper's text, original or cleaned, beside the card."""
+    return any(layers.get(layer) for layer in TEXT_LAYERS)
+
+
+def _evidence(entry, layers):
+    """The entry's evidence (pages, tables, rows, conditions, ranges), worked out from the paper's text when the
+    version was registered: given only to a project that holds that text."""
+    return (entry.get('evidence') or []) if _has_text(layers) else []
+
+
+def _lineage(lineage, held, *, with_evidence):
+    """lineage of an entry with only the versions the project holds: another would tell of versions it does not. Its
+    matched pairs evidence of the two versions, and goes with the evidence."""
     if not lineage:
         return lineage
     inherited = lineage.get('inherited_from')
     kept = inherited if inherited and inherited['card_version_id'] in held else None
     return {'inherited_from': kept, 'match_basis': lineage.get('match_basis') if kept else None,
-            'matched': lineage.get('matched') or [] if kept else [],
+            'matched': lineage.get('matched') or [] if kept and with_evidence else [],
             'candidates': [c for c in lineage.get('candidates') or [] if c['card_version_id'] in held]}
 
 
@@ -434,6 +477,6 @@ def _read_cursor(cursor):
         if (hashlib.sha256(raw.encode('utf-8')).hexdigest()[:16] != check or not isinstance(at, list) or len(at) != 5
                 or not all(isinstance(v, str) for v in at[:4]) or type(at[4]) is not int or at[4] < 0):
             raise ValueError
-    except ValueError:  # also a bad base64 or JSON, which raise ValueError's kinds
+    except (ValueError, RecursionError):  # also a bad base64 or JSON, which raise ValueError's kinds, or JSON nested deep
         raise ValueError('CURSOR_INVALID') from None
     return at

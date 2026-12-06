@@ -37,7 +37,7 @@ class Desk:
 
     def __init__(self, root):
         folders = ProfileFolderManager(root / 'profile')
-        card_versions(folders.path_for('LIBRARY') / FOLDER)
+        self.versions = card_versions(folders.path_for('LIBRARY') / FOLDER)
         self.ws = ResearchWorkspace(folders.path_for('WORKSPACE') / 'research_workspace', catalog=lambda: [])
         self.card_only = self.ws.project_save('Card only')['id']
         self.materials = {('default', layer): self.add('default', layer, name) for layer, name in WITH_PAPER['layers'].items()}
@@ -103,7 +103,13 @@ def test_an_agent_finds_the_entry_by_paper_and_its_place_in_the_table(desk):
     assert set(paper['hit_layers']) == {'card', 'original', 'cleaned'} and 'key_data' in paper['reasons']
     assert (listed['card_version_id'], listed['label'], listed['current_state']) == (VERSION_ID, 'project_included', 'available')
     found = next(e for e in listed['entries'] if e['entry_id'] == ENTRY_ID)
-    assert found['summary'] == 'top-5 error：5.71%' and found['kind'] == 'key_data'
+    assert found['summary'] == TASK['entry']['summary'] and found['kind'] == 'key_data'
+    # A summary is in no language of its own: the page puts its labels by field_path.
+    assert not any(mark in e['summary'] for e in listed['entries'] for mark in '：；、')
+    compared = next(e['summary'] for e in listed['entries'] if e['field_path'] == '/comparison_context/0')
+    assert compared.startswith('object: 18-layer vs 34-layer nets on ImageNet | condition: ImageNet validation, 10-crop testing, '
+                               'zero-padding shortcuts | groups: plain-18; plain-34; ResNet-18; ResNet-34 A | scale: ')
+    assert {e['layer'] for e in paper['excerpts']} <= set(paper['hit_layers'])
     assert entry['ref'] == {'paper_id': PAPER_ID, 'card_version_id': VERSION_ID, 'entry_id': ENTRY_ID}
     assert entry['source_sha256'] == SOURCE and TASK['entry']['card_says'] in entry['raw_value']['sample']
     assert entry['anchors'] == [{'anchor_id': ANCHOR, 'scope': 'entry', 'quote': TASK['entry']['quote'], 'section_page': None}]
@@ -149,22 +155,41 @@ def test_with_only_the_card_the_paper_is_not_read(desk):
         assert paper['hit_layers'] == wanted['hit_layers'] and paper['reasons'] == wanted['reasons']
         assert set(wanted['gaps_include']) <= set(paper['gaps'])
         assert {e['evidence_id'] for e in paper['excerpts']} <= evidence_ids(desk, card)
+        assert {e['layer'] for e in paper['excerpts']} == {wanted['excerpts_from']}
+        # A hit in the card is the entry it is in, said as the directory says it, not the card's own lines.
+        assert {k: paper['excerpts'][0][k] for k in wanted['first_excerpt']} == wanted['first_excerpt']
         assert not any(word in json.dumps(found) for word in wanted['not_in_the_answer'])
     paper, listed, entry, evidence = walk(call, desk.card_only)
     entries = said['memo.card_entries']
     assert (listed['card_version_id'], listed['label'], listed['current_state']) == (
         entries['card_version_id'], entries['label'], entries['current_state'])
     assert len(listed['entries']) == entries['entries'] and sum(e['kind'] == 'comparison' for e in listed['entries']) == entries['comparisons']
-    # The card's entries are what they are with the paper's text in the project.
+    # The card's entries are what they are with the paper's text in the project, but for the evidence the version
+    # worked out from that text.
     _, with_paper, with_paper_entry, _ = walk(call)
-    assert listed['entries'] == with_paper['entries'] and entry['ref']['entry_id'] == said['memo.read_card_entry']['entry_id']
-    assert {k: v for k, v in entry.items() if k not in ('next', 'lineage')} == {
-        k: v for k, v in with_paper_entry.items() if k not in ('next', 'lineage')}
+    assert {e['evidence_count'] for e in listed['entries']} == {entries['evidence_count']}
+    assert any(e['evidence_count'] for e in with_paper['entries']) and entries['otherwise_as_with_card_and_paper']
+    assert listed['entries'] == [dict(e, evidence_count=entries['evidence_count']) for e in with_paper['entries']]
+    one = said['memo.read_card_entry']
+    assert entry['ref']['entry_id'] == one['entry_id'] and entry['evidence'] == one['evidence'] and with_paper_entry['evidence']
+    assert {k: v for k, v in entry.items() if k not in ('next', 'lineage', 'evidence')} == {
+        k: v for k, v in with_paper_entry.items() if k not in ('next', 'lineage', 'evidence')}
     wanted = said['memo.read_entry_evidence']
     assert evidence == {'ref': entry['ref'], 'anchor_id': wanted['anchor_id'], 'card_quote': wanted['card_quote'],
                         'original_read': wanted['original_read'], 'locations': wanted['locations'], 'gaps': wanted['gaps'],
                         'read_scope': {'materials': [desk.materials[desk.card_only, layer] for layer in wanted['read_scope']]},
                         'open': wanted['open']}
+
+
+def test_an_anchor_with_no_quote_reads_nothing_of_the_paper(desk):
+    call = unpack(desk.agent('read'))
+    wanted = WITH_PAPER['no_quote']
+    listed = call('memo.card_entries', project='default', paper_id=PAPER_ID)
+    entry_id = next(e['entry_id'] for e in listed['entries'] if e['field_path'] == wanted['field_path'])
+    shown = call('memo.read_entry_evidence', project='default', paper_id=PAPER_ID, card_version_id=VERSION_ID,
+                 entry_id=entry_id, anchor_id=wanted['anchor_id'])
+    assert (shown['original_read'], shown['locations'], shown['gaps']) == (wanted['original_read'], wanted['locations'], wanted['gaps'])
+    assert shown['read_scope'] == {'materials': [desk.materials['default', layer] for layer in wanted['read_scope']]}
 
 
 def evidence_ids(desk, artifact_id):
@@ -193,6 +218,7 @@ def test_a_paper_with_many_hits_takes_no_other_papers_place(desk):
     # Its card is no version the library registered.
     assert second['card'] is None and 'card_unavailable' in second['gaps']
     assert call('memo.paper_search', project='default', query='residual networks top-1 err', paper_limit=1)['truncated']
+    assert len(call('memo.paper_search', project='default', query='residual', paper_limit=1.0)['papers']) == 1
     # The request's numbers change no setting: the next call has the defaults again.
     assert call('memo.paper_search', project='default', query='residual')['request'] == {'paper_limit': 8, 'excerpts_per_paper': 2}
 
@@ -232,8 +258,24 @@ def test_an_entry_tells_only_of_versions_the_project_holds(desk):
                      if e['field_path'] == '/research_question')
     read = lambda project: call('memo.read_card_entry', project=project, paper_id=PAPER_ID, card_version_id=VERSION_ID,
                                 entry_id=inherited)['lineage']
-    assert read('default')['inherited_from']['card_version_id'] == FIRST_VERSION
+    assert read('default')['inherited_from']['card_version_id'] == FIRST_VERSION and read('default')['matched']
     assert read(desk.card_only) == {'inherited_from': None, 'match_basis': None, 'matched': [], 'candidates': []}
+    # With both cards but not the paper's text: the parent, and no pairs of the evidence it is not given.
+    desk.add(desk.card_only, 'card', 'cards/a.md')
+    assert read(desk.card_only)['inherited_from']['card_version_id'] == FIRST_VERSION and read(desk.card_only)['matched'] == []
+
+
+def test_a_card_is_the_first_version_its_bytes_were_registered_as(desk):
+    listed = desk.versions / SOURCE.lower() / 'paper.json'
+    paper = json.loads(listed.read_text(encoding='utf-8'))
+    # Another job wrote the same bytes as card b.md, and the library registered them again as revision 3.
+    again = dict(next(v for v in paper['versions'] if v['card_version_id'] == VERSION_ID), revision=3,
+                 card_version_id='0' * 64, job_id='another-job', parent_card_version_id=VERSION_ID)
+    listed.write_text(json.dumps(dict(paper, versions=paper['versions'] + [again])), encoding='utf-8')
+    call = unpack(desk.agent('read'))
+    assert call('memo.card_entries', project='default', paper_id=PAPER_ID)['card_version_id'] == VERSION_ID
+    with pytest.raises(ValueError, match='^CARD_VERSION_NOT_FOUND$'):
+        call('memo.card_entries', project='default', paper_id=PAPER_ID, card_version_id='0' * 64)
 
 
 # -- grants --
@@ -275,6 +317,8 @@ def test_capabilities_say_what_the_client_sees_and_what_it_may_not_do(desk):
     told = {u['method']: u for u in narrow['unavailable']}
     assert not set(READ_METHODS) & set(narrow['methods']) and told['memo.paper_search']['reason'] == 'scope_not_granted:read'
     assert f"'read' permission in {WHERE_GRANTED}" in told['memo.paper_search']['how']
+    # Nor does it count papers it may not read.
+    assert {p['papers'] for p in narrow['visible']['projects']} == {0} and narrow['next'] == []
     # A project taken away from under the grant: nothing to see, and what to ask the user.
     gone = desk.ws.project_save('Gone')['id']
     alone = desk.client('read', projects=[gone])
