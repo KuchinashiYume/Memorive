@@ -17,7 +17,7 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 VERSION='1.1.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
-WHERE_GRANTED="Memorive: Settings, Research Chat & Connections, Advanced Configuration"
+WHERE_GRANTED="Memorive: Settings, Research Chat & Connections, Advanced Configuration, Access"
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (one of AGENTS, or '') may be left out.
@@ -305,10 +305,11 @@ class DeveloperAPI:
         return self.ws.connections.companion(routes[method],p)
     def reach(self,c):
         """What capabilities says of what this client sees and may not do: the papers and connections it can use in each
-        of its projects (counted only), the methods its permissions leave out, and what to do when it has no project
-        or no paper."""
+        of its projects (counted only; papers only for a client that may read them), the methods its permissions leave
+        out, and what to do when it has no project or no paper."""
         names={p['id']:p['name'] for p in self.store.list('project')}
-        projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)),
+        reads='read' in c['scopes']
+        projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)) if reads else 0,
                    'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i))}
                   for i in c['projects'] if i in names]
         unavailable=[{'method':m,'reason':'scope_not_granted:'+METHOD_SCOPE[m],
@@ -318,7 +319,7 @@ class DeveloperAPI:
         if not projects:
             later.append({'method':'memo.capabilities','arguments':{},
                 'why':f'No project is given to this client. Ask the user to give it a project in {WHERE_GRANTED}, then call again.'})
-        elif not any(p['papers'] for p in projects):
+        elif reads and not any(p['papers'] for p in projects):
             later.append({'method':'memo.capabilities','arguments':{},
                 'why':"The projects of this client hold no papers. Ask the user to add papers to a project on Memorive's research page, then call again."})
         return {'visible':{'projects':projects},'unavailable':unavailable,'next':later}

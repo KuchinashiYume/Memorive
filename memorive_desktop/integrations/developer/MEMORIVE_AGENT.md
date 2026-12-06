@@ -25,11 +25,11 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 ## Task order
 
 1. **`memo_capabilities`** (no arguments). Read `visible.projects` for the projects this client may read. Two projects with the same name: ask the user which one.
-2. **`memo_paper_search`** with `project` and `query`. Each paper comes back with `card`, `hit_layers`, `reasons`, `excerpts`, `gaps` and `next`. Use words that appear in the paper. If `gaps` has `no_shared_terms`, search again with words from the original text.
+2. **`memo_paper_search`** with `project` and `query`. Each paper comes back with `card`, `hit_layers`, `reasons`, `excerpts`, `gaps` and `next`; each excerpt names its `layer` (`card`, `analysis`, `original`, `cleaned`). A `card` excerpt is an entry's summary and carries `entry_id` and `field_path`, so you can read that entry directly. Use words that appear in the paper. If the result's own `gaps` has `no_shared_terms`, search again with words from the original text.
    - `paper_limit` (1–24, default 8) and `excerpts_per_paper` (1–5, default 2) apply to this one request. Nothing is saved; the next call without them uses the defaults again. 「这次多给几篇」 means set `paper_limit` on this call only. The values used come back in `request`.
-3. **`memo_card_entries`** with `project` and `paper_id`. It lists the entries of the card version this project includes. Keep the `card_version_id` it returns and use it in every later call. For more entries, pass `next_cursor` as `cursor`. Empty `entries` with a `current_state` that says the version cannot be read: report that and stop.
+3. **`memo_card_entries`** with `project` and `paper_id`. It lists the entries of the card version this project includes. Each `summary` is a short neutral line such as `top-5 error: 5.71%`; read the entry for the full value. Keep the `card_version_id` it returns and use it in every later call. For more entries, pass `next_cursor` as `cursor`. Empty `entries` with `current_state: missing`: the card cannot be read now; report that and stop.
 4. **`memo_read_card_entry`** with `project`, `paper_id`, `card_version_id`, `entry_id`. You get `raw_value` in the paper's language, its `status`, and its `anchors`.
-5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations` (page, lines, text). To read the passage itself, make the call that `open` gives you.
+5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). To read the passage itself, make the call that `open` gives you.
 
 `next` and `open` hold complete calls (`method`, `arguments`); use the arguments unchanged. `method` is written with dots. Over MCP, replace the dots with underscores: `memo.read_evidence` becomes `memo_read_evidence`. These reads are safe to retry.
 
@@ -41,13 +41,15 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 
 ## When the project includes only cards
 
-If `gaps` contains `card_only`, or `original_read` is `false`, you have read the card's quote and nothing else. Say so: "I only read the quote in the card; I have not checked the original table." Do not say you saw the original page, and do not look for another way to reach it.
+If `gaps` contains `card_only`, or `original_read` is `false`, you have read the card's quote and nothing else. With card-only access, excerpts come from the card layer only, `evidence_count` is 0 and an entry's `evidence` is empty. Say so: "I only read the quote in the card; I have not checked the original table." Do not say you saw the original page, and do not look for another way to reach it.
 
 ## When a call fails
 
 - `CLIENT_DISABLED_OR_UNKNOWN`, `CLIENT_SCOPE_DENIED:read`, `CLIENT_PROJECT_DENIED`: the user turned this client off or took away its access. Stop and ask the user to give it back (see the table above). Do not try another tool.
 - `PROJECT_NOT_FOUND`: the project was deleted. Call capabilities again and use a project it lists.
 - `PAPER_NOT_FOUND`, `CARD_VERSION_NOT_FOUND`, `ENTRY_NOT_FOUND`, `ANCHOR_NOT_FOUND`: this project cannot see it, or it was removed from the project. This holds for ids you used before. Search again with `memo_paper_search`, or tell the user it is no longer in the project.
+- `CARD_VERSION_UNAVAILABLE`: the card version this project includes cannot be read now (its file is missing or changed). Try once more. If it stays, tell the user this paper's card cannot be read; do not read another version in its place.
+- `QUERY_INVALID`: the query had no words. Search with real words.
 - `CURSOR_INVALID`: list the entries again from the first page, without `cursor`.
 - `API_ARGUMENTS_INVALID`: fix the arguments against the tool's schema and call once more.
 
