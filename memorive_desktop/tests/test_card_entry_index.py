@@ -138,6 +138,20 @@ def test_a_paper_found_by_a_word_of_its_card_names_the_entry(desk):
     assert 'comparison_context' in paper['reasons']
 
 
+def test_a_number_asked_with_its_percent_sign_finds_the_number(desk):
+    # The tables write 5.71 under a header with (%); the card writes the value and its unit apart.
+    call = unpack(desk.window)
+    for query in ('5.71%', '５．７１％', 'top-5 error 5.71%'):
+        found = call('memo.paper_search', project='default', query=query, excerpts_per_paper=5)
+        paper, = found['papers']
+        assert found['gaps'] == [] and {'card', 'cleaned', 'original'} <= set(paper['hit_layers'])
+        assert [e for e in paper['excerpts'] if e['layer'] == 'card' and '5.71' in e['text'] and e.get('entry_id')]
+    index = CardEntryIndex(desk.ws)
+    index.build('default')
+    entries = {h['entry_id'] for h in index.search('default', '5.71%')}
+    assert TASK['entry']['entry_id'] in entries and entries == {h['entry_id'] for h in index.search('default', '5.71')}
+
+
 def test_a_hit_in_an_older_card_is_an_entry_of_that_card_s_version(desk):
     # 'default' holds card b.md (version 2); it takes a.md (version 1) too, and a card that is no version of the paper.
     desk.add('default', 'card', 'cards/a.md')

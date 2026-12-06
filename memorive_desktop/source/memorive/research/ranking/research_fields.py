@@ -153,9 +153,9 @@ def citable_entries(read):
 def entry_leaves(kind,value):
     """The parts of an entry a search reads, [(leaf, text)] in the card's order, without those the card marks as not
     given; leaf is the part's place in the entry's value as a JSON Pointer ('' for a text). A key number's metric,
-    value, unit, sample and stat lines (the value apart from its unit: word_search.py reads 5.71% and 5.71 as two
-    words); a comparison's parts in the order of facts.CONTEXT_PARTS, each group its own; a limitation's or outlook's
-    text and quote; else the text, or each item of a list an older card wrote as one entry."""
+    value, unit, sample and stat lines (the value apart from its unit, as a table writes it: word_search.py reads
+    5.71% as 5.71% and 5.71); a comparison's parts in the order of facts.CONTEXT_PARTS, each group its own; a
+    limitation's or outlook's text and quote; else the text, or each item of a list an older card wrote as one entry."""
     if kind=='key_data' and isinstance(value,dict):
         leaves=[(f'/{key}',value.get(key)) for key in ('metric','value','unit','sample','stat')
                 if not (key=='unit' and value.get(key)=='unitless')]

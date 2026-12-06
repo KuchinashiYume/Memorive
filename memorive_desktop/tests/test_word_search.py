@@ -10,7 +10,8 @@ from memorive.research.ranking.word_search import PIECE, STEP, WordIndex, best_p
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("a rise of 1.8 kPa and 0.4%", ["rise", "1.8", "kpa", "0.4%"]),
+    ("a rise of 1.8 kPa and 0.4%", ["rise", "1.8", "kpa", "0.4%", "0.4"]),
+    ("５．７１％ of 15‰, 3 mg/L", ["5.71%", "5.71", "15", "3", "mg"]),
     ("1,000 cells, 3 of 8", ["1000", "cell", "3", "8"]),
     ("mutant L192F of strain QR-7714, IL-6", ["mutant", "l192f", "strain", "qr-7714", "il-6"]),
     ("5.2-fold in 2.5 mL", ["5.2", "fold", "2.5", "ml"]),
