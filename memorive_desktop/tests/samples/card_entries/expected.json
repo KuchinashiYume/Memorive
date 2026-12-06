@@ -47,7 +47,7 @@
         "/comparison_context/4": {"groups": ["VGG-16", "ResNet-101"], "condition": "Faster R-CNN, the same detection implementation, COCO validation", "own_words": ["Faster R-CNN", "ResNet-101", "COCO"]}
       },
       "key_data": {
-        "/key_data/0": {"value": "21.43", "unit": "%", "metric": "top-1 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "sample": "sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: ResNet-50", "stat": "stat_type: single value | n: Not given | significance: Not given", "needs_review": true, "credibility": "verified"},
+        "/key_data/0": {"value": "21.43", "unit": "%", "metric": "top-1 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "sample": "sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: Not given", "stat": "stat_type: single value | n: Not given | significance: Not given", "needs_review": true, "credibility": "verified"},
         "/key_data/1": {"value": "19.38", "unit": "%", "quote": "| ResNet-152 | 19.38 | 4.49 |", "chunk": "c0008", "needs_review": true, "credibility": "verified"},
         "/key_data/2": {"value": "5.71", "unit": "%", "quote": "| ResNet-34 B | 21.84 | 5.71 |", "chunk": "c0008", "needs_review": false, "credibility": "verified"},
         "/key_data/3": {"value": "5.71", "unit": "%", "quote": "5.71", "chunk": "c0008", "needs_review": true, "credibility": "unknown", "danger": "Unverified value; check the source before citing."},
@@ -67,12 +67,12 @@
       "card_schema_version": 6,
       "card_language": "en",
       "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
-      "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 7, "comparison": 4, "limitation": 1, "outlook": 1},
-      "values_absent": ["19.38", "6.43"],
+      "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 9, "comparison": 4, "limitation": 1, "outlook": 1},
+      "values_absent": ["28.07", "6.43"],
       "comparisons": {
         "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"]},
         "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"]},
-        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"]},
+        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model", "own_words": ["PReLU-net", "ResNet-152"]},
         "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"]}
       },
       "key_data": {
@@ -82,7 +82,9 @@
         "/key_data/3": {"value": "48.4"},
         "/key_data/4": {"value": "6.0", "unit": "points", "chunk": "c0012"},
         "/key_data/5": {"value": "5.71", "quote": "| PReLU-net | 24.27 | 5.71 |", "credibility": "unknown"},
-        "/key_data/6": {"value": "5.71", "metric": "top-5 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "needs_review": true, "credibility": "verified"}
+        "/key_data/6": {"value": "5.71", "metric": "top-5 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "needs_review": true, "credibility": "verified"},
+        "/key_data/7": {"value": "19.38", "metric": "top-1 error (single model)", "quote": "| ResNet-152 | 19.38 | 4.49 |", "chunk": "c0008"},
+        "/key_data/8": {"value": "4.49", "metric": "top-5 error (single model)", "quote": "| ResNet-152 | 19.38 | 4.49 |", "chunk": "c0008", "needs_review": true, "credibility": "verified"}
       }
     },
     "cards/legacy/v1.md": {
@@ -143,6 +145,8 @@
   "places": {
     "about": "Where each number stands in the sample paper, read off paper.md by hand. For locating: a number found here is in the original text whether or not a card took it.",
     "19.38": [{"page": 6, "chunk": "c0008", "table": "Table 4", "row": "ResNet-152", "column": "top-1 err."}],
+    "4.49": [{"page": 6, "chunk": "c0008", "table": "Table 4", "row": "ResNet-152", "column": "top-5 err."}],
+    "28.07": [{"page": 6, "chunk": "c0008", "table": "Table 4", "row": "VGG-16", "column": "top-1 err."}],
     "21.43": [{"page": 5, "chunk": "c0004", "kind": "paragraph"}, {"page": 6, "chunk": "c0006", "table": "Table 3", "row": "ResNet-152", "column": "top-1 err."}],
     "5.71": [{"page": 6, "chunk": "c0006", "table": "Table 3", "row": "ResNet-152", "column": "top-5 err."}, {"page": 6, "chunk": "c0008", "table": "Table 4", "row": "PReLU-net", "column": "top-5 err."}, {"page": 6, "chunk": "c0008", "table": "Table 4", "row": "ResNet-34 B", "column": "top-5 err."}],
     "48.4": [{"page": 8, "chunk": "c0011", "table": "Table 8", "row": "ResNet-101", "column": "mAP@.5"}],
@@ -161,12 +165,13 @@
       "/key_data/1": "/key_data/0",
       "/key_data/2": "/key_data/2",
       "/key_data/3": "/key_data/4",
+      "/key_data/7": "/key_data/1",
       "/author_limitations_outlook/limitations/0": "/author_limitations_outlook/limitations/0",
       "/author_limitations_outlook/outlook/0": "/author_limitations_outlook/outlook/0"
     },
-    "new_without_candidates": ["/key_data/4"],
+    "new_without_candidates": ["/key_data/4", "/key_data/8"],
     "candidate_reasons": {"/key_data/5": [["/key_data/3", "ambiguous"], ["/key_data/2", "same_value_other_row"]], "/key_data/6": [["/key_data/2", "same_value_other_row"], ["/key_data/3", "same_value_other_row"]]},
-    "not_extracted_from_a": ["/research_object/0", "/research_object/1", "/research_object/2", "/method/0", "/method/1", "/key_results", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/1", "/key_data/3", "/key_data/6", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3", "/comparison_context/4"]
+    "not_extracted_from_a": ["/research_object/0", "/research_object/1", "/research_object/2", "/method/0", "/method/1", "/key_results", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/3", "/key_data/6", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3", "/comparison_context/4"]
   },
   "remade": {
     "about": "S5. c.md is the paper carded a third time (job sample-job-c) while b.md was current: the question reworded on the same sentence, the key numbers in another order, 48.4 under another unit, 21.43 under another sample (single-crop), PReLU-net's 5.71 left out, the first boundary condition split in two. Paths on the left are c.md's, on the right b.md's. The 6.0 of the discussion stands in no table cell: it keeps no id even with the same quote.",
@@ -181,6 +186,8 @@
       "/key_data/0": "/key_data/6",
       "/key_data/3": "/key_data/0",
       "/key_data/5": "/key_data/2",
+      "/key_data/6": "/key_data/8",
+      "/key_data/7": "/key_data/7",
       "/author_limitations_outlook/limitations/0": "/author_limitations_outlook/limitations/0",
       "/author_limitations_outlook/outlook/0": "/author_limitations_outlook/outlook/0"
     },

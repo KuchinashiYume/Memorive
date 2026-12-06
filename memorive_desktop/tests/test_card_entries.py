@@ -143,9 +143,9 @@ def test_a_number_the_second_card_left_out_is_still_in_the_paper():
     values = {e['raw_value']['value'] for e in entries_of('cards/b.md')['entries'] if e['kind'] == 'key_data'}
     for absent in CARDS['cards/b.md']['values_absent']:
         assert absent not in values
-    place, = EXPECTED['places']['19.38']
+    place, = EXPECTED['places']['28.07']
     passage = CHUNKS[chunk(place['chunk'])]
-    assert passage['page_start'] == place['page'] and f"| {place['row']} | 19.38 |" in passage['text']
+    assert passage['page_start'] == place['page'] and f"| {place['row']} | 28.07 |" in passage['text']
     caption = list(CHUNKS.values())[list(CHUNKS).index(chunk(place['chunk'])) - 1]
     assert caption['text'].startswith(place['table'] + '.')
 

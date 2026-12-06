@@ -201,11 +201,11 @@ def evidence_ids(desk, artifact_id):
 
 def test_a_number_the_card_left_out_is_found_in_its_own_table(desk):
     call = unpack(desk.agent('read'))
-    paper, = call('memo.paper_search', project='default', query='19.38')['papers']
+    paper, = call('memo.paper_search', project='default', query='28.07')['papers']
     assert 'original_text' in paper['reasons'] and 'card' not in paper['hit_layers']
     shown = paper['excerpts'][0]['text']
     # Table 4's rows under its own header; nothing of Table 3, which stands above it on the same page.
-    assert '| ResNet-152 | 19.38 | 4.49 |' in shown and shown.startswith('| method |') and '21.43' not in shown
+    assert '| VGG-16 | 28.07 | 9.33 |' in shown and shown.startswith('| method |') and '21.43' not in shown
 
 
 def test_a_paper_with_many_hits_takes_no_other_papers_place(desk):

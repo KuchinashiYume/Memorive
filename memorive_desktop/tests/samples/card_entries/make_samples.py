@@ -130,7 +130,7 @@ ROW_PRELU_T4 = '| PReLU-net | 24.27 | 5.71 |'
 ROW_101_T8 = '| ResNet-101 | 48.4 | 27.2 |'
 NUMBERS = {
     '21.43': number('21.43', 'top-1 error', EN_SAMPLE.format('ResNet-152', 'ImageNet validation, 10-crop testing',
-                    'Not given', 'ResNet-50'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
+                    'Not given', 'Not given'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
     '19.38': number('19.38', 'top-1 error (single model)', EN_SAMPLE.format(
                     'ResNet-152 single model', 'ImageNet validation', 'Not given', 'PReLU-net'), ROW_152_T4, 8,
                     needs_review=True, credibility='verified'),
@@ -158,13 +158,18 @@ NUMBERS = {
     # b.md only: the number of the first Agent task (first_agent_task.json): Table 3, the same value as two rows of
     # Table 4 in the same excerpt, under another condition.
     '5.71 T3': number('5.71', 'top-5 error', EN_SAMPLE.format('ResNet-152', 'ImageNet validation, 10-crop testing',
-                      'Not given', 'ResNet-50'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
+                      'Not given', 'Not given'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
+    # b.md and c.md: the top-5 error of Table 4's ResNet-152, next to its 19.38.
+    '4.49': number('4.49', 'top-5 error (single model)', EN_SAMPLE.format(
+                   'ResNet-152 single model', 'ImageNet validation', 'Not given', 'PReLU-net'), ROW_152_T4, 8,
+                   needs_review=True, credibility='verified'),
 }
 # Where each number of the cards stands, read off the tables by hand: (quote, value) -> table, row and column.
 CELLS = {
     (ROW_152_T3, '21.43'): ('Table 3', 'ResNet-152', 'top-1 err.'),
     (ROW_152_T3, '5.71'): ('Table 3', 'ResNet-152', 'top-5 err.'),
     (ROW_152_T4, '19.38'): ('Table 4', 'ResNet-152', 'top-1 err.'),
+    (ROW_152_T4, '4.49'): ('Table 4', 'ResNet-152', 'top-5 err.'),
     (ROW_34B_T4, '5.71'): ('Table 4', 'ResNet-34 B', 'top-5 err.'),
     (ROW_PRELU_T4, '5.71'): ('Table 4', 'PReLU-net', 'top-5 err.'),
     (ROW_101_T8, '48.4'): ('Table 8', 'ResNet-101', 'mAP@.5'),
@@ -203,8 +208,7 @@ COMPARISONS = {
                             ['VGG-16', 'ResNet-101'], 'mAP (%)', 'COCO object detection',
                             'The gain comes from the better network'),
     # b.md: the same comparison as 'single' against a different baseline
-    'single b': comparison('single-model results against earlier methods',
-                           'ImageNet validation, single model, 10-crop testing',
+    'single b': comparison('single-model results against earlier methods', 'ImageNet validation, single model',
                            ['VGG-16', 'PReLU-net', 'ResNet-152'], 'top-1 error (%)', 'ImageNet classification',
                            'ResNet-152 is better than VGG-16 and PReLU-net'),
 }
@@ -287,8 +291,9 @@ def b_fields():
         'key_results': 'ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches '
                        '21.43% top-1 error on ImageNet validation.',
         'author_conclusion': CONCLUSION,
-        'boundary_conditions': ['Error rates are measured with 10-crop testing on the ImageNet validation set.',
-                                'The COCO gain uses the same Faster R-CNN implementation for both networks.'],
+        # Its anchor is Table 3's caption: Table 4's says nothing of 10-crop testing.
+        'boundary_conditions': ["Table 3's error rates are measured with 10-crop testing on the ImageNet validation "
+                                'set.', 'The COCO gain uses the same Faster R-CNN implementation for both networks.'],
     }
     by_field = {
         'research_question': [anchor(1, QUESTION, '1. Introduction p.1')],
@@ -309,11 +314,12 @@ def b_fields():
 
 
 def card_b():
-    """The same paper carded again: fields reordered or reworded, CIFAR-10 and 19.38 not taken, two new numbers."""
+    """The same paper carded again: fields reordered or reworded, CIFAR-10 not taken, four new numbers (Table 4's
+    4.49 among them)."""
     fields, by_field = b_fields()
     fm = build(fields, by_field)
     return finished(fm, key_data=[NUMBERS['27.2'], REWORDED, NUMBERS['5.71 34B'], NUMBERS['48.4'], NUMBERS['6.0'],
-                                  NUMBERS['5.71 PReLU'], NUMBERS['5.71 T3']],
+                                  NUMBERS['5.71 PReLU'], NUMBERS['5.71 T3'], NUMBERS['19.38'], NUMBERS['4.49']],
                     comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
                     checks=checked())
 
@@ -327,14 +333,15 @@ def card_c():
     boundary condition split in two."""
     fields, by_field = b_fields()
     fields['research_question'] = 'Can better networks be learned simply by stacking more layers?'
-    fields['boundary_conditions'] = ['Error rates are measured with 10-crop testing.',
-                                     'Error rates are measured on the ImageNet validation set.',
+    fields['boundary_conditions'] = ["Table 3's error rates are measured with 10-crop testing.",
+                                     "Table 3's error rates are measured on the ImageNet validation set.",
                                      'The COCO gain uses the same Faster R-CNN implementation for both networks.']
     single_crop = dict(REWORDED, sample=EN_SAMPLE.format('ResNet-152', 'ImageNet validation, single-crop testing',
-                                                         'Not given', 'ResNet-50'))
+                                                         'Not given', 'Not given'))
     fm = build(fields, by_field)
     return finished(fm, key_data=[NUMBERS['5.71 T3'], dict(NUMBERS['48.4'], unit='percent'), single_crop,
-                                  NUMBERS['27.2'], NUMBERS['6.0'], NUMBERS['5.71 34B']],
+                                  NUMBERS['27.2'], NUMBERS['6.0'], NUMBERS['5.71 34B'], NUMBERS['4.49'],
+                                  NUMBERS['19.38']],
                     comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
                     checks=checked())
 
@@ -446,6 +453,7 @@ LINEAGE = {
     '/key_data/1': ('/key_data/0', 'same_table_cell'),
     '/key_data/2': ('/key_data/2', 'same_table_cell'),
     '/key_data/3': ('/key_data/4', 'same_table_cell'),
+    '/key_data/7': ('/key_data/1', 'same_table_cell'),
     '/author_limitations_outlook/limitations/0': ('/author_limitations_outlook/limitations/0', 'same_quote_range'),
     '/author_limitations_outlook/outlook/0': ('/author_limitations_outlook/outlook/0', 'same_quote_range'),
 }
