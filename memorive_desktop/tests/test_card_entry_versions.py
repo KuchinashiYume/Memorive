@@ -371,6 +371,8 @@ def test_a_refresh_registers_the_cards_that_wait_and_a_job_event_does_not(tmp_pa
     library.connect()
     assert "card_versions" not in library.controller.call("library.refresh", {"register_cards": False})
     assert library.versions.list_versions(SOURCE) is None
+    with library.controller._registering:  # the first start's registration still runs: a refresh does not wait
+        assert "card_versions" not in library.controller.call("library.refresh", {})
     assert library.controller.call("library.refresh", {})["card_versions"] == {"registered": 1, "waiting": 0}
     assert library.controller.call("library.refresh", {})["card_versions"] == {"registered": 0, "waiting": 0}
 

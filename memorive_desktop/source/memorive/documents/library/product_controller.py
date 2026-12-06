@@ -687,7 +687,8 @@ class LibraryProductController:
         an Agent reads. Returns {registered, waiting}: waiting counts the cards in a storage location that is not
         connected and those that could not be registered now (logged), which the next refresh tries again, and the
         analyses asked of a card that is no version. None when no card is registered here (sample mode, no card
-        versions) or the first start's registration ran before.
+        versions), when the first start's registration ran before, or when another registration of the library is
+        running (it registers the same cards; a refresh does not wait for it).
 
         A paper's cards are registered oldest first. A card whose job kept the version current when it started is
         registered as its delivery would have been, with that parent. Any other was made before versions were kept:
@@ -697,7 +698,9 @@ class LibraryProductController:
         newer one. Analyses asked of a card go to that card's version."""
         if self.card_versions is None or self.include_synthetic_projection or self._core_artifact_provider is None:
             return None
-        with self._registering:
+        if not self._registering.acquire(blocking=False):
+            return None
+        try:
             if first_start and self.card_versions_marker.is_file():
                 return None
             source = self._core_artifact_provider()
@@ -716,6 +719,8 @@ class LibraryProductController:
                     json.dumps({"schema_version": "LibraryCardVersionsRegistered-v1", "registered_at": self.utc_now(),
                                 **counts}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
             return counts
+        finally:
+            self._registering.release()
 
     def _register_paper_cards(self, source_key: str, by_job: Mapping[str, list]) -> dict[str, int]:
         counts = {"registered": 0, "waiting": 0}
