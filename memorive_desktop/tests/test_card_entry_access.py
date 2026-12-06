@@ -156,9 +156,9 @@ def test_numbers_of_one_value_are_told_apart_by_their_table_and_row(desk):
     assert [shown[path] for path in ('/key_data/6', '/key_data/2', '/key_data/5')] == [
         'Table 3 · ResNet-152 · top-5 error: 5.71%', 'Table 4 · ResNet-34 B · top-5 error (single model): 5.71%',
         'Table 4 · PReLU-net · top-5 error (single model): 5.71%']
-    # A number the evidence places on no table, and an entry that is no number, read as before.
+    # A number the evidence places on no table reads as before, and so does every entry that is no number.
     assert shown['/key_data/4'] == card_only['/key_data/4'] == 'gain in mAP@[.5, .95] on COCO: 6.0 points'
-    assert shown['/key_results'] == card_only['/key_results'] and 'Table' not in shown['/boundary_conditions/0']
+    assert all(text == card_only[path] for path, text in shown.items() if not path.startswith('/key_data/'))
     # The table and row are worked out from the paper's text: not with only the card.
     assert card_only['/key_data/6'] == 'top-5 error: 5.71%'
     # paper_search says an entry it shows as the directory does.

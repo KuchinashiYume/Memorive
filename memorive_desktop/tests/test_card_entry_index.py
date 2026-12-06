@@ -165,7 +165,8 @@ def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
         assert opening['arguments']['evidence_id'] == paper['excerpts'][0]['evidence_id'] and call(**opening)['text']
 
 def test_a_caption_the_card_quotes_finds_its_entries_with_only_the_card(desk):
-    # No part of an entry says 'Table 3': the conditions quote its caption, as the card gives their anchors.
+    # The conditions' first anchor quotes Table 3's caption. /boundary_conditions/1 says 'Table 3' in no part of its
+    # own (/0 says it in its text too): only that quote finds it.
     call = unpack(desk.window)
     paper, = call('memo.paper_search', project=desk.card_only, query='Table 3', excerpts_per_paper=5)['papers']
     first = [e['field_path'] for e in paper['excerpts'][:2]]
@@ -173,7 +174,8 @@ def test_a_caption_the_card_quotes_finds_its_entries_with_only_the_card(desk):
     assert 'boundary_conditions' in paper['reasons'] and call(**paper['next'][1])['text']
     index = CardEntryIndex(desk.ws)
     found = {h['field_path']: h for h in index.search(desk.card_only, 'Table 3')}
-    assert found['/boundary_conditions/0']['matched'] == ['/anchors/0/quote']
+    assert found['/boundary_conditions/1']['matched'] == ['/anchors/0/quote']
+    assert '/anchors/0/quote' in found['/boundary_conditions/0']['matched']
     # A key number quotes its table row, whose other cells are other numbers: a row is no part. 21.43 finds the
     # number that gives it, not Table 3's 5.71 beside it.
     numbers = {h['field_path'] for h in index.search(desk.card_only, '21.43')}
