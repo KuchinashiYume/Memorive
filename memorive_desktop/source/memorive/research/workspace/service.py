@@ -12,6 +12,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - agents.py: agent settings and desktop agent folders
 - topic.py: the research topic
 - developer_api.py: limited external clients (work_memory.py is reached only there)
+- paper_reading.py: a project's papers read by their cards, for the research page and for those clients alike
 - research_settings.py: the settings as one document
 The model is optional: without one a question gets the excerpts found, said as such.
 """
@@ -26,6 +27,7 @@ from memorive.research.workspace.conversations import Conversations,METHODS as C
 from memorive.research.workspace.connections import Connections,DESKTOP as CONNECTION_METHODS
 from memorive.research.workspace.answer_evidence import AnswerEvidence,METHODS as ANSWER_EVIDENCE_METHODS
 from memorive.research.workspace.answer_saves import AnswerSaves,METHODS as ANSWER_SAVE_METHODS
+from memorive.research.workspace.paper_reading import PaperReading,METHODS as PAPER_METHODS
 from memorive.research.workspace.agents import CLI_ADAPTERS,agent_matches,desktop_agent,desktop_handoff,validate_agent_settings  # noqa: F401 (desktop_handoff: runtime.py)
 from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.workspace import answer_coverage
@@ -45,7 +47,7 @@ DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|RESEARCH_SETTINGS_METHODS|froz
     'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add',
     'memo.memory_folder','memo.memory_folder_open','memo.rebuild_index'})
     |CONNECTION_METHODS|CONVERSATION_METHODS|ATTACHMENT_METHODS|ANSWER_EVIDENCE_METHODS|answer_versions.METHODS
-    |ANSWER_SAVE_METHODS)
+    |ANSWER_SAVE_METHODS|PAPER_METHODS)
 SETTINGS_FIELDS={'profile_ref','memory_enabled','use_recent_interests','context_chars','recent_messages','agent',
                  'agent_profile_ref','default_project','custom_agents','desktop_agents'}
 # Kinds of record that belong to one conversation and go with it when it is forgotten.
@@ -70,6 +72,7 @@ class ResearchWorkspace:
         self.store = Store(root, lifecycle_clock=lifecycle_clock, language=lambda: freeze_language(self.language_settings_get()),
                            files=data_files(root))
         self.index = EvidenceIndex(self.store)
+        self.paper_reading = PaperReading(self)
         if self.store.files is not None:
             # STATE.md made again from the files (a start that imported or exported records, a rebuild) says which
             # records rest on excerpts that changed or are gone (work_memory.py). A start that imports nothing
@@ -628,6 +631,10 @@ class ResearchWorkspace:
             return self.saves.call(method, p)
         if method in DEVELOPER_METHODS:
             return self.developer.desktop(method, p)
+        if method in PAPER_METHODS:
+            # The research page reads papers as a client of the same project does, with the same arguments.
+            from memorive.research.workspace.developer_api import validate
+            return self.paper_reading.call(method, validate(method, p), owner='desktop')
         if method in RESEARCH_SETTINGS_METHODS:
             from memorive.research.workspace.research_settings import ResearchSettings
             return ResearchSettings(self).call(method, p)
