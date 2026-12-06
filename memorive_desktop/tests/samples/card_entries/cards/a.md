@@ -73,7 +73,7 @@ key_data:
 - value: '21.43'
   unit: '%'
   metric: top-1 error
-  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: ResNet-50'
+  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: Not given'
   stat: 'stat_type: single value | n: Not given | significance: Not given'
   quote: '| ResNet-152 | 21.43 | 5.71 |'
   chunk_id: DOC_5A3E5A3E5A3E5A3E#c0006

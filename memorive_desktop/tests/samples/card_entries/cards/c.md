@@ -10,8 +10,8 @@ method:
 key_results: ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation.
 author_conclusion: Residual nets are easy to optimize and gain accuracy from considerably increased depth.
 boundary_conditions:
-- Error rates are measured with 10-crop testing.
-- Error rates are measured on the ImageNet validation set.
+- Table 3's error rates are measured with 10-crop testing.
+- Table 3's error rates are measured on the ImageNet validation set.
 - The COCO gain uses the same Faster R-CNN implementation for both networks.
 source_anchor:
   paper_id: DOC_5A3E5A3E5A3E5A3E
@@ -58,7 +58,7 @@ key_data:
 - value: '5.71'
   unit: '%'
   metric: top-5 error
-  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: ResNet-50'
+  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: Not given'
   stat: 'stat_type: single value | n: Not given | significance: Not given'
   quote: '| ResNet-152 | 21.43 | 5.71 |'
   chunk_id: DOC_5A3E5A3E5A3E5A3E#c0006
@@ -80,7 +80,7 @@ key_data:
 - value: '21.43'
   unit: '%'
   metric: top-1 error rate
-  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, single-crop testing | subprocess: Not given | comparator: ResNet-50'
+  sample: 'sample/control: ResNet-152 | phase/time: ImageNet validation, single-crop testing | subprocess: Not given | comparator: Not given'
   stat: 'stat_type: single value | n: Not given | significance: Not given'
   quote: '| ResNet-152 | 21.43 | 5.71 |'
   chunk_id: DOC_5A3E5A3E5A3E5A3E#c0006
@@ -121,6 +121,28 @@ key_data:
   credibility: verified
   credibility_note: null
   danger: null
+- value: '4.49'
+  unit: '%'
+  metric: top-5 error (single model)
+  sample: 'sample/control: ResNet-152 single model | phase/time: ImageNet validation | subprocess: Not given | comparator: PReLU-net'
+  stat: 'stat_type: single value | n: Not given | significance: Not given'
+  quote: '| ResNet-152 | 19.38 | 4.49 |'
+  chunk_id: DOC_5A3E5A3E5A3E5A3E#c0008
+  needs_review: true
+  credibility: verified
+  credibility_note: null
+  danger: null
+- value: '19.38'
+  unit: '%'
+  metric: top-1 error (single model)
+  sample: 'sample/control: ResNet-152 single model | phase/time: ImageNet validation | subprocess: Not given | comparator: PReLU-net'
+  stat: 'stat_type: single value | n: Not given | significance: Not given'
+  quote: '| ResNet-152 | 19.38 | 4.49 |'
+  chunk_id: DOC_5A3E5A3E5A3E5A3E#c0008
+  needs_review: true
+  credibility: verified
+  credibility_note: null
+  danger: null
 comparison_context:
 - object: 18-layer vs 34-layer nets on ImageNet
   condition: ImageNet validation, 10-crop testing, zero-padding shortcuts
@@ -145,7 +167,7 @@ comparison_context:
   scenario: ImageNet classification
   applicability: Projection shortcuts are not essential
 - object: single-model results against earlier methods
-  condition: ImageNet validation, single model, 10-crop testing
+  condition: ImageNet validation, single model
   groups:
   - VGG-16
   - PReLU-net

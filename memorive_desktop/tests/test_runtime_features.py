@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 from pathlib import Path
+import re
 import sys
 
 import pytest
+
+from page_sources import page_source
 
 
 ATTEMPT_ROOT = Path(__file__).resolve().parents[1]
@@ -280,5 +284,26 @@ def test_settings_save_forces_removed_restore_document_off(tmp_path: Path) -> No
         assert saved["action"] == "SAVE"
         observed = api.call("settings.get_state", {})
         assert observed["settings"]["preferences"]["restore_last_document"] is False
+    finally:
+        api.close()
+
+
+def test_every_page_of_the_main_window_keeps_its_panel_sizes(tmp_path: Path) -> None:
+    """The window saves the panels of the page it shows (shared/app.js persistPanelState) and puts them back from the
+    control state the next time. Every page of its route table is one the window accepts, the research page (chat)
+    too."""
+    table = re.search(r"const routes = Object\.freeze\((\{.*?\})\);", page_source("shared/app.js"), re.S)
+    pages = list(json.loads(table.group(1)))
+    assert "chat" in pages
+    api = _make_api(tmp_path / "state")
+    try:
+        for n, page in enumerate(pages):
+            row = {"route": page, "sidebar_open": True, "inspector_open": n % 2 == 0, "bottom_open": False,
+                   "primary_size": 300 + n, "right_size": 400 + n, "bottom_size": 200 + n}
+            assert api.persist_panel_state(row)["persisted"] is True
+        saved = json.loads(api.get_control_state()["state"]["filters"]["panel_state_v1"])
+        assert sorted(saved) == sorted(pages)
+        chat = pages.index("chat")
+        assert (saved["chat"]["primary_size"], saved["chat"]["right_size"]) == (300 + chat, 400 + chat)
     finally:
         api.close()

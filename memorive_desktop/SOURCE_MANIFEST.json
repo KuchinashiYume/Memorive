@@ -1887,8 +1887,8 @@
     },
     {
       "path": "source/memorive/desktop/api/window.py",
-      "sha256": "a88e960f8d935294ffda2214cce1b007ed2292249ffd04a90d9319ef926c3177",
-      "bytes": 12457
+      "sha256": "b47a3aa50e1a2153682868698672a7ba590b41d03e2a9e9d5a5436711b03c3a0",
+      "bytes": 12465
     },
     {
       "path": "source/memorive/desktop/assistant/__init__.py",

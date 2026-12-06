@@ -190,7 +190,7 @@ class WindowMixin:
             raise ValueError("PANEL_STATE_FIELDS_INVALID")
         route = request["route"]
         if route not in {
-            "settings", "inbox", "current-task", "messages", "sessions", "library", "work-log", "leaderboard"
+            "settings", "inbox", "current-task", "messages", "sessions", "library", "work-log", "leaderboard", "chat"
         }:
             raise ValueError("PANEL_STATE_ROUTE_INVALID")
         for name in ("sidebar_open", "inspector_open", "bottom_open"):

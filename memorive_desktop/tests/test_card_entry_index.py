@@ -117,12 +117,11 @@ def test_a_word_of_one_comparison_finds_that_comparison_whole(desk, card):
 
 def test_a_key_number_is_found_by_its_sample_and_stat_lines(desk):
     wanted = EXPECTED['cards']['cards/a.md']['key_data']['/key_data/0']
-    row, = entry_of(card_rows(desk, desk.first, 'comparator ResNet-50'), '/key_data/0')
-    # The parts the card marks as not given are left out.
+    row, = entry_of(card_rows(desk, desk.first, 'ResNet-152 10-crop testing'), '/key_data/0')
+    # The parts the card marks as not given (the subprocess and the comparator here) are left out.
     assert row['text'].split('\n') == [
         wanted['metric'], wanted['value'], wanted['unit'],
-        'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | comparator: ResNet-50',
-        'stat_type: single value']
+        'sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing', 'stat_type: single value']
     assert (row['card_field']['field_path'], row['card_field']['source_coverage']) == ('key_data/0/metric', 'item_anchor')
     # Two quotes of one passage are two anchors; the passage is looked up once.
     results, = entry_of(card_rows(desk, desk.first, 'ResNet-101 VGG-16 COCO'), '/key_results')
