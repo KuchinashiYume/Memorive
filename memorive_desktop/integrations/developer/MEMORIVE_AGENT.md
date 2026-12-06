@@ -47,7 +47,7 @@ If `gaps` contains `card_only`, or `original_read` is `false`, you have read the
 
 ## Earlier work in the project
 
-For 「上次为什么……」 or to go on with earlier work, read the project's work records: `memo_work_list`, `memo_work_search` with words from the question, then `memo_work_resume` with the `work_id`.
+For 「上次为什么……」 or to go on with earlier work, read the project's work records: `memo_work_list`, `memo_work_search` with words from the question, then `memo_work_resume` with the `work_id`. They need the `work` permission. Without it they are not among your tools and capabilities lists them in `unavailable`: do not call them; tell the user what its `how` says.
 
 - Each record names who wrote it (`by`), often another agent. Say who it was.
 - A record's `text` is the writer's account. The user's own words are only those quoted in its `source`. Keep the two apart in your answer.
