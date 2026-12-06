@@ -67,7 +67,7 @@
       "card_schema_version": 6,
       "card_language": "en",
       "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
-      "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 6, "comparison": 4, "limitation": 1, "outlook": 1},
+      "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 7, "comparison": 4, "limitation": 1, "outlook": 1},
       "values_absent": ["19.38", "6.43"],
       "comparisons": {
         "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"]},
@@ -81,7 +81,8 @@
         "/key_data/2": {"value": "5.71", "quote": "| ResNet-34 B | 21.84 | 5.71 |"},
         "/key_data/3": {"value": "48.4"},
         "/key_data/4": {"value": "6.0", "unit": "points", "chunk": "c0012"},
-        "/key_data/5": {"value": "5.71", "quote": "| PReLU-net | 24.27 | 5.71 |", "credibility": "unknown"}
+        "/key_data/5": {"value": "5.71", "quote": "| PReLU-net | 24.27 | 5.71 |", "credibility": "unknown"},
+        "/key_data/6": {"value": "5.71", "metric": "top-5 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "needs_review": true, "credibility": "verified"}
       }
     },
     "cards/legacy/v1.md": {
@@ -106,7 +107,7 @@
         ["/research_question", "question", ["/source_anchor/by_field/research_question/chunk_ids/0"]],
         ["/research_object/0", "object", ["/source_anchor/by_field/research_object/chunk_ids/0", "/source_anchor/by_field/research_object/chunk_ids/1"]],
         ["/research_object/1", "object", ["/source_anchor/by_field/research_object/chunk_ids/0", "/source_anchor/by_field/research_object/chunk_ids/1"]],
-        ["/method/0", "method", ["/source_anchor/by_field/method"]],
+        ["/method/0", "method", ["/source_anchor/by_field/method/section_page"]],
         ["/key_results", "result", ["/source_anchor/by_field/key_results/chunk_ids/0", "/source_anchor/by_field/key_results/chunk_ids/1"]],
         ["/author_conclusion", "conclusion", ["/source_anchor/by_field/author_conclusion/chunk_ids/0"]],
         ["/boundary_conditions/0", "boundary", []],
@@ -164,7 +165,7 @@
       "/author_limitations_outlook/outlook/0": "/author_limitations_outlook/outlook/0"
     },
     "new_without_candidates": ["/key_data/4"],
-    "candidate_reasons": {"/key_data/5": [["/key_data/3", "ambiguous"], ["/key_data/2", "same_value_other_row"]]},
+    "candidate_reasons": {"/key_data/5": [["/key_data/3", "ambiguous"], ["/key_data/2", "same_value_other_row"]], "/key_data/6": [["/key_data/2", "same_value_other_row"], ["/key_data/3", "same_value_other_row"]]},
     "not_extracted_from_a": ["/research_object/0", "/research_object/1", "/research_object/2", "/method/0", "/method/1", "/key_results", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/1", "/key_data/3", "/key_data/6", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3", "/comparison_context/4"]
   }
 }

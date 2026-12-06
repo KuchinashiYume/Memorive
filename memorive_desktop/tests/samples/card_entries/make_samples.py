@@ -154,7 +154,23 @@ NUMBERS = {
     '5.71 PReLU': number('5.71', 'top-5 error (single model)', EN_SAMPLE.format(
                          'PReLU-net', 'ImageNet validation', 'Not given', 'ResNet-34 B'), ROW_PRELU_T4, 8,
                          needs_review=True, credibility='unknown'),
+    # b.md only: the number of the first Agent task (first_agent_task.json): Table 3, the same value as two rows of
+    # Table 4 in the same excerpt, under another condition.
+    '5.71 T3': number('5.71', 'top-5 error', EN_SAMPLE.format('ResNet-152', 'ImageNet validation, 10-crop testing',
+                      'Not given', 'ResNet-50'), ROW_152_T3, 6, needs_review=True, credibility='verified'),
 }
+# Where each number of the cards stands, read off the tables by hand: (quote, value) -> table, row, column and the
+# condition the table's caption gives.
+CELLS = {
+    (ROW_152_T3, '21.43'): ('Table 3', 'ResNet-152', 'top-1 err.', '10-crop testing'),
+    (ROW_152_T3, '5.71'): ('Table 3', 'ResNet-152', 'top-5 err.', '10-crop testing'),
+    (ROW_152_T4, '19.38'): ('Table 4', 'ResNet-152', 'top-1 err.', 'single-model results'),
+    (ROW_34B_T4, '5.71'): ('Table 4', 'ResNet-34 B', 'top-5 err.', 'single-model results'),
+    (ROW_PRELU_T4, '5.71'): ('Table 4', 'PReLU-net', 'top-5 err.', 'single-model results'),
+    (ROW_101_T8, '48.4'): ('Table 8', 'ResNet-101', 'mAP@.5', 'Faster R-CNN'),
+    (ROW_101_T8, '27.2'): ('Table 8', 'ResNet-101', 'mAP@[.5, .95]', 'Faster R-CNN'),
+}
+TABLES = {6: 'Table 3', 8: 'Table 4', 11: 'Table 8'}   # passage number -> its table
 
 
 def comparison(obj, condition, groups, scale, scenario, applicability):
@@ -289,7 +305,7 @@ def card_b():
     reworded = dict(NUMBERS['21.43'], metric='top-1 error rate')
     fm = build(fields, by_field)
     return finished(fm, key_data=[NUMBERS['27.2'], reworded, NUMBERS['5.71 34B'], NUMBERS['48.4'], NUMBERS['6.0'],
-                                  NUMBERS['5.71 PReLU']],
+                                  NUMBERS['5.71 PReLU'], NUMBERS['5.71 T3']],
                     comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
                     checks=checked())
 
@@ -413,6 +429,7 @@ CANDIDATES = {
     '/boundary_conditions/0': [('/boundary_conditions/0', 'text_similar')],
     '/boundary_conditions/1': [('/boundary_conditions/1', 'text_similar')],
     '/key_data/5': [('/key_data/3', 'ambiguous'), ('/key_data/2', 'same_value_other_row')],
+    '/key_data/6': [('/key_data/2', 'same_value_other_row'), ('/key_data/3', 'same_value_other_row')],
     '/comparison_context/0': [('/comparison_context/1', 'text_similar')],
     '/comparison_context/1': [('/comparison_context/2', 'text_similar')],
     '/comparison_context/2': [('/comparison_context/3', 'text_similar')],
@@ -420,18 +437,53 @@ CANDIDATES = {
 }
 
 
+def evidence(entry, passages):
+    """The entry's places in the passages, one per anchor: page, section, table, row, column and condition where
+    the tables say so (CELLS), and code-point ranges in the passage text of a quote that stands there once, of the
+    value cell and of the row name."""
+    found = []
+    for anchor in entry['anchors']:
+        passage = passages.get(anchor['chunk_id'] or '')
+        number = int(anchor['chunk_id'].rsplit('#c', 1)[1]) if passage else None
+        item = {'anchor_id': anchor['anchor_id'], 'chunk_id': anchor['chunk_id'],
+                'page': passage['page_start'] if passage else None,
+                'section': passage['section_path'] if passage else None, 'table': TABLES.get(number),
+                'row_name': None, 'col_name': None, 'condition': None, 'ranges': []}
+        quote = anchor['quote']
+        if passage and quote and passage['text'].count(quote) == 1:
+            start = passage['text'].index(quote)
+            item['ranges'].append({'start': start, 'end': start + len(quote), 'role': 'quote'})
+            cell = CELLS.get((quote, entry['raw_value'].get('value'))) if entry['kind'] == 'key_data' else None
+            if cell:
+                item.update(table=cell[0], row_name=cell[1], col_name=cell[2], condition=cell[3])
+                value = start + quote.index(f"| {entry['raw_value']['value']} |") + 2
+                row = start + quote.index(cell[1])
+                item['ranges'] += [{'start': value, 'end': value + len(entry['raw_value']['value']),
+                                    'role': 'value_cell'},
+                                   {'start': row, 'end': row + len(cell[1]), 'role': 'row_header'}]
+        found.append(item)
+    return found
+
+
 def version_record(card_ref, card, chunks_sha, parent=None):
     vid = card_version_id(card_ref)
     projected = card_entries(card)
+    passages = {row['chunk_id']: row for row in chunk_rows(P1, PASSAGES_1)}
     parent_ids = {e['field_path']: e['entry_id'] for e in parent['entries']} if parent else {}
+    parent_entries = {e['field_path']: e for e in parent['entries']} if parent else {}
     entries = []
     for entry in projected['entries']:
         path = entry['field_path']
         kept = LINEAGE.get(path) if parent else None
-        lineage = {'inherited_from': None, 'match_basis': None, 'candidates': []}
+        places = evidence(entry, passages)
+        lineage = {'inherited_from': None, 'match_basis': None, 'matched': [], 'candidates': []}
         if kept:
+            old = parent_entries[kept[0]]
             lineage.update(inherited_from={'card_version_id': parent['card_version_id'],
-                                           'entry_id': parent_ids[kept[0]]}, match_basis=kept[1])
+                                           'entry_id': parent_ids[kept[0]]}, match_basis=kept[1],
+                           matched=[{'old_evidence': i, 'new_evidence': j}
+                                    for j, new in enumerate(entry['anchors']) for i, before in enumerate(old['anchors'])
+                                    if (new['chunk_id'], new['quote']) == (before['chunk_id'], before['quote'])])
             entry_id = parent_ids[kept[0]]
         else:
             entry_id = new_entry_id(vid, path)
@@ -439,13 +491,15 @@ def version_record(card_ref, card, chunks_sha, parent=None):
                 lineage['candidates'] = [{'card_version_id': parent['card_version_id'],
                                           'entry_id': parent_ids[at], 'reason': reason}
                                          for at, reason in CANDIDATES.get(path, [])]
-        entries.append({'entry_id': entry_id, **entry, 'lineage': lineage})
+        entries.append({'entry_id': entry_id, **entry, 'lineage': lineage, 'evidence': places})
     kept_ids = {e['lineage']['inherited_from']['entry_id'] for e in entries if e['lineage']['inherited_from']}
     return {'record_schema_version': RECORD_SCHEMA_VERSION, 'source_sha256': card_ref['source_sha256'],
             'paper_id': paper_row_id(card_ref['source_sha256']), 'card_version_id': vid, 'card_ref': card_ref,
             'parent_card_version_id': parent['card_version_id'] if parent else None,
             'chunks_ref': {'job_id': card_ref['job_id'], 'artifact_id': 'core-chunks', 'sha256': chunks_sha},
-            'projection_version': ENTRY_PROJECTION_VERSION, 'card': projected['card'], 'entries': entries,
+            'projection_version': ENTRY_PROJECTION_VERSION, 'card_schema_version': projected['card_schema_version'],
+            'card_language': projected['card_language'], 'title': projected['title'], 'card': projected['card'],
+            'entries': entries,
             'not_extracted': [{'entry_id': e['entry_id'], 'from_card_version_id': parent['card_version_id']}
                               for e in parent['entries'] if e['entry_id'] not in kept_ids] if parent else [],
             'analysis_versions': [], 'registered_by': 'delivery'}
@@ -500,12 +554,11 @@ def main():
         'record_schema_version': RECORD_SCHEMA_VERSION, 'source_sha256': source_sha,
         'paper_id': paper_row_id(source_sha),
         'versions': [{'card_version_id': record['card_version_id'], 'revision': revision,
-                      'job_id': record['card_ref']['job_id'], 'parent_card_version_id': record['parent_card_version_id'],
-                      'published_at': published}
+                      'job_id': record['card_ref']['job_id'], 'card_sha256': record['card_ref']['sha256'],
+                      'parent_card_version_id': record['parent_card_version_id'], 'published_at': published}
                      for revision, record, published in ((1, first, '2026-12-01T22:10+09:00'),
                                                          (2, second_version, '2026-12-03T10:05+09:00'))],
-        'current': {'card_version_id': second_version['card_version_id'], 'card_ref': refs['b']},
-        'current_state': 'available'})
+        'current': {'card_version_id': second_version['card_version_id'], 'card_ref': refs['b']}})
 
 
 if __name__ == '__main__':

@@ -14,7 +14,9 @@ from memorive.documents.card_distillation.entries import ENTRY_PROJECTION_VERSIO
 from memorive.documents.card_distillation.reading import card_view, places
 from memorive.documents.library.card_versions import (
     ENTRY_NAMESPACE, CardVersionDamaged, CardVersions, card_version_id, new_entry_id)
-from tests.card_entries_samples import EXPECTED, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions, chunk_rows
+from memorive.documents.library.product_controller import paper_row_id
+from tests.card_entries_samples import (
+    EXPECTED, FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions, chunk_rows)
 
 CARDS = EXPECTED['cards']
 CHUNKS = {row['chunk_id']: row for row in chunk_rows()}
@@ -93,7 +95,6 @@ def test_key_numbers_keep_their_lines_and_both_checks(name):
         for key in ('needs_review', 'credibility', 'credibility_note', 'danger'):
             if key in expected:
                 assert entry['status'][key] == expected[key]
-        assert entry['status']['field_credibility'] is None
         if 'chunk' in expected:
             assert [(a['scope'], a['chunk_id']) for a in entry['anchors']] == [('entry', chunk(expected['chunk']))]
             assert entry['anchors'][0]['quote'] == entry['raw_value']['quote']
@@ -106,7 +107,6 @@ def test_a_fields_check_goes_with_each_of_its_entries(name):
         status = entries[path]['status']
         for key, value in expected.items():
             assert status[key] == value
-        assert status['field_credibility']['credibility'] == status['credibility']
 
 
 def test_two_quotes_from_one_passage_stay_two_anchors():
@@ -225,6 +225,12 @@ def test_the_paper_lists_its_versions_and_the_current_one(tmp_path):
     assert first['parent_card_version_id'] is None
     assert second['parent_card_version_id'] == first['card_version_id']
     assert [v['parent_card_version_id'] for v in paper['versions']] == [None, first['card_version_id']]
+    assert [v['card_sha256'] for v in paper['versions']] == [first['card_ref']['sha256'], second['card_ref']['sha256']]
+    # Hashes as the job recorded them; the paper is the library row of that hash.
+    assert paper['source_sha256'] == SOURCE == SOURCE.upper() == current['card_ref']['source_sha256']
+    assert paper['paper_id'] == paper_row_id(SOURCE) == first['paper_id'] == second['paper_id']
+    # The list changes only when a version is registered, so it keeps no state that goes out of date.
+    assert 'current_state' not in paper
 
 
 @pytest.mark.parametrize('card_name', [name for name, _r, _j in EXPECTED['versions']['revisions']])
@@ -236,10 +242,25 @@ def test_a_version_record_agrees_with_its_card(card_name, tmp_path):
     assert record['card_ref']['sha256'].lower() == hashlib.sha256(card).hexdigest()
     assert record['card_version_id'] == card_version_id(record['card_ref'])
     projected = card_entries(card)
-    assert record['card'] == projected['card'] and record['projection_version'] == projected['projection_version']
-    assert [{k: v for k, v in e.items() if k not in ('entry_id', 'lineage')} for e in record['entries']] \
+    assert {k: v for k, v in projected.items() if k != 'entries'} \
+        == {k: record[k] for k in projected if k != 'entries'}
+    assert [{k: v for k, v in e.items() if k not in ('entry_id', 'lineage', 'evidence')} for e in record['entries']] \
         == projected['entries']
     assert len({e['entry_id'] for e in record['entries']}) == len(record['entries'])
+
+
+@pytest.mark.parametrize('card_name', [name for name, _r, _j in EXPECTED['versions']['revisions']])
+def test_each_place_of_an_entry_points_into_its_passage(card_name, tmp_path):
+    _shelf, _paper, records = sample_versions(tmp_path)
+    for entry in records[card_name]['entries']:
+        assert [p['anchor_id'] for p in entry['evidence']] == [a['anchor_id'] for a in entry['anchors']]
+        for place, anchor in zip(entry['evidence'], entry['anchors']):
+            text = CHUNKS[place['chunk_id']]['text']
+            assert place['page'] == CHUNKS[place['chunk_id']]['page_start']
+            for at in place['ranges']:
+                meant = {'quote': lambda: anchor['quote'], 'value_cell': lambda: entry['raw_value']['value'],
+                         'row_header': lambda: place['row_name']}[at['role']]()
+                assert text[at['start']:at['end']] == meant
 
 
 def test_the_second_version_keeps_only_the_ids_the_rule_allows(tmp_path):
@@ -262,6 +283,16 @@ def test_the_second_version_keeps_only_the_ids_the_rule_allows(tmp_path):
         if path in expected['candidate_reasons']:
             assert [(c['entry_id'], c['reason']) for c in lineage['candidates']] \
                 == [(first_ids[at], reason) for at, reason in expected['candidate_reasons'][path]]
+    first_by_id = {e['entry_id']: e for e in first['entries']}
+    for entry in second['entries']:
+        if entry['lineage']['inherited_from']:
+            parent = first_by_id[entry['entry_id']]
+            assert entry['lineage']['matched']
+            for pair in entry['lineage']['matched']:
+                old, new = parent['evidence'][pair['old_evidence']], entry['evidence'][pair['new_evidence']]
+                assert (old['chunk_id'], old['ranges']) == (new['chunk_id'], new['ranges'])
+        else:
+            assert entry['lineage']['matched'] == []
     assert sorted(n['entry_id'] for n in second['not_extracted']) \
         == sorted(first_ids[p] for p in expected['not_extracted_from_a'])
     assert {n['from_card_version_id'] for n in second['not_extracted']} == {first['card_version_id']}
@@ -277,13 +308,13 @@ def test_what_is_not_registered_reads_as_absent(tmp_path):
         assert shelf.list_versions(odd) is None
         assert shelf.read_version(odd, listed) is None
         assert shelf.read_version(SOURCE, odd) is None
-    assert shelf.read_version(SOURCE.upper(), listed.upper())['card_version_id'] == listed
+    assert shelf.read_version(SOURCE.lower(), listed.upper())['card_version_id'] == listed
 
 
 @pytest.fixture()
 def copied(tmp_path):
     shelf = CardVersions(card_versions(tmp_path))
-    folder = tmp_path / SOURCE
+    folder = tmp_path / SOURCE.lower()
     first, second = (v['card_version_id'] for v in shelf.list_versions(SOURCE)['versions'])
     return shelf, folder, first, second
 
@@ -331,3 +362,50 @@ def test_an_unreadable_list_is_reported(copied):
     assert damaged.value.code == 'PAPER_LIST_UNREADABLE'
     with pytest.raises(CardVersionDamaged):
         shelf.read_version(SOURCE, first)
+
+
+# -- the first Agent task --
+
+def test_the_first_agent_task_names_the_current_versions_entry(tmp_path):
+    shelf, paper, records = sample_versions(tmp_path)
+    assert (TASK['paper']['source_sha256'], TASK['paper']['paper_id']) == (SOURCE, paper['paper_id'])
+    current = paper['current']['card_version_id']
+    assert TASK['version']['card_version_id'] == current
+    assert next(v['revision'] for v in paper['versions'] if v['card_version_id'] == current) \
+        == TASK['version']['revision']
+    record = shelf.read_version(SOURCE, current)
+    assert shelf.card_snapshot(SOURCE, current) == (SAMPLES / TASK['version']['card']).read_bytes()
+    entries = {e['field_path']: e for e in record['entries']}
+    entry, wanted = entries[TASK['entry']['field_path']], TASK['entry']
+    assert entry['entry_id'] == wanted['entry_id']
+    assert {k: entry['raw_value'][k] for k in ('value', 'unit', 'metric', 'quote', 'chunk_id')} \
+        == {k: wanted[k] for k in ('value', 'unit', 'metric', 'quote', 'chunk_id')}
+    assert wanted['card_says'] in entry['raw_value']['sample']
+    for other in TASK['not_this_entry']:
+        assert other['field_path'] in entries and entries[other['field_path']]['entry_id'] != entry['entry_id']
+    place, = entry['evidence']
+    expected = TASK['with_card_and_paper']['place']
+    assert (place['page'], place['table'], place['row_name'], place['col_name']) \
+        == (expected['page'], expected['table'], expected['row'], expected['column'])
+    assert [{k: r[k] for k in ('start', 'end', 'role')} for r in expected['ranges'] if r['role'] != 'column_header'] \
+        == place['ranges']
+
+
+def test_the_first_agent_task_tells_the_two_tables_apart():
+    with_paper = TASK['with_card_and_paper']
+    table_3 = CHUNKS[with_paper['place']['passage']]['text']
+    for at in with_paper['place']['ranges']:
+        assert table_3[at['start']:at['end']] == at['text']
+    condition = with_paper['condition']
+    caption_3 = CHUNKS[condition['caption_passage']]['text']
+    at = condition['caption_range']
+    assert caption_3[at['start']:at['end']] == at['text'] and caption_3.startswith('Table 3.')
+    other = with_paper['same_excerpt_same_value']
+    table_4, caption_4 = CHUNKS[other['passage']]['text'], CHUNKS[other['caption_passage']]['text']
+    assert [table_4[s:s + 4] for s in other['value_starts']] == [TASK['entry']['value']] * 2
+    assert all(f'| {row} |' in table_4 for row in other['rows'])
+    assert caption_4.startswith(other['table'] + '.') and '10-crop' not in caption_4
+    # Both tables are on one page, so an excerpt of that page holds both.
+    assert {CHUNKS[p]['page_start'] for p in (with_paper['place']['passage'], other['passage'])} \
+        == {with_paper['place']['page']}
+    assert TASK['settings_changed'] is False

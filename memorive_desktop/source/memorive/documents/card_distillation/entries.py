@@ -16,7 +16,9 @@ citations are no entries. Each entry keeps
   field gets them all, as the card does not say which supports which item) or "card" (v1 cards: one place for the
   whole card). A comparison has none of its own;
 - status: needs_review (what distillation asked the review to look at; key numbers only) and credibility (what the
-  review found), side by side as written, as both can be set at once.
+  review found), side by side as written, as both can be set at once. A key number has its own credibility; an
+  entry of a content field has its field's (field_credibility), each item of a list the same; a comparison,
+  limitation or outlook has none, read as unknown, as is any a card from before credibility does not have.
 ENTRY_PROJECTION_VERSION changes whenever this shape does. The card versions of a paper keep the entries with the
 projection version they were read with (documents/library/card_versions.py), so an index built from entries of an
 older shape is built again.
@@ -79,7 +81,7 @@ def field_anchors(fields):
             chunk_ids = value.get('chunk_ids') if isinstance(value.get('chunk_ids'), list) else []
             found[name] = [_anchor({'chunk_id': c, 'section_page': value.get('section_page')},
                                    f'{at}/chunk_ids/{i}', 'field') for i, c in enumerate(chunk_ids)] or (
-                [_anchor({'section_page': value.get('section_page')}, at, 'field')]
+                [_anchor({'section_page': value.get('section_page')}, f'{at}/section_page', 'field')]
                 if value.get('section_page') else [])
         elif anchor.get('chunk_id') or anchor.get('section_page'):  # COMPATIBILITY (兼容): v1, one anchor for the card
             found[name] = [_anchor({'chunk_id': anchor.get('chunk_id'), 'section_page': anchor.get('section_page')},
@@ -105,7 +107,7 @@ def card_entries(raw):
     for name in CONTENT_FIELDS:
         value = fields.get(name)
         check = checks.get(name) if isinstance(checks.get(name), dict) else None
-        status = _status(check, field_check=check)
+        status = _status(check)
         path = '/' + name
         if isinstance(value, list):
             for i, item in enumerate(value):
@@ -161,13 +163,12 @@ def _own_anchor(item, path):
     return []
 
 
-def _status(check, *, needs_review=None, field_check=None):
+def _status(check, *, needs_review=None):
     check = check or {}
     credibility = check.get('credibility')
     return {'needs_review': needs_review if isinstance(needs_review, bool) else None,
             'credibility': str(credibility) if credibility not in (None, '') else CRED_UNKNOWN,
-            'credibility_note': _text(check.get('note')), 'danger': _text(check.get('danger')),
-            'field_credibility': _json_value(field_check) if field_check is not None else None}
+            'credibility_note': _text(check.get('note')), 'danger': _text(check.get('danger'))}
 
 
 def _text(value):

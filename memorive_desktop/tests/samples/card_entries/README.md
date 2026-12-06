@@ -18,6 +18,7 @@ only after changing what the samples hold, and then check `expected.json` by han
 | `cards/b.md` | The second card of the same paper (job `sample-job-b`). |
 | `cards/legacy/` | Cards of schema versions 1, 3, 4, 5 and a qualitative v6 card, a card whose header is not YAML, and a reading note that is no card. |
 | `paper2/` | A second paper (`DOC_B2B2B2B2B2B2B2B2`) with its text, passages and card. |
+| `first_agent_task.json` | The first task an Agent does with Memorive on this paper, with only the card granted as its counterpart: what it should find, where the place is, and where it should stop. |
 | `card_versions/` | The library's card versions of the paper: `paper.json` and the record of each of the two cards (`version-1.json`, `version-2.json`). `card_versions()` in `tests/card_entries_samples.py` lays them out as the library does: `<source hash>/paper.json`, and under `v/` `<card_version_id>.json` with the card's bytes as `<card_version_id>.card.md`. The library's path has two hashes in it, too long for Git on Windows in a deep checkout. |
 
 ## What each sample is for
@@ -48,9 +49,19 @@ conclusion taken out by the review and the card quarantined. `bad_header.md` and
 text can still be searched. `paper.raw.md` and `paper2/` are for searching the raw conversion and for keeping a
 second paper on the first page of results.
 
+**The first Agent task.** `first_agent_task.json` asks, by paper and for this question only, under which
+condition the 5.71% of Table 3 was measured. The answer is entry `/key_data/6` of `b.md` (version 2): Table 3, row
+ResNet-152, column top-5 err., page 6, 10-crop testing on ImageNet validation from the table's caption. Table 4, in
+the same excerpt, has 5.71 twice in the same column under another condition (single-model results); `b.md` takes
+those two rows too. With only the card granted, the answer keeps to the card's quote and what the card says, says
+the table was not checked, and stops there. No setting changes.
+
 **Card versions.** `a.md` is version 1 and `b.md` version 2 (the current one). In version 2 the entries that keep
 an id of version 1 are those the rule of the data contract allows: the same source, the same quoted range or
 table cell, the same object, metric and qualifiers, one on each side. Text items anchored only to their whole
 field, comparisons (which have no place of their own) and a reworded paragraph get new ids with candidates;
-version 1's entries that no entry of version 2 keeps are in `not_extracted`. These relations are written by hand
+version 1's entries that no entry of version 2 keeps are in `not_extracted`. Each entry has its evidence: one
+place per anchor, with page, section, table, row, column and condition where the tables say so, and code-point
+ranges in the passage text (the quote, and for a table cell the value and the row name); an inherited entry's
+`lineage.matched` pairs its places with its parent's. These relations are written by hand
 (`LINEAGE` in `make_samples.py`) to show each kind; how a new card is matched to its parent is tested apart.

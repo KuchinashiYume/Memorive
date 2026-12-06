@@ -4,14 +4,19 @@ last, so a reference to an entry keeps opening the same version and the same ent
 The files are in the library folder of the data root, under card_versions/, one folder per source file named by
 the file's SHA-256 in lower case:
   paper.json                   the versions published for the paper, oldest first: revision (the number shown,
-                               "version 2"), the job, the parent version; the current version with its card
-                               reference, and whether that card can be read now (current_state);
+                               "version 2"), the job, the card's hash, the parent version; and the current version
+                               with its card reference. It changes only when a version is registered, so whether
+                               the current card can be read now is worked out when asked, not kept here;
   v/<card_version_id>.json     one version: the exact card (card_ref, as the job's delivery record has it), its
-                               parent, the chunks it was made from, the card's own state and its entries
-                               (documents/card_distillation/entries.py), each with its entry_id and lineage, and
-                               the parent's entries that this version does not keep;
+                               parent, the chunks it was made from, the card's schema version, language, title and
+                               own state, and its entries (documents/card_distillation/entries.py), each with its
+                               entry_id, its lineage and its evidence in the chunks (the places it stands on, with
+                               page, table, row, column and condition where known and code-point ranges in the
+                               passage text), and the parent's entries this version does not keep;
   v/<card_version_id>.card.md  the card's bytes as they were delivered; their SHA-256 is card_ref's.
-A version is read only when paper.json lists it: its own file is written before the list names it.
+A version is read only when paper.json lists it: its own file is written before the list names it. Source hashes
+are kept as the job recorded them (upper case) and paper_id is the library row of that hash; only the folder name and
+the input of card_version_id use lower case.
 
 card_version_id is the SHA-256 of the card reference (card_version_id below), so one job delivering one card twice
 is one version and two jobs are two versions even when their cards read the same. An entry gets its entry_id in
@@ -118,7 +123,7 @@ class CardVersions:
             data = path.read_bytes()
         except OSError:
             raise CardVersionDamaged('CARD_SNAPSHOT_MISSING', source_sha256, version_id) from None
-        if hashlib.sha256(data).hexdigest() != str(record['card_ref']['sha256']).lower():
+        if hashlib.sha256(data).hexdigest().upper() != str(record['card_ref']['sha256']).upper():
             raise CardVersionDamaged('CARD_SNAPSHOT_MISMATCH', source_sha256, version_id)
         return data
 

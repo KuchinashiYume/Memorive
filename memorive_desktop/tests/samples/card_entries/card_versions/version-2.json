@@ -2,12 +2,12 @@
   "record_schema_version": 1,
   "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
   "paper_id": "core-product-8393cd0c90e65ad93e45e44f",
-  "card_version_id": "4138c140cd25674fe3097b0534dde1346ff99b917023da3d806c280775460ae3",
+  "card_version_id": "da69b4332121633606774e6ffa9b467d494eb26a9e3490c3ccbb52ee932986e6",
   "card_ref": {
     "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
     "job_id": "sample-job-b",
     "artifact_id": "core-card",
-    "sha256": "469756E55AB8BC39B3C03915D7FE0E2DCCE0370CBA73600382860B0D4005C2AE"
+    "sha256": "0853AA8949A86FA4CEE1D781387C5D87AF622621171463CE3DCB2E96735EDE62"
   },
   "parent_card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
   "chunks_ref": {
@@ -16,6 +16,9 @@
     "sha256": "008B626AAF0731DA618E5C323483BF5818AE21C59F27CD2056A6CE43511801FA"
   },
   "projection_version": 1,
+  "card_schema_version": 6,
+  "card_language": "en",
+  "title": "[Sample] Deep Stacked Residual Nets",
   "card": {
     "completion_status": "complete",
     "review_status": "active",
@@ -44,12 +47,7 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -57,11 +55,36 @@
           "entry_id": "1b357390-f84f-5e4a-af37-94ed566cf984"
         },
         "match_basis": "same_quote_range",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/research_question/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0001",
+          "page": 1,
+          "section": "1. Introduction",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 60,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "036f9fcc-b273-5835-b8b3-9c14a30e26d0",
+      "entry_id": "556bfdeb-98fb-541d-9570-0cbd09c79f46",
       "field_path": "/research_object/0",
       "kind": "object",
       "raw_value": "COCO object detection",
@@ -85,16 +108,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -102,10 +121,34 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/research_object/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/research_object/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
+          "page": 5,
+          "section": "4.1 ImageNet classification",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        }
+      ]
     },
     {
-      "entry_id": "db2d6497-26dc-5ae4-818f-98bce1a928bf",
+      "entry_id": "ab763f5c-4168-54d0-b696-5cc1a6dc5fd1",
       "field_path": "/research_object/1",
       "kind": "object",
       "raw_value": "ImageNet 2012 classification (1000 classes)",
@@ -129,16 +172,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -146,10 +185,34 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/research_object/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/research_object/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
+          "page": 5,
+          "section": "4.1 ImageNet classification",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        }
+      ]
     },
     {
-      "entry_id": "1a5ebc20-c4c0-5670-bdf7-9eb19ef235ff",
+      "entry_id": "92686605-2e94-536e-a97a-de702262a4b7",
       "field_path": "/method/0",
       "kind": "method",
       "raw_value": "Residual learning with identity shortcuts",
@@ -173,16 +236,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -190,10 +249,40 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/method/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
+          "page": 1,
+          "section": "1. Introduction",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/method/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
+          "page": 3,
+          "section": "3. Method",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 80,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "86fe35cc-855b-5658-ab97-76de7a1ee9fe",
+      "entry_id": "59bbc8bb-3483-5f6a-bff7-2b98963c3d6b",
       "field_path": "/method/1",
       "kind": "method",
       "raw_value": "Batch normalization after each convolution; 10-crop testing on the validation set",
@@ -217,16 +306,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -234,10 +319,40 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/method/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
+          "page": 1,
+          "section": "1. Introduction",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": []
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/method/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
+          "page": 3,
+          "section": "3. Method",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 80,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "156a01d9-4f86-5c99-8180-9b9436bc10f0",
+      "entry_id": "d8a6c1d9-3e45-581a-b649-1ee29ccd6385",
       "field_path": "/key_results",
       "kind": "result",
       "raw_value": "ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation.",
@@ -261,16 +376,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -278,7 +389,43 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/key_results/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0011",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": "Table 8",
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 76,
+              "end": 104,
+              "role": "quote"
+            }
+          ]
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/key_results/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": "Table 3",
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 170,
+              "end": 199,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "949b2fe8-8040-58fa-ac4d-69bf20111654",
@@ -298,12 +445,7 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -311,11 +453,36 @@
           "entry_id": "949b2fe8-8040-58fa-ac4d-69bf20111654"
         },
         "match_basis": "same_quote_range",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/author_conclusion/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0014",
+          "page": 9,
+          "section": "5. Discussion",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 87,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "c4a73afa-4eb2-5c03-b88f-26623398eee1",
+      "entry_id": "319f5605-7d2a-5c21-8e2f-351d15f69e26",
       "field_path": "/boundary_conditions/0",
       "kind": "boundary",
       "raw_value": "Error rates are measured with 10-crop testing on the ImageNet validation set.",
@@ -339,16 +506,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -356,10 +519,46 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/boundary_conditions/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0005",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 65,
+              "role": "quote"
+            }
+          ]
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/boundary_conditions/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 58,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "839c000e-7dbc-596d-9e7e-d21da3c0f454",
+      "entry_id": "d4c1da1e-f262-5964-9a13-793c3e96de07",
       "field_path": "/boundary_conditions/1",
       "kind": "boundary",
       "raw_value": "The COCO gain uses the same Faster R-CNN implementation for both networks.",
@@ -383,16 +582,12 @@
         "needs_review": null,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": {
-          "credibility": "verified",
-          "note": null,
-          "danger": null
-        }
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -400,7 +595,43 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/source_anchor/by_field/boundary_conditions/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0005",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 65,
+              "role": "quote"
+            }
+          ]
+        },
+        {
+          "anchor_id": "/source_anchor/by_field/boundary_conditions/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 58,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "a42f7e99-6ff5-5c3f-9f0b-f751b9c6a200",
@@ -432,8 +663,7 @@
         "needs_review": true,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -441,8 +671,43 @@
           "entry_id": "a42f7e99-6ff5-5c3f-9f0b-f751b9c6a200"
         },
         "match_basis": "same_table_cell",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0011",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": "Table 8",
+          "row_name": "ResNet-101",
+          "col_name": "mAP@[.5, .95]",
+          "condition": "Faster R-CNN",
+          "ranges": [
+            {
+              "start": 76,
+              "end": 104,
+              "role": "quote"
+            },
+            {
+              "start": 98,
+              "end": 102,
+              "role": "value_cell"
+            },
+            {
+              "start": 78,
+              "end": 88,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "4e438d1b-e7f3-59c5-9229-b9d781406c06",
@@ -474,8 +739,7 @@
         "needs_review": true,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -483,8 +747,43 @@
           "entry_id": "4e438d1b-e7f3-59c5-9229-b9d781406c06"
         },
         "match_basis": "same_table_cell",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": "Table 3",
+          "row_name": "ResNet-152",
+          "col_name": "top-1 err.",
+          "condition": "10-crop testing",
+          "ranges": [
+            {
+              "start": 170,
+              "end": 199,
+              "role": "quote"
+            },
+            {
+              "start": 185,
+              "end": 190,
+              "role": "value_cell"
+            },
+            {
+              "start": 172,
+              "end": 182,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "cffb1aaa-a24f-53b0-bde1-aa2df86e4aab",
@@ -516,8 +815,7 @@
         "needs_review": false,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -525,8 +823,43 @@
           "entry_id": "cffb1aaa-a24f-53b0-bde1-aa2df86e4aab"
         },
         "match_basis": "same_table_cell",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/2",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0008",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": "Table 4",
+          "row_name": "ResNet-34 B",
+          "col_name": "top-5 err.",
+          "condition": "single-model results",
+          "ranges": [
+            {
+              "start": 106,
+              "end": 136,
+              "role": "quote"
+            },
+            {
+              "start": 130,
+              "end": 134,
+              "role": "value_cell"
+            },
+            {
+              "start": 108,
+              "end": 119,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "e984d089-7932-541c-8351-15714faa6964",
@@ -558,8 +891,7 @@
         "needs_review": false,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -567,11 +899,46 @@
           "entry_id": "e984d089-7932-541c-8351-15714faa6964"
         },
         "match_basis": "same_table_cell",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/3",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0011",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": "Table 8",
+          "row_name": "ResNet-101",
+          "col_name": "mAP@.5",
+          "condition": "Faster R-CNN",
+          "ranges": [
+            {
+              "start": 76,
+              "end": 104,
+              "role": "quote"
+            },
+            {
+              "start": 91,
+              "end": 95,
+              "role": "value_cell"
+            },
+            {
+              "start": 78,
+              "end": 88,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "dc297772-26be-5048-821c-a8e26f062dcd",
+      "entry_id": "8417c865-87e1-5e00-a02c-2f83265ccb3a",
       "field_path": "/key_data/4",
       "kind": "key_data",
       "raw_value": {
@@ -600,17 +967,36 @@
         "needs_review": true,
         "credibility": "verified",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/4",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 63,
+              "end": 98,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "db5bd480-a19d-5eef-9f93-8b8f341a9eb7",
+      "entry_id": "f4b0dc2c-2426-5f89-9886-2075c52876a3",
       "field_path": "/key_data/5",
       "kind": "key_data",
       "raw_value": {
@@ -639,12 +1025,12 @@
         "needs_review": true,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": "Unverified value; check the source before citing.",
-        "field_credibility": null
+        "danger": "Unverified value; check the source before citing."
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -657,10 +1043,118 @@
             "reason": "same_value_other_row"
           }
         ]
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/5",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0008",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": "Table 4",
+          "row_name": "PReLU-net",
+          "col_name": "top-5 err.",
+          "condition": "single-model results",
+          "ranges": [
+            {
+              "start": 77,
+              "end": 105,
+              "role": "quote"
+            },
+            {
+              "start": 99,
+              "end": 103,
+              "role": "value_cell"
+            },
+            {
+              "start": 79,
+              "end": 88,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "3047af9b-3bcc-5d0d-87bb-f8ad156cd88d",
+      "entry_id": "9f5aca32-63c5-5507-b1ad-4a23a670afa5",
+      "field_path": "/key_data/6",
+      "kind": "key_data",
+      "raw_value": {
+        "value": "5.71",
+        "unit": "%",
+        "metric": "top-5 error",
+        "sample": "sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: ResNet-50",
+        "stat": "stat_type: single value | n: Not given | significance: Not given",
+        "quote": "| ResNet-152 | 21.43 | 5.71 |",
+        "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+        "needs_review": true,
+        "credibility": "verified",
+        "credibility_note": null,
+        "danger": null
+      },
+      "anchors": [
+        {
+          "anchor_id": "/key_data/6",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+          "quote": "| ResNet-152 | 21.43 | 5.71 |",
+          "section_page": null
+        }
+      ],
+      "status": {
+        "needs_review": true,
+        "credibility": "verified",
+        "credibility_note": null,
+        "danger": null
+      },
+      "lineage": {
+        "inherited_from": null,
+        "match_basis": null,
+        "matched": [],
+        "candidates": [
+          {
+            "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
+            "entry_id": "cffb1aaa-a24f-53b0-bde1-aa2df86e4aab",
+            "reason": "same_value_other_row"
+          },
+          {
+            "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
+            "entry_id": "b6d47fc4-3ecf-531f-b969-af3355f9940c",
+            "reason": "same_value_other_row"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "anchor_id": "/key_data/6",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": "Table 3",
+          "row_name": "ResNet-152",
+          "col_name": "top-5 err.",
+          "condition": "10-crop testing",
+          "ranges": [
+            {
+              "start": 170,
+              "end": 199,
+              "role": "quote"
+            },
+            {
+              "start": 193,
+              "end": 197,
+              "role": "value_cell"
+            },
+            {
+              "start": 172,
+              "end": 182,
+              "role": "row_header"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "entry_id": "ae6b790a-c16f-5ce4-a9cf-367b2601a253",
       "field_path": "/comparison_context/0",
       "kind": "comparison",
       "raw_value": {
@@ -682,12 +1176,12 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -695,10 +1189,11 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": []
     },
     {
-      "entry_id": "15027844-1913-5c5b-95a9-2799321a7732",
+      "entry_id": "76821427-7705-50fd-8ec2-09603f5d99da",
       "field_path": "/comparison_context/1",
       "kind": "comparison",
       "raw_value": {
@@ -720,12 +1215,12 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -733,10 +1228,11 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": []
     },
     {
-      "entry_id": "5986e2f4-e160-5384-bd54-bfed548ec9a6",
+      "entry_id": "ee71d7ad-03da-5b71-a914-c5e091708a72",
       "field_path": "/comparison_context/2",
       "kind": "comparison",
       "raw_value": {
@@ -757,12 +1253,12 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -770,10 +1266,11 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": []
     },
     {
-      "entry_id": "93c71c3f-04a9-50f2-a5dd-8fc36c5fd244",
+      "entry_id": "420e19ab-0e60-5fcf-829b-e02395e797ef",
       "field_path": "/comparison_context/3",
       "kind": "comparison",
       "raw_value": {
@@ -793,12 +1290,12 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": null,
         "match_basis": null,
+        "matched": [],
         "candidates": [
           {
             "card_version_id": "8f6234e2a44dbf7a130794bd2e992c7ca3c76de5ef3615bc2472255eeb433f19",
@@ -806,7 +1303,8 @@
             "reason": "text_similar"
           }
         ]
-      }
+      },
+      "evidence": []
     },
     {
       "entry_id": "1e4a584a-8ba2-5b28-9219-1bd088c8e0de",
@@ -829,8 +1327,7 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -838,8 +1335,33 @@
           "entry_id": "1e4a584a-8ba2-5b28-9219-1bd088c8e0de"
         },
         "match_basis": "same_quote_range",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/author_limitations_outlook/limitations/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0013",
+          "page": 9,
+          "section": "5. Discussion",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 57,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "9be77ff8-86f3-5562-bc99-be5f7b363ce0",
@@ -862,8 +1384,7 @@
         "needs_review": null,
         "credibility": "unknown",
         "credibility_note": null,
-        "danger": null,
-        "field_credibility": null
+        "danger": null
       },
       "lineage": {
         "inherited_from": {
@@ -871,8 +1392,33 @@
           "entry_id": "9be77ff8-86f3-5562-bc99-be5f7b363ce0"
         },
         "match_basis": "same_quote_range",
+        "matched": [
+          {
+            "old_evidence": 0,
+            "new_evidence": 0
+          }
+        ],
         "candidates": []
-      }
+      },
+      "evidence": [
+        {
+          "anchor_id": "/author_limitations_outlook/outlook/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0013",
+          "page": 9,
+          "section": "5. Discussion",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 58,
+              "end": 130,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     }
   ],
   "not_extracted": [
