@@ -138,3 +138,6 @@
 #library-analysis-view .library-analysis-words small {padding-left:16px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.45;}
 #library-analysis-view .library-analysis-actions {display:flex;flex:none;align-items:center;gap:8px;}
 #library-analysis-view .status-dot.neutral {background:none;box-shadow:none;border:1px solid var(--border-strong);}  /* the task page's neutral dot */
+/* A confirmed analysis of the card in the paper's file list (analyses.js): Analysis.md, then when it was made. */
+#desktop-library-preview .library-analysis-file {display:flex;align-items:baseline;gap:8px;min-width:0;}
+#desktop-library-preview .library-analysis-file > small {flex:none;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4;}

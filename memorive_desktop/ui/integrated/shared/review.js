@@ -30,6 +30,8 @@
     '存在需要澄清的疑点':['Concerns need clarification','説明を要する疑問点あり'],
     '存在重要疑点，建议优先复核':['Important concerns; prioritize review','重要な疑問点あり。優先的な確認を推奨'],
     '核查受限，无风险色结论':['Limited review; no risk color conclusion','確認範囲に制限あり。色による結論なし'],
+    '未见疑点':['No concerns','疑問点なし'],'需澄清':['To clarify','要確認'],'重要疑点':['Concerns','重要な疑問'],
+    '核查受限':['Limited','確認制限'],'已过时':['Outdated','旧い結果'],
     '历史结果：输入或任务版本已变化':['Historical result: input or task version changed','履歴結果：入力またはタスクの版が変更済み'],
     '关闭':['Close','閉じる'],'已解释':['Explained','説明済み'],'确认报告问题':['Confirmed report issue','報告の問題を確認'],
     '待补材料':['Needs material','資料待ち'],'暂缓':['Deferred','保留'],'重新打开':['Reopened','再検討'],
@@ -146,19 +148,31 @@
   const tones={GREEN:'green',YELLOW:'yellow',RED:'red'};
   const badgeReports=new WeakMap();
   const riskText=report=>t(report.stale?'历史结果：输入或任务版本已变化':report.color==='RED'?'存在重要疑点，建议优先复核':report.color==='YELLOW'?'存在需要澄清的疑点':report.color==='GREEN'?'已检查范围未见重要疑点':'核查受限，无风险色结论');
+  // The report's badge beside its file: its colour's dot and a word, the sentence as its tip. Once the report failed
+  // to open, the badge says why (data-report-error) until it opens, also after the language is switched.
+  const riskWord=report=>t(report.stale?'已过时':report.color==='RED'?'重要疑点':report.color==='YELLOW'?'需澄清':report.color==='GREEN'?'未见疑点':'核查受限');
+  const badgeWords=(button,report)=>{
+    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
+    dot.setAttribute('aria-hidden','true');
+    const failed=button.dataset.reportError;
+    button.replaceChildren(dot,document.createTextNode(failed||riskWord(report)));
+    button.setAttribute('aria-label',failed||riskText(report));
+    button.dataset.desktopTip=failed||riskText(report);
+  };
   const reportButton=report=>{
     const button=el('button',null,'text-button paper-review-report-risk');
     button.type='button';
     button.dataset.reviewReportId=report.report_id;
     badgeReports.set(button,report);
-    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
-    dot.setAttribute('aria-hidden','true');
-    button.append(dot,document.createTextNode(riskText(report)));
-    button.setAttribute('aria-label',riskText(report));
-    button.addEventListener('click',()=>void openReport(report.report_id).catch(error=>{
-      button.title=error.message;
-      button.textContent=error.message;
-    }));
+    badgeWords(button,report);
+    const said=error=>{
+      if(error)button.dataset.reportError=error.message;
+      else delete button.dataset.reportError;
+      badgeWords(button,report);
+    };
+    button.addEventListener('click',()=>void openReport(report.report_id).then(()=>{
+      if(button.dataset.reportError)said(null);
+    },said));
     return button;
   };
   const ruleNames={literal_arithmetic:'印刷算式',numeric_domain:'取值范围',percentage:'比例与计数',sum:'分项合计',sd_se:'SD / SE 关系',cross:'同一量交叉核对',grid_mean:'离散量均值',test_p:'统计量与 p 值',raw_summary:'原始数值摘要',ci_p:'置信区间与 p 值'};
@@ -813,9 +827,7 @@
     for(const button of document.querySelectorAll('.paper-review-report-risk')){
       const report=badgeReports.get(button);
       if(!report)continue;
-      const dot=button.firstElementChild;
-      button.replaceChildren(dot,document.createTextNode(riskText(report)));
-      button.setAttribute('aria-label',riskText(report));
+      badgeWords(button,report);
     }
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   document.addEventListener('click',event=>{

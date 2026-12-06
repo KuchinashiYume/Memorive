@@ -3665,8 +3665,10 @@
   /* "Source changed" and the icon that processes the new version, on one line. */
   & .desktop-library-file-state { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   & :is(.desktop-library-file-state, .desktop-library-head-actions) .icon-button[aria-disabled="true"] { opacity:.52; cursor:not-allowed; }
-  /* The ✓ of the review in the head: the size of the close button beside it, so the two line up. */
+  /* The edit and ✓ icons in the head: ghost icons of 30, centred in the head as the close button beside them is
+     (toolbar-icons.css), so the three line up. */
   & .desktop-library-head-actions .desktop-toolbar-icon { --desktop-toolbar-size:30px; }
+  & .desktop-library-inspector-head > .desktop-library-head-actions { align-self:center; }
 }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {

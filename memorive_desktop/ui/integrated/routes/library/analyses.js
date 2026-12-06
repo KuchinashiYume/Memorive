@@ -6,8 +6,9 @@
    (inbox.card_analysis_readiness). A question asked in this window waits in the list with its inbox state and a way
    to its task until its version is there. Each delivered version (row.asked_analyses, with its review) is opened
    and confirmed on its own: its Analysis.md opens as the paper's files do (bridge.js), its ✓ sends
-   library.confirm_core_review with the version's id and hash. Keyed text is in messages.js; the questions are
-   shown as written. */
+   library.confirm_core_review with the version's id and hash. A confirmed version leaves this section and is listed
+   with the paper's files (files(), which view.js places after the card's files). Keyed text is in messages.js; the
+   questions are shown as written. */
 (() => {
   'use strict';
   const root = document.getElementById('desktop-library-preview');
@@ -45,6 +46,18 @@
   const named = (element, key, values = null) => {
     i18n.set(element, key, values, 'aria-label');
     i18n.set(element, key, values, 'tip');
+  };
+  // A version confirmed in review whose file is there: it goes to the paper's files (yume 12-06).
+  const filed = (entry) => entry.review?.review_confirmed === true && Boolean(entry.artifact_id)
+    && !(entry.review.review_missing || []).length;
+  // Its Analysis.md, opened as the paper's other files are (bridge.js).
+  const analysisFile = (entry) => {
+    const open = make('button', 'desktop-library-file-action desktop-link-external desktop-action-external', 'Analysis.md');
+    open.type = 'button';
+    open.dataset.artifactId = entry.artifact_id;
+    open.dataset.fileRole = 'product';
+    open.dataset.filename = 'Analysis.md';
+    return open;
   };
 
   const section = () => {
@@ -104,12 +117,8 @@
     words.append(question, meta);
     row.append(words);
     if (missing) return row;
-    // Opened as the paper's other files are (bridge.js): the open is recorded for this version alone.
-    const open = make('button', 'desktop-library-file-action desktop-link-external desktop-action-external', 'Analysis.md');
-    open.type = 'button';
-    open.dataset.artifactId = entry.artifact_id;
-    open.dataset.fileRole = 'product';
-    open.dataset.filename = 'Analysis.md';
+    // The open is recorded for this version alone.
+    const open = analysisFile(entry);
     const confirm = make('button', 'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-confirm');
     confirm.type = 'button';
     const ready = review.review_opened === true && review.review_confirmed !== true;
@@ -160,8 +169,9 @@
     // Drawn again for the same paper (the list was read again): a question being typed stays.
     const draft = shownId === id ? element.querySelector('.library-analysis-ask .field')?.value || '' : '';
     const refs = parsed(card.dataset.cardAnalysisRefs, null);
-    const versions = parsed(card.dataset.askedAnalyses, []);
-    const delivered = new Set(versions.map((entry) => entry.job_id));
+    const every = parsed(card.dataset.askedAnalyses, []);
+    const versions = every.filter((entry) => !filed(entry));
+    const delivered = new Set(every.map((entry) => entry.job_id));
     const mine = (asked.get(id) || []).filter((entry) => !entry.job_id || !delivered.has(entry.job_id));
     asked.set(id, mine);
     const heading = keyed('h4', 'library.analysis');
@@ -257,6 +267,20 @@
       }).catch(() => undefined);
     });
   };
+
+  // The confirmed versions as rows of the paper's file list, newest first: Analysis.md, then when it was made; the
+  // question is its tip.
+  const files = (card) => [...parsed(card?.dataset.askedAnalyses, [])].filter(filed).reverse().map((entry) => {
+    const row = make('span', 'library-analysis-file');
+    const open = analysisFile(entry);
+    open.dataset.desktopTip = entry.user_question || '';
+    open.dataset.desktopNoTranslate = 'true';
+    open.setAttribute('aria-label', `Analysis.md · ${entry.user_question || ''}`);
+    row.append(open);
+    if (entry.updated_at) row.append(make('small', '', i18n.dateTime(entry.updated_at)));
+    return row;
+  });
+  Memorive.libraryAnalyses = { files };
 
   const show = (card) => {
     const element = section();

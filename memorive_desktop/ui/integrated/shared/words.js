@@ -72,8 +72,7 @@ Memorive.words = (() => {
     '逻辑核查记录': ['Logic review record', '論理確認の記録'],
     // The name of the expression pack shipped with Memorive (product/desktop/assets/expression_packs/kaomoji/pack.json).
     '颜文字': ['Kaomoji', '顔文字'],
-    // The two review reports among a paper's files in the library (visible_kinds of documents/library/product_controller.py).
-    '数据分析摘要.md': ['Data review summary.md', 'データ確認の要約.md'],
+    // The logic review report among a paper's files in the library (visible_kinds of documents/library/product_controller.py).
     '逻辑分析报告.md': ['Logic review report.md', '論理確認レポート.md'],
     '模型评分': ['Model scores', 'モデルのスコア'],
     '模型资料与报价': ['Model details and prices', 'モデルの情報と価格'],

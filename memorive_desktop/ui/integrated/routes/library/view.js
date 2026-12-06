@@ -574,8 +574,14 @@
       productContainer.replaceChildren(...productFiles.map((product) => createFileButton({
         ...product,
         role:'product'
-      }))); 
-      q('#library-products-empty').hidden = productFiles.length > 0;
+      })));
+      // Analyses asked of the card and confirmed in review (analyses.js), after the card's own files and before the
+      // supporting ones.
+      const asked = isPaper ? Memorive.libraryAnalyses?.files(card) || [] : [];
+      const boundary = productContainer.querySelector('.is-support-boundary');
+      const before = boundary && (boundary.parentElement === productContainer ? boundary : boundary.parentElement);
+      asked.forEach((row) => productContainer.insertBefore(row, before || null));
+      q('#library-products-empty').hidden = productFiles.length + asked.length > 0;
       q('#library-files-section').hidden = isRefinement || isResearch;
 
       const refinementSection = q('#library-refinement-section');
