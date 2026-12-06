@@ -381,6 +381,7 @@
       workflow_kind:'CORE_DOCUMENT',
       workflow_nodes:workflowNodes,
       literature_review:projection.literature_review,
+      outcome:projection.outcome,
       progress:projection.progress,
       artifact_count:projection.artifacts?.rows?.length || 0,
       synthetic_only:false

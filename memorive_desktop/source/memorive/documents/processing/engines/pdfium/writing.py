@@ -126,11 +126,18 @@ class Writer:
         line_of = {id(w): line for line in page.lines for w in line.words}
         columns = _columns(page.lines, self.body)
         labels = self._figure_labels(page, taken)
-        blocks, paragraph = [], []          # paragraph: [(line, column)]
+        blocks, paragraph = [], []          # blocks: [(kind, text)] (_rejoined); paragraph: [(line, column)]
 
         def end_paragraph():
             if paragraph:
-                blocks.append('\n'.join(_marked(line, scripts) for line, _ in paragraph))
+                last, column = paragraph[-1]
+                if CAPTION.match(paragraph[0][0].text):
+                    kind = 'float'
+                elif column and _runs_on(last, column):
+                    kind = 'open'
+                else:
+                    kind = 'text'
+                blocks.append((kind, '\n'.join(_marked(line, scripts) for line, _ in paragraph)))
                 paragraph.clear()
 
         done, k = set(), 0
@@ -143,7 +150,7 @@ class Writer:
                     markdown = table_markdown(tables[table], line_of, lambda w, l: _word(w, l, scripts))
                     if markdown:
                         end_paragraph()
-                        blocks.append(markdown)
+                        blocks.append(('float', markdown))
                         done.add(table)
                 if table in done:
                     continue
@@ -152,7 +159,7 @@ class Writer:
                 if line is group.lines[0]:
                     end_paragraph()
                     text = '\n'.join(_marked(l, scripts) for l in group.lines)
-                    blocks.append(_PICTURE_TEXT.format(text) if group.in_picture else text)
+                    blocks.append(('labels', _PICTURE_TEXT.format(text) if group.in_picture else text))
                 continue
             level = self.heading_level(line)
             if level:
@@ -162,7 +169,7 @@ class Writer:
                     last = page.lines[k]
                     title += ('\n' if title.endswith(SOFT_HYPHEN) else ' ') + last.text
                     k += 1
-                blocks.append('#' * level + ' ' + _joined(title).replace('\n', ' '))
+                blocks.append(('heading', '#' * level + ' ' + _joined(title).replace('\n', ' ')))
                 continue
             column = _column_of(line, columns)
             if paragraph and self._new_paragraph(paragraph, line, column, page.lines[k] if k < len(page.lines) else None):
@@ -171,8 +178,8 @@ class Writer:
         end_paragraph()
         if page.asides:
             text = '\n'.join(line.text for line in page.asides)
-            blocks.append(_PICTURE_TEXT.format(text) if page.pictures else text)
-        return _joined('\n\n'.join(blocks)).strip()
+            blocks.append(('float', _PICTURE_TEXT.format(text) if page.pictures else text))
+        return _joined('\n\n'.join(_rejoined(blocks))).strip()
 
     # ---- paragraphs
 
@@ -237,6 +244,35 @@ class Writer:
         if numbers * 10 >= 6 * len(line.words) and len(line.words) >= 3 and line.size < .97 * self.body:
             return True
         return len(line.words) <= 6 and line.x1 - line.x0 < .55 * self.text_width
+
+
+def _runs_on(line, column):
+    """A line of running text that fills its column and stops inside a sentence. Not a row of a table or the
+    numbers of an axis that happen to be as wide: those have wide gaps between their words or are mostly numbers."""
+    left, right = column
+    gaps = [b.x0 - a.x1 for a, b in zip(line.words, line.words[1:])]
+    return (not _ENDED.search(line.text) and right - .15 * (right - left) <= line.x1 <= right + line.size
+            and len(line.words) >= 4 and max(gaps) < line.size
+            and sum(bool(_NUMBER_LIKE.match(w.text)) for w in line.words) * 2 < len(line.words))
+
+
+def _rejoined(blocks):
+    """The page's blocks in order, a sentence broken by a table or caption in one piece: where a paragraph's last
+    line fills its column and ends inside a sentence (kind open), then come only floats (tables and captions), and
+    then text in lower case, that text is the rest of the paragraph and the floats follow it. So a sentence running
+    from the foot of a column past a table at the top of the next stays one chunk (every blank line starts one).
+    Kinds: text, open (_runs_on), float, labels, heading. Labels (a figure's, or a formula's pieces) keep their
+    place and stop a join."""
+    out = []
+    for kind, text in blocks:
+        k = len(out)
+        while k and out[k - 1][0] == 'float':
+            k -= 1
+        if kind in ('text', 'open') and text[:1].islower() and 0 < k < len(out) and out[k - 1][0] == 'open':
+            out[k - 1:] = [(kind, out[k - 1][1] + '\n' + text), *out[k:]]
+        else:
+            out.append((kind, text))
+    return [text for _, text in out]
 
 
 class _Group:

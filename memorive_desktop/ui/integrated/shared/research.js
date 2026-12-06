@@ -192,7 +192,7 @@
       if(!state.result.recommendations.length)body.append(make('p','暂无符合条件的新候选'));
       for(const row of state.result.recommendations) {
         const card=make('article',null,'desktop-research-paper');
-        card.append(make('h4',row.position+'. '+row.title),make('p',row.authors.join('、')),make('small',row.sources.join(' / ')+' · '+(row.published_date||'日期未提供')));
+        card.append(make('h4',row.position+'. '+row.title),make('p',row.authors.join(Memorive.i18n.marks().comma)),make('small',row.sources.join(' / ')+' · '+(row.published_date||'日期未提供')));
         if(row.abstract){
           const more=make('details');
           more.append(make('summary','摘要'),make('p',row.abstract));

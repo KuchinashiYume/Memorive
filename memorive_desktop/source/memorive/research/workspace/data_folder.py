@@ -1,5 +1,6 @@
 """The data folder on the settings page (memo.memory_folder, memo.memory_folder_open,
-memo.rebuild_index). The rebuild (rebuild.py) runs on the workspace's Store in its own thread; its
+memo.rebuild_index). memo.memory_folder lists each project with its memory folder and the folders of the
+user's own it is bound to (project_folders.py). The rebuild (rebuild.py) runs on the workspace's Store in its own thread; its
 transaction holds the database, so other writes wait up to the busy timeout and can be retried, while
 reads go on.
 """
@@ -31,7 +32,9 @@ class DataFolder:
         if self.files is None:
             return {'path': None, 'projects': [], 'rebuild': rebuild, 'reason': 'NOT_A_DATA_FOLDER'}
         folders = self._folders()
-        projects = [{'id': row['id'], 'name': row['name'], 'path': str(folders[row['id']]) if row['id'] in folders else None}
+        # bound: the folders of the user's own the project is bound to (project_folders.py), where the page unbinds them
+        projects = [{'id': row['id'], 'name': row['name'], 'path': str(folders[row['id']]) if row['id'] in folders else None,
+                     'bound': [f['path'] for f in row.get('folders', []) if isinstance(f, dict) and f.get('path')]}
                     for row in self.workspace.store.list('project')]
         return {'path': str(self.files.path_for('PROJECTS')), 'projects': sorted(projects, key=lambda p: p['name']),
                 'rebuild': rebuild}

@@ -7,13 +7,16 @@ Timestamps and the quarantine file name are left out of the golden file.
 """
 import json
 from pathlib import Path
+import re
 
-from memorive.desktop.settings.contracts import default_settings
+from memorive.desktop.settings.contracts import STORE_SCHEMA_VERSION, default_settings
 from memorive.platform.json_files import canonical_sha256
-from memorive.desktop.settings.store import SettingsCorrupt, SettingsStore
+from memorive.desktop.settings.store import SettingsCorrupt, SettingsFromNewerVersion, SettingsStore
 from tests.characterize.golden import check
 
 HERE = Path(__file__).parent
+# One past the version this program writes.
+NEWER_STORE_VERSION = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), STORE_SCHEMA_VERSION)
 
 
 def _summary(store, result=None, error=None):
@@ -72,7 +75,6 @@ def test_loading_edited_and_foreign_files(tmp_path):
         "hand_edited_strict": _load(_store_with(tmp_path, "edited_strict", _hand_edit), recover_corruption=False),
         "field_added_by_newer_version": _load(_store_with(tmp_path, "extra", lambda v: v.update(new_field=1))),
         "settings_field_added": _load(_store_with(tmp_path, "inner_extra", lambda v: v["settings"].update(new_section={}))),
-        "newer_store_version": _load(_store_with(tmp_path, "newer", lambda v: v.update(schema_version="SettingsStoreEnvelope-v8"))),
         "revision_negative": _load(_store_with(tmp_path, "revision", lambda v: v.update(revision=-1))),
         "checksum_lowercase": _load(_store_with(tmp_path, "lower", lambda v: v.update(settings_sha256=v["settings_sha256"].lower()))),
         "not_json": _load(_store_with(tmp_path, "garbage", raw=b"{not json")),
@@ -81,6 +83,23 @@ def test_loading_edited_and_foreign_files(tmp_path):
         "a_list": _load(_store_with(tmp_path, "list", raw=b"[]")),
     }
     check("settings_store_loading", cases, HERE)
+
+
+def test_a_file_from_a_newer_version_is_refused_and_left_as_it_is(tmp_path):
+    """A newer program's settings are kept for it: loading names the version and touches nothing on disk."""
+    store = _store_with(tmp_path, "newer", lambda v: v.update(schema_version=NEWER_STORE_VERSION))
+    before = store.path.read_bytes()
+    files = sorted(p.name for p in store.profile_root.iterdir())
+    for recover in (True, False):
+        try:
+            store.load(recover_corruption=recover)
+        except SettingsFromNewerVersion as error:
+            assert str(error) == f"SETTINGS_STORE_SCHEMA_NEWER:{NEWER_STORE_VERSION}"
+        else:
+            raise AssertionError("a newer settings file was loaded")
+        assert store.path.read_bytes() == before
+        assert sorted(p.name for p in store.profile_root.iterdir()) == files
+        assert not store.recovery_receipt_path.exists()
 
 
 def test_saving(tmp_path):

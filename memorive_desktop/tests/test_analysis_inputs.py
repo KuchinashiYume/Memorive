@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -87,3 +88,25 @@ def test_the_model_s_claims_are_sorted_by_the_chunks_they_cite():
     assert [c.source_id["chunk_id"] for c in result.possibly_irrelevant] == [WEATHER.chunk_id]   # off topic wins
     assert [c.claimed_chunk_id for c in result.flagged_unsourced] == ["Paper#c99"]
     assert result.analysis_ref.startswith("A-") and result.ownership_binding_status == "matched"
+
+
+def test_a_cited_chunk_without_a_card_field_shows_its_pages():
+    model = Model(literature_support=[{"text": "Growth doubled at 37 C.", "source_chunk_id": GROWTH.chunk_id},
+                                      {"text": "Repainting happened.", "source_chunk_id": WEATHER.chunk_id}])
+    result = run(pack(replace(GROWTH, page_start=4, page_end=5), replace(WEATHER, page_start=7, page_end=7)), model)
+    text = result.render(language="en")
+    assert f"Paper · pp. 4–5 · {GROWTH.chunk_id}" in text
+    assert f"Paper · p. 7 · {WEATHER.chunk_id}" in text
+    assert "第 4–5 页" in result.render(language="zh")
+
+
+def test_a_chunk_without_page_marks_shows_no_page():
+    # Chunks of a text, web or Office file say page 0: no page in the citation, and none kept for it.
+    model = Model(literature_support=[{"text": "Growth doubled at 37 C.", "source_chunk_id": GROWTH.chunk_id}])
+    result = run(pack(replace(GROWTH, page_start=0, page_end=0)), model)
+    claim = result.literature_support[0]
+    assert "page_start" not in claim.source_id
+    assert f"Paper · {GROWTH.chunk_id}" in result.render(language="en")
+    claim.source_id.update(page_start=0, page_end=0)      # as an older result stored it
+    for language in ("en", "zh", "ja"):
+        assert f"Paper · {GROWTH.chunk_id}" in result.render(language=language)

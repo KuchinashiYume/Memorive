@@ -56,7 +56,7 @@
       facts=[t('记忆条数')+' '+ids.size,t('摘要引用消息')+' '+(message.context.summary_message_ids||[]).length,t('上下文字符数')+' '+message.context.chars];
     if(g)facts.push(t('回答风格')+' '+t(g.style.label));
     details.append(create('summary',t('使用的上下文'),'desktop-settings-disclosure'),create('p',facts.join(' · '),'memo-context-summary'));
-    if(message.search_words?.length)details.append(create('p',t('检索词')+' · '+message.search_words.join('、'),'memo-context-summary'));
+    if(message.search_words?.length)details.append(create('p',t('检索词')+' · '+message.search_words.join(Memorive.i18n.marks().comma),'memo-context-summary'));
     const engine=message.citations?.find(item=>item.ranking?.similarity_engine)?.ranking.similarity_engine;
     const mode=engine?.startsWith('dense_and_lexical')?'dense':engine?.startsWith('lexical_fallback')?'text':'';
     if(mode)details.append(create('p',Memorive.workflowPath.text(mode),'memo-context-summary'));

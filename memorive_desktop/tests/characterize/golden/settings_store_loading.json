@@ -150,26 +150,6 @@
   ],
   "recovery": null
  },
- "newer_store_version": {
-  "error": "SettingsFromNewerVersion: SETTINGS_STORE_SCHEMA_NEWER:SettingsStoreEnvelope-v8",
-  "file_fields": [
-   "revision",
-   "schema_version",
-   "settings",
-   "settings_sha256",
-   "template_id",
-   "updated_at"
-  ],
-  "file_is_defaults": false,
-  "file_revision": 1,
-  "loaded_is_defaults": false,
-  "loaded_language": null,
-  "loaded_revision": null,
-  "other_files": [
-   ".settings-write.lock"
-  ],
-  "recovery": null
- },
  "not_json": {
   "error": null,
   "file_fields": [

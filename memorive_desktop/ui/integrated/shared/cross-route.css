@@ -55,6 +55,8 @@ body {
 /* The head of every right panel stays at the top while the panel scrolls; its close button (×) is on the right. */
 .desktop-right-panel .inspector-head { position:sticky; z-index:4; top:-20px; margin:-20px -20px 16px; padding:18px 20px 14px; border-bottom:1px solid var(--border-subtle); background:var(--surface-raised); }
 .desktop-right-panel .desktop-detail-close { flex:0 0 auto; width:30px; min-height:30px; height:30px; padding:0; font-size:var(--memo-size-body); line-height:1; }
+/* Closing a panel or a part is the one close icon (LAYOUT.md); it sits in a heading or a field, so it is 30. */
+.desktop-toolbar-icon.desktop-action-close { --desktop-toolbar-size:30px; }
 .desktop-page-root .desktop-symbol-control { display:inline-flex; align-items:center; justify-content:center; padding:0; font-size:0 !important; }
 .desktop-page-root .desktop-symbol { width:18px; height:18px; flex:0 0 18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .desktop-page-root :is(.desktop-settings-disclosure-icon,.desktop-settings-category-chevron,.desktop-settings-api-chevron,.desktop-settings-cli-add-chevron) { display:inline-flex; width:18px; height:18px; align-items:center; justify-content:center; flex:0 0 18px; transition:transform 160ms ease; }

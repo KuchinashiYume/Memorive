@@ -400,7 +400,9 @@
         const relevant = row.role_relevant_metrics || [];
         for (const [metric, value] of Object.entries(row.display_metrics || row.metrics)) {
           const n = value && typeof value === 'object' ? value.value : value;
-          section.append(el('p', `${metricNames[metric] || metric}${relevant.includes(metric) ? ' · 相关' : ''}：${n == null ? '—' : typeof n==='number' ? Number(n.toFixed(2)) : n}`));
+          const line = el('p', `${metricNames[metric] || metric}${relevant.includes(metric) ? ' · 相关' : ''}：${n == null ? '—' : typeof n==='number' ? Number(n.toFixed(2)) : n}`);
+          line.dataset.words = 'source labelled parts';
+          section.append(line);
         }
         if (row.confidence_interval) section.append(el('small', `来源置信区间：${row.confidence_interval.join('—')}`));
         if (row.operational?.context_length) section.append(el('p', `上下文：${row.operational.context_length} tokens`));

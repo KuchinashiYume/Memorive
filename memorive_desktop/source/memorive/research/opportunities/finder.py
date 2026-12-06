@@ -207,13 +207,14 @@ def markdown(opportunities: list[dict], *, day: str, paper_count: int, earlier: 
                    'author_conclusion': t('作者结论', 'authors\' conclusion', '著者の結論'),
                    'boundary_conditions': t('边界条件', 'boundary conditions', '境界条件'),
                    'limitation': t('作者所述局限', 'stated limitation', '著者が述べた限界'), 'outlook': t('作者所述展望', 'stated future work', '著者が述べた展望')}
+    colon, opening, closing = t('：', ': ', '：'), t('（', ' (', '（'), t('）', ')', '）')
     counts = {kind: sum(o['kind'] == kind for o in opportunities) for kind in KINDS}
     lines = [f"# {t('研究机会', 'Research opportunities', '研究の機会')} · {day}", '']
     parts = t('，', ', ', '、').join(t('{0} {1} 条', '{1} {0}', '{0} {1} 件').format(kind_names[kind], counts[kind])
                                      for kind in KINDS if counts[kind])
     lead = t('从 {0} 篇论文中找到 {1} 条新的研究机会', 'From {0} papers, {1} new research opportunities',
              '{0} 本の論文から新しい研究の機会を {1} 件').format(paper_count, len(opportunities))
-    lead += (t('：', ': ', '：') + parts if parts else '') + t('。', '.', '。')
+    lead += (colon + parts if parts else '') + t('。', '.', '。')
     if earlier:
         lead += t('之前找到的 {0} 条不再重复列出，见研究机会页。', ' The {0} found before are not repeated here; see the opportunities page.',
                   '以前に見つけた {0} 件はここでは繰り返さず、研究の機会のページにあります。').format(earlier)
@@ -222,23 +223,23 @@ def markdown(opportunities: list[dict], *, day: str, paper_count: int, earlier: 
         lines += [t('这些论文里没有找到新的、有依据的分歧或缺口。', 'No new divergence or gap with enough support was found in these papers.',
                     'これらの論文には、新しく根拠のある相違や空白は見つかりませんでした。'), '']
     for number, item in enumerate(opportunities, 1):
-        lines += [f"## {number}. {kind_names[item['kind']]}：{_plain(item['title'])}", '',
-                  f"**{t('要追问的问题', 'Question to ask', '問うべき問い')}**：{_plain(item['question'])}", '',
-                  f"**{t('判断依据', 'Why', '根拠')}**：{_plain(item['reasoning'])}", '']
+        lines += [f"## {number}. {kind_names[item['kind']]}{colon}{_plain(item['title'])}", '',
+                  f"**{t('要追问的问题', 'Question to ask', '問うべき問い')}**{colon}{_plain(item['question'])}", '',
+                  f"**{t('判断依据', 'Why', '根拠')}**{colon}{_plain(item['reasoning'])}", '']
         for row in item['dimensions']:
-            lines.append(f"- {dimension_names[row['dimension']]}（{status_names[row['status']]}）：{_plain(row['note'])}")
+            lines.append(f"- {dimension_names[row['dimension']]}{opening}{status_names[row['status']]}{closing}{colon}{_plain(row['note'])}")
         if item['dimensions']:
             lines.append('')
-        lines += [f"**{t('建议怎么解决', 'How to resolve it', '解決の手がかり')}**：{_plain(item['suggestion'])}", '',
-                  f"**{t('局限', 'Limitations', '限界')}**：{_plain(item['limitations'])}", '',
+        lines += [f"**{t('建议怎么解决', 'How to resolve it', '解決の手がかり')}**{colon}{_plain(item['suggestion'])}", '',
+                  f"**{t('局限', 'Limitations', '限界')}**{colon}{_plain(item['limitations'])}", '',
                   f"**{t('证据', 'Evidence', '根拠となる記述')}**", '']
         order = [p['paper'] for p in item['papers']]
         for fact in sorted(item['evidence'], key=lambda f: order.index(f['paper'])):
-            place = '，'.join(part for part in (
+            place = t('，', ', ', '、').join(part for part in (
                 t('第 {0} 页', 'page {0}', '{0} ページ').format(fact['page']) if fact['page'] else '',
                 _plain(fact['section']) if fact['section'] else '') if part)
             quote = f" “{_plain(fact['quote'])}”" if fact['quote'] and fact['quote'] not in fact['text'] else ''
             lines.append(f"- 《{_plain(fact['paper_title'])}》· {field_names.get(fact['field'], fact['field'])}"
-                         + (f"（{place}）" if place else '') + f"：{_plain(fact['text'])}{quote}")
+                         + (f"{opening}{place}{closing}" if place else '') + f"{colon}{_plain(fact['text'])}{quote}")
         lines.append('')
     return '\n'.join(lines).rstrip() + '\n'

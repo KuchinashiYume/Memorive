@@ -178,6 +178,14 @@
     {
       "path": "contracts",
       "set_aside_because": "The contract documents and schemas of the discovery features, restored in full on 2026-11-15 as they were published. Their file names and texts carry the ids of the time they were written. They are to be sorted into current contracts, earlier versions and superseded ones and labelled or archived; their internal codes are cleaned separately, keeping the contract contents and the references between them."
+    },
+    {
+      "path": "memorive_desktop/tests/modules/research_recommendations/fixtures/p04_t07",
+      "set_aside_because": "Synthetic fixtures of candidate card staging, written with the discovery contracts above. Their file names and texts name each other and the contract fields by the ids of that time; tests/test_candidate_staging_materialized_revision.py runs on them. They are renamed together with the contracts."
+    },
+    {
+      "path": "memorive_desktop/tests/modules/research_recommendations/test_candidate_staging_authority.py",
+      "set_aside_because": "Stages a candidate card from the fixtures beside it and names two of their files by those fixtures' ids. It is renamed with them."
     }
   ]
 }

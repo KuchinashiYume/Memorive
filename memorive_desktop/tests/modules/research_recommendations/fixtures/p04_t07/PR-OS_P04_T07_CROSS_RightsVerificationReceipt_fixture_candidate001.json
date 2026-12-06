@@ -1,0 +1,14 @@
+{
+  "schema_version": "0.1",
+  "fixture_id": "P04-Retrieval-A0-RIGHTS-001",
+  "fixture_authority": "MEMORIVE_SELF_AUTHORED_PUBLIC_SAFE_SYNTHETIC",
+  "candidate_id": "P04-CAND-SYNTHETIC-001",
+  "work_cluster_id": "P04-WORK-SYNTHETIC-001",
+  "manifestation_id": "P04-MANI-SYNTHETIC-001",
+  "source_revision": "source-r001",
+  "access_status": "RIGHTS_VERIFIED",
+  "rights_basis": "MEMORIVE_SELF_AUTHORED_PUBLIC_SAFE_SYNTHETIC",
+  "source_sha256": "10A7C4BC0850AFACF472537A33DEE8CB9C484E26117EE3E5F7559D7C3D7DBBB8",
+  "external_retrieval_required": false,
+  "verified_at": "2026-08-11T00:00:00+09:00"
+}

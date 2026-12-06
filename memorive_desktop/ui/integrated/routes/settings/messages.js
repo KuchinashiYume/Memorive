@@ -6,4 +6,13 @@ Memorive.i18n.define({
   'settings.code.cli': ['CLI 配置 JSON', 'CLI configuration JSON', 'CLI 設定 JSON'],
   'settings.code.workflow': ['流程模型映射 JSON', 'Workflow Mapping JSON', 'フローモデル割り当て JSON'],
   'settings.browser.waiting': ['等待进度 {percent}%', 'Waited {percent}%', '待機 {percent}%'],
+  // The data review's automatic checks (the data review step of the document workflow).
+  'settings.numeric.title': ['自动核查', 'Automatic checks', '自動確認'],
+  'settings.numeric.limit': ['每篇最多自动核查', 'Automatic checks per paper at most', '1 本あたりの自動確認の上限'],
+  'settings.numeric.reset': ['恢复默认', 'Restore defaults', '既定に戻す'],
+  'settings.numeric.source.printed_arithmetic': ['印刷算式', 'Printed arithmetic', '印刷された計算式'],
+  'settings.numeric.source.table_percentage': ['比例表', 'Percentage tables', '割合の表'],
+  'settings.numeric.source.p_domain': ['p 值取值范围', 'p-value range', 'p 値の範囲'],
+  'settings.numeric.source.spread_domain': ['SD、SE 取值范围', 'SD and SE range', 'SD・SE の範囲'],
+  'settings.numeric.source.explicit_sd_se': ['写明的 SE = SD/√n', 'Written SE = SD/√n', '明記された SE = SD/√n'],
 });

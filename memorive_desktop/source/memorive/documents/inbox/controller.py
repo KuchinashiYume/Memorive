@@ -24,6 +24,7 @@ from memorive.documents.inbox.contracts import (
     WorkflowNotReady,
     batch_id_for,
     canonical_sha256,
+    checked_promoted_from,
     immutable,
     item_id_for,
     require_identifier,
@@ -55,6 +56,18 @@ def _freeze_selection(method):
         with self._dispatch_lock:
             return method(self,*args,**kwargs)
     return locked
+
+
+# The item of an analysis asked of a card (documents/workflow/card_analysis.py ITEM_KIND): it refers to a delivered card
+# and holds no file. Its request is made through request_card_analysis below.
+_CARD_ANALYSIS = "CARD_ANALYSIS"
+
+
+def _asked_fields(item: Mapping[str, Any]) -> dict[str, Any]:
+    """What an analysis asked of a card shows of its request: the card it is about and the question as typed."""
+    if item.get("item_kind") != _CARD_ANALYSIS:
+        return {}
+    return {"card_ref": immutable(item.get("card_ref")), "user_question": item.get("user_question")}
 
 
 class InboxController:
@@ -120,6 +133,8 @@ class InboxController:
 
     def _dropped(self, item) -> None:
         sha256 = item.get("content_sha256")
+        if item.get("item_kind") == _CARD_ANALYSIS:
+            return   # an analysis asked of a card holds no file of the paper
         if self.mover is not None and sha256 and not self.store.active_content_items(sha256, exclude_item_id=item["item_id"]):
             self.mover.dropped(sha256)
 
@@ -261,6 +276,8 @@ class InboxController:
                     # earlier: another reader may have saved into it since.
                     **({"held_elsewhere": dict(row["held_elsewhere"], sha256=str(content_sha).upper(), bytes=int(binding["bytes"]))}
                        if row.get("held_elsewhere") else {}),
+                    # The version of the research attachment it came from is the bytes bound here.
+                    **({"promoted_from": dict(row["promoted_from"], sha256=str(content_sha).upper())} if row.get("promoted_from") else {}),
                     "extension": str(preflight["extension"]),
                     "source_identity": immutable(binding["source_identity"]),
                     "source_handle_stable_during_copy": True,
@@ -324,11 +341,14 @@ class InboxController:
         source_kind: str = "picker",
         storage_location: str | None = None,
         held_elsewhere: Sequence[Mapping[str, Any] | None] | None = None,
+        promoted_from: Sequence[Mapping[str, Any] | None] | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
         """storage_location: where the papers go when they are processed; None: the default location.
         held_elsewhere: for each path, where its original stays (a PDF of Zotero or Obsidian; documents/storage/
-        external.py) or None; the inbox's copy of such a paper goes once it has been processed."""
+        external.py) or None; the inbox's copy of such a paper goes once it has been processed.
+        promoted_from: for each path, where Memorive kept the file before (a research attachment taken into the
+        library; contracts.py checked_promoted_from) or None."""
         accepted_request = require_identifier(request_id, "request_id")
         if source_kind not in {"picker", "drop", "sample"}:
             raise InboxError("INBOX_IMPORT_SOURCE_KIND_INVALID")
@@ -339,6 +359,9 @@ class InboxController:
             raise InboxError("INBOX_HELD_ELSEWHERE_INVALID") from None
         if len(elsewhere) != len(paths):
             raise InboxError("INBOX_HELD_ELSEWHERE_INVALID")
+        origins = [checked_promoted_from(value) for value in (promoted_from or [None] * len(paths))]
+        if len(origins) != len(paths):
+            raise InboxError("INBOX_PROMOTED_FROM_INVALID")
         if storage_location is not None:
             require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
@@ -405,6 +428,7 @@ class InboxController:
                     "updated_at": utc_now(),
                     **({} if storage_location is None else {"storage_location": storage_location}),
                     **({} if elsewhere[index] is None else {"held_elsewhere": elsewhere[index]}),
+                    **({} if origins[index] is None else {"promoted_from": origins[index]}),
                 }
             )
             if item_id not in batch["item_ids"]:
@@ -777,7 +801,9 @@ class InboxController:
     def retry_import(self, item_id: str, source: Path | str, *, retry_id: str) -> dict[str, Any]:
         require_identifier(retry_id, "retry_id")
         current = self.store.read_item(item_id)
-        if current["state"] != "ERROR" or not current.get("error", {}).get("retryable"):
+        # An analysis asked of a card imports nothing: a failed one is retried from its task.
+        if (current["state"] != "ERROR" or not current.get("error", {}).get("retryable")
+                or current.get("item_kind") == _CARD_ANALYSIS):
             raise InboxError("INBOX_IMPORT_RETRY_NOT_ALLOWED")
         self.store.update_item(
             item_id,
@@ -825,6 +851,14 @@ class InboxController:
                     lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None}),
                 )
             pending_intents.append(intent["intent_id"])
+        # An analysis asked of a card whose request stopped between its item and its intent: it says so instead of
+        # waiting as queued; asking again with the same request writes the intent (card_analysis.request).
+        with_intent = {intent["item_id"] for intent in self.store.list_intents()}
+        for item in self.store.list_items():
+            if (item.get("item_kind") == _CARD_ANALYSIS and item["state"] == "QUEUED" and not item.get("job_id")
+                    and item["item_id"] not in with_intent):
+                recovered.append(self._mark_error(item["item_id"], InboxError("INBOX_CARD_ANALYSIS_REQUEST_INCOMPLETE",
+                                                                              retryable=True)))
         return {
             "schema_version": "InboxRecoveryReceipt-v1",
             "recovered_item_ids": [row["item_id"] for row in recovered],
@@ -889,6 +923,7 @@ class InboxController:
         if self._uses_workflow(item):
             provider=getattr(self,'workflow_snapshot_provider',None)
             if provider:
+                # The plan (whether the analysis runs) is the workflow's, set in the settings; dispatch freezes it.
                 params['workflow_snapshot']=provider()
                 if params['workflow_snapshot'].get('configuration_ready') is not True:
                     raise WorkflowNotReady()  # before any intent is written (contracts.py)
@@ -896,6 +931,15 @@ class InboxController:
                     'data_bindings':item.get('data_review_bindings',[]),'source_sha256':item['content_sha256']}
         params_sha = canonical_sha256(params)
         intent_id = "intent_" + hashlib.sha256(f"{key}\0{params_sha}".encode("utf-8")).hexdigest()[:24]
+        if item["state"] == "ERROR":
+            # Queued, and unbound from the failed task it may name (that task is finished), before the intent is
+            # written: a worker taking the intent binds the new task only to a queued file, and takes a file that
+            # still names a task for a duplicate start. A crash before the intent leaves a queued file to start again.
+            self.store.update_item(
+                item_id,
+                "DISPATCH_QUEUED",
+                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None, "job_id": ""}),
+            )
         intent, replayed = self.store.enqueue_intent(
             {
                 "schema_version": "InboxDispatchIntent-v1",
@@ -913,13 +957,6 @@ class InboxController:
         )
         if failpoint == "after_enqueue":
             raise SimulatedCrash("SIMULATED_CRASH_AFTER_OUTBOX_ENQUEUE")
-        current = self.store.read_item(item_id)
-        if current["state"] == "ERROR":
-            self.store.update_item(
-                item_id,
-                "DISPATCH_QUEUED",
-                lambda row: row.update({"state": "QUEUED", "display_state": "已排队", "error": None}),
-            )
         return {"schema_version": "InboxDispatchEnqueueReceipt-v1", "intent": intent, "replayed": replayed}
 
     @_freeze_selection
@@ -1101,23 +1138,29 @@ class InboxController:
         }
         intent, replayed = self.store.update_intent(idempotency_key, state, receipt)
         if succeeded:
-            next_state = "HANDED_OFF" if terminal else "PROCESSING"
-            error = None
+            self._settle_item(intent["item_id"], "HANDED_OFF" if terminal else "PROCESSING", None, job_id)
         else:
-            next_state = "ERROR"
-            error = {
-                "schema_version": "InboxFileError-v1",
-                "code": reason_code,
-                "retryable": True,
-                "scope": "FILE",
-                "global_capability_block": False,
-            }
-        current = self.store.read_item(intent["item_id"])
+            self.record_dispatch_failure(intent["item_id"], reason_code, job_id=job_id)
+        return {"schema_version": "InboxDispatchReceiptResult-v1", "intent": intent, "replayed": replayed}
+
+    def record_dispatch_failure(self, item_id: str, reason_code: str, *, job_id: str | None = None) -> None:
+        """The file's task failed, or its dispatch was refused before the task ran (a resume whose kept files are
+        gone): the file shows the error and can be started again from the inbox."""
+        self._settle_item(item_id, "ERROR", {
+            "schema_version": "InboxFileError-v1",
+            "code": reason_code,
+            "retryable": True,
+            "scope": "FILE",
+            "global_capability_block": False,
+        }, job_id)
+
+    def _settle_item(self, item_id: str, next_state: str, error: Mapping[str, Any] | None, job_id: str | None) -> None:
+        current = self.store.read_item(item_id)
         if job_id and current.get("job_id") not in {None, "", job_id}:
             raise InboxError("INBOX_Core_JOB_BINDING_CONFLICT")
         if current["state"] != next_state or current.get("error") != error:
             self.store.update_item(
-                intent["item_id"],
+                item_id,
                 "DISPATCH_RECEIPT_RECORDED",
                 lambda row: row.update(
                     {
@@ -1130,7 +1173,6 @@ class InboxController:
                     }
                 ),
             )
-        return {"schema_version": "InboxDispatchReceiptResult-v1", "intent": intent, "replayed": replayed}
 
     def cancel_dispatch(self, item_id: str, *, idempotency_key: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)
@@ -1183,6 +1225,10 @@ class InboxController:
         skipped = []
         for item_id in accepted_item_ids:
             item = self.store.read_item(item_id)
+            if item.get("item_kind") == _CARD_ANALYSIS:
+                # Not a file: an analysis asked of a card is stopped from its task, and undo could not queue it again.
+                skipped.append({"item_id": item_id, "reason": "CARD_ANALYSIS_STOPPED_FROM_TASK"})
+                continue
             if item["state"] not in {"QUEUED", "ERROR"}:
                 skipped.append({"item_id": item_id, "reason": f"STATE_{item['state']}_INELIGIBLE"})
                 continue
@@ -1386,31 +1432,27 @@ class InboxController:
         # (a pending intent, still queued while the worker is full) runs with the workflow its intent froze, so it
         # waits for nothing. The workflow is asked once per projection.
         provider = getattr(self, "workflow_snapshot_provider", None)
-        waiting: set[str] = set()
-        embedding_status = None
+        waiting: dict[str, Mapping[str, Any]] = {}
         if provider:
             pending = {intent["item_id"] for intent in self.store.list_intents("PENDING")}
-            waiting = {
-                item["item_id"] for item in visible
-                if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending
-            }
-            if waiting:
+            items = [item for item in visible
+                     if item["state"] == "QUEUED" and self._uses_workflow(item) and item["item_id"] not in pending]
+            if items:
                 # The list only shows: when the workflow cannot be read (settings state, local models, document
                 # structure), the cards say "queued" as before and dispatch reports the error.
                 try:
                     snapshot = provider()
-                    ready = snapshot.get("configuration_ready") is True
-                    embedding_status = snapshot.get("embedding_status")
                 except Exception as error:  # noqa: BLE001
                     _LOG.warning("inbox projection: workflow snapshot failed (%s)", type(error).__name__)
-                    ready = True
-                if ready:
-                    waiting = set()
+                    snapshot = {"configuration_ready": True}
+                if snapshot.get("configuration_ready") is not True:
+                    waiting.update({item["item_id"]: snapshot for item in items})
         cards = []
         for item in sorted(visible, key=key):
             state = item["state"]
             is_refinement = item.get("item_kind") == "SESSION_REFINEMENT"
-            selectable = state in {"QUEUED", "ERROR"} and not is_refinement
+            asked = item.get("item_kind") == _CARD_ANALYSIS
+            selectable = state in {"QUEUED", "ERROR"} and not is_refinement and not asked
             cards.append(
                 {
                     "item_id": item["item_id"],
@@ -1424,7 +1466,8 @@ class InboxController:
                     **self._execution_presentation(item),
                     "execution_waiting": bool(item.get('execution_waiting')),
                     "waiting_for_models": item["item_id"] in waiting,
-                    "embedding_status": embedding_status if item["item_id"] in waiting else None,
+                    "embedding_status": waiting[item["item_id"]].get("embedding_status") if item["item_id"] in waiting else None,
+                    "waiting_for_steps": list(waiting[item["item_id"]].get("readiness_blockers") or []) if item["item_id"] in waiting else [],
                     "starred": bool(item.get("starred")),
                     "workload": item.get("workload"),
                     "error": item.get("error"),
@@ -1436,11 +1479,13 @@ class InboxController:
                             else {"QUEUED", "ERROR"}
                         )
                         and not batch_mode
+                        and not asked
                     ),
+                    **_asked_fields(item),
                     "selectable": selectable if batch_mode else False,
                     "selection_disabled_reason": None if selectable else ("处理中不可批量操作" if state == "PROCESSING" else "导入中不可批量操作"),
                     "preview_mode": "NONE"
-                    if item.get("item_kind") == "SESSION_REFINEMENT"
+                    if item.get("item_kind") in {"SESSION_REFINEMENT", _CARD_ANALYSIS}
                     else "PROPERTY_ONLY"
                     if item.get("extension") in {".docx", ".pptx", ".xlsx"}
                     else "READ_ONLY_PREVIEW",
@@ -1472,9 +1517,34 @@ class InboxController:
             "queued_count": sum(1 for item in visible if item['state'] == 'QUEUED' or (item['state'] == 'PROCESSING' and item.get('execution_waiting'))),
             "visible_count": len(cards),
             "cards": cards,
+            "processed": self._processed(),
             "history": history,
             "global_capability_block_changes_file_state": False,
         }
+
+    def _outcome(self, job_id: str, *, look_for_files: bool) -> Mapping[str, Any] | None:
+        """What became of the task a file was handed to (documents/workflow/outcome.py), from the provider the
+        service sets (task_outcome_provider); None when there is none or the task cannot be read."""
+        provider = getattr(self, "task_outcome_provider", None)
+        if provider is None:
+            return None
+        try:
+            return provider(job_id, look_for_files=look_for_files)
+        except Exception as error:  # noqa: BLE001 - the list only shows; the task page reports the error
+            _LOG.warning("inbox: outcome of a handed-off task unreadable (%s)", type(error).__name__)
+            return None
+
+    def _processed(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Files handed to a document task, newest first: the 已处理 list. Their products are looked for only when
+        one is opened (item_detail)."""
+        handed = [item for item in self.store.list_items()
+                  if item["state"] == "HANDED_OFF" and item.get("job_id") and item.get("item_kind", "FILE") == "FILE"
+                  and (self.include_sample_projection or item.get("source_kind") != "sample")]
+        handed.sort(key=lambda item: (str(item.get("updated_at") or ""), item["item_id"]), reverse=True)
+        return [{"item_id": item["item_id"], "name": item["source_name"], "job_id": item["job_id"],
+                 "terminal_state": item.get("terminal_state"), "updated_at": item.get("updated_at"),
+                 "outcome": self._outcome(item["job_id"], look_for_files=False)}
+                for item in handed[:limit]]
 
     def item_detail(self, item_id: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)
@@ -1493,6 +1563,7 @@ class InboxController:
             "bound_locator": item.get("bound_locator"),
             "content_sha256": item.get("content_sha256"),
             **({"held_elsewhere": immutable(item["held_elsewhere"])} if item.get("held_elsewhere") else {}),
+            **({"promoted_from": immutable(item["promoted_from"])} if item.get("promoted_from") else {}),
             "storage_location": self._storage_location(item),
             "source_kind": item.get("source_kind"),
             "item_kind": item.get("item_kind", "FILE"),
@@ -1503,18 +1574,45 @@ class InboxController:
             "message_count": item.get("message_count"),
             "job_id": item.get("job_id"),
             "logic_review_selected":bool(item.get('logic_review_selected',False)),
+            **({"outcome": self._outcome(item["job_id"], look_for_files=True)}
+               if item["state"] in {"HANDED_OFF", "ERROR"} and item.get("job_id") else {}),
             "review_choice_frozen":bool(item.get('job_id') or self.store.has_pending_intent(item_id)),
             "data_review_bindings":immutable(item.get('data_review_bindings',[])),
             "error": immutable(item.get("error")),
+            **_asked_fields(item),
             "sample": item.get("source_kind") == "sample",
             "created_at": item.get("created_at"),
             "updated_at": item.get("updated_at"),
             "preview_mode": "NONE"
-            if item.get("item_kind") == "SESSION_REFINEMENT"
+            if item.get("item_kind") in {"SESSION_REFINEMENT", _CARD_ANALYSIS}
             else "PROPERTY_ONLY"
             if item.get("extension") in {".docx", ".pptx", ".xlsx"}
             else "READ_ONLY_PREVIEW",
         }
+
+    def request_card_analysis(self, request_id: str, card_ref: Any, source_ref: Any, user_question: Any) -> dict[str, Any]:
+        """Ask a question of a delivered card: a task of its own that runs 06 to 08 on that card and its chunks
+        (documents/workflow/card_analysis.py request). The window sends its request id, the card and chunks as the
+        paper's detail gives them (card_ref, source_ref) and the question as typed. The answer: QUEUED with item_id and
+        intent_id (job_id once the worker has started it; item_detail follows it), NOT_READY with the steps that have
+        no usable model (nothing is kept), or the first answer again for the same request id."""
+        require_identifier(request_id, "request_id")
+        requester = getattr(self, "card_analysis_requester", None)
+        if requester is None:
+            raise InboxError("INBOX_CARD_ANALYSIS_UNAVAILABLE")
+        from memorive.documents.workflow.card_analysis import CardAnalysisRefused
+        try:
+            return requester(request_key="desktop:" + request_id, card_ref=card_ref, source_ref=source_ref,
+                             user_question=user_question)
+        except CardAnalysisRefused as refused:
+            raise InboxError(str(refused)) from None
+
+    def card_analysis_readiness(self) -> dict[str, Any]:
+        """Whether a question can be asked of a card now: the same readiness a request gets (no task, no call)."""
+        provider = getattr(self, "card_analysis_readiness_provider", None)
+        if provider is None:
+            raise InboxError("INBOX_CARD_ANALYSIS_UNAVAILABLE")
+        return provider()
 
     def close_session(self) -> dict[str, Any]:
         pending = [item for item in self.store.list_items() if item["state"] == "TRASHED"]

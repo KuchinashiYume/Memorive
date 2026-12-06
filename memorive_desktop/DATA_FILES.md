@@ -63,10 +63,15 @@ them yet. Folders that only change their name or place (paper folders to `librar
 `runtime/` and so on) keep their present names in v2.00.
 
 A paper folder is found through its job, as before; a later version gathers them under `library/papers/`.
-Paper folders stay as they are inside. The two reports the library shows as `数据分析摘要.md` and
+Paper folders stay as they are inside. The two reports the library shows as `DataReview.md` and
 `逻辑分析报告.md` are `checks/data.md` and `checks/logic.md` in the folder, written again when a newer one is
 published; reports published before were saved beside the products as `<report id>.md` and are still read there.
-`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A note of the user on a
+`data.jsonl` has one line for the report and one per finding (each with its rule), written whole like `[Chunks]`. A data report
+from v2.10 on (`LiteratureDataReport-v2`) also holds `numeric_review`: the automatic checks the task froze from the settings
+(`workflow_config.numeric_review_policy`: sources, limit, rule and format versions), the fixed limits, the source of each rule
+(an automatic source or `SUBMITTED`, bound to the paper in the inbox), and per source whether it was on and how many rules it
+found, how many of those a rule bound by hand with the same id took the place of, and how many it chose, completed and left
+out by the limit. Reports before it, and the card-gap rechecks of those, have no such field and are read as they are. A note of the user on a
 finding is a line of `review.jsonl` (written before its row in the review database); the review service's start
 gives the database the notes the files hold and writes the files for notes only the database holds. When the review database is lost, the start first makes the review job of each document job again (from the job's own snapshot) where `checks/history/` holds its reports, takes each report whose `report_sha256` holds, and the current one `data.jsonl` / `logic.jsonl` names; a location offline is looked at again at the next start.
 
@@ -240,6 +245,47 @@ Zotero's library, item and attachment keys, the Short Title, the short name made
 `edited_short_name` when the user renamed the paper in the library (`library.rename_paper`). A later sync keeps the
 user's name; renaming to "" removes it. The last line of an id counts, and a sync that changes nothing writes no
 line. Folder and file names do not follow the short name in v2.00.
+
+## Analyses asked of a card
+
+A question asked of a paper's delivered card (`documents/workflow/card_analysis.py`) is a task of its own, plan
+`{"version": 2, "kind": "analysis_for_card"}`, steps 06, 07, 08 and the human review 09. It reads the card and the chunks the card's task
+delivered, copied into its own job folder (`core_stages/card_analysis_input/`) and checked against their hashes; it
+writes nothing of the card's task.
+
+Its job's `resolved_task_input.card_analysis` (`MemoriveCardAnalysisInput-v1`) is what it was frozen with:
+
+| Field | Meaning |
+| --- | --- |
+| `user_question`, `question_origin` | the question as the user typed it, any language; `user` |
+| `card_ref` | the card: `source_sha256` (the original), `job_id` (the card's task), `artifact_id` `core-card`, `sha256` |
+| `source_ref` | the chunks: `job_id`, `source_sha256`, `chunks_ref` `{artifact_id: core-chunks, sha256}` |
+| `locators` | where the card's task bound the two files |
+| `card_task_embedding` | how the card's task embedded its chunks; 06 uses the vectors only with the same embedding today |
+| `original_at_request` | whether the original could be opened when the question was asked: `PRESENT`, `MISSING`, `CHANGED`, `OFFLINE` |
+| `request_key` | the asker's namespace and request id; the same key gives back the same task |
+
+Its `worker_result.json` has `plan_version` 2, `card_ref` (the card it was made from) and one entry in
+`analysis_versions`: `job_id`, `artifact_id` `core-analysis` and `sha256` of the delivered analysis (the revised one
+when 08 revised it), `based_on_card`, `user_question`, `output_language`, `context_ref`, `judgment_ref` and
+`human_review_ref` (the context pack, the check and the review package delivered with it), `checks` and
+`source_scope`. `source_scope` is what was read:
+`sent_blocks` (each block sent to the analysis model, with its member chunks, section and pages), `retrieval` and
+`source_chunks_reason` (why the chunks alone were used), what 06 left out, and `checked_chunk_ids` (what 08 checked).
+Tasks of the full plan write the same entry for their own analysis, without the question fields.
+
+Its products are `core-context-pack`, `core-analysis`, `core-judgment-review` and `core-human-review` (the review
+package of this analysis; the card task's package is of the card); there is no folder manifest (the paper's folder
+is the card task's).
+
+The library's `paper_review_state.json` keeps the review of each such analysis apart, under `subjects`, keyed
+`analysis:<job>:<sha256>`: the file opened, when, and when confirmed. The paper's own receipts in `versions` are as
+before; programs before v2.10 read the file and write `subjects` back unchanged.
+
+An app's request through a connection (`memo.job_submit` kind `analysis_for_card`) is a `connector_action` with
+`card_ref` and `source_ref`; the desktop keeps what it saw of the task in its `observation` (task, state, the analysis
+and its version record), which `memo.job_status` gives. The document's `processing.card_analysis_refs` holds the card
+and chunks of its delivered task, as `memo.outputs` gives them.
 
 ## The order of a write
 

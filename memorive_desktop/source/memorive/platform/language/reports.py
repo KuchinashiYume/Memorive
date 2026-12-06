@@ -92,6 +92,8 @@ COPY={
  '- 摘要：这份报告没有模型摘要。':('- Summary: this report has no model summary.','- 要約：このレポートにはモデルによる要約はありません。'),
  '- 报告编号：{v0}，第 {v1} 版':('- Report id: {v0}, revision {v1}','- レポート番号：{v0}、第 {v1} 版'),
  '，取代 {v0}':(', replaces {v0}','。{v0} を置き換え'),
+ # Between a label and its text.
+ '：':(': ','：'),
 }
 
 def tr(key, *values):

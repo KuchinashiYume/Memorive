@@ -11,6 +11,7 @@ import re
 from typing import Any, Mapping
 import unicodedata
 
+from memorive.documents.data_review import policy as numeric_review
 from memorive.platform.json_files import canonical_json_bytes
 from memorive.platform.sensitive import scan_sensitive
 from memorive.models.capabilities import (
@@ -23,8 +24,8 @@ from memorive.models.request_options import validate_reasoning
 from memorive.models.validation.request_template import validate_template
 
 
-SETTINGS_SCHEMA_VERSION = "SettingsTemplate-v7"
-STORE_SCHEMA_VERSION = "SettingsStoreEnvelope-v7"
+SETTINGS_SCHEMA_VERSION = "SettingsTemplate-v9"
+STORE_SCHEMA_VERSION = "SettingsStoreEnvelope-v9"
 MODES = frozenset({"NORMAL", "ADVANCED", "DEVELOPER"})
 PLANS = frozenset({"ECONOMY", "STANDARD", "HIGH_QUALITY", "MAXIMUM"})
 CONNECTION_STATES = frozenset({"UNVERIFIED", "AVAILABLE", "INVALID"})
@@ -54,7 +55,7 @@ WORKFLOW_DEFINITIONS = (
     ("transport_review", "Card 搬运类校核", False, True, "AUTO_HETEROGENEOUS"),
     ("card_admission", "Card 准入", True, False, None),
     ("context_pack", "Context Pack", True, True, None),
-    ("analysis", "Analysis 分析", True, True, "ANALYSIS_PROFILE"),
+    ("analysis", "Analysis 分析", False, True, "ANALYSIS_PROFILE"),
     ("judgment_review", "判断类异源核对", False, True, "AUTO_HETEROGENEOUS"),
     ("human_judgment", "人类最终判断", True, False, None),
     ("logic_review", "逻辑分析（按文献选择）", False, True, None),
@@ -83,7 +84,7 @@ EXCLUSIVE_BUILTIN_PROFILE_OWNERS = {
 LOCKED_ENABLED_IDS = frozenset(
     row[0] for row in WORKFLOW_DEFINITIONS if row[2]
 )
-OPTIONAL_IDS = frozenset({"chunk_embedding", "transport_review", "judgment_review", "data_review", "logic_review"})
+OPTIONAL_IDS = frozenset({"chunk_embedding", "transport_review", "analysis", "judgment_review", "data_review", "logic_review"})
 NO_MODEL_IDS = frozenset({"card_admission", "human_judgment", "data_review"})
 DERIVED_PROFILE_IDS = frozenset(PROFILE_SOURCE_BY_NODE)
 
@@ -153,7 +154,9 @@ def _integer(
 
 
 def _enabled_by_default(node_id):
-    return node_id != "chunk_embedding"
+    # Analysis is the default for new tasks: a new profile makes the base card only. Settings from
+    # earlier releases keep it on (store.py), since every paper was analysed before.
+    return node_id not in {"chunk_embedding", "analysis"}
 
 
 def default_settings(
@@ -202,7 +205,8 @@ def default_settings(
         "model_services": [],
         "cli_services": cli_services,
         "credential_references": [],
-        "workflow": {"nodes": nodes},
+        # numeric_review: which automatic numeric checks a new task's data review makes (documents/data_review/policy.py).
+        "workflow": {"nodes": nodes, "numeric_review": deepcopy(numeric_review.DEFAULT_CHOICE)},
         "preferences": {
             "document_viewer": "INTERNAL",
             "auto_open_preview": True,
@@ -738,7 +742,7 @@ def _validate_credential_references(value: Any) -> list[dict[str, Any]]:
 def _validate_workflow(value: Any) -> dict[str, Any]:
     if not isinstance(value, Mapping):
         raise ValueError("WORKFLOW_TYPE_INVALID")
-    _exact_fields(value, {"nodes"}, "WORKFLOW")
+    _exact_fields(value, {"nodes", "numeric_review"}, "WORKFLOW")
     nodes = value["nodes"]
     if not isinstance(nodes, list):
         raise ValueError("WORKFLOW_NODE_DENOMINATOR_DRIFT")
@@ -822,7 +826,7 @@ def _validate_workflow(value: Any) -> dict[str, Any]:
         )
         if node_id == "ingest" and "fallback_profile_ref" in row:
             accepted[-1]["fallback_profile_ref"] = fallback_ref
-    return {"nodes": accepted}
+    return {"nodes": accepted, "numeric_review": numeric_review.checked_choice(value["numeric_review"])}
 
 
 def _validate_preferences(value: Any, mode: str) -> dict[str, Any]:
@@ -1110,6 +1114,8 @@ def settings_field_contract() -> dict[str, Any]:
             "PUBLIC",
             "diagnostic_only",
         ),
+        ("workflow.numeric_review.auto_sources", "set", list(numeric_review.AUTO_SOURCES), "USER", "PUBLIC", "next_job"),
+        ("workflow.numeric_review.max_auto_checks", "integer", numeric_review.MAX_RULES, "USER", "PUBLIC", "next_job"),
     ]
     preference_fields = [
         ("document_viewer", "enum", "INTERNAL", "immediate"),
@@ -1157,6 +1163,16 @@ def settings_field_contract() -> dict[str, Any]:
         "schema_version": "SettingsFieldContract-v1",
         "settings_schema_version": SETTINGS_SCHEMA_VERSION,
         "workflow_enabled_defaults": {node_id: _enabled_by_default(node_id) for node_id in WORKFLOW_IDS},
+        # What the settings page shows for the data review: the automatic sources it may turn off, the range of the
+        # automatic limit, and what stays fixed (read only). The page writes their names in its language.
+        "numeric_review": {
+            "auto_sources": list(numeric_review.AUTO_SOURCES),
+            "max_auto_checks": {"minimum": 1, "maximum": numeric_review.MAX_RULES},
+            "fixed": {"text_bytes": numeric_review.MAX_BYTES, "numeric_records": numeric_review.MAX_RECORDS,
+                      "checks": numeric_review.MAX_RULES, "seconds": numeric_review.TIME_BUDGET_SECONDS},
+            "versions": {key: value for key, value in numeric_review.frozen(numeric_review.DEFAULT_CHOICE).items()
+                         if key in {"rule_version", "format_version"}},
+        },
         "fields": [
             {
                 "path": path,

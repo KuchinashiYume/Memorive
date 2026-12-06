@@ -1,6 +1,7 @@
 """Explicit offline update maintenance; never constructs ProductApi or schedulers."""
 from __future__ import annotations
 import argparse
+from copy import deepcopy
 from contextlib import closing
 import hashlib
 import json
@@ -189,8 +190,9 @@ def migrate(profile: Path, operation: Path) -> dict:
 def migrate_contents(profile: Path) -> dict:
     """COMPATIBILITY (兼容): brings the data of an earlier version to this one. Only the isolated migration
     copy is writable in this function."""
-    from memorive.desktop.settings.store import SettingsStore
+    from memorive.desktop.settings.store import SettingsStore, keep_analysis_on
     from memorive.platform.folders import ProfileFolderManager
+    earlier_profile = (profile/'profile').is_dir() and any((profile/'profile').iterdir())
     folders = ProfileFolderManager(profile/'profile')
     settings_root = folders.path_for('SETTINGS')
     migrated = []
@@ -199,6 +201,16 @@ def migrate_contents(profile: Path) -> dict:
         updated = SettingsStore(settings_root).load(recover_corruption=False)
         migrated.append(dict(kind='existing_settings_loader', before_schema=old.get('schema_version'),
                              after_schema=updated.get('schema_version')))
+    elif earlier_profile:
+        # An earlier version that never saved settings analysed every paper; the upgrade keeps that. Only
+        # here: a new profile, or settings the user deleted, start with the base card (SettingsStore).
+        store = SettingsStore(settings_root)
+        initial = store.load(recover_corruption=False)
+        settings = deepcopy(initial['settings'])
+        keep_analysis_on(settings)
+        updated = store.save(settings, expected_revision=initial['revision'])
+        migrated.append(dict(kind='settings_initialized_for_upgrade', after_schema=updated['schema_version'],
+                             analysis_enabled=True))
     workspace = folders.path_for('WORKSPACE')/'research_workspace'
     if (workspace/'research_workspace_v1.sqlite3').exists():
         from memorive.research.workspace.file_kinds import data_files

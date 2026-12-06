@@ -12,6 +12,9 @@ from memorive.documents.inbox.contracts import InboxError, canonical_bytes, cano
 
 
 Mutator = Callable[[dict[str, Any]], None]
+# The item of an analysis asked of a card (documents/workflow/card_analysis.py ITEM_KIND): it carries the paper's
+# hash and holds no file of it.
+ANALYSIS_ITEM_KIND = "CARD_ANALYSIS"
 
 
 class InboxStore:
@@ -174,15 +177,19 @@ class InboxStore:
         if exclude_item_id is not None:
             query += " AND item_id!=?"
             parameters.append(exclude_item_id)
-        query += " ORDER BY item_id LIMIT 1"
+        query += " ORDER BY item_id"
         with closing(self._connect()) as connection:
-            row = connection.execute(query, parameters).fetchone()
-        return None if row is None else self._decode(row["record_json"])
+            rows = connection.execute(query, parameters).fetchall()
+        return next((item for item in map(self._decode, (row["record_json"] for row in rows))
+                     if item.get("item_kind") != ANALYSIS_ITEM_KIND), None)
 
     def active_content_items(self, content_sha256: str, *, exclude_item_id: str) -> list[dict[str, Any]]:
+        """The live items that hold a file of this content. An analysis asked of a card carries the paper's hash
+        and holds no file, so duplicates, file custody and storage never count it."""
         with closing(self._connect()) as connection:
             rows=connection.execute("SELECT record_json FROM items WHERE content_sha256=? AND item_id!=? AND state NOT IN ('TRASHED','DELETED','DEDUPLICATED') ORDER BY item_id",(content_sha256,exclude_item_id)).fetchall()
-        return [self._decode(row['record_json']) for row in rows]
+        return [item for item in (self._decode(row['record_json']) for row in rows)
+                if item.get('item_kind') != ANALYSIS_ITEM_KIND]
 
     def update_item(self, item_id: str, event_type: str, mutator: Mutator) -> dict[str, Any]:
         with closing(self._connect()) as connection:

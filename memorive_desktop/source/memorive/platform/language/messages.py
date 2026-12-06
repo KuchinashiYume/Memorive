@@ -53,7 +53,7 @@ def render(value, language):
         body=t('请在应用内查看详细信息。','Open the app for details.','詳細はアプリで確認してください。')
     elif key == 'runtime':
         name=p['display_name'] or t('文献处理' if p['core'] else '精炼对话','Document processing' if p['core'] else 'Conversation refinement','文献処理' if p['core'] else '会話の精製')
-        verb={'RUNNING':t('正在处理','in progress','処理中'),'SUCCEEDED':t('已完成','completed','完了'),'FAILED':t('失败','failed','失敗'),'CANCELLED':t('已取消','cancelled','キャンセル済み')}[p['state']]
+        verb={'RUNNING':t('正在处理','in progress','処理中'),'SUCCEEDED':t('已完成','completed','完了'),'FAILED':t('失败','failed','失敗'),'CANCELLED':t('已取消','canceled','キャンセル済み')}[p['state']]
         title=name+' · '+verb
         if p['state']=='RUNNING':
             body=t('正在处理，完成后可查看结果。','Processing is in progress. Results will be available when it finishes.','処理中です。完了後に結果を確認できます。')
@@ -64,7 +64,7 @@ def render(value, language):
                         ' The analysis context retained {retained} / {original} estimated tokens and omitted {dropped} evidence blocks. To include more evidence, select a model with a larger context and retry from context preparation.',
                         '分析用コンテキストには推定 {original} トークンのうち {retained} トークンを保持し、証拠ブロック {dropped} 件を除外しました。より大きなコンテキストのモデルを選び、分析資料の準備から再実行できます。').format(**p)
         elif p['state']=='CANCELLED':
-            body=t('任务已由用户取消。','The user cancelled this task.','ユーザーがタスクをキャンセルしました。')
+            body=t('任务已由用户取消。','The user canceled this task.','ユーザーがタスクをキャンセルしました。')
         else:
             body={'length':t('输出不完整。重新处理时将分段生成，可先调整模型。','The output is incomplete. Processing will be split on retry; you can change the model first.','出力が不完全です。再実行時は分割して生成します。先にモデルを変更できます。'),
                   'capacity':t('向量处理容量不足。可更换向量模型后分段重试。','Embedding capacity was exceeded. Change the embedding model and retry in segments.','ベクトル処理の容量を超えました。モデルを変更して分割再実行できます。')}.get(p['failure_kind'],t('未生成有效结果。请查看任务，可调整模型后重试。','No valid result was produced. Open the task for details; you can change the model and retry.','有効な結果を生成できませんでした。タスクの詳細を確認し、モデルを変更して再実行できます。'))

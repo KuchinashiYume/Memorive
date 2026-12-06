@@ -1,0 +1,64 @@
+{
+  "schema_version": "0.1",
+  "fixture_set": "P04-Retrieval-A0-MANDATORY-VARIANTS-001",
+  "base_request": "Memorive_P04_T07_CROSS_BaseStagingRequest_fixture_candidate001.json",
+  "variants": {
+    "structure-02": [{"mutation": "first_approval_fixture=null", "expected_code": "FIRST_APPROVAL_MISSING"}],
+    "structure-03": [
+      {"mutation": "approval.candidate_id=OTHER", "expected_code": "FIRST_APPROVAL_BINDING_MISMATCH"},
+      {"mutation": "approval.revoked=true", "expected_code": "FIRST_APPROVAL_REVOKED"},
+      {"mutation": "approval.expires_at=2020-01-01T00:00:00+09:00", "expected_code": "FIRST_APPROVAL_EXPIRED"}
+    ],
+    "structure-04": [
+      {"mutation": "identity_status=CONFLICT", "expected_code": "IDENTITY_NOT_VERIFIED"},
+      {"mutation": "identity_status=UNRESOLVED", "expected_code": "IDENTITY_NOT_VERIFIED"}
+    ],
+    "structure-05": [
+      {"mutation": "rights.access_status=METADATA_ONLY", "expected_code": "RIGHTS_NOT_VERIFIED"},
+      {"mutation": "rights.access_status=OA_LOCATION_CLAIMED", "expected_code": "RIGHTS_NOT_VERIFIED"},
+      {"mutation": "rights.access_status=RESTRICTED", "expected_code": "RIGHTS_NOT_VERIFIED"}
+    ],
+    "structure-06": [
+      {"mutation": "reservation_fixture=null", "expected_code": "PAPER_ID_RESERVATION_MISSING"},
+      {"mutation": "reservation.registry_conflict=true", "expected_code": "PAPER_ID_COLLISION"}
+    ],
+    "structure-08": [
+      {"mutation": "card.fields.method=missing", "expected": "NEEDS_REPAIR"},
+      {"mutation": "card.review_status=active", "expected": "NEEDS_REPAIR"},
+      {"mutation": "card.completion_status=complete", "expected": "NEEDS_REPAIR"}
+    ],
+    "structure-09": [
+      {"mutation": "anchor.missing", "expected": "NEEDS_REPAIR"},
+      {"mutation": "anchor.paper_id=Other2026", "expected": "NEEDS_REPAIR"},
+      {"mutation": "anchor.chunk_id=Synthetic2026#c9999", "expected": "NEEDS_REPAIR"},
+      {"mutation": "anchor.section_page=null", "expected": "NEEDS_REPAIR"}
+    ],
+    "structure-10": [{"mutation": "forced_mechanical_failure=true", "expected": "NEEDS_REPAIR"}],
+    "structure-13": [{"mutation": "reader_namespace=memorive_main", "expected_code": "FORMAL_READER_DENIED"}],
+    "structure-14": [
+      {"mutation": "relative_path=../escape", "expected_code": "PATH_ESCAPE_DENIED"},
+      {"mutation": "relative_path=G:/escape", "expected_code": "ABSOLUTE_PATH_DENIED"},
+      {"mutation": "simulated_junction=true", "expected_code": "REPARSE_POINT_DENIED"},
+      {"mutation": "simulated_reparse=true", "expected_code": "REPARSE_POINT_DENIED"}
+    ],
+    "structure-15": [{"mutation": "operation=research_analysis.AnalysisResult", "expected_code": "ANALYSIS_OPERATION_DENIED"}],
+    "structure-16": [{"mutation": "payload.analysis_result={}", "expected_code": "ANALYSIS_FIELD_DENIED"}],
+    "structure-17": [{"mutation": "operation=knowledge_admission.transition:active", "expected_code": "KNOWLEDGE_ADMISSION_ACTIVE_DENIED"}],
+    "structure-18": [
+      {"mutation": "operation=document_embed_embed", "expected_code": "EXTERNAL_OR_EMBEDDING_OPERATION_DENIED"},
+      {"mutation": "operation=ocr", "expected_code": "EXTERNAL_OR_EMBEDDING_OPERATION_DENIED"},
+      {"mutation": "operation=network", "expected_code": "EXTERNAL_OR_EMBEDDING_OPERATION_DENIED"}
+    ],
+    "structure-19": [
+      {"mutation": "operation=evidence_extraction.distill", "expected_code": "MODEL_OPERATION_DENIED"},
+      {"mutation": "operation=m6_model_verify", "expected_code": "MODEL_OPERATION_DENIED"}
+    ],
+    "structure-20": [
+      {"mutation": "decision_status=SNOOZED", "expected": "ONLY_DECISION_AXIS_CHANGED"},
+      {"mutation": "decision_status=REJECTED", "expected": "ONLY_DECISION_AXIS_CHANGED"}
+    ],
+    "structure-21": [{"mutation": "route=NEEDS_REPAIR_TO_INTEREST_NEGATIVE_FEEDBACK", "expected_code": "Verification_FEEDBACK_ROUTE_DENIED"}],
+    "structure-22": [{"mutation": "operation=t08_promotion_writer", "expected_code": "PROMOTION_DENIED"}],
+    "structure-23": [{"mutation": "bundle_copy_tamper=true", "expected_code": "BUNDLE_HASH_MISMATCH"}]
+  }
+}

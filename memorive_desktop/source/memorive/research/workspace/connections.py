@@ -122,6 +122,8 @@ class Connections:
         self.processing_submit = None
         self.processing_status = None
         self.processing_retry = None
+        # An analysis asked of a card: the desktop queues it (desktop_connections.py bind) and follows its task.
+        self.analysis_submit = None
         self.processing_bibliography = None  # a processed paper's bibliography changed in the app: its short name follows
         self.on_waiting = None  # called by the desktop's pump when an app sent papers to look through (product_api.py)
         self.said_online, self.said_waiting = float('-inf'), set()
@@ -747,7 +749,8 @@ class Connections:
         if self.processing_status:
             self.observed(document, self.processing_status(document))
             document = self.document(connection, source_id)
-        items.extend(dict(i, markdown=connected_notes.readable(i['markdown'], language)) for i in self.results_of(document))
+        items.extend(dict(i, markdown=connected_notes.readable(i['markdown'], language, i.get('places'), i.get('source_hash')))
+                     for i in self.results_of(document))
         job = (document.get('processing') or {}).get('job_id')
         places = job and self.ws.index.files.places
         if not (places and places.offline(job)):
@@ -958,17 +961,21 @@ class Connections:
         return {'status': 'EXPORTED', 'path': str(path), 'sha256': digest(body.encode('utf-8')), 'original_notes_modified': False}
 
     def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
-              source_ids=None):
-        """Queue an action for the desktop: ask, agent, process (the PDF) or process_retry. A question may be about some
-        papers only (source_ids). The same request id gives back the same action."""
+              source_ids=None, card_ref=None, source_ref=None):
+        """Queue an action for the desktop: ask, agent, process (the PDF), process_retry, or analysis_for_card (a question
+        asked of the paper's delivered card: card_ref and source_ref as memo.outputs gives them in the document's
+        processing, card_analysis_refs). A question may be about some papers only (source_ids). The same request id gives
+        back the same action."""
         connection = self.connection(connection_id)
-        if kind not in {'ask', 'agent', 'process', 'process_retry'}:
+        if kind not in {'ask', 'agent', 'process', 'process_retry', 'analysis_for_card'}:
             raise ValueError('CONNECTOR_ACTION_INVALID')
         if kind in {'ask', 'agent'} and not limited(question, 8000).strip():
             raise ValueError('QUESTION_INVALID')
         document = self.document(connection, source_id) if source_id else None
         if kind in {'process', 'process_retry'} and (not document or not document['path']):
             raise ValueError('ATTACHMENT_REQUIRED')
+        if kind == 'analysis_for_card':
+            card_ref, source_ref = self._asked_of_card(document, question, card_ref, source_ref)
         if thread_id:
             self.shared_thread(connection, thread_id)
         if client_id:
@@ -980,6 +987,8 @@ class Connections:
         if source_ids:
             self._materials(connection, source_ids)
             payload['source_ids'] = list(source_ids)
+        if kind == 'analysis_for_card':
+            payload.update(card_ref=card_ref, source_ref=source_ref)
         if client_id:
             payload.update(client_id=client_id, grant_revision=grant_revision)
         with self.store.tx() as db:
@@ -995,6 +1004,43 @@ class Connections:
                     raise ValueError('AUTOMATION_QUEUE_FULL')
             return self.store.put('connector_action', identity, connection['project'],
                                   dict(payload, request_hash=digest(payload), status='QUEUED', created_at=now()), db=db)
+
+    @staticmethod
+    def _asked_of_card(document, question, card_ref, source_ref):
+        """The card and chunks a question is asked of, checked as far as this side can: the question and the two
+        references by the desktop's own rules (documents/workflow/card_analysis.py), and that the card's source is the
+        file this connection brought in. The desktop checks them against the card's task when it takes the action."""
+        from memorive.documents.workflow.card_analysis import CardAnalysisRefused, question_of, references
+        if not document:
+            raise ValueError('SOURCE_REQUIRED')
+        try:
+            question_of(question)
+            card, source = references(card_ref, source_ref)
+        except CardAnalysisRefused as refused:
+            # An agent is told QUESTION_INVALID for a question, as for its other actions; the references keep the
+            # desktop's codes.
+            code = str(refused)
+            raise ValueError('QUESTION_INVALID' if code == 'CARD_ANALYSIS_QUESTION_INVALID' else code) from None
+        if card['source_sha256'] != str(document.get('file_hash') or '').upper():
+            raise ValueError('CARD_ANALYSIS_SOURCE_MISMATCH')
+        return card, source
+
+    def asked_analyses(self):
+        """Analyses asked of cards that the desktop took and that have not ended: the desktop follows them."""
+        with self.store.read() as db:
+            found = [r['id'] for r in db.execute("SELECT id FROM objects WHERE kind='connector_action' AND "
+                                                 "json_extract(body,'$.kind')='analysis_for_card' AND "
+                                                 "json_extract(body,'$.status')='DISPATCHED'")]
+        actions = [self.store.get('connector_action', identity) for identity in found]
+        return [a for a in actions if a and (a.get('observation') or {}).get('control_state') not in {'SUCCEEDED', 'FAILED', 'CANCELLED'}]
+
+    def observe_action(self, action_id, observation):
+        """Keep what the desktop saw of an action's task (an analysis asked of a card), when it changed, so memo.job_status
+        of another process can read it."""
+        with self.store.tx() as db:
+            fresh = self.store.get('connector_action', action_id, db=db)
+            if fresh and fresh.get('observation') != observation:
+                self.store.put('connector_action', action_id, fresh['project'], dict(fresh, observation=observation), db=db)
 
     def shared_thread(self, connection, thread_id):
         """A conversation of the connection's project that may be used outside the window; a temporary one stays in it."""
@@ -1057,6 +1103,12 @@ class Connections:
             self.ws.developer.authorize_action(action['client_id'], action['connection_id'], action['kind'], action.get('grant_revision'))
         connection = self.connection(action['connection_id'])
         document = self.document(connection, action['source_id']) if action['source_id'] else None
+        if action['kind'] == 'analysis_for_card':
+            if not self.analysis_submit:
+                raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')
+            if document['state'] != 'active':
+                raise ValueError('DOCUMENT_SOURCE_CHANGED')
+            return self.analysis_submit(action)
         if action['kind'] in {'ask', 'agent'}:
             asked = action.get('source_ids') or ([document['id']] if document else None)
             materials = self._materials(connection, asked) if asked else None

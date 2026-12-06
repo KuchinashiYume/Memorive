@@ -309,7 +309,8 @@ class CurrentTaskProductController:
         return deepcopy(snapshot)
 
     def bind_core_request(self, request: Mapping[str, Any]) -> dict[str, Any]:
-        """Bind the latest saved mapping to a new Core facade request."""
+        """Bind the latest saved mapping to a new Core facade request. Its processing plan (whether the
+        analysis runs) is the one set in the settings."""
 
         accepted = deepcopy(dict(request))
         if not self._is_core_job_type(accepted.get("job_type")):
@@ -629,7 +630,13 @@ class CurrentTaskProductController:
                 node['model_change_eligible']=False
                 node['enable_toggle_eligible']=False
                 node['recovery_request']=deepcopy(conflict)
+        result['outcome'] = self._outcome(job)
         return result
+
+    def _outcome(self, job: Mapping[str, Any]) -> dict[str, Any]:
+        """The task's outcome (documents/workflow/outcome.py), with its product files looked for now."""
+        from memorive.documents.workflow.outcome import job_outcome
+        return job_outcome(job, self._job_places, overrides=self._core_overrides(str(job['job_id'])))
 
     def _apply_node_control(self, job_id: str, action: str) -> None:
         identity = f"node-{action}-{uuid.uuid4().hex}"
@@ -1019,6 +1026,7 @@ class CurrentTaskProductController:
                     "recovery_request": task_projection.get("recovery_request"),
                     "workflow_nodes": workflow_nodes,
                     "literature_review":deepcopy(task_projection.get("literature_review")),
+                    "outcome": deepcopy(task_projection.get("outcome")),
                     "context_pack": deepcopy(context_pack_summary),
                     "progress": deepcopy(task_projection["progress"]),
                     "artifact_count": len(task_projection["artifacts"]["rows"]),
@@ -1505,6 +1513,11 @@ class CurrentTaskProductController:
                 ),
                 None,
             )
+            nodes = projection["graph"]["workflow_nodes"]
+            if failed_node is None and nodes and all(row.get("state") in {"COMPLETED", "DISABLED"} for row in nodes):
+                # Every step is done and the products did not reach the library (a delivery failure): the plan's
+                # last step (09) runs again from its saved input (the admitted card or the analysis), without a model.
+                failed_node = nodes[-1]
             if not isinstance(failed_node, Mapping):
                 raise ValueError("CURRENT_TASK_Core_FAILED_NODE_UNRESOLVED")
             resolved = job.get("snapshots", {}).get(

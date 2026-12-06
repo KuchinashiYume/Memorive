@@ -241,7 +241,7 @@ def test_only_execution_eligible_local_profile_can_create_refinement_task(
     for blocked_ref in ("profile-refinement-fake", "cli:qwen-code:qwen3-coder"):
         assert by_ref[blocked_ref]["execution_eligible"] is False
         assert by_ref[blocked_ref]["execution_status"] == "REFINEMENT_PROFILE_NOT_AVAILABLE"
-        assert "尚未验证可用" in by_ref[blocked_ref]["display_name"]
+        assert by_ref[blocked_ref]["disabled_reason"] == "该模型尚未验证可用"
 
     sessions.call(
         "sessions.refinement_settings_save",

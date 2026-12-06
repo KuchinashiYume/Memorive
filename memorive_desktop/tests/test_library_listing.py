@@ -1,4 +1,5 @@
-"""The library lists the files of finished document jobs without reading them.
+"""The library lists the files of finished document jobs without opening them; it reads only each job's own records
+of how its checks ran, once per job version.
 
 The library page asks for every row on each click. What the listing knows of a job (CoreProducts) is kept until
 the job's version changes; a file's content is compared with the job's record when the file is opened.
@@ -71,17 +72,25 @@ def desk(tmp_path):
 
 @pytest.fixture
 def no_reading(monkeypatch):
-    """Opening a file fails from here on."""
-    def refuse(self, *args, **kwargs):
-        raise AssertionError(f"opened {self.name}")
+    """Opening a file fails from here on, except the job's own records of what it delivered or where it failed:
+    the rows say how the job's checks ran (documents/workflow/outcome.py)."""
+    read_bytes, open_ = Path.read_bytes, Path.open
+    records = {"worker_result.json", "worker_failure_receipt.json"}
+
+    def refuse(original):
+        def opened(self, *args, **kwargs):
+            if self.name in records:
+                return original(self, *args, **kwargs)
+            raise AssertionError(f"opened {self.name}")
+        return opened
 
     def start():
-        monkeypatch.setattr(Path, "read_bytes", refuse)
-        monkeypatch.setattr(Path, "open", refuse)
+        monkeypatch.setattr(Path, "read_bytes", refuse(read_bytes))
+        monkeypatch.setattr(Path, "open", refuse(open_))
     return start
 
 
-def test_a_listing_opens_no_file(desk, no_reading):
+def test_a_listing_opens_no_product_file(desk, no_reading):
     no_reading()
     rows = desk.shown()
     assert set(rows) == {"core-source-document", "core-card", "core-folder-manifest"}
@@ -118,10 +127,32 @@ def test_a_file_that_changed_is_listed_and_refused_when_opened(desk):
 def test_files_that_are_missing_are_looked_for_again(desk):
     card = desk.folder / "[Card] Paper.md"
     card.rename(desk.root / "away.md")
+    # The paper's other files stay listed, and each row says which product is gone.
+    rows = desk.shown()
+    assert set(rows) == {"core-source-document", "core-folder-manifest"}
+    assert all([(m["artifact_id"], m["reason"]) for m in row["processing"]["missing_products"]] == [("core-card", "FILE_MISSING")]
+               for row in rows.values())
+    (desk.root / "away.md").rename(card)
+    rows = desk.shown()
+    assert "core-card" in rows and all(row["processing"]["missing_products"] == [] for row in rows.values())
+    # With every product gone, the job is one row that says so. Files found are kept until the job is read
+    # again (here: it changed); the task page looks at them each time it is opened.
+    for name in ("[Card] Paper.md", "[FolderManifest] Paper.json", "[PDF] Paper.pdf"):
+        (desk.folder / name).unlink()
+    desk.job["version"] += 1
     [row] = desk.products.rows()
     assert row["source_error_code"] == "Core_LIBRARY_FILENOTFOUNDERROR"
-    (desk.root / "away.md").rename(card)
-    assert "core-card" in desk.shown()
+
+
+def test_the_page_refresh_finds_a_file_deleted_after_the_listing(desk):
+    desk.shown()
+    (desk.folder / "[Card] Paper.md").unlink()
+    assert "core-card" in desk.shown()  # the job did not change: its files are known
+    desk.products.forget_files()  # library.refresh
+    rows = desk.shown()
+    assert "core-card" not in rows
+    assert all([(m["artifact_id"], m["reason"]) for m in row["processing"]["missing_products"]] == [("core-card", "FILE_MISSING")]
+               for row in rows.values())
 
 
 def test_the_rows_say_when_a_review_no_longer_holds(desk):
@@ -167,8 +198,53 @@ def test_a_paper_whose_task_did_not_end_well_is_not_said_to_await_review(desk, t
                                        core_artifact_provider=desk.products.rows)
     [paper] = library.call("library.list_artifacts", {"view": "literature", "status_filter": group})["rows"]
     assert (paper["status"], paper["partial_result"], paper["review_confirmed"]) == (status, state != "SUCCEEDED", False)
-    assert {file["display_name"] for file in paper["library_files"]} == {"数据分析摘要.md", *(["Card.md"] if state == "SUCCEEDED" else [])}
+    assert {file["display_name"] for file in paper["library_files"]} == {"DataReview.md", *(["Card.md"] if state == "SUCCEEDED" else [])}
 
+
+def test_a_data_report_of_an_earlier_version_and_a_new_one_are_both_shown_as_datareview(desk, tmp_path):
+    """The library shows a data report as DataReview.md (数据分析摘要.md before v2.10), in every language. Its
+    file keeps its name and bytes: a report of an earlier version lies beside the products as <report id>.md,
+    a new one is published to checks/history/. Both are listed, read and reviewed as before."""
+    from types import SimpleNamespace
+    from memorive.desktop.service.control_store import ControlStore
+    reviews = ReviewStore(desk.root / "core_jobs")
+    reviews.create(JOB, item_id="item-1", source_sha256=sha(PAPER), config={}, logic_selected=False)
+    earlier = {"report_id": "data-" + "a" * 24, "kind": "DATA", "source_id": JOB, "status": "PASS", "color": "GREEN", "scope": "ALL"}
+    earlier["report_sha256"] = digest(dict(earlier))
+    with reviews.connect() as db:
+        db.execute("INSERT INTO review_reports VALUES(?,?,?,?,?)", (earlier["report_id"], JOB, "DATA", "PUBLISHED", json.dumps(earlier)))
+    saved = "# 数据分析摘要\n\nStatus: PASS\n".encode("utf-8")
+    desk.add("core-data-review-" + earlier["report_id"], earlier["report_id"] + ".md", saved)
+    new = {"report_id": "data-" + "b" * 24, "kind": "DATA", "source_id": JOB, "source_sha256": sha(PAPER), "status": "COMPLETED",
+           "color": "GREEN", "scope": {"tables": 1}, "findings": []}
+    new["report_sha256"] = digest(dict(new))
+    products = desk.folder.parent
+    reviews.publish(JOB, new, products=products, binder=lambda artifact: desk.job["artifact_bindings"].append(
+        {"artifact_id": artifact.artifact_id, "locator": f"core-artifact:{JOB}:{artifact.path.relative_to(products).as_posix()}",
+         "sha256": artifact.sha256}))
+    reports = ["core-data-review-" + report["report_id"] for report in (earlier, new)]
+    for language in ("zh-CN", "en-US", "ja-JP"):
+        desk.products.language = lambda: language
+        desk.job["version"] += 1
+        rows = desk.shown()
+        assert [(rows[report]["kind"], rows[report]["display_name"]) for report in reports] == [("DataReview", "Paper · DataReview")] * 2
+    paths = [Path(rows[report]["private_path"]) for report in reports]
+    assert [(path.parent.relative_to(products).as_posix(), path.name) for path in paths] == [
+        ("[DOC_1] Paper", earlier["report_id"] + ".md"), ("checks/history", new["report_id"] + ".md")]
+    for report in reports:
+        LibraryProductController.read_core_entry_file(rows[report], root_field="artifact_root", path_field="private_path",
+                                                       sha256_field="content_sha256", error_scope="ARTIFACT")
+    assert paths[0].read_bytes() == saved  # nothing rewrites a file an earlier version saved
+    contracts = Path(__file__).resolve().parents[1] / "contracts" / "integration"
+    library = LibraryProductController(SimpleNamespace(call=lambda *_: {}), ControlStore(tmp_path / "control"), contracts,
+                                       tmp_path / "fixtures", tmp_path / "library", include_synthetic_projection=False,
+                                       core_artifact_provider=desk.products.rows)
+    [paper] = library.call("library.list_artifacts", {"view": "literature", "status_filter": "pending"})["rows"]
+    assert {file["file_name"]: file["display_name"] for file in paper["library_files"]} == {
+        "[Card] Paper.md": "Card.md", earlier["report_id"] + ".md": "DataReview.md", new["report_id"] + ".md": "DataReview.md"}
+    card = rows["core-card"]["artifact_id"]
+    library.paper_review.open(card)
+    assert library.get_artifact(card)["review_files_valid"] is True
 
 def test_a_reviewed_paper_is_read_again_when_a_file_was_written(desk, no_reading, tmp_path, monkeypatch):
     from types import SimpleNamespace

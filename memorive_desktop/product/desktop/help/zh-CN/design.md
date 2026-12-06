@@ -1,6 +1,6 @@
 # Memorive 设计文档
 
-v2.00 · 2026 年 11 月
+v2.10 · 2026 年 12 月
 
 写给要读懂、改动或评审这套代码的人。怎么用，看使用指南；改哪个文件、跑哪些测试，看随源码的 [DEVELOPING.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DEVELOPING.md)。路径从 `memorive_desktop/` 算起，`memorive/` 指 `source/memorive/`。
 
@@ -99,10 +99,31 @@ v2.00 · 2026 年 11 月
 | `06_CONTEXT_PACK` | 原文段、卡片、可选向量 → 材料包 | 原文或沿用 02 |
 | `07_ANALYSIS` | 材料包 → 分析 | 对话模型 |
 | `08_JUDGMENT_CROSS_CHECK` | 结论 + 所引的段 → 反驳意见 | 对话模型 |
-| `09_HUMAN_FINAL` | 人看过卡片和分析 → 确认记录 | 无 |
+| `09_HUMAN_FINAL` | 人看过卡片（和分析）→ 确认记录 | 无 |
 | `E2_LOGIC_REVIEW` | RawMD → 推理核查报告 | 单独选，API、命令行、本机都行 |
 
-拓扑有两版：旧任务是九个节点，新任务多 `E2_DATA_REVIEW`，旧任务的前缀编号不变。任务开始时把工作流定义、模型快照、提示词版本冻结进任务；运行中只能对还没开始的节点做本次覆盖（`TaskControlStore`）。一篇论文同时只跑一个任务；不同论文的不同节点在各自的队里并行，总容量 9。
+一个任务走哪几个节点，由它的处理计划定。计划写在工作流定义里（`processing_plan: {version, kind}`，定义格式 `MemoriveCoreWorkflowDefinition-v3`），`nodes` 只列这次要走的节点；09 每种计划都有：
+
+| 计划 `kind` | 版本 | 节点 | 09 交人看的 |
+|---|---|---|---|
+| `base_card` 基础卡 | 1 | 01、（`E2_DATA_REVIEW`）、02–05、09 | 卡片 |
+| `card_with_analysis` 卡片加分析 | 1 | 九个，新任务多 `E2_DATA_REVIEW` | 卡片、分析 |
+| `analysis_for_card` 补分析 | 2 | 06、07、08、09，用另一个任务交出的卡（[3.4](#34-分析)） | 分析 |
+
+计划只从设置里 07 的开关来（`workflow.nodes[analysis].enabled`），收件箱没有按篇的选项。新装默认关，做基础卡。此前的版本都做分析，所以设置迁到 v8 时把分析设为开（`keep_analysis_on`），迁移收据记 `analysis_kept_on`。升级时旧资料夹里有东西、设置文件却不在（比如升级前删掉了 `settings.json`），`update_maintenance` 也写一份分析开着的（`settings_initialized_for_upgrade`）。只有新装，或不经升级、自己删掉设置文件的，用默认。
+
+第一次派发成功时，计划随工作流定义、模型快照、提示词版本冻结进任务；重启、续跑、重试、回退都用冻结的这份，之后改设置不影响它。开工前的就绪检查只查这份计划用得到的节点，没配好的模型这次用不到就不挡。运行中只能对还没开始的节点做本次覆盖（`TaskControlStore`）。没有计划的旧定义按形状读：九个节点或多数值核查的十个，读成版本 0 的卡片加分析，能续跑，前缀编号不变；v1.01 以前开发版的八节点任务只读，续跑、重试报 `CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED`；不认识的计划版本拒绝（`CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED`）。一篇论文同时只跑一个任务；不同论文的不同节点在各自的队里并行，总容量 9。
+
+**一篇的结果**由 `documents/workflow/outcome.py` 按任务读一次，「当前任务」、收件箱、资料库都用这一份。交付记录 `worker_result.json` 的 `metrics` 记计划的版本和种类、04 和 08 的结果、卡片引用 `card_ref`、分析版本 `analysis_versions[]`。结果和设置的流程不同，有四种：
+
+| 状态 | 记法 | 页面写 |
+|---|---|---|
+| 按计划未做 | `analysis_disposition=NOT_PLANNED` | 基础卡 |
+| 用户跳过 | 跑到这一步时按设置跳过，记 `checks[节点].outcome=SKIPPED_BY_USER`；设置里关着、还没有核对记录的，记 `SET_TO_SKIP`，`chosen_in` 为 `TASK`（本次覆盖）或 `WORKFLOW`（流程设置） | 跳过核对 |
+| 失败 | `control_state=FAILED`，`failed_node_id` 指出错的节点；步骤都做完、交到资料库时出错的记 `failure_stage=delivery`，不指节点 | 出错的那一步；交付失败 |
+| 丢失 | `products[产物].availability=MISSING`：`BINDING_MISSING` 是没登记，`FILE_MISSING` 是登记了而文件不在；存放位置接不上记 `OFFLINE` | 缺 n 个文件；位置打不开 |
+
+该有哪些产物按计划算（`expected_products`）；丢失对着现在的存放位置查，记下查的时间。
 
 ### 3.2 转换、清理、切段、向量
 
@@ -154,13 +175,38 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 **06** 从原文取候选，启用 02 时沿用其向量空间，已知索引读取故障时回到原文，装成材料包：给反例留 3 个位置，先装受保护的反例，再按权重装其余；整块装或整块丢，不截断；`estimated_tokens ≤ token_hard_limit` 恒成立，上限按所选分析模型的容量算，装不下的记进消息。**07** 对一组固定的问题作答，结论带 `chunk_id`。**08** 只给结论和它引的段，不给全文和推理，要模型反驳；争议分 `overstatement`、`distortion`、`unsupported`、`out_of_scope`。它不改卡片状态。
 
+**补分析**（`documents/workflow/card_analysis.py`）对一张已交付的卡问一个问题，另开一个任务，计划 `analysis_for_card`。收件箱里记一条 `CARD_ANALYSIS`，指向那张卡，不带文件；派发意图冻结问题的原话（最多 4000 字）、卡和同一任务的片段（按任务、产物、哈希），以及卡的任务用的向量模型。worker 先把卡和片段按哈希抄进新任务自己的文件夹（`card_analysis_input`），执行器只读这两份抄件；文件不在或变了，任务停在第一步并写明原因。卡的任务用的向量模型和现在设置的相同，06 才用向量，否则只用片段，原因记进 06 的配置。
+
+- **请求**：`inbox.request_card_analysis` 带一个请求键。同一个键、同一张卡和片段、同一个问题，返回第一次的回执；换了卡、片段或问题，报 `CARD_ANALYSIS_REQUEST_CONFLICT`。再问一次就是新键、新任务、新的分析版本。07（或开着的 08）没有可用的模型时，回 `NOT_READY` 和缺的是什么（`MODEL_NOT_CONFIGURED`、`MODEL_CREDENTIAL_MISSING`），什么也不留；卡的任务给不出卡或片段，拒绝并给原因（`CARD_ANALYSIS_…`）。`inbox.card_analysis_readiness` 的 `analysis_on` 是设置里 07 的开关，只决定桌面上出不出问题框，Agent 的请求不因它被拒。
+- **版本**：每个补分析任务交出自己的材料包、分析、核对和 09 的复核包，在 `worker_result.json` 的 `analysis_versions` 里记下依据的卡（`based_on_card`：论文、任务、产物、哈希）。资料库按它把版本挂在卡下面。版本以任务和哈希为准，两次写出同样的文字也是两个版本；依据的卡已不是这篇现在显示的那张时，标「依据旧版卡片」，照样列着。复核确认过、文件还在的版本离开补分析一节，并进这篇的文件列表，排在卡片自己的文件之后、RawMD 这些辅助文件之前，写 Analysis.md 和生成时间。
+- **卡不动**：卡的任务的文件、绑定、复核都不改，卡的哈希不变。补分析的确认按版本（任务和哈希）单独记在复核状态文件的 `subjects` 下：确认它不算确认卡，卡的确认也不覆盖它。
+
 ### 3.5 两项核查
 
-**数值核查**（`data_review/engine.py`）不用模型，全程 `Decimal` / `Fraction`，带取整区间比较。上限：文本 4,000,000 字节、数值 20,000 个、规则 200 条、20 秒。自动规则只来自写明的语法：算式、表里的 `n/N (%)`（表注说加权的跳过）、带标签的 p、SD、SE 的值域、写明的 `SE = SD/√n`。其余八种规则由人绑定数值、唯一的原文和适用条件。结果五种：相容、不相容、信息不足、输入问题、不适用。颜色：有不相容为黄；至少完成一项、没有受限、全相容为绿；否则无色。
+**数值核查**（`data_review/engine.py`）不用模型，全程 `Decimal` / `Fraction`，带取整区间比较。固定上限写在 `data_review/policy.py`，不进设置：文本 4,000,000 字节、数值 20,000 个、每篇规则合计 200 条、一次计算 20 秒（每一步查一次是否超时）。结果五种：相容、不相容、信息不足、输入问题、不适用。颜色：有不相容为黄；至少完成一项、没有受限、全相容为绿；否则无色。
+
+自动规则只来自写明的语法，分五个来源：印刷算式 `printed_arithmetic`（原文写出的加减乘除）；比例表 `table_percentage`（未加权的计数、分母、百分比三列，或 `n/N (%)` 单元格，表注说加权的跳过）；p 值取值范围 `p_domain`（明确标为 p 的正文或表列在 0–1）；SD、SE 取值范围 `spread_domain`（标为 SD、SE、SEM 的表列不为负）；写明的 `SE = SD/√n` `explicit_sd_se`（同一段写出公式和三个值）。开哪几个来源、每篇最多自动核查多少项（1–200），在设置「当前流程模型映射」的 D 节点改，存为 `settings.workflow.numeric_review`，默认全开、200。新任务派发时，这份选择连同规则版本 `ExplicitNumericRules-v7`、格式版本 `LiteralNumericFormats-v6` 冻结进 `workflow_config.numeric_review_policy`（策略版本 1），计算时读冻结的这份。v2.10 以前的任务没有这份策略，按全部来源、200 条算；版本号和程序对不上的策略拒绝计算（`NUMERIC_REVIEW_POLICY_UNSUPPORTED`），旧任务不按新规则重算。
+
+人绑定的规则在收件箱这一篇的「数值核查规则」里填，随收件箱条目保存（`data_review_bindings`），不受设置里的来源开关影响，并先占 200 条的额度：自动规则最多取「每篇上限」和「200 减人工条数」中较小的一个；人工规则和某条自动规则同号时顶替它。每个数值要填原样写法和能唯一找到它的原文片段。规则共十种，印刷算式和取值范围只由程序生成，下面八种可以由人绑定，条件不填的记信息不足：
+
+| 规则 | 数值 | 适用条件 |
+|---|---|---|
+| 比例与计数 `percentage` | 计数、分母、百分比 | 未加权计数 |
+| 分项合计 `sum` | 各分项、合计 | 各部分互斥，各部分穷尽总体 |
+| SD / SE 关系 `sd_se` | SD、SE、n | SE 定义：独立、等权均值 |
+| 同一量交叉核对 `cross` | 两处数值 | 明确为同一量 |
+| 离散量均值 `grid_mean` | 均值、n | 离散步长、起点、等权 |
+| 统计量与 p 值 `test_p` | 统计量、p | 分布（正态、t、卡方、F）、尾部（双侧、上尾、下尾）、校正（只有未校正）；t 和卡方要自由度，F 要分子、分母自由度 |
+| 置信区间与 p 值 `ci_p` | 区间下限、上限、p | 检验与区间的关系（只核由同一双侧检验反演的区间）、显著性水平、原假设值 |
+| 原始数值摘要 `raw_summary` | 原始数值；可选报告的样本量、均值、标准差 | 缺失值处理（无缺失）、权重（等权）、标准差定义（样本或总体）；和报告值比，要确认原始值是该摘要全部的精确输入 |
+
+每种还要选舍入方式：四舍五入、向零截断、未舍入。报告记下所用的设置，以及每个来源找到、选入、因上限未查、被人工顶替的条数。
 
 **逻辑分析**（`data_review/logic.py`）按容量选一种请求：全文；全文装不下但去重后装得下，用无损的行片段字典；再不行切成最多 64 段，另发一轮跨段比较，只带各段清单和选中的原文行。每条发现要引原文行，程序逐字核对。`PRIORITY` 需要写明条件、两处不同的段落、影响到主要结论、备选解释已排除、不缺材料，少一样降为 `CLARIFY` 并写原因。有 `PRIORITY` 为红，有 `CLARIFY` 为黄，受限无色，否则绿。本机模型的请求不超过 24,000 字节，按需设上下文，回来看它报告读了多少 token，不够就算没查过。数值核查的结果作为线索带进请求，数量封顶 24 条。
 
 两份报告的意见另存，报告本身哈希封存，不可改。
+
+每次发布的报告存为论文文件夹里的 `checks/history/<报告号>.md`，任务绑定的、资料库列的都是这份；最新一份另写到 `checks/data.md`、`checks/logic.md`。较早版本发布的存在产物旁边，名为 `<报告号>.md`，照旧读取。资料库把数值核查报告列为 DataReview.md，逻辑核查报告列为逻辑分析报告.md，只是显示的名字，文件和内容不动。报告后面的标签是一个短词：未见疑点（绿）、需澄清（黄）、重要疑点（红）、核查受限（不分红黄绿）、已过时（报告对应的输入或任务版本变了）；整句在悬停提示里。
 
 ### 3.6 停、重试、重来
 
@@ -404,7 +450,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ## 8 模型考试
 
-针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、核对分析、读图、向量、重排、异常数据检出。榜单分数是通用能力，这里考的是“把这一步做对”。
+针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、读图、向量、重排、异常数据检出。核对分析有考试代码，题包没有发布，现在考不了。榜单分数是通用能力，这里考的是“把这一步做对”。
 
 | 项 | 规则 |
 |---|---|
@@ -424,7 +470,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 比的时候：节点、档位、思考程度要一样；模型有随机性，差几分不算，建议考全量，有疑问再考一次。历史成绩在 `model_validation/workflow_exam_scores/`，页面上还没有对比视图。
 
-〔待定：正式发布的包带不带题包，定了再写题目从哪来〕
+**题目从哪来。** 题目、答案、评分规则和图片都是作者合成的，没有用别人的论文，按 MIT 发布，说明在 `release_materials/EXAM_PACKS.md`。异常数据检出的题在源码里（`memorive/exams/assets/data_anomaly/`）。另外六步（读图、向量、抽卡片、核对卡片、重排、分析）的题包只在发布的安装包和便携版里，位置是 `_internal/memorive_model_evaluation/assets`，源码仓库和源码包里没有。从源码打包时给 `build_memorive.py --exam-packs <文件夹>` 才带上，不给就没有这六步的考试；`memorive/exams/resources.py` 先找包里，再找 `source/memorive_model_evaluation/assets`（和 `memorive/` 同在 `source/` 下）。核对分析的考试代码在 `memorive/exams/analysis_reviewer/`，题包没有发布，所以考不了。题目是公开的，模型可能见过，成绩适合和自己以前的比。
 
 **代码和测试。** `memorive/exams/`；`tests/test_exam_tiers.py`、`tests/test_scores.py`、`tests/test_specialized_exams.py`、`tests/test_data_anomaly_exam_cost.py`。
 

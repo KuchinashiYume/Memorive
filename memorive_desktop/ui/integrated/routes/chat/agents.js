@@ -73,7 +73,7 @@
     setAgentJSON('memo-desktop-agents',configs);
   }
   function agentIcon(label,fn,kind){
-    const b=button('',fn,'icon-button desktop-toolbar-icon desktop-toolbar-soft '+kind);
+    const b=button('',fn,`icon-button desktop-toolbar-icon desktop-toolbar-${kind==='desktop-action-close'?'ghost':'soft'} ${kind}`);  // closing is ghost everywhere (ui/LAYOUT.md)
     b.setAttribute('aria-label',t(label));
     b.dataset.desktopTip=t(label);
     return b;
@@ -94,7 +94,7 @@
     const head=create('header',null,'memo-inline-heading'),
       body=create('div',null,'memo-handoff-preview'),
       footer=create('footer',null,'memo-actions');
-    head.append(create('strong',t('在桌面 Agent 中继续')),agentIcon('关闭',()=>panel.remove(),'desktop-action-cancel'));
+    head.append(create('strong',t('在桌面 Agent 中继续')),agentIcon('关闭',()=>panel.remove(),'desktop-action-close'));
     panel.append(head,body,footer);
     q('#memo-chat-status').after(panel);
     panel.scrollIntoView({block:'nearest'});

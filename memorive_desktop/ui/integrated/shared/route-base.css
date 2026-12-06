@@ -2287,7 +2287,8 @@
 
 #desktop-settings-preview .desktop-settings-risk { display:grid; grid-template-columns:10px minmax(0,1fr) auto auto; align-items:center; gap:8px; }
 
-#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:start; gap:8px; }
+/* What a switched-off step means for new tasks: a yellow dot and its words, without a ground (one frame per block). */
+#desktop-settings-preview .desktop-settings-bypass-warning { display:grid; grid-template-columns:10px minmax(0,1fr); align-items:center; gap:8px; color:var(--text-secondary); font-size:var(--memo-size-small); }
 
 #desktop-settings-preview .desktop-settings-bypass-warning[hidden] { display:none; }
 
@@ -2712,17 +2713,16 @@
 
 #desktop-inbox-preview .desktop-inbox-preview-page { display:grid; min-height:110px; place-items:center; border:1px solid var(--border-subtle); background:var(--surface-raised); color:var(--text-secondary); }
 
-#desktop-inbox-preview .desktop-inbox-pdf-shell { display:grid; min-width:0; gap:10px; }
+:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-shell { display:grid; min-width:0; gap:10px; }
 
-#desktop-inbox-preview .desktop-inbox-pdf-toolbar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:8px; padding:7px; border:1px solid var(--border-default); border-radius:9px; background:color-mix(in srgb,var(--surface-raised) 94%,transparent); box-shadow:var(--shadow-soft); }
+:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-toolbar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:8px; padding:7px; border:1px solid var(--border-default); border-radius:9px; background:color-mix(in srgb,var(--surface-raised) 94%,transparent); box-shadow:var(--shadow-soft); }
 
-#desktop-inbox-preview .desktop-inbox-pdf-toolbar button { min-width:72px; }
 
-#desktop-inbox-preview .desktop-inbox-pdf-page-status { min-width:88px; color:var(--text-secondary); font-family:var(--memo-font-code); font-size:var(--memo-size-small); text-align:center; }
+:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-page-status { min-width:88px; color:var(--text-secondary); font-family:var(--memo-font-code); font-size:var(--memo-size-small); text-align:center; }
 
-#desktop-inbox-preview .desktop-inbox-pdf-canvas-wrap { min-height:280px; padding:10px; overflow:auto; border:1px solid var(--border-default); border-radius:9px; background:#D9DDE1; }
+:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-canvas-wrap { min-height:280px; padding:10px; overflow:auto; border:1px solid var(--border-default); border-radius:9px; background:#D9DDE1; }
 
-#desktop-inbox-preview .desktop-inbox-pdf-canvas { display:block; max-width:100%; height:auto; margin:0 auto; background:#FFFFFF; box-shadow:0 5px 18px rgba(31,37,42,.16); }
+:is(#desktop-inbox-preview,#library-card-view) .desktop-inbox-pdf-canvas { display:block; max-width:100%; height:auto; margin:0 auto; background:#FFFFFF; box-shadow:0 5px 18px rgba(31,37,42,.16); }
 
 #desktop-inbox-preview .desktop-inbox-image-preview { display:block; max-width:100%; max-height:520px; margin:0 auto; border-radius:8px; object-fit:contain; }
 
@@ -2745,6 +2745,16 @@
 #desktop-inbox-preview .desktop-inbox-logic-label input { flex:none; width:15px; height:15px; margin:0 0 0 auto; accent-color:var(--action-primary); }
 
 #desktop-inbox-preview .desktop-inbox-logic-option p { margin:7px 0 0 27px; color:var(--text-secondary); font-size:var(--memo-size-small); line-height:1.6; }
+
+#desktop-inbox-preview .desktop-inbox-processed { margin-top:14px; }
+
+#desktop-inbox-preview .desktop-inbox-processed[hidden] { display:none; }
+
+#desktop-inbox-preview .desktop-inbox-processed-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; align-items:center; gap:10px; min-height:40px; border-bottom:1px solid var(--border-subtle); color:var(--text-primary); }
+
+#desktop-inbox-preview .desktop-inbox-processed-row > strong { overflow:hidden; font-weight:400; text-overflow:ellipsis; white-space:nowrap; }
+
+#desktop-inbox-preview .desktop-inbox-processed-row > time { color:var(--text-secondary); }
 
 #desktop-inbox-preview .desktop-inbox-empty { padding:30px; color:var(--text-secondary); text-align:center; }
 
@@ -3191,7 +3201,7 @@
 
 #desktop-sessions-preview .desktop-sessions-searchbox:not([hidden]), #desktop-library-preview .desktop-library-searchbox:not([hidden]) { display:inline-flex; }
 
-#desktop-sessions-preview .desktop-sessions-searchbox .icon-button, #desktop-library-preview .desktop-library-searchbox .icon-button { position:absolute; top:2px; right:2px; width:30px; height:30px; }
+#desktop-sessions-preview .desktop-sessions-searchbox .icon-button, #desktop-library-preview .desktop-library-searchbox .icon-button { position:absolute !important; top:2px; right:2px; width:30px; height:30px; }
 
 /* The box's own × closes the search; the browser's clear button would be a second one beside it. */
 #desktop-sessions-preview .desktop-sessions-searchbox input::-webkit-search-cancel-button, #desktop-library-preview .desktop-library-searchbox input::-webkit-search-cancel-button { display:none; }
@@ -3552,6 +3562,8 @@
 
 #desktop-library-preview .desktop-library-card .badge { display:flex; width:max-content; min-width:calc(4em + 30px); max-width:100%; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 
+/* A paper's outcome in the detail column: its parts go to the next line when the column is narrow. */
+.key-value dd[data-library-paper-row] .badge { flex-wrap:wrap; white-space:normal; border-radius:var(--radius-control); }
 #desktop-chat-preview .desktop-library-card .badge { display:flex; width:88px; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
@@ -3653,8 +3665,10 @@
   /* "Source changed" and the icon that processes the new version, on one line. */
   & .desktop-library-file-state { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   & :is(.desktop-library-file-state, .desktop-library-head-actions) .icon-button[aria-disabled="true"] { opacity:.52; cursor:not-allowed; }
-  /* The ✓ of the review in the head: the size of the close button beside it, so the two line up. */
+  /* The edit and ✓ icons in the head: ghost icons of 30, centred in the head as the close button beside them is
+     (toolbar-icons.css), so the three line up. */
   & .desktop-library-head-actions .desktop-toolbar-icon { --desktop-toolbar-size:30px; }
+  & .desktop-library-inspector-head > .desktop-library-head-actions { align-self:center; }
 }
 
 :is(#desktop-library-preview, #desktop-chat-preview) {
@@ -4157,6 +4171,8 @@
 #desktop-settings-preview .desktop-refinement-help { display:inline-flex; margin-left:8px; vertical-align:middle; }
 
 #desktop-settings-preview #settings-refinement-content-section .switch-copy > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-review :is(.switch-copy, #settings-numeric-limit-label) > strong { display:inline; }
+#desktop-settings-preview #settings-numeric-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-right:12px; }
 
 #desktop-settings-preview .desktop-refinement-help .desktop-settings-help-tooltip { width:min(430px,calc(100cqw - 44px)); }
 

@@ -39,12 +39,13 @@ from memorive.research.analysis.types import (
     LiteratureClaim,
     PossiblyIrrelevantClaim,
     disclaimer_for,
+    page_number,
 )
 
 _PROMPT_ROOT = PROMPT_DIR / "analysis"
 _PROMPT_PATHS = {
     "legacy": _PROMPT_ROOT / "v4.md",  # COMPATIBILITY (兼容): calls that name no output language
-    "source_language": _PROMPT_ROOT / "v6.md",
+    "source_language": _PROMPT_ROOT / "v7.md",
 }
 
 _TIMEOUT = 180          # a reasoning model; analyses take long
@@ -438,10 +439,13 @@ def _default_region_check() -> None:
 def analyze(context_pack, question: str, *,
             data_ownership=None, legacy_data_ownership=None,
             ownership_route_profile=None, model_call=None,
-            region_check=None, output_language: str | None = None) -> AnalysisResult:
+            region_check=None, output_language: str | None = None,
+            question_origin: str = "app") -> AnalysisResult:
     """data_ownership is the old name of legacy_data_ownership, compared only. model_call defaults to
     call("analysis") with a cost record; an injected one is the manual (subscription) path or a test,
     without gateway or cost record. By default region_check runs for an overseas provider.
+    question_origin "user": a question the user asked of a delivered card, in whatever language they wrote it;
+    it is input, so the source-language check that the workflow's own question passes does not apply to it.
     """
     if not isinstance(question, str) or not question.strip():
         raise ValueError("RESEARCH_ANALYSIS: 问题为空(fail-loud、不发空 prompt)")
@@ -450,7 +454,8 @@ def analyze(context_pack, question: str, *,
                                              ownership_route_profile, model_call)
     by_cid = _blocks_by_chunk(context_pack)
     _check_region(region_check, model_call)
-    language, source_text = _question_language(context_pack, question, output_language)
+    language, source_text = _question_language(context_pack, question, output_language,
+                                               user_asked=question_origin == "user")
 
     payload = build_payload(context_pack, question, output_language=language)
     resp = (model_call or _default_model_call)(payload)
@@ -471,6 +476,7 @@ def analyze(context_pack, question: str, *,
     review_limits = review_limitations(getattr(context_pack, "card_review_qualifications", ()) or (), language)
     result = AnalysisResult(
         question=question.strip(),
+        question_origin=question_origin,
         review_limitations=review_limits,
         literature_support=tuple(lit),
         ai_general_knowledge=ai_general,
@@ -581,7 +587,7 @@ def _check_region(region_check, model_call):
         _default_region_check()
 
 
-def _question_language(context_pack, question, output_language):
+def _question_language(context_pack, question, output_language, *, user_asked=False):
     language = (
         normalize_source_language(output_language)
         if output_language is not None
@@ -591,7 +597,7 @@ def _question_language(context_pack, question, output_language):
         str(getattr(block, "content", "") or "")
         for block in getattr(context_pack, "blocks", ()) or ()
     )
-    if language is not None:
+    if language is not None and not user_asked:
         try:
             validate_generated_language(
                 source_text=source_text,
@@ -602,6 +608,15 @@ def _question_language(context_pack, question, output_language):
         except SourceLanguageDriftError as exc:
             raise AnalysisError(str(exc)) from exc
     return language, source_text
+
+
+def _cited(block):
+    """The source of a cited block, with its pages: the rendered citation shows them when no card field holds
+    the sentence (types.py, _cited_at)."""
+    source = dict(block.source)
+    if page_number(block.page_start):
+        source.update(page_start=block.page_start, page_end=block.page_end)
+    return source
 
 
 def _sort_claims(parsed, by_cid):
@@ -617,7 +632,7 @@ def _sort_claims(parsed, by_cid):
             flagged.append(FlaggedClaim(text=item["text"], claimed_chunk_id=cid))
         else:
             possibly_irrelevant.append(PossiblyIrrelevantClaim(
-                text=item["text"], source_id=dict(block.source), reason=item.get("reason")))
+                text=item["text"], source_id=_cited(block), reason=item.get("reason")))
             irrelevant_chunk_ids.add(cid)
 
     for item in parsed["literature_support"]:
@@ -630,7 +645,7 @@ def _sort_claims(parsed, by_cid):
         else:                              # source_id rebuilt from the block, not taken from the model
             lit.append(LiteratureClaim(
                 text=item["text"],
-                source_id=dict(block.source),
+                source_id=_cited(block),
                 origin=_block_origin(block),
                 facet_ids=_block_facets(block),
             ))

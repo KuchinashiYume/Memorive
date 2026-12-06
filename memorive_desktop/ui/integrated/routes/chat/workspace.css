@@ -235,6 +235,11 @@
 #desktop-chat-preview .memo-material-title:hover{color:var(--link-hover)}
 #desktop-chat-preview .memo-material-toolbar{display:flex;justify-content:flex-end;padding:7px 12px 0}
 #desktop-chat-preview .memo-inline-error{color:var(--status-error,#A44236)}
+#desktop-chat-preview .memo-intake-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--text-secondary)}
+#desktop-chat-preview .memo-intake-note:empty{display:none}
+#desktop-chat-preview .memo-intake-note .memo-intake-state{display:inline-flex;align-items:center;gap:6px}
+#desktop-chat-preview .memo-intake-note .status-dot.neutral{background:none;box-shadow:none;border:1px solid var(--border-strong)}  /* as the task page's neutral dot */
+#desktop-chat-preview .memo-intake-note .desktop-toolbar-icon{--desktop-toolbar-size:30px}
 #desktop-chat-preview .memo-review{border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface-raised)}
 #memo-chat-page .memo-project-row,#memo-chat-page .memo-thread-row{border-radius:var(--radius-inset);transition:background-color 140ms ease,box-shadow 140ms ease}
 #memo-chat-page .memo-project-row:hover,#memo-chat-page .memo-project-row:focus-within,#memo-chat-page .memo-thread-row:not([aria-current=true]):hover,#memo-chat-page .memo-thread-row:not([aria-current=true]):focus-within{background:var(--nav-hover,var(--desktop-surface-hover))}
@@ -244,7 +249,7 @@
 #memo-chat-page .memo-composer{position:relative}
 #memo-chat-page .memo-composer-bar{gap:8px}
 #memo-chat-page .memo-composer-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0;flex:1}
-#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
+#memo-chat-page .memo-add-file{font:inherit;font-size:var(--memo-size-title);border:0;box-shadow:none;width:30px;min-width:30px;height:30px;padding:0;background:transparent}
 .memo-add-file.desktop-toolbar-icon{--desktop-toolbar-size:30px}
 #memo-chat-page .memo-model-button{display:flex;flex:1 1 0;max-width:max-content;align-items:center;gap:7px;border:0;border-radius:7px;background:transparent;min-width:0;padding:6px;font:inherit;font-size:var(--memo-size-small);cursor:pointer;color:var(--text-secondary)}
 #memo-chat-page .memo-model-button:hover,#memo-chat-page .memo-add-file:hover{background:var(--nav-hover,var(--desktop-surface-hover))}

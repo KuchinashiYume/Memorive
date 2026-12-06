@@ -11,6 +11,8 @@ python .\memorive_desktop\tools\sync_manifests.py
 
 Do not edit the page itself: the build stops when it differs from its sources.
 
+How the page is laid out and which colour each part takes: `LAYOUT.md` and `COLOURS.md` in this folder. A new part follows them.
+
 ## How `integrated/` is laid out
 
 - `page.html` is the page with an include line in place of each style, script and route section. It fixes the order: styles first, then the window frame with the nine route sections inside it, then the scripts. The order matters, because later rules and scripts build on earlier ones.

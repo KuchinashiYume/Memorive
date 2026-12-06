@@ -1,5 +1,6 @@
 """CoreVerticalWorker: takes the inbox's dispatch intents and runs one job at a time through
-executor.py; an interruption leaves the intent pending so the job resumes after a restart.
+executor.py; an interruption leaves the intent pending so the job resumes after a restart. An intent of an
+analysis asked of a card (card_analysis.py) runs as a job of its own on the copies of that card and its chunks.
 """
 from __future__ import annotations
 
@@ -27,12 +28,13 @@ from memorive.platform.clock import utc_now
 from memorive.platform.jobs.contracts import canonical_sha256
 
 from memorive.documents.workflow.contracts import (
-    Core_NODE_IDS, DATA_REVIEW_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
+    ANALYSIS_FOR_CARD, processing_plan, Core_NODE_IDS, DATA_NODE, node_ids_for, CORE_WORKER_CAPACITY,
     CoreArtifact,
     CoreExecutionContext,
     CoreExecutionResult,
 )
 from memorive.documents.workflow.task_controls import TaskControlStore
+from memorive.documents.workflow import card_analysis
 from memorive.models.calls.ledger import execution_control, ExecutionControlSignal
 
 
@@ -73,7 +75,8 @@ def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
 class _CheckpointStore:
     def __init__(self, run_root: Path, node_ids=Core_NODE_IDS):
         self.node_ids=tuple(node_ids)
-        self.schema="DesktopCoreCheckpoint-v2" if self.node_ids==DATA_REVIEW_NODE_IDS else "DesktopCoreCheckpoint-v1"
+        # v2 marks a task with the data-review step, whichever plan it runs.
+        self.schema="DesktopCoreCheckpoint-v2" if DATA_NODE in self.node_ids else "DesktopCoreCheckpoint-v1"
         self.path = run_root / "core_checkpoint.json"
 
     def load(self) -> dict[str, Any]:
@@ -252,7 +255,8 @@ class CoreVerticalWorker:
             if (head_input.get('item_id') != request['item_id'] or
                     head_input.get('content_sha256') != item.get('content_sha256')):
                 raise ValueError('Core_ROLLBACK_CURRENT_INPUT_MISMATCH')
-            if self.mover is not None:
+            # An analysis asked of a card reads the card task's products, which its run checks; not the original.
+            if self.mover is not None and item.get('item_kind') != card_analysis.ITEM_KIND:
                 self.mover.copies.check_reachable(str(item.get('content_sha256') or ''))
             policy = {
                 "request_id": f"core-rollback-request-{request_id}",
@@ -344,7 +348,8 @@ class CoreVerticalWorker:
                 kept = run_root / 'model_calls/ocr_pages' / page.name
                 if not kept.exists():
                     _atomic_json(kept, json.loads(page.read_text(encoding='utf-8')))
-        if resume_index > node_ids.index('03_CARD_DISTILL'):
+        # An analysis asked of a card has no card steps: its card is the copy the worker makes before it runs.
+        if '03_CARD_DISTILL' in node_ids and resume_index > node_ids.index('03_CARD_DISTILL'):
             predecessor = self.facade.get_job(predecessor_job_id)
             admitted = resume_index > node_ids.index('05_CARD_ADMISSION')
             seed_name = '05_admitted_card' if admitted else '03_card_seed'
@@ -394,12 +399,32 @@ class CoreVerticalWorker:
                 _atomic_json(successor_stage / (seed_name + '_binding.json'), {
                     'sha256':expected_hash, 'predecessor_job_id':predecessor_job_id,
                     'source_sha256':job['request']['input_hashes']['input']})
-        if resume_index > node_ids.index("06_CONTEXT_PACK"):
-            required.extend(["06_context_pack.pkl", "06_context_pack.json"])
-        if resume_index > node_ids.index("07_ANALYSIS"):
-            required.extend(["07_analysis.pkl", "07_analysis.json", "07_analysis.md"])
-        if resume_index > node_ids.index("08_JUDGMENT_CROSS_CHECK"):
-            required.append("08_judgment.json")
+        # A basic-card task has no analysis steps, so nothing of them is carried.
+        seeds = (("06_CONTEXT_PACK", ["06_context_pack.pkl", "06_context_pack.json"]),
+                 ("07_ANALYSIS", ["07_analysis.pkl", "07_analysis.json", "07_analysis.md"]),
+                 ("08_JUDGMENT_CROSS_CHECK", ["08_judgment.json"]))
+        for node_id, names in seeds:
+            if node_id in node_ids and resume_index > node_ids.index(node_id):
+                required.extend(names)
+        # The admission receipt says how 04 ran; the human review of a basic card and the delivery record read it.
+        receipt_name = '04_05_review_admission.json'
+        if '05_CARD_ADMISSION' in node_ids and resume_index > node_ids.index('05_CARD_ADMISSION') and (predecessor_stage / receipt_name).is_file():
+            required.append(receipt_name)
+        if "08_JUDGMENT_CROSS_CHECK" in node_ids and resume_index >= node_ids.index("08_JUDGMENT_CROSS_CHECK"):
+            # What 08 already paid for, so a retry does not ask for it again. An analysis asked of a card completes 08
+            # only with its revision: a retry from 08 reads its saved check back. The revision is carried when it
+            # completed (with the combined check); one sent and not confirmed is sent again only on such a retry, by
+            # the user's choice (the task itself, resumed after a stop, waits for its receipt).
+            at_check = resume_index == node_ids.index("08_JUDGMENT_CROSS_CHECK")
+            asked = processing_plan(job["snapshots"]["workflow_definition"]["content"])["kind"] == ANALYSIS_FOR_CARD
+            if at_check and asked and (predecessor_stage / "08_judgment.json").is_file():
+                required.append("08_judgment.json")
+            revision = predecessor_stage / "08_analysis_revision"
+            if (revision / "completed.json").is_file() and (asked or not at_check):
+                required.extend(path.relative_to(predecessor_stage).as_posix()
+                                for path in sorted(revision.rglob("*")) if path.is_file())
+                if (predecessor_stage / "08_final_judgment.json").is_file():
+                    required.append("08_final_judgment.json")
         if resume_from == '05_CARD_ADMISSION':
             # Node 04 already completed. Carry its source-bound private review
             # receipt so admission can publish without another model review.
@@ -463,7 +488,10 @@ class CoreVerticalWorker:
         self,
         item: Mapping[str, Any],
         snapshot: Mapping[str, Any],
+        asked: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """The start request of an item's job. asked: the frozen input of an analysis asked of a card, kept in the
+        job's resolved_task_input (card_analysis.py)."""
         settings_sha256 = str(snapshot.get("settings_sha256") or "").upper()
         input_sha256 = str(item.get("content_sha256") or "").upper()
         if (
@@ -506,6 +534,9 @@ class CoreVerticalWorker:
                 "content_sha256": input_sha256,
                 "bound_locator": str(item.get("bound_locator") or ""),
                 **({"held_elsewhere": deepcopy(dict(item["held_elsewhere"]))} if item.get("held_elsewhere") else {}),
+                **({"card_analysis": deepcopy(dict(asked))} if asked else {}),
+                # A research attachment taken into the library: which one, in which project, at which sha256.
+                **({"promoted_from": deepcopy(dict(item["promoted_from"]))} if item.get("promoted_from") else {}),
             },
             "workflow_definition": deepcopy(snapshot["workflow_definition"]),
             "workflow_config": deepcopy(snapshot["workflow_config"]),
@@ -642,14 +673,20 @@ class CoreVerticalWorker:
         except Exception as error:
             # Preparation failures must be visible and must not kill the whole
             # queue. Execution failures already produce per-job receipts below.
+            # A refusal of ours (a resume whose kept files are gone, say) keeps its code, so the task says why.
+            refusal = str(error) if str(error).startswith('Core_') else None
             receipt = {'status':'FAILED', 'item_id':item['item_id'],
                        'error_type':type(error).__name__, 'reason_code':'Core_DISPATCH_FAILED',
+                       'root_reason_code':refusal,
                        'updated_at':utc_now(), 'production_ingestion_performed':False}
             self.inbox.store.update_intent(intent['idempotency_key'], 'FAILED', receipt)
             _atomic_json(self.places.jobs / ('dispatch_failure_'+str(intent['intent_id'])+'.json'), receipt)
-            bound = self.inbox.store.read_item(item['item_id']).get('job_id')
+            params = intent.get('params') if isinstance(intent.get('params'), Mapping) else {}
+            bound = params.get('successor_job_id') or self.inbox.store.read_item(item['item_id']).get('job_id')
             if bound:
-                self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+type(error).__name__)
+                self._terminal_failure(bound, 'Core_DISPATCH_FAILED:'+(refusal or type(error).__name__))
+            # Without this the file stayed queued in the inbox, though nothing would run it.
+            self.inbox.record_dispatch_failure(item['item_id'], refusal or 'Core_DISPATCH_FAILED', job_id=bound or None)
             return receipt
         finally:
             with self._dispatch_state['lock']:
@@ -687,7 +724,7 @@ class CoreVerticalWorker:
             # class when a profile later starts in production mode.
             if (
                 item.get("item_kind") == "SESSION_REFINEMENT"
-                or item.get("source_kind") not in {"picker", "drop"}
+                or item.get("source_kind") not in {"picker", "drop", card_analysis.SOURCE_KIND}
             ):
                 skipped_non_core += 1
                 continue
@@ -751,15 +788,24 @@ class CoreVerticalWorker:
                         'workflow_definition':previous['snapshots']['workflow_definition']['content'],
                         'workflow_config':previous['snapshots']['workflow_config']['content']}
                     frozen['settings_sha256']=previous['request']['profile_snapshot']['config_sha256']
+            # COMPATIBILITY (兼容): an intent saved without its workflow is from before plans; it takes the plan the settings give now.
             snapshot = deepcopy(dict(frozen or self.workflow_snapshot_provider()))
             if intent_params.get('literature_review') is not None:
                 snapshot['workflow_config']['literature_review']=deepcopy(intent_params['literature_review'])
-            request = self._request(item, snapshot)
+            request = self._request(item, snapshot, intent_params.get('card_analysis'))
             handle = self.facade.start_job(request, intent["idempotency_key"])
             job_id = str(handle["job_id"])
             self.inbox.bind_core_job(item["item_id"], job_id=job_id)
             job = self.facade.get_job(job_id)
-        if job["control_state"] != "CANCELLED":
+        if job["control_state"] == "SUCCEEDED":
+            # The app stopped after the job was marked succeeded and before the inbox receipt: finish the
+            # wrap-up from the job's record, without running anything again.
+            return self._finish_succeeded(job, item, intent, self.places.job(job_id))
+        asked = (job.get("snapshots", {}).get("resolved_task_input", {}).get("content") or {}).get("card_analysis")
+        if asked:
+            # No original is read: the card and the chunks are copied from the card task's products when it runs.
+            source_path = self.places.job(job_id) / "core_stages" / card_analysis.INPUT_FOLDER
+        elif job["control_state"] != "CANCELLED":
             if self.mover is not None:
                 self.mover.copies.fetch(str(item.get('content_sha256') or ''))
             source_path = self.source_path(item)
@@ -804,6 +850,7 @@ class CoreVerticalWorker:
             workflow_definition=job["snapshots"]["workflow_definition"]["content"],
             workflow_config=job["snapshots"]["workflow_config"]["content"],
             held_elsewhere=item.get("held_elsewhere"),
+            card_analysis=asked,
         )
 
         if self.review_service and DATA_NODE in node_ids:
@@ -865,6 +912,7 @@ class CoreVerticalWorker:
                 last_checkpoint_ref=f"core-checkpoint:{job_id}",
             )
 
+        delivering = False
         try:
             from memorive.models.scheduling import activity_scope
             from memorive.platform.progress import session_scope, facade_session
@@ -872,6 +920,10 @@ class CoreVerticalWorker:
                                    interrupt=lambda: self.execution_interrupt(job_id)), activity_scope(on_activity), session_scope(facade_session(self.facade, job_id, job['attempt_id'])):
                 on_activity('WAITING')
                 self.execution_checkpoint(job_id)
+                if asked:
+                    # The card task's products may have moved, gone offline or changed since the request: the
+                    # task then fails at its first step with the reason, and can be retried once they are back.
+                    card_analysis.stage_input(self.places, asked, run_root / "core_stages")
                 result = self.review_service.restore_result(job_id) if self.review_service else None
                 if result is None:
                     result = self.executor.execute(
@@ -883,6 +935,7 @@ class CoreVerticalWorker:
             final_checkpoint = checkpoint.load()
             if tuple(final_checkpoint["completed_node_ids"]) != node_ids:
                 raise ValueError("Core_EXECUTOR_INCOMPLETE")
+            delivering = True
             for artifact in result.artifacts:
                 self.execution_checkpoint(job_id)
                 self.bind_artifact(context, artifact)
@@ -895,6 +948,15 @@ class CoreVerticalWorker:
                     current=self.facade.get_job(job_id)
                     self.facade.cancel_job(job_id,expected_version=current['version'],idempotency_key='review-cancel:'+job_id)
                     return self._cancelled_receipt(job_id,item,intent,checkpoint,mainline_result=result)
+            # The run's statistics go into the job folder before the job is marked succeeded, so a restart
+            # between that mark and the inbox receipt finishes from this record (_finish_succeeded).
+            _atomic_json(run_root / "worker_result.json", {
+                "schema_version": "DesktopCoreWorkerResult-v1",
+                "job_id": job_id,
+                "completed_node_ids": list(final_checkpoint["completed_node_ids"]),
+                "artifact_ids": [row.artifact_id for row in result.artifacts],
+                "metrics": deepcopy(dict(result.metrics)),
+            })
             job = self.facade.get_job(job_id)
             if job["control_state"] != "SUCCEEDED":
                 self.facade.transition(
@@ -903,47 +965,7 @@ class CoreVerticalWorker:
                     "SUCCEEDED",
                     "Core_VERTICAL_PIPELINE_SUCCEEDED",
                 )
-            self._release_held_elsewhere(item)
-            terminal = self.facade.get_terminal_receipt(job_id)
-            inbox_receipt = self.inbox.record_dispatch_receipt(
-                intent["idempotency_key"],
-                succeeded=True,
-                terminal=True,
-                reason_code="NONE",
-                production_ingestion_performed=True,
-                job_id=job_id,
-                terminal_receipt=terminal,
-            )
-            receipt = {
-                "schema_version": "DesktopCoreWorkerReceipt-v1",
-                "status": "SUCCEEDED",
-                "job_id": job_id,
-                "item_id": item["item_id"],
-                "completed_node_ids": list(final_checkpoint["completed_node_ids"]),
-                "artifact_ids": [row.artifact_id for row in result.artifacts],
-                "metrics": deepcopy(dict(result.metrics)),
-                "terminal_receipt_sha256": terminal["receipt_sha256"],
-                "inbox_intent_state": inbox_receipt["intent"]["state"],
-                "production_ingestion_performed": True,
-                "predecessor_job_id": (
-                    retry_metadata.get("predecessor_job_id")
-                    if isinstance(retry_metadata, Mapping)
-                    else None
-                ),
-                "resume_from_node_id": (
-                    retry_metadata.get("resume_from_node_id")
-                    if isinstance(retry_metadata, Mapping)
-                    else None
-                ),
-            }
-            if isinstance(retry_metadata, Mapping) and self.task_control_store is not None:
-                self.task_control_store.update_rollback(
-                    str(retry_metadata["rollback_request_id"]),
-                    status="SUCCEEDED",
-                    successor_job_id=job_id,
-                )
-            _atomic_json(run_root / "worker_terminal_receipt.json", receipt)
-            return receipt
+            return self._finish_succeeded(job, item, intent, run_root)
         except ExecutionControlSignal as signal:
             if signal.state == 'CANCELLED':
                 return self._cancelled_receipt(job_id, item, intent, checkpoint)
@@ -957,15 +979,19 @@ class CoreVerticalWorker:
             if self.facade.get_job(job_id)['control_state'] == 'CANCELLED':
                 return self._cancelled_receipt(job_id, item, intent, checkpoint)
             failed_completed = tuple(failed_checkpoint["completed_node_ids"])
-            failed_node_id = node_ids[
-                min(len(failed_completed), len(node_ids) - 1)
-            ]
+            # Delivery is listing, copying and binding the products. When every step of the plan is done, a
+            # failure there belongs to no step: it is retried from the human review (09), which reads the saved
+            # card or analysis.
+            delivery = getattr(error, "failure_stage", None) == "delivery" or delivering
+            failed_node_id = (
+                node_ids[len(failed_completed)] if len(failed_completed) < len(node_ids) else None
+            )
             self.facade.record_progress(
                 job_id,
                 completed_units=len(failed_completed),
                 total_units=len(node_ids),
-                phase_code=failed_node_id,
-                phase_label=failed_node_id,
+                phase_code=failed_node_id or "DELIVERY",
+                phase_label=failed_node_id or "DELIVERY",
                 last_checkpoint_ref=f"core-checkpoint:{job_id}",
             )
             code = re.sub(r"[^A-Z0-9_:-]", "_", str(error).upper())[:120]
@@ -992,6 +1018,7 @@ class CoreVerticalWorker:
                 "caused_by": caused_by,
                 "error_type": type(error).__name__,
                 "error_node_id": failed_node_id,
+                "failure_stage": "delivery" if delivery else "node",
                 "completed_node_ids": list(failed_completed),
                 "production_ingestion_performed": True,
                 "updated_at": utc_now(),
@@ -1005,6 +1032,58 @@ class CoreVerticalWorker:
                 )
             _atomic_json(run_root / "worker_failure_receipt.json", failure)
             return failure
+
+    def _finish_succeeded(self, job: Mapping[str, Any], item: Mapping[str, Any], intent: Mapping[str, Any],
+                          run_root: Path) -> dict[str, Any]:
+        """Wrap up a job marked succeeded: drop the inbox copy of a paper held elsewhere, record the inbox receipt
+        and the worker receipt. Reads the run's statistics from worker_result.json in the job folder, so a restart
+        that finds the job already succeeded finishes the same way."""
+        job_id = str(job["job_id"])
+        saved = run_root / "worker_result.json"
+        if saved.is_file():
+            finished = json.loads(saved.read_text(encoding="utf-8"))
+        else:
+            # COMPATIBILITY (兼容): a job an earlier version marked succeeded has no result record; its statistics
+            # are lost, the rest is in the job.
+            node_ids = node_ids_for(job["snapshots"]["workflow_definition"]["content"])
+            finished = {"completed_node_ids": list(_CheckpointStore(run_root, node_ids).load()["completed_node_ids"]),
+                        "artifact_ids": [row["artifact_id"] for row in job.get("artifact_bindings", [])],
+                        "metrics": {}}
+        retry = job.get("request", {}).get("core_retry")
+        retry = retry if isinstance(retry, Mapping) else None
+        self._release_held_elsewhere(item)
+        terminal = self.facade.get_terminal_receipt(job_id)
+        inbox_receipt = self.inbox.record_dispatch_receipt(
+            intent["idempotency_key"],
+            succeeded=True,
+            terminal=True,
+            reason_code="NONE",
+            production_ingestion_performed=True,
+            job_id=job_id,
+            terminal_receipt=terminal,
+        )
+        receipt = {
+            "schema_version": "DesktopCoreWorkerReceipt-v1",
+            "status": "SUCCEEDED",
+            "job_id": job_id,
+            "item_id": item["item_id"],
+            "completed_node_ids": finished["completed_node_ids"],
+            "artifact_ids": finished["artifact_ids"],
+            "metrics": finished["metrics"],
+            "terminal_receipt_sha256": terminal["receipt_sha256"],
+            "inbox_intent_state": inbox_receipt["intent"]["state"],
+            "production_ingestion_performed": True,
+            "predecessor_job_id": retry.get("predecessor_job_id") if retry else None,
+            "resume_from_node_id": retry.get("resume_from_node_id") if retry else None,
+        }
+        if retry and self.task_control_store is not None:
+            self.task_control_store.update_rollback(
+                str(retry["rollback_request_id"]),
+                status="SUCCEEDED",
+                successor_job_id=job_id,
+            )
+        _atomic_json(run_root / "worker_terminal_receipt.json", receipt)
+        return receipt
 
     async def run_forever(
         self,

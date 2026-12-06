@@ -152,6 +152,7 @@
       'local.verify.unreachable': 'Local service not responding: {error}',
       'local.removed': 'Custom local model endpoint removed.',
       'workflow.status.disabled': 'Disabled',
+      'workflow.status.not-planned': 'Skipped with analysis',
       'workflow.status.conflict': 'Duplicates the upstream production model',
       'workflow.status.review-unconfigured': 'Heterogeneous reviewer not configured',
       'workflow.status.api-unconfigured': 'Saved API model not assigned',
@@ -217,6 +218,7 @@
       'local.verify.unreachable': 'ローカルサービスが応答しません：{error}',
       'local.removed': 'カスタムのローカルモデルエンドポイントを削除しました。',
       'workflow.status.disabled': '無効',
+      'workflow.status.not-planned': '分析とともにスキップ',
       'workflow.status.conflict': '上流の生成モデルと重複',
       'workflow.status.review-unconfigured': '異種照合モデル未設定',
       'workflow.status.api-unconfigured': '保存済み API モデル未割り当て',
@@ -543,6 +545,19 @@
     ) || null;
   };
 
+  // settings.credential_replace stores the key under Memorive's own reference and returns it. A reference
+  // elsewhere (an imported settings file can carry one) moves there with every config that used it, so a
+  // draft read before the call is moved the same way.
+  const movedCredentialRef = (services, from, to) => {
+    if (!from || !to || from === to) return;
+    for (const service of services) {
+      if (service.credential_ref === from) service.credential_ref = to;
+      for (const [name, ref] of Object.entries(service.api_header_refs || {})) {
+        if (ref === from) service.api_header_refs[name] = to;
+      }
+    }
+  };
+
   const cachedWorkflowExamScore = (nodeId, identity) => {
     if (!nodeId || !identity) return null;
     const entries = state?.workflow_exam_score_catalog?.entries;
@@ -672,7 +687,9 @@
     const detail = {
       template: {
         revision: Math.max(1, revision + 1), enabled, retries, models,
-        profileRefs, fallbackProfileRefs, profileSources, scores
+        profileRefs, fallbackProfileRefs, profileSources, scores,
+        // The data review's automatic checks (model-picker.js).
+        numericReview: settings.workflow.numeric_review
       },
       configuredModelOptions: configuredModelOptions(settings),
       localModelProfiles
@@ -1292,7 +1309,9 @@
     if(service.adapter_id==='command_template') {
       const labels={structured_output:'结构化输出',images:'图像',usage:'用量'};
       const text=Object.entries(service.template.capabilities).map(([key,declared])=>`${labels[key]}：${!declared?'未支持':model.connection_status==='INVALID'?'已失效':model.verification?.capabilities?.includes(key)?'已验证':'待测'}`).join(' · ');
-      validationCard.append(create('small','',text));
+      const states=create('small','',text);
+      states.dataset.words='labelled parts';
+      validationCard.append(states);
     }
     row.append(head, grid, validationCard);
     return row;
@@ -1450,8 +1469,10 @@
       verify.dataset.localModelVerify = endpoint.endpoint_id;
       actions.append(verify);
       if (endpoint.user_added) {
-        const remove = create('button', 'text-button', uiText('local.remove', '移除'));
+        const remove = create('button', 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-trash');
         remove.type = 'button';
+        remove.setAttribute('aria-label', uiText('local.remove', '移除'));
+        remove.dataset.desktopTip = uiText('local.remove', '移除');
         remove.dataset.localModelRemove = endpoint.endpoint_id;
         actions.append(remove);
       }
@@ -1523,7 +1544,11 @@
     const selected = projection?.settings?.profile_ref || '';
     select.replaceChildren(new Option(uiText('refinement.model.none', '未配置模型'), ''));
     for (const model of projection?.model_options || []) {
-      select.append(new Option(model.display_name, model.profile_ref));
+      // A model that cannot refine says why after its name; the two parts are translated one by one.
+      const option = new Option([model.display_name, model.execution_eligible === true ? '' : model.disabled_reason]
+        .filter(Boolean).join(' · '), model.profile_ref);
+      option.dataset.words = 'parts';
+      select.append(option);
     }
     select.value = [...select.options].some((option) => option.value === selected) ? selected : '';
     setSwitch('settings-refinement-tasks', projection?.settings?.include_tasks !== false);
@@ -1993,6 +2018,12 @@
       }
       target.test_score = /^\d+$/.test(row.testScore || '')
         ? Number(row.testScore) : null;
+      if (nodeId === 'data_review' && row.numericLimit) {
+        next.workflow.numeric_review = {
+          auto_sources: (row.numericSources || '').split(',').filter(Boolean),
+          max_auto_checks: Number(row.numericLimit)
+        };
+      }
     });
 
     for (const service of next.model_services) {
@@ -2857,10 +2888,10 @@
   };
 
   const writeDeveloperApiCredentials = async (documentValue, createdCredentialRefs) => {
-    const originalById = new Map(state.settings.model_services.map((service) => [service.config_id, service]));
     const newCredentialRefs = new Map();
     for (const entry of documentValue.model_services) {
-      const existingService = originalById.get(entry.config_id);
+      // Read again after each key write, which can move configs to another reference (movedCredentialRef).
+      const existingService = state.settings.model_services.find((service) => service.config_id === entry.config_id);
       let credentialRef = existingService?.credential_ref
         || providerReference(entry.provider)?.credential_ref
         || null;
@@ -2877,11 +2908,16 @@
         continue;
       }
       if (credentialRef) {
-        await call('settings.credential_replace', {
+        const receipt = await call('settings.credential_replace', {
           credential_ref: credentialRef,
           secret_input: entry.api_key,
           expected_revision: state.revision
         });
+        movedCredentialRef(documentValue.model_services, credentialRef, receipt.credential_ref);
+        for (const [configId, ref] of newCredentialRefs) {
+          if (ref === credentialRef) newCredentialRefs.set(configId, receipt.credential_ref);
+        }
+        credentialRef = receipt.credential_ref;
       } else {
         const receipt = await call('settings.credential_create', {
           provider: entry.provider.trim(),
@@ -3307,14 +3343,18 @@
       return null;
     }
     let createdReference = null;
+    let replacedReference = null;
     let verifyAfterSave = false;
     input.value = '';
     if (credentialRefToWrite && secretInput) {
-      await call('settings.credential_replace', {
+      const receipt = await call('settings.credential_replace', {
         credential_ref: existing.credential_ref,
         secret_input: secretInput,
         expected_revision: state.revision
       });
+      replacedReference = receipt.credential_ref;
+      // The draft edits that config further if this save fails, now under the reference the key moved to.
+      if (credentialRefAtStart && replacingCredentialRef === credentialRefAtStart) replacingCredentialRef = replacedReference;
     } else if (!credentialRefToWrite) {
       const receipt = await call('settings.credential_create', {
         provider,
@@ -3326,12 +3366,13 @@
     }
     await refresh({ apply: false });
     const reference = state.settings.credential_references.find(
-      (row) => row.credential_ref === (createdReference || credentialRefToWrite)
+      (row) => row.credential_ref === (createdReference || replacedReference || credentialRefToWrite)
     );
     if (!reference) throw new Error('CREDENTIAL_REFERENCE_NOT_PERSISTED');
 
     const next = structuredClone(options.settingsDraft || state.settings);
     next.credential_references = structuredClone(state.settings.credential_references);
+    movedCredentialRef(next.model_services, credentialRefToWrite, replacedReference);
     next.mode = settingsDraftMode();
     let service = configIdAtStart
       ? next.model_services.find((row) => row.config_id === configIdAtStart)
@@ -4201,7 +4242,9 @@
   document.addEventListener('click', (event) => {
     const target = event.target.closest('button');
     if (!target || !root.contains(target)) return;
-    const fail = (prefix) => (error) => showToast(`${prefix}：${error.message}`);
+    // What failed and why, each in the page's language, joined by that language's colon.
+    const fail = (prefix) => (error) => showToast([prefix, error.message].map((text) => Memorive.app?.translate?.(text) || text)
+      .join(Memorive.i18n.marks().colon));
 
     if(target.id==='settings-cli-add'||target.dataset.cliTemplateAction){
       stopOriginal(event);

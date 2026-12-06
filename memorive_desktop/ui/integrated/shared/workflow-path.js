@@ -88,7 +88,7 @@
     const groups = [...layer.querySelectorAll('[data-bypass-route]')];
     const steps = () => [...list.querySelectorAll(':scope > li:not([hidden]) > button[data-step]')]
       .filter(node => node.dataset.step !== 'logic-review' && !node.classList.contains('paper-review-logic-node'))
-      .map(node => ({node, key:node.dataset.step, enabled:node.dataset.enabled !== 'false',
+      .map(node => ({node, key:node.dataset.step, enabled:node.dataset.enabled !== 'false' && node.dataset.planned !== 'false',
         number:node.querySelector('.desktop-' + prefix + '-node-index').textContent.trim()}));
     const summary = () => {
       const {active, skipped} = plan(steps());
@@ -147,5 +147,58 @@
     return {model:runtime || node.state === 'COMPLETED' ? actual : expected,
       config:text('expected', {mode:expected}), summary:details.join(' ')};
   }
-  Memorive.workflowPath = Object.freeze({bind, plan, text, setTitle, canRetryFromSource, contextInfo});
+  // One badge for what became of a document task: the task outcome (documents/workflow/outcome.py) on the
+  // task page, the inbox's processed list and the library's paper rows. showOutcome(badge, outcome) fills a
+  // .badge with one keyed span per part (so it follows the interface language) and hides it when there is
+  // nothing to say beyond the steps themselves (a full plan that ran as set).
+  function outcomeParts(value) {
+    const parts = [];
+    let tone = '';
+    if (!value) return {parts, tone};
+    const key = 'workflow.outcome.';
+    if (value.plan?.kind === 'base_card') {
+      parts.push({key:key + (value.control_state === 'SUCCEEDED' ? 'baseCardDone' : 'baseCard')});
+    }
+    if (value.control_state === 'FAILED' && value.failure_stage === 'delivery') {
+      parts.push({key:key + 'deliveryFailed'});
+      tone = 'red';
+    }
+    const missing = value.missing_products || [];
+    if (missing.length) {
+      parts.push(missing.length > 1 ? {key:key + 'filesMissing', values:{count:missing.length}}
+        : {key:key + ({'core-analysis':'analysisMissing', 'core-card':'cardMissing'}[missing[0]] || 'filesMissing'),
+          values:{count:1}});
+      tone = tone || 'yellow';
+    } else if (Object.values(value.products || {}).some(row => row?.availability === 'OFFLINE')) {
+      parts.push({key:key + 'offline'});
+      tone = tone || 'yellow';
+    }
+    const skipped = id => ['SKIPPED_BY_USER', 'SET_TO_SKIP'].includes(value.checks?.[id]?.outcome);
+    if (skipped('04_CARD_CROSS_CHECK')) parts.push({key:key + 'cardCheckSkipped'});
+    if (skipped('08_JUDGMENT_CROSS_CHECK')) parts.push({key:key + 'analysisCheckSkipped'});
+    return {parts, tone};
+  }
+  // The badge shows one word in its tone: the most pressing part (a failure, then missing files, then where the
+  // products are, then the base card, then skipped reviews). All the parts are on hover.
+  const WORDS = [['deliveryFailed', 'workflow.outcome.word.failed'], ['filesMissing', 'workflow.outcome.word.missing'],
+    ['analysisMissing', 'workflow.outcome.word.missing'], ['cardMissing', 'workflow.outcome.word.missing'],
+    ['offline', 'workflow.outcome.word.offline'], ['baseCardDone', 'workflow.outcome.word.baseCard'],
+    ['baseCard', 'workflow.outcome.word.baseCard'], ['cardCheckSkipped', 'workflow.outcome.word.skipped'],
+    ['analysisCheckSkipped', 'workflow.outcome.word.skipped']];
+  function showOutcome(badge, value) {
+    if (!badge) return;
+    const {parts, tone} = outcomeParts(value);
+    badge.hidden = parts.length === 0;
+    badge.classList.remove('red', 'yellow');
+    if (tone) badge.classList.add(tone);
+    badge.replaceChildren();
+    delete badge.dataset.desktopTip;
+    if (!parts.length) return;
+    const [name, word] = WORDS.find(([part]) => parts.some(row => row.key.endsWith('.' + part)));
+    const span = document.createElement('span');
+    Memorive.i18n.set(span, word, parts.find(row => row.key.endsWith('.' + name)).values || {});
+    badge.append(span);
+    badge.dataset.desktopTip = parts.map(part => Memorive.i18n.text(part.key, part.values || {})).join(' · ');
+  }
+  Memorive.workflowPath = Object.freeze({bind, plan, text, setTitle, canRetryFromSource, contextInfo, showOutcome});
 })();

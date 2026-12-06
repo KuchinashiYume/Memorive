@@ -12,6 +12,7 @@ from memorive.models.calls.ledger import execution_control, execution_checkpoint
 from memorive.models.scheduling import scheduled
 from memorive.documents.workflow.contracts import DATA_NODE, LOGIC_NODE, CoreArtifact
 from memorive.documents.data_review.engine import analyze, digest, MAX_BYTES, ENGINE_VERSION, RULE_VERSION
+from memorive.documents.data_review.policy import policy_of
 from memorive.documents.data_review.store import ReviewStore, atomic, TERMINAL
 from memorive.documents.data_review.logic import (
     GLOBAL_INPUT_CONTRACT, LOCAL_INPUT_BYTES, build_report, global_segment, invoke, model_profile, prompt,
@@ -166,6 +167,13 @@ class ReviewService:
             except (ValueError,KeyError,TypeError) as error:
                 changes.update(logic_state='FAILED',reason_code=str(error))
         return self.store.update(context.job_id,'RAW_READY',changes)
+    def _base(self,state):
+        """A paper's first data computation: its rules bound by hand, the task's automatic checks (policy.py) and the
+        key it is kept under, the same for the first run and a card-gap recheck. Other settings do not change it."""
+        rules=state['config'].get('literature_review',{}).get('data_bindings',[])
+        policy=policy_of(state['config'])
+        key=digest({'raw':state['raw_sha256'],'rules':rules,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION,'policy':policy})
+        return rules,policy,key
     def data(self,context,*,enabled=True):
         state=self.store.get(context.job_id)
         if state['data_state'] in FINISHED:
@@ -179,11 +187,11 @@ class ReviewService:
                 report=json.loads(saved.read_text(encoding='utf-8'))
             else:
                 text=self.raw_path(context.job_id).read_bytes().decode('utf-8')
-                rules=state['config'].get('literature_review',{}).get('data_bindings',[])
-                key=digest({'raw':state['raw_sha256'],'rules':rules,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION})
+                rules,policy,key=self._base(state)
                 report=self.store.cache(key)
                 if report is None:
-                    report=analyze(text,source_id='raw-'+state['raw_sha256'],source_sha256=state['raw_sha256'],rules=rules,checkpoint=execution_checkpoint)
+                    report=analyze(text,source_id='raw-'+state['raw_sha256'],source_sha256=state['raw_sha256'],rules=rules,
+                                   checkpoint=execution_checkpoint,policy=policy)
                     self.store.cache(key,report)
                 report=deepcopy(report)
                 report['source_id']=context.job_id
@@ -234,19 +242,20 @@ class ReviewService:
         if not omissions:
             return
         card_sha256=digest(card_bytes)
-        receipt_key=digest({'card_sha256':card_sha256,'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or []})
+        configured,policy,key=self._base(state)
+        receipt_key=digest({'card_sha256':card_sha256,'raw_sha256':state['raw_sha256'],'engine':ENGINE_VERSION,'source_rows':source_rows or [],
+                            'base':key})
         if state.get('card_assist_key')==receipt_key:
             return
         old=self.store.report(state['data_report_id'])
         raw=self.raw_path(context.job_id).read_bytes().decode('utf-8')
-        configured=state['config'].get('literature_review',{}).get('data_bindings',[])
         base=old
         if old.get('card_assistance'):
             # The previous card's rule inputs can name records from that card alone.
-            key=digest({'raw':state['raw_sha256'],'rules':configured,'engine':ENGINE_VERSION,'rules_version':RULE_VERSION})
             base=self.store.cache(key)
             if base is None:
-                base=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=configured,checkpoint=execution_checkpoint)
+                base=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=configured,
+                             checkpoint=execution_checkpoint,policy=policy)
         rules=deepcopy(base.get('rule_bindings',configured))
         checks={c['rule_id']:c for c in base['checks']}
         records=[]
@@ -298,7 +307,11 @@ class ReviewService:
                     rule.setdefault('inputs',{})[parameter]=record['record_id']
         if not attempts:
             return
-        report=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=rules,supplemental_records=records,checkpoint=execution_checkpoint)
+        # Only the rules the first computation chose are checked again, each with its source and the same limit; the
+        # rules of a report from before v2.10, which recorded no sources, are checked again as they are.
+        report=analyze(raw,source_id=context.job_id,source_sha256=state['raw_sha256'],rules=rules,supplemental_records=records,
+                       checkpoint=execution_checkpoint,policy=policy,chosen=base.get('numeric_review') or {
+                           'origins':None,'automatic_rule_limit_reached':bool(base.get('scope',{}).get('automatic_rule_limit_reached'))})
         report['language_context']=state.get('language_context') or source_language_context(raw)
         report.update(predecessor_report_id=old['report_id'],card_sha256=card_sha256,card_assistance=attempts,
             automatic_card_associations=associations,original_document_sha256=context.source_sha256,
@@ -501,6 +514,10 @@ class ReviewService:
             self.store.update(job_id,'USER_'+action.upper(),changes,expected_revision=expected_revision)
             return self.store.public(job_id)
     def call(self,method,params):
+        if method=='structure.numeric_review':
+            # Confirmed cells of a task are checked with the task's own automatic checks, as its data review is.
+            config=self.worker.facade.get_job(params.get('job_id')).get('snapshots',{}).get('workflow_config',{}).get('content',{})
+            return self.structure.numeric_review(**{**params,'policy':policy_of(config)})
         if method in STRUCTURE_METHODS:
             return self.structure.call(method,params)
         if method=='review.job':

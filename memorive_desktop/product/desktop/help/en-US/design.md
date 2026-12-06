@@ -1,6 +1,6 @@
 # Memorive Design Document
 
-v2.00 · November 2026
+v2.10 · December 2026
 
 This document is for developers who need to understand, modify, or review the codebase. For usage, see the user guide. For files to change and tests to run, see [DEVELOPING.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DEVELOPING.md) in the source tree. Paths are relative to `memorive_desktop/`. `memorive/` refers to `source/memorive/`.
 
@@ -56,7 +56,7 @@ Each step produces a file or record with its source and SHA-256 hash. The next s
 
 **Window to service** uses a loopback connection (`desktop/service/`). The service writes its port to an endpoint file. The window provides the secret via an environment variable, with no write to disk. The connection begins with a one-time HMAC-SHA256 challenge: a 32-byte nonce, valid for 30 seconds and invalidated after use. The peer must be a loopback address. Frames contain length-prefixed canonical JSON and are capped at 1 MiB. NaN and extra fields are rejected. After disconnect, only allowlisted read-only methods reconnect and retry automatically. Write operations are never sent a second time. The 6 methods that issue model requests have no timeout.
 
-**Page to Python** uses only `window.pywebview.api.call(方法, 参数)`. Each method must be allowlisted in `desktop/api/common.py`. `ProductApi` routes calls to the owning subsystem.
+**Page to Python** uses only `window.pywebview.api.call(method, params)`. Each method must be allowlisted in `desktop/api/common.py`. `ProductApi` routes calls to the owning subsystem.
 
 Paper processing runs in the service because it takes time and occupies model resources. Research Chat runs in the window because it reads and writes conversations interactively. Both send model requests through the same service gateway ([Chapter 7](#7-model-calls)), centralizing queuing, billing, and key management.
 
@@ -99,10 +99,31 @@ Partition by data ownership. Only one subsystem writes a given dataset. Other su
 | `06_CONTEXT_PACK` | Text chunks, Cards, optional vectors → context pack | Paper text or model from 02 |
 | `07_ANALYSIS` | Context pack → Analysis | Chat model |
 | `08_JUDGMENT_CROSS_CHECK` | Conclusions + cited chunks → rebuttals | Chat model |
-| `09_HUMAN_FINAL` | Human review of Card and Analysis → confirmation record | None |
+| `09_HUMAN_FINAL` | Human review of Card (and Analysis) → confirmation record | None |
 | `E2_LOGIC_REVIEW` | RawMD → reasoning review report | Selected separately. API, CLI, or local. |
 
-Two topology versions exist. Older tasks have nine nodes. New tasks add `E2_DATA_REVIEW`. Older tasks retain their prefix numbering. At task start, the workflow definition, model snapshots, and prompt versions are frozen into the task. Runtime overrides apply only to nodes that have yet to start and only to this task (`TaskControlStore`). Only one task per paper runs at a time. Nodes from different papers run in parallel in their own queues, with a combined capacity of 9.
+The nodes a task runs are set by its processing plan. The plan is part of the workflow definition (`processing_plan: {version, kind}`, definition format `MemoriveCoreWorkflowDefinition-v3`), and `nodes` lists only the nodes of this run. Every plan has 09:
+
+| Plan `kind` | Version | Nodes | What 09 shows the person |
+|---|---|---|---|
+| `base_card` | 1 | 01, (`E2_DATA_REVIEW`), 02–05, 09 | Card |
+| `card_with_analysis` | 1 | The nine; new tasks add `E2_DATA_REVIEW` | Card, Analysis |
+| `analysis_for_card` | 2 | 06, 07, 08, 09 on a card another task delivered ([3.4](#34-analysis)) | Analysis |
+
+The plan comes only from the 07 switch in Settings (`workflow.nodes[analysis].enabled`). The Inbox has no per-paper choice. A new install has it off and makes base cards. Earlier versions always ran the analysis, so moving settings to v8 turns the analysis on (`keep_analysis_on`), and the migration receipt records `analysis_kept_on`. When an upgrade finds the earlier data folder in use but no settings file (for example, `settings.json` was deleted before the upgrade), `update_maintenance` also writes settings with the analysis on (`settings_initialized_for_upgrade`). Only a new install, or a settings file deleted outside an upgrade, gets the default.
+
+At the first successful dispatch the plan is frozen into the task with the workflow definition, model snapshots, and prompt versions. Restart, resume, retry, and rollback all use the frozen copy, so later changes to Settings do not touch it. The readiness check before the start covers only the nodes this plan uses, so a model left unconfigured does not block a run that never calls it. Runtime overrides apply only to nodes that have yet to start and only to this task (`TaskControlStore`). An older definition without a plan is read by its shape. Nine nodes, or ten with the data review, read as version 0 of `card_with_analysis` and can resume, with their prefix numbering unchanged. Eight-node tasks from development builds before v1.01 are read-only, and resume or retry gives `CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED`. An unknown plan version is refused (`CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED`). Only one task per paper runs at a time. Nodes from different papers run in parallel in their own queues, with a combined capacity of 9.
+
+**A paper's result** is read once per task by `documents/workflow/outcome.py`, and **Current Tasks**, the Inbox, and the Library all use that reading. The delivery record `worker_result.json` keeps in `metrics` the plan version and kind, the results of 04 and 08, the card reference `card_ref`, and the analysis versions `analysis_versions[]`. A result that differs from the workflow in Settings is one of four states:
+
+| State | Record | The page shows |
+|---|---|---|
+| Not in the plan | `analysis_disposition=NOT_PLANNED` | **Base card** |
+| Skipped by the user | Skipped by setting when the run reached the step: `checks[node].outcome=SKIPPED_BY_USER`. Turned off in settings with no check record yet: `SET_TO_SKIP`, with `chosen_in` set to `TASK` (an override for this run) or `WORKFLOW` (the workflow settings) | **Review skipped** |
+| Failed | `control_state=FAILED`, with `failed_node_id` naming the node. When all steps finished and the hand-over to the Library failed, `failure_stage=delivery` and no node | The failed step; **Delivery failed** |
+| Missing | `products[product].availability=MISSING`: `BINDING_MISSING` means never registered, `FILE_MISSING` means registered and the file is gone. A storage location that cannot be reached gives `OFFLINE` | **Missing files: n**; **Unreachable** |
+
+The products a task should have follow from its plan (`expected_products`). Missing files are checked against the current storage location, and the check time is recorded.
 
 ### 3.2 Conversion, Cleaning, Chunking, and Embedding
 
@@ -130,7 +151,7 @@ Three calls: six core fields, `key_data`, and supplemental blocks.
 | Part | Structure |
 |---|---|
 | Core | `research_question`, `research_object[]`, `method[]`, `key_results`, `author_conclusion`, `boundary_conditions[]` |
-| Anchors | `source_anchor.by_field[字段] = [{chunk_id, quote, section_page}]` |
+| Anchors | `source_anchor.by_field[field] = [{chunk_id, quote, section_page}]` |
 | `key_data[]` | `{value, unit, metric, sample, stat, quote, chunk_id, needs_review}` |
 | Supplemental | Comparison conditions, limitations and future work stated by the authors, terminology, citations |
 
@@ -154,13 +175,38 @@ Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_f
 
 **06** Selects candidates from paper text, uses the vector space of 02 when enabled, falls back to text on a recognized index read failure and builds a context pack. Reserve 3 slots for counterexamples. Pack protected counterexamples first, then the rest by weight. Include or drop each block whole. `estimated_tokens ≤ token_hard_limit` always holds. Compute the limit from the selected Analysis model's capacity and report exclusions in a message. **07** Answers a fixed set of questions and attaches `chunk_id` to conclusions. **08** Asks the model to rebut the conclusions using only the conclusions and their cited chunks, without the full text or reasoning. Disputes are `overstatement`, `distortion`, `unsupported`, or `out_of_scope`. This step does not change Card status.
 
+**Ask an analysis** (`documents/workflow/card_analysis.py`) puts one question to a delivered card in a task of its own, with the plan `analysis_for_card`. The Inbox records a `CARD_ANALYSIS` item that refers to the card and holds no file. The dispatch intent freezes the question word for word (at most 4,000 characters), the card and the chunks of the same task (by task, product, and hash), and the embedding model the card's task used. The worker first copies the card and the chunks into the new task's own folder (`card_analysis_input`), checked against their hashes, and the executor reads only these copies. If a file is gone or changed, the task stops at its first step with the reason. 06 uses vectors only when the card's task used the embedding model that Settings use now. Otherwise it uses the chunks alone and records the reason in the 06 config.
+
+- **Request.** `inbox.request_card_analysis` takes a request key. The same key with the same card and chunks and the same question returns the first receipt. Another card, other chunks, or another question gives `CARD_ANALYSIS_REQUEST_CONFLICT`. Asking again means a new key, a new task, and a new analysis version. When 07 (or 08 while it is on) has no usable model, the answer is `NOT_READY` with what is missing (`MODEL_NOT_CONFIGURED`, `MODEL_CREDENTIAL_MISSING`), and nothing is kept. When the card's task cannot provide the card or the chunks, the request is refused with the reason (`CARD_ANALYSIS_…`). `analysis_on` in `inbox.card_analysis_readiness` is the 07 switch in Settings. It decides only whether the desktop shows the question box. Agent requests are not refused for it.
+- **Versions.** Each such task delivers its own context pack, analysis, check, and 09 review package, and records in `analysis_versions` of `worker_result.json` the card it was based on (`based_on_card`: paper, task, product, hash). The Library hangs the versions under that card. A version is identified by its task and hash, so two runs with the same text are two versions. A version whose card is no longer the one the paper shows is marked **From an earlier card** and stays listed. A version confirmed in review whose file is there leaves the Ask an analysis section and joins the paper's file list, after the card's own files and before supporting files such as RawMD, as Analysis.md with the time it was made.
+- **The card stays as it is.** The files, bindings, and review of the card's task are not changed, and the card's hash stays the same. Confirming an analysis is recorded per version (task and hash) under `subjects` in the review state file. It does not confirm the card, and the card's confirmation does not cover it.
+
 ### 3.5 Two Reviews
 
-**Numeric checks** (`data_review/engine.py`) use no model. Use `Decimal` / `Fraction` throughout and compare with rounding intervals. Limits: 4,000,000 bytes of text, 20,000 numeric values, 200 rules, and 20 seconds. Automatic rules use explicit syntax only: equations, `n/N (%)` in tables (skip if a footnote says the values are weighted), ranges for labeled p, SD, and SE, and explicit `SE = SD/√n`. The other eight rules require a human to bind the values, a unique source passage, and applicable conditions. Five outcomes: compatible, incompatible, insufficient information, input issue, and not applicable. Use yellow if any result is incompatible. Use green if at least one check completed, coverage was unrestricted, and all results were compatible. Otherwise use no color.
+**Numeric checks** (`data_review/engine.py`) use no model. Use `Decimal` / `Fraction` throughout and compare with rounding intervals. Fixed limits live in `data_review/policy.py` and stay out of Settings: 4,000,000 bytes of text, 20,000 numeric values, 200 rules per paper in total, and 20 seconds per run (checked at each step). Five outcomes: compatible, incompatible, insufficient information, input issue, and not applicable. Use yellow if any result is incompatible. Use green if at least one check completed, coverage was unrestricted, and all results were compatible. Otherwise use no color.
+
+Automatic rules use explicit syntax only and come from five sources: printed arithmetic `printed_arithmetic` (addition, subtraction, multiplication, and division written in the text); percentage tables `table_percentage` (unweighted count, denominator, and percent columns, or `n/N (%)` cells; skipped if a footnote says the values are weighted); p-value range `p_domain` (text or table columns clearly labeled p lie in 0–1); SD and SE range `spread_domain` (table columns labeled SD, SE, or SEM are not negative); and written `SE = SD/√n` `explicit_sd_se` (the formula and all three values in one passage). Which sources run and the number of automatic checks per paper (1–200) are set at node D of **Workflow Model Mapping** in Settings and stored as `settings.workflow.numeric_review`. The default is all sources and 200. When a new task is dispatched, this choice is frozen into `workflow_config.numeric_review_policy` (policy version 1) together with the rule version `ExplicitNumericRules-v7` and format version `LiteralNumericFormats-v6`, and the run reads the frozen copy. Tasks from before v2.10 have no policy and use all sources and 200. A policy whose versions do not match the program is refused (`NUMERIC_REVIEW_POLICY_UNSUPPORTED`). Old tasks are not recomputed under new rules.
+
+Human-bound rules are entered under **Numeric check rules** for the paper in the Inbox and saved with the Inbox item (`data_review_bindings`). The source switches in Settings do not affect them, and they take their share of the 200 first: automatic rules get at most the smaller of the per-paper limit and 200 minus the number of human rules. A human rule with the same id as an automatic one replaces it. Each value needs its literal form and a source passage that locates it uniquely. There are ten rule types. Printed arithmetic and the ranges are generated by the program only. A human can bind the eight below. Missing conditions count as insufficient information.
+
+| Rule | Values | Conditions |
+|---|---|---|
+| Proportion and counts `percentage` | count, denominator, percent | unweighted counts |
+| Sum of parts `sum` | parts, total | mutually exclusive parts, exhaustive parts |
+| SD / SE relationship `sd_se` | SD, SE, n | SE definition: independent, equally weighted mean |
+| Cross-check the same quantity `cross` | left and right values | explicitly the same quantity |
+| Discrete mean `grid_mean` | mean, n | discrete step, origin, equal weights |
+| Statistic and p value `test_p` | statistic, p | distribution (normal, t, chi-square, F), tail (two-sided, upper, lower), adjustment (unadjusted only); t and chi-square need degrees of freedom, F needs numerator and denominator df |
+| Confidence interval and p value `ci_p` | lower and upper endpoints, p | test–interval relationship (only an interval that inverts the same two-sided test is checked), significance level, null value |
+| Raw-value summary `raw_summary` | raw values; optional reported sample size, mean, SD | missing values (none), weights (equal), SD definition (sample or population); comparing with reported values needs confirmation that the raw values are the complete, exact inputs to the summary |
+
+Each type also takes a rounding method: nearest, toward zero, or not rounded. The report records the settings used and, for each source, how many rules were found, selected, left unchecked because of the limit, or replaced by human rules.
 
 **Logic review** (`data_review/logic.py`) chooses a request form based on capacity. Send the full text if it fits. If only the deduplicated text fits, use a lossless dictionary of line segments. Otherwise split into at most 64 segments and make one additional cross-segment comparison call containing only segment inventories and selected source lines. Findings must cite source lines, which the program checks verbatim. `PRIORITY` requires explicit conditions, two distinct passages, an impact on the main conclusion, exclusion of alternative explanations, and no missing material. If any is absent, downgrade to `CLARIFY` with a reason. Use red for any `PRIORITY`, yellow for any `CLARIFY`, no color for limited review, and green otherwise. Local model requests stay within 24,000 bytes. Set context on demand and check the reported token count on return. Insufficient coverage counts as not checked. Include up to 24 numeric check results as leads.
 
 Comments on both reports are stored separately. The reports themselves are sealed by hash and immutable.
+
+Each published report is saved in the paper's folder as `checks/history/<report id>.md`; the task binds this file and the Library lists it. The latest one is also written to `checks/data.md` or `checks/logic.md`. Reports published by earlier versions sit beside the products as `<report id>.md` and are still read there. The Library lists the numeric check report as DataReview.md and the logic review report as Logic review report.md. Only the shown name differs; files and contents stay as they are. The label after a report is one word: No concerns (green), To clarify (yellow), Concerns (red), Limited (no red, yellow, or green), Outdated (the input or task version behind the report has changed). The full sentence is in the hover tip.
 
 ### 3.6 Stop, Retry, and Reprocess
 
@@ -227,7 +273,7 @@ Cancellation sets `CANCELLED` immediately and is checked between steps. Discard 
 | Vector | Cosine similarity of the question and each window. Excerpts without vectors use their lexical rank in this channel. | Vectors available |
 | Rare term | Terms occurring in no more than 1% of windows, with a minimum threshold of 3 windows | Generated terms and rare terms available |
 
-Fusion: `Σ 1/(60+名次) × 61/路数`. Omit any channel contribution with a score of 0. Take the top 64, then add the leading excerpt from each document (two for specified materials), capped at 96 candidates.
+Fusion: `Σ 1/(60+rank) × 61/channels`. Omit any channel contribution with a score of 0. Take the top 64, then add the leading excerpt from each document (two for specified materials), capped at 96 candidates.
 
 Research follows 02 by default. Turning it off uses text search. A separate research model remains active. Each window vector is the overlap-weighted mean of the chunk vectors it contains. A match requires three consecutive identical words, and overlaps below `0.3` are omitted. On 23 questions over 30 real papers and 120 questions over 120 fictional papers, this performs about as well as embedding windows directly. Using only the nearest chunk performs noticeably worse and ranks short chunks too high. A different embedding model can be selected. Local embeddings are filled in automatically. Cloud embeddings require a user action. The question goes to the step 02 service only when the conversation uses a cloud model.
 
@@ -283,7 +329,7 @@ The research runtime (`memorive/research/runtime.py`) runs one of four kinds of 
 
 ### 5.1 Research Opportunities
 
-1. Turn each paper's Card and chunks into a fact sheet (`facts.py`) covering the research question, subjects, method, comparison conditions, quantities (metric, value, unit, sample, and statistic), results, conclusions, scope, limitations, and outlook. The fact ID `P{篇}.{条}` points to the Card field, `chunk_id`, page, and quote. Record only what the Card states. Do not infer.
+1. Turn each paper's Card and chunks into a fact sheet (`facts.py`) covering the research question, subjects, method, comparison conditions, quantities (metric, value, unit, sample, and statistic), results, conclusions, scope, limitations, and outlook. The fact ID `P{paper}.{item}` points to the Card field, `chunk_id`, page, and quote. Record only what the Card states. Do not infer.
 2. Group papers by word overlap in questions, subjects, methods, and `key_data`, up to 12 papers per group. Alternatively use only the comparison group the user selects, with at least 2 admitted papers.
 3. Make one request per group. Types are `divergence`, `condition_difference`, and `gap`. Compare by `object / method / sample / metric / condition / result`.
 4. Validate (`finder.checked`): all cited facts belong to the group. The first two types require at least two papers. Every number in the title, question, rationale, suggestion, limitation, and per-item note must appear in a fact from a cited paper. If the matching fact was uncited, add it to the evidence. Discard invalid items and log the reason.
@@ -404,7 +450,7 @@ Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and L
 
 ## 8 Model Exams
 
-Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, Analysis cross-check, vision, embedding, reranking, or numerical anomaly detection. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
+Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, vision, embedding, reranking, or numerical anomaly detection. Analysis cross-check has exam code, but its pack is not released, so it cannot be tested yet. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
 
 | Item | Rule |
 |---|---|
@@ -424,7 +470,7 @@ Use fixed questions to test a model at one workflow step: Card extraction, Card 
 
 Compare results at the same node, tier, and reasoning level. Model outputs vary, so a few points of difference are inconclusive. Use the full exam and retest if uncertain. Historical scores are in `model_validation/workflow_exam_scores/`. The page has no comparison view yet.
 
-〔TBD: whether the release package includes the exam set. Document the question source once decided.〕
+**Question source.** The author made up the questions, answers, scoring rules, and pictures. No paper by others was used. They are released under the MIT License (`release_materials/EXAM_PACKS.md`). The numerical anomaly questions are in the source (`memorive/exams/assets/data_anomaly/`). The packs for the other six steps (vision, embedding, Card extraction, Card cross-check, reranking, and Analysis) ship only in the released installer and portable package, in `_internal/memorive_model_evaluation/assets`. The source repository and source archives do not contain them. A build from source includes them only with `build_memorive.py --exam-packs <folder>`; without it, those six steps have no exam. `memorive/exams/resources.py` looks in the package first, then in `source/memorive_model_evaluation/assets` (inside `source/`, next to `memorive/`). The exam code for Analysis cross-check is in `memorive/exams/analysis_reviewer/`, but its pack is not released, so it cannot be tested. The questions are public and a model may have seen them, so compare scores with your own earlier ones.
 
 **Code and tests.** `memorive/exams/`. `tests/test_exam_tiers.py`, `tests/test_scores.py`, `tests/test_specialized_exams.py`, `tests/test_data_anomaly_exam_cost.py`.
 
@@ -448,7 +494,7 @@ Use a fixed startup order. Locate the program and data (`active_place.py`), fini
 
 *Figure 7　Update and rollback. Install the new version alongside the old one and run the version named in the registry. Roll back on failure.*
 
-Sign the update index with RSA-3072 / SHA-256 and list a hash for each file. Fetch a full package or a delta verified against the installed version. Write the state machine to `updates/`, recording each step before doing it: `DOWNLOADING → VERIFIED → APPLYING → READY → WAITING_IDLE → BACKING_UP → BACKED_UP → MIGRATING → MIGRATED → VERIFYING_START → ACTIVATING → COMPLETE`. Failure leads to `ROLLED_BACK`. An indeterminate state stops at `RECOVERY_REQUIRED` for the recovery assistant. Install the new version in `versions/<版本>/app` and have `current.json` point to it. Switch only after the new version passes a startup self-check with synthetic data. Success also requires reading real data after the switch. The program drive needs room for the new program, one copy of the data, and 1 GiB. The data drive needs room for two copies of the data and 1 GiB. Backups and replaced data remain until removed.
+Sign the update index with RSA-3072 / SHA-256 and list a hash for each file. Fetch a full package or a delta verified against the installed version. Write the state machine to `updates/`, recording each step before doing it: `DOWNLOADING → VERIFIED → APPLYING → READY → WAITING_IDLE → BACKING_UP → BACKED_UP → MIGRATING → MIGRATED → VERIFYING_START → ACTIVATING → COMPLETE`. Failure leads to `ROLLED_BACK`. An indeterminate state stops at `RECOVERY_REQUIRED` for the recovery assistant. Install the new version in `versions/<version>/app` and have `current.json` point to it. Switch only after the new version passes a startup self-check with synthetic data. Success also requires reading real data after the switch. The program drive needs room for the new program, one copy of the data, and 1 GiB. The data drive needs room for two copies of the data and 1 GiB. Backups and replaced data remain until removed.
 
 ### 9.5 Installation, Uninstallation, and Reinstallation
 
@@ -493,30 +539,30 @@ All subsystems import `memorive/platform`. It imports no business subsystem. It 
 *Figure 8　The primary drive holds the application and data. Paper outputs can be on other drives. Changing the data location moves the whole data folder.*
 
 ```text
-<程序>/  versions/<版本>/app   current.json   updates/   data-moves.json
-<资料>/
-  .memorive-update.lock            资料的共享锁
-  data-owner.json                  这份资料属于哪个安装
+<program>/  versions/<version>/app   current.json   updates/   data-moves.json
+<data>/
+  .memorive-update.lock            Shared lock on the data
+  data-owner.json                  The installation this data belongs to
   …/profile/
     README.md  AGENTS.md           Guide for people (interface language) and for agents (English), rewritten at each start
-    projects/[P-…] 项目名/         One research project: material, chats and answers, knowledge, memories, and work memory
-    library/sessions/[S-…] 标题/   Imported AI conversations. library/locations.json holds storage locations
+    projects/[P-…] Project name/   One research project: material, chats and answers, knowledge, memories, and work memory
+    library/sessions/[S-…] Title/  Imported AI conversations. library/locations.json holds storage locations
     global/  ledger/               Memories shared by all projects and a log of items forgotten (no original text)
     index/                         Index of which file holds each record, rebuilt at each start
-    inbox/  inbox_source/          留存的原件、登记、暂存批次
-    core_jobs/<任务>/              一个论文任务一个文件夹
-      core_checkpoint.json         完成到哪个节点
-      core_stages/                 节点之间的种子和中间产物
-      model_calls/                 本任务的调用；ocr_pages/ 是读过的页
-      artifacts/[论文号] 题名/     产物，一篇一夹，平铺，文件名前带 [种类]
-    core_jobs/storage.sqlite3      存储位置登记簿
-    core_jobs/literature_review.sqlite3   两项核查的状态、报告、意见
-    core_runtime/                  sandbox 文档区、ops 日志和缓存、vector-store
-    core_task_controls/            本次任务的覆盖和暂停点
-    service/business.sqlite3       任务库；端点文件在旁边
+    inbox/  inbox_source/          Kept originals, registrations, staged batches
+    core_jobs/<task>/              One folder per paper task
+      core_checkpoint.json         The last node completed
+      core_stages/                 Seeds and intermediate results passed between nodes
+      model_calls/                 This task's model calls; ocr_pages/ holds the pages already read
+      artifacts/[paper ID] Title/  Outputs, one flat folder per paper, file names prefixed with [kind]
+    core_jobs/storage.sqlite3      Register of storage locations
+    core_jobs/literature_review.sqlite3   State, reports, and comments of the two reviews
+    core_runtime/                  sandbox document area, ops logs and cache, vector-store
+    core_task_controls/            Overrides and pause points for the current task
+    service/business.sqlite3       Task database; the endpoint file sits beside it
     settings/  ui/  model_validation/  task_scheduler/
-    workspace/research_workspace/  研究库、研究向量
-    workspace/research/            研究运行、研究机会账本、报告时间
+    workspace/research_workspace/  Research database and research vectors
+    workspace/research/            Research runs, research opportunity ledger, report times
     expression_packs/  browser_companion/
 ```
 
@@ -529,11 +575,11 @@ Use only directories listed by policy. Reject unknown logical names and paths ou
 | Task files and outputs | `MaterialPlaces` |
 | Current location of a research material file | `memorive/research/workspace/material_files.py` |
 
-**Files are the source of truth.** `DATA_FILES.md` defines the formats. Files are authoritative for projects, chats and answers, knowledge, memories, work memory, imported conversations, storage locations, and comments on reviews. The database indexes them. Append-only `.jsonl` has one record per line, with the last line for an ID taking precedence. Markdown uses one file per record, with one `键: JSON 值` entry on each initial line. Directory names take the form `[种类-四位] 题名`. The brackets contain a short prefix of the ID hash; the full ID appears in the file. Renaming an item keeps its directory name. Write files before the database. Write the records changed by a transaction to files first and roll back the whole transaction if that write fails. At startup, bring the database up to date from newer files, export newer database records, and rebuild the catalog. Rewrite files only to erase forgotten content from every matching line. Record its ID, time, and reason in `ledger/redactions.jsonl`. Settings, jobs, runtime state, and recomputable data stay outside this file store.
+**Files are the source of truth.** `DATA_FILES.md` defines the formats. Files are authoritative for projects, chats and answers, knowledge, memories, work memory, imported conversations, storage locations, and comments on reviews. The database indexes them. Append-only `.jsonl` has one record per line, with the last line for an ID taking precedence. Markdown uses one file per record, with one `key: JSON value` entry on each initial line. Directory names take the form `[kind-xxxx] title`. The brackets contain a short prefix of the ID hash; the full ID appears in the file. Renaming an item keeps its directory name. Write files before the database. Write the records changed by a transaction to files first and roll back the whole transaction if that write fails. At startup, bring the database up to date from newer files, export newer database records, and rebuild the catalog. Rewrite files only to erase forgotten content from every matching line. Record its ID, time, and reason in `ledger/redactions.jsonl`. Settings, jobs, runtime state, and recomputable data stay outside this file store.
 
 ### 10.3 Locators, Storage Locations, and Data Moves
 
-Records identify outputs by `core-artifact:<任务>:<产物下的相对路径>` and store no absolute path. `product_file` resolves the locator and returns empty if the path escapes the output directory. Citations therefore still open after moving a paper to another drive or moving the data folder.
+Records identify outputs by `core-artifact:<task>:<path within the outputs>` and store no absolute path. `product_file` resolves the locator and returns empty if the path escapes the output directory. Citations therefore still open after moving a paper to another drive or moving the data folder.
 
 **Storage locations** follow the model of game-library directories. The registry has five tables: `locations` (ID, name, path, and whether it was removed from the list), `choices` (default and Inbox selection), `papers` (intended destination), `products` (job → paper, location, and bytes), and `cleanups` (old locations to clean). Only the service writes. The window, Agent, and uninstaller page read it. Use a rollback journal. Commits change the file timestamp, which tells readers whether to reload. Each location holds an ID in `memorive-storage.json`. Treat a mismatched ID as offline. **Never fall back to writing another copy on the main drive.**
 
@@ -633,7 +679,7 @@ Process identity combines PID and start time to detect PID reuse. A host hash di
 
 ### 10.10 Credentials and Sensitive Content
 
-Keys are in Windows Credential Manager. Settings store only `REF:windows:<名字>`. Resolve immediately before sending and clear immediately after use. `scan_sensitive` checks settings, snapshots, and results recursively before disk writes. Raise an error for key-like field names, values resembling `sk-…`, GitHub tokens, or private key blocks. Redaction alone is insufficient. Settings exports, diagnostic packages, logs, and receipts contain no keys.
+Keys are in Windows Credential Manager. Settings store only `REF:windows:<name>`. Resolve immediately before sending and clear immediately after use. `scan_sensitive` checks settings, snapshots, and results recursively before disk writes. Raise an error for key-like field names, values resembling `sk-…`, GitHub tokens, or private key blocks. Redaction alone is insufficient. Settings exports, diagnostic packages, logs, and receipts contain no keys.
 
 ### 10.11 Network
 
@@ -641,7 +687,7 @@ Public metadata (bibliography, prices, and exchange rates) uses `public_http` wi
 
 ### 10.12 Opening PDFs
 
-`open_pdf(路径或字节)` is the only read-only PDF entry point: page count, metadata, XMP, text, lines, blocks and coordinates, page boxes, and rendering. It returns plain data, and PDFium objects stay in this folder, so the library can be replaced in full. PDFium is not thread-safe. The lock covers one operation only and is released while waiting for vision. Password-protected files return only `locked` and raise an error on read. See [3.2](#32-conversion-cleaning-chunking-and-embedding) for glyph resolution. Tables are in `glyphs.py` and `old_font_tables.py`. Never match on titles, numeric values, or page coordinates.
+`open_pdf(path or bytes)` is the only read-only PDF entry point: page count, metadata, XMP, text, lines, blocks and coordinates, page boxes, and rendering. It returns plain data, and PDFium objects stay in this folder, so the library can be replaced in full. PDFium is not thread-safe. The lock covers one operation only and is released while waiting for vision. Password-protected files return only `locked` and raise an error on read. See [3.2](#32-conversion-cleaning-chunking-and-embedding) for glyph resolution. Tables are in `glyphs.py` and `old_font_tables.py`. Never match on titles, numeric values, or page coordinates.
 
 **Code and tests.** `memorive/platform/`. `tests/test_material_places.py`, `tests/test_storage_locations.py`, `tests/test_storage_moves.py`, `tests/test_data_move*.py`, `tests/test_jobs.py`, `tests/modules/run_ledger/`, `tests/modules/runtime_log/`, `tests/test_pdf_reading.py`, `tests/modules/document_processing/test_pdfium_glyphs.py`.
 
@@ -657,8 +703,8 @@ Direction (November 2026): a long-term memory store and supplemental knowledge b
 
 | Channel | Initiator | Command | Authorization |
 |---|---|---|---|
-| Access (MCP) | Agent | `Memorive.exe --memo-agent --client <编号> --mcp` | Per client grant |
-| Single call | Script, SDK | As above with `--call <方法>`. Arguments go through stdin. | Per client grant |
+| Access (MCP) | Agent | `Memorive.exe --memo-agent --client <id> --mcp` | Per client grant |
+| Single call | Script, SDK | As above with `--call <method>`. Arguments go through stdin. | Per client grant |
 | Full access | Agent | Omit `--client` | All projects. Retrieval can use models per application settings. |
 | Plugin | Obsidian, Zotero | `--connector-serve` | Per connection ([Chapter 12](#12-external-integrations)) |
 | Hand off to agent | Research Chat | CLI Agent uses the [Chapter 7](#7-model-calls) gateway. Desktop applications use a folder. | Per conversation |
@@ -691,7 +737,7 @@ The `developer_client` grant records its name, Agent identity, enabled state, pr
 
 *Figure 11　Checks for a single call. Stop at the first failed check and return its code.*
 
-Check each call in a fixed order: parameter schema → existing, enabled access (`CLIENT_DISABLED_OR_UNKNOWN`) → permission (`CLIENT_SCOPE_DENIED:<权限>`) → project (`CLIENT_PROJECT_DENIED`) → connection, whose project must also be allowed (`CLIENT_CONNECTION_DENIED`) → treat all temporary-chat material as absent. Disabling access takes effect immediately, with no change to the Agent configuration. An Agent that reconnects with disabled access sees one tool explaining where to enable it.
+Check each call in a fixed order: parameter schema → existing, enabled access (`CLIENT_DISABLED_OR_UNKNOWN`) → permission (`CLIENT_SCOPE_DENIED:<permission>`) → project (`CLIENT_PROJECT_DENIED`) → connection, whose project must also be allowed (`CLIENT_CONNECTION_DENIED`) → treat all temporary-chat material as absent. Disabling access takes effect immediately, with no change to the Agent configuration. An Agent that reconnects with disabled access sees one tool explaining where to enable it.
 
 Task submission has two additional gates: global **Allow automated job submissions** (off by default, queue 1–100, default 20) and the grant's `model` permission. The task records the grant revision and rechecks it before execution. A revision change blocks execution (`CLIENT_GRANT_CHANGED`). A client can inspect and cancel only the tasks it submitted.
 
@@ -731,8 +777,8 @@ One Agent records progress, suspicions, and human decisions so another Agent can
 | Object | Fields | ID |
 |---|---|---|
 | `work` (`MemoWork-v1`) | Name ≤160, status `active / paused / done`, next step ≤1000 | `work_` + 12 characters |
-| `work_record` (`MemoWorkRecord-v1`) | Type, body ≤4000, provenance ≤2000, excerpts ≤24, convention scope | `<work>-r<序号>` |
-| `work_version` (`MemoWorkVersion-v1`) | Saved content, author, and time of either preceding object | `<编号>-v<版本>`, immutable after writing |
+| `work_record` (`MemoWorkRecord-v1`) | Type, body ≤4000, provenance ≤2000, excerpts ≤24, convention scope | `<work>-r<n>` |
+| `work_version` (`MemoWorkVersion-v1`) | Saved content, author, and time of either preceding object | `<id>-v<version>`, immutable after writing |
 
 Six record types: `progress`, `assessment`, `decision`, `discussion`, `convention`, and `lesson`. A `convention` requires `applies`: `conversation`, `action` (specify the action it precedes), or `always`. The program sets the author to the client grant. The Agent cannot set it. Excerpt references store the ID, title, pages and lines, and `content_hash` for later reread by hash.
 
@@ -762,7 +808,7 @@ A **CLI Agent** runs an answer task in the background through the [Chapter 7](#7
 
 ### 11.8 memo-research
 
-The bundled Skill offers three commands. `find` lists numbered passages in handoff material by word, `read` retains them all, and `answer --return` checks and returns a draft. Add `[E3: "逐字引文"]` after each draft sentence, with a quote that includes every number in the sentence. Mark calculations as `[inference E3: …]`. General knowledge has neither a marker nor numbers. Leave gaps in the material unfilled. `answer` rejects a value that no passage reports.
+The bundled Skill offers three commands. `find` lists numbered passages in handoff material by word, `read` retains them all, and `answer --return` checks and returns a draft. Add `[E3: "verbatim quote"]` after each draft sentence, with a quote that includes every number in the sentence. Mark calculations as `[inference E3: …]`. General knowledge has neither a marker nor numbers. Leave gaps in the material unfilled. `answer` rejects a value that no passage reports.
 
 Without Python, use `Memorive.exe --memo-bridge` (bundled Python) or the Skill's C executable `memo_bridge.exe`. Install to the skills folder of any of 8 Agent types or to a selected folder (`skill_install.py`). Home directory existence indicates whether an Agent is installed. The whole-folder hash identifies the version. Back up the old folder before replacement. Installation and updates require user action.
 
@@ -806,7 +852,7 @@ See [User Guide 11.3](manual.md#113-privacy-what-is-sent-and-to-whom) for the da
 
 There is no scheduled backup. Exit and copy the data folder and each storage location to back them up. Restore by putting them back. Keys are excluded. This works because the data is self-contained, paths have one resolver, products use locators, and registries stay in their own databases. Copying while the app runs can omit files next to its locks and leave a restore the service refuses to open.
 
-Before the first export after an upgrade from an older version, use `VACUUM INTO` to copy the entire research database to `research_workspace_v1.before-files.sqlite3`. Preserve it as a backup. A corrupt database is retained under the name `research_workspace_v1.damaged-<数字>.sqlite3` at rebuild. A forget transaction updates the same record in these retained databases to its post-transaction form and compacts them. Each startup reports copies that cannot be opened so the user can delete them.
+Before the first export after an upgrade from an older version, use `VACUUM INTO` to copy the entire research database to `research_workspace_v1.before-files.sqlite3`. Preserve it as a backup. A corrupt database is retained under the name `research_workspace_v1.damaged-<n>.sqlite3` at rebuild. A forget transaction updates the same record in these retained databases to its post-transaction form and compacts them. Each startup reports copies that cannot be opened so the user can delete them.
 
 ### 13.3 Known Limitations
 

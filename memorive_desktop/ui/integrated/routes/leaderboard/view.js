@@ -251,7 +251,7 @@
     const details = data.sources.map(s => {
       const limited=s.last_refresh?.status==='RATE_LIMITED';
       const recovery=limited&&s.last_refresh?.retry_after?uiText(' · 预计恢复 ')+new Date(s.last_refresh.retry_after).toLocaleString():'';
-      return (Memorive.app?.translate?.(s.name) || s.name) + '：' + (s.retrieved_at ? localDay(s.retrieved_at) : uiText('未更新')) +
+      return (Memorive.app?.translate?.(s.name) || s.name) + Memorive.i18n.marks().colon + (s.retrieved_at ? localDay(s.retrieved_at) : uiText('未更新')) +
         (s.status === 'CACHED' ? '' : ' · ' + ({DISABLED:uiText('已停用'),STALE:uiText('待更新'),NOT_FETCHED:uiText('尚无数据'),CACHE_INVALID:uiText('缓存异常')}[s.status] || uiText('未知状态'))) +
         (limited?uiText(' · 额度受限，继续使用旧缓存'):'') + recovery;
     });
@@ -527,10 +527,11 @@
     error.setAttribute('role','alert');
     form.append(error);
     const actions=el('div',null,'lb-menu-actions'),
-      clear=el('button',uiText('恢复默认'),'lb-link-btn'),
+      clear=el('button',null,'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-restore'),
       apply=el('button',uiText('应用'),'lb-primary lb-btn');
     clear.type='button';
-    clear.title=uiText('恢复本列筛选与默认排序（能力指数降序）');
+    clear.setAttribute('aria-label',uiText('恢复默认'));
+    clear.dataset.desktopTip=uiText('恢复默认');
     clear.addEventListener('click',()=>{
       delete filters[key];
       sort=defaultOrder.sort;
@@ -648,7 +649,7 @@
       target.append(dl);
     };
     const info=section(uiText('产品资料'));
-    const modes=values=>values?.map(x=>({text:uiText('文本'),image:uiText('图像'),audio:uiText('音频'),video:uiText('视频'),file:uiText('文件')}[x]||x)).join('、')||null;
+    const modes=values=>values?.map(x=>({text:uiText('文本'),image:uiText('图像'),audio:uiText('音频'),video:uiText('视频'),file:uiText('文件')}[x]||x)).join(Memorive.i18n.marks().comma)||null;
     const count=v=>typeof v==='number'?v.toLocaleString()+' Token':null;
     specs(info,[[uiText('供应商'),m.vendor],[uiText('归属'),uiText(m.region)],[uiText('模型版本'),m.version],[uiText('思考档位'),effortLabel(m.effort)],
       [uiText('上下文窗口'),count(product.context_length)],[uiText('最大输出'),count(product.max_output_tokens)],

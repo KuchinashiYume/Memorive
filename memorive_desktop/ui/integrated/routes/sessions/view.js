@@ -306,6 +306,8 @@
     const title = document.createElement('strong');
     title.textContent = card.dataset.title;
     const summary = document.createElement('small');
+    // The session's folder and the service's Chinese description, each translated by itself.
+    summary.dataset.words = 'session parts';
     summary.textContent = [card.dataset.dir, card.dataset.summary].filter(Boolean).join(' · ') || '本机只读会话';
     copy.append(title, summary);
 

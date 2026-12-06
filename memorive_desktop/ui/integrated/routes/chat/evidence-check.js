@@ -31,9 +31,10 @@
           host.append(list);
         }
         // A facet without sources says nothing: it is left out.
+        const {colon,semicolon}=Memorive.i18n.marks();
         for(const facet of check.coverage.facets.filter(f=>f.sources.length)){
-          const values=facet.sources.map(s=>s.title+'：'+t(({partial:'线索已进入上下文，充分性未核实',missing:'线索未进入上下文',not_assessed:'加载范围内未定位线索',covered:'已覆盖'})[s.status]||s.status));
-          host.append(create('p',t(facet.label)+' · '+values.join('；')));
+          const values=facet.sources.map(s=>s.title+colon+t(({partial:'线索已进入上下文，充分性未核实',missing:'线索未进入上下文',not_assessed:'加载范围内未定位线索',covered:'已覆盖'})[s.status]||s.status));
+          host.append(create('p',t(facet.label)+' · '+values.join(semicolon)));
         }
         if(check.claims.length){
           const list=create('ol',null,'memo-context-claims');

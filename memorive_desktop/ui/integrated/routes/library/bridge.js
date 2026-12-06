@@ -23,7 +23,9 @@
     'library.inject_fault',
     'library.restore',
     'library.effect_metrics',
-    'library.rename_paper'
+    'library.rename_paper',
+    'library.card_view',
+    'library.card_source'
   ]);
   const bindings = new Map();
   let receiptCount = 0;

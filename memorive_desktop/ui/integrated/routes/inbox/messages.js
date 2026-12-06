@@ -10,4 +10,12 @@ Memorive.i18n.define({
   'inbox.wait.models.tip': ['{label}：流程里有一步还没有模型或密钥。到 设置 › 当前流程模型映射 设好。', '{label}: a step of the workflow has no model or key yet. Set them in Settings › Workflow Model Mapping.', '{label}：処理のステップにモデルかキーがまだありません。設定 › 現在のフローモデル割り当て で設定してください。'],
   // The "!" beside the automatic-run switch while queued files wait for the workflow's models (bridge.js).
   'inbox.auto.models-missing': ['流程里有一步还没有模型或密钥。到 设置 › 当前流程模型映射 设好。', 'A step of the workflow has no model or key yet. Set them in Settings › Workflow Model Mapping.', '処理のステップにモデルかキーがまだありません。設定 › 現在のフローモデル割り当て で設定してください。'],
-});
+  // Files handed to a task, newest first (inbox.projection processed, at most 100): what became of each and a way
+  // to its task (bridge.js).
+  'inbox.processed': ['已处理 · {count}', 'Processed · {count}', '処理済み · {count}'],
+  'inbox.processed.open': ['查看任务', 'Open task', 'タスクを見る'],
+  'inbox.processed.state.SUCCEEDED': ['已完成', 'Done', '完了'],
+  'inbox.processed.state.FAILED': ['失败', 'Failed', '失敗'],
+  'inbox.processed.state.CANCELLED': ['已取消', 'Cancelled', '取消済み'],
+  'inbox.processed.state.RUNNING': ['处理中', 'Running', '処理中'],
+});

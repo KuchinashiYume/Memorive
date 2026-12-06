@@ -76,7 +76,7 @@ def test_draft_changes_after_bytes_selected_for_publication(tmp_path, monkeypatc
                           bridge=SimpleNamespace(node_enabled=lambda _: False),
                           start=lambda _: None, mark=marked.append)
     with pytest.raises(RuntimeError, match="Core_ADMITTED_CARD_CHECKPOINT_CONFLICT"):
-        CorePipelineExecutor._review_and_admit_card(None, run)
+        CorePipelineExecutor._review_and_admit_card(SimpleNamespace(task_control_store=None), run)
     receipt = json.loads((stage / "04_05_review_admission.json").read_text("utf8"))
     assert hashlib.sha256(target.read_bytes()).hexdigest().upper() == receipt["card_sha256"]
     assert not (stage / "05_admitted_card.md").exists()

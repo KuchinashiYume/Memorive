@@ -1,5 +1,5 @@
-"""Turns the saved settings into the fixed nine-node job shape the workflow runs
-(build_core_execution_snapshot): which model each node uses, with its descriptor.
+"""Turns the saved settings into the job shape the workflow runs (build_core_execution_snapshot): the steps of
+the processing plan, which model each step uses, with its descriptor, and whether the plan can start.
 """
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from memorive.desktop.settings.contracts import validate_settings
 from memorive.platform.json_files import canonical_sha256
 from memorive.models.capabilities import EMBEDDING, infer_api_model_capability
 from memorive.documents.workflow.capacity import describe_capacity
-from memorive.documents.workflow.contracts import bind_context_profile
+from memorive.documents.workflow.contracts import (
+    ANALYSIS_FOR_CARD, BASE_CARD, CARD_WITH_ANALYSIS, DATA_NODE, bind_context_profile, plan_definition,
+)
 
 
 Core_NODES = (
@@ -164,11 +166,12 @@ def _add_local_profiles(local_model_profiles, services, configured_models):
 
 def _core_node_definitions(accepted, services, cli_service_enabled):
     """Each Core node's definition and its execution binding (service, model and options) from the
-    saved workflow; whether every node that needs a model has one."""
+    saved workflow; the steps that need a model and have none usable (ingest with its fallback, card_distill,
+    analysis)."""
     settings_nodes = {row["node_id"]: row for row in accepted["workflow"]["nodes"]}
     definitions = []
     execution_nodes: dict[str, dict[str, Any]] = {}
-    required_model_nodes_ready = True
+    unbound: set[str] = set()
     for settings_id, runtime_id, name, purpose in Core_NODES:
         row = settings_nodes[settings_id]
         profile_ref = None if settings_id == "context_pack" else row["profile_ref"]
@@ -194,7 +197,7 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
             ))
             or (profile_ref in cli_service_enabled and not cli_service_enabled[profile_ref])
         ):
-            required_model_nodes_ready = False
+            unbound.add(settings_id)
         definitions.append(
             {
                 "node_id": runtime_id,
@@ -235,7 +238,7 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
             fallback = services.get(fallback_ref)
             if fallback_ref and (fallback is None or
                     (fallback_ref in cli_service_enabled and not cli_service_enabled[fallback_ref])):
-                required_model_nodes_ready = False
+                unbound.add(settings_id)
             if fallback is not None:
                 execution_nodes[runtime_id]["fallback_profile"] = {
                     "profile_ref": fallback_ref,
@@ -250,7 +253,36 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
         if settings_id == "context_pack":
             bind_context_profile(execution_nodes[runtime_id], execution_nodes["02_CHUNK_EMBEDDING"])
             definitions[-1]["model"] = execution_nodes[runtime_id]["model"]
-    return definitions, execution_nodes, required_model_nodes_ready
+    return definitions, execution_nodes, unbound
+
+
+def _plan_blockers(kind, settings_nodes, unbound, embedding_status, configured_models):
+    """The steps that keep a task of this plan from starting: a step the plan runs without a usable model, a
+    model it uses whose key is not stored, an enabled embedding that is unavailable. Models the plan does not
+    use (an analysis API for a base card) do not count. Each blocker comes with its reason: MODEL_NOT_CONFIGURED
+    (no usable model chosen) or MODEL_CREDENTIAL_MISSING (the model's key is not stored)."""
+    if kind == ANALYSIS_FOR_CARD:
+        # An analysis asked of a delivered card runs 06 to 08 only. Its material falls back to the card's chunks
+        # when the embedding cannot be used (documents/workflow/card_analysis.py): the embedding never holds it up.
+        used = ["analysis"]
+    else:
+        used = ["ingest", "card_distill"]
+        if settings_nodes["transport_review"]["enabled"]:
+            used.append("transport_review")
+        if kind == CARD_WITH_ANALYSIS:
+            used.append("analysis")
+    if kind != BASE_CARD and settings_nodes["judgment_review"]["enabled"]:
+        used.append("judgment_review")
+    refs = {node_id: {settings_nodes[node_id]["profile_ref"]} for node_id in used}
+    if "ingest" in refs:
+        refs["ingest"].add(settings_nodes["ingest"].get("fallback_profile_ref"))
+    keyless = {row["profile_ref"] for row in configured_models
+               if row["capability"] != EMBEDDING and not row["credential_reference_stored"]}
+    blockers = {node_id: "MODEL_NOT_CONFIGURED" if node_id in unbound else "MODEL_CREDENTIAL_MISSING"
+                for node_id in used if node_id in unbound or refs[node_id] & keyless}
+    if embedding_status == "UNAVAILABLE" and kind != ANALYSIS_FOR_CARD:
+        blockers["chunk_embedding"] = "EMBEDDING_UNAVAILABLE"
+    return blockers
 
 
 def _profile_catalog(configured_models, services):
@@ -287,9 +319,13 @@ def build_core_execution_snapshot(
     settings: Mapping[str, Any], *, settings_revision: int,
     local_model_profiles: Sequence[Mapping[str, Any]] | None = None,
     document_structure_config: Mapping[str, Any] | None = None,
+    plan: str | None = None,
 ) -> dict[str, Any]:
-    """Saved Settings v5 as the immutable Core nine-node job shape. Binds configuration only: it reads no
-    credentials, enables no route and sends nothing.
+    """Saved settings as the immutable Core job shape of one processing plan: base_card or card_with_analysis,
+    by default the analysis switch of the settings, or analysis_for_card (06 to 08, for a question asked of a
+    delivered card; documents/workflow/card_analysis.py binds it to that card). Binds configuration only: it reads no credentials, enables
+    no route and sends nothing. The model catalog stays complete (settings page, task model choice, research
+    reports); readiness counts only the models this plan uses.
     """
 
     if isinstance(settings_revision, bool) or not isinstance(settings_revision, int) or settings_revision < 0:
@@ -301,9 +337,15 @@ def build_core_execution_snapshot(
     accepted=projection(accepted)
     _add_cli_services(accepted, services, cli_service_enabled, configured_models)
     _add_local_profiles(local_model_profiles, services, configured_models)
-    (definitions, execution_nodes, required_model_nodes_ready) = _core_node_definitions(
-        accepted, services, cli_service_enabled
-    )
+    settings_nodes = {row["node_id"]: row for row in accepted["workflow"]["nodes"]}
+    if plan is None:
+        plan = CARD_WITH_ANALYSIS if settings_nodes["analysis"]["enabled"] else BASE_CARD
+    elif plan not in (BASE_CARD, CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD):
+        raise ValueError("CORE_PROCESSING_PLAN_KIND_INVALID")
+    definitions, execution_nodes, unbound = _core_node_definitions(accepted, services, cli_service_enabled)
+    # The plan decides whether 07 runs: the full plan, and an analysis asked of a card, which runs it with analysis
+    # off in the settings.
+    execution_nodes["07_ANALYSIS"]["enabled"] = plan in (CARD_WITH_ANALYSIS, ANALYSIS_FOR_CARD)
     # Node 06 depends on two nodes: vector retrieval stays in node 02's embedding space, while how much
     # material it may assemble is planned against node 07's analysis capacity. Both stay explicit so the UI
     # and the frozen job never mix them up.
@@ -328,18 +370,16 @@ def build_core_execution_snapshot(
                        for row in configured_models)
         embedding_status = "READY" if eligible else "UNAVAILABLE"
     # An unused embedding service may have lost its key. Only the selected, enabled one is required.
-    configuration_ready = required_model_nodes_ready and embedding_status != "UNAVAILABLE" and all(
-        row["credential_reference_stored"] for row in configured_models if row["capability"] != EMBEDDING
-    )
+    blockers = _plan_blockers(plan, settings_nodes, unbound, embedding_status, configured_models)
     payload = {
         "schema_version": "MemoriveCoreExecutionSnapshot-v2",
         "settings_revision": settings_revision,
         "settings_sha256": canonical_sha256(accepted),
-        "workflow_definition": {
+        "workflow_definition": plan_definition({
             "schema_version": "MemoriveCoreWorkflowDefinition-v2",
             "workflow_id": "memorive-core-e2",
             "nodes": definitions,
-        },
+        }, plan),
         "workflow_config": {
             "schema_version": "MemoriveCoreWorkflowConfig-v2",
             "nodes": execution_nodes,
@@ -348,12 +388,22 @@ def build_core_execution_snapshot(
         # Only for the native current-task controller to resolve a task-scoped choice; product views drop it
         # before the web view. It holds no credential values.
         "profile_catalog": profile_catalog,
-        "configuration_ready": configuration_ready,
+        "configuration_ready": not blockers,
+        "readiness_blockers": list(blockers),
         "embedding_status": embedding_status,
         "external_route_activated": False,
         "credential_values_read": 0,
         "external_model_calls": 0,
     }
+    if plan == ANALYSIS_FOR_CARD:
+        # Why each blocked step cannot run, for the request's answer (documents/workflow/card_analysis.py).
+        runtime_ids = {settings_id: runtime_id for settings_id, runtime_id, *_ in Core_NODES}
+        payload["readiness_reasons"] = [{"node_id": runtime_ids[node_id], "reason_code": reason}
+                                        for node_id, reason in blockers.items()]
+    if any(node["node_id"] == DATA_NODE for node in payload["workflow_definition"]["nodes"]):
+        # The data review's automatic checks as the settings choose them now; the task keeps them (policy.py).
+        from memorive.documents.data_review.policy import frozen
+        payload["workflow_config"]["numeric_review_policy"] = frozen(accepted["workflow"]["numeric_review"])
     if document_structure_config is not None:
         from memorive.documents.processing.document_structure.bundle import normalize_config
         payload["workflow_config"]["document_structure"] = normalize_config(deepcopy(dict(document_structure_config)))

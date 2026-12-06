@@ -30,6 +30,8 @@
     '存在需要澄清的疑点':['Concerns need clarification','説明を要する疑問点あり'],
     '存在重要疑点，建议优先复核':['Important concerns; prioritize review','重要な疑問点あり。優先的な確認を推奨'],
     '核查受限，无风险色结论':['Limited review; no risk color conclusion','確認範囲に制限あり。色による結論なし'],
+    '未见疑点':['No concerns','疑問点なし'],'需澄清':['To clarify','要確認'],'重要疑点':['Concerns','重要な疑問'],
+    '核查受限':['Limited','確認制限'],'已过时':['Outdated','旧い結果'],
     '历史结果：输入或任务版本已变化':['Historical result: input or task version changed','履歴結果：入力またはタスクの版が変更済み'],
     '关闭':['Close','閉じる'],'已解释':['Explained','説明済み'],'确认报告问题':['Confirmed report issue','報告の問題を確認'],
     '待补材料':['Needs material','資料待ち'],'暂缓':['Deferred','保留'],'重新打开':['Reopened','再検討'],
@@ -48,6 +50,18 @@
     if(text!=null)e.textContent=text;
     if(cls)e.className=cls;
     return e;
+  };
+  // What the numeric check rules are for, behind the help button after their name (no explanation on the page).
+  const RULES_HELP='只填写有明确依据的参数。未填写的项目保留为信息不足。自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。';
+  // An icon button of the page (toolbar-icons.css): the icon by its kind, the name as its tip and for screen readers.
+  // The same action has the same icon everywhere: plus adds, trash removes, save saves, the cross closes.
+  Object.assign(copy,{'移除规则':['Remove rule','ルールを削除'],'关闭核查报告':['Close report','レポートを閉じる']});
+  const iconButton=(name,kind,words=t)=>{
+    const b=el('button',null,'icon-button desktop-toolbar-icon '+kind);
+    b.type='button';
+    b.setAttribute('aria-label',words(name));
+    b.dataset.desktopTip=words(name);
+    return b;
   };
   let itemId=null,selectionSequence=0;
   // A failure on the line under the logic review choice: written as it is, without the line's key.
@@ -72,13 +86,43 @@
     else Memorive.i18n.set(help,'inbox.logic.queued');
     let rules=q('#paper-review-binding-button');
     if(!rules){
-      rules=el('button',t('数值核查规则'),'soft-button');
+      // A row like the logic analysis one above it: its icon and its name with the count, the help after the name, and
+      // at the end the plus that adds a rule and the arrow that opens them (turned down while open). A click anywhere
+      // on the row but its other buttons opens or folds the rules.
+      const row=el('div',null,'desktop-inbox-logic-label paper-review-rules-row');
+      rules=el('button',null,'paper-review-rules-toggle');
       rules.id='paper-review-binding-button';
       rules.type='button';
-      box.append(rules);
+      rules.innerHTML='<svg class="desktop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"></rect>'
+        +'<path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path></svg><span></span>';
+      row.append(rules);
+      Memorive.settingsControls?.help(row,'数值核查规则',RULES_HELP);
+      const plus=iconButton('添加规则','desktop-toolbar-soft desktop-action-plus');
+      plus.id='paper-review-rules-add';
+      const arrow=el('span','›','desktop-settings-disclosure-icon');
+      arrow.setAttribute('aria-hidden','true');
+      row.append(plus,arrow);
+      row.onclick=e=>{if(!e.target.closest('button'))rules.click();};
+      box.append(row);
     }
-    rules.textContent='数值核查规则 · '+(item.data_review_bindings||[]).length;
-    rules.onclick=()=>openBindings(id,item.data_review_bindings||[],item.review_choice_frozen===true);
+    rules.children[1].textContent=t('数值核查规则')+' · '+(item.data_review_bindings||[]).length;
+    // The rules open below the row and fold again on it; another file, or the same one after a save, starts folded.
+    // The plus opens them first when they are folded, then adds an empty rule.
+    q('#paper-review-bindings')?.remove();
+    rules.setAttribute('aria-expanded','false');
+    rules.setAttribute('aria-controls','paper-review-bindings');
+    const frozen=item.review_choice_frozen===true,open=()=>openBindings(id,item.data_review_bindings||[],frozen,rules);
+    rules.onclick=()=>{
+      if(rules.getAttribute('aria-expanded')==='true'){
+        q('#paper-review-bindings')?.remove();
+        rules.setAttribute('aria-expanded','false');
+        return;
+      }
+      open();
+    };
+    const plus=q('#paper-review-rules-add');
+    plus.disabled=frozen;
+    plus.onclick=()=>(q('#paper-review-bindings')||open()).addRule();
   };
   q('#inbox-logic-analysis')?.addEventListener('change',async e=>{
     const selected=e.target.checked,id=itemId;
@@ -104,19 +148,31 @@
   const tones={GREEN:'green',YELLOW:'yellow',RED:'red'};
   const badgeReports=new WeakMap();
   const riskText=report=>t(report.stale?'历史结果：输入或任务版本已变化':report.color==='RED'?'存在重要疑点，建议优先复核':report.color==='YELLOW'?'存在需要澄清的疑点':report.color==='GREEN'?'已检查范围未见重要疑点':'核查受限，无风险色结论');
+  // The report's badge beside its file: its colour's dot and a word, the sentence as its tip. Once the report failed
+  // to open, the badge says why (data-report-error) until it opens, also after the language is switched.
+  const riskWord=report=>t(report.stale?'已过时':report.color==='RED'?'重要疑点':report.color==='YELLOW'?'需澄清':report.color==='GREEN'?'未见疑点':'核查受限');
+  const badgeWords=(button,report)=>{
+    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
+    dot.setAttribute('aria-hidden','true');
+    const failed=button.dataset.reportError;
+    button.replaceChildren(dot,document.createTextNode(failed||riskWord(report)));
+    button.setAttribute('aria-label',failed||riskText(report));
+    button.dataset.desktopTip=failed||riskText(report);
+  };
   const reportButton=report=>{
     const button=el('button',null,'text-button paper-review-report-risk');
     button.type='button';
     button.dataset.reviewReportId=report.report_id;
     badgeReports.set(button,report);
-    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
-    dot.setAttribute('aria-hidden','true');
-    button.append(dot,document.createTextNode(riskText(report)));
-    button.setAttribute('aria-label',riskText(report));
-    button.addEventListener('click',()=>void openReport(report.report_id).catch(error=>{
-      button.title=error.message;
-      button.textContent=error.message;
-    }));
+    badgeWords(button,report);
+    const said=error=>{
+      if(error)button.dataset.reportError=error.message;
+      else delete button.dataset.reportError;
+      badgeWords(button,report);
+    };
+    button.addEventListener('click',()=>void openReport(report.report_id).then(()=>{
+      if(button.dataset.reportError)said(null);
+    },said));
     return button;
   };
   const ruleNames={literal_arithmetic:'印刷算式',numeric_domain:'取值范围',percentage:'比例与计数',sum:'分项合计',sd_se:'SD / SE 关系',cross:'同一量交叉核对',grid_mean:'离散量均值',test_p:'统计量与 p 值',raw_summary:'原始数值摘要',ci_p:'置信区间与 p 值'};
@@ -129,7 +185,19 @@
     ci_p:[['lower','upper','p'],['relationship','alpha','null_value','rounding']]};
   const choices={rounding:[['nearest','四舍五入'],['toward_zero','向零截断'],['exact','未舍入（如人数、计数）']],definition:[['independent_equal_weight_mean','独立、等权均值']],distribution:[['normal','正态'],['t','t'],['chi_square','卡方'],['f','F']],tail:[['two_sided','双侧'],['upper','上尾'],['lower','下尾']],adjustment:[['none','未校正']],missing_policy:[['no_missing','无缺失']],weights:[['equal','等权']],sd_denominator:[['sample','样本'],['population','总体']],
     relationship:[['same_two_sided_test_inversion','区间由同一双侧检验反演'],['different_model_or_method','区间与检验采用不同方法']]};
+  // The automatic sources of the data review (documents/data_review/policy.py), as the report detail names them.
+  const sourceNames={printed_arithmetic:'印刷算式',table_percentage:'比例表',p_domain:'p 值取值范围',spread_domain:'SD、SE 取值范围',
+    explicit_sd_se:'写明的 SE = SD/√n'};
   Object.assign(copy,{
+    '自动核查设置':['Automatic checks','自動確認の設定'],
+    '通过':['Passed','合格'],'查看细节':['Details','詳細'],
+    '此报告未记录自动规则设置。':['This report did not record its automatic check settings.','このレポートには自動確認の設定が記録されていません。'],
+    '每篇最多自动核查':['Automatic checks per paper at most','1 本あたりの自動確認の上限'],
+    '选入':['Chosen','選択'],'完成':['completed','完了'],'因上限未查':['left out by the limit','上限で未確認'],'未启用':['Turned off','オフ'],
+    '本篇人工规则':['Rules bound to this paper','この論文に指定したルール'],
+    '比例表':['Percentage tables','割合の表'],'p 值取值范围':['p-value range','p 値の範囲'],'SD、SE 取值范围':['SD and SE range','SD・SE の範囲'],
+    '写明的 SE = SD/√n':['Written SE = SD/√n','明記された SE = SD/√n'],
+    '这条规则由程序绑定，这里不能改写。':['This rule was bound by a program and cannot be changed here.','このルールはプログラムが指定したため、ここでは変更できません。'],
     '置信区间与 p 值':['Confidence interval and p value','信頼区間と p 値'],
     '报告样本量':['Reported sample size','報告された標本数'],'报告均值':['Reported mean','報告された平均'],'报告标准差':['Reported SD','報告された標準偏差'],
     '区间下限':['Lower endpoint','区間の下限'],'区间上限':['Upper endpoint','区間の上限'],
@@ -169,15 +237,16 @@
     '未加权计数':['Unweighted counts','重みなしの件数'],'舍入方式':['Rounding','丸め方'],'各部分互斥':['Mutually exclusive parts','互いに排他的な内訳'],'各部分穷尽总体':['Exhaustive parts','全体を網羅する内訳'],'SE 定义':['SE definition','SE の定義'],'明确为同一量':['Explicitly the same quantity','同じ量と明示'],'离散步长':['Discrete step','刻み幅'],'起点':['Origin','原点'],'等权':['Equal weights','等しい重み'],'分布':['Distribution','分布'],'尾部':['Tail','裾'],'校正':['Adjustment','補正'],'自由度':['Degrees of freedom','自由度'],'分子自由度':['Numerator df','分子の自由度'],'分母自由度':['Denominator df','分母の自由度'],'缺失值处理':['Missing values','欠測値の扱い'],'权重':['Weights','重み'],'标准差定义':['SD definition','標準偏差の定義'],
     '四舍五入':['Nearest','最近接丸め'],'向零截断':['Toward zero','ゼロ方向に切り捨て'],'未舍入（如人数、计数）':['Not rounded (counts, for example)','丸めなし（人数・件数など）'],'独立、等权均值':['Independent, equally weighted mean','独立・等加重の平均'],'正态':['Normal','正規'],'卡方':['Chi-square','カイ二乗'],'双侧':['Two-sided','両側'],'上尾':['Upper','上側'],'下尾':['Lower','下側'],'未校正':['Unadjusted','補正なし'],'无缺失':['No missing values','欠測なし'],'样本':['Sample','標本'],'总体':['Population','母集団']
   });
-  function openBindings(id,saved,frozen){
-    const d=el('dialog',null,'paper-review-dialog');
-    (q('#desktop-inbox-preview')||document.body).append(d);
-    const head=el('div',null,'toolbar-group'),close=el('button',t('关闭'),'soft-button');
-    close.type='button';
-    close.onclick=()=>d.close();
-    head.append(el('h3',t('数值核查规则')),close);
-    d.append(head,el('p',t('只填写有明确依据的参数。未填写的项目保留为信息不足。')));
-    d.append(el('p',t('自动识别明确格式并提供数值摘要；规则表单用于补充条件。Card 缺口会按原文锚点自动关联，可选定位仅用于补充。')));
+  function openBindings(id,saved,frozen,button){
+    // Expanded in the side panel below its button (no dialog: LAYOUT.md), with the panel's lines, fields and buttons.
+    const d=el('div',null,'paper-review-bindings');
+    d.id='paper-review-bindings';
+    button.parentElement.after(d);
+    button.setAttribute('aria-expanded','true');
+    const fold=()=>{
+      d.remove();
+      button.setAttribute('aria-expanded','false');
+    };
     const form=el('form'),list=el('div');
     d.append(form);
     form.append(list);
@@ -194,22 +263,31 @@
       const section=el('fieldset');
       list.append(section);
       const type=el('select',null,'select');
-      for(const [key,name] of Object.entries(ruleNames)){
-        const o=el('option',t(name));
+      // A new rule is one of the eight kinds with a form; a rule of another kind, bound by a program, keeps its own.
+      for(const key of [...Object.keys(spec),...(rule.type&&!spec[rule.type]?[rule.type]:[])]){
+        const o=el('option',t(ruleNames[key]||key));
         o.value=key;
         type.append(o);
       }
       type.value=rule.type||'percentage';
-      field(section,'规则',type);
-      const body=el('div'),basis=el('textarea'),remove=el('button',t('移除'),'soft-button');
+      // A heading row as the panel's other groups have: the rule's name on the left, the button that removes it at the
+      // end; its kind below at the panel's width.
+      const head=el('div',null,'paper-review-rule-head');
+      const remove=iconButton('移除规则','desktop-toolbar-ghost desktop-action-trash');
+      head.append(el('span',t('规则')),remove);
+      section.append(head);
+      const kind=el('label',null,'paper-review-field');
+      type.setAttribute('aria-label',t('规则'));
+      type.disabled=frozen;
+      kind.append(type);
+      section.append(kind);
+      const body=el('div'),basis=el('textarea');
       basis.value=rule.binding_source?.note||'';
       basis.required=true;
       basis.maxLength=2000;
       section.append(body);
       field(section,'适用条件依据',basis);
-      remove.type='button';
       remove.disabled=frozen;
-      section.append(remove);
       const entry={section,type,basis,rule,fields:{},parameters:{}};
       entries.push(entry);
       remove.onclick=()=>{
@@ -222,6 +300,15 @@
         entry.parameters={};
         const definition=spec[type.value];
         entry.gaps={};
+        // A rule bound by a program keeps its own source (it has no note to write) and is saved as it is: its basis
+        // field is not shown and not required, so it does not stop the form.
+        basis.required=Boolean(definition);
+        basis.disabled=frozen||!definition;
+        basis.parentElement.hidden=!definition;
+        if(!definition){
+          body.append(el('p',t('这条规则由程序绑定，这里不能改写。')));
+          return;
+        }
         if(type.value==='raw_summary')body.append(el('p',t('选填报告样本量、均值或标准差可逐项对照原始值。')));
         for(const key of definition[0]){
           const group=el('fieldset');
@@ -285,21 +372,25 @@
       render();
     }
     for(const r of saved)add(r);
-    const addButton=el('button',t('添加规则'),'soft-button');
-    addButton.type='button';
-    addButton.disabled=frozen;
-    addButton.onclick=()=>add();
-    const save=el('button',t('保存规则'),'primary-button');
+    // The plus in the row above adds an empty rule at the end and moves to it.
+    d.addRule=()=>{
+      add();
+      list.lastElementChild?.querySelector('select')?.focus();
+    };
+    const save=iconButton('保存规则','desktop-toolbar-primary desktop-action-save');
     save.type='submit';
     save.disabled=frozen;
     const status=el('p');
     status.setAttribute('role','status');
-    form.append(addButton,save,status);
+    const actions=el('div',null,'paper-review-actions');
+    actions.append(save);
+    form.append(actions,status);
     form.onsubmit=async event=>{
       event.preventDefault();
       save.disabled=true;
       try{
         const bindings=entries.map(e=>{
+          if(!spec[e.type.value])return e.rule;  // bound by a program: kept as it is
           const inputs={},parameters={};
           for(const [k,x] of Object.entries(e.fields)){
             const multiple=['parts','values'].includes(k);
@@ -330,16 +421,15 @@
         return {...e.rule,card_gap_bindings:gaps,rule_id:e.rule.rule_id||'user-'+crypto.randomUUID(),type:e.type.value,inputs,parameters,binding_source:{kind:'EXPLICIT_USER_MAPPING',note:e.basis.value.trim()}};
         });
         await call('inbox.set_data_bindings',{item_id:id,bindings});
-        d.close();
+        fold();
         await inbox(id);
       }catch(error){
           status.textContent=error.message;
           save.disabled=false;
         }
     };
-    d.addEventListener('close',()=>d.remove(),{once:true});
-    d.showModal();
-    close.focus();
+    d.querySelector('select,button')?.focus();
+    return d;
   }
   let dialog;
   Object.assign(copy,{'核查报告':['Review report','確認レポート'],
@@ -362,23 +452,51 @@
     dialog.hidden=false;
     dialog.dataset.reportId=id;
     dialog.replaceChildren();
+    // Laid out as the other parts of the side panel: sections with a small heading, divided by a thin line, facts as
+    // key and value, technical parts folded (route-base.css .inspector-section, .key-value, .desktop-copy-technical).
     const head=el('div',null,'toolbar-group');
-    const close=el('button',t('关闭'),'soft-button');
+    // Closed by the cross the panel's own detail has (controls.js draws it), at the end of the heading row.
+    const close=iconButton('关闭核查报告','desktop-toolbar-ghost desktop-action-close desktop-detail-close');
     close.type='button';
+    close.setAttribute('aria-label',t('关闭核查报告'));
+    close.dataset.desktopTip=t('关闭核查报告');
     close.onclick=()=>{
       dialog.hidden=true;
       library.querySelector('.paper-review-report-risk')?.focus();
     };
-    head.append(el('h3',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
-    dialog.append(head,el('p',riskText({...report,...data.source_status})),el('p',t('机器报告保留不变，人工意见另行记录。')));
+    head.append(el('h4',t(report.kind==='LOGIC'?'逻辑分析':'数据分析')),close);
+    // The verdict first: a pass is the one word; a problem is each check that failed, in red, or each finding of a
+    // logic review that needs review: a priority one in red, one to clarify in yellow (minor findings, which leave the
+    // report green, stay in the details, as logic.py colours the report). A report of an earlier input or task version
+    // says so first and is not called a pass. Everything else opens below it.
+    const status={...report,...data.source_status};
+    const quoted=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
+    const problems=report.kind==='DATA'
+      ?(report.checks||[]).filter(check=>check.status==='INCONSISTENT').map(check=>{
+        const row=quoted.get((check.input_ids||[])[0]);
+        return [t(ruleNames[check.type]||check.type)+' · '+t('条件不相容')+(row?' · L'+(row.source.line||'?')+' · '+row.raw:''),'paper-review-problem'];
+      })
+      :(report.findings||[]).filter(finding=>finding.claim&&['PRIORITY','CLARIFY'].includes(finding.level))
+        .map(finding=>[finding.claim,finding.level==='PRIORITY'?'paper-review-problem':'paper-review-concern']);
+    const verdict=el('div',null,'paper-review-verdict');
+    if(status.stale)verdict.append(el('p',riskText(status)));
+    for(const [problem,tone] of problems)verdict.append(el('p',problem,tone));
+    if(!problems.length&&!status.stale)verdict.append(report.color==='GREEN'?el('p',t('通过'),'paper-review-pass'):el('p',riskText(status)));
+    const more=el('details',null,'paper-review-more');
+    more.append(el('summary',t('查看细节')),el('p',riskText(status)),el('p',t('机器报告保留不变，人工意见另行记录。')));
     const body=el('div',null,'paper-review-source-body');
     body.setAttribute('translate','no');
-    dialog.append(body);
+    more.append(body);
+    const summary=el('section',null,'inspector-section');
+    summary.append(head,verdict,more);
+    dialog.append(summary);
     const sourceLocale=report.language_context?.template_locale||report.language_context?.effective_output_locale||'en-US';
     const rt=s=>copy[s]?.[sourceLocale==='ja-JP'?1:sourceLocale==='en-US'?0:2]||s;
-    const scope=report.scope||{},summary=el('dl',null,'paper-review-facts');
-    body.append(el('h4',rt('已检查范围')),summary);
-    const fact=(title,value)=>{if(value!=null){summary.append(el('dt',rt(title)),el('dd',String(value)));}};
+    // Punctuation between a label and its text and between items, in the report's language like rt.
+    const english=sourceLocale==='en-US',{colon,comma}=Memorive.i18n.marks(sourceLocale);
+    const scope=report.scope||{},facts=el('dl',null,'key-value');
+    body.append(el('h4',rt('已检查范围')),facts);
+    const fact=(title,value)=>{if(value!=null){facts.append(el('dt',rt(title)),el('dd',String(value)));}};
     fact('原文行数',scope.processed_lines);
     fact('数值对象',scope.numeric_objects);
     fact('已完成核查',scope.completed_checks==null?null:scope.completed_checks+' / '+scope.planned_checks);
@@ -396,6 +514,41 @@
       block.append(el('p',rt('字面加减对')+' · '+(report.numeric_blocks.plus_minus_pairs||[]).length),el('p',rt('这些数值来自不同对象。')));
       body.append(block);
     }
+    if(report.kind==='DATA'){
+      // The automatic checks the task's settings allowed and what they left out; reports before v2.10 kept none.
+      const review=report.numeric_review,block=el('details');
+      block.append(el('summary',rt('自动核查设置')));
+      if(!review)block.append(el('p',rt('此报告未记录自动规则设置。')));
+      else{
+        // One row per source, laid out as the checked scope above. Its checks are a strip like the presets of the
+        // retrieval weights: done in green, chosen but not done in grey, left out by the limit in yellow; the numbers on
+        // hover. A source that was off says so in grey.
+        const rows=el('dl',null,'key-value'),row=(title,value)=>{
+          const dd=el('dd');
+          dd.append(value);
+          rows.append(el('dt',title),dd);
+        };
+        const strip=(selected,completed,left=0)=>{
+          const bar=el('span',null,'paper-review-strip'),
+            tip=[rt('选入')+' '+selected,rt('完成')+' '+completed,...(left?[rt('因上限未查')+' '+left]:[])].join(comma);
+          bar.dataset.desktopTip=tip;
+          bar.setAttribute('role','img');
+          bar.setAttribute('aria-label',tip);
+          for(const [share,part] of [[completed,'done'],[selected-completed,'open'],[left,'left']])if(share>0){
+            const piece=el('i',null,part);
+            piece.style.flexGrow=share;
+            bar.append(piece);
+          }
+          return bar;
+        };
+        row(rt('每篇最多自动核查'),String(review.policy.max_auto_checks));
+        for(const [source,counts] of Object.entries(review.sources))row(rt(sourceNames[source]||source),counts.enabled
+          ?strip(counts.selected,counts.completed,counts.left_by_limit):el('span',rt('未启用'),'paper-review-muted'));
+        row(rt('本篇人工规则'),strip(review.submitted.selected,review.submitted.completed));
+        block.append(rows);
+      }
+      body.append(block);
+    }
     if(scope.global_relationship_check){
       const global=scope.global_relationship_check;
       body.append(el('h4',rt('跨章节关系')),el('p',rt(global.status==='FULL_SOURCE_CHECKED'?'全文原文已联合检查':global.status==='CHECKED'?'跨段原文关系已检查':'全局关系检查受限')));
@@ -411,7 +564,7 @@
     for(const note of report.missing_parameters||[])body.append(el('p',rt(note)));
     const issues=new Map();
     for(const issue of report.input_issues||[])issues.set(issue.kind,[...(issues.get(issue.kind)||[]),'L'+issue.line]);
-    for(const [kind,lines] of issues)body.append(el('p',rt(kind)+'：'+lines.join('、')));
+    for(const [kind,lines] of issues)body.append(el('p',rt(kind)+colon+lines.join(comma)));
     const statuses={COMPATIBLE:'条件相容',INCONSISTENT:'条件不相容',INSUFFICIENT_INFORMATION:'信息不足',INPUT_ERROR:'输入问题',NOT_APPLICABLE:'不适用'};
     if(report.checks?.length)body.append(el('h4',rt('核查结果')));
     const records=new Map([...(report.records||[]),...(report.supplemental_records||[])].map(r=>[r.record_id,r]));
@@ -419,12 +572,12 @@
       const d=el('details',null,'paper-review-check');
       d.open=check.status!=='COMPATIBLE';
       d.append(el('summary',rt(ruleNames[check.type]||check.type)+' · '+rt(statuses[check.status]||check.status)));
-      if(check.reason)d.append(el('p',copy[check.reason]?rt(check.reason):rt('没有完成核查')+'（'+check.reason+'）'));
-      if(check.calculation?.formula)d.append(el('p',rt('公式')+'：'+check.calculation.formula));
-      for(const key of ['expected','expected_interval','reported_interval'])if(check.calculation?.[key]!=null)d.append(el('p',rt(key==='reported_interval'?'报告区间':'期待区间')+'：'+[].concat(check.calculation[key]).map(v=>String(v).replace(/^(-?\d+\.\d{6})\d+$/,'$1…')).join(' — ')));
-      if(check.missing?.length)d.append(el('p',rt('缺少参数')+'：'+check.missing.map(k=>rt(inputNames[k.split('.')[1]]||paramNames[k.split('.')[1]]||k)).join('、')));
+      if(check.reason)d.append(el('p',copy[check.reason]?rt(check.reason):rt('没有完成核查')+(english?' ('+check.reason+')':'（'+check.reason+'）')));
+      if(check.calculation?.formula)d.append(el('p',rt('公式')+colon+check.calculation.formula));
+      for(const key of ['expected','expected_interval','reported_interval'])if(check.calculation?.[key]!=null)d.append(el('p',rt(key==='reported_interval'?'报告区间':'期待区间')+colon+[].concat(check.calculation[key]).map(v=>String(v).replace(/^(-?\d+\.\d{6})\d+$/,'$1…')).join(' — ')));
+      if(check.missing?.length)d.append(el('p',rt('缺少参数')+colon+check.missing.map(k=>rt(inputNames[k.split('.')[1]]||paramNames[k.split('.')[1]]||k)).join(comma)));
       const mismatched=check.calculation?.mismatched_reported_fields;
-      if(mismatched?.length)d.append(el('p',rt('与原始值不相容')+'：'+mismatched.map(key=>rt(inputNames[key])).join('、')));
+      if(mismatched?.length)d.append(el('p',rt('与原始值不相容')+colon+mismatched.map(key=>rt(inputNames[key])).join(comma)));
       for(const id of check.input_ids||[]){
         const row=records.get(id);
         if(row){
@@ -440,15 +593,14 @@
       section.append(el('h4',finding.claim),el('p',rt(finding.reasoning)),el('p',rt(finding.alternative_explanation)));
       if(finding.escalation_limited)section.append(el('p',rt(finding.escalation_limited)));
       for(const ref of finding.citations||[])section.append(el('blockquote','L'+ref.line+' · '+ref.quote,'paper-review-source'));
-      if(finding.missing_material?.length)section.append(el('p',rt('待补材料')+'：'+finding.missing_material.join('、')));
+      if(finding.missing_material?.length)section.append(el('p',rt('待补材料')+colon+finding.missing_material.join(comma)));
       body.append(section);
     }
     if(report.records?.length){
       const disclosure=el('details');
       disclosure.append(el('summary',rt('数值与原文')+' · '+report.records.length));
       const list=el('div');
-      const more=el('button',rt('更多数值'),'soft-button');
-      more.type='button';
+      const more=iconButton('更多数值','desktop-toolbar-ghost desktop-action-more paper-review-more-values',rt);
       let count=0;
       const next=()=>{
         for(const r of report.records.slice(count,count+30))list.append(el('p',r.raw+(r.unit_literal?' '+r.unit_literal:'')+' · L'+r.source.line+' · '+r.source.quote,'paper-review-source'));
@@ -461,8 +613,10 @@
       body.append(disclosure);
     }
     if(data.dispositions.length){
-      dialog.append(el('h4',t('人工意见记录')));
-      for(const item of data.dispositions)dialog.append(el('p',t(({EXPLAINED:'已解释',CONFIRMED_REPORT_ISSUE:'确认报告问题',NEEDS_MATERIAL:'待补材料',DEFERRED:'暂缓',REOPENED:'重新打开'})[item.action]||item.action)+' · '+item.reason+'\n'+(item.evidence||''),'paper-review-source'));
+      const notes=el('section',null,'inspector-section');
+      dialog.append(notes);
+      notes.append(el('h4',t('人工意见记录')));
+      for(const item of data.dispositions)notes.append(el('p',t(({EXPLAINED:'已解释',CONFIRMED_REPORT_ISSUE:'确认报告问题',NEEDS_MATERIAL:'待补材料',DEFERRED:'暂缓',REOPENED:'重新打开'})[item.action]||item.action)+' · '+item.reason+'\n'+(item.evidence||''),'paper-review-source'));
     }
     if(report.findings?.length){
       const form=el('form');
@@ -492,11 +646,13 @@
       evidence.maxLength=8000;
       evidence.setAttribute('aria-label',t('依据或出处'));
       evidence.placeholder=t('依据或出处');
-      const save=el('button',t('保存意见'),'primary-button');
+      const save=iconButton('保存意见','desktop-toolbar-primary desktop-action-save');
       save.type='submit';
       const status=el('p');
       status.setAttribute('role','status');
-      form.append(select,action,reason,evidence,save,status);
+      const actions=el('div',null,'paper-review-actions');
+      actions.append(save);
+      form.append(select,action,reason,evidence,actions,status);
       form.onsubmit=async e=>{
         e.preventDefault();
         save.disabled=true;
@@ -508,17 +664,21 @@
           save.disabled=false;
         }
       };
-      dialog.append(form);
+      const opinion=el('section',null,'inspector-section');
+      opinion.append(form);
+      dialog.append(opinion);
     }
-    const technical=el('details');
+    const machine=el('section',null,'inspector-section');
+    const technical=el('details',null,'desktop-copy-technical');
     technical.append(el('summary','ID / SHA-256'),el('pre',report.report_id+'\n'+report.report_sha256+'\n'+report.source_sha256,'paper-review-source'));
-    dialog.append(technical);
-    const calculation=el('details');
+    machine.append(technical);
+    dialog.append(machine);
+    const calculation=el('details',null,'desktop-copy-technical');
     calculation.append(el('summary',t('原始计算记录')));
     calculation.addEventListener('toggle',()=>{
       if(calculation.open&&calculation.childElementCount===1)calculation.append(el('pre',JSON.stringify(report,null,2),'paper-review-source'));
     });
-    dialog.append(calculation);
+    machine.append(calculation);
     dialog.scrollIntoView({block:'start'});
     dialog.focus({preventScroll:true});
   }
@@ -667,9 +827,7 @@
     for(const button of document.querySelectorAll('.paper-review-report-risk')){
       const report=badgeReports.get(button);
       if(!report)continue;
-      const dot=button.firstElementChild;
-      button.replaceChildren(dot,document.createTextNode(riskText(report)));
-      button.setAttribute('aria-label',riskText(report));
+      badgeWords(button,report);
     }
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   document.addEventListener('click',event=>{

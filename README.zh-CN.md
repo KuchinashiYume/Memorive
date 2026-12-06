@@ -4,9 +4,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
+### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · 约 160 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+v2.01 · Windows 10 22H2 / Windows 11 · x64 · 约 160 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 宣传片：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用指南视频：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -16,7 +16,7 @@ v2.00 · Windows 10 22H2 / Windows 11 · x64 · 约 160 MB · [其他下载](#31
 
 ## 摘要
 
-Memorive 是一款本地研究工作台：整理和比较项目里的资料，打开引用核对出处，把确认过的结论留给下一次研究。论文、网页和 AI 对话导入后保留原件，AI 把它们整理成文献卡片、分析报告和对话精炼，卡片和分析里的内容标明出自原文的哪一页、哪一段。提问时，回答里的引用能打开原文核对；你确认过的结论存进知识库，下一次检索和提问时与原文一起用到。
+Memorive 是一款本地研究工作台：整理和比较项目里的资料，打开引用核对出处，把确认过的结论留给下一次研究。论文、网页和 AI 对话导入后保留原件，AI 把它们整理成文献卡片和对话精炼，需要时再写分析报告；卡片和分析里的内容标明出自原文的哪一页、哪一段。提问时，回答里的引用能打开原文核对；你确认过的结论存进知识库，下一次检索和提问时与原文一起用到。
 
 **项目工作记忆（测试版）。** 授权后的 Claude Code、Codex 等 Agent 能读到项目里的进展、约定和待定事项，接着上次的工作做。记录带着出处时，可以回查对应的证据。
 
@@ -40,9 +40,9 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 *图 2　资料的处理流程。已确认的知识回到检索中，供之后的提问使用。*
 
-**读。** 资料从收件箱导入，先看预览，再决定什么时候处理。研究问答里也可以直接添加 PDF、图片、Word、Markdown 或 TXT，加进来就能提问。本机 Codex、Claude Code 的对话记录和浏览器插件录入的网页对话，在会话管理里统一整理，精炼成要点、决定和待办。
+**读。** 资料从收件箱导入，先看预览，再决定什么时候处理。研究问答里也可以直接添加 PDF、图片、Word、Markdown 或 TXT，加进来就能提问；点「收进资料库」，它就像收件箱里的论文一样做成卡片。本机 Codex、Claude Code 的对话记录和浏览器插件录入的网页对话，在会话管理里统一整理，精炼成要点、决定和待办。
 
-**理。** 每篇资料处理完，得到转换后和清理后的两份 Markdown 全文、一张文献卡片和一份分析报告。卡片记录研究对象、方法、关键数值、结果和局限；分析报告在卡片的基础上给出解读。都可以在资料库里和原文对照。处理分成九个步骤，哪一步出错就从哪一步重试。
+**理。** 每篇资料处理完，得到转换后和清理后的两份 Markdown 全文和一张文献卡片；在设置里打开分析，还有一份分析报告。新安装默认不做分析，从旧版升级的保持原来的设置。只做了卡片的论文，打开 07 后可以在资料库里补分析：对这张卡问一个问题，补出一份分析，单独复核。卡片记录研究对象、方法、关键数值、结果和局限；分析报告在卡片的基础上给出解读。都可以在资料库里和原文对照。处理分成九个步骤，哪一步出错就从哪一步重试。没做分析、跳过了核对的，当前任务、收件箱和资料库里都有标记；文件缺失在当前任务和资料库里标出，交付失败在当前任务里标出。
 
 **证。** 一次对话可以选入多篇文献，比较它们的方法、样本条件、结果和局限。新对话默认检索整个项目，也可以只用这次对话加进来的资料。回答里的每条引用都能点开，显示原文的片段、页码或行号，数字和结论有没有依据，对照一下就清楚（图 3）。
 
@@ -70,25 +70,25 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 | 用途 | 下载 |
 | --- | --- |
-| 安装 Memorive（推荐） | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
-| 免安装使用 | [完整便携包](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip)，解压整个文件夹后运行 |
-| 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
+| 安装 Memorive（推荐） | [Memorive-Setup-2.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe) |
+| 免安装使用 | [完整便携包](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Portable-2.01-x64.zip)，解压整个文件夹后运行 |
+| 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Documentation.zip) |
 | 宣传片 | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（单个文件，用浏览器打开即可播放） |
 | 使用指南视频 | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
+| 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
 | 浏览器插件 | 随 Memorive 安装，在“设置 → 对话精炼设置 → 网页录入”里连接浏览器 |
-| Obsidian / Zotero 插件（2.0.0） | [Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
-| 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
-| 老字体论文（可选） | Memorive-PDF，在 [v2.00 发布页](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)下载。少数用旧字体排的论文和个别损坏的 PDF 要它才能读全，平常的论文用不到。按 AGPL-3.0 授权 |
-| 源码 | [v2.00 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
-| 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
+| Obsidian / Zotero 插件（2.0.0） | [Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Zotero-Companion-2.0.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
+| 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Research-Skill-2.01.zip) |
+| 老字体论文（可选） | Memorive-PDF，在 [v2.01 发布页](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)下载。少数用旧字体排的论文和个别损坏的 PDF 要它才能读全，平常的论文用不到。按 AGPL-3.0 授权 |
+| 源码 | [v2.01 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
+| 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/SHA256SUMS.txt) |
 
 旧版本在 [Releases 页面](https://github.com/KuchinashiYume/Memorive/releases)。GitHub 自动附带的 Source code 压缩包只有源码，安装请用上表的安装包。
 
 ### 3.2 安装
 
 1. 系统需要 Windows 10 22H2 及以上，或 Windows 11（x64）。
-2. 运行安装包。安装包没有 Windows 代码签名，可能弹出安全提示。要确认文件完好，在 PowerShell 里运行 `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe`，和 `SHA256SUMS.txt` 里的值对比。
+2. 运行安装包。安装包没有 Windows 代码签名，可能弹出安全提示。要确认文件完好，在 PowerShell 里运行 `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.01-x64.exe`，和 `SHA256SUMS.txt` 里的值对比。
 3. 安装向导的“系统检查”会列出缺少的组件（.NET Framework 4.8、WebView2 Runtime、Visual C++ v14 x64），按提示装好。Python 已经内置。
 4. 选一个文件夹，程序和资料都放在里面，也可以分开放。第一次启动后，到“设置 → 文档与外部查看”确认资料的存放位置。
 
@@ -104,9 +104,9 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 ### 3.4 第一次使用
 
-1. 在“当前流程模型映射”里选好生成和核对用的模型。向量化默认关闭，照样能处理论文、检索原文。
+1. 在“当前流程模型映射”里选好生成和核对用的模型。向量化默认关闭，照样能处理论文、检索原文。分析默认也关闭，处理只做卡片；要分析报告，点 07 打开它并选模型。
 2. 把一篇熟悉的论文拖进收件箱，在“当前任务”里看处理进度。
-3. 在资料库里对照原文，看文献卡片和分析报告是否准确。
+3. 在资料库里对照原文，看文献卡片是否准确，做了分析的再看分析报告。只有卡片的，打开 07 后在“补分析”里写一个问题，就补出一份分析。
 4. 新建研究对话，添加文献，提一个具体的问题，例如“比较这两篇文献的方法、样本条件和主要局限，分别注明出处”。
 5. 点开引用核对原文，确认无误后把结论加入知识库。
 
@@ -154,7 +154,8 @@ Memorive 的架构设计是作者和 Claude 讨论出来的，发展方向是作
 
 ## 版本历史
 
-- **v2.00**：资料成了资料文件夹里的普通文件；Obsidian 和 Zotero 插件、会话精炼重做；浏览器插件改成录制；表情包；资料可以放到别的盘；Agent 能接着做上次的事（测试版）；模型排行榜改用 Epoch AI 和 LMArena；改用 MIT 许可。升级前请先备份资料和设置。
+- **v2.01**：修好 v2.00 的两个已知问题；英文、日文界面不再夹中文；改进文献分析；设置里加了把研究项目接到自己文件夹的入口。直接用 v2.00 的资料目录。
+- **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**：资料成了资料文件夹里的普通文件；Obsidian 和 Zotero 插件、会话精炼重做；浏览器插件改成录制；表情包；资料可以放到别的盘；Agent 能接着做上次的事（测试版）；模型排行榜改用 Epoch AI 和 LMArena；改用 MIT 许可。升级前请先备份资料和设置。
 - **[v1.03](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.03)**：新增 memo-research Skill，Agent 读过的论文可以直接加进研究问答，也可以把当前问题交给 Agent；测试控制台支持简体中文、英文、日文，新增审核与结果页面和分享摘要。
 - **[v1.02.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02.01)**：设置保存与版本识别修复。
 - **[v1.02](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02)**：文献发现、AI 近况、自定义 CLI、多语言输出、问答归档和签名更新。

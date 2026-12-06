@@ -408,6 +408,45 @@
     }
   };
 
+  // Files handed to a task (projection.processed, newest first): what became of each, and a way to its task. A
+  // task with nothing particular to say (Memorive.workflowPath.showOutcome) shows its state.
+  const syncProcessed = (nextProjection) => {
+    const box = q('#inbox-processed');
+    const rows = nextProjection?.processed;
+    if (!box || !Array.isArray(rows)) return;
+    box.hidden = rows.length === 0;
+    Memorive.i18n.set(box.querySelector('summary'), 'inbox.processed', { count:rows.length });
+    q('#inbox-processed-list').replaceChildren(...rows.map((row) => {
+      const line = document.createElement('div');
+      line.className = 'desktop-inbox-processed-row';
+      line.dataset.itemId = row.item_id;
+      const name = document.createElement('strong');
+      name.textContent = name.title = String(row.name || row.item_id);
+      name.dataset.desktopNoTranslate = 'true';
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      Memorive.workflowPath.showOutcome(badge, row.outcome);
+      const state = String(row.outcome?.control_state || row.terminal_state || '').toUpperCase();
+      if (badge.hidden && ['SUCCEEDED', 'FAILED', 'CANCELLED', 'RUNNING'].includes(state)) {
+        badge.hidden = false;
+        if (state === 'FAILED') badge.classList.add('red');
+        Memorive.i18n.set(badge, `inbox.processed.state.${state}`);
+      }
+      const time = document.createElement('time');
+      time.dateTime = String(row.updated_at || '');
+      time.textContent = Memorive.i18n.dateTime(row.updated_at);
+      // The task icon, as the research home opens a task: its name on hover.
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-current-task';
+      Memorive.i18n.set(open, 'inbox.processed.open', null, 'tip');
+      Memorive.i18n.set(open, 'inbox.processed.open', null, 'aria-label');
+      open.addEventListener('click', () => void Memorive.currentTaskBridge?.openTask(row.job_id));
+      line.append(name, badge, time, open);
+      return line;
+    }));
+  };
+
   const syncProjection = (nextProjection, options = {}) => {
     const appendNew = options.appendNew !== false;
     const list = q('#inbox-list');
@@ -434,6 +473,7 @@
     refreshCount();
     syncAutoRun(nextProjection);
     syncHistory(nextProjection);
+    syncProcessed(nextProjection);
     root.dispatchEvent(new CustomEvent('desktop:inbox-rendered'));
   };
 
@@ -702,17 +742,20 @@
     shell.className = 'desktop-inbox-pdf-shell';
     const toolbar = document.createElement('div');
     toolbar.className = 'desktop-inbox-pdf-toolbar';
+    // Page buttons are icons, their names as tips and labels (worded by their Chinese, words.js).
     const previous = document.createElement('button');
-    previous.className = 'soft-button';
+    previous.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-previous';
     previous.type = 'button';
-    previous.textContent = '上一页';
+    previous.setAttribute('aria-label', '上一页');
+    previous.dataset.desktopTip = '上一页';
     const status = document.createElement('span');
     status.className = 'desktop-inbox-pdf-page-status';
     status.setAttribute('aria-live', 'polite');
     const next = document.createElement('button');
-    next.className = 'soft-button';
+    next.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-next';
     next.type = 'button';
-    next.textContent = '下一页';
+    next.setAttribute('aria-label', '下一页');
+    next.dataset.desktopTip = '下一页';
     toolbar.append(previous, status, next);
     const canvasWrap = document.createElement('div');
     canvasWrap.className = 'desktop-inbox-pdf-canvas-wrap';

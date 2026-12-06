@@ -4,9 +4,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe)
+### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe)
 
-v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+v2.01 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 紹介動画：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用ガイド動画：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -16,7 +16,7 @@ v2.00 · Windows 10 22H2 / Windows 11 · x64 · 約160 MB · [ほかのダウン
 
 ## 概要
 
-Memoriveはローカルの研究作業台である。プロジェクトの資料を整理して比較し、引用から出典を確かめ、確認した結論を次の研究に残せる。論文、ウェブページ、AIとの会話を取り込むと原本が残る。AIが文献カード、分析レポート、会話の精製結果にまとめる。カードと分析には、どの原文の何ページ、どの箇所に基づくかが記される。回答の引用を開けば原文を確認できる。確かめた結論は知識ベースに保存され、次の検索や質問の際に原文と一緒に使える。
+Memoriveはローカルの研究作業台である。プロジェクトの資料を整理して比較し、引用から出典を確かめ、確認した結論を次の研究に残せる。論文、ウェブページ、AIとの会話を取り込むと原本が残る。AIが文献カードと会話の精製結果にまとめ、必要なら分析レポートも書く。カードと分析には、どの原文の何ページ、どの箇所に基づくかが記される。回答の引用を開けば原文を確認できる。確かめた結論は知識ベースに保存され、次の検索や質問の際に原文と一緒に使える。
 
 **プロジェクトの作業メモリ（ベータ版）。** 許可を受けたClaude CodeやCodexなどのAgentは、プロジェクトの進捗や取り決め、未決の事項を読んで、前の作業を続けられる。記録に出典があれば、対応する証拠を確認できる。
 
@@ -40,9 +40,9 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 
 *図2　資料の処理フロー。確認済みの知識は検索に戻り、その後の質問に使われる。*
 
-**読む。** 「受信箱」に資料を取り込む。プレビューで確認してから処理する時期を決める。研究チャットにPDF、画像、Word、Markdown、TXTを直接追加し、そのまま質問することもできる。PC内のCodexとClaude Codeの会話や、拡張機能で記録したWeb上の会話は、「セッション管理」でまとめて扱う。要点、決定事項、やることに整理できる。
+**読む。** 「受信箱」に資料を取り込む。プレビューで確認してから処理する時期を決める。研究チャットにPDF、画像、Word、Markdown、TXTを直接追加し、そのまま質問することもできる。「ライブラリに追加」を選ぶと、受信箱の論文と同じようにカードが作られる。PC内のCodexとClaude Codeの会話や、拡張機能で記録したWeb上の会話は、「セッション管理」でまとめて扱う。要点、決定事項、やることに整理できる。
 
-**整える。** 処理すると、変換後と整形後の全文Markdownが二つ、文献カードと分析レポートが一つずつできる。カードには研究対象、方法、主要な数値、結果、限界を記録する。レポートはカードをもとに解釈を示す。どちらも資料ライブラリで原文と照合できる。処理は九つの工程に分かれ、エラーが出た工程からやり直せる。
+**整える。** 処理すると、変換後と整形後の全文Markdownが二つ、文献カードが一つできる。設定で分析をオンにすると、分析レポートもできる。新規インストールでは分析は初期設定でオフ、旧版からの更新では以前の設定のままになる。カードだけの論文は、07をオンにすると、資料ライブラリの「追加分析」でそのカードに質問を一つすると、分析が一つ加わり、別に確認する。カードには研究対象、方法、主要な数値、結果、限界を記録する。レポートはカードをもとに解釈を示す。どちらも資料ライブラリで原文と照合できる。処理は九つの工程に分かれ、エラーが出た工程からやり直せる。分析なしと確認の省略は「現在のタスク」、「受信箱」、「資料ライブラリ」に表示される。ファイルの欠落は「現在のタスク」と「資料ライブラリ」に、受け渡しの失敗は「現在のタスク」に表示される。
 
 **確かめる。** 一つの会話で複数の文献を選び、方法、標本の条件、結果、限界を比較できる。新しい会話は既定でプロジェクト全体を検索する。その会話に加えた資料のみに絞ることもできる。回答の引用をクリックすると、原文の該当箇所とページ番号または行番号が出る。数字や結論に根拠があるか、原文で確かめる（図3）。
 
@@ -70,25 +70,25 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 
 | 用途 | ダウンロード |
 | --- | --- |
-| Memoriveをインストールする（推奨） | [Memorive-Setup-2.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Setup-2.00-x64.exe) |
-| インストールせず使う | [完全版のポータブルパッケージ](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Portable-2.00-x64.zip)。フォルダー全体を展開して実行する |
-| ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Documentation.zip) |
+| Memoriveをインストールする（推奨） | [Memorive-Setup-2.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe) |
+| インストールせず使う | [完全版のポータブルパッケージ](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Portable-2.01-x64.zip)。フォルダー全体を展開して実行する |
+| ドキュメント | [簡体字中国語、英語、日本語のPDF、Markdown、Web版](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Documentation.zip) |
 | 紹介動画 | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（1ファイル。ブラウザーで開くと再生できる） |
 | 使用ガイド動画 | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
+| 作者の表情パック（任意） | [ダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Expression-Pack.zip)して展開し、「設定」→「外観とアクセシビリティ」→「表情パック」→「フォルダーから表情パックをインストール」で`memorive-classic`フォルダーを選ぶ。素材はMITライセンスの対象外で、パック内の`ASSET_NOTICE.md`を参照する。同梱の顔文字パックCiallo～(∠・ω< )⌒☆はダウンロード不要 |
 | ブラウザー拡張機能 | Memoriveに同梱。「設定」→「会話精製設定」→「ウェブ記録」でブラウザーを接続する |
-| Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
-| 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-Research-Skill-2.00.zip) |
-| 古いフォントの論文（任意） | Memorive-PDF。[v2.00のリリースページ](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)からダウンロードする。古いフォントで組まれた一部の論文や壊れたPDFを読み切るのに使う。普段の論文には不要。ライセンスはAGPL-3.0 |
-| ソースコード | [v2.00デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
-| チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/SHA256SUMS.txt) |
+| Obsidian / Zoteroプラグイン（2.0.0） | [Obsidianプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Obsidian-Companion-2.0.0.zip) · [Zoteroプラグイン](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Zotero-Companion-2.0.0.xpi) · [インストール手順](memorive_desktop/integrations/README.ja.md) |
+| 研究用Skill（単独で使う） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Research-Skill-2.01.zip) |
+| 古いフォントの論文（任意） | Memorive-PDF。[v2.01のリリースページ](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)からダウンロードする。古いフォントで組まれた一部の論文や壊れたPDFを読み切るのに使う。普段の論文には不要。ライセンスはAGPL-3.0 |
+| ソースコード | [v2.01デスクトップ版ソース](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-desktop-source.zip)（研究用Skillを含む） · [サードパーティー依存関係のソース](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（約592 MB） |
+| チェックサム | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/SHA256SUMS.txt) |
 
 旧版は[リリースページ](https://github.com/KuchinashiYume/Memorive/releases)にある。GitHubが自動で付けるSource codeの圧縮ファイルに入っているのはソースコードだけである。インストールには上の表のインストーラーを使う。
 
 ### 3.2 インストール
 
 1. Windows 10 22H2以降、またはWindows 11（x64）が必要である。
-2. インストーラーを実行する。Windowsのコード署名がないため、セキュリティの警告が出る場合がある。ファイルを確かめるには、PowerShellで`Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.00-x64.exe`を実行し、`SHA256SUMS.txt`の値と比べる。
+2. インストーラーを実行する。Windowsのコード署名がないため、セキュリティの警告が出る場合がある。ファイルを確かめるには、PowerShellで`Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.01-x64.exe`を実行し、`SHA256SUMS.txt`の値と比べる。
 3. インストーラーの「システム確認」に、不足しているコンポーネント（.NET Framework 4.8、WebView2 Runtime、Visual C++ v14 x64）が出る。案内に従ってインストールする。Pythonは内蔵されている。
 4. プログラムとデータを入れるフォルダーを選ぶ。別々の場所も指定できる。初回起動後に「設定」→「文書と外部表示」でデータの保存先を確かめる。
 
@@ -104,9 +104,9 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 
 ### 3.4 初めて使う
 
-1. 「現在のフローモデル割り当て」で作成と確認に使うモデルを選ぶ。ベクトル化は初期設定でオフ。オフのままでも論文の処理とテキスト検索ができる。
+1. 「現在のフローモデル割り当て」で作成と確認に使うモデルを選ぶ。ベクトル化は初期設定でオフ。オフのままでも論文の処理とテキスト検索ができる。分析も初期設定でオフで、処理はカードまで。分析レポートが必要なら07を選んでオンにし、モデルを選ぶ。
 2. よく知っている論文を「受信箱」にドラッグする。「現在のタスク」で進捗を見る。
-3. 「資料ライブラリ」でCardとAnalysisを開き、原文と比べて正確か確認する。
+3. 「資料ライブラリ」でCardを開き、原文と比べて正確か確認する。分析した論文はAnalysisも確認する。カードだけの論文は、07をオンにして「追加分析」に質問を書くと、分析が加わる。
 4. 新しい研究会話を作って文献を追加する。『この2本の文献の方法、サンプルの条件、主な限界を比べ、それぞれ出典を示す』など、具体的に質問する。
 5. 引用を開いて原文を確かめる。合っていれば、結論を知識ベースに加える。
 
@@ -154,7 +154,8 @@ Memoriveの一番の課題は、実際の利用環境でのテストがまだ足
 
 ## バージョン履歴
 
-- **v2.00**：データをデータフォルダー内の普通のファイルとして保存するようになった。ObsidianとZoteroのプラグイン、会話の精製を作り直し、ブラウザー拡張機能は記録方式に変更した。表情パック、別ドライブへの資料の保存、Agentによる作業の引き継ぎ（ベータ版）を追加した。モデルランキングはEpoch AIとLMArenaに替え、ライセンスはMITに変更した。アップグレード前に資料と設定をバックアップする。
+- **v2.01**：v2.00の既知の問題2件を直し、英語と日本語の画面に残っていた中国語をなくした。文献分析を改善し、研究プロジェクトを自分のフォルダーにつなぐ入口を設定に加えた。v2.00のデータフォルダーをそのまま使う。
+- **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**：データをデータフォルダー内の普通のファイルとして保存するようになった。ObsidianとZoteroのプラグイン、会話の精製を作り直し、ブラウザー拡張機能は記録方式に変更した。表情パック、別ドライブへの資料の保存、Agentによる作業の引き継ぎ（ベータ版）を追加した。モデルランキングはEpoch AIとLMArenaに替え、ライセンスはMITに変更した。アップグレード前に資料と設定をバックアップする。
 - **[v1.03](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.03)**：memo-research Skillを追加した。Agentが読んだ論文を研究チャットに直接追加でき、現在の質問をAgentに渡すこともできる。テストコンソールは簡体字中国語、英語、日本語に対応し、確認と結果のページ、共有用の要約が加わった。
 - **[v1.02.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02.01)**：設定の保存とバージョン検出を修正した。
 - **[v1.02](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02)**：文献発見、AIの最新動向、カスタムCLI、多言語出力、会話のアーカイブ、署名付き更新。

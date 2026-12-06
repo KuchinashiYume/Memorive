@@ -30,6 +30,16 @@ CREDIBILITIES = frozenset({CRED_VERIFIED, CRED_ANCHOR_UNCERTAIN, CRED_FLAGGED, C
 # into active unmarked; only verified has danger=None. grading._mark uses these two constants too.
 DANGER_UNKNOWN_KD = "⚠ 数值 EVIDENCE_REVIEW 未核(未收为异源核对象 / 锚点缺失 / 缺 chunk)·勿直接引·须核原文"
 DANGER_UNKNOWN_FIELD = "⚠ 该字段 EVIDENCE_REVIEW 未核(未收为异源核对象 / 锚点缺失 / 缺 chunk)·勿直接引·须核原文"
+
+
+def unverified_marks(language: str) -> tuple[str, str]:
+    """The not-checked marks (for a field, for a number) in the card's language, as detect_card_lang gives it."""
+    if language == "zh":
+        return DANGER_UNKNOWN_FIELD, DANGER_UNKNOWN_KD
+    if language == "ja":
+        return "未検証の項目です。引用前に原文を確認してください。", "未検証の数値です。引用前に原文を確認してください。"
+    return "Unverified field; check the source before citing.", "Unverified value; check the source before citing."
+
 _FENCE_RE = re.compile(r"(?m)^---[ \t]*\r?$")   # CRLF-safe front matter fence (the same as in memorive/documents/card_states/card_io)
 
 # The six core content fields (the 7th, source_anchor, anchors them all and is built apart).
@@ -109,12 +119,7 @@ def build_card(*, paper_id: str, title: str, data_ownership: str,
     aux: a dict writes the four extra blocks, empty ones too; None (that step failed) writes none.
     """
     card_language = detect_card_lang(fields.get(f) for f in CONTENT_FIELDS)
-    chinese = card_language == "zh"
-    unknown_number = DANGER_UNKNOWN_KD if chinese else "Unverified value; check the source before citing."
-    unknown_field = DANGER_UNKNOWN_FIELD if chinese else "Unverified field; check the source before citing."
-    if card_language == 'ja':
-        unknown_number = '未検証の数値です。引用前に原文を確認してください。'
-        unknown_field = '未検証の項目です。引用前に原文を確認してください。'
+    unknown_field, unknown_number = unverified_marks(card_language)
     fm: dict = {"title": title}
     for f in CONTENT_FIELDS:
         fm[f] = fields[f]

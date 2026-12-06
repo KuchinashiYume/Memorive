@@ -69,5 +69,5 @@ def test_step_4_with_the_card_check_turned_off_admits_the_card(tmp_path):
                           context=SimpleNamespace(source_sha256="S", job_id="job-1"),
                           bridge=SimpleNamespace(node_enabled=lambda node: node != "04_CARD_CROSS_CHECK"),
                           start=lambda node: None, mark=marked.append)
-    CorePipelineExecutor._review_and_admit_card(None, run)
+    CorePipelineExecutor._review_and_admit_card(SimpleNamespace(task_control_store=None), run)
     assert read_status(run.card_path) == "active" and marked[-2:] == ["04_CARD_CROSS_CHECK", "05_CARD_ADMISSION"]

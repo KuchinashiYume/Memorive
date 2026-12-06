@@ -122,6 +122,11 @@
     const parsed = new Date(String(raw || ''));
     return Number.isNaN(parsed.getTime()) ? (raw || '—') : fullTime.format(parsed);
   };
+  // The marks that join a label to its text and the items of a list, for text put together in a script:
+  // English writes 'Label: a, b; c', Chinese and Japanese keep their full-width marks.
+  const marks = (lang = language()) => lang === 'en-US'
+    ? Object.freeze({ colon: ': ', comma: ', ', semicolon: '; ' })
+    : Object.freeze({ colon: '：', comma: '、', semicolon: '；' });
 
-  Memorive.i18n = Object.freeze({ LANGUAGES, define, text, set, render, keyed, language, dateTime, note, chinese });
+  Memorive.i18n = Object.freeze({ LANGUAGES, define, text, set, render, keyed, language, dateTime, note, chinese, marks });
 })();

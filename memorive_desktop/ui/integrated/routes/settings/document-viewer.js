@@ -9,7 +9,9 @@
   if (!root) return;
   const q = (selector) => root.querySelector(selector);
   const { nativeAction, notify: showToast, markDirty } = Memorive.settingsBridge;
-  const fail = (prefix) => (error) => showToast(`${prefix}：${error.message}`);
+  // What failed and why, each in the page's language, joined by that language's colon.
+  const fail = (prefix) => (error) => showToast([prefix, error.message].map((text) => Memorive.app?.translate?.(text) || text)
+    .join(Memorive.i18n.marks().colon));
 
   const pickDirectory = async (role, inputId) => {
     const receipt = await nativeAction('pick_settings_directory', role);

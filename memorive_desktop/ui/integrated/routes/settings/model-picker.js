@@ -691,6 +691,7 @@
       if (!node) return '';
       if (node.dataset.step === 'card-review') return '跳过核对可能遗漏卡片错误。';
       if (node.dataset.step === 'judgment-review') return '跳过核对可能遗漏分析错误。';
+      if (node.dataset.step === 'analysis') return '只做基础卡';
       return '';
     };
 
@@ -699,13 +700,18 @@
       const control = q('#settings-node-toggle');
       const enabled = selectedNode.dataset.enabled !== 'false';
       const locked = selectedNode.dataset.toggleLocked === 'true';
-      control.setAttribute('aria-checked', String(enabled));
-      control.disabled = locked;
+      // With the analysis (07) off, 06 and 08 are not in a new task whatever their own switch says: the switch
+      // shows off and cannot be changed here; its saved value counts again once 07 is on.
+      const notPlanned = selectedNode.dataset.planned === 'false';
+      control.setAttribute('aria-checked', String(enabled && !notPlanned));
+      control.disabled = locked || notPlanned;
       const lockedLabel = '必经步骤';
       const lockedCopy = '';
-      q('#settings-node-toggle-label').textContent = locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
-      q('#settings-node-toggle-copy').textContent = locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
-      control.setAttribute('aria-label', locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
+      q('#settings-node-toggle-label').textContent = notPlanned ? '随分析跳过' : locked ? lockedLabel : enabled ? '节点已启用' : '节点已禁用';
+      // The name says it (随分析跳过), as a required step's does: nothing under the switch.
+      q('#settings-node-toggle-copy').textContent = notPlanned ? '' : locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
+      control.setAttribute('aria-label', notPlanned ? `${selectedNode.dataset.node}随分析跳过`
+        : locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
       const embedding = selectedNode.dataset.step === 'embedding';
       void showIndependentScopes(embedding && !enabled);
       if (embedding) {
@@ -721,9 +727,89 @@
       } else {
         q('#settings-model-dot').style.visibility = '';
       }
-      bypassWarning.hidden = locked || enabled || !getBypassWarningCopy(selectedNode);
+      bypassWarning.hidden = locked || notPlanned || enabled || !getBypassWarningCopy(selectedNode);
       bypassWarningCopy.textContent = getBypassWarningCopy(selectedNode);
     };
+
+    // The data review's automatic checks (documents/data_review/policy.py), kept on the data review step as
+    // data-numeric-sources (a comma list, empty for none) and data-numeric-limit; settings.js saves them as
+    // workflow.numeric_review. The contract of the settings gives the fixed limits and versions shown.
+    const NUMERIC_SOURCES = ['printed_arithmetic', 'table_percentage', 'p_domain', 'spread_domain', 'explicit_sd_se'];
+    const NUMERIC_DEFAULT_LIMIT = 200;
+    // Each source's name and what it checks, worded by their Chinese (shared/words.js) as the help buttons are.
+    const NUMERIC_HELP = {
+      printed_arithmetic: ['印刷算式', '原文写出的加减乘除，如 2 + 3 = 5'],
+      table_percentage: ['比例表', '未加权计数、分母、百分比三列，或 n/N (%) 单元格'],
+      p_domain: ['p 值取值范围', '明确标为 p 值的正文或表列落在 0–1'],
+      spread_domain: ['SD、SE 取值范围', '标为 SD、SE、SEM 的表列不为负'],
+      explicit_sd_se: ['写明的 SE = SD/√n', '同一段写出公式和 SD、SE、n 的值']
+    };
+    Memorive.settingsControls?.help(q('#settings-numeric-title'), '自动核查', '保存后用于新派发任务；本篇数值和原文在收件箱绑定。');
+    Memorive.settingsControls?.help(q('#settings-numeric-limit-label'), '每篇最多自动核查', '1–200 项；本篇人工规则先占合计 200 项的额度');
+    const numericChoiceOf = (dataset) => ({
+      auto_sources: dataset?.numericSources === undefined ? [...NUMERIC_SOURCES] : dataset.numericSources.split(',').filter(Boolean),
+      max_auto_checks: Number(dataset?.numericLimit || NUMERIC_DEFAULT_LIMIT)
+    });
+    const keepNumericChoice = (node, choice) => {
+      node.dataset.numericSources = NUMERIC_SOURCES.filter((source) => choice.auto_sources.includes(source)).join(',');
+      node.dataset.numericLimit = String(choice.max_auto_checks);
+    };
+    const renderNumericReview = (node = selectedNode) => {
+      const host = q('#settings-numeric-review');
+      host.hidden = !node || node.dataset.step !== 'data-review' || workflowView !== 'document';
+      if (host.hidden) return;
+      const choice = numericChoiceOf(node.dataset);
+      q('#settings-numeric-sources').replaceChildren(...NUMERIC_SOURCES.map((source) => {
+        // The same switch as the step's own (#settings-node-toggle).
+        const row = document.createElement('div');
+        row.className = 'switch-row';
+        const copy = document.createElement('span');
+        copy.className = 'switch-copy';
+        // The name, and what the source checks behind the settings page's help button after it (as the rows of the
+        // refinement settings show theirs).
+        const name = document.createElement('strong');
+        Memorive.i18n.set(name, `settings.numeric.source.${source}`);
+        copy.append(name);
+        Memorive.settingsControls?.help(copy, NUMERIC_HELP[source][0], NUMERIC_HELP[source][1]);
+        const box = document.createElement('button');
+        box.type = 'button';
+        box.className = 'switch';
+        box.setAttribute('role', 'switch');
+        box.setAttribute('aria-checked', String(choice.auto_sources.includes(source)));
+        Memorive.i18n.set(box, `settings.numeric.source.${source}`, null, 'aria-label');
+        box.dataset.numericSource = source;
+        box.addEventListener('click', () => {
+          box.setAttribute('aria-checked', String(box.getAttribute('aria-checked') !== 'true'));
+          changeNumericReview();
+        });
+        row.append(copy, box);
+        return row;
+      }));
+      q('#settings-numeric-limit').value = String(choice.max_auto_checks);
+    };
+    const changeNumericReview = (choice = null) => {
+      if (!selectedNode || selectedNode.dataset.step !== 'data-review') return;
+      const typed = Number.parseInt(q('#settings-numeric-limit').value, 10);
+      keepNumericChoice(selectedNode, choice || {
+        auto_sources: qa('[data-numeric-source]').filter((box) => box.getAttribute('aria-checked') === 'true')
+          .map((box) => box.dataset.numericSource),
+        max_auto_checks: Math.min(NUMERIC_DEFAULT_LIMIT, Math.max(1, Number.isInteger(typed) ? typed : NUMERIC_DEFAULT_LIMIT))
+      });
+      renderNumericReview(selectedNode);
+      setNodeDirty();
+    };
+    q('#settings-numeric-limit').addEventListener('change', () => changeNumericReview());
+    q('#settings-numeric-minus').addEventListener('click', () => {
+      q('#settings-numeric-limit').value = String(Number.parseInt(q('#settings-numeric-limit').value, 10) - 1);
+      changeNumericReview();
+    });
+    q('#settings-numeric-plus').addEventListener('click', () => {
+      q('#settings-numeric-limit').value = String(Number.parseInt(q('#settings-numeric-limit').value, 10) + 1);
+      changeNumericReview();
+    });
+    q('#settings-numeric-reset').addEventListener('click', () => changeNumericReview({
+      auto_sources: [...NUMERIC_SOURCES], max_auto_checks: NUMERIC_DEFAULT_LIMIT
+    }));
 
     const updateNodeRetryPresentation = (node = selectedNode) => {
       if (!node) return;
@@ -929,7 +1015,11 @@
       const steps = [...flowList.querySelectorAll('.desktop-settings-flow-step')];
       steps.forEach((step) => {
         const node = step.querySelector('.desktop-settings-node');
-        const disabled = node.dataset.optional === 'true' && node.dataset.enabled === 'false';
+        // With the analysis off a new task is a base card (01–05, then the human review 09): the steps that only
+        // serve the analysis are skipped with it.
+        const notPlanned = !isFlowNodeEnabled('analysis') && ['context', 'judgment-review'].includes(node.dataset.step);
+        node.dataset.planned = String(!notPlanned);
+        const disabled = notPlanned || (node.dataset.optional === 'true' && node.dataset.enabled === 'false');
         const vectorStep = node.dataset.step === 'embedding'
           || (node.dataset.step === 'context' && isFlowNodeEnabled('embedding'));
         const requiresConfiguredApi = vectorStep || ['card', 'analysis', 'logic-review'].includes(node.dataset.step);
@@ -940,7 +1030,8 @@
         if (disabled) {
           step.classList.remove('state-green', 'state-yellow', 'state-red', 'link-green', 'link-yellow', 'link-red');
           step.classList.add('state-disabled');
-          setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.disabled', '已禁用');
+          if (notPlanned) setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.not-planned', '随分析跳过');
+          else setWorkflowStatus(node, 'desktop-settings-disabled-mark', 'workflow.status.disabled', '已禁用');
         } else if ((mappedOption && mappedOption.state !== 'green')
           || (node.dataset.profileRef?.startsWith('cli:') && !mappedOption)) {
           step.classList.remove('state-green', 'state-red', 'state-disabled', 'link-green', 'link-red');
@@ -1012,6 +1103,7 @@
         revision:workflowTemplateRevision,
         enabled:{
           embedding:byStep.get('embedding')?.enabled === 'true',
+          analysis:byStep.get('analysis')?.enabled !== 'false',
           'data-review':byStep.get('data-review')?.enabled !== 'false',
           'logic-review':byStep.get('logic-review')?.enabled !== 'false',
           'card-review':byStep.get('card-review')?.enabled !== 'false',
@@ -1024,7 +1116,8 @@
         scores:Object.fromEntries(rows.map((row) => [
           row.step,
           /^\d+$/.test(row.testScore || '') ? Number(row.testScore) : null
-        ]))
+        ])),
+        numericReview:numericChoiceOf(byStep.get('data-review'))
       };
     };
     const applyWorkflowTemplateState = (template) => {
@@ -1033,7 +1126,8 @@
       if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
-      ['embedding', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
+      if (template.numericReview && getFlowNode('data-review')) keepNumericChoice(getFlowNode('data-review'), template.numericReview);
+      ['embedding', 'analysis', 'card-review', 'judgment-review', 'data-review', 'logic-review'].forEach((step) => {
         if (typeof template.enabled?.[step] !== 'boolean') return;
         const node = getFlowNode(step);
         if (node) node.dataset.enabled = String(template.enabled[step]);
@@ -1404,6 +1498,7 @@
       q('#settings-node-test-score').textContent = /^\d+$/.test(node.dataset.testScore || '') ? node.dataset.testScore : '—';
       renderModelMenu(node);
       renderFallback(node);
+      renderNumericReview(node);
       updateNodeTogglePresentation();
       nodeError = node.closest('.desktop-settings-flow-step')?.classList.contains('state-red') || false;
       retryError = false;

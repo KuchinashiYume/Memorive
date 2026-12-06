@@ -1,4 +1,6 @@
-"""Shared configured choices for starting and changing a refinement task."""
+"""Shared configured choices for starting and changing a refinement task.
+A choice that cannot run keeps its model name in display_name and says why in disabled_reason, a Chinese sentence
+that the page shows in its language (ui/integrated/shared/words.js)."""
 from __future__ import annotations
 import re
 from typing import Any, Mapping
@@ -94,7 +96,7 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
             )
         models_by_ref[profile_ref] = {
             "profile_ref": profile_ref,
-            "display_name": label if execution_eligible else f"{label}（{reason}）",
+            "display_name": label,
             "profile_kind": profile_kind,
             "execution_eligible": execution_eligible,
             "execution_status": (
@@ -149,11 +151,7 @@ def configured_refinement_models(projection: Mapping[str, Any], local_model_regi
                 profile_order.append(profile_ref)
             models_by_ref[profile_ref] = {
                 "profile_ref": profile_ref,
-                "display_name": (
-                    display_name
-                    if execution_eligible
-                    else f"{display_name}（{reason}）"
-                ),
+                "display_name": display_name,
                 "profile_kind": "LOCAL",
                 "endpoint_id": endpoint_id,
                 "model_name": model_name,

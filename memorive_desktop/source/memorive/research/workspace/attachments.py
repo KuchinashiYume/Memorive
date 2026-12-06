@@ -2,7 +2,8 @@
 excluded_artifact_ids, include_project / scope); scope_ids() gives the result and material() is the
 one check that an id is the project's. attach() copies each file under attachments/, named by its
 hash, and the worker pool extracts and cuts it (pictures and scanned pages through the vision model).
-A memo-source package or returned agent answer (memo-* JSON) goes to the skill bridge.
+A memo-source package or returned agent answer (memo-* JSON) goes to the skill bridge. A file added here can be
+taken into the library as a paper of its own (promote; library_intake.py).
 """
 import io,json,stat,threading
 from pathlib import Path
@@ -11,7 +12,8 @@ from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.material_files import MaterialFiles
 from memorive.research.workspace.store import digest,uid,now,packed
 
-METHODS=frozenset({'memo.attach_files','memo.attachment_status','memo.thread_configure','memo.material_preview','memo.material_remove'})
+METHODS=frozenset({'memo.attach_files','memo.attachment_status','memo.thread_configure','memo.material_preview','memo.material_remove',
+                    'memo.attachment_promote','memo.attachment_promotion'})
 SUPPORTED={'.pdf','.md','.txt','.json','.docx','.png','.jpg','.jpeg','.webp'}
 IMAGES={'.png','.jpg','.jpeg','.webp'}
 MAX_FILES=32
@@ -330,6 +332,26 @@ class Attachments:
             self.store.event('MATERIALS_REMOVED_FROM_THREAD', thread_id, {'artifact_ids': artifact_ids}, db)
             return self.store.put('thread', thread_id, thread['project'], value, expected=expected_revision, db=db)
 
+    def promote(self, project, artifact_id):
+        """Take a file added to a conversation into the library (memo.attachment_promote; library_intake.py). Again,
+        it finds the same paper and starts its card if it still waits."""
+        return self._intake().promote(self._attachment(project, artifact_id))
+
+    def promotion(self, project, artifact_id):
+        """What became of a file taken into the library (memo.attachment_promotion); it starts nothing."""
+        return self._intake().status(self._attachment(project, artifact_id))
+
+    def _attachment(self, project, artifact_id):
+        artifact = self.material(project, artifact_id)
+        if artifact.get('kind') != 'attachment':  # a note, a library paper or a connected app's document is not
+            raise ValueError('MATERIAL_NOT_AN_ATTACHMENT')
+        return artifact
+
+    def _intake(self):
+        if self.w.library_intake is None:  # only the window binds it
+            raise ValueError('LIBRARY_INTAKE_UNAVAILABLE')
+        return self.w.library_intake
+
     @staticmethod
     def includes_project(thread):
         """Whether a conversation draws on all material of its project."""
@@ -348,5 +370,6 @@ class Attachments:
     def call(self, method, params):
         handlers = {'memo.attach_files': self.attach, 'memo.attachment_status': self.status,
                     'memo.thread_configure': self.configure, 'memo.material_preview': self.preview,
-                    'memo.material_remove': self.remove}
+                    'memo.material_remove': self.remove, 'memo.attachment_promote': self.promote,
+                    'memo.attachment_promotion': self.promotion}
         return handlers[method](**params)

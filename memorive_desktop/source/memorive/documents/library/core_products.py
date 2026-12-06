@@ -1,9 +1,12 @@
 """Finished document jobs as library rows. ProductApi builds one CoreProducts; LibraryProductController
 lists rows() and research's periodic reports read job_rows(). A job whose files cannot be shown gets
 one row saying so (library/core-unavailable). Content is checked against the job's record when it is
-opened, not when listed. What is known of a job is kept until its version changes, since the library
+opened, not when listed; a listing opens no product file, only the job's own records of how its checks ran
+(documents/workflow/outcome.py). What is known of a job is kept until its version changes, since the library
 page asks for all rows on every click. A paper in a storage location that cannot be reached keeps
-its rows.
+its rows. An analysis asked of a card (documents/workflow/card_analysis.py) is a job of its own: its rows
+show the paper's original as the card's task shows it and say which card they were made from
+(row card_analysis); the library hangs them under that paper (product_controller.py).
 """
 from __future__ import annotations
 
@@ -18,6 +21,9 @@ import stat
 from typing import Any, Callable, Mapping, NamedTuple
 
 from memorive.platform.folders import BUILT_IN, MaterialPlaces, product_relative
+from memorive.platform.clock import utc_now
+from memorive.documents.workflow.contracts import expected_products
+from memorive.documents.workflow.outcome import task_outcome
 from memorive.platform.language.text import choose
 
 
@@ -27,7 +33,7 @@ _REVIEW_PREFIXES = ("core-data-review-", "core-logic-review-")
 _STEP_FOLDERS = frozenset({"analysis", "card", "context", "document", "review", "verification"})
 # Row names after the paper's title, in the interface language when the library is listed.
 _KIND_NAMES = {
-    "CORE_DATA_REVIEW": ("数据分析摘要", "Data review summary", "データ確認の要約"),
+    "CORE_DATA_REVIEW": ("DataReview",) * 3,
     "CORE_LOGIC_REVIEW": ("逻辑分析报告", "Logic review report", "論理確認レポート"),
     "CORE_DATA_REVIEW_RECORD": ("数据核查记录", "Data review record", "データ確認の記録"),
     "CORE_LOGIC_REVIEW_RECORD": ("逻辑核查记录", "Logic review record", "論理確認の記録"),
@@ -53,6 +59,12 @@ class _Job(NamedTuple):
     input_locator: str  # of its file in the inbox
     source_sha256: str  # of its source document, as the job's input has it
     held_elsewhere: Mapping[str, Any] | None = None  # its original stays in Zotero or Obsidian (storage/external.py)
+    outcome: Mapping[str, Any] | None = None  # its plan and checks (documents/workflow/outcome.py)
+    expected: tuple = ()  # the products a delivered job of its plan has
+    # An analysis asked of a card: its frozen input (resolved_task_input.card_analysis) and, once delivered, the
+    # version it recorded (worker_result.json, metrics.analysis_versions).
+    card_analysis: Mapping[str, Any] | None = None
+    analysis_version: Mapping[str, Any] | None = None
 
 
 class _Files(NamedTuple):
@@ -68,6 +80,8 @@ class _Files(NamedTuple):
     held_by: str | None = None  # the app that keeps the original, for one memo keeps no copy of
     held_state: str | None = None  # present, missing or changed (storage/external.py)
     held: Mapping[str, Any] | None = None  # the record of where it is (held_elsewhere)
+    missing: tuple = ()  # (artifact id, BINDING_MISSING or FILE_MISSING) of products that are not there
+    checked_at: str | None = None  # when the files were looked for
 
 
 class CoreProducts:
@@ -90,6 +104,10 @@ class CoreProducts:
         self._reviews: Any = None
         self._reports: dict[str, dict[str, Any]] = {}  # published review reports, which do not change
 
+    def forget_files(self) -> None:
+        """The next listing looks for every job's files again (the library page's refresh)."""
+        self._files.clear()
+
     def rows(self, job_id: str | None = None) -> list[dict[str, Any]]:
         """Each job on its own, so one old defect cannot fail the whole page."""
 
@@ -103,7 +121,11 @@ class CoreProducts:
             try:
                 rows.extend(self._rows_of(job, review_states, language))
             except (OSError, RuntimeError, ValueError) as error:
-                rows.append(self.unavailable_row(job.row, error))
+                row = self.unavailable_row(job.row, error)
+                if job.card_analysis is not None:
+                    # Still an analysis of the paper's card, which never takes the paper row's place.
+                    row["card_analysis"] = self._asked_of(job)
+                rows.append(row)
         return rows
 
     def failed_job_rows(self) -> list[dict[str, Any]]:
@@ -207,9 +229,19 @@ class CoreProducts:
             "review_only": not completed,
             "raw_private_content_included": False,
         }
+        outcome = task_outcome(job, self.places.job(job_id))
+        try:
+            expected = expected_products(job["snapshots"]["workflow_definition"]["content"],
+                                         held_elsewhere=bool(resolved.get("held_elsewhere"))) if completed else ()
+        except (KeyError, TypeError, ValueError):
+            expected = ()   # a definition this version cannot read: only its bound files are shown
+        asked = resolved.get("card_analysis") if isinstance(resolved.get("card_analysis"), Mapping) else None
+        # Its version record comes with the outcome, from the one reading of the job's delivery record.
+        version = outcome.get("analysis_version")
         return _Job(status.get("observed_version"), row, bindings,
                     str(resolved.get("bound_locator") or "").replace("\\", "/"), row["source_sha256"],
-                    resolved.get("held_elsewhere"))
+                    resolved.get("held_elsewhere"), outcome, tuple(expected), deepcopy(dict(asked)) if asked else None,
+                    deepcopy(dict(version)) if isinstance(version, Mapping) else None)
 
     def _files_of(self, job: _Job) -> _Files:
         """The files of a job. They are looked for again when the job changed, its products are in another place, or
@@ -223,7 +255,9 @@ class CoreProducts:
         if self.places.offline(job_id):
             return self._recorded_files(job, products)
         files = self._find_files(job, products.resolve(strict=False))
-        if files.source_error is None and files.held is None:
+        # A missing source or product is looked for again on the next listing, so a restored file comes back. An
+        # analysis asked of a card shows the original as its card's task shows it now: never kept.
+        if files.source_error is None and files.held is None and not files.missing and job.card_analysis is None:
             self._files[job_id] = (job.version, products, files)
         return files
 
@@ -247,12 +281,23 @@ class CoreProducts:
         job_id = job.row["job_id"]
         review_only = job.row["review_only"]
         root = products.resolve(strict=True)
-        found = []
+        found, missing = [], []
         for binding in job.bindings:
             artifact_id = str(binding.get("artifact_id") or "")
             if review_only and not artifact_id.startswith(_REVIEW_PREFIXES) and artifact_id != "core-source-document":
                 continue
-            found.append((artifact_id, *self._bound_file(job_id, binding, products, root)))
+            try:
+                found.append((artifact_id, *self._bound_file(job_id, binding, products, root)))
+            except FileNotFoundError:
+                # Deleted on disk: the job's other files still show. A missing original is the source fields' to say.
+                if artifact_id != "core-source-document":
+                    missing.append((artifact_id, "FILE_MISSING"))
+        bound = {str(binding.get("artifact_id") or "") for binding in job.bindings}
+        missing.extend((artifact_id, "BINDING_MISSING") for artifact_id in job.expected
+                       if artifact_id not in bound and artifact_id != "core-source-document")
+        checked_at = utc_now()
+        if job.card_analysis is not None:
+            return self._card_analysis_files(job, root, found, tuple(missing), checked_at)
 
         originals = [row for row in found if row[0] == "core-source-document"]
         if len(originals) > 1:
@@ -260,16 +305,16 @@ class CoreProducts:
         # A job of this version has a folder manifest, and its original among its products: its input need
         # not be in the inbox any more.
         current = any(row[0] == "core-folder-manifest" for row in found)
-        in_inbox, missing, looked_for = None, None, None
+        in_inbox, source_missing, looked_for = None, None, None
         # An original held in Zotero or Obsidian is read where it is: present, or the products' text alone is left.
         held, held_state = (job.held_elsewhere if not originals else None), None
         if held:
             from memorive.documents.storage import external
             held_state, held_path = external.where(held)
             if held_state != external.PRESENT:
-                missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), held_path
+                source_missing, looked_for = "Core_LIBRARY_SOURCE_HELD_ELSEWHERE_" + held_state.upper(), held_path
         elif not originals or not (current or review_only):
-            in_inbox, missing, looked_for = self._original_in_inbox(job)
+            in_inbox, source_missing, looked_for = self._original_in_inbox(job)
         projection = None
         if not review_only and not current and found and (
             in_inbox is not None
@@ -301,8 +346,28 @@ class CoreProducts:
             if artifact_id in shown_by_id:
                 file = Path(shown_by_id[artifact_id]).resolve(strict=True)
             shown_files.append((artifact_id, file, sha256, file.stat().st_size))
-        return _Files(root, shown_files, source, source_root, source_sha256, missing, looked_for,
-                      held.get("held_by") if held else None, held_state, held)
+        return _Files(root, shown_files, source, source_root, source_sha256, source_missing, looked_for,
+                      held.get("held_by") if held else None, held_state, held, tuple(missing), checked_at)
+
+    def _card_analysis_files(self, job: _Job, root: Path, found: list, missing: tuple, checked_at: str) -> _Files:
+        """The files of an analysis asked of a card: its own products, and the paper's original as the card's task
+        shows it. Never looked for in the inbox or in an earlier layout: such a task keeps no input file."""
+        shown = [(artifact_id, file, sha256, file.stat().st_size) for artifact_id, file, sha256, _relative in found]
+        card_task = next(iter(self._delivered(str(job.card_analysis["card_ref"]["job_id"]))), None)
+        if card_task is None:
+            return _Files(root, shown, None, None, job.source_sha256, "Core_LIBRARY_CARD_TASK_UNAVAILABLE", None,
+                          missing=missing, checked_at=checked_at)
+        try:
+            card = self._files_of(card_task)
+        except (OSError, RuntimeError, ValueError) as error:
+            # The card's task cannot be shown (its products are gone, say): this task's own files still are.
+            return _Files(root, shown, None, None, job.source_sha256, self.projection_error_code(error), None,
+                          missing=missing, checked_at=checked_at)
+        # A card task whose products are gone may name no reason for its missing original; the rows of this task
+        # still need one, or they would not be grouped under the paper.
+        error = card.source_error or (None if card.source is not None else "Core_LIBRARY_CARD_SOURCE_UNAVAILABLE")
+        return _Files(root, shown, card.source, card.source_root, card.source_sha256, error,
+                      card.source_looked_for, card.held_by, card.held_state, card.held, missing, checked_at)
 
     def _bound_file(self, job_id: str, binding: Mapping[str, Any], products: Path, root: Path) -> tuple[Path, str, str]:
         """The file a binding names, its recorded sha256, and its path below the products."""
@@ -454,16 +519,42 @@ class CoreProducts:
             }
             for row in rows
         ]
+        if not rows and files.missing:
+            raise FileNotFoundError("every product of the job is missing")   # shown as one unavailable row
+        outcome = job.outcome or {}
+        processing = {
+            "plan": deepcopy(outcome.get("plan")),
+            "analysis_disposition": outcome.get("analysis_disposition"),
+            "checks": deepcopy(outcome.get("checks") or {}),
+            "missing_products": [
+                {"artifact_id": artifact_id, "reason": reason,
+                 "kind": choose(language, *_KIND_NAMES.get(artifact_id.replace("-", "_").upper(), (artifact_id,) * 3))}
+                for artifact_id, reason in files.missing],
+            "products_checked_at": files.checked_at,
+        }
         source = self._source_fields(job, files)
         location = self.places.storage.of_job(job_id)
         storage = {"id": BUILT_IN, "name": "", "path": "", "online": True} if location is None else {
             "id": location.id, "name": location.name, "path": str(location.path),
             "online": self.places.storage.online(location)}
+        asked = self._asked_of(job) if job.card_analysis is not None else None
         for row in rows:
             row.update(source)
             row["storage"] = dict(storage)
             row["product_files"] = deepcopy(product_files)
+            row["processing"] = deepcopy(processing)
+            if asked is not None:
+                row["card_analysis"] = deepcopy(asked)
         return rows
+
+    @staticmethod
+    def _asked_of(job: _Job) -> dict[str, Any]:
+        """What every row of an analysis asked of a card carries, from its frozen input (card_analysis.py): which card
+        it was made from, what was asked and, once delivered, what was read."""
+        return {"based_on_card": deepcopy(job.card_analysis["card_ref"]),
+                "user_question": job.card_analysis["user_question"],
+                "question_origin": job.card_analysis["question_origin"],
+                "version": deepcopy(job.analysis_version)}
 
     def _review_meta(
         self, artifact_id: str, review_states: Callable[[], dict]

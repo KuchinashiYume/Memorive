@@ -49,6 +49,8 @@ LIBRARY_METHODS = frozenset(
         "library.restore",
         "library.effect_metrics",
         "library.rename_paper",
+        "library.card_view",
+        "library.card_source",
     }
 )
 
@@ -108,6 +110,8 @@ class LibraryProductController:
         # Where a sync of Zotero has brought a changed original: (held record) -> {connection_id, source_id} or None
         # (research/workspace/desktop_connections.py bind).
         self.reprocess_for: Callable[[Mapping[str, Any]], Mapping[str, str] | None] | None = None
+        # Drops what is known of the jobs' product files, so the page's refresh finds a file deleted since (ProductApi).
+        self.forget_core_files: Callable[[], None] | None = None
         self.control_store = control_store
         self.contract_root = contract_root.resolve()
         self.fixture_root = fixture_root.resolve()
@@ -324,6 +328,11 @@ class LibraryProductController:
                 "external_target": "",
                 "task": job_id,
                 "literature_review":deepcopy(raw.get("literature_review")),
+                # The plan, how its checks ran and which products are missing (documents/workflow/outcome.py).
+                "processing": deepcopy(raw.get("processing")),
+                # An analysis asked of a card: the card it was made from, the question, its version record.
+                **({"card_analysis": deepcopy(raw["card_analysis"])} if isinstance(raw.get("card_analysis"), Mapping)
+                   else {}),
                 "partial_result":bool(raw.get('partial_result')),
                 "updated_at": updated_at,
                 "size_bytes": size_bytes,
@@ -346,10 +355,11 @@ class LibraryProductController:
         return entries
 
     def core_job_files(
-        self, job_id: str, kinds: Collection[str]
+        self, job_id: str, kinds: Collection[str], optional: Collection[str] = ()
     ) -> list[tuple[str, dict[str, Any], Path, bytes]]:
         """Only this job's rows are built, and the library's own index is left as it is. Each file is read once
-        and checked like read_core_artifact; the records are copies, in the provider's order.
+        and checked like read_core_artifact; the records are copies, in the provider's order. A file of an optional
+        kind that cannot be read or no longer has its recorded bytes is left out; one of the other kinds is an error.
         """
         if self.include_synthetic_projection or self._core_artifact_provider is None:
             entries = self.core_entries_by_artifact_id
@@ -366,15 +376,20 @@ class LibraryProductController:
             )
         files = []
         for artifact_id, entry in entries.items():
-            if entry["job_id"] != job_id or entry["artifact_kind"] not in kinds:
+            if entry["job_id"] != job_id or entry["artifact_kind"] not in {*kinds, *optional}:
                 continue
-            path, data = self.read_core_entry_file(
-                entry,
-                root_field="artifact_root",
-                path_field="private_path",
-                sha256_field="content_sha256",
-                error_scope="ARTIFACT",
-            )
+            try:
+                path, data = self.read_core_entry_file(
+                    entry,
+                    root_field="artifact_root",
+                    path_field="private_path",
+                    sha256_field="content_sha256",
+                    error_scope="ARTIFACT",
+                )
+            except LibraryProductError:
+                if entry["artifact_kind"] in optional:
+                    continue
+                raise
             files.append((artifact_id, deepcopy(entry), path, data))
         return files
 
@@ -397,7 +412,7 @@ class LibraryProductController:
         document_rows: dict[str, dict[str, Any]] = {}
         aliases: dict[str, str] = {}
         visible_kinds = {
-            "CORE_DATA_REVIEW":(5,"数据分析摘要.md"), "CORE_LOGIC_REVIEW":(6,"逻辑分析报告.md"),
+            "CORE_DATA_REVIEW":(5,"DataReview.md"), "CORE_LOGIC_REVIEW":(6,"逻辑分析报告.md"),
             "CORE_CARD": (0, "Card.md"),
             "CORE_ANALYSIS": (1, "Analysis.md"),
             "CORE_RAW_DOCUMENT": (2, "RawMD.md"),
@@ -412,8 +427,14 @@ class LibraryProductController:
             "CORE_CHUNKS": 4,
         }
         for source_key, by_job in grouped.items():
+            # The paper row shows the newest task that made a card. An analysis asked of a card hangs under it
+            # (asked_analyses below) and never takes its place; a paper with nothing but such analyses shows the
+            # newest of them. Every row of such a task says so, the one row of a task whose products are gone too
+            # (core_products.py, from the task's frozen input).
+            card_jobs = [job for job, job_rows in by_job.items()
+                         if not any(entry["row"].get("card_analysis") for _cid, entry in job_rows)]
             winning_job_id = max(
-                by_job,
+                card_jobs or by_job,
                 key=lambda job: (
                     max(str(entry["row"].get("updated_at") or "") for _cid, entry in by_job[job]),
                     job,
@@ -509,6 +530,8 @@ class LibraryProductController:
                     "size_bytes": sum(int(entry["row"].get("size_bytes") or 0) for _cid, entry in selected),
                 }
             )
+            base_row["asked_analyses"] = self._asked_analyses(by_job, winning_job_id)
+            base_row["card_analysis_refs"] = self._card_analysis_refs(source_key, winning_job_id, selected)
             document_rows[logical_id] = base_row
             logical_entry = deepcopy(representative)
             logical_entry.update(
@@ -531,6 +554,51 @@ class LibraryProductController:
             self.core_row_aliases = aliases
             for artifact_id, row in document_rows.items():
                 self._rows_by_id[artifact_id] = deepcopy(row)
+
+    @staticmethod
+    def _card_analysis_refs(source_key: str, job_id: str, job_rows: list) -> dict[str, Any] | None:
+        """What a question asked of the card the row shows names (inbox.request_card_analysis): that card and the
+        chunks of the same task, by their delivered hashes. None when the row's task delivered no card or no chunks
+        (an analysis task shown alone, a task whose chunks are gone)."""
+        hashes = {entry["artifact_kind"]: str(entry["content_sha256"]).upper() for _cid, entry in job_rows
+                  if not entry["row"].get("card_analysis")}
+        if "CORE_CARD" not in hashes or "CORE_CHUNKS" not in hashes:
+            return None
+        source = source_key.upper()
+        return {"card_ref": {"source_sha256": source, "job_id": job_id, "artifact_id": "core-card",
+                             "sha256": hashes["CORE_CARD"]},
+                "source_ref": {"job_id": job_id, "source_sha256": source,
+                               "chunks_ref": {"artifact_id": "core-chunks", "sha256": hashes["CORE_CHUNKS"]}}}
+
+    @staticmethod
+    def _asked_analyses(by_job: Mapping[str, list], card_job_id: str) -> list[dict[str, Any]]:
+        """The analyses asked of the paper's cards (documents/workflow/card_analysis.py), oldest first: each
+        version's file id, task, hash, the card it was made from, the question and the file id of its own human
+        review package (09, with the analysis; the card task's package has the card alone). based_on_current_card says
+        whether that card is the one the row shows; an analysis of an earlier card of the paper stays listed. A version
+        whose analysis file is gone stays listed too, without a file id (artifact_id None) and with the hash its task
+        recorded. Their review states are added when the row is shown (paper_review.py)."""
+        shown_card = next((entry["content_sha256"] for _cid, entry in by_job.get(card_job_id, [])
+                           if entry["artifact_kind"] == "CORE_CARD"), None)
+        versions = []
+        for job_id, job_rows in by_job.items():
+            asked = next((entry["row"]["card_analysis"] for _cid, entry in job_rows if entry["row"].get("card_analysis")),
+                         None)
+            if job_id == card_job_id or not asked:
+                continue
+            analysis_id, analysis = next(((cid, entry) for cid, entry in job_rows
+                                          if entry["artifact_kind"] == "CORE_ANALYSIS"), (None, None))
+            card = asked["based_on_card"]
+            review = next((cid for cid, row in job_rows if row["artifact_kind"] == "CORE_HUMAN_REVIEW"), None)
+            versions.append({
+                "artifact_id": analysis_id, "job_id": job_id,
+                "sha256": analysis["content_sha256"] if analysis else (asked.get("version") or {}).get("sha256"),
+                "based_on_card": deepcopy(card), "user_question": asked["user_question"],
+                "updated_at": job_rows[0][1]["row"].get("updated_at"), "human_review_artifact_id": review,
+                "based_on_current_card": card["job_id"] == card_job_id and card["sha256"] == shown_card,
+                "version": deepcopy(asked.get("version")),
+            })
+        return sorted(versions, key=lambda row: (str(row["updated_at"] or ""), row["job_id"]))
 
     @staticmethod
     def read_core_entry_file(
@@ -1260,6 +1328,16 @@ class LibraryProductController:
         if result.get("review_confirmed"):
             result["status"] = "复核通过"
             result["updated_at"] = result.get("review_confirmed_at") or result["updated_at"]
+        if result.get('product_kind') == 'Core_ARTIFACT' and isinstance(result.get('asked_analyses'), list):
+            # Each analysis asked of the card is reviewed on its own; the paper's confirmation never covers it.
+            for version in result['asked_analyses']:
+                version['review'] = self.paper_review.analysis_metadata(version['artifact_id'])
+            current = [version for version in result['asked_analyses'] if version['based_on_current_card']]
+            confirmed = sum(1 for version in current if version['review']['review_confirmed'])
+            # A version whose analysis file is gone cannot be reviewed: it is counted apart, not as pending.
+            missing = sum(1 for version in current if version['review']['review_missing'])
+            result['analysis_reviews'] = {'total': len(current), 'confirmed': confirmed,
+                                          'pending': len(current) - confirmed - missing, 'missing': missing}
         if result.get('product_kind') == 'Core_ARTIFACT':
             file_states = result.get('file_review_states', {})
             for field in ('product_files', 'library_files'):
@@ -1393,6 +1471,14 @@ class LibraryProductController:
                         "content_sha256": child["content_sha256"],
                     }
                 )
+                asked = child["row"].get("card_analysis")
+                if asked:
+                    # A file of an analysis asked of the card: its own task and version, and for the analysis itself
+                    # its own review (paper_review.py), not the paper's.
+                    public.update({"job_id": child["job_id"], "task": child["job_id"], "card_analysis": deepcopy(asked)})
+                    if self.paper_review.asked_analysis(artifact_id) is not None:
+                        review = self.paper_review.analysis_metadata(artifact_id)
+                        public.update(review, status="复核通过" if review["review_confirmed"] else "待人工复核")
         return public
 
     def _service_ready(self) -> bool:
@@ -1644,13 +1730,22 @@ class LibraryProductController:
             return self._refinement_edits_diff(str(accepted["artifact_id"]), accepted["from_number"],
                                                accepted["to_number"])
         if method == "library.confirm_core_review":
-            self._require_keys(accepted, {"artifact_id"})
-            return self.paper_review.confirm(str(accepted["artifact_id"]))
+            # expected_sha256: the version the person saw (paper_review.py confirm).
+            self._require_keys(accepted, {"artifact_id"}, {"expected_sha256"})
+            return self.paper_review.confirm(str(accepted["artifact_id"]), accepted.get("expected_sha256"))
         if method == "library.rename_paper":
             self._require_keys(accepted, {"artifact_id", "short_name"})
             return self.rename_paper(str(accepted["artifact_id"]), accepted["short_name"])
+        if method in {"library.card_view", "library.card_source"}:
+            # A paper's card as a person reads it, and its PDF for showing a page (card_reading.py).
+            self._require_keys(accepted, {"artifact_id"})
+            from memorive.documents.library import card_reading
+            read = card_reading.view if method == "library.card_view" else card_reading.source
+            return read(self, str(accepted["artifact_id"]))
         if method == "library.refresh":
             self._require_keys(accepted, set())
+            if self.forget_core_files:
+                self.forget_core_files()
             return {"schema_version": "LibraryLibraryRefreshReceipt-v1", "catalog_count": len(self._rows_by_id), "canonical_artifact_registry_actual_reads": 0, "status": "PASS"}
         if method == "library.inject_fault":
             return self._inject_fault(accepted)

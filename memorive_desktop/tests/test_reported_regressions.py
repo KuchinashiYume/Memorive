@@ -200,9 +200,10 @@ def test_refinement_options_include_every_verified_local_model(tmp_path: Path) -
     assert [row["display_name"] for row in options] == [
         "[本地] qwen3:8b",
         "[本地] deepseek-r1:14b",
-        "[本地] gemma-3-12b（本地模型当前未通过精炼执行资格校验）",
+        "[本地] gemma-3-12b",
     ]
     assert [row["execution_eligible"] for row in options] == [True, True, False]
+    assert [row["disabled_reason"] for row in options] == [None, None, "本地模型当前未通过精炼执行资格校验"]
     assert len({row["profile_ref"] for row in options}) == 3
     selected = options[1]["profile_ref"]
     receipt = controller.call(

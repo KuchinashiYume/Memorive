@@ -22,6 +22,7 @@ for candidate in (ROOT / "source", ROOT / "product" / "desktop"):
         sys.path.insert(0, str(candidate))
 
 from tests.test_browser_capture_successor_repair import _conversation, _library  # noqa: E402
+from memorive.platform.records.authors import VERSION  # noqa: E402
 from memorive.platform.records.lines import read_lines  # noqa: E402
 from memorive.sessions.archive import BrowserLibraryImporter, SessionArchive  # noqa: E402
 from memorive.sessions.archive import files as session_files  # noqa: E402
@@ -71,7 +72,7 @@ def test_an_import_writes_the_conversation_into_its_own_folder(tmp_path):
     assert [r["revision_id"] for r in revisions] == [1, 2] and session["last_revision"] == 2
     assert len(revisions[1]["normalized"]["messages"]) == 4
     # The fields every line record has (DATA_FILES.md): the program wrote them, at the time of the import.
-    assert (revisions[1]["schema"], revisions[1]["by"], revisions[1]["at"]) == (1, {"as": "program", "who": "memo", "version": "2.00"},
+    assert (revisions[1]["schema"], revisions[1]["by"], revisions[1]["at"]) == (1, {"as": "program", "who": "memo", "version": VERSION},
                                                                                 revisions[1]["recorded_at"])
     assert all(m["at"] == session["last_seen_at"] for m in messages)
     (runs,) = (tmp_path / "data" / "library" / "sessions" / "runs").glob("*.jsonl")
