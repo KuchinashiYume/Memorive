@@ -21,7 +21,7 @@ from memorive.documents.library.card_versions import FOLDER
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.workspace.card_entry_index import CardEntryIndex
 from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, WHERE_GRANTED, developer_folder
-from memorive.research.workspace.paper_reading import quoted_place
+from memorive.research.workspace.paper_reading import quoted_place, summary
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.card_entries_samples import FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
 
@@ -187,6 +187,33 @@ def test_with_only_the_card_a_number_names_the_row_its_own_quote_gives(desk):
     paper, = call('memo.paper_search', project=desk.card_only, query='5.71', excerpts_per_paper=5)['papers']
     shown = [(e['field_path'], e['text']) for e in paper['excerpts'] if e.get('field_path') in said]
     assert shown and all(text == said[path] for path, text in shown) and any(' · ' in text for _, text in shown)
+
+
+def place(quote, value='21.43'):
+    return quoted_place({'raw_value': {'value': value, 'metric': 'top-1 error', 'unit': '%'}, 'anchors': [{'quote': quote}]})
+
+
+def test_with_only_the_card_the_row_is_the_quoted_line_that_holds_the_number():
+    # A quote of two table rows names the row whose cells hold the number, not its first line: 21.43 is ResNet-152's.
+    two = '| ResNet-50 | 22.85 | 6.71 |\n| ResNet-152 | 21.43 | 5.71 |'
+    assert place(two) == ('', 'ResNet-152') and place(two, '6.71') == ('', 'ResNet-50')
+    entry = {'kind': 'key_data', 'raw_value': {'value': '21.43', 'metric': 'top-1 error', 'unit': '%'},
+             'anchors': [{'quote': two}], 'evidence': []}
+    assert summary(entry, {'card': ['card']}) == 'ResNet-152 · top-1 error: 21.43%'
+    # A header or a separator line is no row of the number.
+    assert place('| model | top-1 err. | top-5 err. |\n|---|---|---|\n| ResNet-152 | 21.43 | 5.71 |') == ('', 'ResNet-152')
+    assert place('|---|---|---|\n| ResNet-152 | 21.43 | 5.71 |') == ('', 'ResNet-152')
+    # A number on no line, on two, or only inside another number names no row.
+    assert place(two, '4.49') == () and place('| A | 21.43 |\n| B | 21.43 |') == () and place('| ResNet-152 | 121.43 |') == ()
+
+
+def test_with_only_the_card_the_table_is_the_one_its_quote_names_whole():
+    assert place('Table 3 gives 21.43% top-1 error.') == ('Table 3', '')
+    # Of two tables the quote does not say which holds the number.
+    assert place('Unlike Table 2, Table 3 gives 21.43% top-1 error.') == ()
+    # A table's number is taken whole; one table named twice is one table.
+    assert place('Table 3.1 gives 21.43%.') == ('Table 3.1', '') and place('Table S1 lists 21.43%') == ('Table S1', '')
+    assert place('Table 3. Error rates; Table 3 gives 21.43') == ('Table 3', '') and place('见表 3，21.43%') == ('表 3', '')
 
 
 def test_no_answer_names_a_file_of_this_computer(desk, tmp_path):
@@ -407,6 +434,11 @@ def test_a_project_s_name_in_place_of_its_id_is_no_project(desk):
         with pytest.raises(ValueError, match=f'^{code}$'):
             call('memo.paper_search', project=project, query='5.71')
     assert call('memo.paper_search', project=desk.card_only, query='5.71')['papers']
+    # Once the project is taken from the client, its name is denied as its id is.
+    narrow = desk.client('read', projects=['default'])
+    for project in (desk.card_only, name):
+        with pytest.raises(ValueError, match='^CLIENT_PROJECT_DENIED$'):
+            desk.ws.developer.call(narrow, 'memo.paper_search', {'project': project, 'query': '5.71'})
 
 
 @pytest.mark.parametrize('change, code', [('switched_off', 'CLIENT_DISABLED_OR_UNKNOWN'), ('read_taken', 'CLIENT_SCOPE_DENIED:read'),

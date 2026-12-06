@@ -32,7 +32,7 @@ from memorive.documents.library.product_controller import paper_row_id
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.opportunities.facts import CONTEXT_PARTS, EMPTY
 from memorive.research.ranking.word_search import words
-from memorive.research.workspace.entry_evidence import TEXT_LAYERS, EntryEvidence
+from memorive.research.workspace.entry_evidence import SEPARATOR, TEXT_LAYERS, EntryEvidence
 from memorive.research.workspace.evidence import material_layer, source_document_hash
 from memorive.research.workspace.library_bridge import MATERIAL_LAYERS
 
@@ -42,8 +42,9 @@ LAYERS = tuple(MATERIAL_LAYERS.values())
 REASONS = {'original': 'original_text', 'cleaned': 'cleaned', 'analysis': 'analysis'}
 LABEL = 'project_included'
 EXCERPT_CHARS = 600
-# A table's label as a quote writes it, and a cell that is a number, not the name of a row.
-TABLE_LABEL = re.compile(r'(?:Table|Tab\.)\s*\d+[A-Za-z]?|表\s*\d+')
+# A table's label as a quote writes it, its number whole ('Table 3.1', 'Table S1'), and a cell that is a number, not
+# the name of a row.
+TABLE_LABEL = re.compile(r'\b(?:Table|Tab\.)\s*S?\d+(?:\.\d+)*[A-Za-z]?|表\s*S?\d+(?:\.\d+)*')
 NUMBER = re.compile(r'[-+−]?\d[\d.,]*\s*%?')
 
 
@@ -397,16 +398,28 @@ def summary(entry, layers):
 
 
 def quoted_place(entry):
-    """(table, row) of a key number as the card's own quote says them, with nothing of the paper's text: the table
-    only where the quote names it; the row where the quote is a table row whose first cell names it, as
-    '| ResNet-34 B | 21.84 | 5.71 |' does. () when it says neither."""
+    """(table, row) of a key number as the card's own quote says them, with nothing of the paper's text. The table
+    where the quote names one table: of a quote that names two, neither is said to hold the number. The row where
+    one line of the quote is a table row with the number in a cell after its first, which names the row, as
+    '| ResNet-34 B | 21.84 | 5.71 |' does: a header, a separator line or another row of the quote is not the
+    number's, and a number on no line or on two names no row. () when it says neither."""
+    value = entry.get('raw_value')
+    value = _plain(value.get('value')) if isinstance(value, dict) else ''
+    number = re.compile(r'(?<![\d.])' + re.escape(value) + r'(?!\d)') if value else None
     for anchor in entry['anchors']:
-        quote = ' '.join(str(anchor.get('quote') or '').split())
-        label = TABLE_LABEL.search(quote)
-        cells = [cell.strip() for cell in quote.strip('|').split('|')] if quote.startswith('|') else []
-        row = cells[0] if len(cells) > 1 and cells[0] and not NUMBER.fullmatch(cells[0]) else ''
-        if label or row:
-            return (label.group() if label else '', row)
+        quote = str(anchor.get('quote') or '')
+        tables = {' '.join(label.split()) for label in TABLE_LABEL.findall(quote)}
+        rows = []
+        for line in quote.splitlines():
+            line = line.strip()
+            if line.startswith('|') and not SEPARATOR.fullmatch(line):
+                cells = [cell.strip() for cell in line.strip('|').split('|')]
+                if number and any(number.search(cell) for cell in cells[1:]):
+                    rows.append(cells[0])
+        table = tables.pop() if len(tables) == 1 else ''
+        row = rows[0] if len(rows) == 1 and rows[0] and not NUMBER.fullmatch(rows[0]) else ''
+        if table or row:
+            return (table, row)
     return ()
 
 

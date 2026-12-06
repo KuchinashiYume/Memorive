@@ -58,8 +58,8 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 
 ## When a call fails
 
-- `CLIENT_DISABLED_OR_UNKNOWN`, `CLIENT_SCOPE_DENIED:read`, `CLIENT_PROJECT_DENIED`: the user turned this client off or took away its access. Stop and ask the user to give it back (see the table above). Do not try another tool.
-- `PROJECT_NOT_FOUND`: no project has this id. It was deleted, or the call gave a project's name. Call capabilities again and pass the `id` of a project it lists.
+- `CLIENT_DISABLED_OR_UNKNOWN`, `CLIENT_SCOPE_DENIED:read`, `CLIENT_PROJECT_DENIED`: the user turned this client off or took away its access. `CLIENT_PROJECT_DENIED` is also the answer for any project that is not this client's, whether one has that id or not, so pass only an `id` that capabilities lists. Stop and ask the user to give the access back (see the table above). Do not try another tool.
+- `PROJECT_NOT_FOUND`: the call gave one of this client's projects by its `name` where its `id` belongs. Call capabilities again and pass the `id` listed beside that name.
 - `PAPER_NOT_FOUND`, `CARD_VERSION_NOT_FOUND`, `ENTRY_NOT_FOUND`, `ANCHOR_NOT_FOUND`: this project cannot see it, or it was removed from the project. This holds for ids you used before. Search again with `memo_paper_search`, or tell the user it is no longer in the project.
 - `CARD_VERSION_UNAVAILABLE`: the card version this project includes cannot be read now (its file is missing or changed). Try once more. If it stays, tell the user this paper's card cannot be read; do not read another version in its place.
 - `QUERY_INVALID`: the query had no words. Search with real words.
