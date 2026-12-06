@@ -1475,7 +1475,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/zh-CN.js",
       "destination": "help/site/content/zh-CN.js",
-      "sha256": "39ce5c8d2449d5f75a8cef981d3d8fff3af60c9f8f070bedd0cb3536af583dc4"
+      "sha256": "a040c513e35bf3882e34b818454a6e0e10d7edc112434b262448960eac158795"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/index.html",
@@ -1500,12 +1500,12 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/content/en-US.js",
       "destination": "help/site/content/en-US.js",
-      "sha256": "d39f330c6ad1d4678d1a0f0a2b29524382b35277ee3977d4793d9cf1dd49b26c"
+      "sha256": "56576e8f84d8a20df3a8c8d04ec2c07284e84583d5d3c5fe225573a0eb0ddb11"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/content/ja-JP.js",
       "destination": "help/site/content/ja-JP.js",
-      "sha256": "ee8edb75c47cd0e82f414af4ce0cde6f5b7a7cc44eb40768e745750bc85a1deb"
+      "sha256": "bad9280a2129141d8e786f153b38275e8a87ad278ef1cd58ed11390a7ff0dd9a"
     }
   ],
   "icon": {
