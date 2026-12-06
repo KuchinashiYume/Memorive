@@ -2,8 +2,9 @@
 characters while the answer is one line, so each is cut into 600-character pieces overlapping by
 150, with the document title in front. Pieces are scored (BM25) and embedded (piece_vectors.py); an
 excerpt counts as its best piece. words() is for this search only (other parts compare excerpts by
-evidence.tokens): numbers keep decimals and %, codes such as L192F stay whole, kana and Greek count,
-Chinese and kana go in pairs, English words are stemmed.
+evidence.tokens): numbers keep decimals and %, and a number with % is the number too (a table writes the % in its
+header), codes such as L192F stay whole, kana and Greek count, Chinese and kana go in pairs, English words are
+stemmed.
 """
 from __future__ import annotations
 
@@ -39,7 +40,10 @@ def _located(text):
         if '぀' <= raw[0] <= 'ヿ' or '㐀' <= raw[0] <= '鿿':
             out += [(raw[i:i + 2], at + i) for i in range(max(1, len(raw) - 1))]
         elif raw[0].isdigit():
-            out.append((re.sub(r',(?=\d{3}(?!\d))', '', raw), at))
+            number = re.sub(r',(?=\d{3}(?!\d))', '', raw)
+            out.append((number, at))
+            if number.endswith('%'):
+                out.append((number[:-1], at))
         elif len(raw) == 1:
             if 'Ͱ' <= raw <= 'Ͽ':  # a Greek letter; a single Latin letter says nothing
                 out.append((raw, at))

@@ -161,7 +161,8 @@ def replace_excerpts(db, identity, rows):
 
 @contextlib.contextmanager
 def checking_each_file_once():
-    token = _checked.set({})
+    # A block inside another checks with the outer one: a build of the card entry index locates many anchors.
+    token = _checked.set({} if _checked.get() is None else _checked.get())
     try:
         yield
     finally:

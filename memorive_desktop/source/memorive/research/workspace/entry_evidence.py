@@ -135,11 +135,12 @@ class EntryEvidence:
 
 def pages(rows):
     """The excerpts of a material, in order, as runs that make up a page's text: [(excerpt, its offset in the run's
-    text)] for excerpts of one page whose lines follow on."""
+    text)] for excerpts of one page whose lines follow on; one without line numbers is a run of its own."""
     runs = []
     for row in rows:
         last = runs[-1][-1][0] if runs else None
-        if last is not None and last['page'] == row['page'] and (last['line_end'] or 0) + 1 == row['line_start']:
+        if (last is not None and last['page'] == row['page'] and last['line_end'] is not None
+                and last['line_end'] + 1 == row['line_start']):
             runs[-1].append((row, runs[-1][-1][1] + len(last['text']) + 1))
         else:
             runs.append([(row, 0)])
