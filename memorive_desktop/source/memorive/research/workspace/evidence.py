@@ -352,6 +352,11 @@ class EvidenceIndex:
             self.store.put('project', project, project, dict(scope, index_epoch=scope['index_epoch'] + 1), db=db)
         return {'status': 'PARTIAL' if failures else 'PASS', 'indexed': len(indexed), 'failures': failures, 'project': project}
 
+    def file(self, artifact_id):
+        """The file of a material on this computer, for what opens it here: the window and the companions. No answer
+        of read() names it, so what an Agent reads of a paper goes through read()."""
+        return self.files.path(self.store.get('artifact', artifact_id))
+
     def read(self, evidence_id, project, *, expected_hash=None, db=None, seen=None):
         """One excerpt with the details of its document, while the files it rests on are unchanged.
         expected_hash: the document version a citation was made from. seen: excerpts already on the
@@ -388,9 +393,10 @@ class EvidenceIndex:
                     'human_confirmed': proposal['human_confirmed'], 'revision': proposal['revision'],
                     'notice': 'Current admission metadata. Draft wording inside the saved title or text is historical content. Admission does not establish scientific correctness.'}}
         structure_refs = self._places_in_page_layout(artifact, row['text'])
+        # No file of this computer is named (file() gives it to the window): what is read goes through here.
+        binding = {k: v for k, v in binding.items() if k != 'original_path'}
         return {'id':evidence_id,'artifact_id':artifact['id'],'title':artifact['title']+(' · '+field['field_label'] if field else ''),'text':row['text'],'card_field':field,
             'content_hash':artifact['content_hash'],'chunk_hash':row['hash'],
-            'path':str(self.files.path(artifact)),
             'line_start':row['line_start'],'line_end':row['line_end'],'page':row['page'],'kind':artifact['kind'],'project':project,
             'document_id':binding.get('document_id',artifact.get('document_id',artifact['id'])),'source_uri':uri,'source_binding':binding,
             'material_layer':material_layer(artifact),'source_content_hash':source_document_hash(artifact),**review,

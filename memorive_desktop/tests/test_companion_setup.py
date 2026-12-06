@@ -122,6 +122,9 @@ def test_an_excerpt_opens_in_the_app_it_came_from(window):
     found = window.desk.connections.search(window.desk.notes["id"], "pressure rise doubted")["results"][0]
     window.memo_open_source({"evidence_id": found["id"], "project": "default", "expected_hash": found["content_hash"]})
     assert window.opened == ["obsidian://open?vault=vault&file=meeting.md"]
+    # Viewed outside, it is the material's own file, which no answer names.
+    window.memo_open_evidence({"evidence_id": found["id"], "project": "default", "expected_hash": found["content_hash"]})
+    assert "pressure rise" in Path(window.opened[-1]).read_text(encoding="utf-8")
 
 
 def test_the_window_shows_what_an_app_sent(window):

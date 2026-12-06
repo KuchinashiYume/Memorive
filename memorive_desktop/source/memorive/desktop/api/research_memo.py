@@ -31,7 +31,7 @@ class ResearchMemoMixin(SystemOpenMixin):
     def memo_open_evidence(self, request):
         self.call('memo.capabilities',{})
         ref=self._memo.index.read(request['evidence_id'],request['project'],expected_hash=request.get('expected_hash'))
-        self._open_externally(ref['path'])
+        self._open_externally(self._memo.index.file(ref['artifact_id']))
         return {'status':'OPENED','artifact_id':ref['artifact_id']}
 
     def memo_open_source(self, request):

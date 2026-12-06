@@ -212,7 +212,7 @@ class PaperReading:
         def as_entry(row, at, entry):  # said as the directory says it, not the card's lines
             shown.add((at, entry['entry_id']))
             reason(_field(entry))
-            show(row, dict(_excerpt(row, asked), text=summary(entry['kind'], entry['raw_value']), card_version_id=at,
+            show(row, dict(_excerpt(row, asked), text=summary(entry, layers), card_version_id=at,
                            entry_id=entry['entry_id'], field_path=entry['field_path']))
 
         for row in rows:
@@ -306,7 +306,7 @@ class PaperReading:
         listed = record['entries']
         more = offset + limit < len(listed)
         return dict(head, entries=[{'entry_id': e['entry_id'], 'kind': e['kind'], 'field_path': e['field_path'],
-                                    'summary': summary(e['kind'], e['raw_value']),
+                                    'summary': summary(e, layers),
                                     'credibility': e['status']['credibility'], 'needs_review': e['status']['needs_review'],
                                     'evidence_count': len(_evidence(e, layers))} for e in listed[offset:offset + limit]],
                     next_cursor=_cursor([owner, project, paper_id, version_id, offset + limit]) if more else None)
@@ -364,16 +364,22 @@ class PaperReading:
         return [{k: v for k, v in place.items() if k != 'project_id'} for place in locations], read
 
 
-def summary(kind, value):
+def summary(entry, layers):
     """An entry in one line of the directory, in no language of its own (a page puts its own labels by field_path): a
-    text as the card wrote it; a key number as 'metric: value unit'; a comparison as 'object: … | condition: …' with
-    the keys of facts.py's CONTEXT_PARTS in their order, empty parts left out; items of a list joined by '; '; at
-    most 200 code points."""
+    text as the card wrote it; a key number as 'metric: value unit', after the table and row of its value where the
+    evidence names them ('Table 3 · ResNet-152 · top-5 error: 5.71%'), which tells apart the numbers of one value; a
+    comparison as 'object: … | condition: …' with the keys of facts.py's CONTEXT_PARTS in their order, empty parts left
+    out; items of a list joined by '; '; at most 200 code points."""
+    kind, value = entry['kind'], entry['raw_value']
     if kind == 'key_data' and isinstance(value, dict):
         unit = _plain(value.get('unit'))
         text = f"{_plain(value.get('metric'))}: {_plain(value.get('value'))}"
         if unit and unit != 'unitless':
             text += unit if unit == '%' else ' ' + unit
+        # The evidence, and so the table and row, only with the paper's text in the project (_evidence).
+        cell = next((place for place in _evidence(entry, layers) if _plain(place.get('table'))), None)
+        if cell:
+            text = ' · '.join(part for part in (_plain(cell['table']), _plain(cell.get('row_name')), text) if part)
     elif kind == 'comparison' and isinstance(value, dict):
         text = ' | '.join(f'{key}: {_plain(value.get(key))}' for key, _label in CONTEXT_PARTS if _plain(value.get(key)))
     elif isinstance(value, dict):  # a limitation or an outlook

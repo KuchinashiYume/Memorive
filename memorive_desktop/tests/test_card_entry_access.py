@@ -144,6 +144,50 @@ def test_the_research_page_reads_what_the_agent_reads(desk):
         assert {k: v for k, v in agent_part.items() if k != 'next_cursor'} == {k: v for k, v in window_part.items() if k != 'next_cursor'}
 
 
+def test_numbers_of_one_value_are_told_apart_by_their_table_and_row(desk):
+    # Three key numbers of the card say 5.71: Table 3's ResNet-152, and Table 4's ResNet-34 B and PReLU-net.
+    call = unpack(desk.agent('read'))
+
+    def summaries(project):
+        listed = call('memo.card_entries', project=project, paper_id=PAPER_ID, limit=100)['entries']
+        return {e['field_path']: e['summary'] for e in listed}
+
+    shown, card_only = summaries('default'), summaries(desk.card_only)
+    assert [shown[path] for path in ('/key_data/6', '/key_data/2', '/key_data/5')] == [
+        'Table 3 · ResNet-152 · top-5 error: 5.71%', 'Table 4 · ResNet-34 B · top-5 error (single model): 5.71%',
+        'Table 4 · PReLU-net · top-5 error (single model): 5.71%']
+    # A number the evidence places on no table, and an entry that is no number, read as before.
+    assert shown['/key_data/4'] == card_only['/key_data/4'] == 'gain in mAP@[.5, .95] on COCO: 6.0 points'
+    assert shown['/key_results'] == card_only['/key_results'] and 'Table' not in shown['/boundary_conditions/0']
+    # The table and row are worked out from the paper's text: not with only the card.
+    assert card_only['/key_data/6'] == 'top-5 error: 5.71%'
+    # paper_search says an entry it shows as the directory does.
+    paper = next(p for p in call('memo.paper_search', project='default', query='5.71', excerpts_per_paper=5)['papers']
+                 if p['paper_id'] == PAPER_ID)
+    said = [(e['field_path'], e['text']) for e in paper['excerpts'] if e.get('field_path') in shown]
+    assert said and all(text == shown[path] for path, text in said) and any(' · ' in text for _, text in said)
+
+
+def test_no_answer_names_a_file_of_this_computer(desk, tmp_path):
+    # What an Agent reads of the paper goes through the tools, which note it (original_read); a material's path in an
+    # answer would let it read the file past them.
+    call = unpack(desk.agent('read'))
+    paper, listed, entry, evidence = walk(call)
+    answers = [paper, listed, entry, evidence, *(call(**c) for c in evidence['open'] + paper['next']
+                                                 if c['method'] == 'memo.read_evidence')]
+    assert evidence['open'] and 'path' not in answers[-1]
+    folders = [str(f).casefold() for f in (tmp_path, tmp_path.resolve(), SAMPLES)]
+    assert not [s for answer in answers for s in strings(answer) if any(f in s.casefold() for f in folders)]
+
+
+def strings(value):
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        return [s for v in value for s in strings(v)]
+    return [value] if isinstance(value, str) else []
+
+
 def test_with_only_the_card_the_paper_is_not_read(desk):
     call = unpack(desk.agent('read'))
     said = CARD_ONLY['methods']
@@ -167,11 +211,12 @@ def test_with_only_the_card_the_paper_is_not_read(desk):
         entries['card_version_id'], entries['label'], entries['current_state'])
     assert len(listed['entries']) == entries['entries'] and sum(e['kind'] == 'comparison' for e in listed['entries']) == entries['comparisons']
     # The card's entries are what they are with the paper's text in the project, but for the evidence the version
-    # worked out from that text.
+    # worked out from that text, and the table and row a key number's summary names from it.
     _, with_paper, with_paper_entry, _ = walk(call)
     assert {e['evidence_count'] for e in listed['entries']} == {entries['evidence_count']}
     assert any(e['evidence_count'] for e in with_paper['entries']) and entries['otherwise_as_with_card_and_paper']
-    assert listed['entries'] == [dict(e, evidence_count=entries['evidence_count']) for e in with_paper['entries']]
+    assert listed['entries'] == [dict(e, evidence_count=entries['evidence_count'], summary=e['summary'].split(' · ')[-1])
+                                 for e in with_paper['entries']]
     one = said['memo.read_card_entry']
     assert entry['ref']['entry_id'] == one['entry_id'] and entry['evidence'] == one['evidence'] and with_paper_entry['evidence']
     assert {k: v for k, v in entry.items() if k not in ('next', 'lineage', 'evidence')} == {

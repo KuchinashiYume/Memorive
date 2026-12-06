@@ -106,7 +106,11 @@ def readback(work, desktop):
                 live = api.call("memo.read_evidence", {"project": catalog["research"]["project"],
                                "evidence_id": ref["id"], "expected_hash": ref["content_hash"]})
                 assert live["chunk_hash"] == ref["chunk_hash"] and live["text"].strip()
-                assert plain_path(Path(live["path"]).resolve()).is_relative_to(root), live["path"]
+                opened = []  # the answer names no file; viewed outside, the excerpt opens the copy's own
+                with patch.object(api, "_open_externally", opened.append):
+                    api.memo_open_evidence({"project": catalog["research"]["project"], "evidence_id": ref["id"],
+                                            "expected_hash": ref["content_hash"]})
+                assert "path" not in live and plain_path(Path(opened[0]).resolve()).is_relative_to(root), opened
             answers.append(entry["answer_id"])
     vectors = check_vectors(work, catalog["papers"])
     current = model_receipts(work)

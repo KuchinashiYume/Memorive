@@ -925,7 +925,8 @@ class Connections:
         mine = binding.get('connection_id') == connection['id']
         return {'title': self._title(found), 'uri': found.get('source_uri'), 'page': found.get('page'), 'text': found['text'],
                 'material': found.get('material'), 'annotation': found.get('annotation'), 'content_hash': found['content_hash'],
-                'path': binding.get('relative_path') if mine else None, 'link': self._link(connection, found), 'file': found['path']}
+                'path': binding.get('relative_path') if mine else None, 'link': self._link(connection, found),
+                'file': str(self.ws.index.file(found['artifact_id']))}
 
     def search(self, connection_id, query, limit=8, source_ids=None):
         """Excerpts of the project, or of some papers of it, found on this computer: what the companions say of their search."""
