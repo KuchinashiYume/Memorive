@@ -39,6 +39,8 @@
 [data-memo-type="code"] {font-family:var(--memo-font-code)!important;line-height:1.5!important;}
 /* Real emphasis only; legacy <strong> list/field wrappers are not headings. */
 .memo-message-body :is(strong,b)[data-memo-type],.desktop-markdown :is(strong,b)[data-memo-type],.desktop-research-paper :is(strong,b)[data-memo-type],.paper-review-report-section :is(strong,b)[data-memo-type] {font-family:var(--memo-font-read)!important;font-weight:700!important;}
+/* The places the service marked in a paper's passage (the research page's paper cards): its quote, the row's name and the value. */
+.memo-paper-passage strong[data-memo-type] {font-weight:700!important;}
 [role="option"][aria-selected="true"][data-memo-type] {font-family:var(--memo-font-ui)!important;font-weight:700!important;}
 input[data-memo-type]:not([type="checkbox"]):not([type="radio"]),select[data-memo-type] {min-height:calc(1.5em + 12px);height:auto!important;box-sizing:border-box;}
 .desktop-settings-select-trigger[data-memo-type],button[data-memo-type="control"] {height:auto;}

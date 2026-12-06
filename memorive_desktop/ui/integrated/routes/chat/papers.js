@@ -55,7 +55,10 @@
     for(let i=0;i+1<cuts.length;i++){
       const from=cuts[i],to=cuts[i+1],roles=[...new Set(spans.filter(r=>r.start<=from&&to<=r.end).map(r=>r.role))];
       if(!roles.length){
-        passage.append(text.slice(from,to));
+        let plain=text.slice(from,to);
+        if(!from)plain=plain.trimStart();  // the blank lines an excerpt starts or ends with are not drawn
+        if(to===text.length)plain=plain.trimEnd();
+        passage.append(plain);
         continue;
       }
       const bold=create('strong',text.slice(from,to),roles.includes('value_cell')?'memo-paper-value':null);

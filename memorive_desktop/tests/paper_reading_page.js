@@ -121,6 +121,10 @@ async function test(scenario, given) {
     assert.equal(inBold(passage, 'value_cell'), '5.71');
     assert.equal(passage.querySelector('.memo-paper-value').textContent, '5.71');
     assert.equal(passage.childNodes[0].text, codePoints(text, 0, 11));
+    // The blank lines an excerpt starts and ends with are not drawn; the places stay where the service put them.
+    const edged = chat.markedPassage('\n\n甲\u{1F600}乙\n', [{start: 4, end: 5, role: 'quote'}]);
+    assert.equal(edged.textContent, '甲\u{1F600}乙');
+    assert.equal(inBold(edged, 'quote'), '乙');
     return;
   }
   chat.project = given.project;
