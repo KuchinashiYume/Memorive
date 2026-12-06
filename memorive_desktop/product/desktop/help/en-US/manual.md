@@ -1,12 +1,12 @@
 # Memorive User Guide
 
-v2.00 · November 2026
+v2.10 · December 2026
 
 > The figures in this guide show the real Memorive interface. The papers, authors, data, conversations, and notes in the figures are fictional and were created for the demonstration.
 
 ## Summary
 
-Memorive is a local research workspace where you can verify findings and pick up where you left off. Organize and compare sources in a project, open citations to check the original, and save conclusions for your next study. Add papers, web conversations, and notes. AI turns them into cards and analyses, with each item linked to its source and page. Click a citation in an answer to read the original. Save conclusions after checking them, and they will be available the next time you ask a question. Connected Agents such as Claude Code and Codex can search these materials and read the originals. They can also record what you did and why you made a decision, so you can pick up on another day or with another tool (beta).
+Memorive is a local research workspace where you can verify findings and pick up where you left off. Organize and compare sources in a project, open citations to check the original, and save conclusions for your next study. Add papers, web conversations, and notes. AI turns them into cards, and analyses when you want them, with each item linked to its source and page. Click a citation in an answer to read the original. Save conclusions after checking them, and they will be available the next time you ask a question. Connected Agents such as Claude Code and Codex can search these materials and read the originals. They can also record what you did and why you made a decision, so you can pick up on another day or with another tool (beta).
 
 This guide follows material through four steps: Read (bring it in), Organize (prepare it), Verify (ask and check), and Keep (save it). The quick start comes first, followed by Agent use, Obsidian and Zotero, models and costs, and everyday use. If you are short on time, start with [3.1](#31-five-minutes-ask-about-a-paper). You can get your first answer with citations in five minutes.
 
@@ -49,7 +49,7 @@ Agents need both of these, too. Claude Code and Codex can write code and drafts 
 | Step | What happens | Page | In this guide |
 |---|---|---|---|
 | Read | Bring in papers, conversations, and notes. Keep the originals. | **Inbox**, **Sessions** | [Section 4](#4-read-bring-in-your-material) |
-| Organize | Convert documents to text, build Card and Analysis files, and check numbers. | **Current Tasks**, **Library** | [Section 5](#5-organize-prepare-material-for-use) |
+| Organize | Convert documents to text, build Card files, and check numbers. With analysis on, also write Analysis reports. | **Current Tasks**, **Library** | [Section 5](#5-organize-prepare-material-for-use) |
 | Verify | Ask a question, open the cited sources, and check each claim. | **Research Chat** | [Section 6](#6-verify-ask-questions-and-check-answers) |
 | Keep | Confirmed conclusions go into the knowledge base and take part in the next search. | **Knowledge** in **Research Chat** | [Section 7](#7-keep-save-what-you-confirm) |
 | Use with an Agent | The Agent looks up material and resumes earlier work. | In tools such as Claude Code and Codex | [Section 8](#8-use-memorive-with-an-agent) |
@@ -111,7 +111,7 @@ Memorive uses the models you connect.
 
 Embeddings are off by default on new installations. You can search by text. Scans require a model that can read images. Memorive reads text PDFs directly.
 
-For a question about one paper ([3.1](#31-five-minutes-ask-about-a-paper)), one chat model is enough. For processing and admission ([3.2](#32-thirty-minutes-complete-the-whole-process)), assign models to the review steps you enable as well.
+For a question about one paper ([3.1](#31-five-minutes-ask-about-a-paper)), one chat model is enough. For processing and admission ([3.2](#32-thirty-minutes-complete-the-whole-process)), assign models to the review steps you enable as well. If you turn on analysis (07), assign a model to it too.
 
 ### 2.3 Three Model Setups
 
@@ -128,7 +128,7 @@ Use chat models to write and check Cards and Analysis. Different model families 
 | Cost | None | No additional cost | Pay per use |
 | Keep in mind | Models use GPU memory. Choose ones that fit. | Subscriptions have usage limits. | Material goes to the provider ([11.3](#113-privacy-what-is-sent-and-to-whom)). |
 
-In **Settings** → **Workflow Model Mapping**, assign models for writing and review. For vector search, open **Embedding**, turn on **Use vector search**, choose a verified model and click **Save**.
+In **Settings** → **Workflow Model Mapping**, assign models for writing and review. In a new install, 07 Analysis is off and processing stops at the Card. For Analysis reports, select 07, turn it on, and choose a model. For vector search, open **Embedding**, turn on **Use vector search**, choose a verified model and click **Save**.
 
 **I. All on this computer.** Install Ollama and use PowerShell to download the writing and review models. Larger models need more video memory.
 
@@ -212,9 +212,9 @@ You have completed Read and Verify. This paper is only in this project. To make 
 
 Use Paper B to go from the Inbox to saved knowledge. The figures and answers come from a complete run with the first setup in Table 2. All models ran locally on a GPU with 24 GB of memory.
 
-**Step 1　Configure the models.** Choose a setup from [2.3](#23-three-model-setups).
+**Step 1　Configure the models.** Choose a setup from [2.3](#23-three-model-setups). To see an Analysis report this time, select 07 in **Workflow Model Mapping** and turn on its switch (off by default in a new install).
 
-What you see. Enabled steps show **Ready**. The path goes around 02 when it shows **Disabled**.
+What you see. Enabled steps show **Ready**. The path goes around 02 when it shows **Disabled**. While 07 is off, 06 and 08 show **Skipped with analysis**.
 
 If you do not see it: **Needs setup** means the step has no model. If you see **Configuration error**, open the step and read the details on the right.
 
@@ -298,7 +298,7 @@ There are five ways to bring material in. Each suits a different kind of materia
 | Papers you have yet to discover | Receive External Literature ([4.2](#42-receive-external-literature)) | Receive bibliographic records first. Obtain the full text yourself. |
 | Conversations with AI coding tools | Sessions ([4.3](#43-local-conversations)) | You can refine them. |
 | AI conversations on the web | Browser extension ([4.4](#44-web-conversations)) | You can refine them. |
-| Files you only want to ask a question or two about | Add them directly in Research Chat ([4.5](#45-add-files-directly-in-research-chat)) | No |
+| Files you only want to ask a question or two about | Add them directly in Research Chat ([4.5](#45-add-files-directly-in-research-chat)) | Only after **Add to library** |
 
 For Obsidian notes and Zotero papers, see [Section 9](#9-obsidian-and-zotero).
 
@@ -311,7 +311,7 @@ Drag files in or click **Add files** at the top right. You can add PDF, Word, Po
 *Figure 5　The Inbox. Check that you added the right file before processing.*
 
 - **When processing starts.** Use **Auto Run** at the top. When it is off, papers wait in the queue. When it is on, papers process in order. See progress in **Current Tasks**. The first time, leave it off, add a familiar paper, choose the models ([10.3](#103-assign-a-model-to-each-step)), and turn it on.
-- **Models not set.** A workflow step is missing a model or key, so this paper stays queued. Set it up under **Settings** → **Workflow Model Mapping** ([10.3](#103-assign-a-model-to-each-step)).
+- **Models not set.** A step this run will use is missing a model or key, so this paper stays queued. Steps that are off do not count. Set it up under **Settings** → **Workflow Model Mapping** ([10.3](#103-assign-a-model-to-each-step)).
 - **Logic analysis.** It is off by default. Select it in the details for this paper ([5.4](#54-numeric-checks-and-logic-review)). Your choice is fixed when the task starts, which can happen immediately with Auto Run enabled. Turn off Auto Run before making the selection.
 - **Where to store papers.** After adding another storage location ([11.2](#112-where-your-data-lives)), select it at the top. Processing takes place in the built-in location. After success, Memorive moves the whole paper to the selected location.
 - **Remove a paper.** You can undo the removal while this instance of Memorive is open. If the paper is processing, stop the task before removing it.
@@ -366,7 +366,17 @@ Supported sites: ChatGPT, Claude, Gemini, DeepSeek, Kimi, Copilot, Perplexity, Q
 
 ### 4.5 Add Files Directly in Research Chat
 
-Drag PDF, Word, Markdown, TXT, JSON, or an image (PNG, JPG, WebP) into the input box and ask about it (see [Appendix C](#appendix-cformats-and-limits) for size and count limits). Images and scanned PDFs need a model that can read images. Files added here are for Research Chat. For cards and analyses, also add them to the Inbox.
+Drag PDF, Word, Markdown, TXT, JSON, or an image (PNG, JPG, WebP) into the input box and ask about it (see [Appendix C](#appendix-cformats-and-limits) for size and count limits). Images and scanned PDFs need a model that can read images. Files added here are used only in this conversation.
+
+To keep one, select **Add to library** under the attachment in the materials panel on the right. It gets a card from the processing steps in Settings, like a paper from the Inbox ([5.1](#51-processing-steps)), and the attachment stays in the conversation. The line below it shows where it stands:
+
+| It says | Meaning |
+|---|---|
+| **Making the card** | Processing. Progress is in **Current Tasks**. |
+| **In the library** | Done. Click the icon after it to open the paper in the Library. |
+| **No card yet** | The original can be read; its card is not made yet. If it says no model is available to make the card, choose a model ([10.3](#103-assign-a-model-to-each-step)) and select **Add to library** again. |
+| **The card was not finished**, **Cancelled** | Click the icon after it to see the reason or retry in **Current Tasks**. |
+| **Could not be added to the library** | Click the icon after it to check the Inbox. |
 
 ## 5 Organize: Prepare Material for Use
 
@@ -384,15 +394,27 @@ A paper goes through nine steps, numbered 01 to 09 on the page. There are also t
 | 03 **Generate cards** | Put the paper's key points into a Card. | Chat model | No |
 | 04 **Review cards** | Check the Card against the original. | Chat model | Yes |
 | 05 **Card admission** | Apply rules to decide whether the Card can be used. | Local rules | No |
-| 06 **Prepare analysis materials** | Select passages within the Analysis budget. | Paper text or model from 02 | No |
-| 07 **Analysis** | Write the Analysis report. | Chat model | No |
-| 08 **Review analysis** | Check that the Analysis conclusions match the cited passages. | Chat model | Yes |
+| 06 **Prepare analysis materials** | Select passages within the Analysis budget. | Paper text or model from 02 | Follows 07 |
+| 07 **Analysis** | Write the Analysis report. | Chat model | Yes; off in a new install |
+| 08 **Review analysis** | Check that the Analysis conclusions match the cited passages. | Chat model | Yes; skipped when 07 is off |
 | 09 **Human judgment** | Review the results. | You | No |
 | L **Logic review** | Check the paper's reasoning. | A separate chat model you choose, connected in any of the three ways | Select per paper |
 
 For 04 and 08, use a model different from the previous step if possible. The same model still works, and the step keeps a triangular warning. Turn off 04 and the Card goes straight into the library with its fields marked "unchecked."
 
+Whether a paper gets an Analysis depends on the 07 switch in **Settings** → **Workflow Model Mapping**. With 07 off, the Card goes to human judgment (09) when it is done. 06 and 08 are skipped with analysis and show **Skipped with analysis**. The 08 switch keeps its setting and applies again when you turn 07 back on. No analysis model is needed and no Analysis.md is written. New installs start with 07 off. Upgrades from v2.00 or v2.01 keep 07 on, as before.
+
 Open a paper in **Current Tasks** to see the workflow and the model for each step. Click a step to read its status and any error on the right. The task keeps the settings it started with. For a step that has yet to start, you can change the model or retry count or turn an optional step on or off for this task.
+
+When a paper's result differs from the workflow in Settings, **Current Tasks**, the Inbox's **Processed** list, and the paper's row in the Library show a short word. Point to it to read the full text:
+
+| It says | Meaning |
+|---|---|
+| **Base card** | No analysis by setting; there is only the Card. |
+| **Review skipped** | 04 or 08 was skipped by setting. |
+| **Delivery failed** | All steps finished, but handing the files to the Library failed. |
+| **Missing files: n** | A finished Card or Analysis has since gone missing. |
+| **Unreachable** | The location of the finished files cannot be reached now ([11.2](#112-where-your-data-lives)). |
 
 ![Figure 7](figures/5-1-tasks.jpg)
 
@@ -409,7 +431,7 @@ When processing finishes, the Library holds these files:
 | CleanMD.md | RawMD with repeated lines such as headers and footers removed and broken sentences rejoined. The content stays the same. The Card comes from this file. |
 | Chunks.jsonl | Small chunks from CleanMD. Each has an ID that Card and Analysis use to point to the original. |
 | Card.md | What the paper itself says: research question, subjects, methods, comparison conditions, key numbers and units, results, authors' conclusions, scope, limitations the authors identify, and future work. Each point links to its place in the original. |
-| Analysis.md | An interpretation based on the Card and the original. |
+| Analysis.md | An interpretation based on the Card and the original. Written only when 07 is on. |
 | Data review summary.md | Results of the numeric checks ([5.4](#54-numeric-checks-and-logic-review)). The file on disk is named 数据分析摘要.md. |
 | Logic review report.md | Results of the reasoning review. Available only if you selected logic review ([5.4](#54-numeric-checks-and-logic-review)). The file on disk is named 逻辑分析报告.md. |
 
@@ -417,15 +439,15 @@ When processing finishes, the Library holds these files:
 
 *Figure 8　The Library. Papers are on the left, and files for the selected paper are on the right. The dots next to check reports show their conclusions ([5.4](#54-numeric-checks-and-logic-review)).*
 
-RawMD, CleanMD, Card, and Analysis are Markdown files you can open in any editor. Add the paper to a research project ([6.1](#61-projects-and-materials)) and all four go with it. They are available for questions and Agent searches.
+RawMD, CleanMD, Card, and Analysis are Markdown files you can open in any editor. Add the paper to a research project ([6.1](#61-projects-and-materials)) and these files go with it. They are available for questions and Agent searches.
 
 ### 5.3 Check Against the Original
 
 Open a paper in the Library and check it as follows:
 
 1. Open Card. Check the subjects, sample size, units, and comparison conditions against the corresponding page in the original. If a field says "not found," check whether the paper omits it or the extraction missed it.
-2. Open Analysis. Check the citation for each sentence. Look for claims that treat correlation as causation or apply results about one group to everyone.
-3. Click **Confirm review**. If the button is gray, open both Card and Analysis first. Memorive records that you saw this version. It asks you to review again if the files change.
+2. If there is an Analysis, open it. Check the citation for each sentence. Look for claims that treat correlation as causation or apply results about one group to everyone.
+3. Click **Confirm review**. If the button is gray, some files made for this paper have not been opened yet. Without an Analysis, opening the Card is enough. Memorive records that you saw this version. It asks you to review again if the files change.
 
 **Layout and tables.** To check the tables and layout block by block, go to **Settings** → **Workflow Model Mapping** and click 01. In **Structure parsing** on the right, choose **Native parser** or **Local Marker parser** (set up the Marker runtime first). Then process a new paper. Open **Structure & sources** for the paper in the Library to see the original page for each block. You can add a note to blocks you check.
 
@@ -438,6 +460,7 @@ Both checks run as part of processing. They read RawMD and leave Card and Analys
 | What it checks | Whether the numbers agree: stated equations, n/N (%) in tables, ranges for p, SD, and SE, and explicitly stated SE = SD/√n | Whether comparisons use the same people, measures, and denominators. Whether a correlation is presented as a cause, a nonsignificant result as no difference, or repeated measurements as independent samples. Whether passages contradict and whether conclusions go beyond the design and results. |
 | What it uses | Local program, no charge | The chat model selected in **Workflow Model Mapping**. Reads the full text or reads in sections. |
 | Which papers | Runs by default for every paper. Turn it off before it starts ([5.1](#51-processing-steps)) | Papers selected for logic review in the Inbox ([4.1](#41-inbox)) |
+| Which checks run automatically | In **Workflow Model Mapping**, select D. Under **Automatic checks**, turn off the kinds you do not want and set **Automatic checks per paper at most** (1 to 200). Applies from the next task. | — |
 | How to check in more detail | In the Inbox, click **Numeric check rules**. Enter the values, the source sentence, and the conditions. You can also check subtotals, SD and SE, two expressions of the same quantity, means of discrete quantities, test statistics and p-values, confidence intervals and p-values, and summaries of raw values. | Use a more capable model or give your local model more context. |
 | What it cannot check | Images and supplemental material that was not added. Insufficient conditions are marked **Insufficient information**. | Same. A section the model did not read in full does not count as checked. |
 
@@ -1020,6 +1043,7 @@ A few tips:
 - For Card generation (03), pick a model that copies accurately. For Analysis (07), pick a model that fits long inputs. For checks (04 and 08), pick models from different providers.
 - Turning off 02 keeps its binding and existing vectors. Research follows 02 by default. In research weights you can turn embeddings off or select a separate model. Check global and project choices to turn them off everywhere.
 - Turning off both checks costs less and removes a layer of review.
+- Turn off analysis (07) to make Cards only. No analysis model is needed, and 06 and 08 are skipped with it ([5.1](#51-processing-steps)). A model that is not set up does not hold back processing as long as this run does not use it.
 
 ### 10.4 Model Exams
 
@@ -1125,7 +1149,7 @@ Before sharing screenshots, logs, or a diagnostic package, check for private con
 2. When you see **Download verified. Open the assistant, then exit this instance normally.**, click **Update after exit** and exit Memorive normally. The update assistant installs it. Reopen Memorive to see **Update complete.**
 3. If installation fails, click **Open recovery assistant** to roll back to the previous version. **Diagnostic details** shows which step stopped.
 
-You can also run a new installer directly. It uses the existing locations and updates only the program. **You can upgrade without uninstalling first.**
+You can also run a new installer directly. It uses the existing locations and updates only the program. **You can upgrade without uninstalling first.** Upgrades from v2.00 or v2.01 keep analysis (07) on, and processing works as before. For Cards only, turn off 07 in **Workflow Model Mapping** ([5.1](#51-processing-steps)).
 
 **From v1.03 and other earlier versions to v2.00.** Upgrades from earlier versions were not tested for v2.00. For this upgrade, we recommend downloading the new version again. Before upgrading, back up as described in [11.2](#112-where-your-data-lives) under **Back up your data**.
 
@@ -1174,7 +1198,7 @@ Remove keys, account details, and private content before sending. For security i
 | **Model Services & API** | API models | [10.1](#101-three-ways-to-connect-models) |
 | **CLI Access** | Command-line tools | [10.2](#102-command-line-tools-and-subscriptions) |
 | **Local model** | Models on this computer | [10.1](#101-three-ways-to-connect-models) |
-| **Workflow Model Mapping** | Model for each step and testing | [10.3](#103-assign-a-model-to-each-step), [10.4](#104-model-exams) |
+| **Workflow Model Mapping** | Model for each step, whether to analyze, which numbers to check automatically, and testing | [5.1](#51-processing-steps), [5.4](#54-numeric-checks-and-logic-review), [10.3](#103-assign-a-model-to-each-step), [10.4](#104-model-exams) |
 | Research Chat & Connections | Answering model, amount of material to use, Where papers come from, For your agents, memory | [6.2](#62-ask-a-question), [7.3](#73-memory), [Section 8](#8-use-memorive-with-an-agent), [9.2](#92-connect-and-install-the-plugins) |
 | **Retrieval & Weights** | Four presets, individual weights, custom rules | [6.4](#64-retrieval-and-weights) |
 | **Conversation Refinement** | Refinement model, web recording | [4.4](#44-web-conversations), [5.5](#55-conversation-refinement) |
@@ -1196,6 +1220,9 @@ Remove keys, account details, and private content before sending. For security i
 | **Choose a model that can read images, then retry.** | Switch to a model that can read images. |
 | **The file is over 64 MB; split it first** | Split the file or process it from the Inbox. |
 | **The file is encrypted; unlock it first** | Remove the password, then add it. |
+| **No model is available to make the card. Choose one, then select Add to library again** | In **Workflow Model Mapping**, set up models for the steps you use ([10.3](#103-assign-a-model-to-each-step)). |
+| **This format cannot be added to the library** | The attachment can be used only in this conversation. For a card, use a format the Inbox accepts ([Appendix C](#appendix-cformats-and-limits)). |
+| **The attachment file changed since it was added. Add it again, then add it to the library** | Remove the attachment, add it to the conversation again, then select **Add to library**. |
 | **Add another paper before comparing.** | Add one more paper so there are at least two different papers. |
 | **Add materials or ask about the whole project** | Turn on **Search project materials automatically**. |
 | **Source changed; refresh the index** / **Citation is outdated; refresh the index** | Click **Update index** in **Project sources**. |
