@@ -1252,6 +1252,7 @@ Messages an Agent may show:
 |---|---|---|
 | `CLIENT_DISABLED_OR_UNKNOWN` | Access was disabled or deleted, or the ID is incorrect. | Turn it on in **Advanced Configuration** → **Access** or connect again. |
 | `CLIENT_PROJECT_DENIED` | The Agent lacks access to this project. | Edit the access entry and select the project. |
+| `PROJECT_NOT_FOUND` | No project has this ID: it was deleted, or the Agent gave the project's name instead of its ID. | Ask the Agent to list its projects again and pass the ID. |
 | `CLIENT_SCOPE_DENIED` | It lacks this permission. | If needed, edit the access entry and select the permission. |
 | `EVIDENCE_STALE` | The original changed. | Ask the Agent to search again. |
 | `EVIDENCE_NOT_FOUND`, `EVIDENCE_INACTIVE` | The excerpt is gone or the material was removed. | Ask the Agent to search again. |
