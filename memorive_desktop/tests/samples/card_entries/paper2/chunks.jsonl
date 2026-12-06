@@ -1,0 +1,2 @@
+{"paper_id": "DOC_B2B2B2B2B2B2B2B2", "chunk_id": "DOC_B2B2B2B2B2B2B2B2#c0001", "page_start": 1, "page_end": 1, "section_path": "1. Introduction", "block_type": "paragraph", "text": "Wide residual networks trade depth for width."}
+{"paper_id": "DOC_B2B2B2B2B2B2B2B2", "chunk_id": "DOC_B2B2B2B2B2B2B2B2#c0002", "page_start": 4, "page_end": 4, "section_path": "3. Results", "block_type": "table", "text": "| network | top-1 err. |\n|---|---|\n| WRN-50-2 | 20.10 |"}

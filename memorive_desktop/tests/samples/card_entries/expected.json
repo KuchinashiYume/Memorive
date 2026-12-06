@@ -1,0 +1,171 @@
+{
+  "about": "Written by hand from what each sample card and the sample paper say (README.md). Nothing here was copied from a program's output.",
+  "paper": {
+    "paper_id": "DOC_5A3E5A3E5A3E5A3E",
+    "source_file": "paper.md",
+    "chunks_file": "chunks.jsonl",
+    "raw_file": "paper.raw.md"
+  },
+  "cards": {
+    "cards/a.md": {
+      "same_entries_as": "cards/a.json",
+      "card_schema_version": 6,
+      "card_language": "en",
+      "title": "[Sample] Deep Stacked Residual Nets",
+      "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
+      "entries": [
+        ["/research_question", "question", ["/source_anchor/by_field/research_question/0"]],
+        ["/research_object/0", "object", ["/source_anchor/by_field/research_object/0", "/source_anchor/by_field/research_object/1", "/source_anchor/by_field/research_object/2"]],
+        ["/research_object/1", "object", ["/source_anchor/by_field/research_object/0", "/source_anchor/by_field/research_object/1", "/source_anchor/by_field/research_object/2"]],
+        ["/research_object/2", "object", ["/source_anchor/by_field/research_object/0", "/source_anchor/by_field/research_object/1", "/source_anchor/by_field/research_object/2"]],
+        ["/method/0", "method", ["/source_anchor/by_field/method/0", "/source_anchor/by_field/method/1"]],
+        ["/method/1", "method", ["/source_anchor/by_field/method/0", "/source_anchor/by_field/method/1"]],
+        ["/key_results", "result", ["/source_anchor/by_field/key_results/0", "/source_anchor/by_field/key_results/1", "/source_anchor/by_field/key_results/2", "/source_anchor/by_field/key_results/3"]],
+        ["/author_conclusion", "conclusion", ["/source_anchor/by_field/author_conclusion/0"]],
+        ["/boundary_conditions/0", "boundary", ["/source_anchor/by_field/boundary_conditions/0", "/source_anchor/by_field/boundary_conditions/1", "/source_anchor/by_field/boundary_conditions/2", "/source_anchor/by_field/boundary_conditions/3"]],
+        ["/boundary_conditions/1", "boundary", ["/source_anchor/by_field/boundary_conditions/0", "/source_anchor/by_field/boundary_conditions/1", "/source_anchor/by_field/boundary_conditions/2", "/source_anchor/by_field/boundary_conditions/3"]],
+        ["/key_data/0", "key_data", ["/key_data/0"]],
+        ["/key_data/1", "key_data", ["/key_data/1"]],
+        ["/key_data/2", "key_data", ["/key_data/2"]],
+        ["/key_data/3", "key_data", ["/key_data/3"]],
+        ["/key_data/4", "key_data", ["/key_data/4"]],
+        ["/key_data/5", "key_data", ["/key_data/5"]],
+        ["/key_data/6", "key_data", ["/key_data/6"]],
+        ["/comparison_context/0", "comparison", []],
+        ["/comparison_context/1", "comparison", []],
+        ["/comparison_context/2", "comparison", []],
+        ["/comparison_context/3", "comparison", []],
+        ["/comparison_context/4", "comparison", []],
+        ["/author_limitations_outlook/limitations/0", "limitation", ["/author_limitations_outlook/limitations/0"]],
+        ["/author_limitations_outlook/outlook/0", "outlook", ["/author_limitations_outlook/outlook/0"]]
+      ],
+      "comparisons": {
+        "/comparison_context/0": {"groups": ["plain-20", "plain-56", "ResNet-20", "ResNet-56", "ResNet-110"], "condition": "CIFAR-10, identity shortcuts", "own_words": ["plain-56", "ResNet-110", "CIFAR-10"]},
+        "/comparison_context/1": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "condition": "ImageNet validation, 10-crop testing, zero-padding shortcuts", "own_words": ["plain-18", "ResNet-18", "zero-padding"]},
+        "/comparison_context/2": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "condition": "ResNet-34 variants, ImageNet validation, 10-crop testing", "own_words": ["ResNet-34 C", "Projection shortcuts"]},
+        "/comparison_context/3": {"groups": ["VGG-16", "PReLU-net", "ResNet-34 B", "ResNet-152"], "condition": "ImageNet validation, single model", "own_words": ["PReLU-net", "ResNet-152"]},
+        "/comparison_context/4": {"groups": ["VGG-16", "ResNet-101"], "condition": "Faster R-CNN, the same detection implementation, COCO validation", "own_words": ["Faster R-CNN", "ResNet-101", "COCO"]}
+      },
+      "key_data": {
+        "/key_data/0": {"value": "21.43", "unit": "%", "metric": "top-1 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "sample": "sample/control: ResNet-152 | phase/time: ImageNet validation, 10-crop testing | subprocess: Not given | comparator: ResNet-50", "stat": "stat_type: single value | n: Not given | significance: Not given", "needs_review": true, "credibility": "verified"},
+        "/key_data/1": {"value": "19.38", "unit": "%", "quote": "| ResNet-152 | 19.38 | 4.49 |", "chunk": "c0008", "needs_review": true, "credibility": "verified"},
+        "/key_data/2": {"value": "5.71", "unit": "%", "quote": "| ResNet-34 B | 21.84 | 5.71 |", "chunk": "c0008", "needs_review": false, "credibility": "verified"},
+        "/key_data/3": {"value": "5.71", "unit": "%", "quote": "5.71", "chunk": "c0008", "needs_review": true, "credibility": "unknown", "danger": "Unverified value; check the source before citing."},
+        "/key_data/4": {"value": "48.4", "unit": "%", "metric": "mAP@.5 on COCO validation", "quote": "| ResNet-101 | 48.4 | 27.2 |", "chunk": "c0011", "needs_review": false, "credibility": "verified"},
+        "/key_data/5": {"value": "27.2", "unit": "%", "metric": "mAP@[.5, .95] on COCO validation", "quote": "| ResNet-101 | 48.4 | 27.2 |", "chunk": "c0011", "needs_review": true, "credibility": "verified"},
+        "/key_data/6": {"value": "6.43", "unit": "%", "chunk": "c0009", "stat": "stat_type: mean | n: 5 | significance: Not given", "needs_review": true, "credibility": "anchor_uncertain", "credibility_note": "the number of runs is in the text, not in a table"}
+      },
+      "field_status": {
+        "/boundary_conditions/0": {"credibility": "anchor_uncertain", "credibility_note": "the table and the method passage both say it", "needs_review": null},
+        "/research_question": {"credibility": "verified", "needs_review": null}
+      },
+      "same_passage_two_quotes": {"entry": "/key_results", "chunk": "c0006", "quotes": ["| ResNet-152 | 21.43 | 5.71 |", "| ResNet-50 | 22.85 | 6.71 |"]},
+      "first_anchor_elsewhere": {"entry": "/key_results", "first_chunk": "c0004", "first_page": 5, "coco_chunk": "c0011", "coco_page": 8},
+      "three_places_for_one_condition": {"entry": "/boundary_conditions/0", "chunks": ["c0006", "c0005", "c0003"]}
+    },
+    "cards/b.md": {
+      "card_schema_version": 6,
+      "card_language": "en",
+      "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
+      "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 7, "comparison": 4, "limitation": 1, "outlook": 1},
+      "values_absent": ["19.38", "6.43"],
+      "comparisons": {
+        "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"]},
+        "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"]},
+        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"]},
+        "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"]}
+      },
+      "key_data": {
+        "/key_data/0": {"value": "27.2"},
+        "/key_data/1": {"value": "21.43", "metric": "top-1 error rate"},
+        "/key_data/2": {"value": "5.71", "quote": "| ResNet-34 B | 21.84 | 5.71 |"},
+        "/key_data/3": {"value": "48.4"},
+        "/key_data/4": {"value": "6.0", "unit": "points", "chunk": "c0012"},
+        "/key_data/5": {"value": "5.71", "quote": "| PReLU-net | 24.27 | 5.71 |", "credibility": "unknown"},
+        "/key_data/6": {"value": "5.71", "metric": "top-5 error", "quote": "| ResNet-152 | 21.43 | 5.71 |", "chunk": "c0006", "needs_review": true, "credibility": "verified"}
+      }
+    },
+    "cards/legacy/v1.md": {
+      "card_schema_version": 1,
+      "entries": [
+        ["/research_question", "question", ["/source_anchor"]],
+        ["/research_object", "object", ["/source_anchor"]],
+        ["/method", "method", ["/source_anchor"]],
+        ["/key_results", "result", ["/source_anchor"]],
+        ["/author_conclusion", "conclusion", ["/source_anchor"]],
+        ["/boundary_conditions", "boundary", ["/source_anchor"]],
+        ["/key_data/0", "key_data", []]
+      ],
+      "anchor_scope": "card",
+      "anchor_chunk": "c0006",
+      "credibility_everywhere": "unknown",
+      "card": {"completion_status": null, "omissions": 0}
+    },
+    "cards/legacy/v3.md": {
+      "card_schema_version": 3,
+      "entries": [
+        ["/research_question", "question", ["/source_anchor/by_field/research_question/chunk_ids/0"]],
+        ["/research_object/0", "object", ["/source_anchor/by_field/research_object/chunk_ids/0", "/source_anchor/by_field/research_object/chunk_ids/1"]],
+        ["/research_object/1", "object", ["/source_anchor/by_field/research_object/chunk_ids/0", "/source_anchor/by_field/research_object/chunk_ids/1"]],
+        ["/method/0", "method", ["/source_anchor/by_field/method/section_page"]],
+        ["/key_results", "result", ["/source_anchor/by_field/key_results/chunk_ids/0", "/source_anchor/by_field/key_results/chunk_ids/1"]],
+        ["/author_conclusion", "conclusion", ["/source_anchor/by_field/author_conclusion/chunk_ids/0"]],
+        ["/boundary_conditions/0", "boundary", []],
+        ["/key_data/0", "key_data", ["/key_data/0"]]
+      ],
+      "method_anchor": {"chunk_id": null, "quote": null, "section_page": "3. Method p.3"},
+      "quotes_of_field_anchors": null,
+      "key_data_needs_review": true,
+      "credibility_everywhere": "unknown"
+    },
+    "cards/legacy/v4.md": {
+      "card_schema_version": 4,
+      "kinds": {"question": 1, "object": 1, "method": 1, "result": 1, "conclusion": 1, "boundary": 1, "key_data": 1, "comparison": 1},
+      "single_comparison": {"field_path": "/comparison_context", "groups": ["VGG-16", "PReLU-net", "ResNet-34 B", "ResNet-152"]},
+      "key_data": {"/key_data/0": {"value": "19.38", "needs_review": true, "credibility": "unknown"}}
+    },
+    "cards/legacy/v5.md": {
+      "card_schema_version": 5,
+      "card": {"review_status": "pending", "completion_status": null, "omissions": 0},
+      "field_status": {"/method/0": {"credibility": "flagged", "credibility_note": "the method passage says batch normalization", "danger": "check the source"}},
+      "key_data": {"/key_data/0": {"value": "48.4", "needs_review": false, "credibility": "anchor_uncertain", "credibility_note": "the row is right, the column is not quoted"}}
+    },
+    "cards/legacy/v6_empty.md": {
+      "card_schema_version": 6,
+      "card": {"review_status": "quarantined", "completion_status": "passed_with_omissions", "omissions": 1},
+      "kinds": {"question": 1, "object": 1, "method": 1, "result": 1, "boundary": 1},
+      "no_entry_at": ["/author_conclusion"]
+    },
+    "cards/legacy/bad_header.md": {"is_card": false},
+    "cards/legacy/note.md": {"is_card": false},
+    "paper2/card.md": {"card_schema_version": 6, "kinds": {"question": 1, "object": 1, "method": 1, "result": 1, "conclusion": 1, "boundary": 1}}
+  },
+  "places": {
+    "about": "Where each number stands in the sample paper, read off paper.md by hand. For locating: a number found here is in the original text whether or not a card took it.",
+    "19.38": [{"page": 6, "chunk": "c0008", "table": "Table 4", "row": "ResNet-152", "column": "top-1 err."}],
+    "21.43": [{"page": 5, "chunk": "c0004", "kind": "paragraph"}, {"page": 6, "chunk": "c0006", "table": "Table 3", "row": "ResNet-152", "column": "top-1 err."}],
+    "5.71": [{"page": 6, "chunk": "c0006", "table": "Table 3", "row": "ResNet-152", "column": "top-5 err."}, {"page": 6, "chunk": "c0008", "table": "Table 4", "row": "PReLU-net", "column": "top-5 err."}, {"page": 6, "chunk": "c0008", "table": "Table 4", "row": "ResNet-34 B", "column": "top-5 err."}],
+    "48.4": [{"page": 8, "chunk": "c0011", "table": "Table 8", "row": "ResNet-101", "column": "mAP@.5"}],
+    "27.2": [{"page": 8, "chunk": "c0011", "table": "Table 8", "row": "ResNet-101", "column": "mAP@[.5, .95]"}],
+    "10-crop": [{"page": 3, "chunk": "c0003", "kind": "paragraph"}, {"page": 5, "chunk": "c0004", "kind": "paragraph"}, {"page": 6, "chunk": "c0005", "kind": "figure_caption", "table": "Table 3"}],
+    "33.33": [{"page": 10, "layer": "raw", "file": "paper.raw.md", "table": "Table 9", "row": "ResNet-152", "column": "hours"}]
+  },
+  "versions": {
+    "folder": "card_versions",
+    "revisions": [["cards/a.md", 1, "sample-job-a"], ["cards/b.md", 2, "sample-job-b"]],
+    "current": "cards/b.md",
+    "inherited": {
+      "/research_question": "/research_question",
+      "/author_conclusion": "/author_conclusion",
+      "/key_data/0": "/key_data/5",
+      "/key_data/1": "/key_data/0",
+      "/key_data/2": "/key_data/2",
+      "/key_data/3": "/key_data/4",
+      "/author_limitations_outlook/limitations/0": "/author_limitations_outlook/limitations/0",
+      "/author_limitations_outlook/outlook/0": "/author_limitations_outlook/outlook/0"
+    },
+    "new_without_candidates": ["/key_data/4"],
+    "candidate_reasons": {"/key_data/5": [["/key_data/3", "ambiguous"], ["/key_data/2", "same_value_other_row"]], "/key_data/6": [["/key_data/2", "same_value_other_row"], ["/key_data/3", "same_value_other_row"]]},
+    "not_extracted_from_a": ["/research_object/0", "/research_object/1", "/research_object/2", "/method/0", "/method/1", "/key_results", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/1", "/key_data/3", "/key_data/6", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3", "/comparison_context/4"]
+  }
+}

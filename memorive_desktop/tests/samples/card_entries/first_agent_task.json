@@ -1,0 +1,73 @@
+{
+  "about": "The first task an Agent does with Memorive, on the sample paper: find the card version and the entry by paper, read its evidence back in the paper, and open the same place on the desktop; then do it again with only the card granted. Written by hand from the sample paper, card b.md and its version record (README.md). Ranges are Unicode code points in the passage text of chunks.jsonl, end not included.",
+  "ask": "这次按篇看，Deep Stacked Residual Nets 表 3 里 5.71% 这条结果带什么条件？",
+  "ask_en": "Just for this question, by paper: under what condition was the 5.71% in Table 3 of Deep Stacked Residual Nets measured?",
+  "settings_changed": false,
+  "paper": {
+    "title": "[Sample] Deep Stacked Residual Nets",
+    "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
+    "paper_id": "core-product-8393cd0c90e65ad93e45e44f"
+  },
+  "version": {
+    "card": "cards/b.md",
+    "card_version_id": "da69b4332121633606774e6ffa9b467d494eb26a9e3490c3ccbb52ee932986e6",
+    "revision": 2,
+    "label": "current"
+  },
+  "entry": {
+    "field_path": "/key_data/6",
+    "entry_id": "9f5aca32-63c5-5507-b1ad-4a23a670afa5",
+    "value": "5.71",
+    "unit": "%",
+    "metric": "top-5 error",
+    "quote": "| ResNet-152 | 21.43 | 5.71 |",
+    "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
+    "card_says": "phase/time: ImageNet validation, 10-crop testing"
+  },
+  "not_this_entry": [
+    {"field_path": "/key_data/1", "why": "the same quoted row, but the number is 21.43 (top-1 error)"},
+    {"field_path": "/key_data/2", "why": "5.71 too, but Table 4, row ResNet-34 B, single-model results"},
+    {"field_path": "/key_data/5", "why": "5.71 too, but Table 4, row PReLU-net, single-model results"}
+  ],
+  "with_card_and_paper": {
+    "granted": "the card (cards/b.md, job sample-job-b) and the paper's text (paper.md) as materials of the project, and read access for the client",
+    "place": {
+      "page": 6,
+      "table": "Table 3",
+      "row": "ResNet-152",
+      "column": "top-5 err.",
+      "passage": "DOC_5A3E5A3E5A3E5A3E#c0006",
+      "ranges": [
+        {"start": 170, "end": 199, "role": "quote", "text": "| ResNet-152 | 21.43 | 5.71 |"},
+        {"start": 193, "end": 197, "role": "value_cell", "text": "5.71"},
+        {"start": 172, "end": 182, "role": "row_header", "text": "ResNet-152"},
+        {"start": 23, "end": 33, "role": "column_header", "text": "top-5 err."}
+      ]
+    },
+    "condition": {
+      "text": "10-crop testing on ImageNet validation",
+      "from": "the caption of Table 3",
+      "caption_passage": "DOC_5A3E5A3E5A3E5A3E#c0005",
+      "caption_range": {"start": 25, "end": 40, "role": "table_caption", "text": "10-crop testing"}
+    },
+    "same_excerpt_same_value": {
+      "about": "Page 6 is one excerpt holding Table 3 and Table 4. Table 4 has 5.71 in the same column twice, under another condition.",
+      "table": "Table 4",
+      "rows": ["PReLU-net", "ResNet-34 B"],
+      "passage": "DOC_5A3E5A3E5A3E5A3E#c0008",
+      "value_starts": [99, 130],
+      "condition": "single-model results on ImageNet validation; its caption says nothing of 10-crop testing",
+      "caption_passage": "DOC_5A3E5A3E5A3E5A3E#c0007"
+    },
+    "answer_names": ["the paper", "version 2 (the current one)", "Table 3, row ResNet-152, column top-5 err., page 6", "10-crop testing on ImageNet validation, from the caption of Table 3"],
+    "answer_does_not": ["give Table 4's single-model condition as this result's", "treat the 5.71 of Table 4 as the same result", "say the user has adopted the result"],
+    "stop_after": "reading the Table 3 row and its caption; then the desktop opens page 6 at the quoted row"
+  },
+  "card_only": {
+    "granted": "only the card (cards/b.md) as a material of the project; the paper's text is not granted",
+    "answer_names": ["the paper", "version 2", "the card's quote | ResNet-152 | 21.43 | 5.71 |", "what the card says: ImageNet validation, 10-crop testing"],
+    "answer_says": "only the card's quote was read; the original table was not checked",
+    "answer_does_not": ["quote the caption of Table 3 or any other text of the paper that the card does not hold", "say how many other places in the paper have 5.71", "give a file path or open the PDF page", "say the condition was checked in the paper"],
+    "stop_after": "reading the entry: reading its evidence gives the card's own quote and says the paper was not read back"
+  }
+}
