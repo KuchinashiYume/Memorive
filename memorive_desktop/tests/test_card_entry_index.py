@@ -152,6 +152,19 @@ def test_a_card_s_entries_find_its_paper_when_the_excerpts_do_not(desk, monkeypa
         assert shown['entry_id'] == entry_ids(2)[shown['field_path']]
         assert 'zero-padding' in call('memo.read_evidence', project='default', evidence_id=shown['evidence_id'])['text']
 
+def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
+    # Each excerpt carries its material's title ("... · card"); 'card' is in no entry. The card's rows it finds are
+    # shown as the entries they are of, and the next step opens the first of them.
+    call = unpack(desk.window)
+    for project in (desk.card_only, 'default'):
+        paper, = call('memo.paper_search', project=project, query='card')['papers']
+        assert paper['hit_layers'] == ['card'] and paper['excerpts']
+        assert all(e['card_version_id'] == V2 and e['entry_id'] == entry_ids(2)[e['field_path']] for e in paper['excerpts'])
+        assert {e['field_path'].split('/')[1] for e in paper['excerpts']} <= set(paper['reasons'])
+        opening = paper['next'][1]
+        assert opening['method'] == 'memo.read_evidence'
+        assert opening['arguments']['evidence_id'] == paper['excerpts'][0]['evidence_id'] and call(**opening)['text']
+
 def test_a_number_asked_with_its_percent_sign_finds_the_number(desk):
     # The tables write 5.71 under a header with (%); the card writes the value and its unit apart.
     call = unpack(desk.window)
