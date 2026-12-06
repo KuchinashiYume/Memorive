@@ -12,10 +12,11 @@ location in each, with the same status and missing, the quote's first; one witho
 caption.
 
 A place in a table is located as far as the text shows it: the row header, the header of the value's column, the
-table's caption above the table and the condition in that caption. A condition elsewhere in the excerpt, such as
-another table's caption on the same page, is no condition of this row. Ranges count code points of the excerpt's
-text, end not included, and the text is given as it is, with its spaces, line ends and normal form. A material
-with a page layout gives the layout block the quote is in.
+table's caption and the condition in that caption. A caption stands above or below its table, on the side the
+page's captions stand on. A condition elsewhere in the excerpt, such as another table's caption on the same page, is
+no condition of this row. A value in a table whose row or column is not found is a candidate, and a value cell is
+only a table's. Ranges count code points of the excerpt's text, end not included, and the text is given as it is,
+with its spaces, line ends and normal form. A material with a page layout gives the layout block the quote is in.
 """
 from __future__ import annotations
 
@@ -78,8 +79,8 @@ class EntryEvidence:
     def _place(self, project, material, run, text, at, quote, held, kind, *, unique):
         """The locations of one place of the quote at code point `at` of a page's text (run: its excerpts), with its
         ranges, status and what is missing: in a table, the row and column header of a value (row_name, col_name)
-        and a table other than the card's (table); anywhere, the condition the evidence or a key number needs
-        (condition). One location for each excerpt the ranges stand in."""
+        and a table other than the card's (table), each of which leaves the place a candidate; anywhere, the
+        condition the evidence or a key number needs (condition). One location for each excerpt the ranges stand in."""
         ranges = place_ranges(text, at, quote, held, kind)
         located = {r['role'] for r in ranges}
         table = table_at(text, at)
@@ -91,11 +92,11 @@ class EntryEvidence:
             missing.append('condition')
         if table and held.get('table') and table['caption'] and not _in_table(text, at, held['table']):
             missing.append('table')
-        if not unique or 'table' in missing:
+        if not unique or {'row_name', 'col_name', 'table'} & set(missing):
             status = 'candidate'
         elif table and not missing and {'row_header', 'column_header'} <= located:
             status = 'table_cell_located'
-        elif 'condition' in missing:
+        elif missing:  # the condition alone
             status = 'quote_found_condition_pending'
         else:
             status = 'quote_found'
@@ -138,7 +139,7 @@ def pages(rows):
     runs = []
     for row in rows:
         last = runs[-1][-1][0] if runs else None
-        if last is not None and last['page'] == row['page'] and last['line_end'] + 1 == row['line_start']:
+        if last is not None and last['page'] == row['page'] and (last['line_end'] or 0) + 1 == row['line_start']:
             runs[-1].append((row, runs[-1][-1][1] + len(last['text']) + 1))
         else:
             runs.append([(row, 0)])
@@ -183,17 +184,18 @@ def narrowed(found, held):
 
 def place_ranges(text, at, quote, held, kind):
     """The ranges of one place: the quote; the ranges of the version's evidence inside its quote (a value cell, a row
-    header), moved with it; and what the text shows around it. In a table: the value cell when the quote is one,
-    the row header the evidence names, the header of the value's column (the one the evidence names, when it names
-    one) and the evidence's condition in the table's caption. Out of a table: a table caption the quote is in, a
-    boundary condition the quote states, or the evidence's condition inside the quote."""
+    header), moved with it when they stand in a table row here; and what the text shows around it. In a table: the
+    value cell when the quote is one, the row header the evidence names, the header of the value's column (the one
+    the evidence names, when it names one) and the evidence's condition in the table's caption. Out of a table: a
+    table caption the quote is in, a boundary condition the quote states, or the evidence's condition inside it."""
     end = at + len(quote)
     ranges = [{'start': at, 'end': end, 'role': 'quote'}]
     of_quote = next((r for r in held.get('ranges') or [] if r['role'] == 'quote'), None)
     if of_quote and of_quote['end'] - of_quote['start'] == len(quote):
-        ranges += [{'start': at + r['start'] - of_quote['start'], 'end': at + r['end'] - of_quote['start'],
-                    'role': r['role']} for r in held['ranges']
-                   if r['role'] != 'quote' and of_quote['start'] <= r['start'] and r['end'] <= of_quote['end']]
+        moved = [{'start': at + r['start'] - of_quote['start'], 'end': at + r['end'] - of_quote['start'],
+                  'role': r['role']} for r in held['ranges']
+                 if r['role'] != 'quote' and of_quote['start'] <= r['start'] and r['end'] <= of_quote['end']]
+        ranges += [r for r in moved if table_at(text, r['start'])]  # a cell and a row header are a table's
     condition = _plain(held.get('condition'))
     table = table_at(text, at)
     if table:
@@ -212,8 +214,8 @@ def place_ranges(text, at, quote, held, kind):
         if condition and table['caption']:
             ranges += _found_in(text, table['caption'], condition, 'table_caption')
         return ranges
-    line = _line(text, at)
-    if CAPTION.match(text[slice(*line)]) and _table_follows(text, line[1]):
+    lines = _lines(text)
+    if any(t['caption'] is not None and lines[t['caption']] == _line(text, at) for t in _tables(text, lines)):
         ranges.append({'start': at, 'end': end, 'role': 'table_caption'})  # the quote is in a table's caption
     elif kind == 'boundary':
         ranges.append({'start': at, 'end': end, 'role': 'method_qualifier'})  # a condition the text states itself
@@ -224,48 +226,68 @@ def place_ranges(text, at, quote, held, kind):
 
 def table_at(text, at):
     """The markdown table the line at code point `at` is a row of: {line, header, caption}, each a (start, end) span
-    of text or None (a header is the first row when a separator row follows it; a caption is the first line above
-    the table that is not blank, when it begins as a caption does); None when that line is no table row."""
-    lines = _lines(text)
-    i = next(n for n, (s, e) in enumerate(lines) if s <= at <= e)
-    if not _is_row(text, lines[i]):
+    of text or None (a header is the first row when a separator row follows it; the caption is _tables'); None when
+    that line is no table row."""
+    lines, i, table = _table_of(text, at)
+    if table is None:
         return None
-    first = i
-    while first > 0 and _is_row(text, lines[first - 1]):
-        first -= 1
+    first = table['first']
     header = lines[first] if first < i and SEPARATOR.fullmatch(text[slice(*lines[first + 1])]) else None
-    above = first - 1
-    while above >= 0 and not text[slice(*lines[above])].strip():
-        above -= 1
-    caption = lines[above] if above >= 0 and CAPTION.match(text[slice(*lines[above])]) else None
+    caption = lines[table['caption']] if table['caption'] is not None else None
     return {'line': lines[i], 'header': header, 'caption': caption}
 
 
 def cell_of(text, at):
     """{row, col} of the table cell at code point `at`: rows from 0 with the header row 0 and the separator row not
-    counted, columns from 0."""
-    lines = _lines(text)
-    i = next(n for n, (s, e) in enumerate(lines) if s <= at <= e)
-    first = i
-    while first > 0 and _is_row(text, lines[first - 1]):
-        first -= 1
-    rows = [n for n in range(first, i + 1) if not SEPARATOR.fullmatch(text[slice(*lines[n])])]
-    col = next(n for n, (s, e) in enumerate(_cells(text, lines[i])) if s <= at <= e)
+    counted, columns from 0; {} when no cell of a table row holds it."""
+    lines, i, table = _table_of(text, at)
+    col = next((n for n, (s, e) in enumerate(_cells(text, lines[i])) if s <= at <= e), None) if table else None
+    if col is None:
+        return {}
+    rows = [n for n in range(table['first'], i + 1) if not SEPARATOR.fullmatch(text[slice(*lines[n])])]
     return {'row': len(rows) - 1, 'col': col}
 
 
+def _table_of(text, at):
+    """(lines of text, the number of the line at code point `at`, the table of _tables it is a row of or None)."""
+    lines = _lines(text)
+    i = next(n for n, (s, e) in enumerate(lines) if s <= at <= e)
+    return lines, i, next((t for t in _tables(text, lines) if t['first'] <= i <= t['last']), None)
+
+
+def _tables(text, lines):
+    """The markdown tables of a page's text, in order: {first, last, caption}, the numbers of its first and last row
+    line and of its caption line or None. A caption is the first line above or below a table that is not blank, when
+    it begins as a caption does. A page puts its captions on one side of its tables: the side of the first caption
+    only one table can have (one between two tables could be either's), above when there is none. A table without a
+    caption on that side takes one on the other side that no other table can have."""
+    blocks, n = [], 0
+    while n < len(lines):
+        if _is_row(text, lines[n]):
+            first = n
+            while n + 1 < len(lines) and _is_row(text, lines[n + 1]):
+                n += 1
+            blocks.append((first, n))
+        n += 1
+
+    def caption(at, step):
+        while 0 <= at < len(lines) and not text[slice(*lines[at])].strip():
+            at += step
+        return at if 0 <= at < len(lines) and CAPTION.match(text[slice(*lines[at])]) else None
+
+    sides = [(caption(first - 1, -1), caption(last + 1, 1)) for first, last in blocks]
+    shared = {above for above, _below in sides} & {below for _above, below in sides} - {None}
+    side = next((n for pair in sides for n, line in enumerate(pair) if line is not None and line not in shared), 0)
+    return [{'first': first, 'last': last,
+             'caption': pair[side] if pair[side] is not None else
+             pair[1 - side] if pair[1 - side] not in shared else None}
+            for (first, last), pair in zip(blocks, sides)]
+
+
 def _in_table(text, at, table):
-    """Whether the quote at `at` is in the table the evidence names (by the caption above it)."""
+    """Whether the quote at `at` is in the table the evidence names (by its caption)."""
     caption = (table_at(text, at) or {}).get('caption')
     return caption is not None and _names(text, caption, table)
-
-
-def _table_follows(text, end):
-    """Whether the first line after end that is not blank is a table row."""
-    for span in _lines(text):
-        if span[0] > end and text[slice(*span)].strip():
-            return _is_row(text, span)
-    return False
 
 
 def _lines(text):

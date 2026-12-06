@@ -1,8 +1,9 @@
 """Where an entry's anchor stands in the paper's text a project holds (research/workspace/entry_evidence.py, read
 through memo.read_entry_evidence): the sample paper's page 6, one excerpt with Table 3 and Table 4, and the entries of
 its two card versions that stand on them; a value twice in one table; a condition that stands on a table caption and
-a method passage; code points; a paper with a page layout; a material that cannot be read now; and the job a card
-material keeps, by which its card version is found. No model is asked.
+a method passage; captions below their tables; a value whose row or column is not found; a value cell out of a
+table; code points; a paper with a page layout; a material that cannot be read now; and the job a card material
+keeps, by which its card version is found. No model is asked.
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from memorive.research.workspace.entry_evidence import EntryEvidence
+from memorive.research.workspace.entry_evidence import EntryEvidence, pages
 from tests.card_entries_samples import SAMPLES, SOURCE_SHA256 as SOURCE
 from tests.test_card_entry_access import PAPER_ID, Desk, unpack
 
@@ -144,6 +145,66 @@ def test_a_table_that_goes_on_in_the_next_excerpt_keeps_its_header_and_caption(d
     first, second = top['text'].split('\n')[-1], row['text'].split('\n')[0]
     places, _read = place_of(desk.ws, first + '\n' + second, material['id'], kind='result')
     assert [said(p)['quote'] for p in places] == [first, second] and {p['status'] for p in places} == {'quote_found'}
+
+
+BELOW = ('| method | top-5 err. |\n|---|---|\n| ResNet-152 | 5.71 |\n'
+         'Table 3. Error rates (%, 10-crop testing) on ImageNet validation.\n\n'
+         '| method | top-5 err. |\n|---|---|\n| ResNet-152 | 5.71 |\n'
+         'Table 4. Error rates (%) of single-model results.\n')
+ABOVE = ('Table 3. Error rates (%, 10-crop testing) on ImageNet validation.\n'
+         '| method | top-5 err. |\n|---|---|\n| ResNet-152 | 5.71 |\n'
+         'Table 4. Error rates (%) of single-model results.\n'
+         '| method | top-5 err. |\n|---|---|\n| ResNet-152 | 5.71 |\n')
+
+
+@pytest.mark.parametrize('text', [BELOW, ABOVE], ids=['captions below', 'captions above without blank lines'])
+def test_a_caption_between_two_tables_is_the_one_on_the_page_s_side(desk, text):
+    # Both tables have a row ResNet-152 with 5.71. The caption between them is the first table's when the page puts
+    # its captions below its tables, the second's when above.
+    material = library_file(desk, 'captions.md', text)
+    held = {'table': 'Table 3', 'row_name': 'ResNet-152', 'col_name': 'top-5 err.', 'condition': '10-crop testing'}
+    (third,), _read = place_of(desk.ws, '5.71', material['id'], held=held)
+    caption = next(r for r in third['ranges'] if r['role'] == 'table_caption')
+    assert (third['status'], third['missing']) == ('table_cell_located', [])
+    assert line_of(third['text'], caption['start']).startswith('Table 3.')
+    assert third['ranges'][0]['start'] == third['text'].index('5.71')  # the first table's row
+    (fourth,), _read = place_of(desk.ws, '5.71', material['id'], held=dict(held, table='Table 4'))
+    assert fourth['ranges'][0]['start'] == fourth['text'].rindex('5.71')
+    # Table 3's condition is no condition of Table 4's row.
+    assert (fourth['status'], fourth['missing']) == ('quote_found_condition_pending', ['condition'])
+
+
+def test_a_value_whose_row_or_column_is_not_found_is_a_candidate(desk):
+    text = ('Table 5. Error rates (%) under 10-crop testing.\n\n| method | top-1 err. | top-5 err. |\n|---|---|---|\n'
+            '| ResNet-50 | 22.85 | 6.71 |\n')
+    material = library_file(desk, 'rows.md', text)
+    held = {'table': 'Table 5', 'row_name': 'ResNet-50', 'col_name': 'top-5 err.', 'condition': '10-crop testing'}
+    (place,), _read = place_of(desk.ws, '6.71', material['id'], held=held)
+    assert (place['status'], place['missing']) == ('table_cell_located', [])
+    # The card names another row or another column, or quotes the whole row and marks no value cell in it.
+    for given, quote, missing in ((dict(held, row_name='ResNet-101'), '6.71', ['row_name']),
+                                  (dict(held, col_name='top-1 err.'), '6.71', ['col_name']),
+                                  (held, '| ResNet-50 | 22.85 | 6.71 |', ['col_name'])):
+        (place,), _read = place_of(desk.ws, quote, material['id'], held=given)
+        assert (place['status'], place['missing']) == ('candidate', missing)
+
+
+def test_a_value_cell_is_only_a_table_s(desk):
+    # The version's evidence marks a value cell in its quote. Here the quote stands in a sentence, or the range it
+    # marks in a table row takes in the bars: no cell of a table holds it.
+    text = 'The deeper net reached 4.49 top-5 error.\n\n| method | top-5 err. |\n|---|---|\n| ResNet-152 | 4.49 |\n'
+    material = library_file(desk, 'cells.md', text)
+    sentence = {'ranges': [{'start': 0, 'end': 12, 'role': 'quote'}, {'start': 8, 'end': 12, 'role': 'value_cell'}]}
+    (place,), _read = place_of(desk.ws, 'reached 4.49', material['id'], held=sentence)
+    assert said(place) == {'quote': 'reached 4.49'} and place['status'] == 'quote_found_condition_pending'
+    row = '| ResNet-152 | 4.49 |'
+    bars = {'row_name': 'ResNet-152', 'ranges': [{'start': 0, 'end': len(row), 'role': 'quote'},
+                                                 {'start': 13, 'end': len(row), 'role': 'value_cell'}]}
+    (place,), _read = place_of(desk.ws, row, material['id'], held=bars)
+    assert (place['status'], place['missing']) == ('candidate', ['col_name', 'condition'])
+    # Excerpts without line numbers are read one by one.
+    unnumbered = [{'page': 1, 'line_start': None, 'line_end': None, 'text': t} for t in 'ab']
+    assert [len(run) for run in pages(unnumbered)] == [1, 1]
 
 
 def test_a_material_that_cannot_be_read_now_is_no_place(desk):
