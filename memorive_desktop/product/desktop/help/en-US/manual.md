@@ -366,7 +366,7 @@ Supported sites: ChatGPT, Claude, Gemini, DeepSeek, Kimi, Copilot, Perplexity, Q
 
 ### 4.5 Add Files Directly in Research Chat
 
-Drag PDF, Word, Markdown, TXT, JSON, or an image (PNG, JPG, WebP) into the input box and ask about it (see [Appendix C](#appendix-cformats-and-limits) for size and count limits). Images and scanned PDFs need a model that can read images. Files added here are used only in this conversation.
+Drag PDF, Word, Markdown, TXT, JSON, or an image (PNG, JPG, WebP) into the input box and ask about it (see [Appendix C](#appendix-cformats-and-limits) for size and count limits). Images and scanned PDFs need a model that can read images. Files added here are for Research Chat.
 
 To keep one, select **Add to library** under the attachment in the materials panel on the right. It gets a card from the processing steps in Settings, like a paper from the Inbox ([5.1](#51-processing-steps)), and the attachment stays in the conversation. The line below it shows where it stands:
 
@@ -377,6 +377,7 @@ To keep one, select **Add to library** under the attachment in the materials pan
 | **No card yet** | The original can be read; its card is not made yet. If it says no model is available to make the card, choose a model ([10.3](#103-assign-a-model-to-each-step)) and select **Add to library** again. |
 | **The card was not finished**, **Cancelled** | Click the icon after it to see the reason or retry in **Current Tasks**. |
 | **Could not be added to the library** | Click the icon after it to check the Inbox. |
+| **Removed from the library** | The finished card was later removed from the Library. To add it again, select **Add to library** after it. |
 
 ## 5 Organize: Prepare Material for Use
 
@@ -406,15 +407,15 @@ Whether a paper gets an Analysis depends on the 07 switch in **Settings** → **
 
 Open a paper in **Current Tasks** to see the workflow and the model for each step. Click a step to read its status and any error on the right. The task keeps the settings it started with. For a step that has yet to start, you can change the model or retry count or turn an optional step on or off for this task.
 
-When a paper's result differs from the workflow in Settings, **Current Tasks**, the Inbox's **Processed** list, and the paper's row in the Library show a short word. Point to it to read the full text:
+When a paper's result differs from the workflow in Settings, a short word appears. Point to it to read the full text:
 
-| It says | Meaning |
-|---|---|
-| **Base card** | No analysis by setting; there is only the Card. |
-| **Review skipped** | 04 or 08 was skipped by setting. |
-| **Delivery failed** | All steps finished, but handing the files to the Library failed. |
-| **Missing files: n** | A finished Card or Analysis has since gone missing. |
-| **Unreachable** | The location of the finished files cannot be reached now ([11.2](#112-where-your-data-lives)). |
+| It says | Meaning | Where it appears |
+|---|---|---|
+| **Base card** | No analysis by setting; there is only the Card. | **Current Tasks**, the Inbox's **Processed** list, the paper's row in the Library |
+| **Review skipped** | 04 or 08 was skipped by setting. | **Current Tasks**, the Inbox's **Processed** list, the paper's row in the Library |
+| **Missing files: n** | n of the files this run should have produced are missing. Point to it to see which. | **Current Tasks**, the paper's row in the Library |
+| **Delivery failed** | All steps finished, but handing the files to the Library failed. | **Current Tasks** |
+| **Unreachable** | The location of the finished files cannot be reached now ([11.2](#112-where-your-data-lives)). | **Current Tasks** |
 
 ![Figure 7](figures/5-1-tasks.jpg)
 
@@ -1221,7 +1222,7 @@ Remove keys, account details, and private content before sending. For security i
 | **The file is over 64 MB; split it first** | Split the file or process it from the Inbox. |
 | **The file is encrypted; unlock it first** | Remove the password, then add it. |
 | **No model is available to make the card. Choose one, then select Add to library again** | In **Workflow Model Mapping**, set up models for the steps you use ([10.3](#103-assign-a-model-to-each-step)). |
-| **This format cannot be added to the library** | The attachment can be used only in this conversation. For a card, use a format the Inbox accepts ([Appendix C](#appendix-cformats-and-limits)). |
+| **This format cannot be added to the library** | The attachment is for Research Chat only. For a card, use a format the Inbox accepts ([Appendix C](#appendix-cformats-and-limits)). |
 | **The attachment file changed since it was added. Add it again, then add it to the library** | Remove the attachment, add it to the conversation again, then select **Add to library**. |
 | **Add another paper before comparing.** | Add one more paper so there are at least two different papers. |
 | **Add materials or ask about the whole project** | Turn on **Search project materials automatically**. |
