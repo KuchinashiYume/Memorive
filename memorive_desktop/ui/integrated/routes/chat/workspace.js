@@ -45,6 +45,7 @@
       chat.thread=current;
     }
     chat.renderTree();
+    chat.papersFollowProject();
     const job=chat.state.jobs.find(j=>j.thread_id===chat.thread?.id&&['QUEUED','RUNNING'].includes(j.status));
     if(job&&chat.activeJob!==job.id){
       clearTimeout(chat.pollTimer);

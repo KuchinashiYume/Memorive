@@ -190,7 +190,9 @@
     if(!chat.navIndex.threads.length&&chat.navIndex.next_cursor)setTimeout(()=>{void loadNextPage().catch(fail);},100);
   }
   function projectMenu(p,anchor){
-    openMenu(anchor,[['新建对话',()=>newThread(p.id)],['重命名项目',()=>editProject(p)],['项目资料',()=>chat.openMaterials(p.id)]]);
+    openMenu(anchor,[['新建对话',()=>newThread(p.id)],['重命名项目',()=>editProject(p)],['项目资料',()=>chat.openMaterials(p.id)],
+      // The clients that read this project register in the research settings; no conversation is needed for it.
+      [Memorive.i18n.text('chat.project.access'),()=>Memorive.researchSettings.open('advanced','access')]]);
   }
   function editProject(p=null){
     const d=dialog(p?'重命名项目':'新建项目'),f=field('项目名称',p?.name||'',false);
