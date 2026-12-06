@@ -40,7 +40,9 @@ def material(index,project,selected=None):
     with index.store.read() as db:
         fields={f['id']:f for f in index.store.list('research_field',project,db=db) if f['artifact_id'] in artifacts and f['content_hash']==artifacts[f['artifact_id']]['content_hash']}
         field_ids={fid for aid in field_index['counts'] for fid in (index.store.get('research_field_index',aid,db=db) or {}).get('field_ids',[])}
-        chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if r['artifact_id'] in artifacts and (r['id'] in field_ids if r['artifact_id'] in field_index['counts'] else not r['id'].startswith('evf_'))]
+        # In id order: excerpts the words rank alike (word_search.fused) keep their order after a rebuild, which
+        # writes the rows again in another order.
+        chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=? ORDER BY id',(project,)) if r['artifact_id'] in artifacts and (r['id'] in field_ids if r['artifact_id'] in field_index['counts'] else not r['id'].startswith('evf_'))]
     return artifacts,chunks,fields,field_index,stale
 
 def project_pieces(index,project):
