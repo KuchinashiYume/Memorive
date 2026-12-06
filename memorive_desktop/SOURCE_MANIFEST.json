@@ -6012,13 +6012,13 @@
     },
     {
       "path": "source/memorive/research/opportunities/facts.py",
-      "sha256": "8946e9b36a60403585eb314eecf5bc9deb6108c1386bd472ed28d716a875f4a7",
-      "bytes": 7474
+      "sha256": "6e71acf96a1908af1f359f83d86216baba3b976cda4a6da12db5bcf9aff6df32",
+      "bytes": 10298
     },
     {
       "path": "source/memorive/research/opportunities/finder.py",
-      "sha256": "b03c5c20a4925108ec32b664b37bad520f7c624d5db1fd10f5051fd245a93100",
-      "bytes": 15414
+      "sha256": "3d7b5f37bde13e4e46aaedac3be36fc090ced34299d7730c54abe1b8a5a56e8d",
+      "bytes": 16047
     },
     {
       "path": "source/memorive/research/opportunities/groups.py",

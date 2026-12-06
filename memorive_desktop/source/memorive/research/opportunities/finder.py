@@ -93,6 +93,8 @@ def _numbers(text: str) -> set[float]:
 
 
 def _reported(fact: dict) -> set[float]:
+    """The numbers of a fact's text and its own quote. Candidate quotes (facts.py) are left out: a number
+    in the quote of another table would pass as the fact's."""
     return _numbers(fact['text'] + ' ' + (fact['quote'] or ''))
 
 
@@ -179,11 +181,21 @@ def checked(response, group: list[dict]) -> tuple[list[dict], list[dict]]:
             'fact_ids': list(dict.fromkeys(item['fact_ids'] + added)),
             'papers': [{'paper': p['paper'], 'title': p['title'], 'job_id': p['job_id'], 'card_sha256': p['card_sha256'],
                         'library_files': p['library_files']} for p in group if p['paper'] in papers],
-            'evidence': [{'fact_id': i, 'fact_key': fact_key(*facts_by_id[i]), 'paper': facts_by_id[i][0]['paper'],
-                          'paper_title': facts_by_id[i][0]['title'], 'card_artifact_id': facts_by_id[i][0]['card_artifact_id'],
-                          **{k: facts_by_id[i][1][k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section')}}
-                         for i in ids]})
+            'evidence': [_evidence(i, *facts_by_id[i]) for i in ids]})
     return kept, dropped
+
+
+def _evidence(fact_id: str, paper: dict, fact: dict) -> dict:
+    """One fact of an opportunity's evidence. location_status says how sure its place is (facts.py);
+    candidate_count and, when there are any, candidates give the places a fact without its own place may
+    come from. Opportunities saved before these were added have none of them."""
+    row = {'fact_id': fact_id, 'fact_key': fact_key(paper, fact), 'paper': paper['paper'], 'paper_title': paper['title'],
+           'card_artifact_id': paper['card_artifact_id'],
+           **{k: fact[k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section', 'location_status')},
+           'candidate_count': len(fact['candidates'])}
+    if fact['candidates']:
+        row['candidates'] = fact['candidates']
+    return row
 
 
 def _plain(text) -> str:
