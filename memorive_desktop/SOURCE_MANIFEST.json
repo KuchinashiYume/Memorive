@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "89dcb513a156565e3c237483da420cb164107e4ce11b4099d86e3711135e1e65",
-      "bytes": 8545
+      "sha256": "022613726fd5455ce4167d3120407fedbbdaf6b66221d498db3308ffcb303f87",
+      "bytes": 9212
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
@@ -837,8 +837,8 @@
     },
     {
       "path": "product/desktop/help/en-US/manual.md",
-      "sha256": "d275bf61924edacab7934f0ed26455fbade81fe7132a7b3a70e606b786696a11",
-      "bytes": 125651
+      "sha256": "d7ae4c8f5d2432ec2d73fc573b53ca39ad1e97c31241e9b702671b730a321eaf",
+      "bytes": 125791
     },
     {
       "path": "product/desktop/help/en-US/manual.pdf",
@@ -1197,8 +1197,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/manual.md",
-      "sha256": "9e607d506db9d9a665ac5ab6620d1580b03eebd1d909245bb1490e7ac3ca78a2",
-      "bytes": 146118
+      "sha256": "a83ed5d1ed4602fb9ee55596ae735ceed4bd79d47947bd3abf0901f77b3d46a8",
+      "bytes": 146280
     },
     {
       "path": "product/desktop/help/ja-JP/manual.pdf",
@@ -1612,8 +1612,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "c57d378cef7b550ff57b84f475eb7e7f38afb43615e79c14bf01afad156a8c85",
-      "bytes": 109450
+      "sha256": "9909ded6595ee72da775837a952d39792307921bd0ebbec1c961673bb7e3e46b",
+      "bytes": 109577
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
@@ -6662,8 +6662,8 @@
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "8c9caebf856c2cdeaeaf5042f9b9893b87e3c38c1d713ec71105beafabda6cfb",
-      "bytes": 24043
+      "sha256": "89e39e3d33fe0859b4ff16868884b84e32207f4963750b7c27dd7ee157bf3182",
+      "bytes": 24499
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
@@ -6737,8 +6737,8 @@
     },
     {
       "path": "source/memorive/research/workspace/paper_reading.py",
-      "sha256": "65bc397e182a62d6ab97aeeddca12f1e85ebc562d293e2f6e02eee9855130cd1",
-      "bytes": 28983
+      "sha256": "b640aa1c041432a2baf5cdd5be1ea4c4edc616fbfc55f9d5a83ba0ec8331abf7",
+      "bytes": 30997
     },
     {
       "path": "source/memorive/research/workspace/passage_citations.py",

@@ -115,7 +115,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.md",
       "destination": "help/en-US/manual.md",
-      "sha256": "d275bf61924edacab7934f0ed26455fbade81fe7132a7b3a70e606b786696a11"
+      "sha256": "d7ae4c8f5d2432ec2d73fc573b53ca39ad1e97c31241e9b702671b730a321eaf"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/manual.pdf",
@@ -140,7 +140,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.md",
       "destination": "help/ja-JP/manual.md",
-      "sha256": "9e607d506db9d9a665ac5ab6620d1580b03eebd1d909245bb1490e7ac3ca78a2"
+      "sha256": "a83ed5d1ed4602fb9ee55596ae735ceed4bd79d47947bd3abf0901f77b3d46a8"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/manual.pdf",
@@ -165,7 +165,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.md",
       "destination": "help/zh-CN/manual.md",
-      "sha256": "c57d378cef7b550ff57b84f475eb7e7f38afb43615e79c14bf01afad156a8c85"
+      "sha256": "9909ded6595ee72da775837a952d39792307921bd0ebbec1c961673bb7e3e46b"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",

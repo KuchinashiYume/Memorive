@@ -21,6 +21,7 @@ from memorive.documents.library.card_versions import FOLDER
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.workspace.card_entry_index import CardEntryIndex
 from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, WHERE_GRANTED, developer_folder
+from memorive.research.workspace.paper_reading import quoted_place, summary
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.card_entries_samples import FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
 
@@ -159,13 +160,60 @@ def test_numbers_of_one_value_are_told_apart_by_their_table_and_row(desk):
     # A number the evidence places on no table reads as before, and so does every entry that is no number.
     assert shown['/key_data/4'] == card_only['/key_data/4'] == 'gain in mAP@[.5, .95] on COCO: 6.0 points'
     assert all(text == card_only[path] for path, text in shown.items() if not path.startswith('/key_data/'))
-    # The table and row are worked out from the paper's text: not with only the card.
-    assert card_only['/key_data/6'] == 'top-5 error: 5.71%'
+    # The table is worked out from the paper's text: not with only the card, whose own quote names the row.
+    assert card_only['/key_data/6'] == 'ResNet-152 · top-5 error: 5.71%'
     # paper_search says an entry it shows as the directory does.
     paper = next(p for p in call('memo.paper_search', project='default', query='5.71', excerpts_per_paper=5)['papers']
                  if p['paper_id'] == PAPER_ID)
     said = [(e['field_path'], e['text']) for e in paper['excerpts'] if e.get('field_path') in shown]
     assert said and all(text == shown[path] for path, text in said) and any(' · ' in text for _, text in said)
+
+
+def test_with_only_the_card_a_number_names_the_row_its_own_quote_gives(desk):
+    # Without the paper's text a key number's row is the first cell of the table row the card quotes for it, and no
+    # table is named, as none of these quotes names one: Table 4's ResNet-34 B is no longer read as Table 3's.
+    call = unpack(desk.agent('read'))
+    listed = call('memo.card_entries', project=desk.card_only, paper_id=PAPER_ID, limit=100)['entries']
+    said = {e['field_path']: e['summary'] for e in listed}
+    assert [said[path] for path in ('/key_data/6', '/key_data/2', '/key_data/5')] == [
+        'ResNet-152 · top-5 error: 5.71%', 'ResNet-34 B · top-5 error (single model): 5.71%',
+        'PReLU-net · top-5 error (single model): 5.71%']
+    # A quote that is no table row names no row; a table only where the quote names it; a number is no row's name.
+    assert said['/key_data/4'] == 'gain in mAP@[.5, .95] on COCO: 6.0 points'
+    assert not any('Table' in text for path, text in said.items() if path.startswith('/key_data/'))
+    assert quoted_place({'anchors': [{'quote': 'Table 3 gives 5.71% for ResNet-152'}]}) == ('Table 3', '')
+    assert quoted_place({'anchors': [{'quote': '| 5.71 | 21.43 |'}]}) == ()
+    # paper_search says an entry it shows as the directory does.
+    paper, = call('memo.paper_search', project=desk.card_only, query='5.71', excerpts_per_paper=5)['papers']
+    shown = [(e['field_path'], e['text']) for e in paper['excerpts'] if e.get('field_path') in said]
+    assert shown and all(text == said[path] for path, text in shown) and any(' · ' in text for _, text in shown)
+
+
+def place(quote, value='21.43'):
+    return quoted_place({'raw_value': {'value': value, 'metric': 'top-1 error', 'unit': '%'}, 'anchors': [{'quote': quote}]})
+
+
+def test_with_only_the_card_the_row_is_the_quoted_line_that_holds_the_number():
+    # A quote of two table rows names the row whose cells hold the number, not its first line: 21.43 is ResNet-152's.
+    two = '| ResNet-50 | 22.85 | 6.71 |\n| ResNet-152 | 21.43 | 5.71 |'
+    assert place(two) == ('', 'ResNet-152') and place(two, '6.71') == ('', 'ResNet-50')
+    entry = {'kind': 'key_data', 'raw_value': {'value': '21.43', 'metric': 'top-1 error', 'unit': '%'},
+             'anchors': [{'quote': two}], 'evidence': []}
+    assert summary(entry, {'card': ['card']}) == 'ResNet-152 · top-1 error: 21.43%'
+    # A header or a separator line is no row of the number.
+    assert place('| model | top-1 err. | top-5 err. |\n|---|---|---|\n| ResNet-152 | 21.43 | 5.71 |') == ('', 'ResNet-152')
+    assert place('|---|---|---|\n| ResNet-152 | 21.43 | 5.71 |') == ('', 'ResNet-152')
+    # A number on no line, on two, or only inside another number names no row.
+    assert place(two, '4.49') == () and place('| A | 21.43 |\n| B | 21.43 |') == () and place('| ResNet-152 | 121.43 |') == ()
+
+
+def test_with_only_the_card_the_table_is_the_one_its_quote_names_whole():
+    assert place('Table 3 gives 21.43% top-1 error.') == ('Table 3', '')
+    # Of two tables the quote does not say which holds the number.
+    assert place('Unlike Table 2, Table 3 gives 21.43% top-1 error.') == ()
+    # A table's number is taken whole; one table named twice is one table.
+    assert place('Table 3.1 gives 21.43%.') == ('Table 3.1', '') and place('Table S1 lists 21.43%') == ('Table S1', '')
+    assert place('Table 3. Error rates; Table 3 gives 21.43') == ('Table 3', '') and place('见表 3，21.43%') == ('表 3', '')
 
 
 def test_no_answer_names_a_file_of_this_computer(desk, tmp_path):
@@ -211,11 +259,11 @@ def test_with_only_the_card_the_paper_is_not_read(desk):
         entries['card_version_id'], entries['label'], entries['current_state'])
     assert len(listed['entries']) == entries['entries'] and sum(e['kind'] == 'comparison' for e in listed['entries']) == entries['comparisons']
     # The card's entries are what they are with the paper's text in the project, but for the evidence the version
-    # worked out from that text, and the table and row a key number's summary names from it.
+    # worked out from that text, and the table a key number's summary names from it.
     _, with_paper, with_paper_entry, _ = walk(call)
     assert {e['evidence_count'] for e in listed['entries']} == {entries['evidence_count']}
     assert any(e['evidence_count'] for e in with_paper['entries']) and entries['otherwise_as_with_card_and_paper']
-    assert listed['entries'] == [dict(e, evidence_count=entries['evidence_count'], summary=e['summary'].split(' · ')[-1])
+    assert listed['entries'] == [dict(e, evidence_count=entries['evidence_count'], summary=re.sub(r'^Table \d+ · ', '', e['summary']))
                                  for e in with_paper['entries']]
     one = said['memo.read_card_entry']
     assert entry['ref']['entry_id'] == one['entry_id'] and entry['evidence'] == one['evidence'] and with_paper_entry['evidence']
@@ -374,6 +422,24 @@ def test_a_project_that_holds_the_older_version_reads_only_it(desk):
 
 
 # -- grants --
+
+def test_a_project_s_name_in_place_of_its_id_is_no_project(desk):
+    # An Agent that passes the name capabilities shows beside the id is told no project has that id, and asks
+    # capabilities again. Any other project it may not read is denied, whether there is one or not.
+    call = desk.agent('read')
+    name = next(p['name'] for p in call('memo.capabilities')['visible']['projects'] if p['id'] == desk.card_only)
+    other = desk.ws.project_save('Elsewhere')['id']
+    for project, code in ((name, 'PROJECT_NOT_FOUND'), (name.upper(), 'PROJECT_NOT_FOUND'), (other, 'CLIENT_PROJECT_DENIED'),
+                          ('Elsewhere', 'CLIENT_PROJECT_DENIED'), ('nope', 'CLIENT_PROJECT_DENIED')):
+        with pytest.raises(ValueError, match=f'^{code}$'):
+            call('memo.paper_search', project=project, query='5.71')
+    assert call('memo.paper_search', project=desk.card_only, query='5.71')['papers']
+    # Once the project is taken from the client, its name is denied as its id is.
+    narrow = desk.client('read', projects=['default'])
+    for project in (desk.card_only, name):
+        with pytest.raises(ValueError, match='^CLIENT_PROJECT_DENIED$'):
+            desk.ws.developer.call(narrow, 'memo.paper_search', {'project': project, 'query': '5.71'})
+
 
 @pytest.mark.parametrize('change, code', [('switched_off', 'CLIENT_DISABLED_OR_UNKNOWN'), ('read_taken', 'CLIENT_SCOPE_DENIED:read'),
                                           ('project_taken', 'CLIENT_PROJECT_DENIED'), ('paper_taken_out', 'PAPER_NOT_FOUND')])

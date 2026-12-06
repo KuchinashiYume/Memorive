@@ -1252,6 +1252,7 @@ Agent側で出るメッセージは以下のとおりである。
 |---|---|---|
 | `CLIENT_DISABLED_OR_UNKNOWN` | アクセスが無効か削除された、またはIDが違う | 「詳細設定」→「アクセス」で有効にするか、接続し直す |
 | `CLIENT_PROJECT_DENIED` | プロジェクトの許可がない | アクセスを編集し、対象プロジェクトを選ぶ |
+| `PROJECT_NOT_FOUND` | AgentがIDではなくプロジェクト名を渡した | Agentに使えるプロジェクトを確認し直させ、IDを渡させる |
 | `CLIENT_SCOPE_DENIED` | 操作の権限がない | 必要ならアクセスを編集して権限にチェックを入れる |
 | `EVIDENCE_STALE` | 原文が変わった | Agentに再検索させる |
 | `EVIDENCE_NOT_FOUND`、`EVIDENCE_INACTIVE` | 断片がなくなったか、資料が除外された | Agentに再検索させる |
