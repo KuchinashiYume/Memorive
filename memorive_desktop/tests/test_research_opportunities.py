@@ -149,7 +149,7 @@ def test_a_result_anchored_in_two_tables_takes_the_place_of_neither(anchors):
     assert {(c['page'], c['quote']) for c in results['candidates']} == {(5, IMAGENET['quote']), (8, COCO['quote'])}
     # The key_data entry names its own chunk: it keeps the COCO table and its row, both columns in view.
     row = fact_of(coco_card(anchors), 'key_data')
-    assert (row['page'], row['quote'], row['location_status'], row['candidates']) == (8, COCO['quote'], 'card_item', [])
+    assert (row['page'], row['quote'], row['location_status'], row['candidates']) == (8, COCO['quote'], 'located', [])
 
 
 def test_a_number_only_in_a_candidate_quote_does_not_support_an_opportunity():
@@ -169,7 +169,7 @@ def test_a_number_only_in_a_candidate_quote_does_not_support_an_opportunity():
     results, row = (k['evidence'] for k in kept)
     assert [(e['location_status'], e['candidate_count'], e['page'], e['quote']) for e in results] == [('candidates', 2, None, None)]
     assert [c['chunk_id'] for c in results[0]['candidates']] == ['c5', 'c8']
-    assert [(e['location_status'], e['candidate_count'], e['page'], 'candidates' in e) for e in row] == [('card_item', 0, 8, False)]
+    assert [(e['location_status'], e['candidate_count'], e['page'], 'candidates' in e) for e in row] == [('located', 0, 8, False)]
     # The anchors' order is not part of a fact's identity: the same opportunity is recognised again.
     paper_again = dict(paper, facts=facts.sheet(1, coco_card((COCO, IMAGENET)), TABLES))
     again, _ = finder.checked({'opportunities': [claim('27.2', 'key_results')]}, [paper_again])
@@ -178,15 +178,18 @@ def test_a_number_only_in_a_candidate_quote_does_not_support_an_opportunity():
 
 def test_older_cards_anchors_are_read_by_their_shape():
     # v2 and v3 cards give a field {section_page, chunk_ids}; reading it as a list raised KeyError: 0.
-    v2 = {'research_question': 'Does depth help?', 'key_results': 'Deeper is better.', 'source_anchor': {'by_field': {
-        'research_question': {'section_page': 'p. 5', 'chunk_ids': ['c5']},
-        'key_results': {'section_page': 'pp. 5-8', 'chunk_ids': ['c5', 'c8']}}}}
-    question, results = facts.sheet(1, v2, TABLES)
-    assert (question['chunk_id'], question['page'], question['quote'], question['location_status']) == ('c5', 5, None, 'card_field')
+    v2 = {'research_question': 'Does depth help?', 'key_results': 'Deeper is better.', 'author_conclusion': 'Go deeper.',
+          'source_anchor': {'by_field': {
+              'research_question': {'section_page': 'p. 5', 'chunk_ids': ['c5']},
+              'key_results': {'section_page': 'pp. 5-8', 'chunk_ids': ['c5', 'c8']},
+              'author_conclusion': {'section_page': 'p. 9', 'chunk_ids': ['c9']}}}}    # c9: not in the chunks read now
+    question, results, conclusion = facts.sheet(1, v2, TABLES)
+    assert (question['chunk_id'], question['page'], question['quote'], question['location_status']) == ('c5', 5, None, 'field_level_only')
     assert (results['chunk_id'], results['location_status'], [c['page'] for c in results['candidates']]) == (None, 'candidates', [5, 8])
+    assert (conclusion['chunk_id'], conclusion['page'], conclusion['location_status']) == ('c9', None, 'source_unavailable')
     # A v1 card has one anchor for the whole card: it is no field's place.
     v1 = {'key_results': 'Deeper is better.', 'source_anchor': {'chunk_id': 'c5', 'section_page': 'p. 5'}}
-    assert [(f['chunk_id'], f['location_status']) for f in facts.sheet(1, v1, TABLES)] == [(None, 'none')]
+    assert [(f['chunk_id'], f['location_status']) for f in facts.sheet(1, v1, TABLES)] == [(None, 'pending_check')]
 
 
 def test_a_field_quoted_twice_in_one_chunk_keeps_the_chunk_but_no_quote():
@@ -202,7 +205,7 @@ def test_the_boundary_conditions_place_is_a_conditions_own_only_when_there_is_on
         return facts.sheet(1, {'boundary_conditions': list(items), 'source_anchor': {'by_field': {
             'boundary_conditions': [{'chunk_id': 'c5', 'quote': '10-crop'}]}}}, TABLES)
     [only] = conditions('10-crop testing')
-    assert (only['page'], only['quote'], only['location_status']) == (5, '10-crop', 'card_field')
+    assert (only['page'], only['quote'], only['location_status']) == (5, '10-crop', 'field_level_only')
     both = conditions('10-crop testing', 'ImageNet validation set')
     assert [(f['page'], f['quote'], f['location_status'], len(f['candidates'])) for f in both] == [(None, None, 'candidates', 1)] * 2
 

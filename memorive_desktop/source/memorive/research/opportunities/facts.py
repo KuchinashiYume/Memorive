@@ -90,9 +90,12 @@ def _located(anchors, chunks: dict[str, dict], *, own=False, part=False) -> dict
         places.append({'quote': quote, 'chunk_id': chunk_id, 'page': chunk.get('page'), 'section': chunk.get('section')})
     if not places:
         return {'quote': None, 'chunk_id': None, 'page': None, 'section': None,
-                'location_status': 'none', 'candidates': []}
+                'location_status': 'pending_check', 'candidates': []}
     if len(places) == 1 and not part:
-        return {**places[0], 'location_status': 'card_item' if own else 'card_field', 'candidates': []}
+        chunk_id = places[0]['chunk_id']
+        status = ('pending_check' if not chunk_id else 'source_unavailable' if chunk_id not in chunks
+                  else 'located' if own else 'field_level_only')
+        return {**places[0], 'location_status': status, 'candidates': []}
     one_chunk = len({place['chunk_id'] for place in places}) == 1 and places[0]['chunk_id']
     shared = places[0] if one_chunk and not part else {}
     return {'quote': None, **{key: shared.get(key) for key in ('chunk_id', 'page', 'section')},
@@ -100,10 +103,11 @@ def _located(anchors, chunks: dict[str, dict], *, own=False, part=False) -> dict
 
 
 def sheet(number: int, card: dict, chunks: dict[str, dict]) -> list[dict]:
-    """The facts of one card. location_status says how a fact got its place: 'card_item' (the card
-    names this item's own chunk), 'card_field' (the one place the card gives for the field the fact is),
-    'candidates' (several, listed in candidates, none of them the fact's quote) or 'none'. These are the
-    card's statements; whether the quote is in the chunk is not checked here."""
+    """The facts of one card. location_status says how a fact got its place: 'located' (the card names
+    this item's own chunk), 'field_level_only' (the one place the card gives for the field the fact is),
+    'candidates' (several, listed in candidates, none of them the fact's quote), 'source_unavailable'
+    (the chunk named is not among the paper's chunks that can be read now) or 'pending_check' (no
+    chunk named). These are the card's statements; whether the quote is in the chunk is not checked here."""
     facts: list[dict] = []
 
     def add(field, text, anchors=(), *, own=False, part=False):
