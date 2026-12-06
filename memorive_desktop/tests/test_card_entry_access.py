@@ -18,7 +18,7 @@ import pytest
 
 from memorive.documents.library.card_versions import FOLDER
 from memorive.platform.folders.policy import ProfileFolderManager
-from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, developer_folder
+from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, WHERE_GRANTED, developer_folder
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.card_entries_samples import FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
 
@@ -274,7 +274,7 @@ def test_capabilities_say_what_the_client_sees_and_what_it_may_not_do(desk):
     narrow = desk.ws.developer.call(desk.client('events'), 'memo.capabilities')
     told = {u['method']: u for u in narrow['unavailable']}
     assert not set(READ_METHODS) & set(narrow['methods']) and told['memo.paper_search']['reason'] == 'scope_not_granted:read'
-    assert "'read' permission" in told['memo.paper_search']['how']
+    assert f"'read' permission in {WHERE_GRANTED}" in told['memo.paper_search']['how']
     # A project taken away from under the grant: nothing to see, and what to ask the user.
     gone = desk.ws.project_save('Gone')['id']
     alone = desk.client('read', projects=[gone])
@@ -287,12 +287,15 @@ def test_capabilities_say_what_the_client_sees_and_what_it_may_not_do(desk):
 
 # -- what is published --
 
-def test_every_tool_the_guide_names_is_served():
+def test_the_guide_names_what_the_program_serves():
     guide = developer_folder() / 'MEMORIVE_AGENT.md'
     if not guide.is_file():
         pytest.skip('the guide is not in this checkout yet')
-    named = {'memo.' + name for name in re.findall(r'\bmemo[._]([a-z][a-z_]*)', guide.read_text(encoding='utf-8'))}
+    text = guide.read_text(encoding='utf-8')
+    named = {'memo.' + name for name in re.findall(r'\bmemo[._]([a-z][a-z_]*)', text)}
     assert named and named <= set(SCHEMAS), sorted(named - set(SCHEMAS))
+    # The guide sends the user to the settings the program's own answers name.
+    assert ' › '.join(WHERE_GRANTED.removeprefix('Memorive: ').split(', ')) in text
 
 
 def test_the_schema_file_is_what_the_program_serves():

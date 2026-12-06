@@ -1,7 +1,7 @@
 """Restricted MCP view over the stable API; reuses the adopted MCP framing."""
 import json,sys
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
-from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE
+from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE,WHERE_GRANTED
 from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,INSTRUCTIONS,READ_ONLY
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
@@ -23,7 +23,7 @@ DESCRIPTIONS={**RESEARCH,**WORK,
     'memo.job_submit':'Queue a question, an agent task or the processing of a PDF for the desktop program.',
     'memo.job_cancel':'Cancel a job this client submitted.',
     'memo.events':'What happened in the projects of this client since a cursor.'}
-OFF='This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in Memorive: Settings, Research Chat & Connections, Advanced Configuration.'
+OFF=f'This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in {WHERE_GRANTED}.'
 
 class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):
