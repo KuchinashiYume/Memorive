@@ -251,7 +251,7 @@ def test_a_card_material_keeps_its_job_and_finds_its_version_by_it(desk):
     added = lambda job: desk.ws.index.add_library_file(
         desk.card_only, path=card, root=SAMPLES, external_id=f'card:{job}', expected_hash=hashlib.sha256(card.read_bytes()).hexdigest(),
         title='card', document_id='doc_' + SOURCE.lower(), source_content_hash=SOURCE, material_layer='card', job_id=job)
-    held = lambda *materials: desk.ws.paper_reading.held(SOURCE, list(materials))
+    held = lambda *materials: desk.ws.paper_reading.held(desk.card_only, SOURCE, list(materials))
     by_job, other_job = added('sample-job-b'), added('another-job')
     assert (by_job['job_id'], other_job['job_id']) == ('sample-job-b', 'another-job')
     assert (held(by_job)['card_version_id'], held(by_job)['matched_by']) == (SECOND, 'job_and_card_hash')

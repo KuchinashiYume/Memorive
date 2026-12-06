@@ -14,6 +14,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - developer_api.py: limited external clients (work_memory.py is reached only there)
 - paper_reading.py: a project's papers read by their cards, for the research page and for those clients alike
 - entry_evidence.py: where an anchor of a card entry stands in the paper's text the project holds
+- card_entry_index.py: a project's card entries by their parts and places, which paper_reading.py searches
 - research_settings.py: the settings as one document
 The model is optional: without one a question gets the excerpts found, said as such.
 """

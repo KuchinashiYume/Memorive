@@ -1,8 +1,9 @@
 """Reading a paper by its card, as a registered Agent and as the research page do it (research/workspace/paper_reading.py,
 reached through developer_api.py, developer_protocol.py and ResearchWorkspace.call): the first Agent task of
 samples/card_entries/first_agent_task.json in a project with the card and the paper's text and in one with only the
-card, what a client is told once its grant changes, and the published interface (api-v1.schema.json, the guide) naming
-what the program serves. The card versions are the samples', laid out where the library keeps them. No model is asked.
+card, a project that holds the older of two card versions, what a client is told once its grant changes, and the
+published interface (api-v1.schema.json, the guide) naming what the program serves. The card versions are the
+samples', laid out where the library keeps them. No model is asked.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import pytest
 
 from memorive.documents.library.card_versions import FOLDER
 from memorive.platform.folders.policy import ProfileFolderManager
+from memorive.research.workspace.card_entry_index import CardEntryIndex
 from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, WHERE_GRANTED, developer_folder
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.card_entries_samples import FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
@@ -276,6 +278,54 @@ def test_a_card_is_the_first_version_its_bytes_were_registered_as(desk):
     assert call('memo.card_entries', project='default', paper_id=PAPER_ID)['card_version_id'] == VERSION_ID
     with pytest.raises(ValueError, match='^CARD_VERSION_NOT_FOUND$'):
         call('memo.card_entries', project='default', paper_id=PAPER_ID, card_version_id='0' * 64)
+
+
+def test_a_project_that_holds_the_older_version_reads_only_it(desk):
+    # The library has two versions of the card, version 2 the current one. This project took card a.md (version 1)
+    # from its job, and the paper's text: the four reads give version 1 only, and version 2 is not found in it.
+    old = desk.ws.project_save('Version 1 only')['id']
+    card = SAMPLES / 'cards' / 'a.md'
+    material = desk.ws.index.add_library_file(
+        old, path=card, root=SAMPLES, external_id='card:cards/a.md', title='card', material_layer='card',
+        expected_hash=hashlib.sha256(card.read_bytes()).hexdigest(), document_id='doc_' + SOURCE.lower(),
+        source_content_hash=SOURCE, job_id=next(v['job_id'] for v in VERSIONS if v['revision'] == 1))
+    for layer, name in (('cleaned', 'paper.md'), ('original', 'paper.raw.md')):
+        desk.add(old, layer, name)
+    held = desk.ws.paper_reading.held(old, SOURCE, [material])
+    assert (held['card_version_id'], held['matched_by'], held['readable_history']) == (
+        FIRST_VERSION, 'job_and_card_hash', [{'card_version_id': FIRST_VERSION, 'revision': 1}])
+    assert CardEntryIndex(desk.ws).build(old)['versions'] == [[SOURCE, FIRST_VERSION]]
+    client = desk.client('read', projects=[old])
+    answers = []
+    for call in (unpack(lambda method, **p: desk.ws.developer.call(client, method, p)), unpack(desk.window)):
+        said, located = [], 0
+        # zero-padding is in a comparison of each version, 5.71 in a key number of each.
+        for query in ('zero-padding', '5.71'):
+            paper, = call('memo.paper_search', project=old, query=query, excerpts_per_paper=5)['papers']
+            named = [e for e in paper['excerpts'] if 'entry_id' in e]
+            assert paper['card']['card_version_id'] == FIRST_VERSION and named
+            assert {e['card_version_id'] for e in named} == {FIRST_VERSION}
+            listed = call(**paper['next'][0])  # memo.card_entries
+            assert (listed['card_version_id'], listed['current_state']) == (FIRST_VERSION, 'available')
+            said += [paper, {k: v for k, v in listed.items() if k != 'next_cursor'}]
+            for shown in named:
+                assert shown['entry_id'] in {e['entry_id'] for e in listed['entries']}
+                entry = call('memo.read_card_entry', project=old, paper_id=PAPER_ID, card_version_id=FIRST_VERSION,
+                             entry_id=shown['entry_id'])
+                assert entry['ref']['card_version_id'] == FIRST_VERSION
+                for step in entry['next']:  # a comparison has no anchor of its own
+                    evidence = call(**step)  # memo.read_entry_evidence
+                    assert evidence['ref']['card_version_id'] == FIRST_VERSION
+                    assert {place['card_version_id'] for place in evidence['locations']} <= {FIRST_VERSION}
+                    located += len(evidence['locations'])
+                    said += [entry, evidence]
+        assert located
+        for method, more in (('memo.card_entries', {}), ('memo.read_card_entry', {'entry_id': ENTRY_ID}),
+                             ('memo.read_entry_evidence', {'entry_id': ENTRY_ID, 'anchor_id': ANCHOR})):
+            with pytest.raises(ValueError, match='^CARD_VERSION_NOT_FOUND$'):
+                call(method, project=old, paper_id=PAPER_ID, card_version_id=VERSION_ID, **more)
+        answers.append(said)
+    assert answers[0] == answers[1]  # the Agent and the research page alike
 
 
 # -- grants --
