@@ -168,6 +168,9 @@ def test_older_cards_read_by_their_shape():
     v4 = by_path(entries_of('cards/legacy/v4.md'))
     single = CARDS['cards/legacy/v4.md']['single_comparison']
     assert v4[single['field_path']]['raw_value']['groups'] == single['groups']
+    # The whole-card view shows it too.
+    [shown] = card_view((SAMPLES / 'cards/legacy/v4.md').read_bytes())['comparisons']
+    assert shown['groups'] == single['groups']
     v6 = by_path(entries_of('cards/legacy/v6_empty.md'))
     assert not set(CARDS['cards/legacy/v6_empty.md']['no_entry_at']) & set(v6)
 

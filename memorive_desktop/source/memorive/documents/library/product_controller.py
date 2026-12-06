@@ -1,9 +1,12 @@
 """LibraryProductController: the library page's library.* methods: processed papers, the files
-each one has, opening and exporting them, and the read confirmation (paper_review.py).
+each one has, opening and exporting them, and the read confirmation (paper_review.py). And the card versions of the
+papers (card_versions.py): registering the cards that are no version yet, the version a scope sees, a version by its id.
 """
 from __future__ import annotations
 
 from memorive.documents.library.bibliography import shown as bibliography_shown
+from memorive.documents.library.card_versions import CardVersionDamaged, card_version_id, kept_parent
+from memorive.platform.logs.logger import log_error
 from memorive.platform.folders import BUILT_IN
 from memorive.platform.projection_reads import projection_request, once_per_projection
 from copy import deepcopy
@@ -104,8 +107,15 @@ class LibraryProductController:
         core_artifact_provider: Callable[[], list[Mapping[str, Any]]] | None = None,
         core_job_artifact_provider: Callable[[str], list[Mapping[str, Any]]] | None = None,
         bibliography: Any = None,
+        card_versions: Any = None,
+        job_folder: Callable[[str], Path] | None = None,
     ):
         self.bibliography = bibliography
+        # The card versions of the library (card_versions.py CardVersions), and the folder of a job, where a job that
+        # makes a card keeps its parent version (MaterialPlaces.job). None: no card is registered here.
+        self.card_versions = card_versions
+        self._job_folder = job_folder
+        self._registering = threading.Lock()  # one registration of the library's cards at a time
         self.service = service
         # Where a sync of Zotero has brought a changed original: (held record) -> {connection_id, source_id} or None
         # (research/workspace/desktop_connections.py bind).
@@ -128,6 +138,8 @@ class LibraryProductController:
         self.refinement_product_root = self.state_root / "refinement_products_private"
         self.refinement_review_state_path = self.state_root / "refinement_review_state_v1.json"
         self.refinement_edit_log_path = self.state_root / "refinement_edit_log_v1.json"
+        # Written when the cards were registered at the first normal start (register_card_versions).
+        self.card_versions_marker = self.state_root / "card_versions_registered_v1.json"
         self.refinement_product_root.mkdir(parents=True, exist_ok=True)
         self._refinement_lock = threading.RLock()
         self._core_lock = self._refinement_lock  # one catalog publication lock
@@ -427,19 +439,7 @@ class LibraryProductController:
             "CORE_CHUNKS": 4,
         }
         for source_key, by_job in grouped.items():
-            # The paper row shows the newest task that made a card. An analysis asked of a card hangs under it
-            # (asked_analyses below) and never takes its place; a paper with nothing but such analyses shows the
-            # newest of them. Every row of such a task says so, the one row of a task whose products are gone too
-            # (core_products.py, from the task's frozen input).
-            card_jobs = [job for job, job_rows in by_job.items()
-                         if not any(entry["row"].get("card_analysis") for _cid, entry in job_rows)]
-            winning_job_id = max(
-                card_jobs or by_job,
-                key=lambda job: (
-                    max(str(entry["row"].get("updated_at") or "") for _cid, entry in by_job[job]),
-                    job,
-                ),
-            )
+            winning_job_id = self._shown_job(by_job)
             selected = by_job[winning_job_id]
             representative_id, representative = min(
                 selected,
@@ -556,6 +556,26 @@ class LibraryProductController:
                 self._rows_by_id[artifact_id] = deepcopy(row)
 
     @staticmethod
+    def _card_jobs(by_job: Mapping[str, list]) -> list[str]:
+        """The tasks of a paper that made a card, oldest first. Every row of a task that answered a question asked of
+        a card says so (card_analysis), the one row of such a task whose products are gone too (core_products.py,
+        from the task's frozen input)."""
+        return sorted((job for job, job_rows in by_job.items()
+                       if not any(entry["row"].get("card_analysis") for _cid, entry in job_rows)),
+                      key=lambda job: (max(str(entry["row"].get("updated_at") or "") for _cid, entry in by_job[job]),
+                                       job))
+
+    @classmethod
+    def _shown_job(cls, by_job: Mapping[str, list]) -> str:
+        """The task a paper row shows: the newest task that made a card. An analysis asked of a card hangs under it
+        (asked_analyses) and never takes its place; a paper with nothing but such analyses shows the newest of them."""
+        card_jobs = cls._card_jobs(by_job)
+        if card_jobs:
+            return card_jobs[-1]
+        return max(by_job, key=lambda job: (
+            max(str(entry["row"].get("updated_at") or "") for _cid, entry in by_job[job]), job))
+
+    @staticmethod
     def _card_analysis_refs(source_key: str, job_id: str, job_rows: list) -> dict[str, Any] | None:
         """What a question asked of the card the row shows names (inbox.request_card_analysis): that card and the
         chunks of the same task, by their delivered hashes. None when the row's task delivered no card or no chunks
@@ -638,6 +658,183 @@ class LibraryProductController:
         """Rebuild the index of document products from the jobs now. cached_rows (the home page)
         shows the index as last refreshed; the library page refreshes it on every read."""
         self._sync_core_artifacts()
+
+    # -- card versions (card_versions.py) --
+
+    def start_card_version_registration(self) -> threading.Thread | None:
+        """At the first normal start, when the window is attached: registers the library's cards in the background,
+        once (register_card_versions with first_start). None when there is nothing to do: sample mode, no card
+        versions, or it ran at an earlier start."""
+        if (self.card_versions is None or self.include_synthetic_projection or self._core_artifact_provider is None
+                or self.card_versions_marker.is_file()):
+            return None
+        thread = threading.Thread(target=self._register_at_first_start, name="memorive-card-versions", daemon=True)
+        thread.start()
+        return thread
+
+    def _register_at_first_start(self) -> None:
+        try:
+            self.register_card_versions(first_start=True)
+        except Exception as error:  # noqa: BLE001 -- no marker is written: the next start tries again
+            log_error("CARD_VERSIONS", "启动时卡片版本登记没有完成",
+                      context={"step": "library/启动时登记卡片版本", "error": self._error_code(error)})
+
+    def register_card_versions(self, *, first_start: bool = False) -> dict[str, int] | None:
+        """Registers the delivered cards of the library that are no version of their paper yet (card_versions.py):
+        cards made before versions were kept, and cards whose registration did not get through when their job
+        ended (the worker noted it pending recovery). It runs at the first normal start (first_start: once; a marker
+        in the state folder says it ran) and when the person refreshes the library, never when a paper is opened or
+        an Agent reads. Returns {registered, waiting}: waiting counts the cards in a storage location that is not
+        connected and those that could not be registered now (logged), which the next refresh tries again, and the
+        analyses asked of a card that is no version. None when no card is registered here (sample mode, no card
+        versions), when the first start's registration ran before, or when another registration of the library is
+        running (it registers the same cards; a refresh does not wait for it).
+
+        A paper's cards are registered oldest first. A card whose job kept the version current when it started is
+        registered as its delivery would have been, with that parent. Any other was made before versions were kept:
+        no parent, so its entries are all new (cards made then are not matched to each other). The card of the task
+        the paper row shows becomes the current version, a delivery's always and an older card's only when the paper
+        has none; the others leave the current version as it is, so no card registered late takes the place of a
+        newer one. Analyses asked of a card go to that card's version."""
+        if self.card_versions is None or self.include_synthetic_projection or self._core_artifact_provider is None:
+            return None
+        if not self._registering.acquire(blocking=False):
+            return None
+        try:
+            if first_start and self.card_versions_marker.is_file():
+                return None
+            source = self._core_artifact_provider()
+            if not isinstance(source, list):
+                raise LibraryProductError("LIBRARY_Core_PROVIDER_RESULT_INVALID")
+            grouped: dict[str, dict[str, list[tuple[str, dict[str, Any]]]]] = {}
+            for child_id, entry in self._core_product_entries(source).items():
+                grouped.setdefault(entry["source_content_sha256"], {}).setdefault(entry["job_id"], []).append(
+                    (child_id, entry))
+            counts = {"registered": 0, "waiting": 0}
+            for source_key, by_job in grouped.items():
+                for key, number in self._register_paper_cards(source_key, by_job).items():
+                    counts[key] += number
+            if first_start:
+                self.card_versions_marker.write_text(
+                    json.dumps({"schema_version": "LibraryCardVersionsRegistered-v1", "registered_at": self.utc_now(),
+                                **counts}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+            return counts
+        finally:
+            self._registering.release()
+
+    def _register_paper_cards(self, source_key: str, by_job: Mapping[str, list]) -> dict[str, int]:
+        counts = {"registered": 0, "waiting": 0}
+        shown = self._shown_job(by_job)
+        cards = []
+        for job in self._card_jobs(by_job):
+            kinds = {entry["artifact_kind"]: entry for _cid, entry in by_job[job] if not entry["row"].get("partial_result")}
+            if "CORE_CARD" in kinds:
+                cards.append(({"source_sha256": source_key, "job_id": job, "artifact_id": "core-card",
+                               "sha256": kinds["CORE_CARD"]["content_sha256"]}, kinds))
+        try:
+            listed = {version["card_version_id"]
+                      for version in (self.card_versions.list_versions(source_key) or {}).get("versions", [])}
+        except CardVersionDamaged as error:
+            self._note_card_wait(error, source_key, None)
+            return {"registered": 0, "waiting": len(cards)}
+        for card_ref, kinds in cards:
+            if card_version_id(card_ref) in listed:
+                continue
+            storage = kinds["CORE_CARD"]["row"].get("storage")
+            if storage is not None and not storage.get("online"):
+                # Registered once its location is connected again, never from a file of the same name elsewhere.
+                counts["waiting"] += 1
+                continue
+            try:
+                self._register_card(card_ref, kinds, shown=card_ref["job_id"] == shown)
+                counts["registered"] += 1
+            except Exception as error:  # noqa: BLE001 -- one card that cannot be registered leaves the others
+                counts["waiting"] += 1
+                self._note_card_wait(error, source_key, card_ref["job_id"])
+        for job, job_rows in by_job.items():
+            asked = next((entry["row"]["card_analysis"] for _cid, entry in job_rows
+                          if entry["row"].get("card_analysis")), None)
+            if not asked or not isinstance(asked.get("version"), Mapping):
+                continue  # none asked, or not delivered
+            try:
+                if not self.card_versions.add_analyses(asked["based_on_card"], [asked["version"]]):
+                    counts["waiting"] += 1  # its card is no version (yet)
+            except Exception as error:  # noqa: BLE001 -- as above
+                counts["waiting"] += 1
+                self._note_card_wait(error, source_key, job)
+        return counts
+
+    def _register_card(self, card_ref: Mapping[str, Any], kinds: Mapping[str, Mapping[str, Any]], *,
+                       shown: bool) -> None:
+        """Registers one card a job delivered, read from the job's products and checked against their hashes, with
+        its chunks (a job that delivered none registers without) and the analysis the job made from it."""
+        def read(entry: Mapping[str, Any]) -> bytes:
+            return self.read_core_entry_file(entry, root_field="artifact_root", path_field="private_path",
+                                             sha256_field="content_sha256", error_scope="ARTIFACT")[1]
+
+        job = str(card_ref["job_id"])
+        chunks = chunks_ref = None
+        if "CORE_CHUNKS" in kinds:
+            chunks = [json.loads(line) for line in read(kinds["CORE_CHUNKS"]).decode("utf-8").splitlines()
+                      if line.strip()]
+            chunks_ref = {"job_id": job, "artifact_id": "core-chunks", "sha256": kinds["CORE_CHUNKS"]["content_sha256"]}
+        # As the job's delivery record has it (executor.py): its own analysis is made from its card.
+        analyses = ([{"job_id": job, "artifact_id": "core-analysis", "sha256": kinds["CORE_ANALYSIS"]["content_sha256"],
+                      "based_on_card": dict(card_ref)}] if "CORE_ANALYSIS" in kinds else [])
+        delivered, parent = kept_parent(self._job_folder(job)) if self._job_folder is not None else (False, None)
+        self.card_versions.register(
+            card_ref, read(kinds["CORE_CARD"]), chunks, chunks_ref=chunks_ref, parent=parent,
+            analysis_versions=analyses, registered_by="delivery" if delivered else "legacy_backfill",
+            current=("move" if delivered else "if_none") if shown else "keep")
+
+    @staticmethod
+    def _error_code(error: BaseException) -> str:
+        """A code of ours as it is; any other error by its type, so no path or text of a file goes into a log."""
+        text = getattr(error, "code", None) or str(error)
+        return text if re.fullmatch(r"[A-Za-z0-9_:-]{1,120}", text) else type(error).__name__
+
+    def _note_card_wait(self, error: BaseException, source_key: str, job_id: str | None) -> None:
+        log_error("CARD_VERSIONS", "卡片版本登记待重试",
+                  context={"step": "library/登记卡片版本", "error": self._error_code(error),
+                           "source_sha256": source_key, "job_id": job_id})
+
+    def visible_card_version(self, scope: Mapping[str, Any], source_sha256: str) -> dict[str, Any]:
+        """The version of a paper a scope sees now (card_versions.py resolve_visible_version), with what only the
+        library knows of a paper that has no version to give: current_state 'offline' when its cards are in a
+        storage location that is not connected, 'analysis_only' when it has analyses asked of cards and no card of
+        its own, None when its card waits to be registered or there is no such paper. A version found reads whether
+        or not the paper's storage location is connected: its card is kept in the data folder."""
+        if self.card_versions is None:
+            raise LibraryProductError("CARD_VERSIONS_UNAVAILABLE")
+        source = str(source_sha256).upper()
+        visible = self.card_versions.resolve_visible_version(scope, source)
+        if visible["card_version_id"] is None and visible["current_state"] is None:
+            self._sync_core_artifacts()
+            rows = [entry["row"] for entry in self.core_entries_by_artifact_id.values()
+                    if entry["artifact_kind"] != "CORE_DOCUMENT" and entry["source_content_sha256"] == source]
+            if any(row.get("storage") is not None and not row["storage"].get("online") for row in rows):
+                visible["current_state"] = "offline"
+            elif rows and all(row.get("card_analysis") for row in rows):
+                visible["current_state"] = "analysis_only"
+        return visible
+
+    def read_card_version(self, source_sha256: str, version_id: str) -> dict[str, Any]:
+        """One version of a paper by its id, whichever version is current now, so a reference and a page of entries
+        keep reading the version they were made of: the version record (card_versions.py), its card's bytes checked.
+        CARD_VERSION_NOT_FOUND when the paper lists no such version, CARD_VERSION_UNAVAILABLE when its files do not
+        read as registered."""
+        if self.card_versions is None:
+            raise LibraryProductError("CARD_VERSIONS_UNAVAILABLE")
+        source = str(source_sha256).upper()
+        try:
+            record = self.card_versions.read_version(source, str(version_id))
+            if record is not None:
+                self.card_versions.card_snapshot(source, str(version_id))
+        except CardVersionDamaged as error:
+            raise LibraryProductError("CARD_VERSION_UNAVAILABLE") from error
+        if record is None:
+            raise LibraryProductError("CARD_VERSION_NOT_FOUND")
+        return record
 
     def core_artifacts(self) -> dict[str, dict[str, Any]]:
         """Every product file by artifact id, read fresh from the jobs. Other packages use this and
@@ -1743,10 +1940,14 @@ class LibraryProductController:
             read = card_reading.view if method == "library.card_view" else card_reading.source
             return read(self, str(accepted["artifact_id"]))
         if method == "library.refresh":
-            self._require_keys(accepted, set())
+            # register_cards: False when a job's event re-reads the library (page_events.py); the person's refresh
+            # registers the cards that wait (register_card_versions).
+            self._require_keys(accepted, set(), {"register_cards"})
             if self.forget_core_files:
                 self.forget_core_files()
-            return {"schema_version": "LibraryLibraryRefreshReceipt-v1", "catalog_count": len(self._rows_by_id), "canonical_artifact_registry_actual_reads": 0, "status": "PASS"}
+            registered = self.register_card_versions() if accepted.get("register_cards", True) is not False else None
+            return {"schema_version": "LibraryLibraryRefreshReceipt-v1", "catalog_count": len(self._rows_by_id), "canonical_artifact_registry_actual_reads": 0,
+                    **({"card_versions": registered} if registered is not None else {}), "status": "PASS"}
         if method == "library.inject_fault":
             return self._inject_fault(accepted)
         if method == "library.restore":

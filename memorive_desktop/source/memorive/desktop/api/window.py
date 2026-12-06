@@ -31,6 +31,7 @@ class WindowMixin:
         self._browser_companion.window = window
         self._desk_assistant.main_window = window
         self._start_core_event_pump()
+        self._library.start_card_version_registration()  # at the first normal start only
 
     def end_windows_session(self) -> dict[str, Any]:
         # Called only after Windows confirms session end, never at query time.

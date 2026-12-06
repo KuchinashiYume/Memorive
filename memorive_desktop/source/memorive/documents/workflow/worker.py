@@ -1,6 +1,8 @@
 """CoreVerticalWorker: takes the inbox's dispatch intents and runs one job at a time through
 executor.py; an interruption leaves the intent pending so the job resumes after a restart. An intent of an
 analysis asked of a card (card_analysis.py) runs as a job of its own on the copies of that card and its chunks.
+A job that delivered a card registers it as a version of its paper once it has succeeded, and an analysis asked of a
+card goes to that card's version (documents/library/card_versions.py).
 """
 from __future__ import annotations
 
@@ -21,7 +23,8 @@ import time
 from typing import Any, Callable, Mapping, Protocol
 import uuid
 
-from memorive.platform.folders import MaterialPlaces, ProfileFolderManager, product_locator
+from memorive.platform.folders import MaterialPlaces, ProfileFolderManager, product_locator, product_relative
+from memorive.platform.logs.logger import log_error
 from memorive.platform.windows_paths import windows_io_path
 
 from memorive.platform.clock import utc_now
@@ -35,6 +38,8 @@ from memorive.documents.workflow.contracts import (
 )
 from memorive.documents.workflow.task_controls import TaskControlStore
 from memorive.documents.workflow import card_analysis
+from memorive.documents.library.card_versions import (
+    FOLDER as CARD_VERSIONS, PARENT_FILE, CardVersionDamaged, CardVersions, card_version_id, kept_parent)
 from memorive.models.calls.ledger import execution_control, ExecutionControlSignal
 
 
@@ -155,6 +160,7 @@ class CoreVerticalWorker:
         self.task_control_store = task_control_store
         self._stop_event = None
         self.places = MaterialPlaces(ProfileFolderManager(self.profile_root).path_for)
+        self.card_versions = CardVersions(ProfileFolderManager(self.profile_root).path_for("LIBRARY") / CARD_VERSIONS)
         self.places.jobs.mkdir(parents=True, exist_ok=True)
         self.review_service = None
         self.mover = None  # of papers in other storage locations (documents/storage); service_main.py sets it
@@ -830,6 +836,8 @@ class CoreVerticalWorker:
             self.task_control_store.bind_topology(job_id,definition)
         if job['control_state'] == 'CANCELLED':
             return self._cancelled_receipt(job_id, item, intent, checkpoint)
+        if not asked:
+            self._note_card_parent(run_root, str(item["content_sha256"]).upper())
         completed, retry_metadata = self._prepare_successor_run(
             job=job,
             checkpoint=checkpoint,
@@ -1035,9 +1043,10 @@ class CoreVerticalWorker:
 
     def _finish_succeeded(self, job: Mapping[str, Any], item: Mapping[str, Any], intent: Mapping[str, Any],
                           run_root: Path) -> dict[str, Any]:
-        """Wrap up a job marked succeeded: drop the inbox copy of a paper held elsewhere, record the inbox receipt
-        and the worker receipt. Reads the run's statistics from worker_result.json in the job folder, so a restart
-        that finds the job already succeeded finishes the same way."""
+        """Wrap up a job marked succeeded: drop the inbox copy of a paper held elsewhere, record the inbox receipt,
+        register the card version (_register_card_version) and write the worker receipt. Reads the run's statistics
+        from worker_result.json in the job folder, so a restart that finds the job already succeeded finishes the
+        same way."""
         job_id = str(job["job_id"])
         saved = run_root / "worker_result.json"
         if saved.is_file():
@@ -1051,6 +1060,8 @@ class CoreVerticalWorker:
                         "metrics": {}}
         retry = job.get("request", {}).get("core_retry")
         retry = retry if isinstance(retry, Mapping) else None
+        # Before the inbox receipt: a restart that stops it leaves the intent pending, and the wrap-up runs again.
+        registration = self._register_card_version(job, finished, run_root)
         self._release_held_elsewhere(item)
         terminal = self.facade.get_terminal_receipt(job_id)
         inbox_receipt = self.inbox.record_dispatch_receipt(
@@ -1075,6 +1086,7 @@ class CoreVerticalWorker:
             "production_ingestion_performed": True,
             "predecessor_job_id": retry.get("predecessor_job_id") if retry else None,
             "resume_from_node_id": retry.get("resume_from_node_id") if retry else None,
+            **registration,
         }
         if retry and self.task_control_store is not None:
             self.task_control_store.update_rollback(
@@ -1084,6 +1096,83 @@ class CoreVerticalWorker:
             )
         _atomic_json(run_root / "worker_terminal_receipt.json", receipt)
         return receipt
+
+    def _note_card_parent(self, run_root: Path, source_sha256: str) -> None:
+        """Keeps, once per job, the card version of the paper that is current when the job starts: the parent of
+        the version the job's card is registered as, even when another card of the paper is registered while this
+        job runs or waits for its review. A paper whose list cannot be read leaves nothing kept; the version current
+        when the card is registered is then its parent."""
+        path = run_root / PARENT_FILE
+        if path.is_file():
+            return
+        try:
+            paper = self.card_versions.list_versions(source_sha256) or {}
+        except CardVersionDamaged:
+            return
+        _atomic_json(path, {"schema_version": "DesktopCardVersionParent-v1", "source_sha256": source_sha256,
+                            "parent_card_version_id": (paper.get("current") or {}).get("card_version_id")})
+
+    def _register_card_version(self, job: Mapping[str, Any], finished: Mapping[str, Any],
+                               run_root: Path) -> dict[str, Any]:
+        """Registers the card the job delivered as a version of its paper, with the chunks it was made from and the
+        parent kept when the job started, and makes it the current version; an analysis asked of a card goes to
+        that card's version instead. A card registered before (the wrap-up run again after a restart) stays as it
+        was registered. The job has succeeded by now: a registration that fails does not change that and runs no
+        model again. It is noted in the receipt and the log as pending recovery, and the library registers the card
+        when the person refreshes it (product_controller.py register_card_versions). Returns what the worker
+        receipt says of it: entry_registration "registered" with the version, or "pending_recovery" with why and
+        how it is retried; nothing for a job whose result names no card (an earlier version's)."""
+        metrics = finished.get("metrics") if isinstance(finished.get("metrics"), Mapping) else {}
+        card_ref = metrics.get("card_ref")
+        if not isinstance(card_ref, Mapping):
+            return {}
+        job_id = str(job["job_id"])
+        try:
+            if metrics.get("plan_kind") == ANALYSIS_FOR_CARD:
+                if not self.card_versions.add_analyses(card_ref, metrics.get("analysis_versions") or []):
+                    raise ValueError("CARD_VERSION_NOT_REGISTERED")
+                return {"entry_registration": "registered",
+                        "card_version": {"card_version_id": card_version_id(card_ref)}}
+            card, chunks, chunks_ref = self._delivered_card(job)
+            kept, parent = kept_parent(run_root)
+            if not kept:  # COMPATIBILITY (兼容): a job started before card versions were kept
+                paper = self.card_versions.list_versions(str(card_ref["source_sha256"])) or {}
+                parent = (paper.get("current") or {}).get("card_version_id")
+            done = self.card_versions.register(card_ref, card, chunks, chunks_ref=chunks_ref, parent=parent,
+                                               analysis_versions=metrics.get("analysis_versions") or [])
+            return {"entry_registration": "registered",
+                    "card_version": {"card_version_id": done["card_version_id"], "revision": done["revision"]}}
+        except Exception as error:  # noqa: BLE001 -- whatever stopped it, the job stays succeeded
+            # A code of ours as it is; any other error by its type, so no path goes into the receipt.
+            code = getattr(error, "code", None) or (
+                str(error) if re.fullmatch(r"[A-Za-z0-9_:-]{1,120}", str(error)) else type(error).__name__)
+            log_error("CARD_VERSIONS", "制卡成功，条目登记待恢复",
+                      context={"step": "worker/登记卡片版本", "error": code, "job_id": job_id,
+                               "source_sha256": str(card_ref.get("source_sha256"))})
+            return {"entry_registration": "pending_recovery",
+                    "entry_registration_retry": {"reason_code": code, "card_ref": dict(card_ref),
+                                                 "retried_by": "library.refresh"}}
+
+    def _delivered_card(self, job: Mapping[str, Any]) -> tuple[bytes, list | None, dict | None]:
+        """The card's bytes the job delivered, and the rows of its chunks with their reference (None when the job
+        delivered none), as bound to the job and checked against their hashes."""
+        job_id = str(job["job_id"])
+        bindings = {row["artifact_id"]: row for row in job.get("artifact_bindings", [])}
+        products = self.places.products(job_id)
+
+        def read(artifact_id: str) -> bytes:
+            row = bindings[artifact_id]
+            data = windows_io_path(products / str(product_relative(job_id, str(row["locator"])))).read_bytes()
+            if hashlib.sha256(data).hexdigest().upper() != str(row["sha256"]).upper():
+                raise ValueError("Core_ARTIFACT_HASH_MISMATCH")
+            return data
+
+        card = read("core-card")
+        if "core-chunks" not in bindings:
+            return card, None, None
+        chunks = [json.loads(line) for line in read("core-chunks").decode("utf-8").splitlines() if line.strip()]
+        return card, chunks, {"job_id": job_id, "artifact_id": "core-chunks",
+                              "sha256": str(bindings["core-chunks"]["sha256"]).upper()}
 
     async def run_forever(
         self,

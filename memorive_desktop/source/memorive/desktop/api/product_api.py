@@ -14,6 +14,7 @@ from typing import Any, Mapping
 from application_behavior import WindowsAutostartManager
 from network_diagnostics import run_network_diagnostic
 from memorive.platform.folders import MaterialPlaces
+from memorive.documents.library.card_versions import FOLDER as CARD_VERSIONS, CardVersions
 from memorive.platform.json_files import lenient_sha256 as _sha256_json, write_json_indented
 from memorive.platform.windows_paths import windows_io_path
 from memorive.desktop.api.common import (
@@ -240,6 +241,8 @@ class ProductApi(
                 core_job_artifact_provider=lambda job_id: self._core_products.rows(job_id),
                 bibliography=importlib.import_module("memorive.documents.library.bibliography").PaperBibliography(
                     self._profile_path("LIBRARY") / "bibliography.jsonl"),
+                card_versions=CardVersions(self._profile_path("LIBRARY") / CARD_VERSIONS),
+                job_folder=MaterialPlaces(self._profile_path).job,
             )
             self._library.forget_core_files = self._core_products.forget_files
             sessions_module = importlib.import_module("memorive.sessions.controller")

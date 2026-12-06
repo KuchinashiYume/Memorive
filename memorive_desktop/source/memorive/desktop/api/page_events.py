@@ -146,13 +146,14 @@ class PageEventsMixin:
 
     def _publish_core_event(self, receipt: Mapping[str, Any]) -> None:
         backend_refresh: dict[str, str] = {}
-        for name, controller, method in (
-            ("messages", self._messages, "messages.bootstrap"),
-            ("library", self._library, "library.refresh"),
-            ("work_log", self._work_log, "work_log.refresh"),
+        for name, controller, method, params in (
+            ("messages", self._messages, "messages.bootstrap", {}),
+            # Cards waiting to be registered wait for the person's refresh (product_controller.py).
+            ("library", self._library, "library.refresh", {"register_cards": False}),
+            ("work_log", self._work_log, "work_log.refresh", {}),
         ):
             try:
-                controller.call(method, {})
+                controller.call(method, params)
                 backend_refresh[name] = "PASS"
             except Exception as error:
                 backend_refresh[name] = "WARNING:" + type(error).__name__

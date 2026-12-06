@@ -167,5 +167,48 @@
     "new_without_candidates": ["/key_data/4"],
     "candidate_reasons": {"/key_data/5": [["/key_data/3", "ambiguous"], ["/key_data/2", "same_value_other_row"]], "/key_data/6": [["/key_data/2", "same_value_other_row"], ["/key_data/3", "same_value_other_row"]]},
     "not_extracted_from_a": ["/research_object/0", "/research_object/1", "/research_object/2", "/method/0", "/method/1", "/key_results", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/1", "/key_data/3", "/key_data/6", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3", "/comparison_context/4"]
+  },
+  "remade": {
+    "about": "S5. c.md is the paper carded a third time (job sample-job-c) while b.md was current: the question reworded on the same sentence, the key numbers in another order, 48.4 under another unit, 21.43 under another sample (single-crop), PReLU-net's 5.71 left out, the first boundary condition split in two. Paths on the left are c.md's, on the right b.md's. The 6.0 of the discussion stands in no table cell: it keeps no id even with the same quote.",
+    "card": "cards/c.md",
+    "job": "sample-job-c",
+    "parent": "cards/b.md",
+    "revision": 3,
+    "inherited": {
+      "/research_question": "/research_question",
+      "/key_results": "/key_results",
+      "/author_conclusion": "/author_conclusion",
+      "/key_data/0": "/key_data/6",
+      "/key_data/3": "/key_data/0",
+      "/key_data/5": "/key_data/2",
+      "/author_limitations_outlook/limitations/0": "/author_limitations_outlook/limitations/0",
+      "/author_limitations_outlook/outlook/0": "/author_limitations_outlook/outlook/0"
+    },
+    "candidates": {
+      "/research_object/0": [["/research_object/0", "text_similar"]],
+      "/research_object/1": [["/research_object/1", "text_similar"]],
+      "/method/0": [["/method/0", "text_similar"]],
+      "/method/1": [["/method/1", "text_similar"]],
+      "/boundary_conditions/0": [["/boundary_conditions/0", "split"]],
+      "/boundary_conditions/1": [["/boundary_conditions/0", "split"]],
+      "/boundary_conditions/2": [["/boundary_conditions/1", "text_similar"]],
+      "/key_data/1": [["/key_data/3", "value_changed"]],
+      "/key_data/2": [["/key_data/1", "condition_changed"]],
+      "/key_data/4": [["/key_data/4", "ambiguous"]],
+      "/comparison_context/0": [["/comparison_context/0", "text_similar"]],
+      "/comparison_context/1": [["/comparison_context/1", "text_similar"]],
+      "/comparison_context/2": [["/comparison_context/2", "text_similar"]],
+      "/comparison_context/3": [["/comparison_context/3", "text_similar"]]
+    },
+    "not_extracted_from_b": ["/research_object/0", "/research_object/1", "/method/0", "/method/1", "/boundary_conditions/0", "/boundary_conditions/1", "/key_data/1", "/key_data/3", "/key_data/4", "/key_data/5", "/comparison_context/0", "/comparison_context/1", "/comparison_context/2", "/comparison_context/3"],
+    "other_source": {
+      "about": "The same card for an original of the same title whose bytes differ (paper.md with one more line end): another paper. Named with b.md's version as its parent, it has none; every entry is new, with no candidates.",
+      "append_to_source": "\n",
+      "revision": 1,
+      "parent": null,
+      "inherited": {},
+      "candidates": {},
+      "not_extracted": []
+    }
   }
 }
