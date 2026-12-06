@@ -126,8 +126,6 @@
     q('#memo-reference-panel').hidden=tab!=='references';
     q('#memo-feedback-panel').hidden=tab!=='feedback';
     q('#memo-version-panel').hidden=tab!=='versions';
-    q('#memo-paper-panel').hidden=tab!=='papers';
-    if(tab==='papers')chat.showPapers();
     if(tab==='versions')void chat.renderVersions().catch(err=>fail(err,'#memo-evidence-status'));
   }
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};

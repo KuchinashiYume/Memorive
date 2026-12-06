@@ -584,30 +584,26 @@
 #memo-chat-page .memo-opportunities{flex:1;min-height:0;overflow:auto}
 #memo-chat-page .memo-opportunities-body{display:flex;flex-direction:column;gap:18px;padding:24px max(24px,calc((100% - var(--memo-column))/2)) 32px}
 #memo-chat-page .memo-context-technical > summary{cursor:pointer;color:var(--desktop-text-secondary);font-size:var(--memo-size-small)}
-/* 论文卡片 (papers.js): the words to search above the list; a paper is a material row, its card's state a dot with
-   its word and the names of where the words were found; an entry is a row of the list under the name of its kind; a
-   place opens its passage under it, the card's quote in bold and the value of a table cell underlined too, drawn as a
-   quotation of the source is (shared/paper-review.css). */
-#desktop-chat-preview .memo-paper-search{display:block;padding:12px 14px 0;flex:none}
-#desktop-chat-preview .memo-paper-search .field{width:100%;box-sizing:border-box}
-#desktop-chat-preview #memo-paper-body:not(.memo-centered-empty){display:flex;flex-direction:column;align-items:stretch;gap:8px}
-#desktop-chat-preview #memo-paper-body>*{margin:0}
-#desktop-chat-preview #memo-paper-body>.memo-quiet-button{align-self:flex-start}
-#desktop-chat-preview #memo-paper-body span.memo-material-title{cursor:default}
-#desktop-chat-preview .memo-paper-facts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;color:var(--text-secondary);font-size:var(--memo-size-small)}
-#desktop-chat-preview .memo-paper-state{display:inline-flex;align-items:center;gap:6px}
-#desktop-chat-preview #memo-paper-body .status-dot.neutral{background:none;box-shadow:none;border:1px solid var(--border-strong)}
-#desktop-chat-preview .memo-paper-facts .memo-paper-outside{--desktop-toolbar-size:30px;margin-left:auto}
-#desktop-chat-preview .memo-paper-facts .memo-paper-fold{margin-left:auto}
-#desktop-chat-preview .memo-paper-excerpts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-#desktop-chat-preview #memo-paper-body .memo-paper-excerpt{margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.65;overflow-wrap:anywhere}
-#desktop-chat-preview #memo-paper-body .memo-paper-excerpt strong{color:var(--text-primary)}
-#desktop-chat-preview .memo-paper-note{display:block;color:var(--text-secondary);font-size:var(--memo-size-small)}
-#desktop-chat-preview .memo-paper-kind{margin-top:8px;font-size:var(--memo-size-small)}
-#desktop-chat-preview .memo-paper-entry{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:var(--radius-control);background:transparent;padding:6px 8px;text-align:left;font:inherit;font-size:var(--memo-size-small);color:var(--text-primary);cursor:pointer;transition:background-color 140ms ease}
-#desktop-chat-preview .memo-paper-entry:hover{background:var(--surface-hover)}
-#desktop-chat-preview .memo-paper-summary{flex:1;min-width:0;overflow-wrap:anywhere}
-#desktop-chat-preview .memo-paper-quote{text-align:left;overflow-wrap:anywhere}
-#desktop-chat-preview .memo-paper-evidence{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-#desktop-chat-preview .memo-paper-passage{margin:0;padding:8px 12px;border-left:2px solid var(--border-subtle);background:var(--surface-subtle);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
-#desktop-chat-preview .memo-paper-value{text-decoration:underline;text-underline-offset:3px}
+/* An entry an Agent named (card-entry.js): the field for its ids above the references; the entry's check as a dot (its
+   word on hover), its kind and value; each place a row that opens its passage under it, the chevron turned up while
+   open; the card's quote in bold in the passage and the value of a table cell underlined, drawn as a quotation of the
+   source is (shared/paper-review.css). */
+#memo-reference-panel .memo-entry-paste{display:block;padding:12px 14px 0;flex:none}
+#memo-reference-panel .memo-entry-paste .field{width:100%;box-sizing:border-box}
+#memo-reference-panel .memo-entry{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#memo-reference-panel .memo-entry>*{margin:0}
+#memo-reference-panel .memo-entry>.memo-quiet-button{align-self:flex-start}
+#memo-reference-panel .memo-entry-facts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;color:var(--text-secondary);font-size:var(--memo-size-small)}
+#memo-reference-panel .memo-entry-state{display:inline-flex;align-items:center;gap:6px}
+#memo-reference-panel .memo-entry .status-dot.neutral{background:none;box-shadow:none;border:1px solid var(--border-strong)}
+#memo-reference-panel .memo-entry-outside{--desktop-toolbar-size:30px;margin-left:auto}
+#memo-reference-panel .memo-entry-note{display:block;color:var(--text-secondary);font-size:var(--memo-size-small)}
+#memo-reference-panel .memo-entry-anchor{display:flex;align-items:flex-start;gap:8px;width:100%;border:0;border-radius:var(--radius-control);background:transparent;padding:6px 8px;text-align:left;font:inherit;font-size:var(--memo-size-small);color:var(--text-primary);cursor:pointer;transition:background-color 140ms ease}
+#memo-reference-panel .memo-entry-anchor:hover{background:var(--surface-hover)}
+#memo-reference-panel .memo-entry-anchor .desktop-menu-chevron{flex:none;margin-top:3px;color:var(--text-secondary);transition:transform 160ms ease}
+#memo-reference-panel .memo-entry-anchor[aria-expanded="true"] .desktop-menu-chevron{transform:rotate(180deg)}
+#memo-reference-panel .memo-entry-anchor .memo-entry-note{display:inline;flex:none}
+#memo-reference-panel .memo-entry-quote{flex:1;min-width:0;overflow-wrap:anywhere}
+#memo-reference-panel .memo-entry-evidence{display:flex;flex-direction:column;gap:6px;margin:4px 0 0 30px}
+#memo-reference-panel .memo-entry-passage{margin:0;padding:8px 12px;border-left:2px solid var(--border-subtle);background:var(--surface-subtle);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+#memo-reference-panel .memo-entry-value{text-decoration:underline;text-underline-offset:3px}
