@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from memorive.research.workspace.developer_api import SCHEMAS, SCOPES
+from memorive.research.workspace.developer_api import SCHEMAS, SCOPES, WHERE_GRANTED
 from memorive.research.workspace.developer_protocol import ScopedProtocol
 from tests.test_connected_questions import Desk, Services
 
@@ -115,7 +115,8 @@ def test_a_client_that_is_switched_off_can_only_be_told_so(desk):
     identity = client(desk, "read")
     agent, saved = Agent(desk, identity), desk.ws.store.get("developer_client", identity)
     desk.ws.developer.save({k: saved[k] for k in ("name", "projects", "connection_ids", "scopes")} | {"enabled": False}, identity, saved["revision"])
-    assert set(agent.tools()) == {"memo_capabilities"} and "switched off" in agent.tools()["memo_capabilities"]["description"]
+    told = agent.tools()["memo_capabilities"]["description"]
+    assert set(agent.tools()) == {"memo_capabilities"} and "switched off" in told and told.endswith(f"in {WHERE_GRANTED}.")
     for tool, arguments in (("memo_capabilities", {}), ("memo_projects", {}), ("memo_search", {"query": "pressure rise", "project": "default"})):
         failed, text = agent.call(tool, **arguments)
-        assert failed and text.startswith("CLIENT_DISABLED_OR_UNKNOWN: ")
+        assert failed and text.startswith("CLIENT_DISABLED_OR_UNKNOWN: ") and text.endswith(f"in {WHERE_GRANTED}.")

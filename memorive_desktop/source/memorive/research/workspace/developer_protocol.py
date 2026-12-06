@@ -1,12 +1,16 @@
 """Restricted MCP view over the stable API; reuses the adopted MCP framing."""
 import json,sys
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
-from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE
+from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE,WHERE_GRANTED
 from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,INSTRUCTIONS,READ_ONLY
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
 DESCRIPTIONS={**RESEARCH,**WORK,
-    'memo.capabilities':'What this client may do: its methods, permissions and limits.',
+    'memo.capabilities':'What this client may do and see: its methods, permissions and limits, its projects, and the guide to read first. Call it first.',
+    'memo.paper_search':'Papers of one project that fit a query, one row per paper: the card version the project holds, the layers and card fields the words were found in, a short excerpt or two, and the calls to make next. Words only; no model is asked. paper_limit and excerpts_per_paper hold for this call only.',
+    'memo.card_entries':"The entries of a paper's card in the version the project holds, each with a one-line summary and its credibility, a page at a time.",
+    'memo.read_card_entry':'One entry of a card version as the card wrote it, with its qualifiers, its state and the anchors it names in the paper.',
+    'memo.read_entry_evidence':"Where one anchor of an entry stands in the paper's text this project holds: the excerpt, code-point ranges and how far the place is known. With only the card in the project, the card's own quote, and the paper is not read.",
     'memo.projects':'The projects this client may use, with the ids the other tools take.',
     'memo.connections':'The folders, Obsidian vaults and Zotero libraries of a project that this client may use.',
     'memo.search':'Excerpts of one project that fit a query best, with their title, page or lines, and links. A model is asked only if this client may.',
@@ -19,7 +23,7 @@ DESCRIPTIONS={**RESEARCH,**WORK,
     'memo.job_submit':'Queue a question, an agent task or the processing of a PDF for the desktop program.',
     'memo.job_cancel':'Cancel a job this client submitted.',
     'memo.events':'What happened in the projects of this client since a cursor.'}
-OFF='This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in Memorive: Settings, Research Chat & Connections, Advanced Configuration.'
+OFF=f'This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in {WHERE_GRANTED}.'
 
 class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):

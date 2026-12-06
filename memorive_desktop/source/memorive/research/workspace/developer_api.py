@@ -3,15 +3,21 @@
 Only the trusted desktop edits grants. Existing local integrations remain
 compatible; --client selects the restricted surface. No HTTP listener or keys.
 """
-import json,re,time
+import json,re,sys,time
 from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
 from memorive.research.workspace.agent_forms import AGENTS,forms
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
+from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
-VERSION='1.0.0'
+# 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
+# the client sees; the methods of 1.0.0 answer as before.
+VERSION='1.1.0'
+# The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
+GUIDE='MEMORIVE_AGENT.md'
+WHERE_GRANTED="Memorive: Settings, Research Chat & Connections, Advanced Configuration, Access"
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (one of AGENTS, or '') may be left out.
@@ -28,6 +34,7 @@ def spec(properties,required=()):
 CARD_REF=spec({'source_sha256':TEXT,'job_id':TEXT,'artifact_id':TEXT,'sha256':TEXT},['source_sha256','job_id','artifact_id','sha256'])
 SOURCE_REF=spec({'job_id':TEXT,'source_sha256':TEXT,'chunks_ref':spec({'artifact_id':TEXT,'sha256':TEXT},['artifact_id','sha256'])},
     ['job_id','source_sha256','chunks_ref'])
+ENTRY_REF={'project':TEXT,'paper_id':TEXT,'card_version_id':TEXT,'entry_id':TEXT}
 SCHEMAS={
     'memo.capabilities':spec({}),
     'memo.projects':spec({}),
@@ -45,6 +52,16 @@ SCHEMAS={
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
     **WORK_SCHEMAS,
+    'memo.paper_search':spec({'project':TEXT,'query':{'type':'string','minLength':1,'maxLength':8000},
+        'artifact_ids':{'type':'array','items':TEXT,'maxItems':24},
+        'paper_limit':{'type':'integer','minimum':1,'maximum':24,'description':'Papers to return, for this call only (8 if left out).'},
+        'excerpts_per_paper':{'type':'integer','minimum':1,'maximum':5,'description':'Excerpts of each paper, for this call only (2 if left out).'}},
+        ['project','query']),
+    'memo.card_entries':spec({'project':TEXT,'paper_id':TEXT,'card_version_id':TEXT,
+        'cursor':{**TEXT,'description':'next_cursor of the page before; it keeps the version of the first page.'},
+        'limit':{'type':'integer','minimum':1,'maximum':100}},['project','paper_id']),
+    'memo.read_card_entry':spec(ENTRY_REF,list(ENTRY_REF)),
+    'memo.read_entry_evidence':spec({**ENTRY_REF,'anchor_id':TEXT},[*ENTRY_REF,'anchor_id']),
 }
 SCHEMAS['memo.import_preview']['required']=['connection_id']
 METHOD_SCOPE={m:'read' for m in SCHEMAS}
@@ -52,6 +69,10 @@ METHOD_SCOPE.update({'memo.events':'events','memo.import_preview':'import','memo
     'memo.skill_answer':'draft',
     'memo.submit_draft':'draft','memo.export':'export','memo.writeback_prepare':'writeback',
     'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation',**{m:'work' for m in WORK_SCHEMAS}})
+
+def developer_folder():
+    """integrations/developer of the program: beside Memorive.exe once installed, in memorive_desktop when run from source."""
+    return (Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[4])/'integrations/developer'
 
 def validate(method,p):
     if method not in SCHEMAS:
@@ -249,7 +270,9 @@ class DeveloperAPI:
             return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},
                 'scopes':c['scopes'],'automation':self.automation()['enabled'],'model_calls':'explicit model grant; existing gateway and cache',
-                'cancellation':{'queued':True,'research':True,'mainline':'current_task_controls'},'scientific_approval':False}
+                'cancellation':{'queued':True,'research':True,'mainline':'current_task_controls'},'scientific_approval':False,
+                'guide':{'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()},
+                **self.reach(c)}
         if method=='memo.projects':
             return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in c['projects']]}
         if method=='memo.connections':
@@ -261,6 +284,8 @@ class DeveloperAPI:
             return self.ws.index.search(**p,policy_config=config,may_send=granted,local=not granted)
         if method in {'memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
+        if method in PAPER_METHODS:
+            return self.ws.paper_reading.call(method,p,owner=c['id'])
         if method=='memo.events':
             return self.events(c,**p)
         if method in WORK_SCHEMAS:
@@ -278,6 +303,26 @@ class DeveloperAPI:
         if method=='memo.export':
             return self.ws.connections.export(**p)
         return self.ws.connections.companion(routes[method],p)
+    def reach(self,c):
+        """What capabilities says of what this client sees and may not do: the papers and connections it can use in each
+        of its projects (counted only; papers only for a client that may read them), the methods its permissions leave
+        out, and what to do when it has no project or no paper."""
+        names={p['id']:p['name'] for p in self.store.list('project')}
+        reads='read' in c['scopes']
+        projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)) if reads else 0,
+                   'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i))}
+                  for i in c['projects'] if i in names]
+        unavailable=[{'method':m,'reason':'scope_not_granted:'+METHOD_SCOPE[m],
+                      'how':f"Ask the user to give this client the '{METHOD_SCOPE[m]}' permission in {WHERE_GRANTED}."}
+                     for m in SCHEMAS if m!='memo.capabilities' and METHOD_SCOPE[m] not in c['scopes']]
+        later=[]
+        if not projects:
+            later.append({'method':'memo.capabilities','arguments':{},
+                'why':f'No project is given to this client. Ask the user to give it a project in {WHERE_GRANTED}, then call again.'})
+        elif reads and not any(p['papers'] for p in projects):
+            later.append({'method':'memo.capabilities','arguments':{},
+                'why':"The projects of this client hold no papers. Ask the user to add papers to a project on Memorive's research page, then call again."})
+        return {'visible':{'projects':projects},'unavailable':unavailable,'next':later}
     def work_memory(self,c,method,p):
         if method in {'memo.work_list','memo.work_report'}:
             projects=[p['project']] if 'project' in p else [i['id'] for i in self.store.list('project') if i['id'] in c['projects']]

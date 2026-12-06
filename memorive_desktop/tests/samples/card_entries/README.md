@@ -54,7 +54,11 @@ condition the 5.71% of Table 3 was measured. The answer is entry `/key_data/6` o
 ResNet-152, column top-5 err., page 6, 10-crop testing on ImageNet validation from the table's caption. Table 4, in
 the same excerpt, has 5.71 twice in the same column under another condition (single-model results); `b.md` takes
 those two rows too. With only the card granted, the answer keeps to the card's quote and what the card says, says
-the table was not checked, and stops there. No setting changes.
+the table was not checked, and stops there; the evidence the card version worked out from the paper (page, table,
+row, column, condition) is not given either. No setting changes. Each case names the layers its project holds
+(`layers`, `not_granted`): with the paper, the card, the cleaned text and the original; with only the card, the card
+and no analysis either. `located` says where the entry's anchor is read back in the cleaned text, and
+`card_only.methods` what each of the four reading methods gives with only the card.
 
 **Card versions.** `a.md` is version 1 and `b.md` version 2 (the current one). In version 2 the entries that keep
 an id of version 1 are those the rule of the data contract allows: the same source, the same quoted range or

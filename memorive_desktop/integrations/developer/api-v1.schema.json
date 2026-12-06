@@ -1,5 +1,5 @@
 {
-  "api_version": "1.0.0",
+  "api_version": "1.1.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -884,7 +884,7 @@
           "minLength": 1,
           "maxLength": 200,
           "pattern": "\\S",
-          "description": "The id of the project, from memo_work_list or memo_projects."
+          "description": "The id of the project: in .memorive/project.json of the folder you work in, or from memo_work_list or memo_projects."
         }
       },
       "required": [],
@@ -922,6 +922,153 @@
         "query"
       ],
       "additionalProperties": false
+    },
+    "memo.paper_search": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "artifact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "maxItems": 24
+        },
+        "paper_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "description": "Papers to return, for this call only (8 if left out)."
+        },
+        "excerpts_per_paper": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Excerpts of each paper, for this call only (2 if left out)."
+        }
+      },
+      "required": [
+        "project",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "memo.card_entries": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "card_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "next_cursor of the page before; it keeps the version of the first page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "project",
+        "paper_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.read_card_entry": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "card_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "project",
+        "paper_id",
+        "card_version_id",
+        "entry_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.read_entry_evidence": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "card_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "anchor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "project",
+        "paper_id",
+        "card_version_id",
+        "entry_id",
+        "anchor_id"
+      ],
+      "additionalProperties": false
     }
   },
   "permissions": {
@@ -948,7 +1095,11 @@
     "memo.work_resume": "work",
     "memo.work_update": "work",
     "memo.work_report": "work",
-    "memo.work_search": "work"
+    "memo.work_search": "work",
+    "memo.paper_search": "read",
+    "memo.card_entries": "read",
+    "memo.read_card_entry": "read",
+    "memo.read_entry_evidence": "read"
   },
   "compatibility": "Public major API version is independent of desktop build. Legacy unscoped local companions remain compatible.",
   "trust_boundary": "same local OS user; client IDs are grants, not credentials or process sandboxing",

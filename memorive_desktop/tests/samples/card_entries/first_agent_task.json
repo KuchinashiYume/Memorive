@@ -22,7 +22,8 @@
     "metric": "top-5 error",
     "quote": "| ResNet-152 | 21.43 | 5.71 |",
     "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0006",
-    "card_says": "phase/time: ImageNet validation, 10-crop testing"
+    "card_says": "phase/time: ImageNet validation, 10-crop testing",
+    "summary": "top-5 error: 5.71%"
   },
   "not_this_entry": [
     {"field_path": "/key_data/1", "why": "the same quoted row, but the number is 21.43 (top-1 error)"},
@@ -31,6 +32,22 @@
   ],
   "with_card_and_paper": {
     "granted": "the card (cards/b.md, job sample-job-b) and the paper's text (paper.md) as materials of the project, and read access for the client",
+    "layers": {"card": "cards/b.md", "cleaned": "paper.md", "original": "paper.raw.md"},
+    "not_granted": ["analysis"],
+    "located": {
+      "about": "What memo.read_entry_evidence gives for the entry's anchor /key_data/6 in the project: one place, in the cleaned text (paper.md), in the excerpt of page 6 that holds Table 3 and Table 4. Its ranges count code points in that excerpt's text; each covers the text given here. Its table, row, column and condition are those of the card version's evidence; the column header and the caption are left to the locating of the paper.",
+      "layer": "cleaned",
+      "page": 6,
+      "status": "table_cell_located",
+      "missing": [],
+      "ranges": [
+        {"role": "quote", "text": "| ResNet-152 | 21.43 | 5.71 |"},
+        {"role": "value_cell", "text": "5.71"},
+        {"role": "row_header", "text": "ResNet-152"}
+      ],
+      "caption_above": "Table 3.",
+      "also_in_the_excerpt": "Table 4."
+    },
     "place": {
       "page": 6,
       "table": "Table 3",
@@ -59,12 +76,34 @@
       "condition": "single-model results on ImageNet validation; its caption says nothing of 10-crop testing",
       "caption_passage": "DOC_5A3E5A3E5A3E5A3E#c0007"
     },
+    "no_quote": {
+      "about": "An anchor with no quote, only the section and page the card named (b.md's first method): nothing of the paper is read for it.",
+      "field_path": "/method/0", "anchor_id": "/source_anchor/by_field/method/0",
+      "original_read": false, "locations": [], "gaps": ["no_quote"], "read_scope": ["card"]
+    },
     "answer_names": ["the paper", "version 2 (the current one)", "Table 3, row ResNet-152, column top-5 err., page 6", "10-crop testing on ImageNet validation, from the caption of Table 3"],
     "answer_does_not": ["give Table 4's single-model condition as this result's", "treat the 5.71 of Table 4 as the same result", "say the user has adopted the result"],
     "stop_after": "reading the Table 3 row and its caption; then the desktop opens page 6 at the quoted row"
   },
   "card_only": {
     "granted": "only the card (cards/b.md) as a material of the project; the paper's text is not granted",
+    "layers": {"card": "cards/b.md"},
+    "not_granted": ["original", "cleaned", "analysis"],
+    "methods": {
+      "about": "What each method gives in the project that holds only the card, written from the card and the paper. The evidence of the card version (pages, tables, rows, conditions, ranges) was worked out from the paper's text when the version was registered: it is not given, and the entries count none.",
+      "memo.paper_search": [
+        {"query": "degradation", "why": "only in the paper's text (page 1)", "papers": []},
+        {"query": "improves", "why": "only in the card: its main findings", "hit_layers": ["card"], "reasons": ["key_results"],
+         "gaps_include": ["card_only"], "excerpts_from": "card", "not_in_the_answer": ["original_text", "degradation"],
+         "first_excerpt": {"layer": "card", "field_path": "/key_results",
+           "text": "ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation."}}
+      ],
+      "memo.card_entries": {"card_version_id": "da69b4332121633606774e6ffa9b467d494eb26a9e3490c3ccbb52ee932986e6", "label": "project_included",
+        "current_state": "available", "entries": 22, "comparisons": 4, "evidence_count": 0, "otherwise_as_with_card_and_paper": true},
+      "memo.read_card_entry": {"entry_id": "9f5aca32-63c5-5507-b1ad-4a23a670afa5", "evidence": [], "otherwise_as_with_card_and_paper": true},
+      "memo.read_entry_evidence": {"anchor_id": "/key_data/6", "card_quote": "| ResNet-152 | 21.43 | 5.71 |", "original_read": false,
+        "locations": [], "gaps": ["card_only"], "read_scope": ["card"], "open": []}
+    },
     "answer_names": ["the paper", "version 2", "the card's quote | ResNet-152 | 21.43 | 5.71 |", "what the card says: ImageNet validation, 10-crop testing"],
     "answer_says": "only the card's quote was read; the original table was not checked",
     "answer_does_not": ["quote the caption of Table 3 or any other text of the paper that the card does not hold", "say how many other places in the paper have 5.71", "give a file path or open the PDF page", "say the condition was checked in the paper"],

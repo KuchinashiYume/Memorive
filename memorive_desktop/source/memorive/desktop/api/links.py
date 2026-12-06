@@ -2,7 +2,6 @@
 """
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from memorive.desktop.api.system_open import SystemOpenMixin
@@ -25,12 +24,12 @@ class LinksMixin(SystemOpenMixin):
         return self._service.call("service.resolve_locator", {"locator": locator})
 
     def open_developer_sdk(self) -> dict[str, Any]:
-        import sys
-        root=(Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[4])/'integrations/developer'
+        from memorive.research.workspace.developer_api import VERSION, developer_folder
+        root=developer_folder()
         if not (root/'api-v1.schema.json').is_file():
             raise ValueError('DEVELOPER_SDK_MISSING')
         self._open_externally(root)
-        return {'status':'OPENED','api_version':'1.0.0'}
+        return {'status':'OPENED','api_version':VERSION}
 
     def open_local_help(self, kind: str, language: str = 'zh-CN') -> dict[str, Any]:
         from offline_help import open_help_asset
