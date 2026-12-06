@@ -6,6 +6,7 @@ The project holds made-up papers in English. The vector model is a stand-in that
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 
 import pytest
 
@@ -161,6 +162,38 @@ def test_a_changed_file_is_left_out_and_counted(project):
     found = project.index.search("overpotential emission", project.project)
     assert titles(found) == ["Soil study"] and found["stale_excluded"] == 1
 
+
+def test_excerpts_the_words_rank_alike_keep_their_order_when_their_rows_are_written_again(tmp_path):
+    """A rebuild writes the excerpt rows again in another order. Excerpts the words rank alike go by their ids, so the
+    search answers as before: the same excerpts in the same order with the same scores."""
+    def opened():
+        ws = ResearchWorkspace(tmp_path / "workspace", catalog=lambda: [], recover=True)
+        ws.library = tmp_path / "library"
+        return ws
+
+    def found(ws, project):
+        return [(r["id"], r["score"]) for r in ws.index.search("37.5 kPa", project)["results"]]
+
+    ws = opened()
+    ws.library.mkdir()
+    ws.project = project = ws.thread_create()["project"]
+    # Three excerpts of one paper (each ends with the long line), whose words fit the question alike.
+    add(ws, "Plots", "\n".join(f"The membrane of plot {plot} held 37.5 kPa.\n{FILLER * 7}" for plot in ("P1", "P2", "P3")))
+    before = found(ws, project)
+    ws.close()
+    # Ranked alike by their words, each has its own place and score, in the order of the ids.
+    assert len({score for _, score in before}) == 3 and [i for i, _ in before] == sorted(i for i, _ in before)
+    database = sqlite3.connect(tmp_path / "workspace" / "research_workspace_v1.sqlite3")
+    with database:
+        rows = database.execute("SELECT * FROM chunks ORDER BY rowid DESC").fetchall()
+        database.execute("DELETE FROM chunks")
+        database.executemany(f"INSERT INTO chunks VALUES ({','.join('?' * len(rows[0]))})", rows)
+    database.close()
+    ws = opened()
+    try:
+        assert found(ws, project) == before
+    finally:
+        ws.close()
 
 def test_an_empty_project_gives_nothing(tmp_path):
     ws = ResearchWorkspace(tmp_path / "empty", catalog=lambda: [])
