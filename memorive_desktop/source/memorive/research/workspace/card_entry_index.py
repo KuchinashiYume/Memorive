@@ -6,14 +6,18 @@ Both are derived. They are kept in the research workspace database apart from th
 holds them, and clearing them takes no answer's evidence with it. A build reads the versions the project holds of
 each of its papers (paper_reading.held, through the library's card versions, never their folder), the project's
 materials and their excerpts, and replaces the project's rows in one transaction. Its generation is the hash of all
-it read and of the formats of this index and of the entries: the same files give the same generation and the same
-rows, and a new format builds again a card whose bytes did not change. A version whose record or card cannot be read
-is named in the build's unavailable with the library's code and gives no rows; the other versions are built. It
-writes nothing of the library: no entry, version or lineage. Entries a card does not let be cited give no rows
+it read (each material's hash and page layout) and of the formats of this index and of the entries: the same files
+give the same generation and the same rows, and a new format builds again a card whose bytes did not change. A build
+after one that could not read the project's text for a place (source_unavailable: a drive not connected) builds
+again, as the text may be there now. A version whose record or card cannot be read is named in the build's
+unavailable with the library's code and gives no rows; the other versions are built. It writes nothing of the
+library: no entry, version or lineage. Entries a card does not let be cited give no rows
 (research_fields.citable_entries), and no row links one entry to another: a comparison does not say which of the
 key numbers it holds.
 
-search() gives each entry with words of the query in any of its parts once, with all its parts.
+search() gives each entry with words of the query in any of its parts once, with all its parts. built() is build()
+for what adds files or rebuilds the workspace: an error of the build goes to the runtime log, and what asked for it is
+done without the index; the next build makes it.
 """
 from __future__ import annotations
 
@@ -69,14 +73,14 @@ class CardEntryIndex:
                     held.append((source, layers, self.reading.versions.read_version(source, version_id)))
                 except CardVersionDamaged as damaged:
                     unavailable.append({'source_sha256': source, 'card_version_id': version_id, 'code': damaged.code})
-        materials = sorted([a['id'], a['content_hash']] for layers in papers.values() for group in layers.values()
-                           for a in group)
+        materials = sorted([a['id'], a['content_hash'], a.get('structure_binding')] for layers in papers.values()
+                           for group in layers.values() for a in group)
         build = {'generation': digest({'index_format': INDEX_FORMAT, **ENTRY_FIELDS_KEY, 'materials': materials,
                                        'versions': [digest(record) for _s, _l, record in held],
                                        'unavailable': unavailable}),
                  'versions': [[source, record['card_version_id']] for source, _l, record in held],
                  'unavailable': unavailable}
-        if (self.build_of(project) or {}).get('generation') == build['generation']:
+        if (self.build_of(project) or {}).get('generation') == build['generation'] and not self._unread(project):
             return build
         fields, places = self._rows(project, held)
         with self.store.tx() as db:
@@ -130,6 +134,12 @@ class CardEntryIndex:
                     (project, entry['source_sha256'], entry['card_version_id'], entry['entry_id']))]
         return ranked
 
+    def _unread(self, project):
+        """Whether the last build could not read the project's text for a place."""
+        with self.store.read() as db:
+            return db.execute("SELECT 1 FROM card_entry_locations WHERE project_id=? AND status='source_unavailable' "
+                              'LIMIT 1', (project,)).fetchone() is not None
+
     def build_of(self, project):
         """The last build of the project, or None."""
         with self.store.read() as db:
@@ -141,3 +151,17 @@ class CardEntryIndex:
         with self.store.tx() as db:
             for name in NAMES:
                 db.execute(f'DELETE FROM {name}')
+
+
+def built(index, project, step):
+    """index.build(project), or None with the error written to the runtime log (step: what asked for the build)."""
+    try:
+        return index.build(project)
+    except Exception as error:  # the index is derived: the files were added, the workspace rebuilt, without it
+        try:
+            from memorive.platform.logs import log_error
+            log_error('CardEntryIndex', '未能建项目的卡片条目索引(入库或重建照常完成,下次建时补上)', context={
+                'step': step, 'project_id': project, 'error': type(error).__name__})
+        except Exception:  # a log that cannot be written changes nothing
+            pass
+        return None

@@ -106,15 +106,15 @@ def run(data_root, *, check=False):
 
 def _card_entries_again(store):
     """The card entry index of every project cleared and built from the files (card_entry_index.py): the versions
-    that could not be read, by project."""
+    that could not be read, by project. A project whose build fails is logged and left for its next build."""
     from types import SimpleNamespace
-    from memorive.research.workspace.card_entry_index import CardEntryIndex
+    from memorive.research.workspace.card_entry_index import CardEntryIndex, built
     from memorive.research.workspace.evidence import EvidenceIndex
     entries = CardEntryIndex(SimpleNamespace(store=store, index=EvidenceIndex(store)))
     entries.clear()
     unavailable = {}
     for project in store.list('project'):
-        found = entries.build(project['id'])['unavailable']
+        found = (built(entries, project['id'], 'rebuild') or {}).get('unavailable')
         if found:
             unavailable[project['id']] = found
     return {'unavailable': unavailable}

@@ -24,6 +24,7 @@ from memorive.platform.jcs import typed_payload_hash
 from memorive.research.ranking.errors import ContractViolation
 from memorive.documents.card_distillation.entries import ENTRY_PROJECTION_VERSION,card_entries
 from memorive.research.opportunities.facts import CONTEXT_PARTS,EMPTY
+from memorive.documents.card_distillation.card import _KEY_DATA_LABELS
 
 LABELS={'method':'方法','research_question':'研究问题','research_object':'研究对象','key_results':'结果',
         'key_data':'数据','author_conclusion':'作者结论','boundary_conditions':'适用条件',
@@ -36,8 +37,13 @@ FOCUS={'method':r'方法|机理|机制|method|mechanism|procedure',
        'author_limitations_outlook':r'局限|不足|展望|空白|limit|outlook|future|gap'}
 # The shape of the rows a Markdown card's entries give (entry_leaves, registry_path): a change makes every such
 # card's rows again, as a change of entries.ENTRY_PROJECTION_VERSION does, though the card's bytes are unchanged.
-ENTRY_FIELDS_FORMAT=1
+ENTRY_FIELDS_FORMAT=2
 ENTRY_FIELDS_KEY={'projection_version':ENTRY_PROJECTION_VERSION,'entry_fields_format':ENTRY_FIELDS_FORMAT}
+# What a card writes for a part it does not give, in each card language (card.py), and the words of older cards for
+# it (facts.EMPTY); compared without case, and also when said in two of them ("未给/not given").
+NOT_GIVEN={word.casefold() for word in EMPTY}|{labels['not_given'].casefold() for labels in _KEY_DATA_LABELS.values()}
+# The bars between the parts of a key number's sample or stat line ("label: value | label: value"), full-width too.
+BARS=re.compile(r'(\s*[|｜]\s*)')
 
 def ensure_fields(index,artifacts):
     counts={}
@@ -159,7 +165,7 @@ def entry_leaves(kind,value):
                 for key in keys for i,x in enumerate(_items(value.get(key)))]
     else:
         leaves=[(f'/{i}' if isinstance(value,list) else '',x) for i,x in enumerate(_items(value))]
-    given=[(leaf,_given(x)) for leaf,x in leaves]
+    given=[(leaf,_given(x,labelled=kind=='key_data' and leaf in ('/sample','/stat'))) for leaf,x in leaves]
     return [(leaf,said) for leaf,said in given if said]
 
 def registry_path(place):
@@ -178,11 +184,23 @@ def registry_path(place):
         return f'{root}/{parts[1] if len(parts)>1 else 0}'
     return root
 
-def _given(value):
-    """A card's text without the parts it marks as not given ("label: Not given" between " | ")."""
+def _given(value,labelled=False):
+    """A card's text, or nothing when it says the part is not given (NOT_GIVEN). A labelled line without the parts it
+    marks as not given ("subprocess: Not given", "段階/時点：記載なし"), the others and the bars between them as
+    written; the colon and the bar may be full-width, as a model writes them on a Chinese or Japanese card."""
     text=' '.join(str(value).split()) if isinstance(value,(str,int,float)) and not isinstance(value,bool) else ''
-    parts=[part.strip() for part in text.split(' | ')]
-    return ' | '.join(part for part in parts if part and part not in EMPTY and part.rsplit(':',1)[-1].strip() not in EMPTY)
+    if _not_given(text):
+        return ''
+    if not labelled:
+        return text
+    pieces=BARS.split(text)  # parts at even places, the bar before each at the odd place before it
+    kept=[(pieces[n-1] if n else '',part) for n,part in enumerate(pieces)
+          if n%2==0 and part and not _not_given(re.split('[:：]',part)[-1])]
+    return ''.join((bar if i else '')+part for i,(bar,part) in enumerate(kept))
+
+def _not_given(said):
+    words=[word.strip().casefold() for word in said.split('/')]
+    return said.strip().casefold() in NOT_GIVEN or all(word in NOT_GIVEN for word in words)
 
 def _items(value):
     return value if isinstance(value,list) else [value]

@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from memorive.research.ranking import research_fields
+from memorive.research.ranking.research_fields import entry_leaves
 from memorive.research.workspace import card_entry_index, library_bridge
 from memorive.research.workspace.card_entry_index import CardEntryIndex
 from memorive.research.workspace.rebuild import run
@@ -136,6 +138,54 @@ def test_a_paper_found_by_a_word_of_its_card_names_the_entry(desk):
     assert 'comparison_context' in paper['reasons']
 
 
+def test_a_hit_in_an_older_card_is_an_entry_of_that_card_s_version(desk):
+    # 'default' holds card b.md (version 2); it takes a.md (version 1) too, and a card that is no version of the paper.
+    desk.add('default', 'card', 'cards/a.md')
+    add_card(desk, 'default', a_card_with(desk, lambda fields: fields['comparison_context'][0]['groups'].append('plain-77')))
+    call = unpack(desk.window)
+    # plain-56 is only in version 1's first comparison; zero-padding in a comparison of each version.
+    for word, wanted in (('plain-56', {(V1, '/comparison_context/0')}), ('zero-padding', None), ('plain-77', set())):
+        paper, = call('memo.paper_search', project='default', query=word, excerpts_per_paper=5)['papers']
+        named = [e for e in paper['excerpts'] if 'entry_id' in e]
+        assert paper['card']['card_version_id'] == V2
+        assert named if wanted is None else wanted <= {(e['card_version_id'], e['field_path']) for e in named}
+        for shown in named:  # each names the entry of its own version, and the entry holds the word
+            assert shown['entry_id'] == entry_ids(1 if shown['card_version_id'] == V1 else 2)[shown['field_path']]
+            entry = call('memo.read_card_entry', project='default', paper_id=PAPER_ID,
+                         card_version_id=shown['card_version_id'], entry_id=shown['entry_id'])
+            assert word in json.dumps(entry['raw_value'])
+    # The card that is no version: its hit names no entry.
+    assert [e for e in paper['excerpts'] if e['layer'] == 'card'] and named == []
+    assert 'comparison_context' in paper['reasons']
+
+
+def test_what_a_card_does_not_give_is_no_part_in_any_card_language(desk):
+    leaves = lambda kind, value: dict(entry_leaves(kind, value))
+    # Japanese, the colons and bars half-width or full-width.
+    assert leaves('key_data', {'metric': '記載なし', 'value': '記載なし', 'unit': '記載なし',
+                               'sample': '標本/対照群: 記載なし | 段階/時点：記載なし', 'stat': '統計量の種類：記載なし'}) == {}
+    assert leaves('limitation', {'text': '記載なし', 'quote': '記載なし'}) == {}
+    # Chinese with full-width colons and bars, English in capitals, and the two words at once.
+    assert leaves('key_data', {'metric': 'top-1 error', 'value': '21.43', 'unit': '%',
+                               'sample': '样本/对照组：ResNet-152 ｜ 阶段·时段：未给｜子过程: NOT GIVEN',
+                               'stat': '统计类型：单值 | n：未给/not given'}) == {
+        '/metric': 'top-1 error', '/value': '21.43', '/unit': '%', '/sample': '样本/对照组：ResNet-152', '/stat': '统计类型：单值'}
+    # A quote is a part as written, whatever it holds.
+    assert leaves('limitation', {'text': 'n/a', 'quote': '| plain-34 | N/A | 28.54 |'}) == {'/quote': '| plain-34 | N/A | 28.54 |'}
+
+    def nothing_given(fields):
+        fields['key_data'][0].update(metric='記載なし', value='記載なし', unit='記載なし', stat='統計量の種類：記載なし',
+                                     sample='標本/対照群：記載なし ｜ 段階/時点：記載なし')
+        fields['author_limitations_outlook']['limitations'][0]['quote'] = '記載なし'
+
+    project = desk.ws.project_save('Nothing given')['id']
+    add_card(desk, project, a_card_with(desk, nothing_given))
+    assert card_rows(desk, project, '記載なし') == []
+    places = {f['value_locator'] for f in desk.ws.store.list('research_field', project)}
+    assert '/key_data/0' not in places and '/key_data/1' in places
+    assert not [p for p in places if p.startswith('/author_limitations_outlook/limitations/')]
+
+
 @pytest.mark.parametrize('name, word', [('cards/legacy/note.md', 'note'), ('cards/legacy/bad_header.md', 'YAML'),
                                         ('cards/legacy/v5.md', 'Dropout'), ('cards/legacy/v6_empty.md', 'Residual')])
 def test_text_no_entry_may_be_cited_from_is_searched_as_text(desk, name, word):
@@ -178,7 +228,8 @@ def test_a_card_indexed_before_entries_were_is_read_again(desk):
     artifact = desk.materials['default', 'card']
     card_rows(desk, 'default', 'zero-padding')
     state = desk.ws.store.get('research_field_index', artifact)
-    assert (state['status'], state['projection_version'], state['entry_fields_format']) == ('READY', 1, 1)
+    assert (state['status'], state['projection_version'], state['entry_fields_format']) == (
+        'READY', 1, research_fields.ENTRY_FIELDS_FORMAT)
     # A READY record of the same bytes without the entries' format, as an earlier build left it.
     earlier = {k: v for k, v in state.items() if k not in ('projection_version', 'entry_fields_format')}
     desk.ws.store.put('research_field_index', artifact, 'default', dict(earlier, field_count=0, field_ids=[]))
@@ -260,6 +311,44 @@ def test_a_damaged_version_is_named_and_the_others_are_built(desk):
     now = tables(desk, project)
     for name in ('card_entry_fields', 'card_entry_locations'):
         assert now[name] == [row for row in whole[name] if row[2] == V2] and now[name]
+
+
+def test_a_place_that_could_not_be_read_is_looked_up_again(desk, monkeypatch):
+    index = CardEntryIndex(desk.ws)
+    whole = (index.build(desk.first), tables(desk, desk.first))
+    paths = [Path(desk.ws.store.get('artifact', desk.materials[desk.first, layer])['path']) for layer in TEXT]
+    kept = {path: path.read_bytes() for path in paths}
+    for path in paths:  # the drive with the paper's text is not connected
+        path.write_bytes(b'')
+    index.clear()
+    index.build(desk.first)
+    assert {row[9] for row in tables(desk, desk.first)['card_entry_locations']} == {'source_unavailable'}
+    for path, data in kept.items():  # connected again: the same files give the same places
+        path.write_bytes(data)
+    assert (index.build(desk.first), tables(desk, desk.first)) == whole
+    # A material that has a page layout now is built again; with nothing changed, nothing is.
+    made = []
+    monkeypatch.setattr(CardEntryIndex, '_rows', lambda self, project, held: made.append(project) or ([], []))
+    assert index.build(desk.first) == whole[0] and made == []
+    material = desk.ws.store.get('artifact', desk.materials[desk.first, 'cleaned'])
+    desk.ws.store.put('artifact', material['id'], desk.first, dict(material, structure_binding={'structure_id': 'later'}))
+    assert index.build(desk.first)['generation'] != whole[0]['generation'] and made == [desk.first]
+
+
+def test_an_index_that_cannot_be_built_is_logged_and_the_files_stay_added(desk, monkeypatch):
+    logged = []
+    monkeypatch.setattr('memorive.platform.logs.log_error', lambda module, event, **given: logged.append(given['context']))
+
+    def broken(self, project):  # as a version record without the keys of an entry
+        raise KeyError('entries')
+
+    monkeypatch.setattr(CardEntryIndex, 'build', broken)
+    project = desk.ws.project_save('From the library')['id']
+    added = library_add(desk, project, {'CORE_CARD': 'cards/b.md', 'CORE_CLEAN_DOCUMENT': 'paper.md'})
+    assert (added['status'], added['indexed']) == ('PASS', 2) and CardEntryIndex(desk.ws).build_of(project) is None
+    assert logged == [{'step': 'library_add', 'project_id': project, 'error': 'KeyError'}]
+    assert run(desk.root / 'profile')['card_entries'] == {'unavailable': {}}
+    assert {(c['step'], c['error']) for c in logged[1:]} == {('rebuild', 'KeyError')} and len(logged) > 2
 
 
 def test_a_rebuild_builds_the_index_of_every_project_again(desk):

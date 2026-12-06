@@ -13,7 +13,8 @@ and excerpts_per_paper hold for one request: no setting changes.
 The preview reads card versions as the library will keep them, before the library registers them: held() answers
 as the library's resolve_visible_version will for a project, and keeps the shape of what it gives, so callers get
 the same answers when it is replaced. Where an anchor stands in the project's text is entry_evidence.py's. A hit in a
-card is the entry its field row is (research_fields.py); a card no entry is cited from is searched as text.
+card is the entry its field row is (research_fields.py), in the version that card is; a card that is no version the
+project holds, or no entry is cited from, is searched as text.
 """
 from __future__ import annotations
 
@@ -181,13 +182,19 @@ class PaperReading:
             gaps.append('card_unavailable')
         if layers.get('card') and not _has_text(layers):
             gaps.append('card_only')
+        of_card = {version_id: entries}
         excerpts = []
         for row in rows:  # the cleaned text and the original say a passage alike: it is given once
             shown = _excerpt(row, asked)
-            hit = _card_hits(row, entries)[:1] if row['material_layer'] == 'card' else []
+            card = next((a for a in layers.get('card', []) if a['id'] == row['artifact_id']), None)
+            # The project may hold several versions of the card: a hit is an entry of the version its card is.
+            at = self.held(source, [card])['card_version_id'] if card else None
+            if at and at not in of_card:
+                of_card[at] = self._entries(source, at)
+            hit = _card_hits(row, of_card[at])[:1] if at else []
             if hit:  # a hit in a card is the entry it is in, said as the directory says it, not the card's YAML
-                shown.update(text=summary(hit[0]['kind'], hit[0]['raw_value']), entry_id=hit[0]['entry_id'],
-                             field_path=hit[0]['field_path'])
+                shown.update(text=summary(hit[0]['kind'], hit[0]['raw_value']), card_version_id=at,
+                             entry_id=hit[0]['entry_id'], field_path=hit[0]['field_path'])
             if len(excerpts) < keep and all(shown['text'] != e['text'] for e in excerpts):
                 excerpts.append(shown)
         next_calls = []
@@ -203,6 +210,14 @@ class PaperReading:
                 'hit_layers': [layer for layer in LAYERS if any(r['material_layer'] == layer for r in rows)],
                 'reasons': reasons, 'excerpts': excerpts,
                 'indexed_fields': list(dict.fromkeys(_field(e) for e in entries)), 'gaps': gaps, 'next': next_calls}
+
+    def _entries(self, source, version_id):
+        """The entries of a version the project holds; none when it cannot be read now."""
+        try:
+            self.versions.card_snapshot(source, version_id)
+            return self.versions.read_version(source, version_id).get('entries', [])
+        except CardVersionDamaged:
+            return []
 
     # -- memo.card_entries, memo.read_card_entry --
 
@@ -318,9 +333,9 @@ def _card_reasons(row):
 
 
 def _card_hits(row, entries):
-    """The entry a hit in a card is: the one its field row stands in (research_fields.py: a row of a Markdown card is
-    one entry, a row of a JSON card one part of one). A hit in a card's text is no entry: the text of a card that is
-    not admitted, not complete or not a card is searched as text."""
+    """The entry a hit in a card is, of the entries of the version the card is: the one its field row stands in
+    (research_fields.py: a row of a Markdown card is one entry, a row of a JSON card one part of one). A hit in a
+    card's text is no entry: the text of a card that is not admitted, not complete or not a card is searched as text."""
     at = (row.get('card_field') or {}).get('value_locator')
     return [e for e in entries if at and (at == e['field_path'] or at.startswith(e['field_path'] + '/'))]
 
