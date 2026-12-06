@@ -16,13 +16,24 @@ In v3.00 preview, an Agent is the main way to read your papers. An Agent such as
 
 - **Each card is a version of its paper, and its entries keep their ids.** Each card a task delivers becomes a version of the paper (version 1, version 2, …). A key number, a limitation, or a comparison in the card is an entry. A later card that keeps the entry keeps its id, so ids an Agent gave still open the entry after the paper is made into a card again. The versions are kept in `library\card_versions` of the data folder. Paper folders and task files stay as they are.
 
+### Changes from v2.10
+
+v2.10 was not released on its own. Its changes come with v3.00 preview.
+
+- **New installations make cards only.** Analysis (07) is off in a new installation, so processing stops at the card and goes to your review (09). A paper processed this way shows **Base card** in **Current Tasks**, the Inbox and the Library.
+- **Ask an analysis of a card later.** A paper processed without analysis has **Ask an analysis** below **Card** in its details. Write one question in **Ask the card one question**. It runs 06 to 08 as a new task, and each question makes an analysis version with its own Analysis.md, which you confirm on its own.
+- **Keep an attachment in the Library.** Under a file attached in Research Chat, select **Add to library** in the materials panel. It gets a card like a paper from the Inbox and stays in the conversation. Without a model to make the card it shows **No card yet**, and the original can still be read.
+- **The card comes first in the Library.** A paper's card opens in the right panel with its research question, main findings, key numbers with their conditions, and limitations, each with the places in the paper it comes from. The other fields are under **More fields**.
+- **Choose which numbers are checked automatically.** In **Workflow Model Mapping**, select D. Under **Automatic checks**, turn off the kinds you do not want and set **Automatic checks per paper at most** (1 to 200).
+
 ### Before Upgrading
 
-- Install v3.00 preview over v2.10. It uses the v2.10 data folder and adds to it:
+- Install v3.00 preview over v2.01 or v2.10, without uninstalling first. It uses the existing data folder and adds to it:
   - **Card versions are registered.** At the first normal start, Memorive registers the cards you already have as versions, once, in the background, without asking a model. Each card is read from its task's files and checked against its hash. A card made before v3.00 is not matched to any other card, so its entries get new ids. A card in a storage location that is not connected is registered when you refresh the **Library** after connecting the location again.
   - **Each project keeps the card it holds.** A research project reads the version of the card it took in. A newer card of the same paper does not replace it.
   - **The entry index is built when an Agent first searches.** A project's index of card entries is built the first time an Agent searches its papers (`memo_paper_search`), and again when the project takes in material or the workspace is rebuilt.
-- 〔待定：从 v2.01 或更早版本升级的说明〕
+- From v2.01, analysis (07) stays on and processing works as before. For cards only, turn off 07 in **Workflow Model Mapping**.
+- If you are upgrading from v1.03 or an earlier version, read **Before Upgrading** in the [v2.00 release notes](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00) first. Everything there applies.
 - 〔待定：Obsidian、Zotero 插件和浏览器插件的版本〕
 
 ### Known Limitations
@@ -47,13 +58,24 @@ v3.00 预览版里，读论文的主入口是 Agent。Claude Code、Codex 这样
 
 - **每张卡是论文的一个版本，条目的编号跟着走。** 任务交付的每张卡都成为这篇论文的一个版本（第 1 版、第 2 版……）。卡片里的一个关键数字、一条局限或一组对比是一个条目。后来的卡保留了这个条目，编号就不变，所以论文重新制卡后，Agent 以前给的编号还能打开这一条。版本存在资料目录的 `library\card_versions` 里。论文文件夹和任务的文件保持原样。
 
+### v2.10 的变化
+
+v2.10 没有单独发布，它的改动随 v3.00 预览版一起来。
+
+- **新装只做卡片。** 新装时分析（07）是关的，处理做到卡片就交人工判断（09）。这样处理的论文，在「当前任务」、收件箱和资料库里写着「基础卡」。
+- **以后再给卡片补分析。** 没做分析的论文，点开后「卡片」下面有「补分析」一节，在「一句话问这张卡」里写一个问题。它作为新任务跑 06 到 08，每问一次出一个分析版本，各有自己的 Analysis.md，各自确认。
+- **研究问答里的附件可以收进资料库。** 在右边资料栏附件下面点「收进资料库」，它像收件箱里的论文一样做卡片，附件仍留在对话里。没有制卡模型时写着「未制卡」，原文照样可查。
+- **资料库里先看卡片。** 点开一篇，右边先显示卡片：研究问题、主要发现、关键数值和测量条件、局限，每条都能点开原文出处。其余字段收在「更多字段」里。
+- **自己定自动核查哪些数值。** 在「当前流程模型映射」点 D，在「自动核查」里关掉不要的几种，设「每篇最多自动核查」（1 到 200 项）。
+
 ### 升级前请看
 
-- 直接用 v3.00 预览版覆盖安装 v2.10。它照用 v2.10 的资料目录，在里面添这些东西：
+- 直接用 v3.00 预览版覆盖安装 v2.01 或 v2.10，不用先卸载。它照用原来的资料目录，在里面添这些东西：
   - **登记卡片版本。** 第一次正常启动时，Memorive 在后台把已有的卡登记成版本，只做一次，不调模型。每张卡从它的任务文件里读，按哈希核对。v3.00 以前做的卡不和别的卡对应，条目编号都是新的。放在没连上的存储位置里的卡，等你重新连上那个位置、刷新「资料库」时再登记。
   - **项目照旧用它收的那张卡。** 研究项目读的是它当初收进来的那张卡对应的版本，同一篇论文有了更新的卡也不会换掉。
   - **条目索引在 Agent 第一次查时建。** 一个项目的卡片条目索引，在 Agent 第一次在这个项目里查论文（`memo_paper_search`）时建；项目收进新资料、研究资料重建时也会重建。
-- 〔待定：从 v2.01 或更早版本升级的说明〕
+- 从 v2.01 升级的，分析（07）保持开着，处理和原来一样；只想做卡片，到「当前流程模型映射」关掉 07。
+- 从 v1.03 等旧版升级的，先看 [v2.00 说明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)里的「升级前请看」，那里写的都适用。
 - 〔待定：Obsidian、Zotero 插件和浏览器插件的版本〕
 
 ### 已知限制
@@ -78,13 +100,24 @@ v3.00 プレビュー版では、論文を読む主な入口がAgentになる。
 
 - **カードは論文のバージョンになり、項目のIDは引き継がれる。** タスクが届けたカードは、それぞれその論文のバージョン（第1版、第2版……）になる。カードの重要な数値、限界、比較の一つ一つが項目である。後のカードがその項目を残していればIDは変わらないため、論文のカードを作り直した後も、Agentが前に示したIDでその項目を開ける。バージョンはデータフォルダーの`library\card_versions`に保存される。論文フォルダーとタスクのファイルはそのまま残る。
 
+### v2.10 の変更
+
+v2.10は単独では公開していない。その変更はv3.00 プレビュー版に含まれる。
+
+- **新規インストールではカードだけを作る。** 新規インストールでは分析（07）がオフで、処理はカードまで進んで人の確認（09）に回る。こうして処理した論文は、「現在のタスク」、受信箱、ライブラリで「基本カード」と表示される。
+- **カードに後から分析を追加する。** 分析をしなかった論文は、詳細の「カード」の下に「追加分析」の欄がある。「このカードに一つ質問する」に質問を一つ書く。新しいタスクとして06〜08が実行され、質問ごとに分析の版ができる。版ごとにAnalysis.mdがあり、それぞれ確認する。
+- **研究チャットの添付をライブラリに残せる。** 右の資料欄で添付の下にある「ライブラリに追加」を選ぶ。受信箱の論文と同じようにカードが作られ、添付は会話に残る。カードを作るモデルがない場合は「カード未作成」と表示され、原文は読める。
+- **ライブラリではカードが先に出る。** 論文を開くと、右の欄にカードが表示される。研究課題、主な発見、重要な数値と測定条件、限界があり、それぞれ原文の出典を開ける。その他の項目は「その他の項目」にまとめてある。
+- **自動で確認する数値を選べる。** 「現在のフローモデル割り当て」でDを選び、「自動確認」で不要な種類をオフにし、「1 本あたりの自動確認の上限」を設定する（1〜200項目）。
+
 ### アップグレード前に確認する
 
-- v2.10の上にv3.00 プレビュー版のインストーラーをそのまま実行する。v2.10のデータフォルダーをそのまま使い、次のものを加える。
+- v2.01またはv2.10の上にv3.00 プレビュー版のインストーラーをそのまま実行する。先にアンインストールする必要はない。既存のデータフォルダーをそのまま使い、次のものを加える。
   - **カードのバージョンを登録する。** 最初に通常起動したとき、Memoriveは既存のカードをバックグラウンドでバージョンとして登録する。登録は一度だけで、モデルは使わない。各カードはそのタスクのファイルから読み、ハッシュで照合する。v3.00より前に作ったカードはほかのカードと対応付けないため、項目のIDはすべて新しくなる。接続されていない保存場所にあるカードは、その場所を接続し直して「ライブラリ」を更新したときに登録する。
   - **プロジェクトは取り込んだカードを使い続ける。** 研究プロジェクトは、取り込んだカードに対応するバージョンを読む。同じ論文に新しいカードができても置き換わらない。
   - **項目のインデックスは、Agentが最初に検索したときに作る。** プロジェクトのカード項目のインデックスは、Agentがそのプロジェクトで最初に論文を検索したとき（`memo_paper_search`）に作る。プロジェクトに資料を取り込んだときや研究資料を再構築したときにも作り直す。
-- 〔待定：从 v2.01 或更早版本升级的说明〕
+- v2.01からの更新では分析（07）はオンのままで、処理は以前と同じになる。カードだけでよければ「現在のフローモデル割り当て」で07をオフにする。
+- v1.03などの旧版からアップグレードする場合は、先に[v2.00の説明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)の「アップグレード前に確認する」を読む。そこに書いたことはすべて当てはまる。
 - 〔待定：Obsidian、Zotero 插件和浏览器插件的版本〕
 
 ### 既知の制限
