@@ -746,8 +746,7 @@ class LibraryProductController:
                 counts["waiting"] += 1
                 continue
             try:
-                self._register_card(card_ref, kinds, shown=card_ref["job_id"] == shown)
-                counts["registered"] += 1
+                counts["registered"] += self._register_card(card_ref, kinds, shown=card_ref["job_id"] == shown)
             except Exception as error:  # noqa: BLE001 -- one card that cannot be registered leaves the others
                 counts["waiting"] += 1
                 self._note_card_wait(error, source_key, card_ref["job_id"])
@@ -765,9 +764,10 @@ class LibraryProductController:
         return counts
 
     def _register_card(self, card_ref: Mapping[str, Any], kinds: Mapping[str, Mapping[str, Any]], *,
-                       shown: bool) -> None:
+                       shown: bool) -> bool:
         """Registers one card a job delivered, read from the job's products and checked against their hashes, with
-        its chunks (a job that delivered none registers without) and the analysis the job made from it."""
+        its chunks (a job that delivered none registers without) and the analysis the job made from it. False when
+        the card was a version already: the worker registered it after the paper's versions were listed here."""
         def read(entry: Mapping[str, Any]) -> bytes:
             return self.read_core_entry_file(entry, root_field="artifact_root", path_field="private_path",
                                              sha256_field="content_sha256", error_scope="ARTIFACT")[1]
@@ -782,10 +782,10 @@ class LibraryProductController:
         analyses = ([{"job_id": job, "artifact_id": "core-analysis", "sha256": kinds["CORE_ANALYSIS"]["content_sha256"],
                       "based_on_card": dict(card_ref)}] if "CORE_ANALYSIS" in kinds else [])
         delivered, parent = kept_parent(self._job_folder(job)) if self._job_folder is not None else (False, None)
-        self.card_versions.register(
+        return self.card_versions.register(
             card_ref, read(kinds["CORE_CARD"]), chunks, chunks_ref=chunks_ref, parent=parent,
             analysis_versions=analyses, registered_by="delivery" if delivered else "legacy_backfill",
-            current=("move" if delivered else "if_none") if shown else "keep")
+            current=("move" if delivered else "if_none") if shown else "keep")["registered"]
 
     @staticmethod
     def _error_code(error: BaseException) -> str:

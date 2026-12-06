@@ -360,18 +360,11 @@ def version_record(card_ref, card, chunks=None, *, chunks_ref=None, parent=None,
 def passages(rows):
     """{chunk id: {page, section, text, table, condition, header}} of a paper's Chunks.jsonl rows in file order.
     A table passage has the label of its caption (table: 'Table 3'), the rest of the caption (condition) and the
-    cells of its first row (header). A caption is the table's when it stands right before the table, or right after
-    it with no table following; a table two captions would belong to has none."""
+    cells of its first row (header). Which caption is a table's is decided on the whole page, as where an entry is
+    located in a project's text (research/workspace/entry_evidence.py, table_at): a page puts its captions on one
+    side of its tables. A table passage whose tables have no caption, or not the same one, has none."""
     rows = [r for r in rows if isinstance(r, dict) and r.get('chunk_id')]
-    captions = {}
-    for i, row in enumerate(rows):
-        text = str(row.get('text') or '').strip()
-        if row.get('block_type') != 'figure_caption' or not _TABLE_CAPTION.match(text):
-            continue
-        for j in (i + 1, i - 1):
-            if 0 <= j < len(rows) and rows[j].get('block_type') == 'table':
-                captions.setdefault(j, []).append(text)
-                break
+    captions = _captions(rows)
     found = {}
     for i, row in enumerate(rows):
         text = str(row.get('text') or '')
@@ -380,12 +373,36 @@ def passages(rows):
         if row.get('block_type') == 'table':
             first = next((line for line in text.splitlines() if line.strip().startswith('|')), '')
             place['header'] = [cell for _start, _end, cell in _cells(first.strip()) or []] or None
-            if len(captions.get(i, [])) == 1:
-                caption = captions[i][0]
-                label = _TABLE_CAPTION.match(caption)
+            label = _TABLE_CAPTION.match(captions[i]) if i in captions else None
+            if label:
                 place['table'] = re.sub(r'\s+', ' ', label.group(1))
-                place['condition'] = caption[label.end():].strip() or None
+                place['condition'] = captions[i][label.end():].strip() or None
         found[str(row['chunk_id'])] = place
+    return found
+
+
+def _captions(rows):
+    """{row number: caption} of the table passages whose tables have one caption, read in the text of their page:
+    the rows of one page_start in file order, one line after the other."""
+    from memorive.research.workspace.entry_evidence import table_at  # here, not at the top: research.workspace imports this module
+    pages = {}
+    for i, row in enumerate(rows):
+        pages.setdefault(row.get('page_start'), []).append(i)
+    found = {}
+    for numbers in pages.values():
+        texts = [str(rows[i].get('text') or '') for i in numbers]
+        page, start = '\n'.join(texts), 0
+        for i, text in zip(numbers, texts):
+            if rows[i].get('block_type') == 'table':
+                spans, at, in_table = set(), start, False
+                for line in text.split('\n'):
+                    is_row = line.lstrip().startswith('|')
+                    if is_row and not in_table:  # a table begins: its caption
+                        spans.add((table_at(page, at) or {}).get('caption'))
+                    in_table, at = is_row, at + len(line) + 1
+                if len(spans) == 1 and None not in spans:
+                    found[i] = page[slice(*spans.pop())].strip()
+            start += len(text) + 1
     return found
 
 
@@ -438,7 +455,7 @@ def _cell(quote, number, header):
     cells = _cells(quote)
     if not cells or not header or len(cells) != len(header) or len(cells) < 2 or not isinstance(number, dict):
         return None
-    value, unit = str(number.get('value') or '').strip(), str(number.get('unit') or '').strip()
+    value, unit = ('' if number.get(key) is None else str(number.get(key)).strip() for key in ('value', 'unit'))
     forms = {value, value + unit, f'{value} {unit}'} if value else set()
     hits = [i for i, (_s, _e, text) in enumerate(cells) if i and text in forms]
     if len(hits) != 1 or not cells[0][2] or not header[hits[0]]:
