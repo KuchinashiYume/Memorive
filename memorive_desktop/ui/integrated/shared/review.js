@@ -148,26 +148,31 @@
   const tones={GREEN:'green',YELLOW:'yellow',RED:'red'};
   const badgeReports=new WeakMap();
   const riskText=report=>t(report.stale?'历史结果：输入或任务版本已变化':report.color==='RED'?'存在重要疑点，建议优先复核':report.color==='YELLOW'?'存在需要澄清的疑点':report.color==='GREEN'?'已检查范围未见重要疑点':'核查受限，无风险色结论');
-  // The report's badge beside its file says it in a word; the sentence is its tip.
+  // The report's badge beside its file: its colour's dot and a word, the sentence as its tip. Once the report failed
+  // to open, the badge says why (data-report-error) until it opens, also after the language is switched.
   const riskWord=report=>t(report.stale?'已过时':report.color==='RED'?'重要疑点':report.color==='YELLOW'?'需澄清':report.color==='GREEN'?'未见疑点':'核查受限');
   const badgeWords=(button,report)=>{
-    button.replaceChildren(button.firstElementChild,document.createTextNode(riskWord(report)));
-    button.setAttribute('aria-label',riskText(report));
-    button.dataset.desktopTip=riskText(report);
+    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
+    dot.setAttribute('aria-hidden','true');
+    const failed=button.dataset.reportError;
+    button.replaceChildren(dot,document.createTextNode(failed||riskWord(report)));
+    button.setAttribute('aria-label',failed||riskText(report));
+    button.dataset.desktopTip=failed||riskText(report);
   };
   const reportButton=report=>{
     const button=el('button',null,'text-button paper-review-report-risk');
     button.type='button';
     button.dataset.reviewReportId=report.report_id;
     badgeReports.set(button,report);
-    const dot=el('span',null,'status-dot '+(tones[report.color]||'neutral'));
-    dot.setAttribute('aria-hidden','true');
-    button.append(dot);
     badgeWords(button,report);
-    button.addEventListener('click',()=>void openReport(report.report_id).catch(error=>{
-      button.title=error.message;
-      button.textContent=error.message;
-    }));
+    const said=error=>{
+      if(error)button.dataset.reportError=error.message;
+      else delete button.dataset.reportError;
+      badgeWords(button,report);
+    };
+    button.addEventListener('click',()=>void openReport(report.report_id).then(()=>{
+      if(button.dataset.reportError)said(null);
+    },said));
     return button;
   };
   const ruleNames={literal_arithmetic:'印刷算式',numeric_domain:'取值范围',percentage:'比例与计数',sum:'分项合计',sd_se:'SD / SE 关系',cross:'同一量交叉核对',grid_mean:'离散量均值',test_p:'统计量与 p 值',raw_summary:'原始数值摘要',ci_p:'置信区间与 p 值'};
