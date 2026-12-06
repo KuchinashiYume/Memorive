@@ -107,6 +107,38 @@ def test_a_card_made_again_keeps_an_id_only_in_the_same_place(tmp_path):
     assert number["lineage"]["match_basis"] == "same_table_cell"
 
 
+def table_page(*rows: tuple[str, str]) -> dict:
+    """passages() of one page's rows (block type, text), chunk ids c1, c2, ..."""
+    return card_versions_module.passages([{"chunk_id": f"c{n}", "block_type": kind, "page_start": 6, "text": text}
+                                          for n, (kind, text) in enumerate(rows, 1)])
+
+
+TABLE = "| method | top-5 err. |\n|---|---|\n| ResNet-152 | 5.71 |"
+
+
+def test_two_tables_next_to_each_other_take_the_captions_of_their_side_of_the_page():
+    above = table_page(("figure_caption", "Table 3. 10-crop testing"), ("table", TABLE),
+                       ("figure_caption", "Table 4. single-model"), ("table", TABLE))
+    below = table_page(("table", TABLE), ("figure_caption", "Table 3. 10-crop testing"),
+                       ("table", TABLE), ("figure_caption", "Table 4. single-model"))
+
+    tables = lambda found: [(p["table"], p["condition"]) for p in found.values() if p["header"]]
+    assert tables(above) == tables(below) == [("Table 3", "10-crop testing"), ("Table 4", "single-model")]
+
+
+def test_a_key_number_of_zero_is_found_in_its_cell():
+    known = table_page(("figure_caption", "Table 1. Runs that diverged, out of 5 seeds."),
+                       ("table", "| model | diverged |\n|---|---|\n| plain-34 | 2 |\n| ResNet-34 | 0 |"))
+    entry = {"kind": "key_data", "raw_value": {"value": 0, "unit": None},
+             "anchors": [{"anchor_id": "a1", "chunk_id": "c2", "quote": "| ResNet-34 | 0 |"}]}
+
+    [place] = card_versions_module.evidence(entry, known)
+    assert (place["table"], place["row_name"], place["col_name"]) == ("Table 1", "ResNet-34", "diverged")
+    text = known["c2"]["text"]
+    assert {r["role"]: text[r["start"]:r["end"]] for r in place["ranges"]} == {
+        "quote": "| ResNet-34 | 0 |", "value_cell": "0", "row_header": "ResNet-34"}
+
+
 def test_one_delivery_registered_twice_is_one_version(tmp_path):
     versions = CardVersions(tmp_path)
     first = register(versions, "cards/a.md", "sample-job-a")
@@ -375,6 +407,20 @@ def test_a_refresh_registers_the_cards_that_wait_and_a_job_event_does_not(tmp_pa
         assert "card_versions" not in library.controller.call("library.refresh", {})
     assert library.controller.call("library.refresh", {})["card_versions"] == {"registered": 1, "waiting": 0}
     assert library.controller.call("library.refresh", {})["card_versions"] == {"registered": 0, "waiting": 0}
+
+
+def test_a_card_the_worker_registers_meanwhile_is_not_counted_again(tmp_path, monkeypatch):
+    library = Library(tmp_path)
+    library.job("job-a", "cards/a.md", day=1)
+    register = library.versions.register
+
+    def worker_first(card_ref, *args, **options):  # the worker registers it after the library listed the paper
+        register(card_ref, *args, **options)
+        return register(card_ref, *args, **options)
+
+    monkeypatch.setattr(library.versions, "register", worker_first)
+    assert library.controller.call("library.refresh", {})["card_versions"] == {"registered": 0, "waiting": 0}
+    assert [v["job_id"] for v in library.versions.list_versions(SOURCE)["versions"]] == ["job-a"]
 
 
 def test_a_delivery_whose_registration_failed_is_registered_as_it_would_have_been(tmp_path):
