@@ -38,6 +38,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 - Say which paper, which card version, and where: table, row, column, page.
 - Match table title, row, column, metric, unit and test conditions. The same number in another row does not belong to the same result.
 - If a condition is missing, list what is missing.
+- End with the arguments of `memo_read_entry_evidence` on one line, so the user can paste them into the field at the top of the Citations tab on Memorive's research page and open the source: `project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`.
 
 ## When the project includes only cards
 
