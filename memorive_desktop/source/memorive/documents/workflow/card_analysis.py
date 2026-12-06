@@ -27,7 +27,7 @@ import re
 from typing import Any, Mapping
 import uuid
 
-from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, bind_context_profile
+from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, CARD_WITH_ANALYSIS, bind_context_profile
 from memorive.platform.errors import JobNotFound
 
 INPUT_SCHEMA = "MemoriveCardAnalysisInput-v1"
@@ -207,10 +207,13 @@ def bind_retrieval(snapshot: Mapping[str, Any], frozen: Mapping[str, Any]) -> di
 def readiness(provider: Any) -> dict[str, Any]:
     """Whether an analysis can be asked now and, if not, which step stops it and why: {node_id, reason_code} with
     MODEL_NOT_CONFIGURED or MODEL_CREDENTIAL_MISSING for 07, and for 08 when it is on (workflow_mapping.py). The
-    models of the card steps do not count. Reads the settings only: no task, no model call."""
+    models of the card steps do not count. analysis_on: whether the analysis step (07) is on in the workflow
+    settings, which new tasks follow; the desktop offers a question only then (the author's choice of 2026-12-06),
+    a request is not refused for it. Reads the settings only: no task, no model call."""
     snapshot = provider(ANALYSIS_FOR_CARD)
     return {"ready": snapshot.get("configuration_ready") is True,
-            "blockers": deepcopy(list(snapshot.get("readiness_reasons") or []))}
+            "blockers": deepcopy(list(snapshot.get("readiness_reasons") or [])),
+            "analysis_on": provider()["workflow_definition"]["processing_plan"]["kind"] == CARD_WITH_ANALYSIS}
 
 
 def _receipt(item: Mapping[str, Any], intent: Mapping[str, Any], *, replayed: bool) -> dict[str, Any]:
