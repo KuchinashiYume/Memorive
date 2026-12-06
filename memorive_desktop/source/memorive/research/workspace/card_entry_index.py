@@ -63,7 +63,7 @@ class CardEntryIndex:
         held, unavailable = [], []
         for source in sorted(papers):
             layers = papers[source]
-            seen = self.reading.held(source, layers.get('card', []))
+            seen = self.reading.held(project, source, layers.get('card', []))
             if seen['current_state'] == 'missing' and not seen['readable_history']:
                 unavailable.append({'source_sha256': source, 'card_version_id': None, 'code': 'PAPER_LIST_UNREADABLE'})
             for version in seen['readable_history']:

@@ -138,6 +138,33 @@ def test_a_paper_found_by_a_word_of_its_card_names_the_entry(desk):
     assert 'comparison_context' in paper['reasons']
 
 
+def test_a_card_s_entries_find_its_paper_when_the_excerpts_do_not(desk, monkeypatch):
+    # One search gives 24 papers at most, and a card's rows may rank below the paper's other passages: the entries
+    # the card entry index finds still find the paper, each shown as its own row, which memo.read_evidence opens.
+    call = unpack(desk.window)
+    call('memo.paper_search', project='default', query='zero-padding')  # a search makes the card's rows
+    monkeypatch.setattr(desk.ws.index, 'search', lambda *args, **kwargs: {'results': []})
+    paper, = call('memo.paper_search', project='default', query='zero-padding', excerpts_per_paper=5)['papers']
+    named = [e for e in paper['excerpts'] if 'entry_id' in e]
+    assert paper['hit_layers'] == ['card'] and named and len(named) == len(paper['excerpts'])
+    assert {e['card_version_id'] for e in named} == {V2} and 'comparison_context' in paper['reasons']
+    for shown in named:
+        assert shown['entry_id'] == entry_ids(2)[shown['field_path']]
+        assert 'zero-padding' in call('memo.read_evidence', project='default', evidence_id=shown['evidence_id'])['text']
+
+def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
+    # Each excerpt carries its material's title ("... · card"); 'card' is in no entry. The card's rows it finds are
+    # shown as the entries they are of, and the next step opens the first of them.
+    call = unpack(desk.window)
+    for project in (desk.card_only, 'default'):
+        paper, = call('memo.paper_search', project=project, query='card')['papers']
+        assert paper['hit_layers'] == ['card'] and paper['excerpts']
+        assert all(e['card_version_id'] == V2 and e['entry_id'] == entry_ids(2)[e['field_path']] for e in paper['excerpts'])
+        assert {e['field_path'].split('/')[1] for e in paper['excerpts']} <= set(paper['reasons'])
+        opening = paper['next'][1]
+        assert opening['method'] == 'memo.read_evidence'
+        assert opening['arguments']['evidence_id'] == paper['excerpts'][0]['evidence_id'] and call(**opening)['text']
+
 def test_a_number_asked_with_its_percent_sign_finds_the_number(desk):
     # The tables write 5.71 under a header with (%); the card writes the value and its unit apart.
     call = unpack(desk.window)

@@ -7,14 +7,16 @@ for the window's research page; the answers have one shape.
 A project's papers are its active materials made from a paper, grouped by the paper's source hash (written in
 upper case, as jobs record it); their layers are those of library_bridge.MATERIAL_LAYERS. Material of a temporary
 conversation is no paper of a project. Card versions are the library's (documents/library/card_versions.py), in the
-library folder of the data root the workspace belongs to. The search keeps no record of the query, and paper_limit
-and excerpts_per_paper hold for one request: no setting changes.
+library folder of the data root the workspace belongs to, where the document worker registers them. The versions a
+project holds are the library's answer for the project's card materials (resolve_visible_version), each material
+with the job it was added from where it keeps one. Where an anchor stands in the project's text is
+entry_evidence.py's.
 
-The preview reads card versions as the library will keep them, before the library registers them: held() answers
-as the library's resolve_visible_version will for a project, and keeps the shape of what it gives, so callers get
-the same answers when it is replaced. Where an anchor stands in the project's text is entry_evidence.py's. A hit in a
-card is the entry its field row is (research_fields.py), in the version that card is; a card that is no version the
-project holds, or no entry is cited from, is searched as text.
+A search finds passages by words (research_ranking, through the evidence index), which give the order of papers and
+of their excerpts; the entries of the cards that hold words of the query are the card entry index's
+(card_entry_index.py, built again first when what it is made from changed), each in the version its card is. A
+card that is no version the project holds, or no entry is cited from, is searched as text. The search keeps no
+record of the query, and paper_limit and excerpts_per_paper hold for one request: no setting changes.
 """
 from __future__ import annotations
 
@@ -59,7 +61,8 @@ class PaperReading:
 
     @cached_property
     def versions(self):
-        """The card versions of the data root this workspace is part of; None for a workspace of its own."""
+        """The library's card versions (LIBRARY/card_versions of the data root this workspace is part of, as the
+        document worker and the library open them); None for a workspace of its own."""
         workspace = Path(self.ws.store.root)
         try:
             folders = ProfileFolderManager(workspace.parents[1])
@@ -79,34 +82,18 @@ class PaperReading:
                 found.setdefault(source.upper(), {}).setdefault(layer, []).append(artifact)
         return found
 
-    def held(self, source, cards):
-        """The card versions of a paper the project holds, as the library's resolve_visible_version answers for a
-        project: {card_version_id, current_state, label, readable_history, matched_by}; card_version_id is the latest
-        held. Each card material is one version: the version of the material's job with the card's hash (paper.json's
-        card_sha256); for a material added before materials kept their job, the version with the card's hash, of
-        several with the same bytes the one of the lowest revision (matched_by card_hash_only while any material is
-        such). The other versions are not the project's."""
-        none = {'card_version_id': None, 'current_state': None, 'label': LABEL, 'readable_history': [],
-                'matched_by': 'job_and_card_hash' if cards and all(c.get('job_id') for c in cards) else 'card_hash_only'}
+    def held(self, project, source, cards):
+        """The card versions of a paper the project holds: the library's resolve_visible_version for the project's card
+        materials, {card_version_id (the latest held), current_state, label, readable_history, matched_by}. Each
+        material is given with the job it was added from (None for one added before materials kept it) and its card
+        hash in upper case. No card material, or a workspace of its own, holds none."""
         if self.versions is None or not cards:
-            return none
-        try:
-            listed = (self.versions.list_versions(source) or {}).get('versions', [])
-        except CardVersionDamaged:
-            return dict(none, current_state='missing')
-        picked = {}
-        for card in cards:
-            same = [v for v in listed if str(v.get('card_sha256')).upper() == str(card['content_hash']).upper()
-                    and (not card.get('job_id') or v.get('job_id') == card['job_id'])]
-            if same:
-                first = min(same, key=lambda v: v['revision'])
-                picked[first['card_version_id']] = first
-        held = sorted(picked.values(), key=lambda v: v['revision'])
-        if not held:
-            return none
-        latest = held[-1]['card_version_id']
-        return dict(none, card_version_id=latest, current_state=self._state(source, latest),
-                    readable_history=[{'card_version_id': v['card_version_id'], 'revision': v['revision']} for v in held])
+            return {'card_version_id': None, 'current_state': None, 'label': LABEL, 'readable_history': [],
+                    'matched_by': None}
+        materials = [{'job_id': card.get('job_id'), 'content_hash': str(card['content_hash']).upper()}
+                     for card in cards]
+        return self.versions.resolve_visible_version(
+            {'kind': 'project', 'project_id': project, 'card_materials': materials}, source)
 
     def _state(self, source, version_id):
         try:
@@ -126,7 +113,7 @@ class PaperReading:
         """(source, layers, version id, current_state, record, held()) of the version named, or of the one the project
         holds; record is None when the version cannot be read now. A version the project does not hold is not found."""
         source, layers = self._paper(project, paper_id)
-        held = self.held(source, layers.get('card', []))
+        held = self.held(project, source, layers.get('card', []))
         wanted = (card_version_id or held['card_version_id'] or '').lower()
         if wanted not in {v['card_version_id'].lower() for v in held['readable_history']}:
             raise ValueError('CARD_VERSION_NOT_FOUND')
@@ -138,7 +125,8 @@ class PaperReading:
 
     def paper_search(self, project, query, artifact_ids=None, paper_limit=8, excerpts_per_paper=2):
         """Papers that fit the query, best first: excerpts are found by words only (no model, no vectors) and gathered
-        by paper before papers are counted, so a paper's other layers take no other paper's place."""
+        by paper before papers are counted, so a paper's other layers take no other paper's place. A paper only the
+        entries of its card find comes after those the excerpts find; one with nothing to show is no result."""
         request = {'paper_limit': paper_limit, 'excerpts_per_paper': excerpts_per_paper}
         papers = self.papers(project, None if artifact_ids is None else set(artifact_ids))
         of = {a['id']: source for source, layers in papers.items() for group in layers.values() for a in group}
@@ -149,32 +137,111 @@ class PaperReading:
                                         policy_config=config, record=False, per_document=per_paper,
                                         local=True)['results'] if materials else []
 
+        cards = self._entry_hits(project, query, papers)
         order = []
         for row in find(of, 24, 1):  # the best excerpt of each paper first
             if of[row['artifact_id']] not in order:
                 order.append(of[row['artifact_id']])
-        found = []
-        for source in order[:paper_limit]:
+        searched = len(order)
+        order += [source for source, card in cards.items() if card['entries'] and source not in order]
+        found, tried = [], 0
+        for source in order:
+            if len(found) == paper_limit:
+                break
+            tried += 1
             layers = papers[source]
             rows = find({a['id'] for group in layers.values() for a in group}, 24, excerpts_per_paper)
-            found.append(self._found(project, query, source, layers, rows, excerpts_per_paper))
+            paper = self._found(project, query, source, layers, rows, cards.get(source), excerpts_per_paper)
+            if paper['excerpts']:
+                found.append(paper)
         # 24 papers is all one search gives: there may be more.
-        return {'papers': found, 'truncated': len(order) > paper_limit or len(order) >= 24, 'request': request,
-                'gaps': [] if order else ['no_shared_terms']}
+        return {'papers': found, 'truncated': tried < len(order) or searched >= 24, 'request': request,
+                'gaps': [] if found else ['no_shared_terms']}
 
-    def _found(self, project, query, source, layers, rows, keep):
+    def _entry_hits(self, project, query, papers):
+        """{source: {versions: {card material id: version id}, entries: [hit]}} of the papers whose chosen cards are
+        versions the card entry index holds: the entries of those versions with words of the query
+        (CardEntryIndex.search), best first. Papers are ranked by the order their first entry comes in. A project
+        whose index cannot be built now has none: its cards are searched as text."""
+        from memorive.research.workspace.card_entry_index import CardEntryIndex, built  # it reads versions here
+        index = CardEntryIndex(self.ws)
+        build = built(index, project, 'paper_search')
+        indexed = {(source, version_id) for source, version_id in (build or {}).get('versions', [])}
+        cards, first = {}, {}
+        for source, layers in papers.items():
+            versions = {card['id']: self.held(project, source, [card])['card_version_id']
+                        for card in layers.get('card', [])}
+            versions = {card: at for card, at in versions.items() if (source, at) in indexed}
+            if versions:
+                cards[source] = {'versions': versions, 'entries': []}
+        for hit in index.search(project, query, limit=None) if cards else []:
+            card = cards.get(hit['source_sha256'])
+            if card and hit['card_version_id'] in card['versions'].values():
+                card['entries'].append(hit)
+                first.setdefault(hit['source_sha256'], len(first))
+        return {source: cards[source] for source in sorted(cards, key=lambda source: first.get(source, len(first)))}
+
+    def _found(self, project, query, source, layers, rows, cards, keep):
+        """One Paper. A row of the excerpt search in a card the index holds stands for the entry it is in: the entry
+        the index found the words in, or, for words the excerpt search reads beside the entry's parts (the material's
+        title is in each of its rows), the entry the row is of. The other entries the index found follow the rows."""
         paper_id = paper_row_id(source)
-        held = self.held(source, layers.get('card', []))
+        held = self.held(project, source, layers.get('card', []))
         version_id = held['card_version_id']
         record = self.versions.read_version(source, version_id) if held['current_state'] == 'available' else {}
         entries = record.get('entries', [])
+        versions, hits = (cards or {}).get('versions', {}), (cards or {}).get('entries', [])
+        of_version = {version_id: entries}
         asked = set(words(query))
-        reasons = []
+        reasons, excerpts, opened, shown, hit_layers = [], [], [], set(), {'card'} if hits else set()
+
+        def reason(word):
+            if word not in reasons:
+                reasons.append(word)
+
+        def show(row, excerpt):  # the cleaned text and the original say a passage alike: it is given once
+            if len(excerpts) < keep and all(excerpt['text'] != e['text'] for e in excerpts):
+                excerpts.append(excerpt)
+                opened.append(row)
+
+        def entries_of(at):
+            if at not in of_version:
+                of_version[at] = self._entries(source, at)
+            return of_version[at]
+
+        def as_entry(row, at, entry):  # said as the directory says it, not the card's lines
+            shown.add((at, entry['entry_id']))
+            reason(_field(entry))
+            show(row, dict(_excerpt(row, asked), text=summary(entry['kind'], entry['raw_value']), card_version_id=at,
+                           entry_id=entry['entry_id'], field_path=entry['field_path']))
+
         for row in rows:
             layer = row['material_layer']
-            for reason in (_card_reasons(row) if layer == 'card' else [REASONS[layer]]):
-                if reason not in reasons:
-                    reasons.append(reason)
+            hit_layers.add(layer)
+            at = versions.get(row['artifact_id']) if layer == 'card' and row.get('card_field') else None
+            if at:  # a row of an entry: the entry the index found the words in, else the entry the row is of
+                place = row['card_field']['value_locator']
+                named = [h['entry_id'] for h in hits if h['card_version_id'] == at and _in(place, h['field_path'])]
+                entry = next((e for e in entries_of(at) if e['entry_id'] in named), None) or next(
+                    (e for e in entries_of(at) if _in(place, e['field_path'])), None)
+                if entry is not None:
+                    as_entry(row, at, entry)
+                    continue
+            for word in (_card_reasons(row) if layer == 'card' else [REASONS[layer]]):
+                reason(word)
+            show(row, _excerpt(row, asked))
+        rest = [h for h in hits if (h['card_version_id'], h['entry_id']) not in shown]
+        places = self._entry_rows([card for card, at in versions.items()
+                                   if at in {h['card_version_id'] for h in rest}]) if rest else {}
+        for hit in rest:
+            at = hit['card_version_id']
+            row = next((r for (card, place), r in places.items() if versions[card] == at
+                        and _in(place, hit['field_path'])), None)
+            entry = next((e for e in entries_of(at) if e['entry_id'] == hit['entry_id']), None)
+            if row is None or entry is None:  # no row of the entry in the excerpt index: the field is named
+                reason(_field(hit))
+            else:
+                as_entry(row, at, entry)
         gaps = []
         if not layers.get('card'):
             gaps.append('no_card')
@@ -182,34 +249,36 @@ class PaperReading:
             gaps.append('card_unavailable')
         if layers.get('card') and not _has_text(layers):
             gaps.append('card_only')
-        of_card = {version_id: entries}
-        excerpts = []
-        for row in rows:  # the cleaned text and the original say a passage alike: it is given once
-            shown = _excerpt(row, asked)
-            card = next((a for a in layers.get('card', []) if a['id'] == row['artifact_id']), None)
-            # The project may hold several versions of the card: a hit is an entry of the version its card is.
-            at = self.held(source, [card])['card_version_id'] if card else None
-            if at and at not in of_card:
-                of_card[at] = self._entries(source, at)
-            hit = _card_hits(row, of_card[at])[:1] if at else []
-            if hit:  # a hit in a card is the entry it is in, said as the directory says it, not the card's YAML
-                shown.update(text=summary(hit[0]['kind'], hit[0]['raw_value']), card_version_id=at,
-                             entry_id=hit[0]['entry_id'], field_path=hit[0]['field_path'])
-            if len(excerpts) < keep and all(shown['text'] != e['text'] for e in excerpts):
-                excerpts.append(shown)
         next_calls = []
         if entries:
             next_calls.append(_call('memo.card_entries', project=project, paper_id=paper_id, card_version_id=version_id))
-        if rows:
-            next_calls.append(_call('memo.read_evidence', project=project, evidence_id=rows[0]['id'],
-                                    expected_hash=rows[0]['content_hash']))
         materials = [a for layer in LAYERS for a in layers.get(layer, [])]
+        if opened:  # the passage of the first excerpt shown
+            first = opened[0]
+            next_calls.append(_call('memo.read_evidence', project=project, evidence_id=first['id'], expected_hash=next(
+                a['content_hash'] for a in materials if a['id'] == first['artifact_id'])))
         return {'paper_id': paper_id, 'source_sha256': source, 'title': record.get('title') or materials[0]['title'],
                 'card': {'card_version_id': version_id, 'label': LABEL, 'current_state': held['current_state']}
                 if version_id else None,
-                'hit_layers': [layer for layer in LAYERS if any(r['material_layer'] == layer for r in rows)],
+                'hit_layers': [layer for layer in LAYERS if layer in hit_layers],
                 'reasons': reasons, 'excerpts': excerpts,
                 'indexed_fields': list(dict.fromkeys(_field(e) for e in entries)), 'gaps': gaps, 'next': next_calls}
+
+    def _entry_rows(self, card_ids):
+        """{(card material id, value_locator): row} of the rows the excerpt index made of the cards' entries
+        (research_fields.py), with what an excerpt is cut from: an entry the search rows did not give is shown as its
+        row, which memo.read_evidence opens."""
+        found = {}
+        with self.ws.store.read() as db:
+            for card in card_ids:
+                state = self.ws.store.get('research_field_index', card, db=db) or {}
+                for field_id in state.get('field_ids') or []:
+                    field = self.ws.store.get('research_field', field_id, db=db)
+                    row = db.execute('SELECT id, artifact_id, text, page, line_start FROM chunks WHERE id=?',
+                                     (field_id,)).fetchone()
+                    if field and row:
+                        found.setdefault((card, field['value_locator']), dict(row, material_layer='card'))
+        return found
 
     def _entries(self, source, version_id):
         """The entries of a version the project holds; none when it cannot be read now."""
@@ -332,12 +401,10 @@ def _card_reasons(row):
     return [row['card_field']['field_path'].split('/')[0]] if row.get('card_field') else ['card']
 
 
-def _card_hits(row, entries):
-    """The entry a hit in a card is, of the entries of the version the card is: the one its field row stands in
-    (research_fields.py: a row of a Markdown card is one entry, a row of a JSON card one part of one). A hit in a
-    card's text is no entry: the text of a card that is not admitted, not complete or not a card is searched as text."""
-    at = (row.get('card_field') or {}).get('value_locator')
-    return [e for e in entries if at and (at == e['field_path'] or at.startswith(e['field_path'] + '/'))]
+def _in(place, field_path):
+    """Whether a card's field row at place (research_fields.py's value_locator) is of the entry at field_path: a row
+    of a Markdown card is one entry, a row of a JSON card one part of one."""
+    return place == field_path or place.startswith(field_path + '/')
 
 
 def _excerpt(row, asked):
