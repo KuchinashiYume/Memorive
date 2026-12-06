@@ -95,7 +95,7 @@ def card_view(card, chunk_places=None):
         'outlook': [_quoted(entry, known) for entry in aux.get('outlook') or []],
         'comparisons': [{k: [str(x) for x in v] if isinstance(v, list) else _plain(v)
                          for k, v in entry.items() if not _missing(v)}
-                        for entry in fields.get('comparison_context') or [] if isinstance(entry, dict)],
+                        for entry in _comparisons(fields.get('comparison_context')) if isinstance(entry, dict)],
         'machine': {name: fields[name] for name in MACHINE_FIELDS if name in fields},
         'chunks_known': bool(known),
     }
@@ -111,6 +111,11 @@ def cited_places(card, rows):
     known = places(rows)
     view = card_view(card, known)
     return {cid: known[cid] for cid in set(_chunks_of(view)) if cid in known} if view else {}
+
+
+def _comparisons(value):
+    # v4 cards wrote one comparison as a mapping; later cards write a list.
+    return [value] if isinstance(value, dict) else value or []
 
 
 def _missing(value):
