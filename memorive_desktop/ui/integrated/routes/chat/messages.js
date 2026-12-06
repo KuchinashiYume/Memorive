@@ -28,6 +28,8 @@ Memorive.i18n.define({
   'chat.entry.paste': ['贴 Agent 给的编号，回到原文', 'Paste the ids an Agent gave to open the source', 'Agent が示した ID を貼ると原文を開きます'],
   'chat.entry.unknown': ['没认出编号', 'No ids found', 'ID が見つかりません'],
   'chat.entry.gone': ['这个项目里没有这一条', 'This project does not hold this entry', 'このプロジェクトにこの項目はありません'],
+  'chat.entry.project_unknown': ['编号里的项目认不出来', 'The project in the ids is not known', 'ID のプロジェクトが分かりません'],
+  'chat.entry.no_such_place': ['出处对不上', 'Source not in this entry', '出典が合いません'],
   'chat.entry.unreadable': ['这张卡现在读不了', 'This card cannot be read now', 'このカードは今は読めません'],
   'chat.entry.review': ['待复核', 'To review', '要確認'],
   'chat.entry.card_only': ['只有卡片，没读原文', 'Card only; the paper was not read', 'カードのみ。原文は読んでいません'],

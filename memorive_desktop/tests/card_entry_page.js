@@ -28,7 +28,7 @@ class El {
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   fire(type, event = {}) { for (const fn of this.listeners[type] || []) fn({preventDefault() {}, ...event}); }
   scrollIntoView() {}
-  select() {}
+  select() { this.selected = true; }
   get classList() {
     const list = () => this.className.split(/\s+/).filter(Boolean), set = l => { this.className = l.join(' '); };
     return {contains: c => list().includes(c), add: c => set([...new Set([...list(), c])]), remove: c => set(list().filter(x => x !== c)),
@@ -145,6 +145,20 @@ async function test(scenario, given) {
     assert.deepEqual(chat.idsIn(`论文 ${ids.paper_id}，卡片版本 ${ids.card_version_id}，条目 ${ids.entry_id}，出处 \`${ids.anchor_id}\`。`),
       {paper_id: ids.paper_id, card_version_id: ids.card_version_id, entry_id: ids.entry_id, anchor_id: ids.anchor_id});
     assert.deepEqual(chat.idsIn('5.71% in Table 3, 12/06'), {});
+    // In Markdown bold or with underscores around them, and a call whose arguments are an escaped JSON string: the
+    // marks and escapes are no part of an id, and the project is kept.
+    const shown = Object.entries(ids).map(([name, id]) => `${name}: **${id}**`).join(', ');
+    assert.deepEqual(chat.idsIn(shown), ids);
+    assert.deepEqual(chat.idsIn(Object.entries(ids).map(([name, id]) => `**${name}**: ${id}`).join(', ')), ids);
+    assert.deepEqual(chat.idsIn(`__project__: ${ids.project}, paper_id: __${ids.paper_id}__, card_version_id: ${ids.card_version_id}, entry_id: ${ids.entry_id}, anchor_id: ${ids.anchor_id}`), ids);
+    const named = {...ids, project: 'default'};  // a project id that has not the shape of a new one
+    assert.deepEqual(chat.idsIn(JSON.stringify({name: 'memo_read_entry_evidence', arguments: JSON.stringify(named)})), named);
+    // By shape the last one written counts, and a web address is no anchor.
+    assert.deepEqual(chat.idsIn(`源文件 ${'1e'.padEnd(64, 'f')}，见 https://example.org/paper。论文 ${ids.paper_id}，卡片版本 ${ids.card_version_id}，条目 ${ids.entry_id}，出处 ${ids.anchor_id}`),
+      {paper_id: ids.paper_id, card_version_id: ids.card_version_id, entry_id: ids.entry_id, anchor_id: ids.anchor_id});
+    assert.equal(chat.idsIn(`见 https://example.org/paper/6`).anchor_id, undefined);
+    // A project named whose value cannot be read is not the open project: it is said to be unreadable.
+    assert.equal(chat.idsIn(`project: , paper_id: ${ids.paper_id}, card_version_id: ${ids.card_version_id}, entry_id: ${ids.entry_id}`).project, null);
     return;
   }
   await openProject(given.open || given.project);
@@ -154,13 +168,17 @@ async function test(scenario, given) {
     await paste('top-5 error 5.71%');
     await settled();
     assert.equal(said.textContent, 'chat.entry.unknown');
-    // Ids this project does not hold, an anchor the entry does not have: the page says the project does not hold it.
-    for (const text of given.pastes) {
+    // Ids this project does not hold, an anchor the entry does not have, a project the ids name that is unknown or
+    // cannot be read: each said as it is.
+    for (const [text, message] of given.pastes) {
       said.textContent = '';
       await paste(text);
       await until(() => said.textContent);
-      assert.equal(said.textContent, 'chat.entry.gone', text);
+      assert.equal(said.textContent, message, text);
     }
+    // The entry with an anchor it does not have is drawn, its places folded.
+    assert.ok(list.querySelector('.memo-entry'));
+    assert.equal(list.querySelector('.memo-entry-evidence'), null);
     return;
   }
   await paste(given.paste);
@@ -179,6 +197,7 @@ async function test(scenario, given) {
   assert.ok(row.querySelector('.desktop-menu-chevron'));
   assert.equal(row.querySelector('.memo-entry-quote').textContent, expected.quote);
   const evidence = place.querySelector('.memo-entry-evidence');
+  assert.equal(field.selected, true);  // the next paste takes the place of these ids
   if (scenario === 'card-only') {
     // Only the card's quote, said to be the card's: no place, nothing in bold, nothing to open outside.
     assert.deepEqual(words(evidence), ['chat.entry.card_only', expected.quote]);

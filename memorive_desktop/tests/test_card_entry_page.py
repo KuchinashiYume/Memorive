@@ -88,10 +88,14 @@ def test_with_only_the_card_the_page_says_the_paper_was_not_read(desk):
 
 def test_ids_no_project_holds_are_said_to_be_missing(desk):
     other = "00000000-0000-5000-8000-000000000000"
+    named = ", ".join(f"{name}: {value}" for name, value in IDS.items())
     calls = run("misses", {"project": "default", "pastes": [
-        json.dumps({**IDS, "entry_id": other}),
-        json.dumps({**IDS, "anchor_id": "/key_data/99"}),
-        json.dumps({**IDS, "project": "project_gone"}),
+        [json.dumps({**IDS, "entry_id": other}), "chat.entry.gone"],
+        [json.dumps({**IDS, "project": "project_gone"}), "chat.entry.project_unknown"],
+        ["project: **Card only**, " + named, "chat.entry.project_unknown"],
+        ["project: , " + named, "chat.entry.project_unknown"],
+        [json.dumps({**IDS, "anchor_id": "/key_data/99"}), "chat.entry.no_such_place"],
     ]}, desk)
-    # Words with no ids call nothing; the entry with an anchor it does not have is read, its place is not.
-    assert calls == ["memo.state", "memo.read_card_entry", "memo.read_card_entry", "memo.read_card_entry"]
+    # Words with no ids and a project named that is not one of the program's call nothing; the entry with an anchor it
+    # does not have is read, its place is not.
+    assert calls == ["memo.state"] + ["memo.read_card_entry"] * 2

@@ -66,17 +66,21 @@
     return passage;
   }
 
-  // The ids in what was pasted, by name (a call or its arguments as JSON, name: value, name=value), else by their
-  // shape (the forms the service gives them); trailing punctuation of a sentence is not part of an id.
+  // The ids in what was pasted, by name (a call or its arguments as JSON, escaped or not, name: value, name=value, in
+  // Markdown bold or not), else by their shape (the forms the service gives them; the last one written, as the guide has
+  // an Agent end its answer with them, and a web address is no anchor). Underscores around an id and the stop of a
+  // sentence are not part of it. A project named whose value cannot be read is null.
   const NAMES=['project','paper_id','card_version_id','entry_id','anchor_id'];
-  const SHAPES={project:/\bproject_[\w-]+/,paper_id:/\bcore-product-[0-9a-f]{24}\b/i,card_version_id:/\b[0-9a-f]{64}\b/i,
-    entry_id:/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,anchor_id:/(?<=^|[\s`'"(（:：])\/[\w./-]+/};
-  function idsIn(text){
-    const ids={};
+  const SHAPES={project:/\bproject_[\w-]+/g,paper_id:/\bcore-product-[0-9a-f]{24}\b/gi,card_version_id:/\b[0-9a-f]{64}\b/gi,
+    entry_id:/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,anchor_id:/(?<=^|[\s`'"(（:：])\/(?=\w)[\w./-]+/g};
+  function idsIn(pasted){
+    const text=pasted.replace(/[\\*]/g,''),ids={};  // no id holds a backslash or a star: escapes and bold go
     for(const name of NAMES){
-      const named=text.match(new RegExp('\\b'+name+'\\b["\'`]?\\s*[:=：]\\s*["\'`]?([^\\s"\'`,;，；{}]+)')),
-        found=named?named[1]:text.match(SHAPES[name])?.[0];
-      if(found)ids[name]=found.replace(/[.。、)）\]]+$/,'');
+      const label='(?<![\\w-])_{0,2}'+name+'_{0,2}["\'`]?\\s*[:=：]\\s*',
+        named=text.match(new RegExp(label+'["\'`]?([^\\s"\'`,;，；{}]+)')),
+        id=(named?named[1]:[...text.matchAll(SHAPES[name])].pop()?.[0])?.replace(/^_+/,'').replace(/[_.。、)）\]]+$/,'');
+      if(id)ids[name]=id;
+      else if(name==='project'&&new RegExp(label).test(text))ids.project=null;
     }
     return ids;
   }
@@ -104,12 +108,16 @@
 
   // -- the entry named by what was pasted --
   async function open(text){
-    const ids=idsIn(String(text||''));
+    const ids=idsIn(String(text||'')),mine=++ticket,from=chat.project;
+    // A project the ids name is one of the program's (the page's list of them), or it is said to be unknown: never
+    // the open project in its place.
+    if(ids.project===null||ids.project&&!chat.state?.projects?.some(p=>p.id===ids.project))
+      return status(STATUS,i18n.text('chat.entry.project_unknown'),true);
     if(!ids.paper_id||!ids.card_version_id||!ids.entry_id){
       if(String(text||'').trim())status(STATUS,i18n.text('chat.entry.unknown'),true);
       return;
     }
-    const mine=++ticket,project=ids.project||chat.project;
+    const project=ids.project||from;
     let entry;
     try{
       entry=await call('memo.read_card_entry',{project,paper_id:ids.paper_id,card_version_id:ids.card_version_id,entry_id:ids.entry_id});
@@ -117,11 +125,12 @@
       if(mine===ticket)failed(error);
       return;
     }
-    if(mine!==ticket)return;
+    if(mine!==ticket||chat.project!==from)return;  // the user pasted again, went back or opened another project
     status(STATUS,'');
     const anchor=ids.anchor_id||(entry.anchors.length===1?entry.anchors[0].anchor_id:null),
       place=draw(entry,project).find(p=>p.dataset.anchorId===anchor);
-    if(anchor&&!place)return status(STATUS,i18n.text('chat.entry.gone'),true);
+    q('#memo-entry-ids').select();  // the next paste takes the place of these ids
+    if(anchor&&!place)return status(STATUS,i18n.text('chat.entry.no_such_place'),true);
     if(place)await place.open();
   }
   // The entry in the references' place: the paper's title where the open project holds it, the entry's check, kind and
@@ -132,6 +141,7 @@
       files=project===chat.project&&chat.state?.artifacts?.filter(a=>String(a.source_content_hash||'').toLowerCase()===String(entry.source_sha256).toLowerCase())||[],
       paper=files.find(a=>a.material_layer==='card')||files[0];  // the card's file names the paper as the card does
     box.append(button('‹ '+t('返回引用'),()=>{
+      ticket++;
       q('#memo-entry-ids').value='';
       chat.renderEvidence();
     },'memo-quiet-button'));
@@ -166,7 +176,7 @@
     const raw=entry.raw_value;
     if(entry.kind==='key_data'&&raw&&typeof raw==='object'){
       const box=create('div'),line=own('p',null,'memo-entry-value-line');
-      line.append(create('strong',[raw.value,raw.unit==='unitless'?'':raw.unit].filter(Boolean).join(raw.unit==='%'?'':' ')));
+      line.append(create('strong',[raw.value,raw.unit==='unitless'?'':raw.unit].filter(v=>v!=null&&v!=='').join(raw.unit==='%'?'':' ')));
       if(raw.metric)line.append(' · '+raw.metric);
       box.append(line);
       if(raw.sample)box.append(own('small',raw.sample,'memo-entry-note'));
@@ -191,7 +201,7 @@
       return;
     }
     let found;
-    try{found=await call(reads.method,reads.arguments);}catch(error){return failed(error);}
+    try{found=await call(reads.method,reads.arguments);}catch(error){return place.isConnected&&failed(error);}
     if(!place.isConnected||place.querySelector('.memo-entry-evidence'))return;
     const shown=create('div',null,'memo-entry-evidence'),gaps=found.gaps||[];
     if(gaps.includes('card_only')||!found.locations.length){
