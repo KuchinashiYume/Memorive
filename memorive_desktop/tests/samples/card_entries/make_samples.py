@@ -207,8 +207,10 @@ COMPARISONS = {
                             'Faster R-CNN, the same detection implementation, COCO validation',
                             ['VGG-16', 'ResNet-101'], 'mAP (%)', 'COCO object detection',
                             'The gain comes from the better network'),
-    # b.md: the same comparison as 'single' against a different baseline
-    'single b': comparison('single-model results against earlier methods', 'ImageNet validation, single model',
+    # b.md: the same comparison as 'single' against a different baseline. 10-crop testing is the paper's default
+    # (section 3: unless stated otherwise), which Table 4 does not set aside.
+    'single b': comparison('single-model results against earlier methods',
+                           'ImageNet validation, single model, 10-crop testing',
                            ['VGG-16', 'PReLU-net', 'ResNet-152'], 'top-1 error (%)', 'ImageNet classification',
                            'ResNet-152 is better than VGG-16 and PReLU-net'),
 }
@@ -282,6 +284,9 @@ def card_a():
                     checks=checked('boundary_conditions'))
 
 
+DEFAULT_TESTING = 'All error rates are measured with 10-crop testing on the validation set unless stated otherwise.'
+
+
 def b_fields():
     fields = {
         'research_question': QUESTION,
@@ -291,9 +296,9 @@ def b_fields():
         'key_results': 'ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches '
                        '21.43% top-1 error on ImageNet validation.',
         'author_conclusion': CONCLUSION,
-        # Its anchor is Table 3's caption: Table 4's says nothing of 10-crop testing.
-        'boundary_conditions': ["Table 3's error rates are measured with 10-crop testing on the ImageNet validation "
-                                'set.', 'The COCO gain uses the same Faster R-CNN implementation for both networks.'],
+        # The paper's default, as section 3 gives it: Table 4's caption says nothing else.
+        'boundary_conditions': [DEFAULT_TESTING,
+                                'The COCO gain uses the same Faster R-CNN implementation for both networks.'],
     }
     by_field = {
         'research_question': [anchor(1, QUESTION, '1. Introduction p.1')],
@@ -305,7 +310,9 @@ def b_fields():
         'key_results': [anchor(11, ROW_101_T8, '4.3 Object detection on COCO p.8'),
                         anchor(6, ROW_152_T3, '4.1 ImageNet classification p.6')],
         'author_conclusion': [anchor(14, CONCLUSION, '5. Discussion p.9')],
-        'boundary_conditions': [anchor(5, 'Table 3. Error rates (%, 10-crop testing) on ImageNet validation.',
+        # The items of a list share their field's anchors: the COCO sentence stays for the second condition.
+        'boundary_conditions': [anchor(3, DEFAULT_TESTING, '3. Method p.3'),
+                                anchor(5, 'Table 3. Error rates (%, 10-crop testing) on ImageNet validation.',
                                        '4.1 ImageNet classification p.6'),
                                 anchor(12, 'The detection implementation is the same for both networks',
                                        '4.3 Object detection on COCO p.8')],
@@ -333,8 +340,8 @@ def card_c():
     boundary condition split in two."""
     fields, by_field = b_fields()
     fields['research_question'] = 'Can better networks be learned simply by stacking more layers?'
-    fields['boundary_conditions'] = ["Table 3's error rates are measured with 10-crop testing.",
-                                     "Table 3's error rates are measured on the ImageNet validation set.",
+    fields['boundary_conditions'] = ['All error rates are measured with 10-crop testing unless stated otherwise.',
+                                     'All error rates are measured on the validation set unless stated otherwise.',
                                      'The COCO gain uses the same Faster R-CNN implementation for both networks.']
     single_crop = dict(REWORDED, sample=EN_SAMPLE.format('ResNet-152', 'ImageNet validation, single-crop testing',
                                                          'Not given', 'Not given'))
