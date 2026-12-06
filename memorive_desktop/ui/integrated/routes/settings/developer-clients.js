@@ -221,6 +221,7 @@
   loading=true;
   try{
     data=await call('memo.developer_state');
+    q('#memo-api-version').textContent=`API ${data.api_version} · MCP / ${data.transport}`;
     if(!autoDirty)automation=structuredClone(data.automation);
     renderClients();
     renderAutomation();
