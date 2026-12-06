@@ -1,6 +1,7 @@
 """Adds a processed paper's library files (card, analysis, original, cleaned text) to a project's search
-index. The files come from the library controller (documents/library/product_controller.py:
-core_artifacts, resolve_core_private_artifact); no folder is scanned.
+index, and builds the project's card entry index again (card_entry_index.py). The files come from the library
+controller (documents/library/product_controller.py: core_artifacts, resolve_core_private_artifact); no folder is
+scanned.
 """
 from pathlib import Path
 
@@ -52,6 +53,9 @@ def bind(workspace, library):
                 failures.append({'id': artifact_id, 'code': str(exc)[:120]})
                 continue
             added.append({'id': row['id'], 'title': row['title']})
+        if added:  # the project's card entries and where they stand in its text (card_entry_index.py)
+            from memorive.research.workspace.card_entry_index import CardEntryIndex
+            CardEntryIndex(workspace).build(project)
         return {'status': 'PARTIAL' if failures else 'PASS', 'indexed': len(added), 'items': added,
                 'failures': failures}
 

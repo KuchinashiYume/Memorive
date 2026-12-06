@@ -94,7 +94,8 @@ class Index:
 
 
 def research_workspace(library, index=None):
-    workspace = SimpleNamespace(index=index or Index())
+    """The bridge on a stand-in index, with a store of its own, where adding files builds the card entry index."""
+    workspace = SimpleNamespace(index=index or Index(), store=Store(library.state_root.parent / "research"))
     library_bridge.bind(workspace, library)
     return workspace
 

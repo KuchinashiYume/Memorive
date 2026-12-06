@@ -6,7 +6,9 @@ folder's structure before and after:
 
 --check only reads (the database read-only) and reports what the files hold, rows ahead of files and
 damage; without a database it says WORKSPACE_DATABASE_MISSING and makes none. A rebuild is refused
-while a row holds more than its files; an unreadable database is moved aside (kept) and made anew.
+while a row holds more than its files; an unreadable database is moved aside (kept) and made anew. It
+builds the card entry index of each project again (card_entry_index.py) and names the card versions it
+could not read.
 One JSON object; exit 0 done, 2 refused or not a data folder. From Python: run(data_root,
 check=False) and structure(data_root).
 """
@@ -98,8 +100,24 @@ def run(data_root, *, check=False):
     store = Store(root, files=data_files(root))
     _check_evidence_with(store)
     store.bring_up_to_files()
-    result = store.rebuild_from_files()
+    result = dict(store.rebuild_from_files(), card_entries=_card_entries_again(store))
     return dict(result, damaged_moved_aside=moved) if moved else result
+
+
+def _card_entries_again(store):
+    """The card entry index of every project cleared and built from the files (card_entry_index.py): the versions
+    that could not be read, by project."""
+    from types import SimpleNamespace
+    from memorive.research.workspace.card_entry_index import CardEntryIndex
+    from memorive.research.workspace.evidence import EvidenceIndex
+    entries = CardEntryIndex(SimpleNamespace(store=store, index=EvidenceIndex(store)))
+    entries.clear()
+    unavailable = {}
+    for project in store.list('project'):
+        found = entries.build(project['id'])['unavailable']
+        if found:
+            unavailable[project['id']] = found
+    return {'unavailable': unavailable}
 
 
 def structure(data_root):
