@@ -384,13 +384,17 @@ def hung_under_the_paper(root):
     library.paper_review.confirm(paper)
     before = library.get_artifact(paper)
     receipt_file = library.paper_review.path.read_bytes()
-    first = w.inbox.request_card_analysis(request_id="q1", card_ref=w.card_ref, source_ref=w.source_ref,
-                                          user_question=QUESTION)
+    # The window asks with what the paper's row names: the card it shows and that task's chunks.
+    refs = before["card_analysis_refs"]
+    assert refs == {"card_ref": w.card_ref, "source_ref": w.source_ref}, refs
+    first = w.inbox.request_card_analysis(request_id="q1", user_question=QUESTION, **refs)
     assert first["status"] == "QUEUED" and w.inbox.card_analysis_readiness()["ready"]
     check_delivered(w, w.worker.run_pending_once())
     library = library_of(w)
     review = library.paper_review
     shown = library.get_artifact(paper)
+    # The analysis never takes the paper's place: a next question still names the card task.
+    assert shown["card_analysis_refs"] == refs
     assert (shown["task"], shown["review_confirmed"]) == (w.card["job_id"], True), shown
     assert shown["review_manifest_sha256"] == before["review_manifest_sha256"]
     assert shown["source_file_name"] == before["source_file_name"]
@@ -1105,6 +1109,15 @@ def test_analyses_of_an_earlier_card_stay_listed():
                         ("b-pack", entry("CORE_CONTEXT_PACK", "5" * 64, {"based_on_card": new_card, "user_question": "q"}))]}
     listed = LibraryProductController._asked_analyses(by_job, "job-new")
     assert [(row["artifact_id"], row["based_on_current_card"]) for row in listed] == [("a", False), ("b", True)]
+    # A question names the card the row shows with the same task's chunks; a task without both names nothing.
+    source = "ab" * 32
+    assert LibraryProductController._card_analysis_refs(source, "job-new", by_job["job-new"]) is None
+    chunks = by_job["job-new"] + [("new-chunks", entry("CORE_CHUNKS", "6" * 64))]
+    assert LibraryProductController._card_analysis_refs(source, "job-new", chunks) == {
+        "card_ref": {"source_sha256": source.upper(), "job_id": "job-new", "artifact_id": "core-card", "sha256": "2" * 64},
+        "source_ref": {"job_id": "job-new", "source_sha256": source.upper(),
+                       "chunks_ref": {"artifact_id": "core-chunks", "sha256": "6" * 64}}}
+    assert LibraryProductController._card_analysis_refs(source, "job-b", by_job["job-b"]) is None
 
 
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))

@@ -531,6 +531,7 @@ class LibraryProductController:
                 }
             )
             base_row["asked_analyses"] = self._asked_analyses(by_job, winning_job_id)
+            base_row["card_analysis_refs"] = self._card_analysis_refs(source_key, winning_job_id, selected)
             document_rows[logical_id] = base_row
             logical_entry = deepcopy(representative)
             logical_entry.update(
@@ -553,6 +554,21 @@ class LibraryProductController:
             self.core_row_aliases = aliases
             for artifact_id, row in document_rows.items():
                 self._rows_by_id[artifact_id] = deepcopy(row)
+
+    @staticmethod
+    def _card_analysis_refs(source_key: str, job_id: str, job_rows: list) -> dict[str, Any] | None:
+        """What a question asked of the card the row shows names (inbox.request_card_analysis): that card and the
+        chunks of the same task, by their delivered hashes. None when the row's task delivered no card or no chunks
+        (an analysis task shown alone, a task whose chunks are gone)."""
+        hashes = {entry["artifact_kind"]: str(entry["content_sha256"]).upper() for _cid, entry in job_rows
+                  if not entry["row"].get("card_analysis")}
+        if "CORE_CARD" not in hashes or "CORE_CHUNKS" not in hashes:
+            return None
+        source = source_key.upper()
+        return {"card_ref": {"source_sha256": source, "job_id": job_id, "artifact_id": "core-card",
+                             "sha256": hashes["CORE_CARD"]},
+                "source_ref": {"job_id": job_id, "source_sha256": source,
+                               "chunks_ref": {"artifact_id": "core-chunks", "sha256": hashes["CORE_CHUNKS"]}}}
 
     @staticmethod
     def _asked_analyses(by_job: Mapping[str, list], card_job_id: str) -> list[dict[str, Any]]:

@@ -281,6 +281,10 @@
         // Where the paper is kept, and the paper itself by the hash of its source document (storage.js).
         card.dataset.storage = JSON.stringify(row.storage || null);
         card.dataset.processing = row.processing ? JSON.stringify(row.processing) : '';
+        // Analyses asked of the paper's card, their review counts and what a new question names (analyses.js).
+        card.dataset.askedAnalyses = JSON.stringify(Array.isArray(row.asked_analyses) ? row.asked_analyses : []);
+        card.dataset.analysisReviews = row.analysis_reviews ? JSON.stringify(row.analysis_reviews) : '';
+        card.dataset.cardAnalysisRefs = row.card_analysis_refs ? JSON.stringify(row.card_analysis_refs) : '';
         card.dataset.paper = (Array.isArray(row.lineage) ? row.lineage : []).find((item) => String(item).startsWith('sha256:'))?.slice(7) || '';
 
         const copy = document.createElement('div');
@@ -472,6 +476,16 @@
       else {
         Memorive.i18n.set(detailStatus, null);
         detailStatus.textContent = statusLabel(card.dataset.status);
+        // Analyses asked of the card are reviewed on their own: how many wait is part of the paper's status.
+        const pending = Number(JSON.parse(card.dataset.analysisReviews || 'null')?.pending || 0);
+        if (pending) {
+          const state = document.createElement('span');
+          if (card.dataset.reviewConfirmed === 'true') Memorive.i18n.set(state, 'library.analysis.card-confirmed');
+          else state.textContent = statusLabel(card.dataset.status);
+          const count = document.createElement('span');
+          Memorive.i18n.set(count, 'library.analysis.pending', { count:pending });
+          detailStatus.replaceChildren(state, document.createTextNode(' · '), count);
+        }
       }
       q('#library-detail-id').textContent = card.dataset.id;
       q('#library-detail-source').textContent = card.dataset.source;
