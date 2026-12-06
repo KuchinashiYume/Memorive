@@ -93,6 +93,8 @@ def _numbers(text: str) -> set[float]:
 
 
 def _reported(fact: dict) -> set[float]:
+    """The numbers of a fact's text and its own quote. Candidate quotes (facts.py) are left out: a number
+    in the quote of another table would pass as the fact's."""
     return _numbers(fact['text'] + ' ' + (fact['quote'] or ''))
 
 
@@ -179,11 +181,22 @@ def checked(response, group: list[dict]) -> tuple[list[dict], list[dict]]:
             'fact_ids': list(dict.fromkeys(item['fact_ids'] + added)),
             'papers': [{'paper': p['paper'], 'title': p['title'], 'job_id': p['job_id'], 'card_sha256': p['card_sha256'],
                         'library_files': p['library_files']} for p in group if p['paper'] in papers],
-            'evidence': [{'fact_id': i, 'fact_key': fact_key(*facts_by_id[i]), 'paper': facts_by_id[i][0]['paper'],
-                          'paper_title': facts_by_id[i][0]['title'], 'card_artifact_id': facts_by_id[i][0]['card_artifact_id'],
-                          **{k: facts_by_id[i][1][k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section')}}
-                         for i in ids]})
+            'evidence': [_evidence(i, *facts_by_id[i]) for i in ids]})
     return kept, dropped
+
+
+def _evidence(fact_id: str, paper: dict, fact: dict) -> dict:
+    """One fact of an opportunity's evidence. location_status, when the fact has one, says how far its
+    place is known (facts.py); candidate_count goes with the status 'candidates'. Without them, as in
+    opportunities saved before they were added, the place shows as before."""
+    row = {'fact_id': fact_id, 'fact_key': fact_key(paper, fact), 'paper': paper['paper'], 'paper_title': paper['title'],
+           'card_artifact_id': paper['card_artifact_id'],
+           **{k: fact[k] for k in ('field', 'text', 'quote', 'chunk_id', 'page', 'section')}}
+    if fact.get('location_status'):
+        row['location_status'] = fact['location_status']
+        if fact['location_status'] == 'candidates':
+            row['candidate_count'] = len(fact['candidates'])
+    return row
 
 
 def _plain(text) -> str:
