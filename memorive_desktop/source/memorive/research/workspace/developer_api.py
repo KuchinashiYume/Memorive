@@ -349,7 +349,8 @@ class DeveloperAPI:
         if method in WORK_SCHEMAS:
             return self.work_memory(c,method,p)
         if method=='memo.job_lookup':
-            return task_progress.lookup(self.ws,c,p['request_id'],self.job_projection)
+            # A job found is read as memo.job_status reads it, refused when its connection or project was withdrawn.
+            return task_progress.lookup(self.ws,c,p['request_id'],lambda a:self.job_projection(self.own_job(c,a['id'])))
         if method in {'memo.job_status','memo.job_cancel'}:
             a=self.own_job(c,p['job_id'])
             return self.job_projection(a) if method.endswith('status') else self.cancel(c,p['job_id'])

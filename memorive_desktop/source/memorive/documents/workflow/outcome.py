@@ -128,13 +128,22 @@ def job_outcome(job: Mapping[str, Any], places: Any, *, overrides: Mapping[str, 
     outcome = task_outcome(job, places.job(job_id), overrides=overrides, products=products)
     waiting = outcome["entry_registration"]
     if waiting["state"] == "PENDING_RECOVERY" and isinstance(waiting["card_ref"], Mapping):
-        # Registered since, by a refresh of the library: the receipt keeps what happened when the task ended.
+        # Registered since, by a refresh of the library: the receipt keeps what happened when the task ended. A card,
+        # once it is a version of its paper; an analysis asked of a card (its card_ref names that card), once that
+        # card's version holds the analysis this task delivered (product_controller.py adds the same record).
         from memorive.documents.library.card_versions import FOLDER, CardVersionDamaged, CardVersions, card_version_id
+        versions = CardVersions(places.library / FOLDER)
+        source, version = str(waiting["card_ref"]["source_sha256"]), card_version_id(waiting["card_ref"])
         try:
-            paper = CardVersions(places.library / FOLDER).list_versions(str(waiting["card_ref"]["source_sha256"])) or {}
+            if (outcome["plan"] or {}).get("kind") == ANALYSIS_FOR_CARD:
+                kept = (versions.read_version(source, version) or {}).get("analysis_versions") or []
+                registered = outcome.get("analysis_version") is not None and outcome["analysis_version"] in kept
+            else:
+                paper = versions.list_versions(source) or {}
+                registered = version in {str(v["card_version_id"]).lower() for v in paper.get("versions") or []}
         except (CardVersionDamaged, KeyError, OSError):
-            paper = {}
-        if card_version_id(waiting["card_ref"]) in {str(v["card_version_id"]).lower() for v in paper.get("versions") or []}:
+            registered = False
+        if registered:
             waiting.update(state="REGISTERED", reason_code=None)
     return outcome
 

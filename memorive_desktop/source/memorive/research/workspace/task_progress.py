@@ -10,8 +10,10 @@ Stages of an action:
   waiting_for_desktop  no desktop is open to take it or run its task; it goes on when the desktop opens
   queued, starting     waiting for the desktop, or being handed to the main line now
   refused_at_start     a permission was withdrawn before the desktop took it
-  not_started          the desktop could not hand it on (the reason is its error)
-  interrupted          the desktop stopped while handing on a question or a retry; the person looks at it there
+  not_started          the desktop could not hand it on (the reason is its error), or the main line would not start
+                       its task (its preflight found what blocks it)
+  interrupted          the desktop stopped while handing on a question or a retry, or while it ran; the person
+                       looks at it there (a task the main line has to recover, a question to ask again)
   running, paused, cancelling, cancelled
   failed               the step it failed at and why
   card_saved_registration_pending  the card is saved; the desktop registers it, without a model
@@ -21,8 +23,13 @@ from memorive.research.workspace.store import digest, now
 
 KIND = 'connector_request'
 PERMISSION = ('CLIENT_', 'AUTOMATION_')  # the codes of a client's permissions (developer_api.py authorize_action)
-CONTROL = {'RUNNING': 'running', 'PAUSED': 'paused', 'CANCEL_REQUESTED': 'cancelling', 'CANCELLED': 'cancelled',
-           'FAILED': 'failed'}
+# The stage of a question's research job by its status (service.py), and of a task the main line took by its control
+# state (platform/jobs/contracts.py JobControlState). A word of a newer version is given as it is.
+STAGE = {'CREATED': 'queued', 'PREFLIGHT': 'queued', 'QUEUED': 'queued',
+         'RUNNING': 'running', 'RESUME_REQUESTED': 'running', 'RECOVERING': 'running',
+         'PAUSE_REQUESTED': 'paused', 'PAUSED': 'paused', 'CANCEL_REQUESTED': 'cancelling', 'CANCELLED': 'cancelled',
+         'INTERRUPTED': 'interrupted', 'RECOVERY_REQUIRED': 'interrupted', 'BLOCKED_BEFORE_START': 'not_started',
+         'ERROR': 'failed', 'FAILED': 'failed', 'COMPLETE': 'done', 'UNAVAILABLE': 'done', 'SUCCEEDED': 'done'}
 
 
 def refused(ws, client_id, request_id, project, code):
@@ -33,7 +40,8 @@ def refused(ws, client_id, request_id, project, code):
 
 
 def lookup(ws, c, request_id, project_of):
-    """What became of a request of client c (memo.job_lookup). project_of(action) is its job as memo.job_status gives it."""
+    """What became of a request of client c (memo.job_lookup). project_of(action) is its job as memo.job_status gives it,
+    with the same refusal when the client may no longer reach its connection or project."""
     with ws.store.read() as db:
         found = [r['id'] for r in db.execute(
             "SELECT id FROM objects WHERE kind='connector_action' AND json_extract(body,'$.client_id')=? AND "
@@ -70,32 +78,36 @@ def place(ws, action, value):
     elif status in {'INTERRUPTED', 'CANCELLED'}:
         stage, waits = status.lower(), 'person' if status == 'INTERRUPTED' else None
     elif action['kind'] in {'ask', 'agent'}:
-        stage = {'COMPLETE': 'done', 'ERROR': 'failed', 'CANCELLED': 'cancelled', 'UNAVAILABLE': 'done'}.get(
-            value['status'], 'running' if online else 'waiting_for_desktop')
-        after = [cancel] if stage in {'running', 'waiting_for_desktop'} else []
+        stage = STAGE.get(value['status'], value['status'].lower())
+        # memo.job_cancel cancels a question queued or running (service.py cancel).
+        after = [cancel] if stage in {'queued', 'running'} else []
+        waits = 'person' if stage == 'interrupted' else None
     else:  # handed to the main line: its task
         control = seen.get('control_state')
-        if control == 'SUCCEEDED':
+        if control:
+            stage = STAGE.get(control, control.lower())
+        else:  # not taken by the main line yet
+            stage = 'failed' if seen.get('state') == 'ERROR' else 'queued'
+        if stage == 'done':
             pending = seen.get('registration') == 'PENDING_RECOVERY'
             stage = 'card_saved_registration_pending' if pending else 'done'
             waits = 'desktop' if pending else None
             if action.get('source_id'):
                 after = [{'method': 'memo.outputs', 'arguments': {'connection_id': action['connection_id'],
                                                                    'source_id': action['source_id']}}]
-        elif control in CONTROL or seen.get('state') == 'ERROR':
-            stage = CONTROL.get(control, 'failed')
-            if stage == 'paused':
+        elif stage in {'paused', 'interrupted'}:
+            waits = 'person'
+        elif stage in {'failed', 'not_started'}:
+            value.update(step=seen.get('failed_node_id'), reason=seen.get('reason_code') or seen.get('error'))
+            if stage == 'not_started':
                 waits = 'person'
-            if stage == 'failed':
-                value.update(step=seen.get('failed_node_id'), reason=seen.get('reason_code') or seen.get('error'))
-                if action['kind'] in {'process', 'process_retry'}:
-                    after = [{'method': 'memo.job_submit', 'arguments': {
-                        'connection_id': action['connection_id'], 'kind': 'process_retry', 'source_id': action['source_id']},
-                        'why': 'Runs the failed step again, with a new request_id; it may call a model.'}]
-        else:  # not taken by the main line yet
-            stage = 'queued' if online else 'waiting_for_desktop'
-        if stage in {'queued', 'running'} and not online:
-            stage = 'waiting_for_desktop'
+                after = [{'method': 'memo.job_submit', 'why': 'Send it again with a new request_id once the reason is gone.'}]
+            elif action['kind'] in {'process', 'process_retry'}:
+                after = [{'method': 'memo.job_submit', 'arguments': {
+                    'connection_id': action['connection_id'], 'kind': 'process_retry', 'source_id': action['source_id']},
+                    'why': 'Runs the failed step again, with a new request_id; it may call a model.'}]
+    if stage in {'queued', 'running'} and not online:
+        stage = 'waiting_for_desktop'
     if stage == 'waiting_for_desktop':
         waits = 'desktop'
     return dict(value, stage=stage, waits_for=waits, next=after)

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from memorive.documents.library.card_versions import FOLDER, card_version_id
+from memorive.documents.workflow.contracts import ANALYSIS_FOR_CARD, PLAN_VERSIONS, TOPOLOGIES
 from memorive.documents.workflow.outcome import job_outcome, task_outcome
-from memorive.research.workspace import desktop_connections
+from memorive.research.workspace import desktop_connections, task_progress
 from memorive.research.workspace.service import ResearchWorkspace
 from memorive.research.workspace.store import digest
 from test_batch_processing import PAPERS
@@ -76,10 +78,12 @@ class Desk:
     def actions(self):
         return {a["source_id"]: a for a in self.ws.store.list("connector_action", "default")}
 
-    def withdraw(self, client, scope):
+    def withdraw(self, client, scope=None, connection=None):
         saved = self.ws.developer.client(client)
-        self.ws.developer.save({k: saved[k] for k in ("name", "enabled", "projects", "connection_ids")}
-                               | {"scopes": [s for s in saved["scopes"] if s != scope]}, client, saved["revision"])
+        self.ws.developer.save({k: saved[k] for k in ("name", "enabled", "projects")}
+                               | {"scopes": [s for s in saved["scopes"] if s != scope],
+                                  "connection_ids": [i for i in saved["connection_ids"] if i != connection]},
+                               client, saved["revision"])
 
     def stage_paths(self, paths):
         staged = self.root / "staged"
@@ -156,6 +160,33 @@ def test_a_lost_answer_is_read_back_by_its_request_id(desk):
     assert list(desk.actions()) == [desk.ids["new"]]  # looking up queued nothing
 
 
+def test_a_request_is_not_read_back_once_its_connection_is_withdrawn(desk):
+    sent = desk.submit(desk.agent, "new", "paper-new-0001")
+    desk.withdraw(desk.agent, connection=desk.connection)
+    # memo.job_lookup refuses what memo.job_status refuses: nothing of a withdrawn connection is read back by it.
+    for read in (lambda: desk.status(desk.agent, sent), lambda: desk.lookup(desk.agent, "paper-new-0001")):
+        with pytest.raises(ValueError, match="CLIENT_CONNECTION_DENIED"):
+            read()
+
+
+@pytest.mark.parametrize("kind, status, online, stage, waits, after", [
+    ("ask", "QUEUED", True, "queued", None, ["memo.job_cancel"]),
+    ("ask", "QUEUED", False, "waiting_for_desktop", "desktop", ["memo.job_cancel"]),
+    ("ask", "INTERRUPTED", True, "interrupted", "person", []),
+    ("process", "RECOVERY_REQUIRED", True, "interrupted", "person", []),
+    ("process", "BLOCKED_BEFORE_START", True, "not_started", "person", ["memo.job_submit"]),
+    ("process", "PAUSE_REQUESTED", True, "paused", "person", []),
+    ("process", "RECOVERING", False, "waiting_for_desktop", "desktop", []),
+])
+def test_each_state_of_a_question_or_task_has_its_stage(kind, status, online, stage, waits, after):
+    """A question by its research job's status, a paper the main line took by its task's control state."""
+    ws = SimpleNamespace(connections=SimpleNamespace(desktop_online=lambda: online))
+    action = {"id": "action_1", "kind": kind, "status": "DISPATCHED", "connection_id": "c1", "source_id": "s1"}
+    value = {"status": status} if kind == "ask" else {"status": "DISPATCHED", "processing": {"control_state": status}}
+    placed = task_progress.place(ws, action, value)
+    assert (placed["stage"], placed["waits_for"], [n["method"] for n in placed["next"]]) == (stage, waits, after)
+
+
 def test_a_desktop_that_stopped_while_handing_on_reads_back_what_it_did(desk):
     first, second = desk.submit(desk.agent, "new", "paper-new-0001"), desk.submit(desk.agent, "also", "paper-also-0001")
     # The desktop took the first paper, the inbox imported and started it, and the desktop stopped before it kept that.
@@ -214,19 +245,43 @@ def test_a_task_says_whether_its_saved_card_is_registered(tmp_path):
         "entry_registration_retry": {"reason_code": "OSError", "card_ref": card_ref, "retried_by": "library.refresh"}}))
     job = {"job_id": "job1", "control_state": "SUCCEEDED"}
     assert task_outcome(job, folder)["entry_registration"]["state"] == "PENDING_RECOVERY"
-
-    class Places:
-        library = tmp_path / "library"
-
-        def job(self, job_id):
-            return tmp_path / "jobs" / job_id
-
-    assert job_outcome(job, Places(), look_for_files=False)["entry_registration"]["state"] == "PENDING_RECOVERY"
+    assert job_outcome(job, places_in(tmp_path), look_for_files=False)["entry_registration"]["state"] == "PENDING_RECOVERY"
     # A refresh of the library registered it since.
-    paper = Places.library / FOLDER / ("a" * 64)
+    paper = tmp_path / "library" / FOLDER / ("a" * 64)
     paper.mkdir(parents=True)
     (paper / "paper.json").write_text(json.dumps({"source_sha256": "a" * 64, "versions": [
         {"card_version_id": card_version_id(card_ref)}]}))
-    assert job_outcome(job, Places(), look_for_files=False)["entry_registration"] == {
+    assert job_outcome(job, places_in(tmp_path), look_for_files=False)["entry_registration"] == {
         "state": "REGISTERED", "reason_code": None, "card_ref": card_ref}
     assert task_outcome({"job_id": "job2", "control_state": "SUCCEEDED"}, tmp_path)["entry_registration"]["state"] is None
+
+
+def test_an_analysis_of_a_card_is_registered_once_that_card_holds_it(tmp_path):
+    # The analysis names the card it was asked of, a version of its paper long before; its own record is what waits.
+    card_ref = {"source_sha256": "A" * 64, "job_id": "job0", "artifact_id": "core-card", "sha256": "B" * 64}
+    analysis = {"job_id": "job1", "analysis": "07_ANALYSIS"}
+    folder = tmp_path / "jobs" / "job1"
+    folder.mkdir(parents=True)
+    (folder / "worker_result.json").write_text(json.dumps({"metrics": {
+        "plan_kind": ANALYSIS_FOR_CARD, "card_ref": card_ref, "analysis_versions": [analysis]}}))
+    (folder / "worker_terminal_receipt.json").write_text(json.dumps({
+        "status": "SUCCEEDED", "entry_registration": "pending_recovery",
+        "entry_registration_retry": {"reason_code": "OSError", "card_ref": card_ref, "retried_by": "library.refresh"}}))
+    definition = {"processing_plan": {"version": PLAN_VERSIONS[ANALYSIS_FOR_CARD], "kind": ANALYSIS_FOR_CARD},
+                  "nodes": [{"node_id": node} for node in TOPOLOGIES[ANALYSIS_FOR_CARD][0]]}
+    job = {"job_id": "job1", "control_state": "SUCCEEDED", "snapshots": {"workflow_definition": {"content": definition}}}
+    version = card_version_id(card_ref)
+    paper = tmp_path / "library" / FOLDER / ("a" * 64)
+    (paper / "v").mkdir(parents=True)
+    (paper / "paper.json").write_text(json.dumps({"source_sha256": "a" * 64, "versions": [{"card_version_id": version}]}))
+    record = {"card_version_id": version, "source_sha256": "a" * 64, "card_ref": card_ref, "entries": []}
+    (paper / "v" / f"{version}.json").write_text(json.dumps(record))
+    assert job_outcome(job, places_in(tmp_path), look_for_files=False)["entry_registration"]["state"] == "PENDING_RECOVERY"
+    # A refresh of the library added it to that card's version.
+    (paper / "v" / f"{version}.json").write_text(json.dumps(dict(record, analysis_versions=[analysis])))
+    assert job_outcome(job, places_in(tmp_path), look_for_files=False)["entry_registration"]["state"] == "REGISTERED"
+
+
+def places_in(root):
+    """Where job_outcome reads a job's records and the library (platform/folders/places.py), under root."""
+    return SimpleNamespace(library=root / "library", job=lambda job_id: root / "jobs" / job_id)
