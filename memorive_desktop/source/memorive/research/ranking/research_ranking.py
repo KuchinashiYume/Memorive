@@ -71,11 +71,12 @@ def spread(rows,limit,per_document):
             taken.append(row)
     return (taken+later)[:limit]
 
-def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False,local=False):
+def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,record=True,words=None,per_document=None,may_send=False,local=False,interests=None):
     """words: search words a chat model wrote. per_document: at most this many of one document while others
     have excerpts (spread). may_send: the query may go to step 02's service. local: nothing leaves this
     computer and no chat model is asked; what is already known of the papers and local vector models are
-    used. Each result's 'matched' says where the question was found.
+    used. interests: whether recent interests weigh, in place of what the project chose (search_preferences.py).
+    Each result's 'matched' says where the question was found.
     """
     if not isinstance(query,str) or not query.strip() or len(query)>8000:
         raise ValueError('QUERY_INVALID')
@@ -159,7 +160,10 @@ def search(index,query,project,limit=8,artifact_ids=None,policy_config=None,reco
             warnings.append({'component':'Semantic','code':'SEMANTIC_RUNNER_UNAVAILABLE','fallback':'unknown'})
     semantic=field_semantics(semantic,fields,dimensions)
     from memorive.research.ranking.research_interests import snapshot as interest_snapshot,signal as interest_signal
-    interests=interest_snapshot(index.store,enabled=index.store.get('settings','default')['use_recent_interests'],project=project,window_days=config['interest_days'],half_life=config['interest_half_life'])
+    from memorive.research.workspace.search_preferences import interests_on
+    if interests is None:
+        interests=interests_on(index.store,project,index.store.get('settings','default')['use_recent_interests'])
+    interests=interest_snapshot(index.store,enabled=interests,project=project,window_days=config['interest_days'],half_life=config['interest_half_life'])
     result=[]
     stale=stale_at_start
     with index.store.tx() as db:

@@ -434,7 +434,7 @@ def test_a_kind_may_ask_the_transaction_whether_a_record_is_kept(data_root):
     assert store.bring_up_to_files()["exported"] == []
 
 
-def test_topic_metadata_weights_connections_and_entry_notes_come_back_after_a_damaged_database(data_root):
+def test_topic_metadata_weights_connections_notes_and_search_preferences_come_back_after_a_damaged_database(data_root):
     from memorive.research.workspace.file_kinds import ROW_KINDS
     from memorive.research.workspace.rebuild import run, structure
     store = _store(data_root)
@@ -447,6 +447,9 @@ def test_topic_metadata_weights_connections_and_entry_notes_come_back_after_a_da
         store.put("weight_policy_history", "global:1", "", {"recency": 0.3}, db=db)
         store.put("connection", "conn_1", "default", {"provider": "obsidian", "root": "C:/vault"}, db=db)
         store.put("entry_note", "note_1", "default", {"source_sha256": "A" * 64, "text": "只取 B"}, db=db)
+        store.put("paper_search_preference", "default", "default", {"fields": {"paper_limit": 5}}, db=db)
+        store.put("paper_search_preference_change", "default:1", "default",
+                  {"fields": {"paper_limit": {"before": None, "after": 5}}}, db=db)
     store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "resolved"}]}, expected=1)
     assert (data_root / "global" / "records" / "weight_policy.jsonl").is_file()
     assert (_materials(data_root) / "records" / "research_topic.jsonl").is_file()

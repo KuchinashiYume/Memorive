@@ -11,18 +11,22 @@ from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
+from memorive.research.ranking.research_policy import PRESETS
+from memorive.research.workspace.search_preferences import SearchPreferences,METHODS as PREFERENCE_METHODS
 from memorive.research.workspace import private_notes
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
 # the client sees; the methods of 1.0.0 answer as before. 1.2.0 added the reader's own Zotero highlights, comments and
 # notes by paper (memo.paper_notes), granted apart (private_notes.py): since then no method gives them without the grant.
-VERSION='1.2.0'
+# 1.3.0 added a project's search preferences (search_preferences.py): read and previewed with 'read', changed and undone
+# with 'preferences', which no client had before; a paper search without paper_limit or excerpts_per_paper goes by them.
+VERSION='1.3.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
 WHERE_GRANTED="Memorive: Settings, Agent Access"
-SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
+SCOPES=('read','events','import','draft','export','writeback','automation','model','work','preferences')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out. So may
 # 'private_notes', the grants of the reader's own Zotero notes (private_notes.py), which no field list here names: a
@@ -43,6 +47,12 @@ CARD_REF=spec({'source_sha256':TEXT,'job_id':TEXT,'artifact_id':TEXT,'sha256':TE
 SOURCE_REF=spec({'job_id':TEXT,'source_sha256':TEXT,'chunks_ref':spec({'artifact_id':TEXT,'sha256':TEXT},['artifact_id','sha256'])},
     ['job_id','source_sha256','chunks_ref'])
 ENTRY_REF={'project':TEXT,'paper_id':TEXT,'card_version_id':TEXT,'entry_id':TEXT}
+PREFERENCE_CHANGES={'type':'object','minProperties':1,'additionalProperties':False,
+    'description':'The fields to change, each to a value or to null (inherit again).','properties':{
+    'paper_limit':{'type':['integer','null'],'minimum':1,'maximum':24},
+    'excerpts_per_paper':{'type':['integer','null'],'minimum':1,'maximum':5},
+    'preset':{'enum':[*(p['id'] for p in PRESETS),None]},
+    'use_recent_interests':{'type':['boolean','null']}}}
 SCHEMAS={
     'memo.capabilities':spec({}),
     'memo.projects':spec({}),
@@ -70,6 +80,13 @@ SCHEMAS={
         'limit':{'type':'integer','minimum':1,'maximum':100}},['project','paper_id']),
     'memo.read_card_entry':spec(ENTRY_REF,list(ENTRY_REF)),
     'memo.read_entry_evidence':spec({**ENTRY_REF,'anchor_id':TEXT},[*ENTRY_REF,'anchor_id']),
+    'memo.search_preferences':spec({'project':TEXT},['project']),
+    'memo.search_preferences_preview':spec({'project':TEXT,'changes':PREFERENCE_CHANGES,
+        'query':{'type':'string','minLength':1,'maxLength':8000,'description':'Also give the papers a paper search finds before and after.'},
+        'artifact_ids':{'type':'array','items':TEXT,'maxItems':24}},['project','changes']),
+    'memo.search_preferences_apply':spec({'project':TEXT,'changes':PREFERENCE_CHANGES,
+        'basis':{'type':'object','additionalProperties':TEXT,'description':'basis of the preview of these changes.'}},['project','changes','basis']),
+    'memo.search_preferences_undo':spec({'project':TEXT,'change_id':TEXT},['project','change_id']),
     'memo.paper_notes':spec({'project':TEXT,'paper_id':TEXT,'query':{'type':'string','minLength':1,'maxLength':8000},
         'note_ref':{**TEXT,'description':'One note, by the note_ref a list gave, with its state now.'},
         'seen_sha256':{**TEXT,'description':'With note_ref: the sha256 the note had when you read it; its state is edited if its words changed.'},
@@ -80,7 +97,8 @@ METHOD_SCOPE={m:'read' for m in SCHEMAS}
 METHOD_SCOPE.update({'memo.events':'events','memo.import_preview':'import','memo.import_commit':'import',
     'memo.skill_answer':'draft',
     'memo.submit_draft':'draft','memo.export':'export','memo.writeback_prepare':'writeback',
-    'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation',**{m:'work' for m in WORK_SCHEMAS}})
+    'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation',**{m:'work' for m in WORK_SCHEMAS},
+    'memo.search_preferences_apply':'preferences','memo.search_preferences_undo':'preferences'})
 
 def developer_folder():
     """integrations/developer of the program: beside Memorive.exe once installed, in memorive_desktop when run from source."""
@@ -336,6 +354,8 @@ class DeveloperAPI:
             return self.with_notes(c,p['project'],found) if method=='memo.paper_search' else found
         if method=='memo.paper_notes':
             return private_notes.paper_notes(self.ws,c,**p,owner=c['id'])
+        if method in PREFERENCE_METHODS:
+            return SearchPreferences(self.ws).call(method,p,by={'client_id':c['id'],'name':c['name']})
         if method=='memo.events':
             return self.events(c,**p)
         if method in WORK_SCHEMAS:

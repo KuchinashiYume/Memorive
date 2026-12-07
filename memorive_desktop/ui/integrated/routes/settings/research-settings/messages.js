@@ -14,6 +14,21 @@ Memorive.i18n.define({
   'rs.answers.numbers': ['{chars} 字符 · 最近 {messages} 条', '{chars} characters · last {messages} messages', '{chars} 文字・直近 {messages} 件'],
   'rs.custom': ['正在使用自定义配置', 'Using custom settings', 'カスタム設定を使用中'],
 
+  // A project's paper search (memo.search_preferences): its line here in the normal mode, and Settings › 检索与权重
+  // (research-weights.js).
+  'rs.papers': ['论文检索', 'Paper search', '論文検索'],
+  'rs.papers.state': ['每次 {papers} 篇 · 每篇 {excerpts} 段 · {preset}', '{papers} papers · {excerpts} excerpts each · {preset}', '{papers} 本・各 {excerpts} 件の抜粋・{preset}'],
+  'rs.papers.state.interests': ['每次 {papers} 篇 · 每篇 {excerpts} 段 · {preset} · 记录近期问题', '{papers} papers · {excerpts} excerpts each · {preset} · recent questions recorded', '{papers} 本・各 {excerpts} 件の抜粋・{preset}・最近の質問を記録'],
+  'rs.papers.limit': ['每次篇数', 'Papers per search', '1 回の論文数'],
+  'rs.papers.excerpts': ['每篇摘录', 'Excerpts per paper', '論文ごとの抜粋'],
+  'rs.papers.preset.balanced': ['均衡研究', 'Balanced research', 'バランス重視'],
+  'rs.papers.preset.locate': ['原文定位', 'Find source passages', '原文を探す'],
+  'rs.papers.preset.compare': ['跨篇比较', 'Compare papers', '論文を比較'],
+  'rs.papers.preset.reuse': ['积累复用', 'Reuse research notes', '蓄積を活用'],
+  'rs.papers.preset.custom': ['自定义权重', 'Custom weights', 'カスタムの重み'],
+  'rs.papers.preset.own': ['论文检索按「{preset}」，不按下面的权重', 'Paper search uses {preset}, not the weights below', '論文検索は「{preset}」を使い、下の重みは使いません'],
+  'rs.papers.preset.clear': ['改回按权重', 'Use the weights', '重みに戻す'],
+
   // Normal mode: sources.
   'rs.sources': ['资料来源', 'Where papers come from', '資料の取り込み元'],
   'rs.sources.none': ['还没有连接', 'Nothing connected yet', 'まだ接続していません'],
