@@ -16,7 +16,6 @@ Memorive.i18n.define({
   'frame.nav.leaderboard': ['模型排行榜', 'Model rank', 'モデル順位'],
   'frame.nav.settings': ['设置', 'Settings', '設定'],
   // Route names in the top bar and the window title.
-  'frame.route.home': ['主体界面', 'Home', 'ホーム'],
   'frame.route.chat': ['研究问答', 'Research Chat', '研究チャット'],
   'frame.route.inbox': ['收件箱', 'Inbox', '受信箱'],
   'frame.route.current-task': ['当前任务', 'Current Tasks', '現在のタスク'],

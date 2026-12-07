@@ -62,7 +62,6 @@ def walk(mode_name):
     if mode_name == "actions":
         yield from actions(mode_name)
         return
-    yield f"{mode_name}/home", [activate("home")], True
     for route in ROUTES:
         yield f"{mode_name}/{route}", [activate(route)], True
     for category in SETTINGS:   # the last route opened above is settings

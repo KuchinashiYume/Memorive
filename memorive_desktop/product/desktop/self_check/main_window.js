@@ -42,14 +42,12 @@
     && button.getBoundingClientRect().height >= 30
   );
 
-  window.__Desktop_NATIVE_STAGE__ = 'home';
-  app.activate('home');
-  const homeRoot = document.querySelector('[data-desktop-route="inbox"] #desktop-inbox-preview');
-  const home = {
-    title: document.title,
-    prompt: homeRoot.querySelector('.desktop-home-speech')?.textContent.trim(),
-    selected_nav_count: document.querySelectorAll('#desktop-shell .desktop-nav-item[aria-current="page"]').length,
-    back_hidden: homeRoot.querySelector('#desktop-return-main').hidden,
+  // The home page of older versions and a page that is gone both open on the research Q&A.
+  window.__Desktop_NATIVE_STAGE__ = 'start';
+  const start = {
+    home: app.activate('home').route,
+    gone: app.activate('leaderboard').route,
+    selected_nav: [...document.querySelectorAll('#desktop-shell .desktop-nav-item[aria-current="page"]')].map((item) => item.dataset.route),
   };
 
   const routeRows = app.routes.map((route) => {
@@ -717,7 +715,6 @@
   networkFlagEvidence.country_text = settingsRoot.querySelector('#settings-egress-location').textContent.trim();
   networkFlagEvidence.role = networkFlagNode?.getAttribute('role') || null;
   networkFlagEvidence.graphic_child_count = networkFlagNode?.querySelector('svg')?.childElementCount || 0;
-  const settingsBack = settingsRoot.querySelector('#desktop-return-main');
   const settings = {
     category_count: settingsRoot.querySelectorAll('.desktop-settings-category').length,
     primary_initially_hidden: settingsPrimaryInitiallyHidden,
@@ -769,10 +766,6 @@
     save_action: settingsSaveReceipt?.action || null,
     saved_font_scale: settingsSavedState.settings.preferences.font_scale_percent,
     saved_full_tooltips: settingsSavedState.settings.preferences.show_full_tooltips,
-    back_text: settingsBack.textContent.trim(),
-    back_control: accessibleIcon(settingsBack),
-    back_gap: getComputedStyle(settingsBack.parentElement).gap,
-    back_transform: getComputedStyle(settingsBack).transform,
   };
 
   window.__Desktop_NATIVE_STAGE__ = 'messages';
@@ -1044,11 +1037,10 @@
     } } },
   );
   const startupHome = app.initializeFromPersistedState(
-    { state: { route: 'work-log', filters: {} } },
+    { state: { route: 'home', filters: {} } },
     { settings: { preferences: {
       ...settingsSavedState.settings.preferences,
       language: 'zh-CN',
-      restore_last_view: false,
     } } },
   );
   app.applyPreferences(settingsSavedState.settings.preferences);
@@ -1071,10 +1063,9 @@
   const startup = {
     restored_route: startupRestored.route,
     restored_enabled: startupRestored.restore_last_view,
-    disabled_route: startupHome.route,
-    disabled_enabled: startupHome.restore_last_view,
+    home_route: startupHome.route,
   };
-  return { home, routeRows, settings, messages, sessions, library, workLog, pdf, appearance, startup };
+  return { start, routeRows, settings, messages, sessions, library, workLog, pdf, appearance, startup };
 })().catch((error) => ({
   __error__: String(error?.stack || error),
   stage: window.__Desktop_NATIVE_STAGE__ || 'unknown',

@@ -119,7 +119,7 @@ def pages_are_used(run: Run) -> None:
     native_credential_input_2 = ""
     native_credential_input_3 = ""
     run.ui_regression = evaluate_promise(run.window, ui_script, timeout=60.0)
-    if not isinstance(run.ui_regression, dict) or "home" not in run.ui_regression:
+    if not isinstance(run.ui_regression, dict) or "start" not in run.ui_regression:
         raise RuntimeError(
             "native UI regression script returned an error: "
             + json.dumps(

@@ -277,11 +277,8 @@ def desk_assistant(run: Run) -> dict[str, bool]:
 def pages(run: Run) -> dict[str, bool]:
     """What the page script found on the pages."""
     return {
-        "ui_default_home_exact": (
-            run.ui_regression["home"]["title"] == "Memorive"
-            and run.ui_regression["home"]["prompt"] == "想构建什么呢？"
-            and run.ui_regression["home"]["selected_nav_count"] == 0
-            and run.ui_regression["home"]["back_hidden"] is True
+        "ui_start_on_research_chat": (
+            run.ui_regression["start"] == {"home": "chat", "gone": "chat", "selected_nav": ["chat"]}
         ),
         "ui_all_routes_real": len(run.ui_regression["routeRows"]) == len(EXPECTED_DESKTOP_ROUTES) and all(
             row["active_surface_count"] == 1
@@ -613,16 +610,7 @@ def pages(run: Run) -> dict[str, bool]:
             run.ui_regression["startup"] == {
                 "restored_route": "messages",
                 "restored_enabled": True,
-                "disabled_route": "home",
-                "disabled_enabled": False,
-            }
-        ),
-        "ui_business_back_exact": (
-            run.ui_regression["settings"]["back_control"] is True
-            and run.ui_regression["settings"]["back_gap"] == "4px"
-            and run.ui_regression["settings"]["back_transform"] in {
-                "matrix(1, 0, 0, 1, 0, 4)",
-                "matrix(1, 0, 0, 1, 0, 4.0000)",
+                "home_route": "chat",
             }
         ),
         "ui_messages_projection_and_detail_exact": (
