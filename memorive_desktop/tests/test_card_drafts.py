@@ -286,6 +286,27 @@ def test_an_adopted_card_is_the_current_card_and_the_one_it_replaced_comes_back(
     assert [v['card_version_id'] for v in versions_of(bench)] == [old, new]
 
 
+def test_a_paper_no_task_made_a_card_for_shows_the_agents_card_once_adopted(bench):
+    """What cards are handed back for: no task here made the paper's card (its row has no Card.md). Until the person
+    adopts the Agent's card the library has no card to show; then its card view and the project's Agent read it."""
+    bench.jobs.job['artifact_bindings'] = [b for b in bench.jobs.job['artifact_bindings'] if b['artifact_id'] != 'core-card']
+    bench.jobs.job['version'] += 1
+    _client, call = bench.agent()
+    receipt = call('memo.card_draft_submit', **bench.draft())
+    bench.pump()
+    version = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['card_version_id']
+    [row] = bench.call('library.list_artifacts', view='literature')['rows']
+    assert 'Card.md' not in {f.get('display_name') for f in row['library_files']}
+    assert bench.call('library.card_view', artifact_id=row['artifact_id'])['status'] == 'NO_CARD'
+    sha256 = bench.call('library.open_card_version', source_sha256=SOURCE, card_version_id=version)['review_version_sha256']
+    bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=version,
+               expected_card_version_id=None, expected_sha256=sha256)
+    shown = bench.call('library.card_view', artifact_id=row['artifact_id'])
+    assert (shown['status'], shown['chosen'], shown['card_version_id'], shown['view']['title']) == (
+        'PASS', 'adopted', version, CARD['title'])
+    assert call('memo.card_entries', project='default', paper_id=bench.paper_id)['card_version_id'] == version
+
+
 def test_only_a_client_with_the_draft_permission_hands_back_cards_and_reads_its_own(bench, monkeypatch):
     _reader, read_only = bench.agent('read')
     with pytest.raises(ValueError, match='CLIENT_SCOPE_DENIED:draft'):

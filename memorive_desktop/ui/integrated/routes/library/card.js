@@ -1,5 +1,6 @@
 /* The card of the open paper as a person reads it (library.card_view, memorive/documents/library/card_reading.py),
-   first in the right panel of a paper that has a card, folded to one line (its research question) so the paper's
+   first in the right panel of a paper that has a card (its own, or one a person made its current card: an Agent's
+   card adopted, card_versions.js), folded to one line (its research question) so the paper's
    files stay near: opened, its research question, main findings, key numbers with what and under which conditions
    they were measured, and its limitations, each with the places in the paper it comes from. Long text, the
    candidate places and the conditions are shortened until asked for. A place opens its passage beneath it (a table with the captions next to it, the card's quote in
@@ -754,21 +755,22 @@
     const current = ++sequence;
     let files = [];
     try { files = JSON.parse(card?.dataset.libraryFiles || '[]'); } catch (_error) { files = []; }
-    const hasCard = card?.dataset.productKind === 'Core_ARTIFACT'
-      && Array.isArray(files) && files.some((file) => file?.display_name === 'Card.md');
+    // A paper without a card of its own is asked too (an Agent's card adopted is its card then), and shown only
+    // once there is one.
+    const ownCard = Array.isArray(files) && files.some((file) => file?.display_name === 'Card.md');
     if (shown?.id !== card?.dataset.id) forget();
-    if (!hasCard || !window.pywebview?.api?.call) {
+    if (card?.dataset.productKind !== 'Core_ARTIFACT' || !window.pywebview?.api?.call) {
       element.hidden = true;
       element.replaceChildren();
       return;
     }
-    element.hidden = false;
-    element.replaceChildren(said('library.card.reading'));
+    element.hidden = !ownCard;
+    element.replaceChildren(...(ownCard ? [said('library.card.reading')] : []));
     let receipt;
     try {
       receipt = await Memorive.service.call('library.card_view', { artifact_id:card.dataset.id });
     } catch (error) {
-      if (current !== sequence) return;
+      if (current !== sequence || !ownCard) return;
       let storage = null;
       try { storage = JSON.parse(card.dataset.storage || 'null'); } catch (_error) { storage = null; }
       element.replaceChildren(/STORAGE_/.test(String(error?.message || '')) && Memorive.storage
@@ -781,6 +783,7 @@
       element.replaceChildren();
       return;
     }
+    element.hidden = false;
     if (receipt?.status !== 'PASS') {
       element.replaceChildren(said('library.card.unreadable'));
       return;
