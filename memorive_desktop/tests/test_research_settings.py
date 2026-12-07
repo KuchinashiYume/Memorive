@@ -188,8 +188,9 @@ def test_each_agent_reads_the_same_command(program):
     codex = tomllib.loads(told["codex"]["text"])["mcp_servers"]["memorive"]
     claude = json.loads(told["claude-code"]["text"])["mcpServers"]["memorive"]
     (row,), = (entry["insert"] for entry in yaml.safe_load(told["deepseek-harness"]["text"]))
+    antigravity = json.loads(told["antigravity"]["text"])["mcpServers"]["memorive"]
     assert row["name"] == "@deepseek-ai/dsh-mcp-client" and (row["config"]["serverName"], row["config"]["transport"]) == ("memorive", "stdio")
-    for server in (codex, claude, row["config"]):
+    for server in (codex, claude, row["config"], antigravity):
         assert (server["command"], server["args"]) == (program, arguments)
 
 
