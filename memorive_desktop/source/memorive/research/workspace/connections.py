@@ -1027,7 +1027,7 @@ class Connections:
                 if count >= settings.get('max_queued', 20):
                     raise ValueError('AUTOMATION_QUEUE_FULL')
             return self.store.put('connector_action', identity, connection['project'],
-                                  dict(payload, request_hash=digest(payload), status='QUEUED', created_at=now()), db=db)
+                                  dict(payload, request_hash=digest(payload), request_id=key, status='QUEUED', created_at=now()), db=db)
 
     @staticmethod
     def _asked_of_card(document, question, card_ref, source_ref):

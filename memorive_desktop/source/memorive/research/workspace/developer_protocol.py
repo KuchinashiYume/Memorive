@@ -22,6 +22,7 @@ DESCRIPTIONS={**RESEARCH,**WORK,
     'memo.writeback_prepare':'Make the text of a note with what Memorive made of a paper; writes nothing.',
     'memo.writeback_ack':'Say that the prepared text is in the note.',
     'memo.job_submit':'Queue a question, an agent task or the processing of a PDF for the desktop program.',
+    'memo.job_lookup':'What became of a memo.job_submit whose answer was lost: accepted with its job, refused with why, or unknown. Read it before sending again.',
     'memo.job_cancel':'Cancel a job this client submitted.',
     'memo.events':'What happened in the projects of this client since a cursor.'}
 OFF=f'This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in {WHERE_GRANTED}.'

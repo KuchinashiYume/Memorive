@@ -163,6 +163,10 @@
       parts.push({key:key + 'deliveryFailed'});
       tone = 'red';
     }
+    if (value.entry_registration?.state === 'PENDING_RECOVERY') {
+      parts.push({key:key + 'registrationPending'});
+      tone = tone || 'yellow';
+    }
     const missing = value.missing_products || [];
     if (missing.length) {
       parts.push(missing.length > 1 ? {key:key + 'filesMissing', values:{count:missing.length}}
@@ -178,9 +182,10 @@
     if (skipped('08_JUDGMENT_CROSS_CHECK')) parts.push({key:key + 'analysisCheckSkipped'});
     return {parts, tone};
   }
-  // The badge shows one word in its tone: the most pressing part (a failure, then missing files, then where the
-  // products are, then the base card, then skipped reviews). All the parts are on hover.
-  const WORDS = [['deliveryFailed', 'workflow.outcome.word.failed'], ['filesMissing', 'workflow.outcome.word.missing'],
+  // The badge shows one word in its tone: the most pressing part (a failure, then a card not registered, then missing
+  // files, then where the products are, then the base card, then skipped reviews). All the parts are on hover.
+  const WORDS = [['deliveryFailed', 'workflow.outcome.word.failed'], ['registrationPending', 'workflow.outcome.word.registration'],
+    ['filesMissing', 'workflow.outcome.word.missing'],
     ['analysisMissing', 'workflow.outcome.word.missing'], ['cardMissing', 'workflow.outcome.word.missing'],
     ['offline', 'workflow.outcome.word.offline'], ['baseCardDone', 'workflow.outcome.word.baseCard'],
     ['baseCard', 'workflow.outcome.word.baseCard'], ['cardCheckSkipped', 'workflow.outcome.word.skipped'],

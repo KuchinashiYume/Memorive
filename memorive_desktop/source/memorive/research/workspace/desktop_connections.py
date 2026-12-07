@@ -197,6 +197,14 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
                         raise
                     results = known
         processing = dict(previous, job_id=job_id, state=item['state'], control_state=control_state, error=item.get('error'))
+        # Where the task failed, and whether its card is registered (documents/workflow/outcome.py), when it ended.
+        outcome = item.get('outcome') or {}
+        for key, value in (('failed_node_id', outcome.get('failed_node_id')), ('reason_code', outcome.get('reason_code')),
+                           ('registration', (outcome.get('entry_registration') or {}).get('state'))):
+            if value:
+                processing[key] = value
+            else:
+                processing.pop(key, None)
         processing.pop('last_observed_at', None)  # COMPATIBILITY (兼容): it was written at every look before
         if refs:
             processing['card_analysis_refs'] = refs   # what memo.job_submit kind analysis_for_card takes
@@ -273,14 +281,20 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
     workspace.connections.processing_plan = plan
     workspace.connections.has_card = has_card
 
-    # Actions still running when the desktop stopped did not finish; the user checks before retrying.
+    # Actions still running when the desktop stopped did not finish. A paper's processing is taken again: its submit
+    # reads back what was done (the inbox takes the same import and dispatch keys once), so nothing runs twice. A
+    # question or a retry of a failed step may have reached a model: the user checks before retrying.
     with workspace.store.tx() as db:
         for action in workspace.store.list('connector_action', db=db):
-            if action['status'] == 'RUNNING':
+            if action['status'] == 'RUNNING' and action.get('kind') == 'process':
+                again = dict(action, status='QUEUED', resumed_at=now())
+                workspace.store.put('connector_action', action['id'], action['project'], again, db=db)
+            elif action['status'] == 'RUNNING':
                 interrupted = dict(action, status='INTERRUPTED', error='Desktop restarted; review current task before retry')
                 workspace.store.put('connector_action', action['id'], action['project'], interrupted, db=db)
 
     looked = {}  # document id -> when it was last looked at; None: all of them
+    registered = set()  # tasks whose card the desktop registered again since it started
 
     def follow():
         at = time.monotonic()
@@ -292,11 +306,18 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
             if at - looked.get(document['id'], -every) < every:
                 continue
             looked[document['id']] = at
-            if workspace.connections.observed(document, status(document)):
+            seen = status(document)
+            if workspace.connections.observed(document, seen):
                 # Its first results: refresh the library once, so the home page shows them.
                 # The document is stored first: a refresh refused by another job's data
                 # leaves only the home page behind (kept as the last error below).
                 library.refresh_core_products()
+            # A card saved whose registration did not get through (documents/workflow/worker.py): it is registered,
+            # once for each task while the desktop runs, as a refresh of the library does; no model is called.
+            job = (seen or {}).get('processing', {})
+            if job.get('registration') == 'PENDING_RECOVERY' and job['job_id'] not in registered:
+                registered.add(job['job_id'])
+                library.register_card_versions()
         # Analyses apps asked of cards, until their tasks end (memo.job_status reads what is kept).
         for action in workspace.connections.asked_analyses():
             workspace.connections.observe_action(action['id'], analysis_status(action))

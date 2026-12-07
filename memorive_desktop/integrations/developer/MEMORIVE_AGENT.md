@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.2.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.4.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -104,6 +104,8 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 - `QUERY_INVALID`: the query had no words. Search with real words.
 - `CURSOR_INVALID`: list the entries again from the first page, without `cursor`.
 - `API_ARGUMENTS_INVALID`: fix the arguments against the tool's schema and call once more.
+- No answer came back from `memo_job_submit`: call `memo_job_lookup` with the same `request_id`. `accepted` gives the job; `refused` gives the code it was refused with; `unknown` means nothing of the request was kept, so send it again with the same `request_id` (it is taken once). Do not send it with a new `request_id` to find out.
+- A job's `stage` says where it is and `next` what may come after. `waiting_for_desktop`: no Memorive window is open to run it; it goes on when one opens, so tell the user and wait. `refused_at_start`: the user withdrew a permission before it started. `failed`: `step` and `reason` say where and why; a retry of that step may call a model, so ask the user first. `card_saved_registration_pending`: the card is saved and Memorive registers it without a model.
 
 ## Limits
 

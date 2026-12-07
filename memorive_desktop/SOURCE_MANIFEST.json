@@ -27,13 +27,13 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "86830a431440b2825e6a0e9b949f682d2a26f5f21d38938ee1e88f3b14dbeb65",
-      "bytes": 13503
+      "sha256": "6bd0c5ede5561c63656018bc7039c572bd1edc49a409171f2c5580cb08da148c",
+      "bytes": 14298
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
-      "sha256": "85b66fd9b785527682a3101d950c287ee06f6bca0293c7be6db9d005a8f3d319",
-      "bytes": 31523
+      "sha256": "a009dd701de259b7519c02286c3b79946d7a38266954b2a197e1c3227fae7816",
+      "bytes": 31959
     },
     {
       "path": "integrations/developer/examples/import_and_search.py",
@@ -47,8 +47,8 @@
     },
     {
       "path": "integrations/developer/javascript/memorive.d.mts",
-      "sha256": "b59cf74fa8baf9afc088742334d1f70fa7d0ddd6682dee56823d481013f4a0df",
-      "bytes": 5320
+      "sha256": "07d1b0a95458ab02d46fd8c2931f21efa647eeb0d82609df81590be97f183cc8",
+      "bytes": 5340
     },
     {
       "path": "integrations/developer/javascript/memorive.mjs",
@@ -362,8 +362,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "661e1827d3d3e1adcac05488fa877bacaea24e9fa50e25c698fb0a2a26f25bb6",
-      "bytes": 3140858
+      "sha256": "2c5647bbda70546028d084e1ba98686daa593a56d6480b0fff42e3510374c968",
+      "bytes": 3141678
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -3447,8 +3447,8 @@
     },
     {
       "path": "source/memorive/documents/workflow/outcome.py",
-      "sha256": "16b9f668399082b99864b90d08642e53024fbf836542a68f073525c95e6def4a",
-      "bytes": 8713
+      "sha256": "d176a3f4c8ddede4466954e05be1cf731de742ce31e49eb974ab351e240830ea",
+      "bytes": 10356
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",
@@ -5387,8 +5387,8 @@
     },
     {
       "path": "source/memorive/platform/folders/places.py",
-      "sha256": "8ab5ae557840a1725d49e036674641e73bb19ef63274de9d214a0686d3fc9f84",
-      "bytes": 4649
+      "sha256": "6b46215110a7820ed3a30a6084f42d588983733a48f7e827e1289b54317adc34",
+      "bytes": 4841
     },
     {
       "path": "source/memorive/platform/folders/policy.py",
@@ -6602,8 +6602,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "724c0e14b257fbf0baa0d34b97392fc087f198cc0336fa21173e20350d4fb2ed",
-      "bytes": 79484
+      "sha256": "9660e511a8bb128418f42907d8808c3d37cb957557141c0f4959e090e070582a",
+      "bytes": 79500
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
@@ -6642,18 +6642,18 @@
     },
     {
       "path": "source/memorive/research/workspace/desktop_connections.py",
-      "sha256": "c37381acc361e740f334b0ea7ae149f6351e6fe0ed47c074425eb1ec25a2c2bf",
-      "bytes": 19114
+      "sha256": "ae17ac165826071041a69e72b55a7b9943197fa686284a7add3b7391bd0ad78e",
+      "bytes": 20718
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "753753f7e02a2a5b01c78faf5af8632b661e688fba68b4f301632fa8b2ce18cd",
-      "bytes": 29334
+      "sha256": "714d9f1d18688894e02ddea21723aaa61ce8ecde6a303809586379752f41aa7c",
+      "bytes": 30168
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
-      "sha256": "5fddc5483989162f443aed927428db540a54cb6d016bd5966f35ad017736d591",
-      "bytes": 6739
+      "sha256": "2a34e1e23f754196fe1c349292de36a462a13f8cf5224a5fd68590d857b60fb6",
+      "bytes": 6904
     },
     {
       "path": "source/memorive/research/workspace/entry_evidence.py",
@@ -6809,6 +6809,11 @@
       "path": "source/memorive/research/workspace/store.py",
       "sha256": "57d96267aced242a7d82ca1c1b19cd5924fdac79a7dfe098f9d5050c1d913e85",
       "bytes": 36550
+    },
+    {
+      "path": "source/memorive/research/workspace/task_progress.py",
+      "sha256": "c0707baedbdb1598ad0dc70e54b272c6a9f6a74b798a9421be78d43b6ea7cbed",
+      "bytes": 6734
     },
     {
       "path": "source/memorive/research/workspace/topic.py",

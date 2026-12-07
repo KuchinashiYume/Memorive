@@ -11,13 +11,13 @@ from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
-from memorive.research.workspace import private_notes
+from memorive.research.workspace import private_notes,task_progress
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
 # the client sees; the methods of 1.0.0 answer as before. 1.2.0 added the reader's own Zotero highlights, comments and
 # notes by paper (memo.paper_notes), granted apart (private_notes.py): since then no method gives them without the grant.
-VERSION='1.2.0'
+VERSION='1.4.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -57,6 +57,7 @@ SCHEMAS={
     'memo.job_submit':spec({'connection_id':TEXT,'kind':{'enum':['ask','agent','process','process_retry','analysis_for_card']},'source_id':TEXT,'question':TEXT,'thread_id':TEXT,'request_id':TEXT,
         'card_ref':CARD_REF,'source_ref':SOURCE_REF},['connection_id','kind','request_id']),
     'memo.job_status':spec({'job_id':TEXT},['job_id']),
+    'memo.job_lookup':spec({'request_id':{**TEXT,'description':'The request_id a memo.job_submit was sent with, whose answer was lost.'}},['request_id']),
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
     **WORK_SCHEMAS,
@@ -226,7 +227,7 @@ class DeveloperAPI:
                 value['analysis']=seen
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(seen.get('control_state'),
                     'ERROR' if seen.get('state')=='ERROR' else action['status'])
-        return value
+        return task_progress.place(self.ws,action,value)
     def temporary(self,artifact_id,db):
         """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
         return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
@@ -297,7 +298,14 @@ class DeveloperAPI:
         p=validate(method,dict(p or {}))
         c=self.client(client_id)
         with private_notes.viewing(private_notes.View(self.store,c)):
-            return self.answer(c,method,p)
+            try:
+                return self.answer(c,method,p)
+            except ValueError as refusal:
+                # A refused job_submit is kept, so a client whose answer was lost reads it back (memo.job_lookup).
+                if method=='memo.job_submit' and re.fullmatch(r'[\w-]{8,96}',p['request_id']):
+                    connection=self.store.get('connection',p['connection_id']) or {}
+                    task_progress.refused(self.ws,c['id'],p['request_id'],connection.get('project'),str(refusal))
+                raise
     def answer(self,c,method,p):
         """The answer to a client's call, inside the view of what it may see of the reader's own Zotero notes."""
         client_id=c['id']
@@ -340,6 +348,8 @@ class DeveloperAPI:
             return self.events(c,**p)
         if method in WORK_SCHEMAS:
             return self.work_memory(c,method,p)
+        if method=='memo.job_lookup':
+            return task_progress.lookup(self.ws,c,p['request_id'],self.job_projection)
         if method in {'memo.job_status','memo.job_cancel'}:
             a=self.own_job(c,p['job_id'])
             return self.job_projection(a) if method.endswith('status') else self.cancel(c,p['job_id'])
