@@ -43,4 +43,6 @@ def test_every_key_the_page_names_is_defined() -> None:
     for path in INTEGRATED.rglob("*.js"):
         named |= set(SCRIPT_KEY.findall(path.read_text(encoding="utf-8")))
     assert named
-    assert sorted(named - set(rows)) == []
+    # A name ending in a dot is the start of a key the script finishes ('rs.form.where.'+agent): some key must begin with it.
+    missing = [k for k in named - set(rows) if not (k.endswith(".") and any(r.startswith(k) for r in rows))]
+    assert sorted(missing) == []
