@@ -288,6 +288,17 @@ def test_a_failed_step_gives_its_reason_and_undoes_the_others(ws, here, monkeypa
     assert accesses(ws)[0]["enabled"] is False
 
 
+def test_an_agent_already_on_whose_switch_fails_again_is_turned_off(ws, here, monkeypatch):
+    here.programs("codex")
+    assert call(ws, "memo.agent_connect", id="codex")["connected"]
+    # Adding by the name of an Agent that is on switches it on again: its entry is taken out before the new one goes in.
+    monkeypatch.setenv("FAKE_AGENT_FAIL", "1")
+    row = call(ws, "memo.agent_add", name="Codex")
+    assert (row["connected"], row["error"]) == (False, "AGENT_COMMAND_FAILED") and here.servers("codex") == {}
+    assert accesses(ws)[0]["enabled"] is False and not table(ws)["codex"]["connected"]
+    assert call(ws, "memo.agent_connected")["agents"] == []
+
+
 def test_an_agent_found_nowhere_is_added_by_its_name(ws, here):
     row = call(ws, "memo.agent_add", name="  Lab Agent ")
     [access] = accesses(ws)
