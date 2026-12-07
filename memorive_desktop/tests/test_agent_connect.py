@@ -3,8 +3,9 @@ the command line an Agent runs to connect itself (agent_entry.py).
 
 The Agents here are stand-ins: a folder that is the whole PATH of the test, with a .cmd wrapper per program that runs
 fake_agent.py with Python, which keeps the MCP servers it was told of in a file beside it; and a home folder of the
-test in place of the user's, with its AppData folders, where the desktop apps are "installed" and the config files and
-Skills of the Agents are written. No real Agent is run, and nothing under the user's home is read or written.
+test in place of the user's, with its AppData folders (the account's folders known_folder gives), where the desktop
+apps are "installed" and the config files and Skills of the Agents are written. No real Agent is run, and nothing under
+the user's home is read or written.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from memorive.platform import windows_paths
 from memorive.research.workspace import agent_connect
 from memorive.research.workspace.agent_connect import command_line
 from memorive.research.workspace.service import AGENT_CONNECT_METHODS, ResearchWorkspace
@@ -62,6 +64,8 @@ def here(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("LOCALAPPDATA", str(home / "AppData/Local"))
     monkeypatch.setenv("APPDATA", str(home / "AppData/Roaming"))
+    account = {"LOCALAPPDATA": home / "AppData/Local", "APPDATA": home / "AppData/Roaming", "USERPROFILE": home}
+    monkeypatch.setattr(windows_paths, "known_folder", account.get)
     monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("FAKE_AGENT_FAIL", raising=False)
     assert agent_connect.home() == home and agent_connect.local() == home / "AppData/Local"
@@ -302,6 +306,25 @@ def test_desktop_apps_are_found_without_their_command_lines_and_their_rows_say_s
     assert code["found"] and code["desktop"] and code["command"] and here.calls() == []
 
 
+def test_the_packaged_memorive_finds_the_desktop_apps_in_the_accounts_folders(ws, here, monkeypatch, tmp_path):
+    """The installed and the portable Memorive set LOCALAPPDATA and APPDATA to their own data folder."""
+    data = tmp_path / "memorive-data"
+    monkeypatch.setenv("LOCALAPPDATA", str(data / "localappdata"))
+    monkeypatch.setenv("APPDATA", str(data / "appdata"))
+    local = here.home / "AppData/Local"
+    for folder in ("Packages/OpenAI.Codex_2p2nqsd0c76g0", "Claude-Data/claude_pzs8sxrjxfjjc", "Programs/antigravity"):
+        (local / folder).mkdir(parents=True)
+    (local / "Programs/antigravity/Antigravity.exe").write_bytes(b"")
+    here.programs("claude", where=local / "Claude-Data/claude_pzs8sxrjxfjjc/claude-code/2.1.335/b4d854cb6e07")
+    rows = table(ws)
+    assert all(rows[a]["desktop"] for a in ("codex", "claude-code", "antigravity", "claude-desktop")) and rows["claude-code"]["command"]
+    row = call(ws, "memo.agent_connect", id="claude-desktop")
+    config = local / "Claude-Data/claude_pzs8sxrjxfjjc/claude_desktop_config.json"
+    assert (row["connected"], row["file"]) == (True, str(config))
+    assert json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["memorive"]["args"] == command_of(ws, row)[1:]
+    assert not data.exists()
+
+
 def test_codex_desktop_alone_has_its_table_written_into_the_config_toml_it_shares_with_the_cli(ws, here):
     (here.home / "AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0").mkdir(parents=True)
     before = ('model = "gpt"\r\n\r\n[mcp_servers.node_repl]\r\ncommand = "node"\r\n\r\n[mcp_servers.memorive]\r\ncommand = "old.exe"\r\n'
@@ -323,9 +346,24 @@ def test_codex_desktop_alone_has_its_table_written_into_the_config_toml_it_share
         '[mcp_servers.memorive]\r\ncommand = "old.exe"\r\n[mcp_servers.memorive.env]\r\nKEY = "x"\r\n\r\n', "")
 
 
-def test_a_codex_config_whose_memorive_entry_is_not_a_table_of_its_own_is_left_as_it_is(ws, here):
+def test_the_comments_after_memorives_tables_in_config_toml_stay_for_what_follows(ws, here):
     here.homes(".codex")
-    before = '[mcp_servers]\nmemorive = { command = "mine.exe" }\n'
+    before = ('model = "gpt"\n\n[mcp_servers.memorive]\ncommand = "old.exe"\n\n# my desktop prefs\n[desktop]\ntheme = "dark"\n\n'
+              '[mcp_servers.memorive.env]\nKEY = "x"\n\n# the end of my file\n')
+    config = here.file(".codex/config.toml", before)
+    mine = 'model = "gpt"\n\n# my desktop prefs\n[desktop]\ntheme = "dark"\n\n# the end of my file\n'
+    row = call(ws, "memo.agent_connect", id="codex")
+    program, *arguments = command_of(ws, row)
+    table_now = f"[mcp_servers.memorive]\ncommand = {json.dumps(program, ensure_ascii=False)}\nargs = {json.dumps(arguments, ensure_ascii=False)}\n"
+    assert config.read_text(encoding="utf-8") == mine + table_now
+    call(ws, "memo.agent_disconnect", id="codex")
+    assert config.read_text(encoding="utf-8") == mine
+
+
+@pytest.mark.parametrize("before", ['[mcp_servers]\nmemorive = { command = "mine.exe" }\n',
+                                    '[notes]\ntext = """\n[mcp_servers.memorive]\nmy line\n[my other line]\n"""\n'])
+def test_a_codex_config_that_would_read_otherwise_after_the_change_is_left_as_it_is(ws, here, before):
+    here.homes(".codex")
     config = here.file(".codex/config.toml", before)
     row = call(ws, "memo.agent_connect", id="codex")
     assert (row["connected"], row["error"]) == (False, "AGENT_CONFIG_FAILED") and row["detail"].startswith("config.toml:")
@@ -351,12 +389,17 @@ def test_the_claude_apps_chat_has_memorive_in_its_own_config_and_no_skill(ws, he
     assert (off["connected"], off["error"]) == (False, None) and json.loads(config.read_text(encoding="utf-8")) == dict(json.loads(before), mcpServers={})
 
 
-def test_the_claude_apps_data_folder_is_the_first_with_a_config_in_the_apps_order(ws, here):
-    older = here.file("AppData/Local/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude/claude_desktop_config.json", "{}")
+def test_the_claude_apps_data_folder_is_the_first_of_its_folders_that_is_there(ws, here):
+    """The app's order: the Store app's Claude-Data folder (one per package), which it uses whenever it is there,
+    whatever the older ones hold; the older installer's; the older Store app's."""
+    here.file("AppData/Local/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude/claude_desktop_config.json", "{}")
     (here.home / "AppData/Roaming/Claude").mkdir(parents=True)
-    assert table(ws)["claude-desktop"]["file"] == str(older)
-    newer = here.file("AppData/Roaming/Claude/claude_desktop_config.json", "{}")
-    assert table(ws)["claude-desktop"]["file"] == str(newer)
+    assert table(ws)["claude-desktop"]["file"] == str(here.home / "AppData/Roaming/Claude/claude_desktop_config.json")
+    here.file("AppData/Roaming/Claude/claude_desktop_config.json", "{}")
+    for package in ("anthropicpbc.claude_fnn82j28hfe8t", "claude_pzs8sxrjxfjjc"):
+        folder = here.home / "AppData/Local/Claude-Data" / package
+        folder.mkdir(parents=True)
+        assert table(ws)["claude-desktop"]["file"] == str(folder / "claude_desktop_config.json")
 
 
 def test_claude_code_without_its_cli_is_told_by_the_claude_apps_own_copy(ws, here):
@@ -387,6 +430,19 @@ def test_deepseek_harness_profiles_have_memorives_patch_and_keep_their_own(ws, h
     assert len(backups(ws, "agent_config_backups")) == 1
     call(ws, "memo.agent_disconnect", id="deepseek-harness")
     assert desktop.read_bytes() == before.encode() and yaml.load(headless.read_bytes(), Loader=Patches) is None
+
+
+def test_the_comments_after_memorives_patch_stay_for_the_patch_that_follows(ws, here):
+    here.homes(".dsh/profiles/desktop")
+    old = ("- insert:\n    - id: mcp-memorive\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: memorive\n"
+           '        transport: stdio\n        command: "old.exe"\n        args: []\n')
+    before = ("- id: ui-chat\n  config:\n    transcriptView: standard\n" + old +
+              '\n# my model, from the environment\n- id: agent-default-model\n  config:\n    model: !!js "env.MODEL"\n')
+    desktop = here.file(".dsh/profiles/desktop/cordis.patch.yml", before)
+    row = call(ws, "memo.agent_connect", id="deepseek-harness")
+    assert row["connected"] and desktop.read_text(encoding="utf-8").startswith(before.replace(old + "\n", ""))
+    call(ws, "memo.agent_disconnect", id="deepseek-harness")
+    assert desktop.read_text(encoding="utf-8") == before.replace(old + "\n", "")
 
 
 def test_a_patch_file_with_memorives_client_among_other_entries_is_left_as_it_is(ws, here):
@@ -491,8 +547,15 @@ ENTRY = Path(__file__).resolve().parents[1] / "source/memorive/research/workspac
 
 def entry(ws, *options):
     """agent_entry.py as an Agent runs it when the user tells it to connect itself (Memorive.exe --memo-agent ...),
-    in this test's PATH and home folder."""
-    return subprocess.run([sys.executable, "-X", "utf8", str(ENTRY), "--workspace", str(ws.store.root), *options],
+    in this test's PATH, home folder and account folders."""
+    account = {name: str(windows_paths.known_folder(name)) for name in ("LOCALAPPDATA", "APPDATA", "USERPROFILE")}
+    child = ("import runpy, sys\nfrom pathlib import Path\n"
+             f"sys.path.insert(0, {str(ENTRY.parents[3])!r})\n"
+             "import memorive.platform.windows_paths as windows_paths\n"
+             f"windows_paths.known_folder = lambda name: Path({account!r}[name])\n"
+             f"sys.argv = [{str(ENTRY)!r}, '--workspace', {str(ws.store.root)!r}, *{list(options)!r}]\n"
+             f"runpy.run_path({str(ENTRY)!r}, run_name='__main__')\n")
+    return subprocess.run([sys.executable, "-X", "utf8", "-c", child],
                           capture_output=True, encoding="utf-8", timeout=120, env=dict(os.environ, PYTHONUTF8="1"))
 
 

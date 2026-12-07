@@ -15,6 +15,7 @@ import json,os,re,subprocess,threading,tomllib
 from pathlib import Path
 import yaml
 from memorive.models.cli.windows import native_process_path,template_command
+from memorive.platform import windows_paths
 from memorive.research.workspace.agent_forms import forms
 from memorive.research.workspace.developer_api import ACCESS_PRESETS,ALL_PROJECTS,CLIENT_FIELDS,developer_folder
 from memorive.research.workspace.skill_install import AGENTS,APPS,SKILL,SkillTargets,backup_folder,present,state,tree_hash
@@ -61,10 +62,10 @@ def codex_files():
 
 
 def claude_files():
-    """claude_desktop_config.json of the Claude app's data folder in use: the first folder that has one, else the
-    first folder there is (none without the app)."""
-    files=[folder/'claude_desktop_config.json' for folder in claude_folders() if folder.is_dir()]
-    return [next((p for p in files if p.is_file()),files[0])] if files else []
+    """claude_desktop_config.json of the Claude app's data folder: the first of its folders that is there (none
+    without the app)."""
+    folder=next((f for f in claude_folders() if f.is_dir()),None)
+    return [folder/'claude_desktop_config.json'] if folder else []
 
 
 def dsh_files():
@@ -92,32 +93,48 @@ def in_json(keys,make):
     return change
 
 
+def notes(lines):
+    """Of the lines of an entry taken out of a file, those written for what follows it: the comments it ends with,
+    from the first of them on."""
+    end=len(lines)
+    while end and (not lines[end-1].strip() or lines[end-1].lstrip().startswith('#')):
+        end-=1
+    rest=lines[end:]
+    return rest[next((i for i,line in enumerate(rest) if line.strip()),len(rest)):]
+
+
 # The header of Memorive's table in a TOML file, or of a table in it: [mcp_servers.memorive], its name quoted or not.
 MINE=re.compile(r'''\s*\[\s*mcp_servers\s*\.\s*(?:memorive|"memorive"|'memorive')\s*[\].]''')
 
 
 def in_toml(text,command):
-    """The change of Codex's config.toml: Memorive's tables taken out, then its table written at the end for a command
-    (agent_forms gives it); every other line stays as it is."""
+    """The change of Codex's config.toml: Memorive's tables taken out (the comments they end with stay, for the table
+    that follows), then its table written at the end for a command (agent_forms gives it); every other line stays as
+    it is."""
     want=None if command is None else {'command':command[0],'args':command[1:]}
-    servers=tomllib.loads(text).get('mcp_servers',{})
+    data=tomllib.loads(text)
+    servers=data.get('mcp_servers',{})
     if not isinstance(servers,dict):
         raise ValueError('mcp_servers is not a table')
     if servers.get(SERVER)==want:
         return None
-    kept,mine=[],False
+    kept,mine=[],None   # mine: the lines of the Memorive tables being read
     for line in text.splitlines(keepends=True):
         if line.lstrip().startswith('['):
-            mine=bool(MINE.match(line))
-        if not mine:
-            kept.append(line)
-    out=''.join(kept)
+            if MINE.match(line):
+                mine=[] if mine is None else mine
+            elif mine is not None:
+                kept+=notes(mine);mine=None
+        (kept if mine is None else mine).append(line)
+    out=''.join(kept+notes(mine or []))
     if want:
         out+=('\n' if out and not out.endswith('\n') else '')+forms(command)['codex']['text']
     # The file is the user's: one that would then read otherwise than meant (Memorive's entry written inline in the
-    # table above, a line of a value taken for a header) is left as it is.
-    if tomllib.loads(out).get('mcp_servers',{}).get(SERVER)!=want:
-        raise ValueError(f'mcp_servers.{SERVER} is not a table of its own')
+    # table above, a line of a multi-line value taken for a header) is left as it is.
+    others=lambda d:{**d,'mcp_servers':{k:v for k,v in d.get('mcp_servers',{}).items() if k!=SERVER}}
+    after=tomllib.loads(out)
+    if after.get('mcp_servers',{}).get(SERVER)!=want or others(after)!=others(data):
+        raise ValueError(f'mcp_servers.{SERVER} is not a table of its own, or a value has lines like a header')
     return out
 
 
@@ -146,10 +163,12 @@ def in_patches(text,command):
     others=[p for p in patches if not ours(p)]
     if [p for p in patches if ours(p)]==want:
         return None
-    # A patch runs from its line "- " to the next; a list written empty as [] is taken away.
+    # A patch runs from its line "- " to the next; a list written empty as [] is taken away. The comments Memorive's
+    # patch ends with stay, for the patch that follows.
     lines=re.sub(r'^\[\][ \t]*$','',text,flags=re.M).splitlines(keepends=True)
     starts=[i for i,line in enumerate(lines) if re.match(r'-(\s|$)',line)]+[len(lines)]
-    out=''.join(lines[:starts[0]])+''.join(''.join(lines[a:b]) for a,b in zip(starts,starts[1:]) if not ours(load(''.join(lines[a:b]))[0]))
+    each=[lines[a:b] for a,b in zip(starts,starts[1:])]
+    out=''.join(lines[:starts[0]])+''.join(''.join(notes(p) if ours(load(''.join(p))[0]) else p) for p in each)
     if want:
         out+=('\n' if out and not out.endswith('\n') else '')+forms(command)['deepseek-harness']['text']
     # The file is the user's: one whose patches would then read otherwise (not one to a line "- ") is left as it is.
@@ -184,16 +203,28 @@ def home():
     return Path.home()
 
 
+def account(name):
+    """LOCALAPPDATA or APPDATA of the Windows account, as Windows gives it: the packaged Memorive sets those variables
+    to its own data folder."""
+    return (windows_paths.known_folder(name) if os.name=='nt' else None) or home()/'AppData'/{'LOCALAPPDATA':'Local','APPDATA':'Roaming'}[name]
+
+
 def local():
-    """%LOCALAPPDATA%, where the desktop apps are installed and keep their data."""
-    return Path(os.environ.get('LOCALAPPDATA') or home()/'AppData'/'Local')
+    """The account's %LOCALAPPDATA%, where the desktop apps are installed and keep their data."""
+    return account('LOCALAPPDATA')
+
+
+# The Claude app's Store packages, in the app's order (its app.asar, 2026-12-08).
+CLAUDE_PACKAGES=('Claude_pzs8sxrjxfjjc','AnthropicPBC.Claude_fnn82j28hfe8t')
 
 
 def claude_folders():
-    """The Claude app's data folders, in the order the app takes the first of them (its own list, 2026-12-08): the
-    Store app's under %LOCALAPPDATA%\\Claude-Data, the older installer's %APPDATA%\\Claude, the older Store app's."""
-    roaming=Path(os.environ.get('APPDATA') or home()/'AppData'/'Roaming')
-    return [*sorted(local().glob('Claude-Data/claude_*')),roaming/'Claude',*sorted(local().glob('Packages/Claude_*/LocalCache/Roaming/Claude'))]
+    """The Claude app's data folders, in the app's order (its app.asar, 2026-12-08): the Store app's
+    %LOCALAPPDATA%\\Claude-Data\\<package>, which it uses whenever it is there (it moves its data there from the
+    others, leaving a .user-data-left mark); the older installer's %APPDATA%\\Claude; the older Store app's, in its
+    package."""
+    return [*(local()/'Claude-Data'/p.lower() for p in CLAUDE_PACKAGES),account('APPDATA')/'Claude',
+            *(local()/'Packages'/p/'LocalCache'/'Roaming'/'Claude' for p in CLAUDE_PACKAGES)]
 
 
 def find(programs,folders=None):
@@ -217,9 +248,10 @@ def program(agent):
 
 
 def claude_app_code():
-    """The Claude Code the Claude app runs in its Code tab: Claude-Data\\claude_*\\claude-code\\<version>\\<build>\\
+    """The Claude Code the Claude app runs in its Code tab: Claude-Data\\<package>\\claude-code\\<version>\\<build>\\
     claude.exe, the newest build first."""
-    return find(('claude',),sorted(local().glob('Claude-Data/claude_*/claude-code/*/*'),key=lambda p:p.stat().st_mtime,reverse=True))
+    builds=[b for p in CLAUDE_PACKAGES for b in (local()/'Claude-Data'/p.lower()/'claude-code').glob('*/*')]
+    return find(('claude',),sorted(builds,key=lambda p:p.stat().st_mtime,reverse=True))
 
 
 # Whether an Agent's desktop app is on this computer (checked 2026-12-08 on Windows). Codex: the ChatGPT app, Store
