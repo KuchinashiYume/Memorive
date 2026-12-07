@@ -317,6 +317,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ## 5 怎么找到新东西
 
+3.00 预览版起，界面拿掉了研究机会、文献发现和 AI 近况的入口，周期报告照旧。代码和已有的结果留着，下面照代码写。
+
 四种运行由研究运行时（`memorive/research/runtime.py`）一次跑一件。每次一个文件夹 `research/runs/<id>/`：`request.json`、`state.json`、`result.json`、`result.md`；完成后进资料库、发消息。阶段是 `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。投递失败只修复投递，不重新检索、不重新调用模型。
 
 | | 研究机会 | 文献发现 | 周期报告 | AI 近况 |
@@ -444,11 +446,15 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 7.7 排行榜
 
+3.00 预览版起，界面不再有排行榜页面。代码留着，下面照代码写。
+
 评分 Epoch AI、LMArena，价格 OpenRouter、models.dev、LiteLLM，汇率欧洲央行，固定地址，不带密钥。模型名先解析成（厂商、基础模型、思考程度），再把各来源的同一模型对上；来源内换算百分位后加权，缺的来源不当零分，在有的里面重新归一；LMArena 同一模型多档取最高；只有 Epoch 收录且无价格的不进榜。
 
 **代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_lmarena.py`、`tests/test_leaderboard_*.py`。
 
 ## 8 模型考试
+
+3.00 预览版起，流程映射里不再有考试和分数，每一步只留「测试模型连接」，用这个服务原来的连接验证。考试代码留着，下面照代码写。
 
 针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、读图、向量、重排、异常数据检出。核对分析有考试代码，题包没有发布，现在考不了。榜单分数是通用能力，这里考的是“把这一步做对”。
 
@@ -743,7 +749,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 没有 `model` 权限时的检索：不调用任何模型（本机的也不用）、不写检索词、不等书目服务、问题不发给任何向量服务；有本机向量时可用。
 
-预设三个：`read + events`、再加 `work`、再加 `draft`。开发者模式把对话、Agent、接入、自动化当一份文档改（`research_settings.py`）：带各部分的修订号，先全部检查，再一个事务写，任一处不合格就什么都不写。
+预设三个：`read + events`、再加 `work`、再加 `draft`。开发者模式把对话、Agent、接入、自动化当一份文档改（`research_settings.py`）：带各部分的修订号，先全部检查，再一个事务写，任一处不合格就什么都不写。「Agent 接入」的开发者模式只改全部接入和自动化，删掉的接入保存时删除。
 
 ### 11.4 查资料
 
@@ -810,7 +816,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 随程序附带的 Skill，三条命令：`find` 按词在交接的资料里列编号段落，`read` 全部留下，`answer --return` 检查草稿并交回。草稿每句后写 `[E3: "逐字引文"]`，引文要含句中每个数字；推算写 `[inference E3: …]`；常识不带标记也不带数字。资料里没有的不从记忆补，`answer` 会拒绝没有段落报告过的值。
 
-没有 Python 时有两条路：`Memorive.exe --memo-bridge`（用自带的 Python），或 Skill 自带的 C 程序 `memo_bridge.exe`。能装进 8 种 Agent 的 skills 文件夹或任选文件夹（`skill_install.py`）：以“家目录存在”判断装没装那个 Agent，用整夹哈希判断版本，替换前把旧的移到备份，没有人点就不装不更新。
+没有 Python 时有两条路：`Memorive.exe --memo-bridge`（用自带的 Python），或 Skill 自带的 C 程序 `memo_bridge.exe`。能装进 8 种 Agent 的 skills 文件夹（`skill_install.py`）：在「Agent 接入」打开一个 Agent 的开关时装上，关掉时移到备份（`agent_connect.py`）；以“家目录存在”判断装没装那个 Agent，用整夹哈希判断版本，替换前把旧的移到备份，不打开开关就不装不更新。
 
 ### 11.9 脚本接口
 
@@ -820,7 +826,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 工作记忆的查看、修改和删除页面；按语义找工作记录；把会话管理里的一句原话直接作记录的出处；确认过的知识和工作记录互引；没走过的 Agent、WSL 里的 Agent、不装桌面程序单独用。什么时候做、做成什么样没有定。
 
-**代码和测试。** `memorive/research/workspace/` 的 `developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`；`integrations/skills/memo-research/`；`tests/test_agent_workspace.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
+**代码和测试。** `memorive/research/workspace/` 的 `developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`agent_connect.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`；`integrations/skills/memo-research/`；`tests/test_agent_workspace.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
 
 ## 12 和外面怎么连
 

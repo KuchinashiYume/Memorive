@@ -15,13 +15,13 @@ This guide follows material through four steps: Read (bring it in), Organize (pr
 - **[1 Introduction](#1-introduction)**<br>[1.1 What Memorive Does](#11-what-memorive-does) · [1.2 The Path One Item Takes](#12-the-path-one-item-takes) · [1.3 How to Read This Guide](#13-how-to-read-this-guide)
 - **[2 Preparation](#2-preparation)**<br>[2.1 System Requirements and Installation](#21-system-requirements-and-installation) · [2.2 Two Types of Models](#22-two-types-of-models) · [2.3 Three Model Setups](#23-three-model-setups) · [2.4 The Interface](#24-the-interface)
 - **[3 Quick Start](#3-quick-start)**<br>[3.1 Five Minutes: Ask About a Paper](#31-five-minutes-ask-about-a-paper) · [3.2 Thirty Minutes: Complete the Whole Process](#32-thirty-minutes-complete-the-whole-process) · [3.3 Connect an Agent](#33-connect-an-agent)
-- **[4 Read: Bring In Your Material](#4-read-bring-in-your-material)**<br>[4.1 Inbox](#41-inbox) · [4.2 Receive External Literature](#42-receive-external-literature) · [4.3 Local Conversations](#43-local-conversations) · [4.4 Web Conversations](#44-web-conversations) · [4.5 Add Files Directly in Research Chat](#45-add-files-directly-in-research-chat)
+- **[4 Read: Bring In Your Material](#4-read-bring-in-your-material)**<br>[4.1 Inbox](#41-inbox) · [4.2 Local Conversations](#42-local-conversations) · [4.3 Web Conversations](#43-web-conversations) · [4.4 Add Files Directly in Research Chat](#44-add-files-directly-in-research-chat)
 - **[5 Organize: Prepare Material for Use](#5-organize-prepare-material-for-use)**<br>[5.1 Processing Steps](#51-processing-steps) · [5.2 Files After Processing](#52-files-after-processing) · [5.3 Check Against the Original](#53-check-against-the-original) · [5.4 Numeric Checks and Logic Review](#54-numeric-checks-and-logic-review) · [5.5 Conversation Refinement](#55-conversation-refinement) · [5.6 Errors and Reprocessing](#56-errors-and-reprocessing)
-- **[6 Verify: Ask Questions and Check Answers](#6-verify-ask-questions-and-check-answers)**<br>[6.1 Projects and Materials](#61-projects-and-materials) · [6.2 Ask a Question](#62-ask-a-question) · [6.3 Open Citations and Check Claims](#63-open-citations-and-check-claims) · [6.4 Retrieval and Weights](#64-retrieval-and-weights) · [6.5 When No Material Is Found](#65-when-no-material-is-found) · [6.6 Research Opportunities](#66-research-opportunities) · [6.7 Answer Versions](#67-answer-versions) · [6.8 Temporary Conversations and Archives](#68-temporary-conversations-and-archives)
-- **[7 Keep: Save What You Confirm](#7-keep-save-what-you-confirm)**<br>[7.1 Save as Knowledge](#71-save-as-knowledge) · [7.2 Revise, Retract, and Review](#72-revise-retract-and-review) · [7.3 Memory](#73-memory) · [7.4 Reports and AI Updates](#74-reports-and-ai-updates) · [7.5 Messages and Work Log](#75-messages-and-work-log)
+- **[6 Verify: Ask Questions and Check Answers](#6-verify-ask-questions-and-check-answers)**<br>[6.1 Projects and Materials](#61-projects-and-materials) · [6.2 Ask a Question](#62-ask-a-question) · [6.3 Open Citations and Check Claims](#63-open-citations-and-check-claims) · [6.4 Retrieval and Weights](#64-retrieval-and-weights) · [6.5 When No Material Is Found](#65-when-no-material-is-found) · [6.6 Answer Versions](#66-answer-versions) · [6.7 Temporary Conversations and Archives](#67-temporary-conversations-and-archives)
+- **[7 Keep: Save What You Confirm](#7-keep-save-what-you-confirm)**<br>[7.1 Save as Knowledge](#71-save-as-knowledge) · [7.2 Revise, Retract, and Review](#72-revise-retract-and-review) · [7.3 Memory](#73-memory) · [7.4 Reports](#74-reports) · [7.5 Messages and Work Log](#75-messages-and-work-log)
 - **[8 Use Memorive with an Agent](#8-use-memorive-with-an-agent)**<br>[8.1 Why It Matters, What Works Now, and What Comes Next](#81-why-it-matters-what-works-now-and-what-comes-next) · [8.2 Connect](#82-connect) · [8.3 Search and Read the Original](#83-search-and-read-the-original) · [8.4 Resume Earlier Work (Beta)](#84-resume-earlier-work-beta) · [8.5 Hand a Question to an Agent from Research Chat](#85-hand-a-question-to-an-agent-from-research-chat) · [8.6 memo-research Skill](#86-memo-research-skill) · [8.7 Write Your Own Scripts: Developer Mode and API](#87-write-your-own-scripts-developer-mode-and-api)
 - **[9 Obsidian and Zotero](#9-obsidian-and-zotero)**<br>[9.1 What Each App Does](#91-what-each-app-does) · [9.2 Connect and Install the Plugins](#92-connect-and-install-the-plugins) · [9.3 In Zotero](#93-in-zotero) · [9.4 In Obsidian](#94-in-obsidian) · [9.5 What the Plugin Panel Can Do](#95-what-the-plugin-panel-can-do) · [9.6 What Stays in Memorive](#96-what-stays-in-memorive)
-- **[10 Models and Costs](#10-models-and-costs)**<br>[10.1 Three Ways to Connect Models](#101-three-ways-to-connect-models) · [10.2 Command-Line Tools and Subscriptions](#102-command-line-tools-and-subscriptions) · [10.3 Assign a Model to Each Step](#103-assign-a-model-to-each-step) · [10.4 Model Exams](#104-model-exams) · [10.5 Model Rankings](#105-model-rankings) · [10.6 Usage and Costs](#106-usage-and-costs)
+- **[10 Models and Costs](#10-models-and-costs)**<br>[10.1 Three Ways to Connect Models](#101-three-ways-to-connect-models) · [10.2 Command-Line Tools and Subscriptions](#102-command-line-tools-and-subscriptions) · [10.3 Assign a Model to Each Step](#103-assign-a-model-to-each-step) · [10.4 Test Model Connection](#104-test-model-connection) · [10.5 Usage and Costs](#105-usage-and-costs)
 - **[11 Everyday Use](#11-everyday-use)**<br>[11.1 Appearance, Desktop Assistant, and Notifications](#111-appearance-desktop-assistant-and-notifications) · [11.2 Where Your Data Lives](#112-where-your-data-lives) · [11.3 Privacy: What Is Sent and to Whom](#113-privacy-what-is-sent-and-to-whom) · [11.4 Update and Uninstall](#114-update-and-uninstall)
 - **[12 Common Problems and Limitations](#12-common-problems-and-limitations)**
 - **[Appendix A　Settings Reference](#appendix-asettings-reference)**
@@ -139,7 +139,7 @@ ollama pull gemma4:26b
 
 Download bge-m3 if you want local vector search. Under **Settings** → **Local model**, click **Discover models** and assign your models.
 
-Some local models cannot write a Card. Writing one requires copying each passage ID exactly. In testing, gemma4:26b failed both attempts and qwen3.8:27b passed. gemma4:26b worked for checking. Before switching to another model, run an exam ([10.4](#104-model-exams)) or try it on a short paper.
+Some local models cannot write a Card. Writing one requires copying each passage ID exactly. In testing, gemma4:26b failed both attempts and qwen3.8:27b passed. gemma4:26b worked for checking. Before switching to another model, try it on a short paper.
 
 **II. Subscription.** Connect Claude Code and Codex as in [10.2](#102-command-line-tools-and-subscriptions). Text search works without installing Ollama.
 
@@ -158,13 +158,12 @@ Click a page in the left column to switch to it. The center shows its content. T
 | **Inbox**<br>Add papers and files, preview them,<br>and queue them for processing. See [4.1](#41-inbox). | ![Inbox](figures/2-4-inbox.jpg) |
 | **Current Tasks**<br>See which step each paper has reached<br>and reprocess from a step. See [Section 5](#5-organize-prepare-material-for-use). | ![Current Tasks](figures/2-4-tasks.jpg) |
 | **Messages**<br>See what finished, what failed,<br>and what needs your attention. See [7.5](#75-messages-and-work-log). | ![Messages](figures/2-4-messages.jpg) |
-| **Sessions**<br>Local Codex and Claude Code conversations<br>and conversations recorded on the web.<br>See [4.3](#43-local-conversations), [4.4](#44-web-conversations), and [5.5](#55-conversation-refinement). | ![Sessions](figures/2-4-sessions.jpg) |
+| **Sessions**<br>Local Codex and Claude Code conversations<br>and conversations recorded on the web.<br>See [4.2](#42-local-conversations), [4.3](#43-web-conversations), and [5.5](#55-conversation-refinement). | ![Sessions](figures/2-4-sessions.jpg) |
 | **Library**<br>Processed papers and their files.<br>Check them against the original. See [5.2](#52-files-after-processing) and [5.3](#53-check-against-the-original). | ![Library](figures/2-4-library.jpg) |
 | **Work Log**<br>See what you did each day. See [7.5](#75-messages-and-work-log). | ![Work Log](figures/2-4-work-log.jpg) |
-| **Model Rankings**<br>Public scores and prices for models.<br>See [10.5](#105-model-rankings). | ![Model Rankings](figures/2-4-leaderboard.jpg) |
 | **Settings**<br>Models, retrieval, storage, and appearance.<br>See [Appendix A](#appendix-asettings-reference) for each category. | ![Settings](figures/2-4-settings.jpg) |
 
-The tip on Home changes. Click it to go to the relevant page. The buttons at the top of the window collapse the left, right, and bottom panels. See [Appendix D](#appendix-dkeyboard-shortcuts) for shortcuts. The bottom panel is **Billing and usage** ([10.6](#106-usage-and-costs)).
+The tip on Home changes. Click it to go to the relevant page. The buttons at the top of the window collapse the left, right, and bottom panels. See [Appendix D](#appendix-dkeyboard-shortcuts) for shortcuts. The bottom panel is **Billing and usage** ([10.5](#105-usage-and-costs)).
 
 There are three modes at the top right of Settings. **Normal Mode** shows common settings. **Advanced Configuration** exposes more fields. **Developer Mode** lets you edit structured configuration. Use Normal Mode for everyday work. Click **Save** after editing. **Revert to Saved** discards unsaved changes. **Reset this section** restores the current section's defaults.
 
@@ -270,35 +269,32 @@ The paper has gone through Read, Organize, Verify, and Keep. You can use it the 
 
 You need the project from [3.1](#31-five-minutes-ask-about-a-paper) with one paper, and a working Claude Code installation on this computer.
 
-**Step 1　Connect.** In Research Chat, open a conversation in "Sleep and Memory." This is the project the Agent will search. Go to **Settings** → **Research Chat & Connections**. Under **For your agents**, click Claude Code, choose **Read only**, and click **Connect**.
+**Step 1　Connect.** Go to **Settings** → **Agent Access** and select **Normal Mode** at the upper right. Click the magnifier **Find agents** at the upper right, then turn on the switch on the Claude Code row.
 
-What you see: A configuration snippet appears below, along with instructions for where to paste it.
+What you see: The dot at the left of the row turns green. Hover over it to see **Connected: it reads every project**. Memorive has added itself to Claude Code's MCP servers and installed the research Skill.
 
-**Step 2　Paste the configuration.** Click **Copy the configuration** and paste it into `.mcp.json` in your working folder. Create the file if needed. See [8.2](#82-connect) for where to paste the configuration for other Agents.
+If the switch turns back off, the dot turns red and the line below the list says which step did not finish (hovering over the red dot shows it too). Do what it says and turn it on again. If Claude Code is not listed, see [8.2](#82-connect).
 
-If the folder already has a `.mcp.json`, add the `memorive` entry to its `mcpServers`.
-
-**Step 3　Ask a question.** Reopen Claude Code in that folder, allow it to use memorive, and say:
+**Step 2　Ask a question.** Reopen Claude Code, allow it to use memorive, and say:
 
 > Use the memorive tools to find how much lower working memory scores were in people who slept less. Give the page number.
 
 What you see: It searches, reads the passage, and answers 12% and page 4.
 
-If the tool is missing, reopen the Agent and check that you pasted into the right file. If access is disabled, see [8.2](#82-connect). If it finds no material, ask it to try English search terms.
+If the tool is missing, reopen Claude Code. If access is disabled, see [8.2](#82-connect). If it finds no material, ask it to try English search terms.
 
 The Agent can also find the paper you added directly to the conversation in [3.1](#31-five-minutes-ask-about-a-paper). See [Section 8](#8-use-memorive-with-an-agent) for what it can access and how it can resume work.
 
 ## 4 Read: Bring In Your Material
 
-There are five ways to bring material in. Each suits a different kind of material:
+There are four ways to bring material in. Each suits a different kind of material:
 
 | Material | Where to add it | Does it become a Card? |
 |---|---|---|
 | Papers you want to keep | Inbox ([4.1](#41-inbox)) | Yes |
-| Papers you have yet to discover | Receive External Literature ([4.2](#42-receive-external-literature)) | Receive bibliographic records first. Obtain the full text yourself. |
-| Conversations with AI coding tools | Sessions ([4.3](#43-local-conversations)) | You can refine them. |
-| AI conversations on the web | Browser extension ([4.4](#44-web-conversations)) | You can refine them. |
-| Files you only want to ask a question or two about | Add them directly in Research Chat ([4.5](#45-add-files-directly-in-research-chat)) | Only after **Add to library** |
+| Conversations with AI coding tools | Sessions ([4.2](#42-local-conversations)) | You can refine them. |
+| AI conversations on the web | Browser extension ([4.3](#43-web-conversations)) | You can refine them. |
+| Files you only want to ask a question or two about | Add them directly in Research Chat ([4.4](#44-add-files-directly-in-research-chat)) | Only after **Add to library** |
 
 For Obsidian notes and Zotero papers, see [Section 9](#9-obsidian-and-zotero).
 
@@ -316,29 +312,11 @@ Drag files in or click **Add files** at the top right. You can add PDF, Word, Po
 - **Where to store papers.** After adding another storage location ([11.2](#112-where-your-data-lives)), select it at the top. Processing takes place in the built-in location. After success, Memorive moves the whole paper to the selected location.
 - **Remove a paper.** You can undo the removal while this instance of Memorive is open. If the paper is processing, stop the task before removing it.
 
-### 4.2 Receive External Literature
-
-Memorive can look for new papers in your research areas. It finds records with titles, authors, years, DOIs, public abstracts, source links, and reasons for the recommendations. Obtain the full text yourself and add it to the Inbox.
-
-Set up research areas in **Settings** → **Receive External Literature**:
-
-| Setting | What it does |
-|---|---|
-| **Search Expression** | Memorive sends the search expression to the source. The area's name, keywords, and reference identifiers stay as notes. |
-| **Automatic Delivery** | Search every 1 to 365 days. Time counts while the app is closed. It catches up once when you reopen it. |
-| **Papers per Batch** | 1 to 100 papers. You may receive fewer if sources have too few results or the limits below apply. |
-| Weights for the five channels | Set the shares for core follow-up, adjacent topics, connections across areas, long-term exploration, and filling coverage gaps. Use integers from 0 to 1000. Use 0 to exclude a channel. |
-| Limits | Maximum papers per author, institution, journal, and research area in each batch. |
-
-Choose where to look in **Settings** → **External Data Sources** → **Literature Sources**. Some sources need credentials. Enter only the environment variable name here. The key stays out of Settings. To search now, click **See what's new** on the home page for recent papers in your areas, or **Explore related papers** for closely related papers.
-
-Open the Library to see what you received. Tell it whether each result fits, for example if it is outside the area, you have already read it, or you cannot get the full text. Feedback applies from the next batch and can be undone. Memorive matches papers by DOI or, when unavailable, by title, author, and source. Preprints and published versions are linked.
-
-### 4.3 Local Conversations
+### 4.2 Local Conversations
 
 Conversations in Codex and Claude Code are stored on this computer. Open **Sessions** and click **Sync Codex / Claude** to list them. Sync again after you continue a conversation in the original tool. Memorive can only read those sessions. You can use **Remove Local Record** for a conversation recorded from the web. The original on the website stays there.
 
-### 4.4 Web Conversations
+### 4.3 Web Conversations
 
 Use the browser extension to record your AI conversations on the web. It supports Edge, Chrome, and Brave.
 
@@ -364,7 +342,7 @@ The extension reads only the text, code, and links displayed on the page. It doe
 
 Supported sites: ChatGPT, Claude, Gemini, DeepSeek, Kimi, Copilot, Perplexity, Qwen, Doubao, Tongyi Qianwen, Yuanbao, ERNIE Bot, Zhipu Qingyan, Poe, Le Chat, Grok.
 
-### 4.5 Add Files Directly in Research Chat
+### 4.4 Add Files Directly in Research Chat
 
 Drag PDF, Word, Markdown, TXT, JSON, or an image (PNG, JPG, WebP) into the input box and ask about it (see [Appendix C](#appendix-cformats-and-limits) for size and count limits). Images and scanned PDFs need a model that can read images. Files added here are for Research Chat.
 
@@ -527,8 +505,8 @@ Research Chat separates work by project. Each project has its own conversations,
 **Add material** from three sources:
 
 - **Processed papers** do not enter a project automatically. Click **Project sources** in the ··· menu next to the project. Click + in the materials panel, choose **Choose from the library**, and select the papers you want.
-- **Obsidian, Zotero, or a folder.** Go to **Settings** → **Research Chat & Connections** → **Where papers come from** to connect it ([Section 9](#9-obsidian-and-zotero)).
-- **Files added directly to a conversation** ([4.5](#45-add-files-directly-in-research-chat)).
+- **Obsidian, Zotero, or a folder.** Go to **Settings** → **Research Chat** → **Where papers come from** to connect it ([Section 9](#9-obsidian-and-zotero)).
+- **Files added directly to a conversation** ([4.4](#44-add-files-directly-in-research-chat)).
 
 ![Figure 11](figures/6-1-add.jpg)
 
@@ -560,7 +538,7 @@ Open **Context used** below the answer to see the search terms, how many excerpt
 *Figure 13　One question. Open **Context used**. Usage is on the first line, search terms on the second, and the excerpt count for each paper below.*
 
 - **Read only the source at no cost.** Choose **Search only** as the model. It lists matching excerpts without generating an answer.
-- **Compare two papers.** Select at least two different papers and say what to compare. In **Citations** on the right, **Prepare comparison** lists the subjects, methods, measures, and conditions to compare. Then hand the comparison to an Agent.
+- **Compare two papers.** Select at least two different papers and say what to compare.
 - **Ask a follow-up.** Try "What about people aged 60 and over?" Memorive refers to the earlier conversation. It uses the most recent 4, 8, or 16 entries under **Save usage**, **Balanced**, or **Thorough**. Earlier entries become a summary with sources. Set a custom amount in **Advanced Configuration** → **Models & chat**.
 - **Waiting.** Model tasks share one queue. If papers are being processed, the question waits for those papers to finish. The screen keeps showing **Searching and answering…** in the meantime.
 - **Stop.** A request already sent to a model still counts toward usage. The answer is discarded.
@@ -589,7 +567,7 @@ A collapsed section labeled **AI background · not checked against your material
 
 ### 6.4 Retrieval and Weights
 
-These settings determine which excerpts come first when a search finds many. You can leave them alone for everyday use. **Normal Mode** under **Settings** → **Retrieval & Weights** has four presets. In **Advanced Configuration**, see how much each factor contributes, create rules, or test how a question's ranking changes.
+These settings determine which excerpts come first when a search finds many. You can leave them alone for everyday use. **Settings** → **Retrieval & Weights** appears only in **Advanced Configuration**. Select it at the upper right to choose one of four presets, see how much each factor contributes, create rules, or test how a question's ranking changes.
 
 | Preset | When to use it |
 |---|---|
@@ -618,40 +596,24 @@ If you know the material is there, check these in order:
 4. Text search is a normal option. Check the relevant model if **Context used** reports a problem generating search terms or accessing the embedding model.
 5. If document processing (01) missed the main text, process the paper before asking again.
 
-### 6.6 Research Opportunities
-
-Use AI to look across processed papers for questions worth pursuing: disagreements (two papers say different things), differences in conditions (the papers cannot be compared directly), and gaps (work nobody has done). Click **Switch to research opportunities** next to **Research Chat**:
-
-1. Under **Comparison scope**, select the whole Library or create a comparison group with at least two papers whose Cards passed review. You can also select unprocessed files. They join the group automatically after processing and review.
-2. Add up to 5 **Focus keywords** if needed.
-3. Click **Find research opportunities**. Papers are grouped by question, up to 12 per group. Each group makes one billable model request. Check progress in **Current Tasks**, where you can cancel. The result is also in the Library.
-
-Each opportunity lists its grounds, comparisons by item, suggested approaches, limitations, and evidence. Open the evidence to read the original. Every fact and number must appear in the Cards. Anything that cannot be found there is dropped.
-
-![Figure 18](figures/6-6-opportunities.jpg)
-
-*Figure 18　A **Different conditions** example. One night without sleep and habitual short sleep cannot be compared directly.*
-
-Star or dismiss an opportunity, or select **Ask in Research Chat**. Memorive does not run this search automatically. When you search again, it recognizes previous results and keeps your marks.
-
-### 6.7 Answer Versions
+### 6.6 Answer Versions
 
 - **Retry** answers again using the same material and adds a version. Switch with ‹ 2 / 2 ›. Retrying an earlier question opens a new branch. The answers after it stay on the original branch. If you see **The topic's conditions changed; ask again with the current materials**, the memory, materials, or model changed. Ask the question again.
 - **Edit** the answer directly and press Ctrl+Enter to save. Each save creates a version. Compare, copy, or restore versions in **Version history**. If the answer was already edited elsewhere, both versions are kept.
 
-![Figure 19](figures/6-7-versions.jpg)
+![Figure 18](figures/6-7-versions.jpg)
 
-*Figure 19　An edited answer. The right side lists each version. Red marks text found only in the old version. Green marks text found only in the current version.*
+*Figure 18　An edited answer. The right side lists each version. Red marks text found only in the old version. Green marks text found only in the current version.*
 
-### 6.8 Temporary Conversations and Archives
+### 6.7 Temporary Conversations and Archives
 
 **Temporary conversations.** Choose **New temporary chat** in the conversation list. When you close and reopen Memorive, it is gone. Files added to it and Agent handoff folders made for it are also removed. Plugins and connected Agent clients cannot see it.
 
 **Archives.** A conversation is archived automatically after 30 days without being opened, or if it has more than 100 messages, including hidden older versions. You can still find and open it and restore it from **Archived chats**. Pinned conversations, open conversations, and ones awaiting an answer are excluded.
 
-![Figure 20](figures/6-8-list.jpg)
+![Figure 19](figures/6-8-list.jpg)
 
-*Figure 20　Left: projects and conversations, including the temporary conversation "Quick Question." Right: archived conversations.*
+*Figure 19　Left: projects and conversations, including the temporary conversation "Quick Question." Right: archived conversations.*
 
 ## 7 Keep: Save What You Confirm
 
@@ -659,9 +621,9 @@ Star or dismiss an opportunity, or select **Ask in Research Chat**. Memorive doe
 
 When a question asks you to "compare," "summarize the conclusion," or "save as knowledge," or when an Agent returns an answer, **Conclusion to save** appears below. Expand it before deciding. Check the claim, who it applies to, and its limitations.
 
-![Figure 21](figures/7-1-proposal.jpg)
+![Figure 20](figures/7-1-proposal.jpg)
 
-*Figure 21　A **Conclusion to save** entry. Check the claim, scope, and limitations, then click **Save to knowledge**.*
+*Figure 20　A **Conclusion to save** entry. Check the claim, scope, and limitations, then click **Save to knowledge**.*
 
 Click **Save to knowledge** to make the item searchable. Later questions can use it like a paper, and Memorive marks it as confirmed knowledge. If no suggestion appears, select evidence in **Citations** on the right and click **Knowledge feedback** to write one. Save the draft and review it in **Knowledge**. If a draft has a citation issue, Memorive holds it back and says **Some knowledge drafts could not be verified. Your answers are saved.**
 
@@ -669,9 +631,9 @@ Click **Save to knowledge** to make the item searchable. Later questions can use
 
 **Knowledge** on the right holds all drafts and confirmed knowledge. There are three types: synthesis, concepts and methods, and annotations and supplements.
 
-![Figure 22](figures/7-2-knowledge.jpg)
+![Figure 21](figures/7-2-knowledge.jpg)
 
-*Figure 22　The **Knowledge** panel. The top item is confirmed. The bottom item awaits your decision. Click **Evidence 1** or **Evidence 2** to see the original.*
+*Figure 21　The **Knowledge** panel. The top item is confirmed. The bottom item awaits your decision. Click **Evidence 1** or **Evidence 2** to see the original.*
 
 - **Revise or review** opens a new version. Select a source that is still valid. Confirming the new version retires the previous one.
 - **Retract knowledge** stops future use of the item.
@@ -682,35 +644,33 @@ Click **Save to knowledge** to make the item searchable. Later questions can use
 
 Memory holds background about you and the project, such as "Use SI units in answers and keep English terms." Some memories apply to all projects. Others apply to one project. Research Chat refers to them. Save conclusions about papers under Knowledge, where they have evidence.
 
-In **Settings** → **Research Chat & Connections**, click **Manage memories** on the **Memory** row. Write one sentence, choose its scope, and save it. Turn off **Use confirmed memories** to leave them out of answers. These memories are for Research Chat. Agents keep separate work records, described in [8.4](#84-resume-earlier-work-beta).
+In **Settings** → **Research Chat**, click **Manage memories** on the **Memory** row. Write one sentence, choose its scope, and save it. Turn off **Use confirmed memories** to leave them out of answers. These memories are for Research Chat. Agents keep separate work records, described in [8.4](#84-resume-earlier-work-beta).
 
-![Figure 23](figures/7-3-memory.jpg)
+![Figure 22](figures/7-3-memory.jpg)
 
-*Figure 23　Saved memories. Each shows where it applies.*
+*Figure 22　Saved memories. Each shows where it applies.*
 
-### 7.4 Reports and AI Updates
+### 7.4 Reports
 
-**Daily, weekly, and monthly reports** use UTC+08:00 and summarize the last complete period: newly processed papers, refined conversations, failures, and new research opportunities. Memorive skips a period with no new results and catches up after launch if it was closed. First go to **Settings** → **Workflow Model Mapping**. Switch to each report workflow and choose a model. Then set the times in **Settings** → **Notifications**. Reports are in the Memorive documents in the Library.
+**Daily, weekly, and monthly reports** use UTC+08:00 and summarize the last complete period: newly processed papers, refined conversations, and failures. Memorive skips a period with no new results and catches up after launch if it was closed. First go to **Settings** → **Workflow Model Mapping**. Switch to each report workflow and choose a model. Then set the times in **Settings** → **Notifications**. Reports are in the Memorive documents in the Library.
 
-![Figure 24](figures/7-4-times.jpg)
+![Figure 23](figures/7-4-times.jpg)
 
-*Figure 24　When reports are generated.*
-
-**AI updates** cover public news from the AI industry. Open them from Home or Model Rankings, choose a time range, enter your interests, and click **Generate**. Check progress in **Current Tasks**. A copy of the result is in the Library. Sources include OpenAI announcements, Google DeepMind announcements, and Claude Code releases. Choose them in **Settings** → **External Data Sources**. Every item has a source link. Items whose links fail validation are not published.
+*Figure 23　When reports are generated.*
 
 ### 7.5 Messages and Work Log
 
 **Messages** has four categories: processing failure (red), needs attention (yellow), task complete, and general notice. Open red and yellow messages and click **Confirm**. You can use **Mark All Read** for the others. Click **Go** to open the task or step.
 
-![Figure 25](figures/7-5-messages.jpg)
+![Figure 24](figures/7-5-messages.jpg)
 
-*Figure 25　Messages. Red dots mark failures and yellow dots need your attention.*
+*Figure 24　Messages. Red dots mark failures and yellow dots need your attention.*
 
 **Work Log** lists your activity by day. Each entry links to its task or to a file in the Library.
 
-![Figure 26](figures/7-5-worklog.jpg)
+![Figure 25](figures/7-5-worklog.jpg)
 
-*Figure 26　Work Log.*
+*Figure 25　Work Log.*
 
 ## 8 Use Memorive with an Agent
 
@@ -728,41 +688,48 @@ Memorive aims to give Agents long-term memory and a source of additional knowled
 | Use a Skill that teaches Agent tools to read papers with evidence | [8.6](#86-memo-research-skill) | Released |
 | Connect your own script | [8.7](#87-write-your-own-scripts-developer-mode-and-api) | Released |
 
-![Figure 27](figures/8-1-agents.jpg)
+![Figure 26](figures/8-1-agents.jpg)
 
-*Figure 27　Memorive in the middle, with your material on the left and your Agent tools on the right.*
+*Figure 26　Memorive in the middle, with your material on the left and your Agent tools on the right.*
 
 The Agent and your material are on this computer. They communicate through a small program bundled with Memorive, which the Agent starts and stops. It opens no network port and uses no key. It works with the main window closed.
 
 ### 8.2 Connect
 
-In Research Chat, open the project you want to share. Go to **Settings** → **Research Chat & Connections** and select **Normal Mode** at the upper right. In **For your agents**, click your Agent and choose what it can do. Click **Connect**, then **Copy the configuration**. Paste the configuration as shown below and reopen the Agent.
+Go to **Settings** → **Agent Access** and select **Normal Mode** at the upper right. Click the magnifier **Find agents** at the upper right. Each Agent found on this computer gets a row. Turn on its switch to connect it. A connected Agent reads every project. Memorive adds itself to the Agent's MCP servers and installs the memo-research Skill for it ([8.6](#86-memo-research-skill)). Reopen any running Agent so it sees Memorive's tools.
 
-| Agent | Where to paste it (`~` is your user folder, usually `C:\Users\your-username`) |
+![Figure 27](figures/8-2-connect.jpg)
+
+*Figure 27　Normal Mode: one row per Agent found. Turn on a switch to connect that Agent.*
+
+How Memorive adds itself depends on the Agent:
+
+| Agent | How |
 |---|---|
-| Codex | At the end of `~/.codex/config.toml` |
-| Claude Code | In `.mcp.json` in the project folder. Create it if needed. Approve the server when asked the first time. |
-| DeepSeek Harness | At the end of `~/.dsh/cordis.patch.yml`. Create it if needed. The configuration follows its documentation and has yet to be tested on a real installation. |
+| Codex, Claude Code | With its own `mcp add` command, at user scope, so it works in any folder |
+| Antigravity, GitHub Copilot, CodeBuddy | With its command when it is there, else in its MCP config file |
+| Grok Build, OpenCode | In its MCP config file |
+| DeepSeek Harness | Memorive leaves its files alone. Once it is connected, its row has a copy button. Paste the configuration at the end of `~/.dsh/cordis.patch.yml` and create the file if needed (`~` is your user folder, usually `C:\Users\your-username`). |
 
-Choose one of three access levels:
+Memorive backs up a config file before writing it, and writes or removes only the memorive entry. When the Codex or Claude Code command is not on this computer, its row also gets a copy button. Paste as the text under the button says. If you paste into `.mcp.json` in a project folder, leave that file out when pushing the folder to GitHub. It contains a path on your computer.
+
+For an Agent not listed, expand **Add another agent**, enter its name, and click **Add**. It is connected once added. Copy its configuration from its row into its own MCP configuration.
+
+Turn the switch off to disconnect. The access is turned off, Memorive is removed from the Agent's MCP servers, and the Skill moves to the backups. If a switch does not finish, it returns to off, the row's dot turns red, and the line below the list says which step did not finish. Hovering over the red dot shows it too.
+
+An Agent can also connect itself. Tell it "Connect yourself to Memorive." It runs Memorive's connect command, which does what the switch does. The command and each Agent's id are in the Agent guide shipped with the program, `integrations/developer/MEMORIVE_AGENT.md`.
+
+Each Agent has its own access entry, so the records show who wrote them. To change what an Agent can do, select **Advanced Configuration** at the upper right, open its row, choose one of three levels, and save:
 
 | Choose | What it can do |
 |---|---|
 | **Read only** | Search, read the original, and see new project activity |
-| **Read, and carry work on (beta)** | Also read and write work memory for this project ([8.4](#84-resume-earlier-work-beta)) |
-| **Read, and hand in drafts** | Also submit knowledge drafts for you to confirm |
+| **Carry on (beta)** | Also read and write the project's work memory ([8.4](#84-resume-earlier-work-beta)) |
+| **Drafts** | Also submit knowledge drafts for you to confirm |
 
-![Figure 28](figures/8-2-connect.jpg)
+![Figure 28](figures/8-2-access.jpg)
 
-*Figure 28　Connecting Claude Code with **Read only** selected. Paste the snippet below into .mcp.json.*
-
-Connect each Agent separately so the records show who wrote them. Changing permissions, switching projects, or moving data does not require copying the configuration again. Reopen any running Agent so it sees new capabilities. When pushing the project folder to GitHub, leave out `.mcp.json`. It contains a path on your computer.
-
-For finer control, open **Advanced Configuration** → **Access**. Rename an entry, grant several projects, or select individual permissions. To disable access, turn off its switch and save. The next access attempt will be denied. Remove the Agent's configuration yourself.
-
-![Figure 29](figures/8-2-access.jpg)
-
-*Figure 29　Each row on the left is one access entry. Click the pencil icon. On the right, choose the projects and permissions to grant.*
+*Figure 28　Advanced Configuration: open a row to choose what the Agent can do. **Automation** is folded below.*
 
 ### 8.3 Search and Read the Original
 
@@ -772,9 +739,9 @@ After connecting, ask the Agent directly:
 
 It lists the projects, searches, and retrieves original excerpts. Before writing a number, it rereads the excerpt by ID. Each excerpt shows a title. Papers have page numbers and notes have line numbers.
 
-![Figure 30](figures/8-3-search.jpg)
+![Figure 29](figures/8-3-search.jpg)
 
-*Figure 30　Claude Code looks up material in Memorive (fictional demonstration). It lists projects, searches, then rereads one excerpt.*
+*Figure 29　Claude Code looks up material in Memorive (fictional demonstration). It lists projects, searches, then rereads one excerpt.*
 
 | Topic | What to know |
 |---|---|
@@ -783,17 +750,17 @@ It lists the projects, searches, and retrieves original excerpts. Before writing
 | What it can find | The same material as Research Chat in the project: added papers, Card and Analysis files, attachments, Obsidian and Zotero notes and annotations, and confirmed knowledge. |
 | What it cannot find | Papers outside the project, unauthorized projects, Research Chat history and memory, conversations in Sessions, and temporary conversations. |
 
-**What the model receives.** Memorive searches locally without a model or a charge. An Agent puts what it reads into its own conversation, where its model processes it. For Codex that means OpenAI, and for Claude Code, Anthropic. If you switch providers, the selected provider receives it. This can include project names, titles, source text, your notes and annotations, pages and line numbers, and local paths that contain your Windows username. Leave anything you want to keep private out of the project you share. You can create a separate project with only the material you want the Agent to see.
+**What the model receives.** Memorive searches locally without a model or a charge. An Agent puts what it reads into its own conversation, where its model processes it. For Codex that means OpenAI, and for Claude Code, Anthropic. If you switch providers, the selected provider receives it. This can include project names, titles, source text, your notes and annotations, pages and line numbers, and local paths that contain your Windows username. An access entry reads every project. Leave anything you want to keep from it out of your projects. To show it only some projects, change the entry's `projects` in Developer Mode.
 
 ### 8.4 Resume Earlier Work (Beta)
 
 Claude Code gets partway through investigating an error. The next day, open Codex and say "Continue." It knows where work stopped, what might be wrong, and what to do next. The first Agent records this in Memorive and the next one reads it.
 
-When connecting, select **Read, and carry work on (beta)**. Tell the Agent "Record this in Memorive" or "Continue yesterday's work." If two items match, it lists their names for you to choose.
+After connecting, open the Agent's row in **Advanced Configuration** under **Settings** → **Agent Access** and switch it to **Carry on (beta)** ([8.2](#82-connect)). Tell the Agent "Record this in Memorive" or "Continue yesterday's work." If two items match, it lists their names for you to choose.
 
-![Figure 31](figures/8-4-work.jpg)
+![Figure 30](figures/8-4-work.jpg)
 
-*Figure 31　Claude Code records progress on Monday. Codex resumes on Wednesday (fictional demonstration).*
+*Figure 30　Claude Code records progress on Monday. Codex resumes on Wednesday (fictional demonstration).*
 
 A project contains work items, each with a name, status (active, paused, or done), and next step. Each work item contains records:
 
@@ -813,7 +780,7 @@ Each record shows the Agent that wrote it, when it wrote it, and what it relied 
 - `.memorive/project.json` records the project ID and the locations of `STATE.md`, `conventions.md`, and `inbox.md`.
 - A short English section between two markers in `AGENTS.md` tells the Agent to read `STATE.md` and `conventions.md` first. It lists the tools for resuming and recording work and says to use `inbox.md` when Memo is closed. If a `CLAUDE.md` exists in the folder or a parent folder (Claude Code then does not read `AGENTS.md`), Memo writes the same section to the folder's `CLAUDE.md` as well.
 
-Go to **Settings** → **Research Chat & Connections**, select **Advanced Configuration** at the upper right, and find **Memory folder** under **Memory**. (In Normal Mode, **Manage memories** on the **Memory** row leads to the same place.) On the project's row, click **Project folders**, then **Choose a folder to connect**. After you choose a folder, Memo lists every file it will change and writes only when you click **Connect**. It leaves the text outside the markers intact, and after you click **Disconnect** the files are as they were. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
+Go to **Settings** → **Research Chat**, select **Advanced Configuration** at the upper right, and find **Memory folder** under **Memory**. (In Normal Mode, **Manage memories** on the **Memory** row leads to the same place.) On the project's row, click **Project folders**, then **Choose a folder to connect**. After you choose a folder, Memo lists every file it will change and writes only when you click **Connect**. It leaves the text outside the markers intact, and after you click **Disconnect** the files are as they were. The section contains no local paths. Paths are only in `.memorive/project.json`, which its own `.gitignore` keeps out of Git. A public repository therefore gets only the instructions. Open Claude Code or Codex in the folder and it will read where to resume your work. After you move your data, Memo updates the links on its next start and carries over notes not yet filed from the old `inbox.md`.
 
 Four things to know:
 
@@ -835,38 +802,32 @@ If a test goes wrong, use the [issue template](https://github.com/KuchinashiYume
 
 ### 8.5 Hand a Question to an Agent from Research Chat
 
-For a question that takes a lot of reading or computation, hand it off from Research Chat. In the conversation, click **Hand off to agent** at the upper right:
+For a question that takes a lot of reading or computation, hand it off from Research Chat. In the conversation, click **Hand to an Agent** at the upper right. With one Agent connected, the question goes to it. With several, choose one from the menu. With none, the button is grayed out and its tip says **Connect an Agent first** ([8.2](#82-connect)).
 
-- **Command-line Agent.** It works in the background. The answer and citations return to this conversation for review. Memorive does not save answers with mismatched citations.
-- **Desktop app.** Describe the question clearly and click **Open app and prepare handoff**. Memorive prepares a folder with the conversation, copies of the material, the research Skill, and `START_HERE.md`. It copies the prompt too. Paste and send it in the other app. When it finishes, it returns the answer to this conversation. Preparing the folder sends nothing and calls no model.
+- **Codex, Claude Code.** It works in the background. The answer and citations return to this conversation for review. Memorive does not save answers with mismatched citations.
+- **Other Agents**, or when the Codex or Claude Code command is not on this computer. **Continue in desktop agent** appears below the conversation. Describe the question clearly and click the copy button **Copy prompt**. Memorive prepares a folder with the conversation, copies of the material, the research Skill, and `START_HERE.md`. It copies the prompt too. Paste and send it in that Agent. When it finishes, it returns the answer to this conversation. Click the folder button **Open handoff folder** to see the files. Preparing the folder sends nothing and calls no model.
 
-![Figure 32](figures/8-5-handoff.jpg)
+![Figure 31](figures/8-5-handoff.jpg)
 
-*Figure 32　A handoff to the Claude Code desktop app. The question for further research is at the top. Expand **Handoff content** to see its prompt.*
+*Figure 31　A handoff to a desktop Agent. The question for further research is at the top. Expand **Handoff content** to see its prompt.*
 
-The returned answer becomes a new version after you review and adopt it. Confirm separately if it should enter the knowledge base. Choose the Agent and its model in **Settings** → **Research Chat & Connections**, under **Advanced Configuration** → **Agent**.
+The returned answer becomes a new version after you review and adopt it. Confirm separately if it should enter the knowledge base. The Agents you can hand to are the ones switched on in **Settings** → **Agent Access**.
 
 ### 8.6 memo-research Skill
 
 The research Skill bundled with Memorive teaches Agents to read papers from evidence. Find the passages first, cite the original after each sentence, and check the answer before returning it. Leave gaps where the material supplies no evidence.
 
-Research Chat includes the Skill in a handoff ([8.5](#85-hand-a-question-to-an-agent-from-research-chat)). To use it separately, install it from **Advanced Configuration** → **Agent** into an Agent on this computer or a folder you choose. Memorive backs up the current copy before replacing it. It recognizes Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, DeepSeek Harness, and CodeBuddy. It works without Python installed.
-
-![Figure 33](figures/8-6-skill.jpg)
-
-*Figure 33　Choose your usual Agent at the top. The Skill section below shows one Agent without it and another with a version that differs from the bundled one and can be updated.*
+Memorive installs it when you turn on an Agent's switch in **Settings** → **Agent Access** ([8.2](#82-connect)), backing up the current copy before replacing it. Turning the switch off moves it to the backups. Research Chat also includes it in a handoff ([8.5](#85-hand-a-question-to-an-agent-from-research-chat)). It can be installed for Claude Code, Codex, Grok Build, Antigravity, GitHub Copilot, OpenCode, DeepSeek Harness, and CodeBuddy. It works without Python installed.
 
 ### 8.7 Write Your Own Scripts: Developer Mode and API
 
-**Edit settings as one document.** Switch to developer mode in **Settings** → **Research Chat & Connections**. Conversation settings, preferred Agent tools, access, and automation are in one JSON document. Memorive checks it before saving. It contains no keys.
+**Edit settings as one document.** Switch to developer mode in **Settings** → **Agent Access**. Every access entry and the automation are in one JSON document. Memorive checks it before saving. An entry you take out is deleted on save. Developer mode of **Settings** → **Research Chat** has another document with the conversation settings, access entries, and automation. Neither contains keys.
 
-![Figure 34](figures/8-7-developer.jpg)
+![Figure 32](figures/8-7-developer.jpg)
 
-*Figure 34　In developer mode, the entire settings page is one JSON document.*
+*Figure 32　In developer mode, the entire settings page is one JSON document.*
 
-**API.** Scripts can read and write research projects. They can list projects, search, read originals, import, read events, submit knowledge drafts, and submit jobs. Each access entry grants separate projects and actions and can be disabled anytime. The program includes API documentation and Python and JavaScript examples. Choose **Settings** → **About & version** → **Developer interfaces** → **Open SDK folder**. To submit jobs, turn on **Allow automated job submissions** in **Advanced Configuration** → **Access**, and grant **Allow model calls**.
-
-An Agent connected through **Configuration with full access (not limited to a project)** at the bottom of the same page can see all projects. Its search can use models according to the app's settings and may incur charges. Most users do not need this option.
+**API.** Scripts can read and write research projects. They can list projects, search, read originals, import, read events, submit knowledge drafts, and submit jobs. Each access entry grants separate projects and actions and can be disabled anytime. The program includes API documentation and Python and JavaScript examples. Choose **Settings** → **About & version** → **Developer interfaces** → **Open SDK folder**. To submit jobs, turn on **Allow automated job submissions** under **Automation** in Advanced Configuration of **Settings** → **Agent Access**, then add `automation` and `model` to the entry's `scopes` in Developer Mode.
 
 ## 9 Obsidian and Zotero
 
@@ -891,14 +852,14 @@ Memorive also works without Zotero and Obsidian. Use the Library to list materia
 
 ### 9.2 Connect and Install the Plugins
 
-In **Settings** → **Research Chat & Connections** → **Where papers come from**, click Obsidian or Zotero. For an ordinary folder, click **Folder**. Choose one of the vaults or data folders detected on the right, or browse to one if it is not listed. Save. The connection belongs to the open research project. Then install the plugin.
+In **Settings** → **Research Chat** → **Where papers come from**, click Obsidian or Zotero. For an ordinary folder, click **Folder**. Choose one of the vaults or data folders detected on the right, or browse to one if it is not listed. Save. The connection belongs to the open research project. Then install the plugin.
 
 - **Obsidian.** Click **Install into the vault**. In Obsidian, open **Settings** → **Community plugins** and enable Memorive Companion. It writes only three files in the vault's `.obsidian/plugins/memorive-companion` folder.
 - **Zotero.** Click **Show the file to install**. In Zotero, go to **Tools** → **Plugins**, click the gear at the upper right, and choose **Install Plugin From File**.
 
-![Figure 35](figures/9-1-connection.jpg)
+![Figure 33](figures/9-1-connection.jpg)
 
-*Figure 35　Connect an Obsidian vault, then install its plugin.*
+*Figure 33　Connect an Obsidian vault, then install its plugin.*
 
 The plugins find Memorive and its connection automatically. In the portable edition, set the path to `Memorive.exe` once in the plugin settings. The plugins store no keys and communicate only with the local copy of Memorive. Obsidian 1.5 or later and Zotero 10.0 are supported.
 
@@ -954,11 +915,11 @@ In Obsidian, click the book icon on the left. In Zotero, use the Memo section in
 | Ask about this paper or the project | Use **Ask** or Ctrl+Enter while Memorive is open | Uses your configured chat model |
 | Make cards and analyses | Click **Make a card and an analysis** on an added PDF. View the results in the panel when processing finishes | Uses the workflow models |
 | Save the answer as a note | **Write into a note**, or **Save as a child note** in Zotero | None |
-| Hand off to an Agent | Click **Hand to agent** for a long task | Uses your configured Agent |
+| Hand off to an Agent | Click **Hand to agent** for a long task | Uses a connected Agent |
 
-![Figure 36](figures/9-2-panel.jpg)
+![Figure 34](figures/9-2-panel.jpg)
 
-*Figure 36　Left: search in Zotero returns excerpts from papers, annotations, and notes. Right: ask in Obsidian and use **Write into a note** to save the answer.*
+*Figure 34　Left: search in Zotero returns excerpts from papers, annotations, and notes. Right: ask in Obsidian and use **Write into a note** to save the answer.*
 
 Obsidian imports `.md`, `.txt`, and `.pdf` files. Zotero imports PDF attachments, annotations, notes, and bibliography. Each file can be up to 24 MB. New files in a folder are not added automatically.
 
@@ -974,9 +935,9 @@ Only you can click **Save to knowledge** in the window. Agents can look up mater
 
 ### 10.1 Three Ways to Connect Models
 
-![Figure 37](figures/10-1-routes.jpg)
+![Figure 35](figures/10-1-routes.jpg)
 
-*Figure 37　Three ways to connect models.*
+*Figure 35　Three ways to connect models.*
 
 **API.** Go to **Settings** → **Model Services & API** and click **Add**. Enter the provider, key, API format, and address, then click **Secure Save**. You can choose a model after saving. On the service card, click **Read models**, search the list, and click a model to save the choice. You can also type the model ID given by your provider.
 
@@ -995,7 +956,7 @@ Only you can click **Save to knowledge** in the window. Agents can look up mater
 | The model name in the answer matches the one you entered. | The request returns `STRUCTURED_CHAT_RETURNED_MODEL_MISMATCH`. |
 | The response includes usage (token counts). | The request returns `STRUCTURED_CHAT_TOKEN_EVIDENCE_MISSING`. |
 
-The content you send reaches the relay first. Memorive estimates cost from public prices and does not know the relay's multiplier. Use the relay's bill as the source of truth. Some relays keep the name and substitute a cheaper model. Repeating an exam later can reveal this ([10.4](#104-model-exams)).
+The content you send reaches the relay first. Memorive estimates cost from public prices and does not know the relay's multiplier. Use the relay's bill as the source of truth. Some relays keep the name and substitute a cheaper model.
 
 **Command-line tools.** Use your existing subscriptions for tools such as Codex and Claude Code. See [10.2](#102-command-line-tools-and-subscriptions).
 
@@ -1007,15 +968,15 @@ Saving, appearing in the list, and passing validation are separate. To validate 
 
 **What a command line is.** You use a command line by typing a line in a window and pressing Enter. The computer carries out the command and prints the result in the window. Windows includes PowerShell. Press the Win key, type PowerShell, and press Enter to open it.
 
-![Figure 38](figures/10-2-parts.jpg)
+![Figure 36](figures/10-2-parts.jpg)
 
-*Figure 38　A command line has several parts.*
+*Figure 36　A command line has several parts.*
 
 One way to use Claude Code and Codex is to type commands here. After installation, enter `claude` and follow the browser sign-in prompts. For Codex, use `codex`. Sign in with the subscribed account, such as Claude Pro or Max, or ChatGPT Plus or Pro. Here is what you see after installing and signing in:
 
-![Figure 39](figures/10-2-terminal.jpg)
+![Figure 37](figures/10-2-terminal.jpg)
 
-*Figure 39　Claude Code in PowerShell (fictional demonstration). The first line checks the version. The second asks one question and exits.*
+*Figure 37　Claude Code in PowerShell (fictional demonstration). The first line checks the version. The second asks one question and exits.*
 
 **What it does in Memorive.** You can **use your subscription**. An API bills by usage and requires a key. A CLI tool uses the subscription you already pay for, with no key or separate bill. Processing papers means reading long texts, so this can save money if you subscribe. Install and sign in once. Memorive then runs it in the background and you select it like any other model.
 
@@ -1026,9 +987,9 @@ One way to use Claude Code and Codex is to type commands here. After installatio
 3. Go to **Settings** → **CLI Access**. Open the tool's **Details** and turn on **Enable**. Click **Add a model**, enter a name you recognize and the exact model ID shown in the tool, and click **Save and verify**.
 4. When the status shows **Enabled · Available**, you can select it in workflows ([10.3](#103-assign-a-model-to-each-step)), Research Chat, and reviews.
 
-![Figure 40](figures/10-2-cli.jpg)
+![Figure 38](figures/10-2-cli.jpg)
 
-*Figure 40　Codex and Claude Code are connected, with a model added to each.*
+*Figure 38　Codex and Claude Code are connected, with a model added to each.*
 
 A few things to know:
 
@@ -1041,9 +1002,9 @@ A few things to know:
 
 **Settings** → **Workflow Model Mapping** lists every step. Click a step to select its model, fallback model, and retry count on the right. You can turn optional steps on or off there. At the top, switch to the workflow for conversation refinement or for daily, weekly, or monthly reports. See [2.3](#23-three-model-setups) for three ready-made setups. Changes apply to tasks that start later.
 
-![Figure 41](figures/10-3-flow.jpg)
+![Figure 39](figures/10-3-flow.jpg)
 
-*Figure 41　Each step uses its own model. Mix the three connection methods.*
+*Figure 39　Each step uses its own model. Mix the three connection methods.*
 
 A few tips:
 
@@ -1052,23 +1013,11 @@ A few tips:
 - Turning off both checks costs less and removes a layer of review.
 - Turn off analysis (07) to make Cards only. No analysis model is needed, and 06 and 08 are skipped with it ([5.1](#51-processing-steps)). A model that is not set up does not hold back processing as long as this run does not use it.
 
-### 10.4 Model Exams
+### 10.4 Test Model Connection
 
-To check whether a model can handle a step, select the step in Workflow Model Mapping and click **Test**. Light, half, and full use 20%, 50%, and 100% of the prepared questions. They use none of your material. Before starting, the app shows the maximum calls and cost. If it cannot estimate the cost, it asks you to confirm.
+To check that a step's model works now, click the step in **Settings** → **Workflow Model Mapping**, then click **Test model connection** on the right. Memorive tries the connection the way its service is normally verified, the same for APIs, command-line tools, and local models. It asks no questions and uses none of your material.
 
-Compare scores only within the same exam type. The Epoch AI reference scores alongside them come from a different source and cannot be compared directly.
-
-**Check whether a model has gotten worse.** Retest the same model after some time and compare the scores directly. Each exam size uses the same questions every time. Each click of **Test** runs the exam again. This can reveal a provider's unannounced version change or downgrade, or a relay's substitution of a cheaper model. You can also add the official service and the relay separately and test each at the same step.
-
-- Compare the same step, size, and reasoning level. A few points of variation is normal. If the gap is larger, retest. Use the full exam for a precise comparison.
-- The page shows only the latest score. Record the date and score when you run an exam. All previous full exam results are in `model_validation/workflow_exam_scores` in the data folder, one file per run.
-- **Analysis** needs three groups to produce a score. After all three finish, Memorive keeps using the result. You cannot retake it at present.
-
-### 10.5 Model Rankings
-
-**Model Rankings** lists public model scores and prices to help narrow your choices. Scores come from Epoch AI and LMArena, prices from the public catalogs of OpenRouter, models.dev, and LiteLLM, and exchange rates from the European Central Bank. Open a row to see the score's source and date. Models without prices show capability only. **Scoring preferences** adjusts the balance between sources, between capability and cost, and between input and output.
-
-### 10.6 Usage and Costs
+### 10.5 Usage and Costs
 
 Press Ctrl+J to open **Billing and usage** at the bottom. See costs, request counts, and tokens by time and model. Costs are **Actual** or **Estimated**. If the provider gives no price, as with a subscription CLI tool, the cost shows "Unknown." Failed requests and retries count too. Use your provider's bill when reconciling costs.
 
@@ -1076,17 +1025,17 @@ Press Ctrl+J to open **Billing and usage** at the bottom. See costs, request cou
 
 ### 11.1 Appearance, Desktop Assistant, and Notifications
 
-![Figure 42](figures/11-1-looks.jpg)
+![Figure 40](figures/11-1-looks.jpg)
 
-*Figure 42　Appearance and accessibility.*
+*Figure 40　Appearance and accessibility.*
 
 | What to change | Where | What to know |
 |---|---|---|
 | Interface language and font size | **Appearance & Accessibility** | Changing the language affects the interface, messages, and newly generated content. Existing answers and reports stay as they are. Papers always keep their original language. |
 | Expression packs | **Appearance & Accessibility** | Provide expressions for Home, empty pages, loading animations, and the desktop assistant. You can switch packs, remove them, or install your own from a folder containing `pack.json` and images. See **How to make a pack**. To hide them, turn on **Hide all expressions**. |
 | Desktop assistant (desktop pet) | **Application Behavior** | A small face on the desktop moves when a task starts, finishes, or fails. It lets you know there is a message. Right-click to open Memorive, your three shortcuts, or Settings, or to hide it temporarily. |
-| Notifications | **Notifications** | Task completion, errors, approval requests, weekly reports, external literature, sounds, and quiet hours. **Hide file and task names** applies to Windows notifications and desktop assistant bubbles. |
-| Close the window or start with Windows | **Application Behavior** | Choose whether closing exits or minimizes to the tray, whether tasks continue in the background, and whether startup restores the last interface state. |
+| Notifications | **Notifications** | Task completion, errors, approval requests, weekly reports, sounds, and quiet hours. **Hide file and task names** applies to Windows notifications and desktop assistant bubbles. |
+| Close the window or start with Windows | **Application Behavior** | Choose whether closing exits or minimizes to the tray, and whether tasks continue in the background. Memorive opens on the last page, with panels open or closed as you left them. |
 
 ### 11.2 Where Your Data Lives
 
@@ -1096,9 +1045,9 @@ The program and data are in separate folders. Data includes settings, conversati
 
 **Storage locations.** If papers outgrow one drive, put paper files on another drive. Settings, conversations, research text, and embeddings stay in the built-in location. Open **Settings** → **Documents & External Viewing** → **Storage locations**:
 
-![Figure 43](figures/11-2-storage.jpg)
+![Figure 41](figures/11-2-storage.jpg)
 
-*Figure 43　Two storage locations, one on an external drive.*
+*Figure 41　Two storage locations, one on an external drive.*
 
 - Click **Add storage location** and choose a folder. If it is nonempty, Memorive creates `Memorive-Library`.
 - Choose **Make default for new imports** to store future imports there. To move existing papers, select them in the Library and click **Move to**. Memorive copies and verifies each file. It removes the old file after confirming the copy matches.
@@ -1110,7 +1059,7 @@ The program and data are in separate folders. Data includes settings, conversati
 
 - Memorive keeps the original data and adds a date to its name. After you verify the move, click **Delete the old data** yourself.
 - If power fails or you close the app midway, the next launch reports an unfinished move. You can continue, choose another folder, or delete the incomplete copy.
-- If an Agent is connected, a research task or model exam is running, or you have unsaved changes, Memorive asks you to resolve that first.
+- If an Agent is connected, a research task is running, or you have unsaved changes, Memorive asks you to resolve that first.
 
 **Back up your data.** Memorive has no separate backup feature. Exit Memorive. Copy the whole data folder and each added storage location. Find the data folder on the built-in row under **Storage locations**. To restore it, exit Memorive and put the backup in its original place. Always exit before copying. Some files cannot be copied while it is open, and the restored data may fail to open.
 
@@ -1136,10 +1085,8 @@ To take only the settings, use **User Configuration** in **Settings** → **Priv
 | Look up additional bibliographic data in the app | The paper DOI | Public bibliography services such as Crossref |
 | Run logic review | The full paper or sections | The model you selected for it |
 | Refine a conversation | Conversation content with keys and email addresses masked first | The refinement model |
-| Find research opportunities | Facts from paper Cards | The chat model |
-| Generate reports and AI updates | Compiled material | The selected model |
-| Receive external literature | Your search expression | Selected literature sources |
-| Model rankings, exchange rates, update checks | Only fetch public data | Respective sources |
+| Generate reports | Compiled material | The selected model |
+| Exchange rates, update checks | Only fetch public data | Respective sources |
 | Search in a plugin | Nothing | — |
 | Agent searches or resumes work | Originals, notes, work records it reads, and local file locations | The model used by that Agent |
 | Ask another model to check an answer | Sentences from the answer and the excerpts they cite | The chat model selected at that time |
@@ -1166,9 +1113,9 @@ Every update keeps a pre-update copy of the data in the data folder with `update
 
 **Uninstall.** Find Memorive in Windows **Settings** → **Apps** and uninstall it. The uninstaller removes only the program and keeps your data. It lists the retained locations. Click a folder icon to open one. A few dozen small files totaling less than 1 MB remain in the program folder so a reinstall to the same folder can recognize it. If you do not plan to reinstall there, you can delete that folder yourself. To discard the data as well, delete the data folders yourself after uninstalling.
 
-![Figure 44](figures/11-4-uninstall.jpg)
+![Figure 42](figures/11-4-uninstall.jpg)
 
-*Figure 44　First page of the uninstaller. All three data locations are retained.*
+*Figure 42　First page of the uninstaller. All three data locations are retained.*
 
 When reinstalling, choose the original data folder to pick up where you left off, even with a different version. If the data is damaged, Memorive explains why it cannot open it. It does not silently substitute an empty data folder.
 
@@ -1203,16 +1150,15 @@ Remove keys, account details, and private content before sending. For security i
 |---|---|---|
 | **User** | Name, avatar, and answer style (**Professional**, **Candid**, **Efficient**, **Exploratory**) | |
 | **Model Services & API** | API models | [10.1](#101-three-ways-to-connect-models) |
+| **Agent Access** | Which Agents can read Memorive, what each can do, automation | [Section 8](#8-use-memorive-with-an-agent) |
 | **CLI Access** | Command-line tools | [10.2](#102-command-line-tools-and-subscriptions) |
 | **Local model** | Models on this computer | [10.1](#101-three-ways-to-connect-models) |
-| **Workflow Model Mapping** | Model for each step, whether to analyze, which numbers to check automatically, and testing | [5.1](#51-processing-steps), [5.4](#54-numeric-checks-and-logic-review), [10.3](#103-assign-a-model-to-each-step), [10.4](#104-model-exams) |
-| Research Chat & Connections | Answering model, amount of material to use, Where papers come from, For your agents, memory | [6.2](#62-ask-a-question), [7.3](#73-memory), [Section 8](#8-use-memorive-with-an-agent), [9.2](#92-connect-and-install-the-plugins) |
-| **Retrieval & Weights** | Four presets, individual weights, custom rules | [6.4](#64-retrieval-and-weights) |
-| **Conversation Refinement** | Refinement model, web recording | [4.4](#44-web-conversations), [5.5](#55-conversation-refinement) |
+| **Workflow Model Mapping** | Model for each step, whether to analyze, which numbers to check automatically, and the connection test | [5.1](#51-processing-steps), [5.4](#54-numeric-checks-and-logic-review), [10.3](#103-assign-a-model-to-each-step), [10.4](#104-test-model-connection) |
+| **Research Chat** | Answering model, amount of material to use, Where papers come from, memory | [6.2](#62-ask-a-question), [7.3](#73-memory), [9.2](#92-connect-and-install-the-plugins) |
+| **Retrieval & Weights** | Advanced Configuration only: four presets, individual weights, custom rules | [6.4](#64-retrieval-and-weights) |
+| **Conversation Refinement** | Refinement model, web recording | [4.3](#43-web-conversations), [5.5](#55-conversation-refinement) |
 | Documents & External Viewing | Storage locations, Change its place, default folder to open | [11.2](#112-where-your-data-lives) |
-| **External Data Sources** | Model rankings, exchange rates, literature sources | [4.2](#42-receive-external-literature), [10.5](#105-model-rankings) |
-| **Receive External Literature** | Research areas, paper count, interval | [4.2](#42-receive-external-literature) |
-| **Notifications** | Report times, notifications, quiet hours | [7.4](#74-reports-and-ai-updates), [11.1](#111-appearance-desktop-assistant-and-notifications) |
+| **Notifications** | Report times, notifications, quiet hours | [7.4](#74-reports), [11.1](#111-appearance-desktop-assistant-and-notifications) |
 | **Application Behavior** | Desktop assistant, closing the window, startup | [11.1](#111-appearance-desktop-assistant-and-notifications) |
 | **Network & Proxy** | Proxy, network check, timeouts | [10.1](#101-three-ways-to-connect-models) |
 | **Privacy, Logs & Storage** | Logs, cache, settings export, diagnostic package | [11.3](#113-privacy-what-is-sent-and-to-whom) |
@@ -1250,13 +1196,13 @@ Messages an Agent may show:
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `CLIENT_DISABLED_OR_UNKNOWN` | Access was disabled or deleted, or the ID is incorrect. | Turn it on in **Advanced Configuration** → **Access** or connect again. |
-| `CLIENT_PROJECT_DENIED` | The Agent lacks access to this project. | Edit the access entry and select the project. |
+| `CLIENT_DISABLED_OR_UNKNOWN` | Access was disabled or deleted, or the ID is incorrect. | Turn on its switch in **Settings** → **Agent Access**, or connect again. |
+| `CLIENT_PROJECT_DENIED` | The Agent lacks access to this project. | Add the project to the entry's `projects` in Developer Mode. |
 | `PROJECT_NOT_FOUND` | The Agent gave the project's name instead of its ID. | Ask the Agent to list its projects again and pass the ID. |
-| `CLIENT_SCOPE_DENIED` | It lacks this permission. | If needed, edit the access entry and select the permission. |
+| `CLIENT_SCOPE_DENIED` | It lacks this permission. | If needed, choose another level in Advanced Configuration. |
 | `EVIDENCE_STALE` | The original changed. | Ask the Agent to search again. |
 | `EVIDENCE_NOT_FOUND`, `EVIDENCE_INACTIVE` | The excerpt is gone or the material was removed. | Ask the Agent to search again. |
-| `MEMO_WORKSPACE_NOT_INITIALIZED` | The location in the configuration has no data. | Copy a fresh configuration. |
+| `MEMO_WORKSPACE_NOT_INITIALIZED` | The location in the configuration has no data. | Open Research Chat in Memorive once, then turn the switch off and on. If you pasted a configuration, copy a fresh one. |
 
 ## Appendix C　Formats and Limits
 
@@ -1267,7 +1213,6 @@ Messages an Agent may show:
 | Material per question | 40,000 characters, 24,000 with a local model |
 | Files added by a plugin | 24 MB each |
 | Data analysis | 4 MB of text, 20,000 numeric values, 200 rules |
-| Research opportunities | Up to 12 papers per group and 5 keywords |
 | Web recording | Up to 10 minutes per recording |
 | Retries per step | 0 to 10, default 2 |
 
@@ -1297,6 +1242,6 @@ Messages an Agent may show:
 | RawMD, CleanMD | Text converted from the paper. RawMD is the initial conversion and CleanMD is the cleaned version ([5.2](#52-files-after-processing)). |
 | Storage location | A folder for paper files. It can be on another drive. |
 | Agent | An AI tool such as Codex or Claude Code that can work independently |
-| Access | The projects and actions granted to an Agent. Each Agent gets its own access entry. |
+| Access | What an Agent may read and do in Memorive. Each Agent gets its own entry, made when you turn on its switch in **Settings** → **Agent Access**. |
 | Work memory | Progress, assessments, decisions, and conventions recorded by one Agent for another to resume (beta) |
 | Command-line tool | A program you use by typing in a window such as PowerShell. It uses your subscription. |
