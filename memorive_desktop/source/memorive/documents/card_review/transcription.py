@@ -1,7 +1,12 @@
 """The transcription check of a card: each item against its source, by the rules R1 to R9.
-1. Subjects: key_data entries with needs_review and every by_field field. An item of a list field whose
-   anchors name items (card schema v7) is checked against its own anchors' chunks only (item_chunks).
-2. One whole-card first review, then a final review that rescans for missed or wrong findings.
+1. Subjects: key_data entries with needs_review, every by_field field and every comparison. An item of a list
+   field whose anchors name items (card schema v7) is checked against its own anchors' chunks only
+   (item_chunks). A key number and a claim of missing information are checked against the whole paper
+   (_whole_paper_scope), a comparison also against the tables that list its groups (_widen_to_tables). A chunk
+   right after a table caption comes with the caption and the column heads between (_with_table_heads).
+2. One whole-card first review, then a final review that rescans for missed or wrong findings. The anchors
+   without a quote are listed in the report as warnings (_quote_gap_problems); a key number's stated lead over
+   a cited work that its section's tables contradict is worked out, not asked of the model (_table_lead_conflicts).
 3. Quotes checked word for word against the card and chunks; any R1 to R9 violation is FAIL.
 The distilling model never checks itself: when both come from one vendor, confidence is low and the
 core fields wait for another vendor. A bad reply or failed call raises DecisionError, never PASS.
@@ -30,10 +35,10 @@ from memorive.documents.card_review.errors import BatchContractExhausted, ChunkS
 from memorive.documents.card_review import parser as _parser
 from memorive.documents.card_review.parser import parse_violations
 from memorive.documents.card_review.problems import Problem
-from memorive.documents.card_distillation.card import anchor_items, item_anchor_positions
+from memorive.documents.card_distillation.card import _KEY_DATA_LABELS, anchor_items, item_anchor_positions
 
-# The R1 to R9 prompts: v10 is the full baseline, v13 adds relation precision and counting recall; the
-# rerun section is only for a bypass_cache round.
+# The R1 to R9 prompts: v10 is the full baseline, v13 adds relation precision and counting recall, v17 the
+# tables a number or comparison is checked against; the rerun section is only for a bypass_cache round.
 _PROMPT_DIR = PROMPT_DIR / "verify"
 _PROMPT_BASE_PATH = _PROMPT_DIR / "r1_r9_transcription_v10.md"
 _PROMPT_DELTA_PATHS = (
@@ -41,6 +46,7 @@ _PROMPT_DELTA_PATHS = (
     _PROMPT_DIR / "r1_r9_transcription_v14.md",
     _PROMPT_DIR / "r1_r9_transcription_v15.md",
     _PROMPT_DIR / "r1_r9_transcription_v16.md",
+    _PROMPT_DIR / "r1_r9_transcription_v17.md",
 )
 _PROMPT_PATH = _PROMPT_DELTA_PATHS[-1]
 _BATCH_INITIAL_PROMPT_PATH = (
@@ -69,14 +75,15 @@ def _now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def _load_chunk_texts(card_path: Path) -> dict:
+def _load_chunks(card_path: Path) -> list[dict]:
+    """The chunk records beside the card, in file order (the paper's order), each with a chunk_id."""
     folder = card_path.parent
     matches = sorted(p for p in folder.glob("*.jsonl") if p.name.startswith("[Chunks]"))
     if not matches:
         raise ChunkStoreError(f"未找到 [Chunks]*.jsonl(卡同目录: {folder})")
     if len(matches) > 1:
         raise ChunkStoreError(f"卡同目录有多个 [Chunks]*.jsonl: {[m.name for m in matches]}")
-    texts = {}
+    rows = []
     try:
         for line in matches[0].read_text(encoding="utf-8").split("\n"):
             line = line.strip()
@@ -85,23 +92,38 @@ def _load_chunk_texts(card_path: Path) -> dict:
             rec = json.loads(line)
             cid = rec.get("chunk_id")
             if isinstance(cid, str) and cid:
-                texts[cid] = rec.get("text") or ""
+                rows.append(rec)
     except (OSError, json.JSONDecodeError) as e:
         raise ChunkStoreError(f"chunk 库不可读 / 解析失败: {matches[0]}({e})") from e
-    return texts
+    return rows
 
 
-def _render_value(v) -> str:
+def _load_chunk_texts(card_path: Path) -> dict:
+    return {rec["chunk_id"]: rec.get("text") or "" for rec in _load_chunks(card_path)}
+
+
+_KEY_DATA_PARTS = ("value", "unit", "metric", "sample", "stat")
+# What a comparison is checked for; a part that says "not given" in the card's language is left out.
+_COMPARISON_PARTS = ("object", "condition", "groups", "scale", "time", "scenario", "applicability")
+_NOT_GIVEN = frozenset(labels["not_given"].casefold() for labels in _KEY_DATA_LABELS.values())
+
+
+def _render_value(v, parts=_KEY_DATA_PARTS) -> str:
     if isinstance(v, list):
         return "\n".join(f"- {x}" for x in v)
     if isinstance(v, dict):                      # JSON keeps the field boundaries clear (no value=>70 ambiguity)
         rendered = {
             key: v.get(key)
-            for key in ("value", "unit", "metric", "sample", "stat")
+            for key in parts
             if v.get(key) not in (None, "")
         }
         return json.dumps(rendered, ensure_ascii=False, indent=2)
     return "" if v is None else str(v)
+
+
+def _comparison_value(entry: dict) -> dict:
+    return {key: entry[key] for key in _COMPARISON_PARTS
+            if entry.get(key) not in (None, "", []) and str(entry[key]).strip().casefold() not in _NOT_GIVEN}
 
 
 def _by_field_chunk_ids(anchors):
@@ -149,12 +171,12 @@ def _collect_subjects(fm: dict) -> list:
     """Only exact repeats of (location, chunks) are merged."""
     subjects, seen = [], set()
 
-    def add(location, field, value, chunk_ids, item_chunks=None):
+    def add(location, field, value, chunk_ids, item_chunks=None, parts=_KEY_DATA_PARTS):
         key = (location, frozenset(chunk_ids or []))
         if key in seen:
             return
         seen.add(key)
-        subjects.append(_Subject(location, field, _render_value(value), list(chunk_ids or []), item_chunks))
+        subjects.append(_Subject(location, field, _render_value(value, parts), list(chunk_ids or []), item_chunks))
 
     kd = fm.get("key_data")
     if isinstance(kd, list):
@@ -170,6 +192,17 @@ def _collect_subjects(fm: dict) -> list:
             cids = _by_field_chunk_ids(anchors)
             add(f"by_field.{fname}", fname, fm.get(fname), cids if cids is not None else [],
                 _item_chunks(fm.get(fname), anchors))
+
+    # A comparison of a v7 card has its own anchors; one of an older card has none and is checked against the
+    # tables of its groups only (_widen_to_tables). A v4 card's single comparison object is not checked.
+    cc = fm.get("comparison_context")
+    for i, entry in enumerate(cc if isinstance(cc, list) else []):
+        value = _comparison_value(entry) if isinstance(entry, dict) else {}
+        if value:
+            anchors = entry.get("anchors") if isinstance(entry.get("anchors"), list) else []
+            add(f"comparison_context[{i}]", "comparison_context", value,
+                list(dict.fromkeys(a["chunk_id"] for a in anchors if isinstance(a, dict)
+                                   and isinstance(a.get("chunk_id"), str) and a["chunk_id"])), parts=_COMPARISON_PARTS)
     return subjects
 
 
@@ -177,20 +210,242 @@ def _vendor(model_id) -> str:
     return str(model_id or "").split("-")[0].lower()
 
 
-def _expand_absence_scope(subjects, chunk_texts):
-    """A claim of missing information is checked against the whole document. Only the review subject is
-    widened; the card's anchors stay.
+def _whole_paper_scope(subjects, chunk_texts):
+    """A key number and a claim of missing information are checked against the whole paper. A key number's
+    sample, condition or comparator is often given away from its own sentence, in a caption or an earlier
+    paragraph: read against its own chunk only, correct numbers were flagged as unsupported and dropped (He 2016:
+    the 28% on the COCO validation set, which only table 8's caption names). A comparison states what the paper
+    reports, its "Not given" parts are no claim of missing information; it is checked against its own anchors and
+    tables (_widen_to_tables). Only the review subject is widened; the card's anchors stay.
     """
     expanded = []
     for subject in subjects:
         text = subject.value_text
-        absence = (
+        whole = subject.field == "key_data" or subject.field != "comparison_context" and bool(
             re.search(r'\b(?:no|not|none|without)\b', text, re.I)
             and re.search(r'\b(?:report\w*|provid\w*|present\w*|given|available|contain\w*)\b', text, re.I)
             and re.search(r'\b(?:numeric\w*|data|values?|measure\w*|results?|flux|equation\w*|formula\w*)\b', text, re.I)
-        ) or re.search(r'(?:未|没有|并无|不)(?:明确)?(?:报告|提供|给出|列出|包含).{0,24}(?:数据|数值|结果|公式|测量)', text)
-        expanded.append(subject._replace(chunk_ids=list(chunk_texts), item_chunks=None) if absence else subject)
+            or re.search(r'(?:未|没有|并无|不)(?:明确)?(?:报告|提供|给出|列出|包含).{0,24}(?:数据|数值|结果|公式|测量)', text))
+        expanded.append(subject._replace(chunk_ids=list(chunk_texts), item_chunks=None) if whole else subject)
     return expanded
+
+
+_CAPTION_RE = re.compile(r"\s*(?:table|tab\.|表)\s*[A-Za-z]?\d", re.I)       # as reading.py's
+# At most so many tables join one subject or one stated lead, nearest or fullest first, so a subject stays well
+# within a batch's NODE04_BATCH_MAX_SOURCE_CHARS.
+_TABLES_PER_NUMBER = 3
+_TABLES_PER_COMPARISON = 4
+# A table whose text and captions share so many of a comparison's words is its, even when it names no group as the
+# card writes it (a table can split "plain-18" into a column "plain" and a row "18 layers").
+_MIN_SHARED_WORDS = 8
+_WORD_RE = re.compile(r"[a-z0-9][a-z0-9\-.%]*[a-z0-9%]|[\u3400-\u9fff]{2,}")
+
+
+def _words(text: str) -> set[str]:
+    """The words of a text of four letters or more and the names that mix letters and digits (10-crop, top-1)."""
+    return {w for w in _WORD_RE.findall(text.casefold())
+            if len(w) >= 4 or (re.search(r"\d", w) and re.search(r"[^\W\d_]", w))}
+
+
+def _tables(rows: list[dict]) -> list[tuple[int, str, list[str]]]:
+    """Each table chunk of a paper: its place in the paper, its section, and its chunk with the captions right
+    before and after it (which of them is its own is not decided, as in reading.places)."""
+    found = []
+    for i, row in enumerate(rows):
+        if row.get("block_type") == "table":
+            captions = [rows[j]["chunk_id"] for j in (i - 1, i + 1)
+                        if 0 <= j < len(rows) and _CAPTION_RE.match(str(rows[j].get("text") or ""))]
+            found.append((i, str(row.get("section_path") or ""), [row["chunk_id"], *captions]))
+    return found
+
+
+def _widen_to_tables(subjects, fm: dict, rows: list[dict]) -> list:
+    """A comparison is checked also against the tables that list at least two of its groups (its one group, if it
+    has one) or share many of its words, the closest first: its condition must hold for every table its groups
+    come from, and a comparison of a card before v7 has no anchors of its own. Each table comes with the captions
+    beside it. As for a key number, only the review subject is widened; the card's anchors stay.
+    """
+    tables = _tables(rows)
+    if not tables:
+        return list(subjects)
+    texts = {row["chunk_id"]: str(row.get("text") or "").casefold() for row in rows}
+    comparisons = fm.get("comparison_context") if isinstance(fm.get("comparison_context"), list) else []
+    widened = []
+    for subject in subjects:
+        comparison = re.fullmatch(r"comparison_context\[(\d+)\]", subject.location)
+        if not comparison:
+            widened.append(subject)
+            continue
+        entry = comparisons[int(comparison.group(1))]
+        groups = [str(g).casefold() for g in entry.get("groups") or [] if str(g).strip()]
+        words = _words(" ".join(str(entry.get(key) or "") for key in ("object", "condition", "scale")))
+        least = 2 if len(groups) > 1 else 1
+        listed = []
+        for i, _section, ids in tables:
+            named = sum(g in texts[ids[0]] for g in groups)
+            shared = len(words & _words(" ".join(texts[cid] for cid in ids)))
+            if named >= least or shared >= _MIN_SHARED_WORDS:
+                listed.append((2 * named + shared, i, ids))
+        picked = [ids for _score, _i, ids in sorted(listed, key=lambda t: (-t[0], t[1]))][:_TABLES_PER_COMPARISON]
+        extra = [cid for ids in picked for cid in ids if cid not in subject.chunk_ids]
+        widened.append(subject._replace(chunk_ids=list(dict.fromkeys(subject.chunk_ids + extra))) if extra else subject)
+    return widened
+
+
+# How many chunks a table caption may stand before the chunk it heads.
+_HEAD_REACH = 2
+
+
+def _with_table_heads(subjects, rows: list[dict]) -> list:
+    """A chunk at most _HEAD_REACH chunks after a table caption of its section, with no table chunk between, is
+    read with that caption and the chunks between: a PDF reader can put a table's column heads in a chunk of their
+    own, and the rows of numbers read without them name no work (Zeiler 2014 table 5: "Acc % [22] [27] [21] Ours"
+    before its rows). A chunk after a whole table chunk is the text after the table and gets nothing. Each item of
+    a subject gets them too; only the review subject is widened, the card's anchors stay.
+    """
+    heads = {}
+    for i, row in enumerate(rows):
+        for j in range(i - 1, max(i - 1 - _HEAD_REACH, -1), -1):
+            if rows[j].get("section_path") != row.get("section_path") or rows[j].get("block_type") == "table":
+                break
+            if _CAPTION_RE.match(str(rows[j].get("text") or "")):
+                heads[row["chunk_id"]] = [r["chunk_id"] for r in rows[j:i]]
+                break
+
+    def headed(chunk_ids):
+        return list(dict.fromkeys(cid for own in chunk_ids for cid in (*heads.get(own, ()), own)))
+
+    return [subject._replace(chunk_ids=headed(subject.chunk_ids),
+                             item_chunks=None if subject.item_chunks is None
+                             else tuple(headed(chunks) for chunks in subject.item_chunks))
+            for subject in subjects]
+
+
+def _review_subjects(fm: dict, rows: list[dict]) -> list:
+    """The subjects of a card's first review with the scope each is checked in."""
+    chunk_texts = {row["chunk_id"]: row.get("text") or "" for row in rows}
+    return _with_table_heads(_widen_to_tables(_whole_paper_scope(_collect_subjects(fm), chunk_texts), fm, rows),
+                             rows)
+
+
+# A key number whose quote states its lead over one cited work ("from [3] by 2.2%") is worked out from the tables of
+# its section: when the lead does not hold over that work's row but holds over another cited work's, the paper's
+# text and its table disagree (Zeiler 2014: 2.2 is the lead over [17] in table 3; over [3] it is 5.1). Neither
+# review model did this subtraction, even with the table in front of it and a rule asking for it. A table with
+# many numbers is left to the review, since a lead over some other work could then match by chance.
+_STATED_LEAD_RE = re.compile(r"\bby\s+(\d+(?:\.\d+)?)\s*(?:%|percent|points?|pp\b)", re.I)
+_CITATION_RE = re.compile(r"\[(\d+)\]")
+_SPREAD_RE = re.compile(r"±\s*\d+(?:\.\d+)?")
+_NUMBER_RE = re.compile(r"(?<![\w.\-])\d+(?:\.\d+)?(?![\w.])")
+_MAX_TABLE_NUMBERS = 60
+
+
+def _table_rows(text: str) -> list[tuple[str, set, list]]:
+    """Each row of a table chunk: its line, the works it cites, and its numbers (not the spread after ±)."""
+    rows = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("|") and not re.fullmatch(r"[\s|:\-]*", line):
+            numbers = _NUMBER_RE.findall(_CITATION_RE.sub(" ", _SPREAD_RE.sub(" ", line)))
+            rows.append((line, set(_CITATION_RE.findall(line)), [float(n) for n in numbers]))
+    return rows
+
+
+def _lead_pairs(lead: float, decimals: int, theirs: list, own: list) -> list[tuple[float, float]]:
+    """The (their number, own number) pairs whose difference, rounded as the lead is written, is the lead."""
+    return [(a, b) for a in theirs for b in own if round(abs(b - a), decimals) == lead]
+
+
+def _table_lead_conflicts(fm: dict, rows: list[dict]) -> list[tuple[dict, Problem]]:
+    """For each key number whose stated lead over a cited work does not hold in the tables of its section and holds
+    over another cited work there: a violation row as the review model writes one, and its problem."""
+    tables = _tables(rows)
+    place = {row["chunk_id"]: (i, str(row.get("section_path") or "")) for i, row in enumerate(rows)}
+    texts = {row["chunk_id"]: str(row.get("text") or "") for row in rows}
+    key_data = fm.get("key_data") if isinstance(fm.get("key_data"), list) else []
+    found = []
+    for index, entry in enumerate(key_data):
+        if not isinstance(entry, dict) or entry.get("needs_review") is not True or entry.get("chunk_id") not in place:
+            continue
+        quote = str(entry.get("quote") or "")
+        stated = _STATED_LEAD_RE.search(quote)
+        works = set(_CITATION_RE.findall(quote[:stated.start()])) if stated else set()
+        if len(works) != 1:
+            continue
+        [work] = works
+        lead, decimals = float(stated.group(1)), len(stated.group(1).partition(".")[2])
+        at, section = place[entry["chunk_id"]]
+        near = sorted((t for t in tables if t[1] == section), key=lambda t: (abs(t[0] - at), t[0]))
+        conflict = None
+        for _i, _section, ids in near[:_TABLES_PER_NUMBER]:
+            table = _table_rows(texts[ids[0]])
+            if not any(work in row[1] for row in table) or sum(len(row[2]) for row in table) > _MAX_TABLE_NUMBERS:
+                continue
+            own = [(line, n) for line, cited, numbers in table if not cited for n in numbers]
+            theirs = [row for row in table if work in row[1]]
+            if any(_lead_pairs(lead, decimals, row[2], [n for _l, n in own]) for row in theirs):
+                conflict = None                                  # the lead holds in a table of its section
+                break
+            other = next(((row, pair) for row in table if row[1] and work not in row[1]
+                          for pair in _lead_pairs(lead, decimals, row[2], [n for _l, n in own])), None)
+            if other and conflict is None:
+                conflict = (ids[0], theirs[0], other, next(line for line, n in own if n == other[1][1]))
+        if conflict is None:
+            continue
+        chunk_id, (their_line, _c, their_numbers), ((other_line, other_works, _n), (a, b)), own_line = conflict
+        text = texts[chunk_id]
+        spans = sorted((text.find(line), text.find(line) + len(line)) for line in (their_line, other_line, own_line))
+        value = entry.get("value")
+        sample = str(entry.get("sample") or "")
+        card_quote = next((part.strip() for part in sample.split("|") if f"[{work}]" in part), None) or json.dumps(
+            value, ensure_ascii=False)
+        numbers = "、".join(f"{n:g}" for n in their_numbers)
+        row = {"location": f"key_data[{index}]", "item_index": 0, "rule": "R4", "card_quote": card_quote,
+               "source_quote": text[spans[0][0]:spans[-1][1]], "evidence_relation": "direct_conflict",
+               "detail": (f"R4·原文正文与表不一致：正文说比 [{work}] 高 {stated.group(1)}，表里 [{work}] 是 {numbers}，"
+                          f"和本文的数差不出 {stated.group(1)}；差 {stated.group(1)} 的是 [{', '.join(sorted(other_works))}]"
+                          f"（{max(a, b):g} − {min(a, b):g}）。卡片照抄了正文；卡片摘录:{card_quote}")}
+        found.append((row, Problem(
+            source="transcription", severity="error", kind="R4", location=row["location"], field="key_data",
+            chunk_id=chunk_id, detail=f"item_index=0；{row['detail']}", quote=json.dumps({
+                key: row[key] for key in ("item_index", "card_quote", "source_quote", "evidence_relation")},
+                ensure_ascii=False))))
+    return found
+
+
+# Why an anchor has no quote (distill.py writes quote_gap), in the report's words.
+_QUOTE_GAP_WORDS = {
+    "several_passages": "这一处综合了几段原文，这段里没有哪一句能单独支撑",
+    "not_in_passage": "抄出的句子不在这段原文里",
+    "garbled_source": "这段原文抽取有乱码，抄不出原句",
+    "copy_failed": "补抄原句的调用失败",
+}
+
+
+def _quote_gap_problems(fm: dict) -> list[Problem]:
+    """A warning for each anchor of a content field or comparison that has no quote: where, for which items, and
+    why (its quote_gap; a card made before every anchor had to quote records none). Warnings change neither the
+    verdict nor a credibility."""
+    found = []
+
+    def warn(location, field, anchor, items=None):
+        why = _QUOTE_GAP_WORDS.get(anchor.get("quote_gap"), "卡片没有记下原因")
+        part = f"第 {'、'.join(map(str, items))} 项；" if items else ""
+        found.append(Problem(source="transcription", severity="warn", kind="quote_gap", location=location,
+                             field=field, chunk_id=anchor.get("chunk_id"), detail=f"{part}缺原句：{why}"))
+
+    sa = fm.get("source_anchor")
+    by_field = sa.get("by_field") if isinstance(sa, dict) and isinstance(sa.get("by_field"), dict) else {}
+    for name, anchors in by_field.items():
+        for k, anchor in enumerate(anchors if isinstance(anchors, list) else []):
+            if isinstance(anchor, dict) and not str(anchor.get("quote") or "").strip():
+                warn(f"by_field.{name}.anchors[{k}]", name, anchor, anchor_items(anchor))
+    cc = fm.get("comparison_context")
+    for i, entry in enumerate(cc if isinstance(cc, list) else []):
+        anchors = entry.get("anchors") if isinstance(entry, dict) else None
+        for k, anchor in enumerate(anchors if isinstance(anchors, list) else []):
+            if isinstance(anchor, dict) and not str(anchor.get("quote") or "").strip():
+                warn(f"comparison_context[{i}].anchors[{k}]", "comparison_context", anchor)
+    return found
 
 
 def _same_source(distill_model, verify_provider, verify_model):
@@ -422,15 +677,26 @@ def _partition_batch_subjects(
         ])
 
     # Shards in the same position go together across fields: they often hold the same chunks, which are
-    # deduplicated in the request and reuse the provider's cache.
-    units = []
-    for shard_index in range(max(map(len, per_subject_units), default=0)):
-        units.extend(
-            rows[shard_index]
-            for rows in per_subject_units
-            if shard_index < len(rows)
-        )
+    # deduplicated in the request and reuse the provider's cache. A subject checked against the whole paper
+    # (a key number, a claim of missing information) goes in batches of its own: next to one, both review models
+    # let through a comparison whose condition holds for one of its tables only (He 2016), which a smaller batch
+    # mostly caught.
+    whole = set(chunk_texts)
+    wide = [bool(whole) and set(subject.chunk_ids) >= whole for subject in subjects]
+    groups = [[units for units, is_wide in zip(per_subject_units, wide) if is_wide == side] for side in (False, True)]
+    if not all(groups):
+        groups = [per_subject_units]
+    batches = []
+    for group in groups:
+        units = []
+        for shard_index in range(max(map(len, group), default=0)):
+            units.extend(rows[shard_index] for rows in group if shard_index < len(rows))
+        batches.extend(_fill_batches(units, chunk_texts, max_source_chars, max_subjects, max_items))
+    return batches
 
+
+def _fill_batches(units: list, chunk_texts: dict, max_source_chars: int, max_subjects: int, max_items: int) -> list[list]:
+    """Subjects in order into batches, each within the limits; a location never twice in one batch."""
     batches, current = [], []
     for subject in units:
         candidate = current + [subject]
@@ -1313,13 +1579,14 @@ def transcription_verify(
         region_check()
     elif call_verify is None:
         _default_region_check()
-    chunk_texts = _load_chunk_texts(card_path)
+    rows = _load_chunks(card_path)
+    chunk_texts = {row["chunk_id"]: row.get("text") or "" for row in rows}
     verify_provider, verify_model = _verify_slot()
     distill_model = fm.get("distill_model")
     same_src, same_reason = _same_source(distill_model, verify_provider, verify_model)
 
-    problems, checked_core, checked_locations = [], [], []
-    subjects = _expand_absence_scope(_collect_subjects(fm), chunk_texts)
+    problems, checked_core, checked_locations = _quote_gap_problems(fm), [], []
+    subjects = _review_subjects(fm, rows)
     eligible_subjects = []
     for subj in subjects:
         chunk_text = "\n\n".join(chunk_texts.get(c, "") for c in subj.chunk_ids).strip()
@@ -1377,6 +1644,7 @@ def transcription_verify(
             )
             node_units.complete("final")
             problems.extend(final_problems)
+    problems.extend(problem for row, problem in _table_lead_conflicts(fm, rows) if row["location"] in checked_locations)
 
     # An identical verified direct conflict spreads to fields sharing the anchor, without another call.
     problems = _propagate_literal_direct_conflicts(

@@ -32,6 +32,8 @@ def test_card_anchors_and_review_use_whole_json_records(tmp_path, monkeypatch, e
             calls.append(prompt)
             return _batch_response(["by_field.method"])
         report = transcription.transcription_verify(card, call_verify=answer)
-        assert report.verdict == "PASS" and report.checked_locations == ["by_field.method"] and not report.problems
+        # The anchor without a quote is listed as a warning, nothing else.
+        assert report.verdict == "PASS" and report.checked_locations == ["by_field.method"]
+        assert [(p.kind, p.severity) for p in report.problems] == [("quote_gap", "warn")]
         assert len(calls) == 2 and all(text in prompt for prompt in calls)
     assert chunks.read_bytes() == raw

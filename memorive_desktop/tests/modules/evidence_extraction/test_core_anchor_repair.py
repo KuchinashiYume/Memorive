@@ -312,6 +312,7 @@ class CoreAnchorRepairTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with (
                 patch.object(distill, "_call_distill", side_effect=response) as model_call,
+                patch.object(distill, "_reanchor_reply", return_value=None),    # the re-copy of a missing quote
                 patch.object(distill, "log"),
                 patch.object(distill, "log_error"),
             ):

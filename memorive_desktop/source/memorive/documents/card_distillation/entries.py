@@ -9,7 +9,8 @@ citations are no entries. Each entry keeps
 - field_path: where it stands in the card, as a JSON Pointer ("/key_data/3"). It places the entry within this one
   card and gives back the card's order; it is no identity across cards (documents/library/card_versions.py gives
   entries their persistent ids);
-- raw_value: the value exactly as the card has it (a comparison's without its anchors);
+- raw_value: the value exactly as the card has it (a comparison's without its anchors and what the review wrote
+  on it);
 - anchors: every place the card names for it, in the card's order. anchor_id is the JSON Pointer of the anchor
   itself in the card, so two quotes from one passage stay two anchors. scope says what the anchor is for: "entry"
   (a key number's, limitation's or outlook's own quote and passage; from v7 also the anchors a list field names for
@@ -18,9 +19,9 @@ citations are no entries. Each entry keeps
   "card" (v1 cards: one place for the whole card). Which anchors are an item's is card.item_anchor_positions, the
   rule the review checks the item by. A comparison of a card before v7 has none;
 - status: needs_review (what distillation asked the review to look at; key numbers only) and credibility (what the
-  review found), side by side as written, as both can be set at once. A key number has its own credibility; an
-  entry of a content field has its field's (field_credibility), each item of a list the same; a comparison,
-  limitation or outlook has none, read as unknown, as is any a card from before credibility does not have.
+  review found), side by side as written, as both can be set at once. A key number has its own credibility, and
+  so has a comparison the review checked; an entry of a content field has its field's (field_credibility), each
+  item of a list the same; a limitation or outlook has none, read as unknown, as is any a card does not have.
 ENTRY_PROJECTION_VERSION changes whenever this shape does. The card versions of a paper keep the entries with the
 projection version they were read with (documents/library/card_versions.py), so an index built from entries of an
 older shape is built again. The v7 rules above read only what v7 cards write, so a card before v7 gives the same
@@ -42,6 +43,8 @@ from memorive.documents.card_distillation.card import CONTENT_FIELDS, CRED_UNKNO
 from memorive.documents.front_matter import split_front_matter
 
 ENTRY_PROJECTION_VERSION = 1
+# What a comparison carries besides its parts: its own anchors (v7) and what the card review found.
+COMPARISON_STATE = ('anchors', 'credibility', 'credibility_note', 'danger')
 # The kind of entry each content field gives.
 FIELD_KINDS = {'research_question': 'question', 'research_object': 'object', 'method': 'method',
                'key_results': 'result', 'author_conclusion': 'conclusion', 'boundary_conditions': 'boundary'}
@@ -138,9 +141,10 @@ def card_entries(raw):
             if isinstance(item, dict) and item:
                 path = f'/comparison_context/{i}'
                 own = item.get('anchors') if isinstance(item.get('anchors'), list) else []
-                add('comparison', path, {k: v for k, v in item.items() if k != 'anchors'},
+                add('comparison', path, {k: v for k, v in item.items() if k not in COMPARISON_STATE},
                     [_anchor(a, f'{path}/anchors/{k}', 'entry') for k, a in enumerate(own) if isinstance(a, dict)],
-                    _status(None))
+                    _status({'credibility': item.get('credibility'), 'note': item.get('credibility_note'),
+                             'danger': item.get('danger')}))
 
     aux = fields.get('author_limitations_outlook')
     aux = aux if isinstance(aux, dict) else {}

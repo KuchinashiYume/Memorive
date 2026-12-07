@@ -19,6 +19,7 @@ from memorive.documents.card_distillation.config import CARD_SCHEMA_VERSION
 import memorive.documents.card_review as card_review
 from memorive.documents.card_review import repair_flow
 from memorive.documents.card_review.repair_flow import repair_and_admit
+from memorive.documents.card_review.report import read_report
 from memorive.models.gateway.errors import DependencyError
 
 
@@ -294,6 +295,31 @@ class RepairFlowTest(unittest.TestCase):
         self.assertEqual([(o["location"], o["report_item_index"]) for o in result.omissions],
                          [("by_field.method", 0), ("by_field.method", 1)])
         self.assertIsNone(_frontmatter(self.card)["method"])
+
+    def test_a_flagged_comparison_is_left_for_a_person_and_missing_quotes_are_listed(self) -> None:
+        fm = _frontmatter(self.card)
+        fm["comparison_context"] = [{
+            "object": "test versus control", "condition": "five reactors", "groups": ["test", "control"],
+            "scale": "Not given",
+            "anchors": [{"chunk_id": "Paper#c1", "quote": "The methods used eight reactors under mesophilic operation."}],
+        }]
+        write_card(self.card, fm, overwrite=True)
+        conflict = {"location": "comparison_context[0]", "item_index": 0, "rule": "R5", "card_quote": "five reactors",
+                    "source_quote": "eight reactors", "evidence_relation": "direct_conflict"}
+        repairs: list[str] = []
+        result = repair_and_admit(self.card, call_verify=self._reviewer([conflict]), call_distill=self._repairer(repairs))
+        # Nothing is repaired: the comparison keeps what the review found, with its words as the card wrote them.
+        self.assertEqual((result.outcome, result.completion_status, repairs), ("active", "complete", []))
+        comparison = _frontmatter(self.card)["comparison_context"][0]
+        self.assertEqual((comparison["condition"], comparison["credibility"]), ("five reactors", "flagged"))
+        # In the card's and the paper's words only: an English card gains no Chinese from the review.
+        self.assertEqual(comparison["credibility_note"], "[R5] «five reactors» ≠ «eight reactors»")
+        self.assertIn("«five reactors»", comparison["danger"])
+        # Every anchor of the fixture has no quote: each is a warning, which leaves the verdict to the rules.
+        report = read_report(result.initial_report_id)
+        gaps = [(p["location"], p["severity"]) for p in report["problems"] if p["kind"] == "quote_gap"]
+        self.assertEqual(gaps, [(f"by_field.{f}.anchors[0]", "warn") for f in CONTENT_FIELDS])
+        self.assertEqual(report["verdict"], "FAIL")                         # for the R5 of the comparison
 
     def test_an_unusable_initial_review_escalates_and_leaves_the_card(self) -> None:
         before = self.card.read_bytes()

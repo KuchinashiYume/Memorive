@@ -37,6 +37,8 @@ def _reply(boundary_anchors):
 def test_distillation_keeps_the_items_each_anchor_names(monkeypatch):
     logged = []
     monkeypatch.setattr(distill, "log", lambda module, event, **kw: logged.append(event))
+    # The re-copy of an anchor without a quote finds no single sentence for it.
+    monkeypatch.setattr(distill, "_reanchor_reply", lambda prompt, paper_id, path: {"quote": None})
     fields, by_field = distill._validate_and_build(_reply([
         {"chunk_id": "c1", "quote": "10 °C", "items": [0]},
         {"chunk_id": "c2", "quote": DILUTE, "items": [1]},
@@ -48,8 +50,8 @@ def test_distillation_keeps_the_items_each_anchor_names(monkeypatch):
     assert by_field["boundary_conditions"] == [
         {"chunk_id": "c1", "quote": "10 °C", "section_page": page, "items": [0]},
         {"chunk_id": "c2", "quote": DILUTE, "section_page": page, "items": [1, 2]},
-        {"chunk_id": "c4", "quote": None, "section_page": page},
-        {"chunk_id": "c3", "quote": None, "section_page": page},
+        {"chunk_id": "c4", "quote": None, "section_page": page, "quote_gap": "several_passages"},
+        {"chunk_id": "c3", "quote": None, "section_page": page, "quote_gap": "several_passages"},
     ]
     # The one item of a one-item list needs no naming.
     assert all(by_field[f][0]["items"] == [0] for f in ("research_object", "method"))

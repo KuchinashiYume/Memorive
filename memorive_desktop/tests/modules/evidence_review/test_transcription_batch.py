@@ -90,7 +90,7 @@ class BatchTranscriptionTest(unittest.TestCase):
                 [
                     f"    {name}:",
                     "    - chunk_id: Batch#c1",
-                    "      quote: null",
+                    "      quote: The methods report eight reactors.",     # no anchor without a quote to list
                     "      section_page: p1",
                 ]
             )
