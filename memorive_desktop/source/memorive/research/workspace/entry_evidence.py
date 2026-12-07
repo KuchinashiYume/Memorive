@@ -5,7 +5,10 @@ Only the project's own materials of the paper are read, its cleaned text first, 
 while its files keep the hash they were indexed with (evidence.py's read; a material that cannot be read now is a
 place of status source_unavailable). The anchor's quote is looked up in the text of each page, its excerpts one after
 the other: an excerpt ends after 1800 characters, and a long page's table may go on in the next excerpt, under the
-header and caption of the one before. A quote that begins or ends with a digit is not found inside a longer number.
+header and caption of the one before. A card copies its quotes from the passages chunking writes, which keep no line
+ends inside a paragraph and write a superscript number as ^ (document_chunk_chunk.py), so a quote is found with spaces
+aside and a superscript either way it is written (occurrences). A quote that begins or ends with a digit is not found
+inside a longer number.
 Several places are narrowed by what the card version's evidence for the anchor says: its row, then its table, then
 its page. What is left is one place, or candidates. A place whose ranges stand in two excerpts is given as one
 location in each, with the same status and missing, the quote's first; one without the quote holds the header or
@@ -16,12 +19,14 @@ table's caption and the condition in that caption. A caption stands above or bel
 page's captions stand on. A condition elsewhere in the excerpt, such as another table's caption on the same page, is
 no condition of this row. A value in a table whose row or column is not found is a candidate, and a value cell is
 only a table's. Ranges count code points of the excerpt's text, end not included, and the text is given as it is,
-with its spaces, line ends and normal form. A material with a page layout gives the layout block the quote is in.
+with its spaces, line ends, tags and normal form: the quote's range is where the text has the quote, as it writes
+it. A material with a page layout gives the layout block the quote is in.
 """
 from __future__ import annotations
 
 import re
 
+from memorive.documents.processing.chinese_structure import HAN
 from memorive.research.workspace.evidence import checking_each_file_once
 
 # The text an anchor is looked for in, in this order: the cleaned text says it as the passages do.
@@ -59,10 +64,11 @@ class EntryEvidence:
                         continue
                     read.append(material['id'])
                     texts = [(run, page_text(run)) for run in pages(rows)]
-                    found = narrowed([(run, text, at) for run, text in texts for at in occurrences(text, quote)], held)
+                    found = narrowed([(run, text, span) for run, text in texts for span in occurrences(text, quote)],
+                                     held)
                     if found:
-                        return [dict(base, **part) for run, text, at in found
-                                for part in self._place(project, material, run, text, at, quote, held, entry['kind'],
+                        return [dict(base, **part) for run, text, span in found
+                                for part in self._place(project, material, run, text, span, quote, held, entry['kind'],
                                                         unique=len(found) == 1)], read
         return unavailable, read
 
@@ -76,13 +82,15 @@ class EntryEvidence:
                 self.index.read(rows[0]['id'], project, db=db)
         return rows
 
-    def _place(self, project, material, run, text, at, quote, held, kind, *, unique):
-        """The locations of one place of the quote at code point `at` of a page's text (run: its excerpts), with its
-        ranges, status and what is missing: in a table, the row and column header of a value (row_name, col_name)
-        and a table other than the card's (table), each of which leaves the place a candidate; anywhere, the
-        condition the evidence or a key number needs (condition). One location for each excerpt the ranges stand in."""
-        ranges = place_ranges(text, at, quote, held, kind)
+    def _place(self, project, material, run, text, span, quote, held, kind, *, unique):
+        """The locations of one place of the quote at span (start, end) of a page's text (run: its excerpts), with
+        its ranges, status and what is missing: in a table, the row and column header of a value (row_name,
+        col_name) and a table other than the card's (table), each of which leaves the place a candidate; anywhere,
+        the condition the evidence or a key number needs (condition). One location for each excerpt the ranges stand
+        in."""
+        ranges = place_ranges(text, span, quote, held, kind)
         located = {r['role'] for r in ranges}
+        at = span[0]
         table = table_at(text, at)
         missing = []
         if table and (kind == 'key_data' or 'value_cell' in located):
@@ -151,16 +159,39 @@ def page_text(run):
     return '\n'.join(row['text'] for row, _offset in run)
 
 
+# The tags of a superscript or subscript, which chunking drops (a superscript number it writes as ^).
+_TAGS = r'(?:</?su[bp]\b[^<>]*>)*'
+_HAN = re.compile(f'[{HAN}]')
+
+
 def occurrences(text, quote):
-    """Where the quote begins in text; one that begins or ends with a digit is not taken inside a longer number."""
-    found, at = [], text.find(quote)
-    while at >= 0:
-        end = at + len(quote)
-        if not (quote[0].isdigit() and _number_goes_on(text, at - 1, -1)) and not (
-                quote[-1].isdigit() and _number_goes_on(text, end, 1)):
-            found.append(at)
-        at = text.find(quote, at + 1)
+    """(start, end) of each place of the quote in text, as written there. Spaces aside: a run of spaces or line ends
+    in the quote stands for any such run, and two Han characters of the quote may stand apart by one (chunking joins
+    them). A superscript either way: a ^ in the quote may be a <sup>, and the tags of a superscript or subscript may
+    stand between any two characters; a place takes in the tags that open before its first character and close after
+    its last. A quote that begins or ends with a digit is not taken inside a longer number."""
+    words = quote.split()
+    if not words:
+        return []
+    pattern = re.compile(r'((?:<su[bp]\b[^<>]*>)*)' + (_TAGS + r'\s+' + _TAGS).join(map(_word_pattern, words))
+                         + r'((?:</su[bp]\s*>)*)')
+    found, match = [], pattern.search(text)
+    while match:
+        first, last = match.end(1), match.start(2)  # the quote's own first character and the end of its last
+        if not (words[0][0].isdigit() and _number_goes_on(text, first - 1, -1)) and not (
+                words[-1][-1].isdigit() and _number_goes_on(text, last, 1)):
+            found.append(match.span())
+        match = pattern.search(text, first + 1)
     return found
+
+
+def _word_pattern(word):
+    parts = []
+    for n, ch in enumerate(word):
+        if n:
+            parts.append(_TAGS + r'\s*' + _TAGS if _HAN.match(word[n - 1]) and _HAN.match(ch) else _TAGS)
+        parts.append(r'(?:\^|<sup\b[^<>]*>\s*)' if ch == '^' else re.escape(ch))
+    return ''.join(parts)
 
 
 def _number_goes_on(text, i, step):
@@ -173,26 +204,27 @@ def _number_goes_on(text, i, step):
 
 
 def narrowed(found, held):
-    """The places (run, text, at) of a quote the card version's evidence picks out: those in its row, then those in
-    its table, then those on its page, each only when the evidence names it and some place has it."""
-    for name, keep in (('row_name', lambda run, text, at: _row_name(text, at) == _plain(held['row_name'])),
-                       ('table', lambda run, text, at: _in_table(text, at, held['table'])),
-                       ('page', lambda run, text, at: run[0][0]['page'] == held['page'])):
+    """The places (run, text, span) of a quote the card version's evidence picks out: those in its row, then those
+    in its table, then those on its page, each only when the evidence names it and some place has it."""
+    for name, keep in (('row_name', lambda run, text, span: _row_name(text, span[0]) == _plain(held['row_name'])),
+                       ('table', lambda run, text, span: _in_table(text, span[0], held['table'])),
+                       ('page', lambda run, text, span: run[0][0]['page'] == held['page'])):
         if len(found) > 1 and held.get(name) is not None:
             found = [place for place in found if keep(*place)] or found
     return found
 
 
-def place_ranges(text, at, quote, held, kind):
-    """The ranges of one place: the quote; the ranges of the version's evidence inside its quote (a value cell, a row
-    header), moved with it when they stand in a table row here; and what the text shows around it. In a table: the
+def place_ranges(text, span, quote, held, kind):
+    """The ranges of one place, the quote at span (start, end) of text: the quote; the ranges of the version's
+    evidence inside its quote (a value cell, a row header), moved with it when the text writes the quote in as many
+    code points as the quote and they stand in a table row here; and what the text shows around it. In a table: the
     value cell when the quote is one, the row header the evidence names, the header of the value's column (the one
     the evidence names, when it names one) and the evidence's condition in the table's caption. Out of a table: a
     table caption the quote is in, a boundary condition the quote states, or the evidence's condition inside it."""
-    end = at + len(quote)
+    at, end = span
     ranges = [{'start': at, 'end': end, 'role': 'quote'}]
     of_quote = next((r for r in held.get('ranges') or [] if r['role'] == 'quote'), None)
-    if of_quote and of_quote['end'] - of_quote['start'] == len(quote):
+    if of_quote and of_quote['end'] - of_quote['start'] == len(quote) == end - at:
         moved = [{'start': at + r['start'] - of_quote['start'], 'end': at + r['end'] - of_quote['start'],
                   'role': r['role']} for r in held['ranges']
                  if r['role'] != 'quote' and of_quote['start'] <= r['start'] and r['end'] <= of_quote['end']]

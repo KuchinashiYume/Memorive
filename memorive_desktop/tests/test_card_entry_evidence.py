@@ -2,8 +2,9 @@
 through memo.read_entry_evidence): the sample paper's page 6, one excerpt with Table 3 and Table 4, and the entries of
 its two card versions that stand on them; a value twice in one table; a condition that stands on a table caption and
 a method passage; captions below their tables; a value whose row or column is not found; a value cell out of a
-table; code points; a paper with a page layout; a material that cannot be read now; and the job a card material
-keeps, by which its card version is found. No model is asked.
+table; code points; a quote across the line ends of its paragraph; a superscript written either way; a paper with a
+page layout; a material that cannot be read now; and the job a card material keeps, by which its card version is
+found. No model is asked.
 """
 from __future__ import annotations
 
@@ -143,6 +144,31 @@ def test_ranges_count_code_points_and_a_number_is_not_found_in_a_longer_one(desk
     assert (second['start'], second['end']) == (13, 18) and places[1]['text'][13:18] == '5.71%'
     assert len(places[1]['text'][:13].encode('utf-16-le')) // 2 == 15  # what a page counts in UTF-16
     assert all(p['project_id'] == 'default' and p['offset_unit'] == 'unicode_code_point' for p in places)
+
+
+def test_a_quote_is_found_across_the_line_ends_of_its_paragraph(desk):
+    # The cleaned text keeps a PDF's line ends inside a paragraph. The card copies its quote from a passage that has
+    # spaces there, and none between two Han characters.
+    text = 'We use SGD with a mini-batch\nsize of 256. The learning rate\nstarts from 0.1.\n\n本文在单模型\n上取得最好结果。\n'
+    material = library_file(desk, 'lines.md', text)
+    (place,), _read = place_of(desk.ws, 'We use SGD with a mini-batch size of 256.', material['id'], kind='method')
+    assert said(place) == {'quote': 'We use SGD with a mini-batch\nsize of 256.'} and place['status'] == 'quote_found'
+    (place,), _read = place_of(desk.ws, '本文在单模型上取得最好结果。', material['id'], kind='result')
+    assert said(place) == {'quote': '本文在单模型\n上取得最好结果。'}
+    assert place_of(desk.ws, 'mini-batchsize', material['id'], kind='method') == ([], [material['id']])
+
+
+def test_a_superscript_is_found_written_either_way(desk):
+    # The cleaned text writes a raised number or mark as <sup>. Chunking, which the card copies its quotes from,
+    # writes a number as ^ and drops the tags around a mark.
+    text = ('starting with a learning rate of 10<sup>−2</sup>, then 10<sup>−3</sup>.\n\n'
+            'Table 4. Error rates (%) (except <sup>†</sup> reported on the test set).\n')
+    material = library_file(desk, 'raised.md', text)
+    for quote, written in (('a learning rate of 10^−2,', 'a learning rate of 10<sup>−2</sup>,'),
+                           ('then 10^−3', 'then 10<sup>−3</sup>'),
+                           ('(except † reported on the test set)', '(except <sup>†</sup> reported on the test set)')):
+        (place,), _read = place_of(desk.ws, quote, material['id'], kind='method')
+        assert said(place) == {'quote': written} and place['status'] == 'quote_found'
 
 
 def test_a_table_that_goes_on_in_the_next_excerpt_keeps_its_header_and_caption(desk):
