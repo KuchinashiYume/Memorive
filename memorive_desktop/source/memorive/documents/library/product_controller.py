@@ -1,6 +1,7 @@
 """LibraryProductController: the library page's library.* methods: processed papers, the files
 each one has, opening and exporting them, and the read confirmation (paper_review.py). And the card versions of the
-papers (card_versions.py): registering the cards that are no version yet, the version a scope sees, a version by its id.
+papers (card_versions.py): registering the cards that are no version yet, the version a scope sees, a version by its id,
+and a version made from an Agent's card draft, shown for review and adopted by the person (agent_cards.py).
 """
 from __future__ import annotations
 
@@ -55,6 +56,9 @@ LIBRARY_METHODS = frozenset(
         "library.card_view",
         "library.card_source",
         "library.card_version_entry",
+        "library.card_version_view",
+        "library.open_card_version",
+        "library.confirm_card_version",
     }
 )
 
@@ -1947,6 +1951,18 @@ class LibraryProductController:
             from memorive.documents.library import card_reading
             return card_reading.version_entry(self, str(accepted["artifact_id"]), str(accepted["card_version_id"]),
                                               str(accepted["entry_id"]))
+        if method in {"library.card_version_view", "library.open_card_version", "library.confirm_card_version"}:
+            # A card version made from an Agent's card draft, and the person's review of it (agent_cards.py,
+            # paper_review.py), apart from how it was admitted.
+            self._require_keys(accepted, {"source_sha256", "card_version_id"},
+                               {"expected_sha256"} if method == "library.confirm_card_version" else set())
+            source, version = str(accepted["source_sha256"]), str(accepted["card_version_id"])
+            if method == "library.card_version_view":
+                from memorive.documents.library import agent_cards
+                return agent_cards.view(self, source, version)
+            if method == "library.open_card_version":
+                return self.paper_review.open_card_version(source, version)
+            return self.paper_review.confirm_card_version(source, version, accepted.get("expected_sha256"))
         if method == "library.refresh":
             # register_cards: False when a job's event re-reads the library (page_events.py); the person's refresh
             # registers the cards that wait (register_card_versions).

@@ -447,6 +447,7 @@ def test_topic_metadata_weights_connections_and_entry_notes_come_back_after_a_da
         store.put("weight_policy_history", "global:1", "", {"recency": 0.3}, db=db)
         store.put("connection", "conn_1", "default", {"provider": "obsidian", "root": "C:/vault"}, db=db)
         store.put("entry_note", "note_1", "default", {"source_sha256": "A" * 64, "text": "只取 B"}, db=db)
+        store.put("card_draft", "card_draft_1", "default", {"state": "LEAD", "gaps": [{"code": "summary_only"}]}, db=db)
     store.put("research_topic", "default", "default", {"items": [{"text": "睡眠与记忆", "state": "resolved"}]}, expected=1)
     assert (data_root / "global" / "records" / "weight_policy.jsonl").is_file()
     assert (_materials(data_root) / "records" / "research_topic.jsonl").is_file()

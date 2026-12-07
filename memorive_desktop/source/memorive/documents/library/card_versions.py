@@ -43,7 +43,8 @@ Another source hash is another paper, with no parent. An analysis made from a ca
 
 CardVersions reads these files for the library, the research workspace's index and locating, the desktop and an
 Agent, and registers versions: the document worker when a card is delivered, the library for cards made before
-versions were kept (product_controller.py register_card_versions).
+versions were kept (product_controller.py register_card_versions), the library for a card an Agent handed back
+(agent_cards.py; such a version never becomes current when it is registered).
 """
 from __future__ import annotations
 
@@ -73,6 +74,7 @@ REASONS = ('value_changed', 'condition_changed', 'ambiguous', 'split', 'merge', 
 TEXT_SIMILAR = 0.5
 # What the current version becomes when a version is registered (register).
 CURRENT = ('move', 'if_none', 'keep')
+REGISTERED_BY = ('delivery', 'legacy_backfill', 'agent_draft')
 # In the folder of a job that makes a card (the document worker writes it when the job starts): the version of the
 # paper that was current then, the parent of the version the job's card is registered as (kept_parent).
 PARENT_FILE = 'card_version_parent.json'
@@ -233,14 +235,15 @@ class CardVersions:
         registered (False when it was registered before), current (whether it is the current version now)}.
 
         parent: the version that was current when the card's job started; one the paper does not list is none.
-        Its entries are matched to this version's (lineage). registered_by: 'delivery' or 'legacy_backfill'.
+        Its entries are matched to this version's (lineage). registered_by: 'delivery', 'legacy_backfill' or
+        'agent_draft' (a card an Agent handed back, agent_cards.py, whose card reference names the draft as its job).
         current: 'move' (a new delivery becomes current), 'if_none' (a card made before versions were kept becomes
         current only when the paper has no current version) or 'keep'. A card registered before only gets the
         analyses not yet in its record: the version, its revision and the current version stay as they are.
 
         Registrations of one paper wait for each other across processes; one that cannot get the paper's lock in
         about ten seconds raises OSError and writes nothing."""
-        if current not in CURRENT or registered_by not in ('delivery', 'legacy_backfill'):
+        if current not in CURRENT or registered_by not in REGISTERED_BY:
             raise ValueError('CARD_VERSION_REGISTRATION_INVALID')
         card_ref = {key: card_ref[key] for key in CARD_REF_KEYS}
         source = str(card_ref['source_sha256'])
