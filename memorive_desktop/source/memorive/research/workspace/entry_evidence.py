@@ -1,5 +1,5 @@
 """Where an anchor of a card version's entry stands in the paper's text a project holds: the entry locations of
-the data contract (4.1), for memo.read_entry_evidence (paper_reading.py) and the window's research page.
+the data contract (4.1), for memo.read_entry_evidence (paper_reading.py).
 
 Only the project's own materials of the paper are read, its cleaned text first, then its original conversion, each
 while its files keep the hash they were indexed with (evidence.py's read; a material that cannot be read now is a
