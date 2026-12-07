@@ -12,9 +12,8 @@ and kept as a version of the paper's card. The library's side of a draft:
   agent_draft). The version's card reference names the draft as its task, so one draft is at most one version
   however often it is admitted; the version does not become the paper's current card. The files of the admission
   stay in the draft's folder under stage_root.
-- view: a version as the library's card view shows a card, with the person's review of it (paper_review.py),
-  which is kept apart from the admission.
-No model is called here.
+The person's review of the version and its adoption as the paper's current card are card_current.py's and
+paper_review.py's, kept apart from the admission. No model is called here.
 """
 from __future__ import annotations
 
@@ -26,7 +25,6 @@ from pathlib import Path
 from memorive.documents.card_distillation.card import CONTENT_FIELDS, LIST_FIELDS, build_card, write_card
 from memorive.documents.card_distillation.config import CARD_SCHEMA_VERSION
 from memorive.documents.card_distillation.entries import card_entries
-from memorive.documents.card_distillation.reading import card_view, places
 from memorive.documents.library.product_controller import LibraryProductError
 
 # The parts of a comparison a draft gives, as a card writes them (comparison_context).
@@ -182,30 +180,6 @@ def admit(library, *, draft_id, source_sha256, chunks_job, rows, raw, fm, parent
     return {'card_version_id': registered['card_version_id'], 'revision': registered['revision'],
             'registered': registered['registered'], 'card_sha256': card_sha256, 'chunks_ref': chunks_ref,
             'card_check': dict(CARD_CHECK)}
-
-
-def view(library, source_sha256, card_version_id):
-    """A card version for the review: the card as the library's card view shows one (card_reading.py), read in the
-    chunks it was registered with when their task still has them, and the person's review of the version."""
-    source = str(source_sha256).upper()
-    record = library.read_card_version(source, str(card_version_id))
-    card = library.card_versions.card_snapshot(source, record['card_version_id'])
-    chunks_ref = record.get('chunks_ref') or {}
-    rows = []
-    if chunks_ref.get('job_id'):
-        try:
-            rows, raw = chunks_of(library, chunks_ref['job_id'])
-            if hashlib.sha256(raw).hexdigest().upper() != str(chunks_ref.get('sha256')).upper():
-                rows = []
-        except LibraryProductError:
-            rows = []
-    listed = next(v for v in library.card_versions.list_versions(source)['versions']
-                  if v['card_version_id'] == record['card_version_id'])
-    return {'schema_version': 'LibraryCardVersionView-v1', 'status': 'PASS', 'source_sha256': source,
-            'card_version_id': record['card_version_id'], 'revision': listed['revision'],
-            'registered_by': record.get('registered_by'), 'parent_card_version_id': record.get('parent_card_version_id'),
-            'view': card_view(card, places(rows, with_text=True)),
-            'review': library.paper_review.card_version_metadata(source, record['card_version_id'])}
 
 
 def draft_path(field_path):

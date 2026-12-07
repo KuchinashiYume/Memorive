@@ -2,7 +2,7 @@
 index, and builds the project's card entry index again (card_entry_index.py; a build that fails is logged and the
 files stay added). The files come from the library
 controller (documents/library/product_controller.py: core_artifacts, resolve_core_private_artifact); no folder is
-scanned.
+scanned. An Agent's card a person adopts in the library goes into the project of its draft (card_drafts.py adopted).
 """
 from pathlib import Path
 
@@ -62,6 +62,7 @@ def bind(workspace, library):
 
     workspace.library_list = library_list
     workspace.library_add = library_add
+    library.card_adopted = lambda record: workspace.card_drafts.adopted(record, library.card_versions)
 
 
 def document_hash(record):

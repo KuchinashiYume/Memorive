@@ -1,8 +1,10 @@
 """A card an Agent hands back (research/workspace/card_drafts.py, documents/library/agent_cards.py): one receipt and
 at most one card version per request, a draft with gaps kept as a lead, a changed text sent back to be checked
 again, an admitted card that shows it was not checked whatever the Agent said, and the person's adoption kept apart
-from the admission. The paper is the sample of tests/samples/card_entries, its chunks the products of a library job;
-the quotes are its own words. No model is asked.
+from the admission. Adopting it makes it the paper's current card in the library and in the draft's project, and the
+card it replaced comes back from the history (documents/library/card_current.py). The paper is the sample of
+tests/samples/card_entries, its chunks and its first card the products of a library job; the quotes are its own
+words. No model is asked.
 """
 from __future__ import annotations
 
@@ -17,10 +19,10 @@ from memorive.desktop.service.control_store import ControlStore
 from memorive.documents.card_distillation.entries import card_fields
 from memorive.documents.library import LibraryProductController, LibraryProductError
 from memorive.documents.library.bibliography import PaperBibliography
-from memorive.documents.library.card_versions import CardVersions
+from memorive.documents.library.card_versions import FOLDER, CardVersions
 from memorive.documents.library.product_controller import paper_row_id
 from memorive.platform.folders.policy import ProfileFolderManager
-from memorive.research.workspace import card_drafts
+from memorive.research.workspace import card_drafts, library_bridge
 from memorive.research.workspace.developer_protocol import ScopedProtocol
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.card_entries_samples import SAMPLES
@@ -46,17 +48,18 @@ CARD = {
                   'stat': 'single value', 'quote': '| ResNet-152 | 21.43 | 5.71 |', 'page': 6}],
     'limitations': [{'quote': 'The 1202-layer network may overfit on this small dataset.'}]}
 CHECKED = {'pages': [1, 3, 6, 9], 'note': 'Introduction, method, Table 3 and the discussion'}
+FIRST_CARD = (SAMPLES / 'cards' / 'a.md').read_bytes()
 
 
 class Bench:
     """A library with one finished job whose chunks are the sample paper's, and a research workspace whose default
-    project holds the paper's text from that job."""
+    project holds the paper's text from that job, bound to the library as on the desktop (library_bridge.py)."""
 
     def __init__(self, root):
         self.jobs = JobDesk(root / 'jobs')
         self.jobs.add('core-chunks', '[Chunks] Paper.jsonl', CHUNKS)
         folders = ProfileFolderManager(root / 'profile')
-        self.versions = CardVersions(root / 'card_versions')
+        self.versions = CardVersions(folders.path_for('LIBRARY') / FOLDER)
         self.library = LibraryProductController(
             SimpleNamespace(call=lambda *_: {}), ControlStore(root / 'control'), CONTRACTS, root / 'fixtures',
             root / 'state', include_synthetic_projection=False, core_artifact_provider=self.jobs.products.rows,
@@ -68,6 +71,7 @@ class Bench:
             expected_hash=hashlib.sha256(TEXT.read_bytes()).hexdigest(), title='Paper · cleaned',
             document_id='doc_' + SOURCE.lower(), source_content_hash=SOURCE, material_layer='cleaned', job_id=JOB)['id']
         self.paper_id = paper_row_id(SOURCE)
+        library_bridge.bind(self.ws, self.library)
 
     def agent(self, *scopes):
         identity = self.ws.developer.save({'name': 'Agent', 'enabled': True, 'agent': 'codex', 'projects': ['default'],
@@ -86,6 +90,20 @@ class Bench:
 
     def call(self, method, **p):
         return self.library.call(method, p)
+
+    def first_card(self):
+        """The job's card is the sample's first card: registered as the library registers it, the paper's current
+        version, and added to the default project. Its card_version_id."""
+        card = self.jobs.folder / '[Card] Paper.md'
+        card.write_bytes(FIRST_CARD)
+        next(b for b in self.jobs.job['artifact_bindings'] if b['artifact_id'] == 'core-card')['sha256'] = sha(FIRST_CARD)
+        self.jobs.job['version'] += 1
+        assert self.library.register_card_versions() == {'registered': 1, 'waiting': 0}
+        self.ws.index.add_library_file(
+            'default', path=card, root=self.jobs.folder, external_id='card:paper', expected_hash=sha(FIRST_CARD),
+            title='Paper · card', document_id='doc_' + SOURCE, source_content_hash=SOURCE, material_layer='card',
+            job_id=JOB)
+        return self.versions.list_versions(SOURCE)['current']['card_version_id']
 
 
 @pytest.fixture
@@ -163,8 +181,8 @@ def test_an_admitted_card_shows_it_was_not_checked_whatever_the_agent_said(bench
     receipt = call('memo.card_draft_submit', **bench.draft())
     bench.pump()
     found = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])
-    assert {k: found[k] for k in ('credibility', 'card_check', 'current', 'model_calls')} == {
-        'credibility': 'unknown', 'card_check': {'outcome': 'NOT_RUN', 'chosen_in': 'AGENT_DRAFT'}, 'current': False,
+    assert {k: found[k] for k in ('credibility', 'card_check', 'adopted_at', 'model_calls')} == {
+        'credibility': 'unknown', 'card_check': {'outcome': 'NOT_RUN', 'chosen_in': 'AGENT_DRAFT'}, 'adopted_at': None,
         'model_calls': 0}
     record = bench.versions.read_version(SOURCE, found['card_version_id'])
     assert record['registered_by'] == 'agent_draft' and bench.versions.list_versions(SOURCE)['current'] is None
@@ -196,22 +214,76 @@ def test_admitting_a_card_and_the_person_adopting_it_are_kept_apart(bench):
     assert shown['registered_by'] == 'agent_draft' and shown['view'] is not None
     assert (shown['review']['review_opened'], shown['review']['review_confirmed']) == (False, False)
     sha256 = shown['review']['review_version_sha256']
+    admission = bench.ws.store.get(card_drafts.KIND, receipt['draft_id'])['admission']
+    record = bench.versions.read_version(SOURCE, version)
     with pytest.raises(ValueError, match='PAPER_REVIEW_OPEN_CARD_VERSION_REQUIRED'):
-        bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=version)
+        bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=version,
+                   expected_card_version_id=None)
     bench.call('library.open_card_version', source_sha256=SOURCE, card_version_id=version)
     with pytest.raises(ValueError, match='PAPER_REVIEW_VERSION_CHANGED'):
         bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=version,
-                   expected_sha256='0' * 64)
+                   expected_card_version_id=None, expected_sha256='0' * 64)
     confirmed = bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=version,
-                           expected_sha256=sha256)
-    assert confirmed['review']['review_confirmed'] is True
+                           expected_card_version_id=None, expected_sha256=sha256)
+    assert confirmed['review']['review_confirmed'] is True and confirmed['current_changed'] is True
+    # The adoption is the person's review, the admission the draft's; neither is written into the other.
     state = json.loads((bench.library.state_root / 'paper_review_state.json').read_text(encoding='utf-8'))
     assert list(state['subjects']) == [f'card_version:{SOURCE}:{version}'] and state['versions'] == {}
-    # The receipt and the version are as they were admitted.
-    assert call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['state'] == 'ADMITTED'
-    assert bench.versions.list_versions(SOURCE)['current'] is None
+    assert state['subjects'][f'card_version:{SOURCE}:{version}']['confirmed_at']
+    draft = bench.ws.store.get(card_drafts.KIND, receipt['draft_id'])
+    assert draft['state'] == 'ADMITTED' and draft['admission'] == admission
+    assert draft['adopted_at'] and draft['material_id'] == confirmed['project']['material_id']
+    assert bench.versions.read_version(SOURCE, version) == record and record['registered_by'] == 'agent_draft'
+    assert call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['adopted_at']
     with pytest.raises(LibraryProductError, match='CARD_VERSION_NOT_FOUND'):
         bench.call('library.open_card_version', source_sha256=SOURCE, card_version_id='0' * 64)
+
+
+def test_an_adopted_card_is_the_current_card_and_the_one_it_replaced_comes_back(bench):
+    old = bench.first_card()
+    _client, call = bench.agent()
+    receipt = call('memo.card_draft_submit', **bench.draft(card_version_id=old))
+    bench.pump()
+    new = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['card_version_id']
+    [row] = bench.call('library.list_artifacts', view='literature')['rows']
+
+    def shown():
+        """The card's title in the library's card view, and the version the project's Agent reads."""
+        view = bench.call('library.card_view', artifact_id=row['artifact_id'])['view']
+        return view['title'], call('memo.card_entries', project='default', paper_id=bench.paper_id)['card_version_id']
+
+    first, agents = ('[Sample] Deep Stacked Residual Nets', old), (CARD['title'], new)
+    assert shown() == first
+    listed = bench.call('library.card_version_history', source_sha256=SOURCE)['versions']
+    assert [(v['card_version_id'], v['registered_by'], v['current'], v['adopted_at']) for v in listed] == [
+        (old, 'legacy_backfill', True, None), (new, 'agent_draft', False, None)]
+    with pytest.raises(LibraryProductError, match='CARD_VERSION_NOT_ADOPTED'):
+        bench.call('library.restore_card_version', source_sha256=SOURCE, card_version_id=new,
+                   expected_card_version_id=old)
+    sha256 = bench.call('library.open_card_version', source_sha256=SOURCE, card_version_id=new)['review_version_sha256']
+    # Adopted against a current card it was not shown: nothing changes.
+    with pytest.raises(ValueError, match='CARD_VERSION_CONFLICT:' + old):
+        bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=new,
+                   expected_card_version_id=None, expected_sha256=sha256)
+    assert shown() == first
+    adopted = bench.call('library.confirm_card_version', source_sha256=SOURCE, card_version_id=new,
+                         expected_card_version_id=old, expected_sha256=sha256)
+    assert adopted['project']['project'] == 'default'
+    assert shown() == agents
+    history = bench.call('library.card_version_history', source_sha256=SOURCE)
+    assert (history['current_card_version_id'], history['chosen']) == (new, 'adopted')
+    assert history['versions'][1]['adopted_at'] == adopted['review']['review_confirmed_at']
+    # Back to the card it replaced, and forward again: each from the history, against the current card shown.
+    back = bench.call('library.restore_card_version', source_sha256=SOURCE, card_version_id=old,
+                      expected_card_version_id=new)
+    assert (back['changed'], back['current_card_version_id'], back['chosen']) == (True, old, 'restored')
+    assert shown() == first
+    with pytest.raises(ValueError, match='CARD_VERSION_CONFLICT:' + old):
+        bench.call('library.restore_card_version', source_sha256=SOURCE, card_version_id=new,
+                   expected_card_version_id=new)
+    bench.call('library.restore_card_version', source_sha256=SOURCE, card_version_id=new, expected_card_version_id=old)
+    assert shown() == agents
+    assert [v['card_version_id'] for v in versions_of(bench)] == [old, new]
 
 
 def test_only_a_client_with_the_draft_permission_hands_back_cards_and_reads_its_own(bench, monkeypatch):

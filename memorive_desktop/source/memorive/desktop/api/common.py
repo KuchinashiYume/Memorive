@@ -193,6 +193,8 @@ LIBRARY_METHODS = frozenset({
     "library.card_version_view",
     "library.open_card_version",
     "library.confirm_card_version",
+    "library.card_version_history",
+    "library.restore_card_version",
 })
 
 

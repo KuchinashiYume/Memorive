@@ -16,7 +16,8 @@ other content is IDEMPOTENCY_CONFLICT. A client has at most PENDING drafts waiti
 - ADMITTED: a version of the paper's card (card_version_id, revision), admitted unchecked: every field and number is
   unknown until a card check runs, whatever the Agent wrote in said (kept as written, never read here). The
   version is not the paper's current card; a person adopts it in the library's review (paper_review.py), which is
-  recorded apart from the admission;
+  recorded apart from the admission: it becomes the paper's current card and goes into the draft's project as the
+  paper's card material (adopted; the receipt's adopted_at);
 - FAILED: the desktop could not check it (error), such as when the paper's text cannot be read now.
 Nothing here calls a model (model_calls 0): a model check of a card is a card task a person starts.
 The receipts are kept in records/card_draft.jsonl of their project (file_kinds.py); the files of an admission in
@@ -202,6 +203,27 @@ class CardDrafts:
                                       stage_root=self.store.root / 'card_drafts')
         return {'state': 'ADMITTED', 'gaps': [], 'admission': admission}
 
+    def adopted(self, record, versions):
+        """A version made from a draft of this workspace that a person adopted (record, the library's version
+        record): its card, copied as the version keeps it, becomes a card material of the draft's project with the
+        draft as its task, so the project holds the version (paper_reading.held); {project, material_id}. None for a
+        version of no draft here."""
+        draft = self.store.get(KIND, str(record['card_ref']['job_id']))
+        if not draft or (draft.get('admission') or {}).get('card_version_id') != record['card_version_id']:
+            return None
+        source = draft['source_sha256']
+        read = [self.store.get('artifact', r['material_id']) for r in draft['read']]
+        row = self.ws.index.add_library_file(
+            draft['project'], path=versions.card_file(source, record['card_version_id']), root=versions.root,
+            external_id='card_version:' + record['card_version_id'], expected_hash=record['card_ref']['sha256'],
+            title=next((m['title'] for m in read if m), draft['paper_id']), document_id='doc_' + source,
+            source_content_hash=source, material_layer='card', job_id=draft['id'])
+        from memorive.research.workspace.card_entry_index import CardEntryIndex, built
+        built(CardEntryIndex(self.ws), draft['project'], 'card_draft_adopted')
+        self.store.put(KIND, draft['id'], draft['project'],
+                       {**draft, 'adopted_at': draft.get('adopted_at') or now(), 'material_id': row['id']})
+        return {'project': draft['project'], 'material_id': row['id']}
+
 
 def receipt(draft):
     """A draft as its Agent is told it."""
@@ -210,7 +232,7 @@ def receipt(draft):
     admission = draft.get('admission')
     if admission:
         said.update(card_version_id=admission['card_version_id'], revision=admission['revision'],
-                    card_check=admission['card_check'], credibility='unknown', current=False)
+                    card_check=admission['card_check'], credibility='unknown', adopted_at=draft.get('adopted_at'))
     if draft.get('error'):
         said['error'] = draft['error']
     if draft['state'] == 'RECEIVED':

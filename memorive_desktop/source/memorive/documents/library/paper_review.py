@@ -14,7 +14,8 @@ are two versions. Earlier programs read the file as before and leave "subjects" 
 
 A card an Agent handed back (agent_cards.py) is a card version of its own, admitted with nothing recorded here; a
 person adopts it by opening and confirming that version (its paper, its id and its card's hash), also under
-"subjects". Only versions registered from an Agent's draft are reviewed this way.
+"subjects", and confirming makes it the paper's current card (card_versions.py set_current; card_current.py takes it
+into its project). Only versions registered from an Agent's draft are reviewed this way.
 """
 from copy import deepcopy
 import hashlib
@@ -263,8 +264,11 @@ class PaperReview:
             self._write(state)
             return self.card_version_metadata(source_sha256, card_version_id)
 
-    def confirm_card_version(self, source_sha256, card_version_id, expected_sha256=None):
-        """expected_sha256: the card hash the person saw; another one now is refused (PAPER_REVIEW_VERSION_CHANGED)."""
+    def confirm_card_version(self, source_sha256, card_version_id, expected_current, expected_sha256=None):
+        """Adopts the version: it becomes the paper's current card, and is recorded as confirmed. expected_current:
+        the paper's current version the person saw (CARD_VERSION_CONFLICT when another one is current now);
+        expected_sha256: the card hash the person saw; another one now is refused (PAPER_REVIEW_VERSION_CHANGED).
+        Confirming again makes it current again; the first confirmation's time is kept."""
         with self.lock:
             record = self._agent_version(source_sha256, card_version_id)
             sha256 = str(record['card_ref']['sha256']).upper()
@@ -274,9 +278,11 @@ class PaperReview:
             subject = state.get('subjects', {}).get(self._version_key(source_sha256, card_version_id))
             if not subject or subject.get('sha256') != sha256 or not subject.get('opened_at'):
                 raise ValueError('PAPER_REVIEW_OPEN_CARD_VERSION_REQUIRED')
+            moved = self.library.card_versions.set_current(source_sha256, card_version_id, expected=expected_current,
+                                                           chosen='adopted')
             subject.setdefault('confirmed_at', self.library.utc_now())
             self._write(state)
-            return {'status':'PASS', 'card_version_id':record['card_version_id'],
+            return {'status':'PASS', 'card_version_id':record['card_version_id'], 'current_changed':moved['changed'],
                     'review':self.card_version_metadata(source_sha256, card_version_id),
                     'source_file_mutations':0, 'canonical_registry_mutations':0}
 

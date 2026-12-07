@@ -298,7 +298,7 @@ the versions are kept in the library:
 ```
 library/card_versions/<SHA-256 of the original, lower case>/
   paper.json                   the versions published for the paper, and the current one
-  paper.json.lock              held while a version is registered, by every process
+  paper.json.lock              held while a version is registered or made current, by every process
   v/<card_version_id>.json     one version: its card, parent, chunks, entries and analyses
   v/<card_version_id>.card.md  the card's bytes as delivered
 ```
@@ -306,8 +306,11 @@ library/card_versions/<SHA-256 of the original, lower case>/
 `paper.json` (`record_schema_version` 1): `source_sha256` (as the job recorded it, upper case), `paper_id` (the
 paper's library row), `versions`, oldest first (`card_version_id`; `revision`, the number shown, "version 2";
 `job_id`; `card_sha256`; `parent_card_version_id`; `published_at`, local time with its offset) and `current`
-(`card_version_id` and `card_ref`, or null). It is written only when a version is registered, so whether the current
-card can be read is worked out when asked and never kept.
+(`card_version_id` and `card_ref`, or null; with `chosen`, `adopted` or `restored`, and `chosen_at` when a person made
+it current). It is written only when a version is registered or a person makes another version current, so whether
+the current card can be read is worked out when asked and never kept. A version a person made current is what the
+library's card view shows, and what a project that holds it reads; the next card delivered becomes current as before
+(`documents/library/card_current.py`).
 
 A version's record has `card_ref` as the job's `worker_result.json` has it (`source_sha256`, `job_id`, `artifact_id`
 `core-card`, `sha256`), `parent_card_version_id`, `chunks_ref` (the job's `core-chunks`), `projection_version`,
@@ -355,10 +358,13 @@ its project, one per client and `request_id`: the materials read with their hash
 the state (`RECEIVED`, `LEAD`, `RECHECK`, `ADMITTED`, `FAILED`) with its gaps. Once admitted it is a version like the
 others, registered by `agent_draft` (`documents/library/agent_cards.py`): its card reference names the draft as its
 job, its chunks reference names the task whose text it was checked in, its parent is the version the Agent started
-from or else the current one, and it never becomes current. The files of its admission (the chunks read, the card,
-the receipt `04_05_review_admission.json` with `card_check` `NOT_RUN`) stay in `card_drafts/<draft id>/` of the
-research workspace. A person's adoption is kept apart in `paper_review_state.json` under `subjects`, keyed
-`card_version:<SHA-256 of the original>:<card_version_id>`.
+from or else the current one, and it does not become current when admitted. The files of its admission (the chunks
+read, the card, the receipt `04_05_review_admission.json` with `card_check` `NOT_RUN`) stay in
+`card_drafts/<draft id>/` of the research workspace. A person's adoption is kept apart in `paper_review_state.json`
+under `subjects`, keyed `card_version:<SHA-256 of the original>:<card_version_id>`. Adopting it makes it the paper's
+current card (`chosen` `adopted`) and adds its card, copied from `v/<card_version_id>.card.md`, to the draft's project
+as a card material whose job is the draft; the draft record then has `adopted_at` and `material_id`. The card it
+replaced stays in the history and can be made current again (`library.restore_card_version`).
 
 ### Notes beside entries
 

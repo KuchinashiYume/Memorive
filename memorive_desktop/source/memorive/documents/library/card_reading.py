@@ -29,6 +29,11 @@ def view(library, artifact_id):
     cards = [f for f in files if f[1]['artifact_kind'] == 'CORE_CARD']
     receipt = {'schema_version': 'LibraryCardView-v1', 'artifact_id': str(artifact_id),
                'pages': Path(str(entry['row'].get('source_file_name') or '')).suffix.casefold() in PAGE_SUFFIXES}
+    # A version a person made the paper's current card (an Agent's card adopted, one restored) shows in its place.
+    from memorive.documents.library.card_current import shown_instead
+    chosen = shown_instead(library, entry, bool(cards))
+    if chosen is not None:
+        return {**receipt, **chosen}
     if not cards:
         return {**receipt, 'status': 'NO_CARD'}
     card_id, record, _path, card = cards[0]

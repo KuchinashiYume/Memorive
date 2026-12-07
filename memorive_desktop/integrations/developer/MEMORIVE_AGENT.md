@@ -105,7 +105,7 @@ When the user asks you to make a paper's card from what you read (「这篇你�
 
 The receipt's `state` is `RECEIVED` until the Memorive desktop has checked the draft; call `memo_card_draft_status` with the `draft_id` later, as its `next` says. Then:
 
-- `ADMITTED`: a new card version (`card_version_id`, `revision`) with `credibility` `unknown` and `card_check` `NOT_RUN`: nobody has checked it against the paper beyond finding its words there. It is not the paper's current card and the user has not adopted it. Say exactly that.
+- `ADMITTED`: a new card version (`card_version_id`, `revision`) with `credibility` `unknown` and `card_check` `NOT_RUN`: nobody has checked it against the paper beyond finding its words there. Until the user adopts it, `adopted_at` is null and it is not the paper's current card. Say exactly that. Once the user adopts it in Memorive, `adopted_at` says when: it became the paper's current card and a card of this project, still unchecked. The user can switch the paper back to an earlier card.
 - `LEAD`: kept as a lead only. Each gap says where in your draft (`at`) and why: `not_located` (the paper does not hold these words), `value_not_in_quote`, `no_quote`, `no_source` (a part with no words of the paper), `no_entries`, `expected_text` (a list where the field takes one text), `items_out_of_range`, `summary_only`, `material_missing`, `checked_missing`, `not_the_paper_text` (that material is not the paper's text). Fix them and send the card again with a new `request_id`.
 - `RECHECK`: a material you read has changed or is gone (`material_changed`). Read the paper again before you send the card again.
 - `FAILED`: Memorive could not check it now (`error`). Tell the user.
