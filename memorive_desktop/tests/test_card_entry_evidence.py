@@ -110,7 +110,7 @@ def test_table_4_s_comparison_opens_its_caption_and_section_3(desk):
     assert (at_caption['page'], at_caption['status']) == (6, 'quote_found')
     assert (at_method['page'], at_method['status'], at_method['missing']) == (case['page'], 'quote_found', [])
     assert case['quote'] in said(at_method).values()
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     entries = call('memo.card_entries', project=desk.first, paper_id=PAPER_ID, card_version_id=FIRST, limit=100)['entries']
     first = next(e for e in entries if e['field_path'] == case['entry'])
     assert call('memo.read_card_entry', project=desk.first, paper_id=PAPER_ID, card_version_id=FIRST,
