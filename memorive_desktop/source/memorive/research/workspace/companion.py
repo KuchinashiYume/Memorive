@@ -3,7 +3,7 @@ answers a whole panel without the long parts; a part the companion already has i
 stamp. Whatever a call names must belong to its connection; temporary conversations and their
 material are never given out. connector.cite tells which sentences of one version of an answer a
 reader's selection is in and which sources they cite; a draft (connector.draft) taken from an answer
-names that version and cites only its sources. serve() answers calls line by line (starting the program is most of a
+names that version and those sentences, and cites only its sources. serve() answers calls line by line (starting the program is most of a
 call's time) and ends soon after the last one and with the app, since moving the data folder and
 updates need every process to end.
 """
@@ -209,38 +209,53 @@ def cite(connections, connection, thread_id, message_id, answer_version, text):
     the panel's draft, shared/panel.js). places: how often they are in it; sentences: the sentences they are in, when
     once (answer_evidence.claims_for); sources: all that version's citations; chosen: the ids those sentences cite, none
     when the words are not there once or the sentences cite nothing (an answer from before sentences had sources)."""
-    if not isinstance(text, str) or not text.strip() or len(text) > TEXT:
+    if not _chosen(text):
         raise ValueError('CITE_TEXT_INVALID')
     answer, current = _version(connections, connection, thread_id, message_id, answer_version)
+    places, sentences = _found(answer, text)
+    cited = {e['id'] for c in sentences for e in c['evidence']}
+    sources = answer.get('citations') or []
+    return {'answer_version': answer_version, 'current': current, 'places': places, 'sentences': [inert(c['text']) for c in sentences],
+            'sources': [citation(c) for c in sources], 'chosen': [c['id'] for c in sources if c['id'] in cited]}
+
+
+def _chosen(text):
+    return isinstance(text, str) and bool(text.strip()) and len(text) <= TEXT
+
+
+def _found(answer, text):
+    """(How often the words a reader chose are in an answer, as the panel shows both; the sentences they are in when once)."""
     said, at = _seen(answer['text'])
     chosen, _ = _seen(text)
     places, start = [], said.find(chosen) if chosen else -1
     while start >= 0:
         places.append(start)
         start = said.find(chosen, start + 1)
-    sentences = []
-    if len(places) == 1:
-        first, last = at[places[0]], at[places[0] + len(chosen) - 1]
-        try:
-            sentences = [c for c in answer_evidence.claims_for(answer) if c['start'] <= last and c['end'] > first]
-        except ValueError:  # an answer whose sentences cannot be told apart
-            sentences = []
-    cited = {e['id'] for c in sentences for e in c['evidence']}
-    sources = answer.get('citations') or []
-    return {'answer_version': answer_version, 'current': current, 'places': len(places), 'sentences': [c['text'] for c in sentences],
-            'sources': [citation(c) for c in sources], 'chosen': [c['id'] for c in sources if c['id'] in cited]}
+    if len(places) != 1:
+        return len(places), []
+    first, last = at[places[0]], at[places[0] + len(chosen) - 1]
+    try:
+        return 1, [c for c in answer_evidence.claims_for(answer) if c['start'] <= last and c['end'] > first]
+    except ValueError:  # an answer whose sentences cannot be told apart
+        return 1, []
 
 
 def answer_of(connections, connection, answer, evidence_ids):
-    """The answer a draft is taken from ({thread_id, message_id, answer_version}), as the draft keeps it: of a conversation
-    the connection may use, that version there, and the draft citing only that version's sources."""
-    if not isinstance(answer, dict) or set(answer) != {'thread_id', 'message_id', 'answer_version'} or any(
-            not isinstance(answer[k], str) for k in ('thread_id', 'message_id')):
+    """The answer a draft is taken from ({thread_id, message_id, answer_version}, and text: the words the reader chose), as
+    the draft keeps it: of a conversation the connection may use, that version there, and the draft citing only that
+    version's sources. sentences: the sentences of that version the words are in, as connector.cite finds them; cited: the
+    excerpts those cite, so that a client that may not see one of them is not given the sentences (connections.outputs)."""
+    named = set(answer) if isinstance(answer, dict) else set()
+    if not {'thread_id', 'message_id', 'answer_version'} <= named <= {'thread_id', 'message_id', 'answer_version', 'text'} or any(
+            not isinstance(answer[k], str) for k in ('thread_id', 'message_id')) or 'text' in named and not _chosen(answer['text']):
         raise ValueError('DRAFT_ANSWER_INVALID')
     version, _ = _version(connections, connection, answer['thread_id'], answer['message_id'], answer['answer_version'])
     if not isinstance(evidence_ids, list) or not set(evidence_ids) <= {c['id'] for c in version.get('citations') or []}:
         raise ValueError('DRAFT_EVIDENCE_NOT_IN_ANSWER')
-    return {'thread_id': answer['thread_id'], 'answer_id': answer['message_id'], 'answer_version': answer['answer_version']}
+    sentences = _found(version, answer['text'])[1] if 'text' in answer else []
+    cited = {e['id']: {k: e.get(k) for k in ('id', 'content_hash', 'page', 'line_start', 'line_end')} for c in sentences for e in c['evidence']}
+    return {'thread_id': answer['thread_id'], 'answer_id': answer['message_id'], 'answer_version': answer['answer_version'],
+            'sentences': [c['text'] for c in sentences], **({'cited': list(cited.values())} if cited else {})}
 
 
 def citation(ref):

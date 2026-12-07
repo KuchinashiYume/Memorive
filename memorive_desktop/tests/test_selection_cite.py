@@ -138,7 +138,7 @@ def test_a_draft_from_an_answer_names_its_version_and_cites_only_its_sources(des
     found, _ = desk.cite(thread, answer, "The pressure rose by 1.8 kPa.")
     taken = {"thread_id": thread, "message_id": answer, "answer_version": 1}
     draft = desk.call("draft", **DRAFT, evidence_ids=found["chosen"], answer=taken)
-    assert desk.ws.store.get("feedback", draft["id"])["answer"] == {"thread_id": thread, "answer_id": answer, "answer_version": 1}
+    assert desk.ws.store.get("feedback", draft["id"])["answer"] == {"thread_id": thread, "answer_id": answer, "answer_version": 1, "sentences": []}
     # Without the answer the same draft is another one, as drafts were before; with it again, the same one.
     plain = desk.call("draft", **DRAFT, evidence_ids=found["chosen"])
     assert plain["id"] != draft["id"] and "answer" not in desk.ws.store.get("feedback", plain["id"])
@@ -153,3 +153,25 @@ def test_a_draft_from_an_answer_names_its_version_and_cites_only_its_sources(des
                                    (found["chosen"], {"thread_id": thread, "message_id": answer}, "DRAFT_ANSWER_INVALID")):
         with pytest.raises(ValueError, match=error):
             desk.call("draft", **DRAFT, evidence_ids=evidence, answer=given)
+
+
+def test_a_draft_keeps_the_sentences_it_was_taken_from_and_gives_them_with_the_paper(desk):
+    thread, answer = desk.answered()
+    found, _ = desk.cite(thread, answer, "The pressure rose by 1.8 kPa.")
+    taken = {"thread_id": thread, "message_id": answer, "answer_version": 1}
+    chose = desk.call("draft", **DRAFT, evidence_ids=found["chosen"], answer=dict(taken, text="rose by 1.8 kPa"))
+    named = desk.call("draft", **dict(DRAFT, title="Without the words"), evidence_ids=found["chosen"], answer=taken)
+    plain = desk.call("draft", **dict(DRAFT, title="Not from an answer"), evidence_ids=found["chosen"])
+    twice = desk.call("draft", **dict(DRAFT, title="Said twice"), evidence_ids=found["chosen"], answer=dict(taken, text="every"))
+    for text, keys in (("", taken), ("  ", taken), (7, taken), ("x", dict(taken, extra=1))):
+        with pytest.raises(ValueError, match="DRAFT_ANSWER_INVALID"):
+            desk.call("draft", **dict(DRAFT, title="Refused"), evidence_ids=found["chosen"], answer=dict(keys, text=text))
+    # The answer edited since, then its conversation forgotten: the draft still names version 1 and what it said then.
+    history = desk.ws.call("memo.answer_history", {"thread_id": thread, "answer_id": answer}, desktop=True)
+    desk.ws.call("memo.answer_save", {"thread_id": thread, "answer_id": answer, "text": "Growth doubled [1].",
+                                      "expected_version_id": history["current_version_id"]}, desktop=True)
+    desk.ws.thread_forget(thread, desk.ws.thread_get(thread)["revision"])
+    paper = next(d["id"] for d in desk.call("view")["documents"]["items"] if d["title"] == "pressure")
+    shown = {i["id"]: i.get("answer") for i in desk.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
+    assert shown == {chose["id"]: dict(taken, sentences=["The pressure rose by **1.8 kPa** [2]."]), named["id"]: dict(taken, sentences=[]),
+                     plain["id"]: None, twice["id"]: dict(taken, sentences=[])}
