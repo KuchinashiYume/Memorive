@@ -543,6 +543,15 @@ def inbox_edges(root):
     check_delivered(w, w.worker.run_pending_once())
 
 
+def files_named(value, root):
+    """The strings of an answer that name a place in the test's folder: a file of this computer."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in files_named(v, root)]
+    if isinstance(value, list):
+        return [s for v in value for s in files_named(v, root)]
+    return [value] if isinstance(value, str) and os.path.normcase(str(root)) in os.path.normcase(value) else []
+
+
 def until(true, seconds=60):
     import time
     end = time.monotonic() + seconds
@@ -606,6 +615,9 @@ def agent(root):
         until(lambda: (ws.store.get("connector_document", document["id"]).get("processing") or {}).get("control_state") == "SUCCEEDED")
         outputs = api.call(client["id"], "memo.outputs", {"connection_id": connection["id"], "source_id": document["id"]})
         refs = outputs["document"]["processing"]["card_analysis_refs"]
+        # It names no file of this computer: not the paper's, not the card's in the library.
+        assert "path" not in outputs["document"] and len(outputs["items"]) > 1, outputs["items"]
+        assert not any("source_path" in item for item in outputs["items"]) and not files_named(outputs, root)
         assert refs == {"card_ref": w.card_ref, "source_ref": w.source_ref}, refs
         with pytest.raises(ValueError, match="CARD_ANALYSIS_SOURCE_MISMATCH"):
             submit("agent-request-other", refs={"card_ref": dict(w.card_ref, source_sha256="F" * 64),
@@ -630,6 +642,8 @@ def agent(root):
         status = lambda: api.call(client["id"], "memo.job_status", {"job_id": action["id"]})
         until(lambda: status()["status"] == "COMPLETE")
         seen = status()["analysis"]
+        # Nor does the task's status: the analysis without the path of its file in the library.
+        assert seen["results"] and not any("source_path" in row for row in seen["results"]) and not files_named(status(), root)
         assert seen["job_id"] == receipt["job_id"] and seen["version"]["based_on_card"] == w.card_ref
         assert seen["version"]["user_question"] == QUESTION and seen["version"]["source_scope"]["sent_blocks"]
         analysis, = [row for row in seen["results"] if row["kind"] == "CORE_ANALYSIS"]
