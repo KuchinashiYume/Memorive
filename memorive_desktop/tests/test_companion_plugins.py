@@ -695,7 +695,7 @@ SELECT_SECOND = """
         p.ui.threads.value = p.state.threads[0].id;
         await p.ui.threads.fire('change');
         await h.until(() => p.state.thread && p.state.thread.messages.length === 2, 'the answer');
-        const card = p.ui.thread.querySelector('.memo-assistant'), body = card.querySelector('.memo-answer'), view = h.doc.defaultView;
+        const card = p.ui.thread.querySelector('.memo-assistant'), body = card.querySelector('.memo-answer'), view = body.ownerDocument.defaultView;
         const draft = async () => { await card.button('Submit as a knowledge draft').click();
           return card.querySelectorAll('.memo-pick').map(l => [l.querySelector('input').checked, l.textContent.split(' · ')[0]]); };
         body.contains = node => node === body;
