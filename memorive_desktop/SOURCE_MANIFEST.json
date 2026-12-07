@@ -2632,8 +2632,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/repair_flow.py",
-      "sha256": "8cd3d75af3d9f8bc01198eddbff8bfdcdc9e4e1f8e92c05384b3eb0aff11023a",
-      "bytes": 64621
+      "sha256": "83db73a40d3f6cbce406da4b142d93270be1f144a1c4c7eeb0279110fb254dde",
+      "bytes": 67026
     },
     {
       "path": "source/memorive/documents/card_review/report.py",
@@ -2707,8 +2707,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",
-      "sha256": "bb5e7598e43dd943081966fc6ec2569f1adf64520615347a338c20bbfaf46ae4",
-      "bytes": 78724
+      "sha256": "da499c9f08ad0b611db418b6b4f084468fdfa96435e84ce0a98d030167b4c41e",
+      "bytes": 81733
     },
     {
       "path": "source/memorive/documents/card_states/__init__.py",

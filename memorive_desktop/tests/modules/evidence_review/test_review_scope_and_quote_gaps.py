@@ -2,10 +2,12 @@
 
 A key number is checked against the whole paper, since its sample or comparator can be named anywhere, as in a
 caption. A comparison is checked against its own anchors and the tables of its groups, each with the captions
-beside it, in a batch without the subjects checked against the whole paper. A chunk a table caption heads comes
-with the caption and the column heads between. A stated lead over a cited work that the table gives to another
-work is worked out, not asked of the model. Every anchor of a content field or comparison without a quote is
-listed in the report as a warning, with the items it stands for and why. The card below is synthetic.
+beside it, in a batch without the subjects checked against the whole paper; in a paper over a batch's size, every
+shard of a key number holds its own chunk. A chunk a table caption heads comes with the caption and the column
+heads between. A stated lead over a cited work that the table gives to another work in the same column is worked
+out, not asked of the model; a relative lead or one on a split the table does not name is left to the review. Every
+anchor of a content field or comparison without a quote is listed in the report as a warning, with the items it
+stands for and why. The cards and tables below are synthetic.
 """
 from __future__ import annotations
 
@@ -114,6 +116,25 @@ def test_subjects_checked_against_the_whole_paper_are_batched_apart():
     assert len(tx._partition_batch_subjects(near, texts)) == 1
 
 
+def test_every_shard_of_a_key_number_in_a_long_paper_holds_its_own_chunk_and_caption():
+    # 40 chunks of 2,000 characters: the paper is over a batch's 48,000, so the key number is checked in shards.
+    rows = [{"chunk_id": f"L#c{i:02d}", "text": f"Paragraph {i}. ".ljust(2000, "x"), "section_path": "4 Results",
+             "block_type": "paragraph"} for i in range(40)]
+    rows[6]["text"] = "Table 2. Detection on the COCO validation set.".ljust(2000)
+    rows[7]["text"] = "Ours improves mAP by 6.0 points.".ljust(2000)
+    card = {"key_data": [{"value": "6.0", "unit": "points", "metric": "mAP gain", "quote": "Ours improves mAP by 6.0 points.",
+                          "sample": "sample/control: COCO validation set", "stat": "n: Not given", "chunk_id": "L#c07",
+                          "needs_review": True}]}
+    texts = {row["chunk_id"]: row["text"] for row in rows}
+    batches = tx._partition_batch_subjects(tx._review_subjects(card, rows), texts)
+    shards = [[cid.rsplit("#", 1)[-1] for cid in s.chunk_ids] for batch in batches for s in batch]
+    assert len(shards) == 2
+    # Each shard has the number's sentence and the caption before it, and the rest of the paper is split between them.
+    assert all({"c06", "c07"} <= set(shard) for shard in shards)
+    assert sorted({cid for shard in shards for cid in shard}) == [f"c{i:02d}" for i in range(40)]
+    assert all(sum(len(texts["L#" + cid]) for cid in shard) <= tx.NODE04_BATCH_MAX_SOURCE_CHARS for shard in shards)
+
+
 def test_the_rows_of_a_table_come_with_its_caption_and_column_heads():
     rows = [
         {"chunk_id": "P#c1", "text": "Table 5. Results against the leading two methods.", "section_path": "5 Results",
@@ -134,3 +155,96 @@ def test_the_rows_of_a_table_come_with_its_caption_and_column_heads():
     assert [short(ids) for ids in subject.item_chunks] == [["c1", "c2", "c3"], ["c4"]]
     # A chunk after a whole table chunk is the text after the table and gets nothing (ROWS: c5 after table c4).
     assert _scopes(_card())["by_field.key_results"] == ["c5"]
+
+
+def _lead_case(quote, table, caption=None):
+    """A key number stating the lead, its paragraph, an optional caption, and the table, all in "3 Results"."""
+    rows = [{"chunk_id": "P#c1", "text": quote, "section_path": "3 Results", "block_type": "paragraph"}]
+    if caption is not None:
+        rows.append({"chunk_id": "P#c2", "text": caption, "section_path": "3 Results",
+                     "block_type": "figure_caption"})
+    rows.append({"chunk_id": f"P#c{len(rows) + 1}", "text": table, "section_path": "3 Results",
+                 "block_type": "table"})
+    card = {"key_data": [{"value": "1", "unit": "%", "metric": "lead", "quote": quote,
+                          "sample": "comparator: [3]", "stat": "n: Not given", "chunk_id": "P#c1",
+                          "needs_review": True}]}
+    return card, rows
+
+
+# Guards against flagging a lead the text states as a relative improvement.
+def test_a_relative_lead_is_left_to_the_review():
+    table = "\n".join([
+        "| Smith et al. [12] | 41.0 |",
+        "| Bo et al. [3] | 30.0 |",
+        "| Ours | 25.2 |",
+    ])
+    card, rows = _lead_case("Ours reduces the error of [3] by 16% relative.", table)
+    assert tx._table_lead_conflicts(card, rows) == []
+
+
+# Guards against flagging a lead on a split the table never says it measures.
+def test_a_lead_on_a_split_its_table_does_not_name_is_left_to_the_review():
+    table = "\n".join([
+        "| Bo et al. [3] | 58.5 |",
+        "| Li et al. [9] | 61.0 |",
+        "| Ours | 62.3 |",
+    ])
+    quote = "On the test server we improve over [3] by 1.3 points."
+    card, rows = _lead_case(quote, table, caption="Table 1. Accuracy on the validation set.")
+    assert tx._table_lead_conflicts(card, rows) == []
+    card, rows = _lead_case(quote, table, caption="Table 1. Accuracy on the test server.")
+    found = tx._table_lead_conflicts(card, rows)
+    assert len(found) == 1
+    assert "差 1.3 的是 [9]" in found[0][1].detail
+
+
+# Guards against flagging a lead rounded to one digit less than the table's numbers.
+def test_a_lead_within_one_unit_of_its_last_digit_holds():
+    table = "\n".join([
+        "| Bo et al. [3] | 84.3 |",
+        "| Yang et al. [17] | 84.35 |",
+        "| Ours | 87.15 |",
+    ])
+    card, rows = _lead_case("Ours beats [3] by 2.8%.", table)
+    assert tx._table_lead_conflicts(card, rows) == []
+
+
+# Guards against dropping a number with a hyphen-minus and reading one with U+2212 as positive.
+def test_both_minus_signs_are_read():
+    quote = "Ours improves over [3] by 3.0 points."
+    for negative in ("-2.0", "\u22122.0"):
+        table = "\n".join([
+            f"| Bo et al. [3] | {negative} |",
+            "| Li et al. [9] | 4.0 |",
+            "| Ours | 1.0 |",
+        ])
+        card, rows = _lead_case(quote, table)
+        assert tx._table_lead_conflicts(card, rows) == []
+
+
+# Guards against pairing an own number with a number taken from a different column.
+def test_numbers_are_paired_within_a_column():
+    table = "\n".join([
+        "| Bo et al. [3] | 60.0 | 70.0 |",
+        "| Yang et al. [17] | 50.0 | 80.0 |",
+        "| Ours | 82.2 | 65.0 |",
+    ])
+    card, rows = _lead_case("Ours beats [3] by 2.2%.", table)
+    assert tx._table_lead_conflicts(card, rows) == []
+
+
+# A row whose cells a PDF reader merged still gives its numbers by column (Zeiler 2014 table 4).
+def test_a_row_whose_cells_were_merged_is_still_read_by_column():
+    table = "\n".join([
+        "| | | |",
+        "|---|---|---|",
+        "| Bo et al. [3] | \u2212 | 81.4 ± 0.33 |",
+        "| Yang et al. [17] | 73.2 | 84.3 |",
+        "| Non-pretrained convnet | 22.8 ± 1.5 | 46.5 ± 1.7 |",
+        "| ImageNet-pretrained convnet 83.8 ± 0.5 86.5 ± 0.5 | | |",
+    ])
+    card, rows = _lead_case(
+        "Ours beats the best result for 30 images per class from [3] by 2.2%.", table)
+    found = tx._table_lead_conflicts(card, rows)
+    assert len(found) == 1
+    assert "差 2.2 的是 [17]（86.5 \u2212 84.3）" in found[0][1].detail

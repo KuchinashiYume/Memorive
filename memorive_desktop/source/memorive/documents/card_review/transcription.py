@@ -67,8 +67,9 @@ NODE04_BATCH_MAX_ITEMS = 24
 
 # item_chunks: for a list field whose anchors name items, the chunks of each item's own anchors, by item index
 # (card.item_anchor_positions, the rule the card's entries are read by); None for any other subject, whose items
-# are all checked against chunk_ids.
-_Subject = namedtuple("_Subject", "location field value_text chunk_ids item_chunks", defaults=(None,))
+# are all checked against chunk_ids. own: for a subject checked against the whole paper (_whole_paper_scope), its
+# own anchors' chunks, which every shard of it carries (_partition_batch_subjects); None for any other.
+_Subject = namedtuple("_Subject", "location field value_text chunk_ids item_chunks own", defaults=(None, None))
 
 
 def _now_iso() -> str:
@@ -226,7 +227,8 @@ def _whole_paper_scope(subjects, chunk_texts):
             and re.search(r'\b(?:report\w*|provid\w*|present\w*|given|available|contain\w*)\b', text, re.I)
             and re.search(r'\b(?:numeric\w*|data|values?|measure\w*|results?|flux|equation\w*|formula\w*)\b', text, re.I)
             or re.search(r'(?:未|没有|并无|不)(?:明确)?(?:报告|提供|给出|列出|包含).{0,24}(?:数据|数值|结果|公式|测量)', text))
-        expanded.append(subject._replace(chunk_ids=list(chunk_texts), item_chunks=None) if whole else subject)
+        expanded.append(subject._replace(chunk_ids=list(chunk_texts), item_chunks=None, own=tuple(subject.chunk_ids))
+                        if whole else subject)
     return expanded
 
 
@@ -317,7 +319,8 @@ def _with_table_heads(subjects, rows: list[dict]) -> list:
 
     return [subject._replace(chunk_ids=headed(subject.chunk_ids),
                              item_chunks=None if subject.item_chunks is None
-                             else tuple(headed(chunks) for chunks in subject.item_chunks))
+                             else tuple(headed(chunks) for chunks in subject.item_chunks),
+                             own=None if subject.own is None else tuple(headed(subject.own)))
             for subject in subjects]
 
 
@@ -329,35 +332,52 @@ def _review_subjects(fm: dict, rows: list[dict]) -> list:
 
 
 # A key number whose quote states its lead over one cited work ("from [3] by 2.2%") is worked out from the tables of
-# its section: when the lead does not hold over that work's row but holds over another cited work's, the paper's
-# text and its table disagree (Zeiler 2014: 2.2 is the lead over [17] in table 3; over [3] it is 5.1). Neither
-# review model did this subtraction, even with the table in front of it and a rule asking for it. A table with
-# many numbers is left to the review, since a lead over some other work could then match by chance.
+# its section: when the lead does not hold over that work's row but holds over another cited work's in the same
+# column, the paper's text and its table disagree (Zeiler 2014: 2.2 is the lead over [17] in table 4; over [3] it is
+# 5.1). Neither review model did this subtraction, even with the table in front of it and a rule asking for it. What
+# it finds is marked on the card for a person and not repaired (repair_flow): the card copied the text, which has
+# nothing to repair. Left to the review: a relative lead ("16% relative", "1.2 times"), a lead on a data split its
+# table does not name, and a table with many numbers, where a lead over some other work could match by chance.
 _STATED_LEAD_RE = re.compile(r"\bby\s+(\d+(?:\.\d+)?)\s*(?:%|percent|points?|pp\b)", re.I)
+_RELATIVE_RE = re.compile(r"\brelative(?:ly)?\b|\btimes\b|相对|倍", re.I)
+_SPLIT_RES = (re.compile(r"\btest\b|测试", re.I), re.compile(r"\bval(?:idation)?\b|验证", re.I))
 _CITATION_RE = re.compile(r"\[(\d+)\]")
 _SPREAD_RE = re.compile(r"±\s*\d+(?:\.\d+)?")
-_NUMBER_RE = re.compile(r"(?<![\w.\-])\d+(?:\.\d+)?(?![\w.])")
+# A number with its sign, - or − (U+2212); not the 50 of "ResNet-50".
+_NUMBER_RE = re.compile(r"(?<![\w.\-−])[-−]?\d+(?:\.\d+)?(?![\w.])")
 _MAX_TABLE_NUMBERS = 60
 
 
-def _table_rows(text: str) -> list[tuple[str, set, list]]:
-    """Each row of a table chunk: its line, the works it cites, and its numbers (not the spread after ±)."""
+def _table_rows(text: str) -> list[tuple[str, set, dict]]:
+    """Each row of a table chunk: its line, the works it cites, and its numbers by column (not the spread after ±).
+    The first cell names the row and its numbers do not count, unless a PDF reader merged the row's cells into one
+    with more than one number: the row's numbers then fill its last columns (Zeiler 2014 table 4: "| ImageNet-
+    pretrained convnet 83.8 ± 0.5 86.5 ± 0.5 | | |")."""
     rows = []
     for line in text.splitlines():
         if line.lstrip().startswith("|") and not re.fullmatch(r"[\s|:\-]*", line):
-            numbers = _NUMBER_RE.findall(_CITATION_RE.sub(" ", _SPREAD_RE.sub(" ", line)))
-            rows.append((line, set(_CITATION_RE.findall(line)), [float(n) for n in numbers]))
+            cells = [[float(n.replace("−", "-")) for n in _NUMBER_RE.findall(_CITATION_RE.sub(" ", _SPREAD_RE.sub(" ", cell)))]
+                     for cell in line.strip().strip("|").split("|")]
+            if any(len(numbers) > 1 for numbers in cells):
+                merged = [n for numbers in cells for n in numbers]
+                columns = dict(zip(range(len(cells) - len(merged), len(cells)), merged))
+            else:
+                columns = {k: numbers[0] for k, numbers in enumerate(cells) if k and numbers}
+            rows.append((line, set(_CITATION_RE.findall(line)), columns))
     return rows
 
 
-def _lead_pairs(lead: float, decimals: int, theirs: list, own: list) -> list[tuple[float, float]]:
-    """The (their number, own number) pairs whose difference, rounded as the lead is written, is the lead."""
-    return [(a, b) for a in theirs for b in own if round(abs(b - a), decimals) == lead]
+def _lead_pairs(lead: float, decimals: int, theirs: dict, own: list) -> list[tuple[float, float, str]]:
+    """(their number, own number, own row) for each number of an own row whose difference from their number in the
+    same column is the lead as v17 reads it: less than one unit of the lead's last written digit apart."""
+    unit = 10 ** -decimals
+    return [(theirs[k], b, line) for line, columns in own for k, b in columns.items()
+            if k in theirs and abs(abs(b - theirs[k]) - lead) < unit * (1 - 1e-6)]
 
 
 def _table_lead_conflicts(fm: dict, rows: list[dict]) -> list[tuple[dict, Problem]]:
     """For each key number whose stated lead over a cited work does not hold in the tables of its section and holds
-    over another cited work there: a violation row as the review model writes one, and its problem."""
+    over another cited work there: a violation row in the review model's form, and its problem."""
     tables = _tables(rows)
     place = {row["chunk_id"]: (i, str(row.get("section_path") or "")) for i, row in enumerate(rows)}
     texts = {row["chunk_id"]: str(row.get("text") or "") for row in rows}
@@ -369,7 +389,7 @@ def _table_lead_conflicts(fm: dict, rows: list[dict]) -> list[tuple[dict, Proble
         quote = str(entry.get("quote") or "")
         stated = _STATED_LEAD_RE.search(quote)
         works = set(_CITATION_RE.findall(quote[:stated.start()])) if stated else set()
-        if len(works) != 1:
+        if len(works) != 1 or _RELATIVE_RE.search(quote):
             continue
         [work] = works
         lead, decimals = float(stated.group(1)), len(stated.group(1).partition(".")[2])
@@ -378,27 +398,29 @@ def _table_lead_conflicts(fm: dict, rows: list[dict]) -> list[tuple[dict, Proble
         conflict = None
         for _i, _section, ids in near[:_TABLES_PER_NUMBER]:
             table = _table_rows(texts[ids[0]])
-            if not any(work in row[1] for row in table) or sum(len(row[2]) for row in table) > _MAX_TABLE_NUMBERS:
+            named = " ".join(texts[cid] for cid in ids)
+            if (not any(work in row[1] for row in table) or sum(len(row[2]) for row in table) > _MAX_TABLE_NUMBERS
+                    or not all(split.search(named) for split in _SPLIT_RES if split.search(quote))):
                 continue
-            own = [(line, n) for line, cited, numbers in table if not cited for n in numbers]
+            own = [(line, columns) for line, cited, columns in table if not cited]
             theirs = [row for row in table if work in row[1]]
-            if any(_lead_pairs(lead, decimals, row[2], [n for _l, n in own]) for row in theirs):
+            if any(_lead_pairs(lead, decimals, row[2], own) for row in theirs):
                 conflict = None                                  # the lead holds in a table of its section
                 break
             other = next(((row, pair) for row in table if row[1] and work not in row[1]
-                          for pair in _lead_pairs(lead, decimals, row[2], [n for _l, n in own])), None)
+                          for pair in _lead_pairs(lead, decimals, row[2], own)), None)
             if other and conflict is None:
-                conflict = (ids[0], theirs[0], other, next(line for line, n in own if n == other[1][1]))
+                conflict = (ids[0], theirs[0], other)
         if conflict is None:
             continue
-        chunk_id, (their_line, _c, their_numbers), ((other_line, other_works, _n), (a, b)), own_line = conflict
+        chunk_id, (their_line, _c, their_columns), ((other_line, other_works, _n), (a, b, own_line)) = conflict
         text = texts[chunk_id]
         spans = sorted((text.find(line), text.find(line) + len(line)) for line in (their_line, other_line, own_line))
         value = entry.get("value")
         sample = str(entry.get("sample") or "")
         card_quote = next((part.strip() for part in sample.split("|") if f"[{work}]" in part), None) or json.dumps(
             value, ensure_ascii=False)
-        numbers = "、".join(f"{n:g}" for n in their_numbers)
+        numbers = "、".join(f"{n:g}" for n in their_columns.values())
         row = {"location": f"key_data[{index}]", "item_index": 0, "rule": "R4", "card_quote": card_quote,
                "source_quote": text[spans[0][0]:spans[-1][1]], "evidence_relation": "direct_conflict",
                "detail": (f"R4·原文正文与表不一致：正文说比 [{work}] 高 {stated.group(1)}，表里 [{work}] 是 {numbers}，"
@@ -654,22 +676,22 @@ def _partition_batch_subjects(
     max_items: int = NODE04_BATCH_MAX_ITEMS,
 ) -> list[list]:
     """A subject over the source limit is reviewed in shards: all must finish and every violation counts, so
-    absence checks stay fail-closed without one request carrying the whole document.
+    absence checks stay fail-closed without one request carrying the whole document. A violation that only says
+    an item is missing from the given chunks counts only when every shard of it says so (repair_flow
+    ._initial_review). A subject checked against the whole paper carries its own chunks in every shard, so each
+    shard can find its number with the caption or condition the shard holds.
     """
     if min(max_source_chars, max_subjects, max_items) < 1:
         raise ValueError("EVIDENCE_REVIEW_NODE04_BATCH_LIMIT_INVALID")
     per_subject_units = []
     for subject in subjects:
-        shards, current, current_chars = [], [], 0
-        for chunk_id in subject.chunk_ids:
-            size = len(str(chunk_texts.get(chunk_id, "")))
-            if current and current_chars + size > max_source_chars:
-                shards.append(current)
-                current, current_chars = [], 0
-            current.append(chunk_id)
-            current_chars += size
-        if current:
-            shards.append(current)
+        shards = _split_chunks(subject.chunk_ids, chunk_texts, max_source_chars)
+        if len(shards) > 1 and subject.own:
+            own = set(subject.own)
+            rest = [cid for cid in subject.chunk_ids if cid not in own]
+            carried = sum(len(str(chunk_texts.get(cid, ""))) for cid in own)
+            shards = [[cid for cid in subject.chunk_ids if cid in own or cid in part]
+                      for part in map(set, _split_chunks(rest, chunk_texts, max_source_chars, carried))]
         per_subject_units.append([
             subject._replace(chunk_ids=ids, item_chunks=None if subject.item_chunks is None else tuple(
                 [c for c in item if c in ids] for item in subject.item_chunks))
@@ -693,6 +715,22 @@ def _partition_batch_subjects(
             units.extend(rows[shard_index] for rows in group if shard_index < len(rows))
         batches.extend(_fill_batches(units, chunk_texts, max_source_chars, max_subjects, max_items))
     return batches
+
+
+def _split_chunks(chunk_ids: list, chunk_texts: dict, max_source_chars: int, carried_chars: int = 0) -> list[list]:
+    """Chunk ids in order into shards of at most max_source_chars, carried_chars of each shard already taken; a
+    chunk larger than that is a shard of its own."""
+    shards, current, current_chars = [], [], carried_chars
+    for chunk_id in chunk_ids:
+        size = len(str(chunk_texts.get(chunk_id, "")))
+        if current and current_chars + size > max_source_chars:
+            shards.append(current)
+            current, current_chars = [], carried_chars
+        current.append(chunk_id)
+        current_chars += size
+    if current:
+        shards.append(current)
+    return shards
 
 
 def _fill_batches(units: list, chunk_texts: dict, max_source_chars: int, max_subjects: int, max_items: int) -> list[list]:

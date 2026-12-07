@@ -10,6 +10,9 @@ from tests.modules.evidence_review.test_repair_flow import _batch_response
 def test_initial_review_recovers_its_own_checkpoint(tmp_path, damage):
     location = "by_field.method"
     card = tmp_path / "card.md"
+    # The review reads the paper's chunks beside the card, for the scope of each part.
+    (tmp_path / "[Chunks] card.jsonl").write_text(json.dumps({"chunk_id": "src", "text": "Other method"}) + "\n",
+                                                encoding="utf-8")
     content = {"method": ["First method"], "source_anchor": {"by_field": {"method": [{"chunk_id": "src"}]}}}
     row = dict(location=location, item_index=0, rule="R1", card_quote="First", source_quote="Other",
                evidence_relation="direct_conflict")
