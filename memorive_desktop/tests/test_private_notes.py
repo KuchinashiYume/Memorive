@@ -376,3 +376,14 @@ def test_the_desktop_sees_the_notes_as_before(desk):
     found = [r for r in desk.ws.index.search("通量 高估", "default", limit=8)["results"] if r.get("annotation")]
     assert found and found[0]["annotation"]["comment"] == COMMENT
     assert json.dumps(desk.ws.developer.state()["connections"]).count('"annotations": 2') == 2
+
+
+def test_why_knowledge_made_of_a_note_says_what_it_says_is_not_read_without_the_grant(desk):
+    draft = desk.ws.submit_draft("default", "Flux doubt", "The flux may be overstated.", "This paper only.", "One reader's note.",
+                                 [desk.excerpt("default")], reason="My own comment says so.")
+
+    def reasons(client):
+        return [v["reason"] for e in desk.call(client, "memo.judgment_history", project="default")["entries"] for v in e["versions"]]
+    assert reasons(desk.client([desk.grant("default")])) == ["My own comment says so."] and reasons(desk.client()) == []
+    with pytest.raises(ValueError, match="KNOWLEDGE_ENTRY_NOT_FOUND"):
+        desk.call(desk.client(), "memo.judgment_history", project="default", entry_id=draft["id"])

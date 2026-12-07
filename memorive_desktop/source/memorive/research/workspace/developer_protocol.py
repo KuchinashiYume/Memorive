@@ -2,10 +2,11 @@
 import json,sys
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
 from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE,WHERE_GRANTED
+from memorive.research.workspace.judgment_history import ABOUT as JUDGMENTS
 from memorive.research.workspace.work_memory import DESCRIPTIONS as WORK,INSTRUCTIONS,READ_ONLY
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
-DESCRIPTIONS={**RESEARCH,**WORK,
+DESCRIPTIONS={**RESEARCH,**WORK,'memo.judgment_history':JUDGMENTS,
     'memo.capabilities':'What this client may do and see: its methods, permissions and limits, its projects, and the guide to read first. Call it first.',
     'memo.paper_search':'Papers of one project that fit a query, one row per paper: the card version the project holds, the layers and card fields the words were found in, a short excerpt or two, and the calls to make next. Words only; no model is asked. paper_limit and excerpts_per_paper hold for this call only.',
     'memo.card_entries':"The entries of a paper's card in the version the project holds, each with a one-line summary and its credibility, a page at a time.",

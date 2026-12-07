@@ -1,5 +1,6 @@
 /* Knowledge proposals on the research Q&A page: drafting one from evidence, revising it, the knowledge panel's
-   health notes, and accepting a proposal. Part of Memorive.chatPage (base.js). */
+   health notes, and accepting a proposal, each with an optional reason; why each version says what it says.
+   Part of Memorive.chatPage (base.js). */
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
@@ -16,8 +17,31 @@
     return fields;
   }
   const fieldValues=fields=>Object.fromEntries(Object.entries(fields).map(([key,f])=>[key,f.input.value]));
+  const said=(tag,key,values)=>{const e=create(tag);Memorive.i18n.set(e,key,values);return e;};
+  // Why this version: a reason saved with it or with a decision on it (empty: none), research_ingest.py.
+  function reasonField(host,multiline=true){
+    const f=field('','',multiline);
+    Memorive.i18n.set(f.wrap.firstChild,'chat.knowledge.reason');
+    host.append(f.wrap);
+    return f.input;
+  }
   function proposalBody(p){
-    return [create('h4',p.title),create('p',p.claim),...KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>create('p',t(label)+' · '+p[key]))];
+    return [create('h4',p.title),create('p',p.claim),...KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>create('p',t(label)+' · '+p[key])),
+      ...whyBody(p)];
+  }
+  // The reason given for a version, or that none was; the Agent that proposed it; the person's decisions on it, each
+  // with its time and reason.
+  function whyBody(p){
+    const reason=create('p');
+    reason.append(said('span','chat.knowledge.reason'),' · ',p.reason?p.reason:said('span','chat.knowledge.reason.none'));
+    const lines=[reason];
+    if(p.proposer?.as==='agent')lines.push(said('p','chat.knowledge.proposed_by',{name:p.proposer.name||'Agent'}));
+    for(const d of p.judgments||[]){
+      const line=create('p');
+      line.append(said('span','chat.knowledge.'+d.decision),' · '+Memorive.i18n.dateTime(d.at)+(d.reason?' · '+d.reason:''));
+      lines.push(line);
+    }
+    return lines;
   }
   const proposalState=p=>t(({active:'已进入检索',retracted:'已撤回',rejected:'已拒绝'})[p.state]||p.state);
   async function editFeedback(proposal){
@@ -48,6 +72,7 @@
       choices.push([check,current.id]);
     }
     sources.append(create('p',t(choices.length?'保存后再确认加入知识':'暂无有效来源，更新索引并重新提问后再修订')));
+    const reason=reasonField(editor);
     const type=create('select',null,'select');
     type.setAttribute('aria-label',t('知识类型'));
     for(const [key,title] of [['synthesis','综合结论'],['concept','概念与方法'],['annotation','批注与补充']])option(type,key,title);
@@ -57,7 +82,7 @@
       if(!evidence_ids.length)throw Error('FEEDBACK_EVIDENCE_REQUIRED');
       const changes=fieldValues(fields);
       changes.derived_type=type.value;
-      await call('memo.feedback_revise',{identity:proposal.id,expected_revision:proposal.revision,changes,evidence_ids});
+      await call('memo.feedback_revise',{identity:proposal.id,expected_revision:proposal.revision,changes,evidence_ids,reason:reason.value});
       await chat.refresh();
     },'primary-button'));
   }
@@ -82,20 +107,20 @@
     const ids=chat.chosenEvidence();
     if(!ids.length)throw Error('FEEDBACK_EVIDENCE_REQUIRED');
     const d=dialog('提交知识回流草稿');
-    const fields=knowledgeFields(d.body);
+    const fields=knowledgeFields(d.body),reason=reasonField(d.body);
     d.body.append(create('p',t('所选证据数量')+' · '+ids.length));
     d.footer.append(button('保存草稿，稍后审核',async()=>{
-      await call('memo.propose_feedback',{project:chat.project,...fieldValues(fields),evidence_ids:ids});
+      await call('memo.propose_feedback',{project:chat.project,...fieldValues(fields),evidence_ids:ids,reason:reason.value});
       d.d.close();
       await chat.refresh();
       route('chat');
       chat.showEvidencePanel('feedback');
     },'primary-button'));
   }
-  async function review(p){
-    await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'accept',confirmed:true});
+  async function review(p,reason=''){
+    await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'accept',confirmed:true,reason});
     await chat.refresh();
     chat.renderThread();
   }
-  Object.assign(chat,{proposalBody,proposalState,editFeedback,renderHealth,propose,review});
+  Object.assign(chat,{proposalBody,proposalState,editFeedback,renderHealth,propose,review,reasonField});
 })();

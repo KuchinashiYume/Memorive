@@ -147,7 +147,7 @@ def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
     assert companion("read", evidence_id=other)["text"] and companion("open", evidence_id=other)["text"]
     returned = companion("draft", **dict(DRAFT, title="Another"), evidence_ids=[other], reason="  More context.  ")
     assert returned["state"] == "review_pending"
-    assert returned["proposer"] == {"as": "agent"} and returned["reason"] == "More context."
+    assert returned["proposer"] == {"as": "agent", "name": "Notes"} and returned["reason"] == "More context."
     # A draft with a hand-off is left to the hand-off, which looks at its sources itself.
     with pytest.raises(ValueError, match="HANDOFF_NOT_FOUND"):
         companion("draft", **DRAFT, evidence_ids=[excerpt["id"]], handoff_id="none", handoff_hash="none", request_id="request-01")

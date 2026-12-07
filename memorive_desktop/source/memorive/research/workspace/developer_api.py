@@ -11,13 +11,14 @@ from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
-from memorive.research.workspace import private_notes
+from memorive.research.workspace import judgment_history,private_notes
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
 # the client sees; the methods of 1.0.0 answer as before. 1.2.0 added the reader's own Zotero highlights, comments and
 # notes by paper (memo.paper_notes), granted apart (private_notes.py): since then no method gives them without the grant.
-VERSION='1.2.0'
+# 1.3.0 added why knowledge entries say what they say (memo.judgment_history) and the reason of a draft (memo.submit_draft).
+VERSION='1.3.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -60,6 +61,7 @@ SCHEMAS={
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
     **WORK_SCHEMAS,
+    'memo.judgment_history':judgment_history.SCHEMA,
     'memo.paper_search':spec({'project':TEXT,'query':{'type':'string','minLength':1,'maxLength':8000},
         'artifact_ids':{'type':'array','items':TEXT,'maxItems':24},
         'paper_limit':{'type':'integer','minimum':1,'maximum':24,'description':'Papers to return, for this call only (8 if left out).'},
@@ -342,6 +344,9 @@ class DeveloperAPI:
             return self.events(c,**p)
         if method in WORK_SCHEMAS:
             return self.work_memory(c,method,p)
+        if method=='memo.judgment_history':  # without the versions that cite what the client may not see
+            hidden=lambda parent,db:self.temporary(parent['artifact_id'],db) or self.private(parent['artifact_id'],'artifact',db)
+            return judgment_history.history(self.ws,**p,hidden=hidden)
         if method in {'memo.job_status','memo.job_cancel'}:
             a=self.own_job(c,p['job_id'])
             return self.job_projection(a) if method.endswith('status') else self.cancel(c,p['job_id'])

@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.2.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.3.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -93,6 +93,14 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 - A record's `text` is the writer's account. The user's own words are only those quoted in its `source`. Keep the two apart in your answer.
 - If the list and the search both come back empty, say this project has no record of it. Mark anything you add as your own guess.
 - Do not add or change records unless the user asks.
+
+## Why a knowledge entry says what it says
+
+For why a knowledge entry was accepted, changed or withdrawn, read `memo_judgment_history` with the `project`, and with an `entry_id` for one entry: the `version_id` in a work record's `knowledge`, or any version you were shown.
+
+- Each version has the reason given for it. `reason` null means none was recorded: say so (未记录), and do not supply one.
+- Say whose a reason is: `proposed_by` for a version, `by` for a decision. Only the user, in Memorive, accepts, rejects or withdraws a version; you propose one with `memo_submit_draft` and its `reason`.
+- `open` lists what is undecided: versions waiting for the user, and the version in force when what it cites has changed.
 
 ## When a call fails
 

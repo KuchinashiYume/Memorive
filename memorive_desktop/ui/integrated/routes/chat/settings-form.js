@@ -57,15 +57,17 @@
       p.parents.forEach((r,i)=>refs.append(chat.evidenceButton(r,i)));
       box.append(refs);
       const actions=create('div',null,'memo-actions');
+      // The reason for the decision taken here goes with it (knowledge.js); empty: none.
+      const why=['review_pending','active'].includes(p.state)?chat.reasonField(box,false):null;
       if(p.state==='review_pending'){
-        actions.append(button('确认加入知识',()=>chat.review(p),'primary-button'),button('拒绝',async()=>{
-          await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'reject',confirmed:true});
+        actions.append(button('确认加入知识',()=>chat.review(p,why.value),'primary-button'),button('拒绝',async()=>{
+          await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'reject',confirmed:true,reason:why.value});
           await chat.refresh();
         }));
       } else {
         actions.append(create('small',chat.proposalState(p)));
         if(p.state==='active')actions.append(button('撤回知识',async()=>{
-          await call('memo.feedback_retract',{identity:p.id,expected_revision:p.revision,confirmed:true});
+          await call('memo.feedback_retract',{identity:p.id,expected_revision:p.revision,confirmed:true,reason:why.value});
           await chat.refresh();
         }));
       }
