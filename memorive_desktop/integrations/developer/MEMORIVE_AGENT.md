@@ -21,6 +21,7 @@ When the user asks you to connect yourself (「把你接入 Memorive」), run Me
 - The `memo_` tools come in your next session.
 - `--agent-disconnect <id>` switches you off the same way; `--agent-detect` lists the Agents found and which are on.
 - Run from source, the same options go to `python memorive_desktop/source/memorive/research/workspace/agent_entry.py --workspace <research workspace>`.
+- A row of `--agent-detect` that is on has `reach`: `waiting` until your host has loaded Memorive since you were switched on; then what Memorive found with your access when the host did: `evidence` (it opened the source of an excerpt you may read), `empty` (your projects hold nothing to read yet), `denied` (your access may not read) or `failed`. Settings › Agent Access shows the same on your row's dot.
 
 | Agent | id |
 |---|---|

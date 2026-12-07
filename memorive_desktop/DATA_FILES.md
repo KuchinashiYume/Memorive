@@ -412,7 +412,8 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | the user's notes on the findings of the checks (the review database is their index) | `review.jsonl` in the paper's folder |
 
 Not in files, on purpose: the workspace's settings and the agent clients' registrations (settings); jobs and
-the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed);
+the state of running work (connector jobs, stages, previews, write-backs, folders waiting to be removed, what an
+agent's host found when it last loaded Memorive);
 what is fetched or computed again (metadata observed for a DOI, card fields indexed for search, rankings,
 coverage probes); markers of earlier upgrades; interests drawn from the event log; and everything a temporary
 conversation leaves, which ends with it.

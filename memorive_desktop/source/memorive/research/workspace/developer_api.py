@@ -12,6 +12,7 @@ from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
 from memorive.research.workspace import private_notes
+from memorive.research.workspace.client_receipts import KIND as RECEIPTS
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
@@ -135,8 +136,10 @@ class DeveloperAPI:
             raise ValueError('CLIENT_NOT_FOUND')
         had=old.get('private_notes',[])
         notes=private_notes.checked(self.ws,config.get('private_notes',had),granted,had)
+        # When it was last switched on: a host's receipt counts from then (client_receipts.py).
+        since=now() if config['enabled'] and not old.get('enabled') else old.get('on_since')
         return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip(),agent=config.get('agent',old.get('agent','')),
-            private_notes=notes),expected=expected_revision,db=db)
+            private_notes=notes,on_since=since),expected=expected_revision,db=db)
     def synced_notes(self,connection):
         """How many highlights or comments and reading notes of a Zotero connection Memorive holds, for the settings page."""
         documents=[d for d in self.store.list('connector_document',connection['project']) if d['connection_id']==connection['id'] and d['state']=='active']
@@ -150,7 +153,7 @@ class DeveloperAPI:
         old=self.store.get('developer_client',client_id,db=db)
         if not old or old['revision']!=expected_revision:
             raise ValueError('REVISION_CONFLICT')
-        db.execute("DELETE FROM objects WHERE kind='developer_client' AND id=?",(client_id,))
+        db.execute("DELETE FROM objects WHERE kind IN ('developer_client',?) AND id=?",(RECEIPTS,client_id))
         return {'status':'DELETED'}
     def client(self,identity):
         c=self.store.get('developer_client',identity)
