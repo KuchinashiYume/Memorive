@@ -25,6 +25,7 @@
   const bindings = new Map();
   let receiptCount = 0;
   let selectedMessageId = null;
+  document.getElementById('desktop-messages-preview')?.addEventListener('desktop:inspector-closed', () => { selectedMessageId = null; });
   let bootstrapPromise = null;
   let refreshPromise = null;
 
@@ -53,7 +54,7 @@
       if (!row) return;
       bindings.set(row.message_id, { card, record: row });
     });
-    if (selectedMessageId && bindings.has(selectedMessageId) && !bindings.get(selectedMessageId).card.hidden) {
+    if (selectedMessageId && bindings.has(selectedMessageId)) {
       Memorive.messagesView?.openDetailById(selectedMessageId);
     } else if (selectedMessageId) {
       selectedMessageId = null;
@@ -203,6 +204,12 @@
       return;
     }
 
+    const mode = target.closest('#messages-mode button[data-mode]');
+    if (mode) {
+      selectedMessageId = null;
+      void nativeCall('messages.switch_mode', { mode: mode.dataset.mode.toUpperCase() });
+      return;
+    }
     if (target.closest('#messages-read')) {
       void change('messages.mark_all_read', {});
       return;
@@ -247,10 +254,10 @@
   window.addEventListener('desktop-integrated-route', (event) => {
     const route = event.detail?.route;
     // A read that fails shows on the page already (its loading state); it is not left as an unhandled error.
-    if (route === 'current-task') void refresh().catch(() => {});
+    if (route === 'messages') void refresh().catch(() => {});
   });
   window.setInterval(() => {
-    if (!document.hidden && document.body.dataset.desktopActiveRoute === 'current-task'
+    if (!document.hidden && document.body.dataset.desktopActiveRoute === 'messages'
         && window.pywebview?.api?.call) {
       void refresh().catch(() => {}); // Preserve the last complete projection on transport failure.
     }
@@ -259,10 +266,6 @@
   Memorive.messagesBridge = Object.freeze({
     bootstrap,
     refresh,
-    switchMode(mode) {
-      selectedMessageId = null;
-      void nativeCall('messages.switch_mode', { mode:mode.toUpperCase() }).catch(notDone);
-    },
     call: nativeCall,
     navigateToTarget,
     deliverNotification: (messageId) => nativeCall('messages.notification_deliver', { message_id: messageId }),

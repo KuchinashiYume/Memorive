@@ -2,8 +2,8 @@
    selection and the detail panel. Publishes Memorive.messagesView for bridge.js. */
   (() => {
     const root = document.getElementById('desktop-messages-preview');
-    if (!root) return;
-    const detailPanel = root.querySelector('#messages-detail');
+    const preview = Memorive.frames.messages;
+    if (!root || !preview) return;
     const q = (selector) => root.querySelector(selector);
     const qa = (selector) => [...root.querySelectorAll(selector)];
     let mode = 'current';
@@ -62,7 +62,7 @@
     const initializeCard = (card) => {
       const copy = card.querySelector('.desktop-messages-copy');
       if (copy) {
-        copy.setAttribute('aria-controls', 'messages-detail');
+        copy.setAttribute('aria-controls', 'desktop-right-panel');
         copy.setAttribute('aria-expanded', 'false');
       }
       const status = card.querySelector(':scope > .status-dot');
@@ -111,7 +111,7 @@
         card.setAttribute('aria-selected','false');
         card.querySelector('.desktop-messages-copy')?.setAttribute('aria-expanded', 'false');
       });
-      detailPanel.hidden = true;
+      preview.setInspector(false);
       if (restoreFocus && closingCard && !closingCard.hidden) {
         requestAnimationFrame(() => closingCard.querySelector('.desktop-messages-copy')?.focus({ preventScroll:true }));
       }
@@ -214,8 +214,6 @@
       q('#messages-batch-read').disabled = readCount === 0;
       q('#messages-batch-confirm').disabled = confirmCount === 0;
       const historyMode = mode === 'history';
-      q('#messages-bulk').hidden = historyMode;
-      q('#messages-read').hidden = historyMode;
       q('#messages-batch-read').hidden = historyMode;
       q('#messages-batch-confirm').hidden = historyMode;
     };
@@ -305,7 +303,7 @@
       return cards().length;
     };
     const showDetail = (card) => {
-      if (selectedCard === card && !detailPanel.hidden) {
+      if (selectedCard === card && preview.app.dataset.right === 'true') {
         // SAME_MESSAGE_ALREADY_OPEN: keep the current detail state.
         return;
       }
@@ -336,8 +334,8 @@
       q('#messages-detail-confirmed').hidden = current;
       q('#messages-locator-section').hidden = !['red','yellow'].includes(tone);
       q('#messages-attachment').hidden = card.dataset.attachment !== 'true';
-      detailPanel.hidden = false;
-      requestAnimationFrame(() => q('#messages-title').focus());
+      preview.setInspector(true, { targetRatio:0.4 });
+      requestAnimationFrame(() => q('#messages-title').focus({ preventScroll:true }));
     };
     const gotoTarget = (card) => {
       if (card.dataset.targetValid !== 'true') {
@@ -389,13 +387,10 @@
       showDetail(card);
       return true;
     };
-    const setMode = (next) => {
-      if (next === mode) return;
-      if (bulk) q('#messages-bulk').click();
-      mode = next;
+    qa('#messages-mode button').forEach((button) => button.addEventListener('click', () => {
+      mode = button.dataset.mode;
       applyMode();
-      Memorive.messagesBridge?.switchMode(mode);
-    };
+    }));
     q('#messages-read').addEventListener('click', () => {
       const eligible = visibleCards().filter(eligibleRead);
       eligible.forEach((card) => {
@@ -491,6 +486,19 @@
       showToast('已找到任务，但未能完整打开对应流程节点，请重试。');
     });
 
+    // The right panel button (and Ctrl+Alt+B): with nothing selected it says what to select; closing the panel
+    // also clears the selection.
+    root.addEventListener('desktop:right-button', (event) => {
+      if (preview.app.dataset.right === 'true') {
+        if (selectedCard) {
+          event.preventDefault();
+          closeDetail({ restoreFocus:true });
+        }
+      } else if (!selectedCard) {
+        event.preventDefault();
+        preview.announce('请先选择一条消息');
+      }
+    });
     applyMode();
     // Language switching updates existing loaded nodes without reads, state writes or detail reopening.
     const projectLoaded=()=>{
@@ -517,7 +525,6 @@
     new MutationObserver(projectLoaded).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     Memorive.messagesView = Object.freeze({
       projectLoaded,
-      setMode,
       renderRows,
       openDetailById,
       showToast,

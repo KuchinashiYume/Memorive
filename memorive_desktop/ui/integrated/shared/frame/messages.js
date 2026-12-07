@@ -8,7 +8,7 @@ Memorive.i18n.define({
   // Navigation buttons; some names are shorter than the route names below.
   'frame.nav.chat': ['研究问答', 'Research Chat', '研究チャット'],
   'frame.nav.inbox': ['收件箱', 'Inbox', '受信箱'],
-  'frame.nav.current-task': ['任务', 'Tasks', 'タスク'],
+  'frame.nav.current-task': ['当前任务', 'Current Tasks', '現在のタスク'],
   'frame.nav.messages': ['消息', 'Messages', 'メッセージ'],
   'frame.nav.sessions': ['会话管理', 'Sessions', 'セッション'],
   'frame.nav.library': ['资料库', 'Library', 'ライブラリ'],
@@ -19,7 +19,7 @@ Memorive.i18n.define({
   'frame.route.home': ['主体界面', 'Home', 'ホーム'],
   'frame.route.chat': ['研究问答', 'Research Chat', '研究チャット'],
   'frame.route.inbox': ['收件箱', 'Inbox', '受信箱'],
-  'frame.route.current-task': ['任务', 'Tasks', 'タスク'],
+  'frame.route.current-task': ['当前任务', 'Current Tasks', '現在のタスク'],
   'frame.route.messages': ['消息', 'Messages', 'メッセージ'],
   'frame.route.sessions': ['会话管理', 'Sessions', 'セッション管理'],
   'frame.route.library': ['资料库', 'Library', '資料ライブラリ'],

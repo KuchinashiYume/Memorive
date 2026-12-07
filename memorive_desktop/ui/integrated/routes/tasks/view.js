@@ -1148,7 +1148,7 @@
         button.setAttribute('aria-pressed', String(button.dataset.mode === taskMode));
       });
       q('#tasks-eyebrow').textContent = '';
-      Memorive.messagesView?.setMode(taskMode);
+      q('#tasks-heading-title').textContent = taskMode === 'history' ? '历史任务' : '当前任务';
       if (currentTask?.hidden) void returnToTaskList();
       refreshTaskCount();
       return taskMode;

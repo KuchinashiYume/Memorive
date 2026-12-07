@@ -15,6 +15,7 @@ Memorive.productName="Memorive";
     "settings": { "component": "settings" },
     "inbox": { "component": "inbox" },
     "current-task": { "component": "tasks" },
+    "messages": { "component": "messages" },
     "sessions": { "component": "sessions" },
     "library": { "component": "library" },
     "work-log": { "component": "worklog" },
@@ -341,7 +342,7 @@ Memorive.productName="Memorive";
   preferenceObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes:true, attributeFilter:['class','aria-label','aria-description','placeholder','data-desktop-tip'] });
 
   const surfaceFor = (route) => document.querySelector(`[data-desktop-route="${route}"]`);
-  const normalizeRoute = (route) => route === 'messages' ? 'current-task' : route === 'home'
+  const normalizeRoute = (route) => route === 'home'
     ? 'home'
     : Object.prototype.hasOwnProperty.call(routes, route) ? route : 'home';
 
@@ -511,7 +512,6 @@ Memorive.productName="Memorive";
   const activate = (route, remember = true) => {
     const normalized = normalizeRoute(route);
     if (Memorive.service.held()) return inspectRoute(activeRoute);   // the data is being moved; the page shows that
-    if (route === 'messages') requestAnimationFrame(() => document.getElementById('messages-heading')?.scrollIntoView({ block:'nearest' }));
     if (activeRoute === normalized && document.body.dataset.desktopActiveRoute === normalized) {
       // SAME_ROUTE_ALREADY_ACTIVE: preserve the mounted page and every open draft/panel.
       return inspectRoute(normalized);

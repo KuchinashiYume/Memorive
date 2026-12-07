@@ -166,6 +166,7 @@
     { component: 'settings', rule: RIGHT_PANEL_RULES.remembered, detail: '.desktop-settings-node[aria-current="true"]' },
     { component: 'inbox', rule: RIGHT_PANEL_RULES.shareUntilResized },
     { component: 'tasks', rule: RIGHT_PANEL_RULES.fixed(390, 280, 280), detail: '.desktop-tasks-task[aria-selected="true"]' },
+    { component: 'messages', rule: RIGHT_PANEL_RULES.freshShare, detail: '.desktop-messages-card[aria-selected="true"]' },
     { component: 'sessions', rule: RIGHT_PANEL_RULES.fixed(260, 130, 160) },
     { component: 'library', rule: RIGHT_PANEL_RULES.keptShare },
     { component: 'worklog', rule: RIGHT_PANEL_RULES.keptShare },
