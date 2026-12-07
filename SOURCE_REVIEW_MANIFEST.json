@@ -811,8 +811,8 @@
     },
     {
       "path": "memorive_desktop/integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "db54b60a99c0826315194c2d1cf12aecaa6cdbcd4f1256e78a925e762548f0eb",
-      "bytes": 10756
+      "sha256": "6a3ea14aca826c117b67ade4a44376dcc7be8322a300265736574b17119bdb04",
+      "bytes": 11264
     },
     {
       "path": "memorive_desktop/integrations/NOTICE.md",
@@ -2406,7 +2406,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "614e403efba8e2b35675458e996d796c12dc690a4a3e5a46e5dcb900927fb441",
+      "sha256": "4d9da79d70d1c6394f3d86b4e987bb3fbaedf8b5fa156d31dd4bd49de78037bc",
       "bytes": 274797
     },
     {

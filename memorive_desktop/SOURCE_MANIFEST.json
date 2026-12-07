@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "db54b60a99c0826315194c2d1cf12aecaa6cdbcd4f1256e78a925e762548f0eb",
-      "bytes": 10756
+      "sha256": "6a3ea14aca826c117b67ade4a44376dcc7be8322a300265736574b17119bdb04",
+      "bytes": 11264
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
