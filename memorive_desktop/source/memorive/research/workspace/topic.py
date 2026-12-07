@@ -137,15 +137,17 @@ class Topic:
                     'anchor':anchor(thread,message,start,end),'parents':[],'created_at':message.get('created_at',now())})
         return rows
 
-    def _withheld(self,entries,thread,db,cache):
-        """Follow recorded inputs so an assistant cannot revive a removed quote.
+    def _withheld(self,entries,thread,db,cache,held=()):
+        """Follow recorded inputs so an assistant cannot revive a removed quote. held: material Memorive may not send
+        to a model for the client asking (private_notes.unsendable); an answer that cites any of it or was given an
+        excerpt of it is kept out the same way, with the answers that were given that answer.
 
         COMPATIBILITY (兼容): older answers lack history IDs. Conservatively keep their subsequent answer chain
         out of context; original conversations stay intact.
         """
         anchors={e['id']:(e['anchor'].get('thread_id'),e['anchor'].get('message_id')) for e in entries}
         blocked={anchors[e['id']] for e in entries if e['state'] in {'paused','rejected','deleted'}}
-        if not blocked:
+        if not blocked and not held:
             return blocked
         children=defaultdict(set)
         for tid in {thread['id']}|{key[0] for key in anchors.values()}:
@@ -161,6 +163,9 @@ class Topic:
                     continue
                 if message.get('role')!='assistant':
                     continue
+                given=message.get('citations',[])+((message.get('evidence_context') or {}).get('retained') or [])
+                if held and any(ref.get('artifact_id') in held for ref in given):
+                    blocked.add(key)
                 context=message.get('context') or {}
                 dependencies={anchors[e['id']] for e in (context.get('research_topic') or {}).get('entries',[]) if e.get('id') in anchors}
                 if previous_user is not None:
@@ -180,10 +185,11 @@ class Topic:
                     pending.append(child)
         return blocked
 
-    def snapshot(self,thread,selected,*,db=None):
+    def snapshot(self,thread,selected,*,db=None,held=()):
+        """held: what _withheld also keeps out for the client asking (validate_snapshot compares without it)."""
         if db is None:
             with self.store.read() as conn:
-                return self.snapshot(thread,selected,db=conn)
+                return self.snapshot(thread,selected,db=conn,held=held)
         thread=visible_thread(thread)
         if thread['temporary']:
             return {'schema_version':SCHEMA,'project':thread['project'],'revision':None,'temporary':True,'entries':self._user_entries(thread,thread['messages']),'changes':[],'binding':digest(['temporary',thread['id']])}
@@ -203,7 +209,7 @@ class Topic:
         cache={thread['id']:thread}
         visible=[]
         unavailable=[]
-        blocked=self._withheld(entries,thread,db,cache)
+        blocked=self._withheld(entries,thread,db,cache,held)
         for entry in entries:
             if entry['state'] not in {'user_stated','proposed','resolved'}:
                 continue

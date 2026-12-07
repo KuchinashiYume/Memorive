@@ -2406,7 +2406,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6c9b5a0535e4475609678c9b3c3296c727b6229ae061771f748e41b8e6a07873",
+      "sha256": "7855bba7bb81ddb3969f236cba4ec44622d2c882b767c2957cc2e42ef8da1de3",
       "bytes": 274216
     },
     {
@@ -7301,8 +7301,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_versions.py",
-      "sha256": "8d424713a8c5bb478dfd19cfbab62ed0f69a3c5b93698905f4f9a76fd8a572f2",
-      "bytes": 27710
+      "sha256": "3f57fe90d4df69e6efd59314e1d4a712f6dec41dfee83b855e11e06767756c0e",
+      "bytes": 27807
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answering.py",
@@ -7321,8 +7321,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/connections.py",
-      "sha256": "8dc8bdadea7a1563f886967bf0d0451ba0f34bb72e57d4bbe29b364e4f534425",
-      "bytes": 78796
+      "sha256": "3d2b004df8c0177c355dad87c5cf3e96ef53b77715a5d1b9c990d7735d4db02d",
+      "bytes": 78935
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/context_selection.py",
@@ -7426,8 +7426,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/topic.py",
-      "sha256": "eb67ef4c975bc0f70bef739cff4a50592c71040ee92a7e4cfbea209b77652eb1",
-      "bytes": 24451
+      "sha256": "8d1c2f738e1a4695ef4f34805faf33a3841a742781eb88973e33ae8c6de444f2",
+      "bytes": 25094
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/answer_saves.py",
