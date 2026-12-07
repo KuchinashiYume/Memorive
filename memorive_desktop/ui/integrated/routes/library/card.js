@@ -884,6 +884,27 @@
     }
   };
 
+  // Another version of the open paper's card in the card's place (card_versions.js: an Agent's card being reviewed),
+  // with mark beside its name; back() shows the paper's current card again, as does showing the paper anew.
+  Memorive.libraryCard = Object.freeze({
+    show:(receipt, mark, paperId) => {
+      const element = section();
+      sequence += 1;
+      if (!shown) shown = { id:paperId, receipt:null, pdf:null };
+      render(element, receipt);
+      element.querySelector('.library-card-summary')?.append(mark);
+      element.querySelector('.library-card-fold')?.setAttribute('open', '');
+      element.hidden = false;
+      element.scrollIntoView({ block:'nearest' });
+    },
+    back:() => {
+      const element = section();
+      sequence += 1;
+      if (shown?.receipt) render(element, shown.receipt);
+      else element.hidden = true;
+    },
+  });
+
   root.addEventListener('desktop:library-detail', (event) => void show(event.detail?.card));
   root.addEventListener('desktop:inspector-closed', () => {
     sequence += 1;

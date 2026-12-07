@@ -142,8 +142,10 @@ class CardDrafts:
     # -- the desktop --
 
     def desktop(self, method, p):
-        """memo.card_drafts: the drafts of a project, or of one paper, newest first, each with what it holds."""
-        drafts = [d for d in self.store.list(KIND, p['project'])
+        """memo.card_drafts: the drafts of a project, of one paper (paper_id, its library row: the library's review
+        lists them from every project), or of both; newest first, each with what it holds and its project's name."""
+        drafts = [dict(d, project_name=(self.store.get('project', d['project']) or {}).get('name'))
+                  for d in self.store.list(KIND, p.get('project'))
                   if not p.get('paper_id') or d['paper_id'] == p['paper_id']]
         return {'drafts': sorted(drafts, key=lambda d: d['received_at'], reverse=True)}
 

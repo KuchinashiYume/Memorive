@@ -1056,8 +1056,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "3216ce5e330b59171dcf9e0cc5227ce8d09c3295c2e5fb9701a624c1b5a40d21",
-      "bytes": 3132459
+      "sha256": "41f8c27d21ab174fa26961a5dbc9b78420d2d5395f769475609fb4c88562b4e7",
+      "bytes": 3152698
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2401,12 +2401,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "a93968342653c6ca5b6e5d70a61c2d8371240160b7c3cf882b66bc72890ccb16",
+      "sha256": "06ea63731905c71b456a2c822cdf6e7641c9b4a01a780f565b21571f9f60f13b",
       "bytes": 72383
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "ae29c5fa9e3878a987d9af0140089b61e3d9760ae34e6b9b72bd096a3c824040",
+      "sha256": "5ea5820c693a59beb40f459e0457338f0146e9cc16b20c00b07dec9419b7e224",
       "bytes": 274784
     },
     {
@@ -2956,8 +2956,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/page.html",
-      "sha256": "1431f5ad32c65e234bb501c35789f063ab32c6de66f1c4352ca22465606e5700",
-      "bytes": 10312
+      "sha256": "110319c1138b48a9eb338126509ab6382809bedcb0a8f26b31509eba7b588221",
+      "bytes": 10384
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/answer-styles.css",
@@ -3101,18 +3101,23 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/messages.js",
-      "sha256": "06a05d6d1c3a8c77357bd3246db2eb61b71bbe520f0b08500eff10890f832e36",
-      "bytes": 15854
+      "sha256": "2dcd7b35c7de9127991f718a92f03b48bb3cb476179e945507fe115773533a16",
+      "bytes": 21231
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/card.js",
-      "sha256": "8daaf8ef85268f130fda7ea851b088b1412a07cc03588fffd3da7a72c4142ffe",
-      "bytes": 43269
+      "sha256": "562b7be0811bc778a473c8742440f75d091d45cecd22088211ddd04aadc2a6d4",
+      "bytes": 44159
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/analyses.js",
       "sha256": "d53ea3c5e590dd793f2ae32ab12f7b16c754b13ef2dc4b69b7b84b5088498855",
       "bytes": 16308
+    },
+    {
+      "path": "memorive_desktop/ui/integrated/routes/library/card_versions.js",
+      "sha256": "206c7dfe6674c39b14349fc7a3f17dd4cd2b1c887da8bb78492ff2930c809219",
+      "bytes": 13179
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/messages/bridge.js",
@@ -3376,8 +3381,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/paper-review.css",
-      "sha256": "7012aa5db68bd94c51b0b1ecc75e58bad068aaceb6f5d09bde66b897e412255b",
-      "bytes": 15301
+      "sha256": "30ec1ef6706c75fd90955bfb9367aeb0680e3e10d5a5085839746e60a5e857a5",
+      "bytes": 16009
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/pdf-loader.js",
@@ -7601,8 +7606,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/card_drafts.py",
-      "sha256": "572125b5d3cd8f31fd1d8e0fea3afc106da52c4d31613c9dbb024b0826dd24aa",
-      "bytes": 15735
+      "sha256": "dadf83481246d96c91bdb322f33bdeba9eb2a1f0c3eb5ea4ebfc72995a414060",
+      "bytes": 15959
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/__init__.py",

@@ -304,6 +304,27 @@ def test_only_a_client_with_the_draft_permission_hands_back_cards_and_reads_its_
         receipt['draft_id']]
 
 
+def test_the_library_lists_a_papers_drafts_from_every_project_with_the_projects_name(bench):
+    """The library's review asks by the paper alone (memo.card_drafts with paper_id): its drafts from each project, each
+    with the project's name; another paper has none."""
+    bench.ws.project_save('Replication', project='replication')
+    text = bench.ws.index.add_library_file(
+        'replication', path=TEXT, root=SAMPLES, external_id='cleaned:paper.md',
+        expected_hash=hashlib.sha256(TEXT.read_bytes()).hexdigest(), title='Paper · cleaned',
+        document_id='doc_' + SOURCE.lower(), source_content_hash=SOURCE, material_layer='cleaned', job_id=JOB)['id']
+    identity = bench.ws.developer.save({'name': 'Agent', 'enabled': True, 'agent': 'codex',
+                                        'projects': ['default', 'replication'], 'connection_ids': [],
+                                        'scopes': ['read', 'draft']})['id']
+    first = bench.ws.developer.call(identity, 'memo.card_draft_submit', bench.draft())
+    second = bench.ws.developer.call(identity, 'memo.card_draft_submit', bench.draft(
+        project='replication', request_id='draft-0002',
+        read=[{'material_id': text, 'content_hash': bench.ws.store.get('artifact', text)['content_hash']}]))
+    listed = bench.ws.call('memo.card_drafts', {'paper_id': bench.paper_id}, desktop=True)['drafts']
+    assert {(d['id'], d['project_name']) for d in listed} == {
+        (first['draft_id'], bench.ws.store.get('project', 'default')['name']), (second['draft_id'], 'Replication')}
+    assert bench.ws.call('memo.card_drafts', {'paper_id': 'paper_other'}, desktop=True)['drafts'] == []
+
+
 def test_an_agent_is_offered_the_card_draft_tools_over_mcp(bench):
     client, _call = bench.agent()
     protocol = ScopedProtocol(bench.ws, client)

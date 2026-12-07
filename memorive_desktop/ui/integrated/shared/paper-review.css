@@ -122,21 +122,22 @@
 #library-card-view .library-card-passage > .icon-button {margin-top:4px;}
 #library-card-view .desktop-inbox-pdf-shell {margin-top:10px;}
 /* Analyses asked of the card (routes/library/analyses.js): the one-line question box, what stops a question now, and
-   the versions, each opened and confirmed on its own. */
-#library-analysis-view h4 {margin:0 0 8px;}
-#library-analysis-view [hidden] {display:none;}
+   the versions, each opened and confirmed on its own. Cards an Agent handed back and the card's versions
+   (routes/library/card_versions.js) use the same rows. */
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) h4 {margin:0 0 8px;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) [hidden] {display:none;}
 #library-analysis-view .library-analysis-ask {display:flex;align-items:center;gap:8px;}
 #library-analysis-view .library-analysis-ask .field {flex:1 1 auto;min-width:0;}
 #library-analysis-view .library-analysis-blockers {display:grid;gap:4px;margin-top:8px;}
 #library-analysis-view .library-analysis-state {display:flex;align-items:center;gap:8px;margin:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5;}
-#library-analysis-view .library-analysis-versions {display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;}
-#library-analysis-view .library-analysis-version {display:flex;align-items:center;justify-content:space-between;gap:8px;}
-#library-analysis-view .library-analysis-words {display:grid;gap:2px;min-width:0;}
-#library-analysis-view .library-analysis-question {display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:var(--memo-size-small);line-height:1.5;}
-#library-analysis-view .library-analysis-question > .status-dot {flex:none;margin-top:7px;}
-#library-analysis-view .library-analysis-question > span:last-child {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
-#library-analysis-view .library-analysis-words small {padding-left:16px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.45;}
-#library-analysis-view .library-analysis-actions {display:flex;flex:none;align-items:center;gap:8px;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-versions {display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-version {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-words {display:grid;gap:2px;min-width:0;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-question {display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:var(--memo-size-small);line-height:1.5;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-question > .status-dot {flex:none;margin-top:7px;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-question > span:last-child {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-words small {padding-left:16px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.45;}
+:is(#library-analysis-view, #library-agent-card-view, #library-card-versions-view) .library-analysis-actions {display:flex;flex:none;align-items:center;gap:8px;}
 #library-analysis-view .status-dot.neutral {background:none;box-shadow:none;border:1px solid var(--border-strong);}  /* the task page's neutral dot */
 /* A confirmed analysis of the card in the paper's file list (analyses.js): Analysis.md, then when it was made. */
 #desktop-library-preview .library-analysis-file {display:flex;align-items:baseline;gap:8px;min-width:0;}
