@@ -310,7 +310,7 @@ After the mark comes what it serves, how it is entered, and the test that keeps 
 New code that reads an old path, file or field gets the mark when it is written. Some names say
 `legacy` and are in use (`CapacityRoute.LEGACY_SINGLE_PASS`, `legacy_distill`,
 `EvidenceIndex.legacy_lexical_search`, the download folders `legacy_roots`); a comment there says so.
-The Skill's C sources and `skill-install.js` say "Compatibility code" instead.
+The Skill's C sources say "Compatibility code" instead.
 
 ## Compatibility code
 

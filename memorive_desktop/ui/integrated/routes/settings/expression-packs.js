@@ -2,8 +2,8 @@
    a folder, using one, removing one (a person's pack goes to the Recycle Bin; the kaomoji pack shipped with Memorive
    can be installed again), the folder of installed packs and the pack makers' guide. The window methods are in
    desktop/api/expression_packs.py; after a change the main window reads its faces again
-   (shared/expression-pack.js reload) and the desk assistant redraws its own. Rows reuse the look of the Skill rows
-   (routes/settings/skill-install.js). */
+   (shared/expression-pack.js reload) and the desk assistant redraws its own. Rows are .memo-dev-client rows
+   (routes/chat/workspace.css). */
 (() => {
  'use strict';
  const q=s=>document.querySelector(s),t=s=>Memorive.app?.translate?.(s)||s,api=()=>window.pywebview.api;

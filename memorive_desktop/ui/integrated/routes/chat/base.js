@@ -31,7 +31,6 @@
     menu:null,
     searchTimer:0,
     viewReady:false,
-    newCustomAgentId:null,
     composerPicker:null,
     materialView:'materials'
   };

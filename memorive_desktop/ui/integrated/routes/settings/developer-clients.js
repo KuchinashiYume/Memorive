@@ -1,20 +1,18 @@
-/* Settings › Agent 接入 (#memo-agent-access-page): the agents that may read Memorive, and the agent Memorive hands long
-   work to. It follows the settings page's three modes (model-picker.js, scope 'agent-access') and is laid out as
-   本地模型 (settings.js, renderLocalModels):
-     normal     识别本机 Agent finds the agents on this computer; 添加 adds another one by its name. Each agent is a
+/* Settings › Agent 接入 (#memo-agent-access-page): the agents that may read Memorive; the research Q&A page hands
+   questions to those connected (routes/chat/agents.js). It follows the settings page's three modes (model-picker.js,
+   scope 'agent-access') and is laid out as 本地模型 (settings.js, renderLocalModels):
+     normal     the search button finds the agents on this computer; 添加 adds another one by its name. Each agent is a
                 card with its switch: on connects it (it reads every project), off disconnects it. An agent Memorive
                 cannot add itself to gets, once on, a button that copies what to put into the agent.
      advanced   the same cards, each on one with the copy button, opening to the agent's permission (read only,
-                continue, draft). Folded below: 交给 Agent, the automation clients may start, the memo-research Skill
-                and custom agents.
+                continue, draft). Folded below: the automation clients may start.
      developer  the whole configuration as JSON: every client and permission, and the automation. A client taken out
-                of it is deleted on save. Below, the configuration with full access.
+                of it is deleted on save.
    A client is what Memorive's MCP server knows an agent by (research/workspace/developer_api.py): its name, whether it
    is on, its agent, its projects (['*']: every project), library connections and permissions. A card is an agent's
    first client; more clients of one agent, made by earlier versions, are seen in the JSON.
    The switches, 添加 and removing act at once (agents, below); a permission and the JSON wait for the settings page's
-   save (participant 'developer-access'). The fields of 交给 Agent belong to routes/chat/agents.js,
-   routes/chat/settings-form.js and skill-install.js, which find them by id.
+   save (participant 'developer-access').
    Publishes Memorive.developerClients (load, save, discard, openClients, inspect) and Memorive.agentAccess (open,
    clients). */
 (() => {
@@ -434,10 +432,6 @@
       return line;
     }));
   };
-  // Choosing to add a custom agent opens the fold that holds it.
-  q('#memo-agent').addEventListener('change',()=>{
-    if(!['codex','claude-code','codex-desktop','claude-desktop'].includes(q('#memo-agent').value))q('#memo-aa-skills').open=true;
-  });
   // The fields of this page belong to its own participants and to the research one, not to the settings page's draft.
   for(const event of ['input','change'])page.addEventListener(event,e=>e.stopPropagation());
   window.addEventListener('desktop:settings-mode-changed',e=>{

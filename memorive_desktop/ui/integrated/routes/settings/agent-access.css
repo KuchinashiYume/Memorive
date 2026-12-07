@@ -4,11 +4,6 @@
 #desktop-settings-preview #memo-agent-access-page [data-aa-modes][hidden]{display:none!important}
 #desktop-settings-preview #memo-agent-access-page .memo-aa-part{display:grid;gap:8px;min-width:0}
 #desktop-settings-preview #memo-agent-access-page :is(.memo-dev-heading,.memo-dev-empty){margin-block:0}
-#desktop-settings-preview #memo-agent-access-page #memo-skill-targets{display:grid;gap:8px}
-#desktop-settings-preview #memo-agent-access-page [data-memo-skill]{display:grid;gap:10px;min-width:0}
 #desktop-settings-preview #memo-agent-access-page #memo-auto-limit{max-width:100px;justify-self:end}
-#desktop-settings-preview #memo-agent-access-page #memo-aa-status:empty{display:none}
-/* 交给 Agent: its model inside the fold's frame, without one of its own. */
-#desktop-settings-preview #memo-agent-access-page #memo-aa-out .desktop-settings-model-setting{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 /* Developer mode: the JSON, as on the other sections. */
 #desktop-settings-preview #memo-agent-access-page .desktop-settings-code-workbench{display:grid;margin:0}

@@ -310,7 +310,6 @@ const collapsed=new Set();
   let headerThread=null;
   function renderThreadHeader(){
     const name=chat.state?.projects.find(p=>p.id===chat.project)?.name||'研究项目';
-    chat.updateAgentTip();
     q('#memo-project-crumb').textContent=name;
     q('#memo-thread-title').textContent=chat.thread?.title||t('新对话');
     showWhole(q('#memo-thread-title'));

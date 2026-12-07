@@ -54,14 +54,11 @@ Memorive.i18n.define({
   'rs.connections': ['连接与同步', 'Connections & sync', '接続と同期'],
   'rs.library.none': ['先在上面的“连接与同步”里连接 Obsidian、Zotero 或文件夹', 'Connect Obsidian, Zotero or a folder under “Connections & sync” above first', '先に上の「接続と同期」で Obsidian・Zotero・フォルダーを接続してください'],
   'rs.automation': ['自动化', 'Automation', '自動化'],
-  'rs.full': ['完整权限的写法（不限项目）', 'Configuration with full access (not limited to a project)', 'フルアクセスの設定（プロジェクトを限定しない）'],
 
   // Settings › Agent 接入: the agents found and added, their cards, its folds and the JSON of developer mode.
   'aa.in': ['接入 Memorive', 'Into Memorive', 'Memorive への接続'],
-  'aa.out': ['交给 Agent', 'Hand work to', 'Agent に任せる'],
   'aa.scopes': ['权限', 'Permissions', '権限'],
   'aa.jobs': ['任务', 'Tasks', 'タスク'],
-  'aa.out.agent': ['常用 Agent', 'Usual agent', 'いつもの Agent'],
   'aa.detect': ['识别本机 Agent', 'Find agents', 'Agent を検出'],
   'aa.found': ['识别到 {found} 个 Agent，已接入 {on} 个', '{found} agents found, {on} connected', 'Agent {found} 件を検出、{on} 件接続済み'],
   'aa.found.busy': ['正在识别本机 Agent…', 'Looking for agents…', 'Agent を検出しています…'],
@@ -74,7 +71,6 @@ Memorive.i18n.define({
   'aa.on': ['已接入，能读全部项目', 'Connected: it reads every project', '接続済み：すべてのプロジェクトを読み取ります'],
   'aa.off': ['未接入', 'Not connected', '未接続'],
   'aa.remove': ['移除', 'Remove', '削除'],
-  'aa.skills': ['memo-research Skill 和自定义 Agent', 'memo-research Skill and custom agents', 'memo-research Skill とカスタム Agent'],
   'aa.code': ['接入配置', 'Access configuration', '接続設定'],
   'aa.code.about': ['删掉一个接入，保存时就删除它', 'A client taken out is deleted on save', '消した接続は保存時に削除されます'],
   'aa.code.invalid': ['配置无效，请核对字段', 'Invalid configuration: check the fields', '設定が無効です。項目を確認してください'],

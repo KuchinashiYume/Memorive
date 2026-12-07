@@ -56,4 +56,8 @@ Memorive.i18n.define({
   'chat.entry.part.col_name': ['列名', 'Column name', '列名'],
   'chat.entry.part.table': ['表格', 'Table', '表'],
   'chat.entry.outside': ['在外部查看', 'Open externally', '外部で開く'],
+  // The hand-off button's tip (agents.js): no Agent connected, one (its name), several (a menu of them).
+  'chat.handoff.none': ['先接入 Agent', 'Connect an Agent first', '先に Agent を接続'],
+  'chat.handoff.to': ['交给 {name}', 'Hand to {name}', '{name} に任せる'],
+  'chat.handoff': ['交给 Agent', 'Hand to an Agent', 'Agent に任せる'],
 });

@@ -219,7 +219,7 @@
                   </div>
 
                   <div class="desktop-settings-panel" data-panel="agent-access" id="memo-agent-access-page" hidden>
-                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录">‹</button><div><p class="page-eyebrow" hidden></p><h3>Agent 接入</h3></div></div><button class="soft-button" id="memo-aa-detect" type="button" aria-busy="false" data-aa-modes="normal advanced"><span data-i18n="aa.detect"></span><span class="desktop-settings-button-spinner" aria-hidden="true"></span></button></div>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录">‹</button><div><p class="page-eyebrow" hidden></p><h3>Agent 接入</h3></div></div><button class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-search" id="memo-aa-detect" type="button" aria-busy="false" data-i18n-aria-label="aa.detect" data-i18n-tip="aa.detect" data-aa-modes="normal advanced"></button></div>
                     <div class="desktop-settings-form-stack">
           <section class="memo-aa-part" data-i18n-aria-label="aa.in" data-aa-modes="normal advanced">
             <details class="desktop-settings-local-model-advanced" id="memo-aa-adding"><summary class="desktop-settings-disclosure"><span data-i18n="aa.add"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="desktop-settings-local-model-fields"><label class="field-label"><span class="desktop-settings-field-name" data-i18n="aa.add.name"></span><input class="field" id="memo-aa-add-name" maxlength="60" autocomplete="off"></label><div class="desktop-settings-local-model-submit"><small data-i18n="aa.add.about"></small><button class="soft-button" id="memo-aa-add" type="button" data-i18n="aa.add.button"></button></div></div></details>
@@ -227,21 +227,6 @@
             <div class="desktop-settings-api-list" id="memo-aa-list"></div>
             <p id="memo-dev-status" role="status" hidden></p>
           </section>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-aa-out" data-aa-modes="advanced">
-            <summary class="desktop-settings-disclosure"><span data-i18n="aa.out"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body">
-            <label class="field-label"><span class="desktop-settings-field-name" data-i18n="aa.out.agent"></span><select class="select" id="memo-agent"><option value="codex">Codex CLI</option><option value="claude-code">Claude Code CLI</option><option value="codex-desktop">Codex Desktop</option><option value="claude-desktop">Claude Code Desktop</option><option value="other">其他 Agent</option></select></label>
-          <div id="memo-built-in-models">
-          <div class="desktop-settings-model-setting"><span class="desktop-settings-model-heading">模型</span><select id="memo-agent-model" hidden></select><div class="desktop-settings-model-choice"><span class="status-dot" id="memo-agent-model-dot"></span><strong id="memo-agent-model-label">—</strong><button class="soft-button" id="memo-agent-model-adjust" type="button" aria-label="调整 Agent 模型" aria-haspopup="menu" aria-expanded="false">调整</button></div><div class="desktop-settings-model-menu" id="memo-agent-model-menu" role="menu" data-open="false"></div></div>
-          <div id="memo-desktop-fields" class="desktop-settings-form-stack" hidden>
-            <label class="field-label"><span>模型</span><input id="memo-desktop-model" class="field" maxlength="160" placeholder="模型" data-desktop-tip="建议的模型"></label>
-            <div class="desktop-settings-form-group"><label class="field-label"><span>桌面应用</span><input id="memo-desktop-path" class="field" placeholder="自动识别，也可选择应用" readonly></label><button id="memo-pick-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-folder-open" type="button" aria-label="选择桌面应用" data-desktop-tip="选择桌面应用"></button><button id="memo-detect-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="自动识别" data-desktop-tip="自动识别"></button></div>
-          </div>
-          </div>
-          <input id="memo-custom-agents" type="hidden" value="[]"><input id="memo-desktop-agents" type="hidden" value="{}">
-            <p class="memo-status" id="memo-aa-status" role="status" aria-live="polite"></p>
-            </div>
-          </details>
             <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-aa-automation" data-memo-developer="automation" data-aa-modes="advanced">
               <summary class="desktop-settings-disclosure"><span data-i18n="rs.automation"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
               <div class="memo-settings-disclosure-body">
@@ -251,35 +236,12 @@
 <div id="memo-auto-jobs"></div><p id="memo-auto-status" role="status" hidden></p>
               </div>
             </details>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-aa-skills" data-aa-modes="advanced">
-            <summary class="desktop-settings-disclosure"><span data-i18n="aa.skills"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body">
-          <section id="memo-agent-editor" class="desktop-settings-form-group" hidden>
-            <div class="memo-dev-heading"><strong id="memo-agent-editor-title">添加自定义 Agent</strong><button id="memo-remove-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash" type="button" aria-label="删除自定义 Agent" data-desktop-tip="删除自定义 Agent" hidden></button></div>
-              <div class="memo-settings-context-fields">
-                <label class="field-label" for="memo-custom-name"><span>名称</span><input id="memo-custom-name" class="field" maxlength="60" autocomplete="off"></label>
-                <label class="field-label" for="memo-custom-kind"><span>运行方式</span><select id="memo-custom-kind" class="select"><option value="desktop">桌面应用</option><option value="cli">CLI</option></select></label>
-              </div>
-              <div id="memo-custom-models"></div>
-              <p id="memo-custom-error" class="memo-status" role="alert" hidden></p>
-          </section>
-          <section data-memo-skill aria-label="memo-research Skill">
-<div class="memo-dev-heading"><strong>memo-research Skill</strong><span class="desktop-settings-inline"><button id="memo-skill-pick" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-folder-open" type="button" aria-label="安装到其他文件夹" data-desktop-tip="安装到其他文件夹"></button></span></div>
-<p class="memo-settings-note">装进 Agent 的 skills 文件夹，替换前先备份</p>
-<div id="memo-skill-targets"></div><p id="memo-skill-status" role="status" hidden></p>
-</section>
-            </div>
-          </details>
           <section class="memo-aa-part" data-aa-modes="developer" hidden>
             <div class="desktop-settings-code-workbench" data-i18n-aria-label="aa.code">
               <header class="desktop-settings-code-head"><div><strong data-i18n="aa.code"></strong><small data-i18n="aa.code.about"></small></div><span class="badge">JSON</span><span class="desktop-settings-code-tools"><button class="soft-button" type="button" id="memo-aa-code-format">格式化</button><button class="soft-button" type="button" id="memo-aa-code-diff-toggle" aria-expanded="false" aria-controls="memo-aa-code-diff-body">查看修改</button></span></header>
               <div class="desktop-settings-code-editor"><pre class="desktop-settings-code-line-numbers" id="memo-aa-code-lines" aria-hidden="true">1</pre><div class="desktop-settings-code-stage"><pre class="desktop-settings-code-highlight" id="memo-aa-code-highlight" aria-hidden="true"></pre><textarea class="desktop-settings-code-input" id="memo-aa-code" data-i18n-aria-label="settings.code.access" data-desktop-no-translate spellcheck="false" autocomplete="off" wrap="off" maxlength="64000"></textarea></div></div>
               <div id="memo-aa-code-diff-body" class="desktop-settings-code-diff" hidden></div>
             </div>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-agent-config-details">
-            <summary class="desktop-settings-disclosure"><span data-i18n="rs.full"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body"><pre class="memo-code" id="memo-agent-info" aria-live="polite" data-desktop-no-translate></pre></div>
-          </details>
           </section>
                     </div>
                   </div>
