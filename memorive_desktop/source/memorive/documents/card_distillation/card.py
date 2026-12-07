@@ -86,11 +86,12 @@ def with_items(anchor: dict, items) -> dict:
 
 
 def merge_item_anchors(anchors: list[dict]) -> list[dict]:
-    """Anchors with the same passage and quote become one, the first as written, naming the items of all
-    of them (it stands for the whole field only if none of its copies names an item)."""
+    """Anchors with the same passage and quote that name items become one, the first as written, naming the items
+    of all of them. Those that name no item become one too and stay beside it: the items with no anchor of their
+    own still read that passage, so a copy naming one item does not take it from them."""
     merged, order = {}, []
     for anchor in anchors:
-        key = (anchor.get("chunk_id"), anchor.get("quote"))
+        key = (anchor.get("chunk_id"), anchor.get("quote"), anchor_items(anchor) is None)
         if key not in merged:
             merged[key] = (anchor, set())
             order.append(key)

@@ -534,7 +534,11 @@ def _field(entry):
 
 def _same_qualifiers(new, old):
     """A key number's value, unit, sample and statistics as both versions wrote them, under a caption that says
-    the table's condition; a text entry needs nothing more than its places."""
+    the table's condition; a comparison's object, condition and groups (data contract 2.3: a comparison of a v7
+    card has places of its own, so two comparisons can quote the same caption); any other text entry needs nothing
+    more than its places."""
+    if new['kind'] == 'comparison':
+        return all(_part(new, part) == _part(old, part) for part in ('object', 'condition', 'groups'))
     if new['kind'] != 'key_data':
         return True
     condition = [p['condition'] for p in new['evidence'] if p['row_name']]
@@ -542,6 +546,12 @@ def _same_qualifiers(new, old):
     return bool(condition and condition[0] and condition == before and _value(new) == _value(old)
             and _plain(new['raw_value'].get('sample')) == _plain(old['raw_value'].get('sample'))
             and _plain(new['raw_value'].get('stat')) == _plain(old['raw_value'].get('stat')))
+
+
+def _part(entry, name):
+    """One part of a comparison as written, its groups in any order."""
+    value = entry['raw_value'].get(name) if isinstance(entry['raw_value'], dict) else None
+    return sorted(_plain(v) for v in value) if isinstance(value, list) else _plain(value)
 
 
 def _pairs(old, new, key):
@@ -575,8 +585,11 @@ def _candidates(new, olds, news):
                 found.append((i, o, 'ambiguous' if same_table and not pinned else 'same_value_other_row'))
         return found
     key = _key(new)
-    if key:  # the same places as one or more entries of the parent, kept by none: more than one on a side
-        found += [(i, o, 'ambiguous') for i, o in enumerate(olds) if _key(o) == key]
+    if key:  # the same places as entries of the parent, kept by none: more than one on a side, or one each and a
+        # comparison whose parts changed
+        same = [(i, o) for i, o in enumerate(olds) if _key(o) == key]
+        crowded = len(same) > 1 or sum(_key(e) == key for e in news) > 1
+        found += [(i, o, 'ambiguous' if crowded else 'condition_changed') for i, o in same]
     field = [(i, o) for i, o in enumerate(olds) if _field(o) == _field(new) and o['kind'] == new['kind']]
     words = _words(new['raw_value'])
     alike = [e for e in news if _field(e) == _field(new)]

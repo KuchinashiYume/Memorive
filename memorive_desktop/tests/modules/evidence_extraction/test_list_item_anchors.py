@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 
 from memorive.documents.card_distillation.card import (CONTENT_FIELDS, LIST_FIELDS, add_item_anchors,
-                                                       item_anchor_positions, reindex_item_anchors)
+                                                       item_anchor_positions, merge_item_anchors, reindex_item_anchors)
 from memorive.documents.workflow import segmented_distill as segments
 
 distill = importlib.import_module("memorive.documents.card_distillation.distill")
@@ -64,6 +64,18 @@ def test_an_item_without_its_own_anchor_reads_the_anchors_that_name_no_item():
     assert item_anchor_positions(anchors, 1) == ([1, 2], False)
     # An older card: every anchor stands for every item.
     assert item_anchor_positions([{"chunk_id": "c3"}], 4) == ([0], False)
+
+
+def test_the_same_passage_named_for_one_item_and_for_none_is_kept_both_ways():
+    # The copy that names no item stands for the items with no anchor of their own; the other is item 1's own.
+    whole = {"chunk_id": "c2", "quote": DILUTE}
+    first = {"chunk_id": "c1", "quote": None, "items": [0]}
+    named = {"chunk_id": "c2", "quote": DILUTE, "items": [1]}
+    merged = merge_item_anchors([whole, first, named, dict(whole)])
+    assert merged == [whole, first, named]
+    assert item_anchor_positions(merged, 1) == ([2], True) and item_anchor_positions(merged, 2) == ([0], False)
+    # A repaired item's new anchor on the passage its field shares leaves that passage to the other items.
+    assert add_item_anchors([whole, first], [dict(whole)], 1) == merged
 
 
 def test_taking_items_out_renumbers_the_anchors_and_drops_those_left_with_none():
