@@ -1,7 +1,7 @@
 """A card an Agent hands back (research/workspace/card_drafts.py, documents/library/agent_cards.py): one receipt and
 at most one card version per request, a draft with gaps kept as a lead, a changed text sent back to be checked
-again, an admitted card that shows it was not checked whatever the Agent said, and the person's adoption kept apart
-from the admission. Adopting it makes it the paper's current card in the library and in the draft's project, and the
+again, a draft whose admission is refused kept as failed while the desktop goes on, an admitted card that shows it
+was not checked whatever the Agent said, and the person's adoption kept apart from the admission. Adopting it makes it the paper's current card in the library and in the draft's project, and the
 card it replaced comes back from the history (documents/library/card_current.py). The paper is the sample of
 tests/samples/card_entries, its chunks and its first card the products of a library job; the quotes are its own
 words. No model is asked.
@@ -17,10 +17,12 @@ import pytest
 
 from memorive.desktop.service.control_store import ControlStore
 from memorive.documents.card_distillation.entries import card_fields
+from memorive.documents.card_review.errors import ChunkStoreError
 from memorive.documents.library import LibraryProductController, LibraryProductError
 from memorive.documents.library.bibliography import PaperBibliography
 from memorive.documents.library.card_versions import FOLDER, CardVersions
 from memorive.documents.library.product_controller import paper_row_id
+from memorive.documents.workflow import card_review
 from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.workspace import card_drafts, library_bridge
 from memorive.research.workspace.developer_protocol import ScopedProtocol
@@ -146,6 +148,8 @@ def test_one_request_is_one_receipt_and_at_most_one_card_version(bench):
     ({'card': None, 'summary': 'The paper shows residual nets train deeper.'}, 'LEAD', [('summary_only', '/summary')]),
     ({'read': None}, 'LEAD', [('material_missing', '/read')]),
     ({'checked': None}, 'LEAD', [('checked_missing', '/checked')]),
+    ({'checked': {'pages': [], 'sections': [], 'note': ''}}, 'LEAD', [('checked_missing', '/checked')]),
+    ({'checked': {'note': '  '}}, 'LEAD', [('checked_missing', '/checked')]),
     ({'card': {**CARD, 'key_data': [{**CARD['key_data'][0], 'quote': '| ResNet-152 | 20.01 | 5.71 |'}]}}, 'LEAD',
      [('not_located', '/card/key_data/0')]),
     ({'card': {**CARD, 'key_data': [{**CARD['key_data'][0], 'value': '19.38'}]}}, 'LEAD',
@@ -174,6 +178,45 @@ def test_a_text_that_changed_since_it_was_read_sends_the_draft_back(bench):
     found = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])
     assert (found['state'], found['gaps']) == ('RECHECK', [{'code': 'material_changed', 'at': '/read/0'}])
     assert versions_of(bench) == []
+
+
+def chunks_without_paper_id(bench, _monkeypatch):
+    """The job's chunks name no paper: the card built from them has no paper_id, which the card state machine
+    refuses (CardStateError)."""
+    data = b''.join(json.dumps({k: v for k, v in json.loads(line).items() if k != 'paper_id'}).encode() + b'\n'
+                    for line in CHUNKS.splitlines() if line.strip())
+    (bench.jobs.folder / '[Chunks] Paper.jsonl').write_bytes(data)
+    next(b for b in bench.jobs.job['artifact_bindings'] if b['artifact_id'] == 'core-chunks')['sha256'] = sha(data)
+    bench.jobs.job['version'] += 1
+
+
+def chunks_unreadable(_bench, monkeypatch):
+    """The review cannot read the chunks (an EvidenceReviewError)."""
+    def review(*_args, **_kwargs):
+        raise ChunkStoreError('the chunk store cannot be read')
+    monkeypatch.setattr(card_review, 'review_card_revision', review)
+
+
+@pytest.mark.parametrize('refuse', [chunks_without_paper_id, chunks_unreadable])
+def test_a_draft_whose_admission_is_refused_fails_and_the_others_are_checked(bench, monkeypatch, refuse):
+    _client, call = bench.agent()
+    refused = call('memo.card_draft_submit', **bench.draft())
+    lead = call('memo.card_draft_submit', **bench.draft(request_id='draft-0002', checked=None))
+    refuse(bench, monkeypatch)
+    bench.pump()  # the refusal stays with its draft: the desktop's loop goes on
+    found = call('memo.card_draft_status', project='default', draft_id=refused['draft_id'])
+    assert found['state'] == 'FAILED' and found['error'] and versions_of(bench) == []
+    assert call('memo.card_draft_status', project='default', draft_id=lead['draft_id'])['state'] == 'LEAD'
+    bench.pump()  # tried once, not each second
+    assert bench.ws.store.get(card_drafts.KIND, refused['draft_id'])['checked_at'] == found['checked_at']
+
+
+def test_a_card_handed_back_without_a_title_is_named_after_the_paper(bench):
+    _client, call = bench.agent()
+    receipt = call('memo.card_draft_submit', **bench.draft(card={k: v for k, v in CARD.items() if k != 'title'}))
+    bench.pump()
+    version = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['card_version_id']
+    assert bench.versions.read_version(SOURCE, version)['title'] == 'Paper'
 
 
 def test_an_admitted_card_shows_it_was_not_checked_whatever_the_agent_said(bench):
@@ -233,6 +276,8 @@ def test_admitting_a_card_and_the_person_adopting_it_are_kept_apart(bench):
     draft = bench.ws.store.get(card_drafts.KIND, receipt['draft_id'])
     assert draft['state'] == 'ADMITTED' and draft['admission'] == admission
     assert draft['adopted_at'] and draft['material_id'] == confirmed['project']['material_id']
+    # The project's card material is named as the card is, not as the text it was read in.
+    assert bench.ws.store.get('artifact', draft['material_id'])['title'] == CARD['title']
     assert bench.versions.read_version(SOURCE, version) == record and record['registered_by'] == 'agent_draft'
     assert call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])['adopted_at']
     with pytest.raises(LibraryProductError, match='CARD_VERSION_NOT_FOUND'):

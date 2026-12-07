@@ -18,7 +18,8 @@ other content is IDEMPOTENCY_CONFLICT. A client has at most PENDING drafts waiti
   version is not the paper's current card; a person adopts it in the library's review (paper_review.py), which is
   recorded apart from the admission: it becomes the paper's current card and goes into the draft's project as the
   paper's card material (adopted; the receipt's adopted_at);
-- FAILED: the desktop could not check it (error), such as when the paper's text cannot be read now.
+- FAILED: the desktop could not check or admit it (error says why), such as when the paper's text cannot be read now
+  or the card's admission was refused.
 Nothing here calls a model (model_calls 0): a model check of a card is a card task a person starts.
 The receipts are kept in records/card_draft.jsonl of their project (file_kinds.py); the files of an admission in
 card_drafts/<draft id>/ of the workspace folder.
@@ -152,14 +153,21 @@ class CardDrafts:
     def pump(self, library):
         """Checks the drafts that wait, with the library of the desktop (desktop_connections.py)."""
         from memorive.documents.card_distillation.errors import EvidenceExtractionError
+        from memorive.documents.card_review.errors import EvidenceReviewError
+        from memorive.documents.card_states.errors import KnowledgeAdmissionError
         from memorive.documents.library.card_versions import CardVersionDamaged
         for draft in [d for d in self.store.list(KIND) if d['state'] == 'RECEIVED']:
             try:
                 found = self.check(draft, library)
-            # Kept on the draft, which is not tried again each second (LibraryProductError is a ValueError, the
-            # admission's refusal a RuntimeError).
-            except (ValueError, OSError, RuntimeError, CardVersionDamaged, EvidenceExtractionError) as error:
-                found = {'state': 'FAILED', 'error': (getattr(error, 'code', None) or str(error))[:200]}
+            # Kept on the draft, which is not tried again each second, and the desktop's loop goes on with the next
+            # one. A library error is a ValueError (LibraryProductError); a refused admission is a RuntimeError
+            # (CardAdmissionError) or an error of the card state machine (KnowledgeAdmissionError, such as a card
+            # with no paper_id or an admission log that cannot be written); a card or chunks the review cannot read
+            # is an EvidenceReviewError.
+            except (ValueError, OSError, RuntimeError, CardVersionDamaged, EvidenceExtractionError,
+                    KnowledgeAdmissionError, EvidenceReviewError) as error:
+                found = {'state': 'FAILED',
+                         'error': (getattr(error, 'code', None) or str(error) or type(error).__name__)[:200]}
             self.store.put(KIND, draft['id'], draft['project'], {**draft, **found, 'checked_at': now()})
 
     def check(self, draft, library):
@@ -167,8 +175,12 @@ class CardDrafts:
         from memorive.documents.library import agent_cards
         if not draft.get('card'):
             return {'state': 'LEAD', 'gaps': [{'code': 'summary_only', 'at': '/summary'}]}
+        # A checked range names a page, a section or a note; one with all of them empty names nothing.
+        checked = draft.get('checked') or {}
+        named = {'read': bool(draft.get('read')), 'checked': bool(checked.get('pages') or checked.get('sections')
+                                                                  or str(checked.get('note') or '').strip())}
         gaps = [{'code': code, 'at': '/' + key} for key, code in (('read', 'material_missing'),
-                                                                   ('checked', 'checked_missing')) if not draft.get(key)]
+                                                                   ('checked', 'checked_missing')) if not named[key]]
         if gaps:
             return {'state': 'LEAD', 'gaps': gaps}
         texts, returned = [], []
@@ -192,8 +204,10 @@ class CardDrafts:
         rows, raw = agent_cards.chunks_of(library, job)
         at = datetime.fromisoformat(draft['received_at']).astimezone().isoformat(timespec='minutes')
         try:
-            fm = agent_cards.build(draft['card'], rows, title=draft['card'].get('title') or texts[0]['title'],
-                                   made_by=draft['made_by'], at=at)
+            # A card without a title of its own is named after the paper: the text's title before ' · ', as the
+            # library names a paper after its files (product_controller.py).
+            fm = agent_cards.build(draft['card'], rows, made_by=draft['made_by'], at=at,
+                                   title=draft['card'].get('title') or texts[0]['title'].split(' · ', 1)[0].strip())
         except agent_cards.DraftGaps as found:
             return {'state': 'LEAD', 'gaps': found.gaps}
         paper = library.card_versions.list_versions(draft['source_sha256']) or {}
@@ -214,11 +228,10 @@ class CardDrafts:
         if not draft or (draft.get('admission') or {}).get('card_version_id') != record['card_version_id']:
             return None
         source = draft['source_sha256']
-        read = [self.store.get('artifact', r['material_id']) for r in draft['read']]
         row = self.ws.index.add_library_file(
             draft['project'], path=versions.card_file(source, record['card_version_id']), root=versions.root,
             external_id='card_version:' + record['card_version_id'], expected_hash=record['card_ref']['sha256'],
-            title=next((m['title'] for m in read if m), draft['paper_id']), document_id='doc_' + source,
+            title=record.get('title') or draft['paper_id'], document_id='doc_' + source,
             source_content_hash=source, material_layer='card', job_id=draft['id'])
         from memorive.research.workspace.card_entry_index import CardEntryIndex, built
         built(CardEntryIndex(self.ws), draft['project'], 'card_draft_adopted')
