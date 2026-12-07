@@ -174,6 +174,7 @@ Memorive.i18n.define({
   'library.drafts.said.adopted': ['已设为当前卡', 'Now the current card', '現在のカードにしました'],
   'library.drafts.adopt-failed': ['没采用上，请再试一次', 'Not adopted; please try again', '採用できませんでした。もう一度お試しください'],
   'library.cards': ['卡片版本', 'Card versions', 'カードの版'],
+  'library.older': ['更早的 · {count} 份', 'Earlier · {count}', 'それ以前 · {count} 件'],
   'library.cards.by.task': ['任务', 'Task', 'タスク'],
   'library.cards.by.agent': ['Agent', 'Agent', 'Agent'],
   'library.cards.version': ['v{revision} · {by}', 'v{revision} · {by}', 'v{revision} · {by}'],

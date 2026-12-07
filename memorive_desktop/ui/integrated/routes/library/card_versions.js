@@ -6,10 +6,12 @@
    card opens in the card's place above (card.js Memorive.libraryCard), which records it as opened
    (library.open_card_version); its ✓ then adopts it (library.confirm_card_version): it becomes the paper's current
    card. The versions, newest first (shared/version-history.js); the one chosen is restored as the current card
-   (library.restore_card_version) as an answer's version is (routes/chat/answers.js). Adopting and restoring name the
-   current version this panel read; when another one is current now the panel is read again. No confirmation is
-   asked: the card replaced stays in the versions. Keyed text is in messages.js; Agent and project names are shown as
-   written. */
+   (library.restore_card_version) as an answer's version is (routes/chat/answers.js). Each list shows the newest draft
+   and the current version; the earlier ones are in a fold drawn as the card's (card.js), closed when another paper
+   is opened or the panel is closed.
+   Adopting and restoring name the current version this panel read; when another one is current now the panel is read
+   again. No confirmation is asked: the card replaced stays in the versions. Keyed text is in messages.js; Agent and
+   project names are shown as written. */
 (() => {
   'use strict';
   const root = document.getElementById('desktop-library-preview');
@@ -19,6 +21,7 @@
   let sequence = 0;
   let chosen = null;  // {source, current, id}: the version picked in the open paper's history while `current` is current
   let opened = null;  // the card version shown in the card's place, if any
+  let folds = { paper:null, open:new Set() };  // the folds the person opened for the paper shown
 
   const make = (tag, className = '', text = null) => {
     const element = document.createElement(tag);
@@ -54,6 +57,19 @@
     return element;
   };
   const toast = (key) => Memorive.libraryView?.showToast(i18n.text(key));
+  // The earlier ones of a list, as many as count, behind a fold that stays as the person left it while the paper is
+  // read again.
+  const fold = (name, count, children) => {
+    const folded = make('details', 'library-card-fold');
+    const summary = make('summary');
+    const icon = make('span', 'desktop-settings-disclosure-icon', '›');
+    icon.setAttribute('aria-hidden', 'true');
+    summary.append(keyed('span', 'library.older', { count }), icon);
+    folded.append(summary, ...children);
+    folded.open = folds.open.has(name);
+    folded.addEventListener('toggle', () => (folded.open ? folds.open.add(name) : folds.open.delete(name)));
+    return folded;
+  };
   const section = (id, after) => {
     let element = root.querySelector(`#${id}`);
     if (!element) {
@@ -155,8 +171,9 @@
     return row;
   };
 
-  // The versions that can be the current card (an Agent's once adopted; before, it is among the drafts above), newest
-  // first, the newest other than the current one chosen first; and the restore of the one chosen.
+  // The versions that can be the current card (an Agent's once adopted; before, it is among the drafts above): the
+  // current one, then the others newest first in the fold, the newest of them chosen first, with the restore of the
+  // one chosen.
   const restorable = (history) => history.versions.filter((v) => v.registered_by !== 'agent_draft' || v.adopted_at);
   const versionList = (element, source, history) => {
     const H = Memorive.versionHistory;
@@ -166,22 +183,27 @@
     if (chosen?.source !== source || chosen.current !== current || !ids.includes(chosen.id)) {
       chosen = { source, current, id:[...ids].reverse().find((id) => id !== current) || current };
     }
-    const list = H.list(versions, { chosen:chosen.id, id:(v) => v.card_version_id, name:() => '',
-      details:(v) => [H.when(v.published_at)],
-      onPick:(v) => {
-        chosen = { source, current, id:v.card_version_id };
-        versionList(element, source, history);
-      } });
+    const top = versions.find((v) => v.card_version_id === current) || versions.at(-1);
     // Each version's name and whether it was adopted as keyed text, so they follow the language (H.list writes text).
-    const newest = [...versions].reverse();
-    list.querySelectorAll('.memo-history-version').forEach((button, index) => {
-      const v = newest[index];
-      i18n.set(button.querySelector('.memo-history-version-name'),
-        v.card_version_id === current ? 'library.cards.version.current' : 'library.cards.version',
-        { revision:v.revision, by:{ key:v.registered_by === 'agent_draft' ? 'library.cards.by.agent' : 'library.cards.by.task' } });
-      if (v.adopted_at) i18n.set(button.querySelector('small'), 'library.cards.when.adopted', { time:H.when(v.published_at) });
-    });
-    const children = [keyed('h4', 'library.cards'), list];
+    const list = (shown) => {
+      const ol = H.list(shown, { chosen:chosen.id, id:(v) => v.card_version_id, name:() => '',
+        details:(v) => [H.when(v.published_at)],
+        onPick:(v) => {
+          chosen = { source, current, id:v.card_version_id };
+          versionList(element, source, history);
+        } });
+      const newest = [...shown].reverse();
+      ol.querySelectorAll('.memo-history-version').forEach((button, index) => {
+        const v = newest[index];
+        i18n.set(button.querySelector('.memo-history-version-name'),
+          v.card_version_id === current ? 'library.cards.version.current' : 'library.cards.version',
+          { revision:v.revision, by:{ key:v.registered_by === 'agent_draft' ? 'library.cards.by.agent' : 'library.cards.by.task' } });
+        if (v.adopted_at) i18n.set(button.querySelector('small'), 'library.cards.when.adopted', { time:H.when(v.published_at) });
+      });
+      return ol;
+    };
+    const others = versions.filter((v) => v !== top);
+    const older = [list(others)];
     if (chosen.id !== current) {
       const restore = iconButton('library.cards.restore', 'restore');
       restore.addEventListener('click', () => change(restore, 'library.restore_card_version',
@@ -189,9 +211,9 @@
         'library.cards.said.restored', 'library.cards.restore-failed'));
       const actions = make('div', 'library-analysis-actions');
       actions.append(restore);
-      children.push(actions);
+      older.push(actions);
     }
-    element.replaceChildren(...children);
+    element.replaceChildren(keyed('h4', 'library.cards'), list([top]), fold('versions', others.length, older));
     element.hidden = false;
   };
 
@@ -212,11 +234,17 @@
       ? call('library.card_version_view', { source_sha256:draft.source_sha256, card_version_id:draft.admission.card_version_id })
         .catch(() => null) : null)));
     if (mine !== sequence) return;
+    if (folds.paper !== paper) folds = { paper, open:new Set() };
+    // Newest first (card_drafts.py): the newest shown, the earlier ones in the fold.
     const rows = (listed?.drafts || []).map((draft, index) => draftRow(draft, reviews[index], card));
-    if (rows.length) {
+    const rowList = (shown) => {
       const list = make('ul', 'library-analysis-versions');
-      list.append(...rows);
-      drafts.replaceChildren(keyed('h4', 'library.drafts'), list);
+      list.append(...shown);
+      return list;
+    };
+    if (rows.length) {
+      drafts.replaceChildren(keyed('h4', 'library.drafts'), rowList(rows.slice(0, 1)),
+        ...(rows.length > 1 ? [fold('drafts', rows.length - 1, [rowList(rows.slice(1))])] : []));
     }
     drafts.hidden = !rows.length;
     if (history && restorable(history).length > 1) versionList(versions, source, history);
@@ -231,5 +259,6 @@
   root.addEventListener('desktop:inspector-closed', () => {
     sequence += 1;
     opened = null;
+    folds = { paper:null, open:new Set() };
   });
 })();

@@ -99,12 +99,13 @@
 /* The card of a paper in the library's right panel (routes/library/card.js): a paper-review-panel with the places
    its parts come from, and the inbox's PDF page beneath an opened passage. */
 #library-card-view {padding-top:4px;padding-bottom:4px;}
-#library-card-view > .library-card-fold {margin:0;}
-#library-card-view > .library-card-fold > summary {display:flex;min-height:42px;align-items:center;justify-content:space-between;gap:10px;list-style:none;}
-#library-card-view > .library-card-fold > summary::-webkit-details-marker {display:none;}
-#library-card-view > .library-card-fold > summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-control);}
-#library-card-view > .library-card-fold > summary .desktop-settings-disclosure-icon {color:var(--text-secondary);transition:transform 160ms cubic-bezier(.2,.8,.2,1);}
-#library-card-view > .library-card-fold[open] > summary .desktop-settings-disclosure-icon {transform:rotate(90deg);}
+/* The card's fold, and the same fold over the earlier drafts and versions below it (card_versions.js). */
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold {margin:0;}
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold > summary {display:flex;min-height:42px;align-items:center;justify-content:space-between;gap:10px;list-style:none;}
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold > summary::-webkit-details-marker {display:none;}
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold > summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-control);}
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold > summary .desktop-settings-disclosure-icon {color:var(--text-secondary);transition:transform 160ms cubic-bezier(.2,.8,.2,1);}
+:is(#library-card-view, #library-agent-card-view, #library-card-versions-view) > .library-card-fold[open] > summary .desktop-settings-disclosure-icon {transform:rotate(90deg);}
 #library-card-view .library-card-summary {display:grid;min-width:0;gap:2px;padding:6px 0;}
 #library-card-view .library-card-summary h4 {margin:0;}
 #library-card-view .library-card-summary small {overflow:hidden;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.45;text-overflow:ellipsis;white-space:nowrap;}
