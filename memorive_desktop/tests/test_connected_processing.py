@@ -3,6 +3,7 @@ their results are read, and nothing is written while nothing changes. The inbox 
 """
 from __future__ import annotations
 
+import hashlib
 import time
 
 import pytest
@@ -73,6 +74,23 @@ def test_a_processed_paper_is_followed_and_its_results_are_kept(desk):
     desk.until(lambda: desk.document()["processing"].get("control_state") == "SUCCEEDED")
     assert desk.ws.connections.results_of(desk.document()) == desk.results and desk.refreshed == 1
     assert "result_items" not in desk.document()  # long, and the record is read and written often
+
+
+def test_outputs_name_no_file_of_this_computer(desk, tmp_path):
+    """memo.outputs gives an app or an Agent the paper's record and its results, without the path of the paper's file or
+    of a result's file: an Agent reads the paper through the reading tools. Also results an earlier version kept in the
+    record."""
+    card = tmp_path / "card.md"
+    card.write_bytes(b"# Card")
+    result = {"id": "r1", "title": "Card", "kind": "CORE_CARD", "markdown": "# Card", "source_path": str(card),
+              "source_hash": hashlib.sha256(b"# Card").hexdigest()}
+    desk.sent(result_items=[result])
+    outputs = desk.ws.connections.outputs(desk.connection["id"], desk.source)
+    assert desk.document()["path"] and not {"path", "result_items"} & set(outputs["document"])
+    assert outputs["items"][-1]["id"] == "r1" and not any("source_path" in item for item in outputs["items"])
+    card.write_bytes(b"# Card, changed")  # the result's file is still checked
+    with pytest.raises(ValueError, match="RESULT_SOURCE_CHANGED"):
+        desk.ws.connections.outputs(desk.connection["id"], desk.source)
 
 
 def test_what_an_earlier_version_gave_two_papers_in_common_is_parted_when_the_desktop_starts(desk):

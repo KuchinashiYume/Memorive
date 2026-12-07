@@ -606,6 +606,9 @@ def agent(root):
         until(lambda: (ws.store.get("connector_document", document["id"]).get("processing") or {}).get("control_state") == "SUCCEEDED")
         outputs = api.call(client["id"], "memo.outputs", {"connection_id": connection["id"], "source_id": document["id"]})
         refs = outputs["document"]["processing"]["card_analysis_refs"]
+        # It names no file of this computer: not the paper's, not the card's in the library.
+        assert "path" not in outputs["document"] and len(outputs["items"]) > 1, outputs["items"]
+        assert not any("source_path" in item for item in outputs["items"]), outputs["items"]
         assert refs == {"card_ref": w.card_ref, "source_ref": w.source_ref}, refs
         with pytest.raises(ValueError, match="CARD_ANALYSIS_SOURCE_MISMATCH"):
             submit("agent-request-other", refs={"card_ref": dict(w.card_ref, source_sha256="F" * 64),

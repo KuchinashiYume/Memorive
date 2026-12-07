@@ -734,7 +734,8 @@ class Connections:
 
     def outputs(self, connection_id, source_id):
         """What Memorive has for a paper: its source note, processing results, knowledge drafts on it.
-        The paper's file and the results' files must still be the ones indexed."""
+        The paper's file and the results' files must still be the ones indexed. The answer names no file of this
+        computer: the record without the paper's path, the results without theirs."""
         connection = self.connection(connection_id)
         document = self.document(connection, source_id)
         if document['state'] != 'active':
@@ -768,8 +769,11 @@ class Connections:
                             + '\n\n' + choose(draft_language, '局限：', 'Limitations: ', '限界：') + draft.get('limitations', ''))
                 items.append({'id': draft['id'], 'title': draft.get('title', '研究草稿'), 'kind': 'KNOWLEDGE_' + str(draft.get('state', 'DRAFT')),
                               'markdown': markdown})
-        items = [dict(i, markdown=connected_notes.inert(i['markdown'])) for i in items]
-        return {'document': document, 'items': items, 'language_context': language}
+        items = [{k: v for k, v in i.items() if k != 'source_path'} | {'markdown': connected_notes.inert(i['markdown'])}
+                 for i in items]
+        # result_items: results an earlier version kept in the record, with their paths
+        shown = {k: v for k, v in document.items() if k not in {'path', 'result_items'}}
+        return {'document': shown, 'items': items, 'language_context': language}
 
     def _body(self, connection, source_id, output_ids):
         result = self.outputs(connection['id'], source_id)
@@ -836,8 +840,9 @@ class Connections:
         if old and not match:
             return conflict('MANAGED_BLOCK_REMOVED')
         if connection['provider'] == 'obsidian':  # the plugin writes them into the note's header after the note
-            value['properties'] = connected_notes.paper_properties(document, self._source_link(connection, document),
-                                                                   value['created_at'])
+            # The record with its path: the note links the paper's file in the vault (outputs gives it without).
+            link = self._source_link(connection, self.document(connection, source_id))
+            value['properties'] = connected_notes.paper_properties(document, link, value['created_at'])
         block = begin + '\n' + body + '\n' + end
         if match:
             merged = existing_text[:match.start()] + block + existing_text[match.end():]
