@@ -7,6 +7,8 @@ project where the app keeps papers:
 - the companion's connector.* calls (companion.py) come from outside, so _item and companion.py check
   all they send; it reads outputs, writes a managed note block (writeback_prepare, writeback_ack) and
   queues actions, which pump() runs (desktop_connections.py)
+- batch_processing.py previews processing a batch of its papers, each only when it needs to be, and
+  queues the ones the person chooses as such actions
 """
 import collections,copy,itertools,os,re,sqlite3,time
 from datetime import datetime,timezone
@@ -15,7 +17,7 @@ from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
 from memorive.research.workspace import companion
-from memorive.research.workspace import answer_versions,connected_notes,private_notes
+from memorive.research.workspace import answer_versions,batch_processing,connected_notes,private_notes
 from memorive.research.workspace.evidence import PART_MARKER,library_artifact,place_in_app
 from memorive.research.workspace.material_files import connected_path
 from memorive.research.workspace.bibliography import parse
@@ -23,7 +25,7 @@ from memorive.platform.windows_paths import windows_io_path
 
 PROVIDERS={'obsidian','zotero','folder','bibliography'}
 FORMATS={'.pdf','.md','.txt'}
-DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connections_waiting memo.connection_waiting memo.connection_dismiss memo.connection_remove'.split())
+DESKTOP=frozenset('memo.connections_state memo.connection_save memo.connection_preview memo.connection_commit memo.connection_retry memo.connection_refresh memo.connection_export memo.connection_queue memo.connection_outputs memo.connection_action_retry memo.connections_waiting memo.connection_waiting memo.connection_dismiss memo.connection_remove memo.connection_batch_preview memo.connection_batch_commit'.split())
 ITEM_FIELDS={'source_key','title','authors','year','doi','abstract','path','item_key','attachment_key','library_id','version',
              'annotations','warnings','attachment_suggestions','group_id','note_key','note','tags','citation_key','problem',
              'creators','short_title','date'}
@@ -125,6 +127,10 @@ class Connections:
         # An analysis asked of a card: the desktop queues it (desktop_connections.py bind) and follows its task.
         self.analysis_submit = None
         self.processing_bibliography = None  # a processed paper's bibliography changed in the app: its short name follows
+        # What a batch of papers would run (batch_processing.py): the job shape a task started now freezes, and whether
+        # the library has a card of a file (by its sha256).
+        self.processing_plan = None
+        self.has_card = None
         self.on_waiting = None  # called by the desktop's pump when an app sent papers to look through (product_api.py)
         self.said_online, self.said_waiting = float('-inf'), set()
 
@@ -1179,5 +1185,7 @@ class Connections:
                    'memo.connection_export': self.export, 'memo.connection_queue': self.queue, 'memo.connection_outputs': self.outputs,
                    'memo.connection_action_retry': self.action_retry, 'memo.connections_waiting': self.sent,
                    'memo.connection_waiting': self.waiting,
-                   'memo.connection_dismiss': self.dismiss, 'memo.connection_remove': self.remove}
+                   'memo.connection_dismiss': self.dismiss, 'memo.connection_remove': self.remove,
+                   'memo.connection_batch_preview': lambda **q: batch_processing.preview(self.ws, **q),
+                   'memo.connection_batch_commit': lambda **q: batch_processing.commit(self.ws, **q)}
         return methods[method](**p)
