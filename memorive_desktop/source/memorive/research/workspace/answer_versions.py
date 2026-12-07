@@ -237,9 +237,9 @@ class AnswerVersions:
         return self.enqueue(thread_id, question['text'], request_id, output_language=output_language, retry=retry)
 
     def enqueue(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None,
-                path_token_expected=None, retry=None, output_language=None):
+                path_token_expected=None, retry=None, output_language=None, withheld=()):
         """The same request id returns the same job. retry: answer an earlier question again with its frozen
-        inputs.
+        inputs. withheld: material left out of the conversation's for this question (without artifact_ids).
         """
         if not isinstance(question, str) or not question.strip() or len(question) > 8000:
             raise ValueError('QUESTION_INVALID')
@@ -250,6 +250,8 @@ class AnswerVersions:
                                    style=retry['style_override'] if retry else None))
         if output_language is not None:
             request_hash = digest([request_hash, output_language])
+        if withheld:
+            request_hash = digest([request_hash, sorted(withheld)])
         identity = 'research-' + digest([thread_id, request_id])[:24]
         with self.ws.lock:
             if self.ws.closed:
@@ -283,7 +285,7 @@ class AnswerVersions:
                 if retry:
                     inputs = self._inputs_of_retried_answer(retry)
                 else:
-                    inputs = self._inputs_now(thread, artifact_ids, agent_profile_ref, defaults, saved_policy, db)
+                    inputs = self._inputs_now(thread, artifact_ids, agent_profile_ref, defaults, saved_policy, db, withheld)
                 selected = inputs['selected']
                 if selected is not None:
                     self._check_material(thread, selected, explicit=artifact_ids is not None, db=db)
@@ -327,13 +329,13 @@ class AnswerVersions:
                 'memory_snapshot': copy.deepcopy(generation['context']['confirmed_memory']),
                 'weight_policy': copy.deepcopy(generation['weight_policy'])}
 
-    def _inputs_now(self, thread, artifact_ids, agent_profile_ref, defaults, saved_policy, db):
+    def _inputs_now(self, thread, artifact_ids, agent_profile_ref, defaults, saved_policy, db, withheld=()):
         """What a new question is answered with: the conversation's model (or the agent's), the user's
         answer style, the confirmed memories, the selected material and the ranking weights. named: when the
         conversation draws on its whole project, the material it names itself; None when all of it was chosen."""
         selected, named = artifact_ids, None
         if artifact_ids is None:
-            selected = self.ws.attachments.scope_ids(thread, db=db)
+            selected = [i for i in self.ws.attachments.scope_ids(thread, db=db) if i not in withheld]
             if self.ws.attachments.includes_project(thread):
                 named = [i for i in thread.get('artifact_ids', []) if i in set(selected)]
         settings = dict(defaults, profile_ref=thread.get('profile_ref', defaults['profile_ref']))

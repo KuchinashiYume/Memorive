@@ -1,8 +1,11 @@
 """The Zotero highlights, comments and reading notes of a project, as one Agent's client may see them.
 
 A Zotero connection brings a paper's highlights and comments (material 'annotation', an excerpt each) and its reading
-notes (material 'note') in with the paper when the user picks the paper in the connection's preview: that is what syncs
-them to this computer (connections.py). What a client may do with them is granted apart, in the client's private_notes,
+notes (a document of its own, with a note_key) in with the paper when the user picks the paper in the connection's
+preview: that is what syncs them to this computer (connections.py). They are the reader's own by where they came from:
+every material of a reading note (its text, and its title and tags when it has tags), and the highlights and comments of a
+paper; a file of the paper is not, whatever it is (a PDF, a saved web page). What a client may do with them is granted
+apart, in the client's private_notes,
 for one Zotero connection, which is of one project: {connection_id, read, model}. read: the client may read them. model:
 Memorive may also send them to a model for it (a question it queues, a search that asks a model); it needs read, and the
 client's model permission. A client made before has none, a grant of every project gives none, and another project's
@@ -32,7 +35,6 @@ from memorive.research.workspace.store import digest
 # evidence.py and research_ranking.py import this module: what the listing of notes needs of the workspace's modules
 # is imported where it is used.
 
-PRIVATE = frozenset({'annotation', 'note'})  # what of a Zotero connection is the reader's own
 NOTE_CHARS = 4000  # of a reading note in a list; memo.read_evidence reads the rest by its evidence_ids
 _view = contextvars.ContextVar('private_notes_view', default=None)
 
@@ -40,19 +42,25 @@ _view = contextvars.ContextVar('private_notes_view', default=None)
 def connection_of(artifact):
     """The Zotero connection a material of the reader's own came through, else None."""
     binding = artifact.get('source_binding') or {}
-    return binding['connection_id'] if binding.get('provider') == 'zotero' and binding.get('material') in PRIVATE else None
+    if binding.get('provider') != 'zotero' or not (binding.get('note_key') or binding.get('material') == 'annotation'):
+        return None
+    return binding['connection_id']
 
 
-def checked(ws, grants, projects):
-    """A client's private_notes as saved: Zotero connections of its projects, each once; model needs read."""
+def checked(ws, grants, projects, had=()):
+    """A client's private_notes as saved: Zotero connections of its projects, each once; model needs read. A grant the
+    client had (had) of a connection removed since or of a project it has no more is dropped, so that giving the project
+    back gives none; one given anew there is refused."""
     if not isinstance(grants, list) or len(grants) > 100:
         raise ValueError('CLIENT_PRIVATE_NOTES_INVALID')
-    kept = {}
+    kept, had = {}, {g['connection_id'] for g in had}
     for grant in grants:
         if (not isinstance(grant, dict) or set(grant) != {'connection_id', 'read', 'model'}
                 or not isinstance(grant['connection_id'], str) or grant['connection_id'] in kept
                 or type(grant['read']) is not bool or type(grant['model']) is not bool or grant['model'] and not grant['read']):
             raise ValueError('CLIENT_PRIVATE_NOTES_INVALID')
+        if grant['connection_id'] in had and (ws.store.get('connection', grant['connection_id']) or {}).get('project') not in projects:
+            continue
         connection = ws.connections.connection(grant['connection_id'], False)
         if connection['provider'] != 'zotero' or connection['project'] not in projects:
             raise ValueError('CLIENT_CONNECTION_SCOPE_INVALID')
@@ -83,9 +91,11 @@ class View:
             return 'PRIVATE_NOTES_REVOKED' if grant and not grant['read'] else 'EVIDENCE_NOT_FOUND'
         if artifact.get('kind') != 'derived':
             return None
-        for parent in artifact.get('parents') or []:  # knowledge holds what it was made from
-            row = db.execute('SELECT artifact_id FROM chunks WHERE id=?', (parent['id'],)).fetchone()
-            source = row and self.store.get('artifact', row['artifact_id'], db=db)
+        # Knowledge holds what it was made from, by material: the excerpts of a note edited since are not there any more.
+        for parent in artifact.get('parents') or []:
+            row = None if parent.get('artifact_id') else db.execute('SELECT artifact_id FROM chunks WHERE id=?', (parent['id'],)).fetchone()
+            identity = parent.get('artifact_id') or row and row['artifact_id']
+            source = identity and self.store.get('artifact', identity, db=db)
             if source and self.refusal(source, db):
                 return 'EVIDENCE_NOT_FOUND'
         return None
@@ -113,6 +123,22 @@ def refusal(store, artifact, db=None):
         with store.read() as conn:
             return view.refusal(artifact, conn)
     return view.refusal(artifact, db)
+
+
+def excerpt_refusal(store, project, excerpt, db):
+    """refusal() of the material of an excerpt as a work record keeps it (id, content_hash, page, line_start, line_end),
+    also when the excerpt is not there any more, as after its note was edited: an excerpt's id is made of its material's
+    id and of these (evidence.excerpts_of)."""
+    view = _view.get()
+    if view is None:
+        return None
+    row = db.execute('SELECT artifact_id FROM chunks WHERE id=?', (excerpt['id'],)).fetchone()
+    if row:
+        artifact = store.get('artifact', row['artifact_id'], db=db)
+        return artifact and view.refusal(artifact, db)
+    made = [excerpt.get(k) for k in ('content_hash', 'page', 'line_start', 'line_end')]
+    return next((view.refusal(a, db) for a in store.list('artifact', project, db=db)
+                 if connection_of(a) and excerpt['id'] == 'ev_' + digest([a['id'], *made])[:32]), None)
 
 
 def withheld(connection):

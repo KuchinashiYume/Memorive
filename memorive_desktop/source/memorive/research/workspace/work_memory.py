@@ -9,6 +9,7 @@ search goes by words alone.
 from datetime import datetime
 from pathlib import Path
 
+from memorive.research.workspace.private_notes import excerpt_refusal
 from memorive.research.workspace.store import now, uid
 from memorive.research.workspace.work_files import INBOX, empty_inbox, inbox_notes, state_after_commit, user_conventions
 
@@ -351,13 +352,19 @@ class WorkMemory:
 
     def _shown(self, project, records):
         """Records as an agent is shown them, each excerpt they rest on read again: one that is not the excerpt the
-        record was written from says so (state changed or gone), and the record counts them."""
+        record was written from says so (state changed or gone), and the record counts them. Of an excerpt of the
+        reader's own Zotero notes the agent may not see, it is not told the title (a note's is its first line)."""
         shown = [_shown_record(r) for r in records]
         if not any(one.get('evidence') for one in shown):
             return shown
+
+        def read_again(e, db):
+            if not (state := self.evidence_state(project, e, db)):
+                return e
+            return dict({k: v for k, v in e.items() if k != 'title'} if excerpt_refusal(self.store, project, e, db) else e, state=state)
         with self.store.read() as db:
             for one in shown:
-                marked = [dict(e, state=s) if (s := self.evidence_state(project, e, db)) else e for e in one.get('evidence', [])]
+                marked = [read_again(e, db) for e in one.get('evidence', [])]
                 if any('state' in e for e in marked):
                     one['evidence'] = marked
                     for state, key in ((EVIDENCE_CHANGED, 'evidence_changed'), (EVIDENCE_GONE, 'evidence_gone')):

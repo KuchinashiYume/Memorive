@@ -26,7 +26,7 @@ SCOPES=('read','events','import','draft','export','writeback','automation','mode
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out. So may
 # 'private_notes', the grants of the reader's own Zotero notes (private_notes.py), which no field list here names: a
-# client saved without it keeps the grants it had.
+# client saved without it keeps the grants it had, of the projects it still has (private_notes.checked).
 AGENTS=tuple(a['id'] for a in KNOWN_AGENTS)
 CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
 ALL_PROJECTS=['*']  # a client's projects: every project, also those made later
@@ -133,7 +133,8 @@ class DeveloperAPI:
         old=self.store.get('developer_client',client_id) if client_id else {}
         if old is None:
             raise ValueError('CLIENT_NOT_FOUND')
-        notes=private_notes.checked(self.ws,config['private_notes'],granted) if 'private_notes' in config else old.get('private_notes',[])
+        had=old.get('private_notes',[])
+        notes=private_notes.checked(self.ws,config.get('private_notes',had),granted,had)
         return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip(),agent=config.get('agent',old.get('agent','')),
             private_notes=notes),expected=expected_revision,db=db)
     def synced_notes(self,connection):

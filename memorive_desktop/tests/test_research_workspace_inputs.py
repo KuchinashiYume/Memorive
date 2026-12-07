@@ -170,7 +170,7 @@ def test_hand_to_the_agent_runs_on_a_command_line_of_the_chosen_agent(tmp_path, 
         ws.settings_save({"agent": agent, "custom_agents": [{"id": "custom-my-agent", "name": "My agent", "kind": "cli"}]},
                          ws.settings()["revision"])
         ws.agent_model = object()
-        ws.ask = lambda thread_id, question, request_id, artifact_ids, agent_profile_ref: agent_profile_ref
+        ws.ask = lambda thread_id, question, request_id, artifact_ids, agent_profile_ref, **_: agent_profile_ref
         try:
             result = ws.agent_dispatch("thread", "Why?", "request-0001", chosen)
         except ValueError as error:
@@ -200,7 +200,7 @@ def test_hand_to_an_agent_of_the_access_list(tmp_path, agent, catalog, runs_on):
         config = {"name": "Agent", "enabled": True, "agent": agent, "projects": ["*"], "connection_ids": [], "scopes": ["read"]}
         client = ws.developer.save(config)
         ws.agent_model = object()
-        ws.ask = lambda thread_id, question, request_id, artifact_ids, agent_profile_ref: agent_profile_ref
+        ws.ask = lambda thread_id, question, request_id, artifact_ids, agent_profile_ref, **_: agent_profile_ref
         try:
             result = ws.call("memo.agent_dispatch", {"thread_id": "thread", "question": "Why?", "request_id": "request-0001",
                                                      "agent": client["id"]}, desktop=True)

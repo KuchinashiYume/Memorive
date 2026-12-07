@@ -1130,12 +1130,16 @@ class Connections:
         if action['kind'] in {'ask', 'agent'}:
             asked = action.get('source_ids') or ([document['id']] if document else None)
             materials = self._materials(connection, asked) if asked else None
-            # What of the reader's own Zotero notes Memorive may not send to a model for a client stays out.
+            # What of the reader's own Zotero notes Memorive may not send to a model for a client stays out (held): a
+            # question of the conversation's material, of the whole project too, leaves it out of that; one about some
+            # papers is asked of the rest of theirs, and names only the papers that keep any.
             client = action.get('client_id') and self.ws.developer.client(action['client_id'])
-            held = private_notes.unsendable(self.ws, client, connection['project']) if client else None
-            if held:
-                every = (a['id'] for a in self.store.list('artifact', connection['project']) if a['state'] == 'active' and not a.get('temporary_thread'))
-                materials = [i for i in materials or every if i not in held]
+            held = private_notes.unsendable(self.ws, client, connection['project']) if client else set()
+            if asked and held:
+                asked = [s for s in asked if not (ids := set(self.document(connection, s)['artifact_ids'])) or ids - held]
+                materials = [i for i in materials if i not in held]
+                if not materials:
+                    raise ValueError('DOCUMENT_SCOPE_MISMATCH')
             thread_id, question = action['thread_id'], action['question']
             if thread_id:
                 self.shared_thread(connection, thread_id)
@@ -1150,9 +1154,9 @@ class Connections:
                     language = freeze(self.ws.language_settings_get())
                     question += '\n\n' + choose(language, '只看这些资料：', 'Only these materials: ', '対象の資料：') + '; '.join(
                         self.document(connection, s)['title'] for s in asked)
-                job = self.ws.agent_dispatch(thread_id, question, action['id'], artifact_ids=materials)
+                job = self.ws.agent_dispatch(thread_id, question, action['id'], artifact_ids=materials, withheld=held)
             else:
-                job = self.ws.ask(thread_id, question, action['id'], artifact_ids=materials)
+                job = self.ws.ask(thread_id, question, action['id'], artifact_ids=materials, withheld=held)
             return {'thread_id': thread_id, 'job_id': job['id']}
         if not self.processing_submit:
             raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')
