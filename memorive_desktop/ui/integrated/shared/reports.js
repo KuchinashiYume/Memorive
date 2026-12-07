@@ -130,7 +130,7 @@
     Memorive.settingsBridge?.registerSaveParticipant('report-schedule',{
       isDirty:dirty,validate:valid,save,discard:()=>load(true),afterUnlock:render
     });
-    q('[data-category="notice"]')?.addEventListener('click',()=>load());
+    q('[data-category="application"]')?.addEventListener('click',()=>load());
     window.addEventListener('desktop:settings-locale-change',render);
     new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     render();

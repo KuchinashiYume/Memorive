@@ -526,6 +526,26 @@
     return ids.sort();
   };
 
+  // Older profiles can still decline the window's panel writes. Enable them using the saved
+  // settings and their revision, without collecting or committing any edits in the form.
+  let enablingPanelMemory = null;
+  const enablePanelMemory = () => {
+    if (!enablingPanelMemory) enablingPanelMemory = (async () => {
+      const saved = await call('settings.get_state', {});
+      if (saved.settings.preferences.remember_panel_state) return;
+      saved.settings.preferences.remember_panel_state = true;
+      saved.settings.preferences.restore_last_view = true;
+      const receipt = await call('settings.save', { settings:saved.settings, expected_revision:saved.revision,
+        confirmed_risk_ids:riskIds(saved.settings) });
+      if (state?.revision === saved.revision) {
+        state.revision = receipt.revision;
+        state.settings.preferences.remember_panel_state = true;
+        state.settings.preferences.restore_last_view = true;
+      }
+    })().finally(() => { enablingPanelMemory = null; });
+    return enablingPanelMemory;
+  };
+
   const create = (tag, className, text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -1809,12 +1829,10 @@
       q('#settings-dnd-end').value = preferences.do_not_disturb_end;
       setSwitch('settings-notify-open-task', preferences.notification_open_task);
 
-      setSwitch('settings-restore-view', preferences.restore_last_view);
       setSelect('settings-close-behavior', preferences.close_behavior);
       setSwitch('settings-warn-close', preferences.warn_on_close_running);
       setSwitch('settings-launch-startup', preferences.launch_at_startup);
       setSwitch('settings-background-tasks', preferences.keep_tasks_in_background);
-      setSwitch('settings-remember-panels', preferences.remember_panel_state);
 
       setSelect('settings-proxy-mode', preferences.proxy_mode.toLowerCase());
       q('#settings-proxy-address').value = preferences.proxy_address;
@@ -1987,13 +2005,13 @@
     preferences.do_not_disturb_start = q('#settings-dnd-start').value;
     preferences.do_not_disturb_end = q('#settings-dnd-end').value;
     preferences.notification_open_task = switchValue('settings-notify-open-task');
-    preferences.restore_last_view = switchValue('settings-restore-view');
+    preferences.restore_last_view = true;
     preferences.restore_last_document = false;
     preferences.close_behavior = q('#settings-close-behavior').value;
     preferences.warn_on_close_running = switchValue('settings-warn-close');
     preferences.launch_at_startup = switchValue('settings-launch-startup');
     preferences.keep_tasks_in_background = switchValue('settings-background-tasks');
-    preferences.remember_panel_state = switchValue('settings-remember-panels');
+    preferences.remember_panel_state = true;
     preferences.proxy_mode = q('#settings-proxy-mode').value.toUpperCase();
     preferences.proxy_address = q('#settings-proxy-address').value.trim();
     preferences.request_timeout_seconds = Number.parseInt(q('#settings-request-timeout').value, 10);
@@ -3847,6 +3865,16 @@
     }
   };
 
+  // Use the verification button of the selected service, including its normal validation and busy state.
+  const connectionControl = ref => {
+    if (!ref) return null;
+    const key = CSS.escape(ref);
+    const service = q('[data-validate-api="' + key + '"], [data-validate-cli="' + key + '"]');
+    if (service) return service;
+    const local = localModelsState?.recognized_models?.find(model => model.profile_ref === ref);
+    return local ? q('[data-local-model-verify="' + CSS.escape(local.endpoint_id) + '"]') : null;
+  };
+
   const runApiValidation = async (configId, button) => {
     await bootstrap();
     if (!requireSavedValidationTarget()) return null;
@@ -4515,6 +4543,8 @@
       updateDeveloperLineNumbers(null,elements);
     },
     codeDiff: developerDiff,
+    enablePanelMemory,
+    connectionControl,
     notify: showToast,
     nativeAction,
     methods: SETTINGS_METHODS,
@@ -4584,7 +4614,6 @@
   const startSettings = async () => {
     await bootstrap();
     void refreshConsoleConnection();
-    void resumeWorkflowExam().catch(() => showToast('考试状态待查询 · 重新打开设置可恢复'));
   };
   const refreshConsoleConnection=async()=>{
     const status=q('#settings-console-status');
@@ -4616,7 +4645,7 @@
     }
     finally{await refreshConsoleConnection();}
   });
-  q('[data-category="privacy"]')?.addEventListener('click',refreshConsoleConnection);
+  q('[data-category="network"]')?.addEventListener('click',refreshConsoleConnection);
   window.addEventListener('desktop:settings-locale-change',()=>void refreshConsoleConnection());
   // A first read that failed leaves nothing to show; entering settings again reads once more.
   const startFailed = (error) => showToast(/APPLICATION_SERVICE_NOT_LIVE|DESKTOP_SERVICE_NOT_CONNECTED/.test(String(error?.message))

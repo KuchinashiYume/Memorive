@@ -2,8 +2,8 @@
    selection and the detail panel. Publishes Memorive.messagesView for bridge.js. */
   (() => {
     const root = document.getElementById('desktop-messages-preview');
-    const preview = Memorive.frames.messages;
-    if (!root || !preview) return;
+    if (!root) return;
+    const detailPanel = root.querySelector('#messages-detail');
     const q = (selector) => root.querySelector(selector);
     const qa = (selector) => [...root.querySelectorAll(selector)];
     let mode = 'current';
@@ -62,7 +62,7 @@
     const initializeCard = (card) => {
       const copy = card.querySelector('.desktop-messages-copy');
       if (copy) {
-        copy.setAttribute('aria-controls', 'desktop-right-panel');
+        copy.setAttribute('aria-controls', 'messages-detail');
         copy.setAttribute('aria-expanded', 'false');
       }
       const status = card.querySelector(':scope > .status-dot');
@@ -111,7 +111,7 @@
         card.setAttribute('aria-selected','false');
         card.querySelector('.desktop-messages-copy')?.setAttribute('aria-expanded', 'false');
       });
-      preview.setInspector(false);
+      detailPanel.hidden = true;
       if (restoreFocus && closingCard && !closingCard.hidden) {
         requestAnimationFrame(() => closingCard.querySelector('.desktop-messages-copy')?.focus({ preventScroll:true }));
       }
@@ -131,11 +131,6 @@
       action.classList.remove('desktop-action-external', 'desktop-action-confirm');
       action.classList.add('desktop-toolbar-icon', 'desktop-toolbar-soft', 'desktop-action-' + shape);
       action.dataset.desktopTip = words;
-    };
-    const setStar = (card, on) => {
-      const star = card.querySelector('.desktop-messages-star');
-      star.setAttribute('aria-pressed', String(on));
-      star.setAttribute('aria-label', on ? '取消星标' : '添加星标');
     };
     const ensureHistoryLabel = (card) => {
       let label = card.querySelector('.desktop-messages-history');
@@ -214,13 +209,13 @@
       const confirmCount = selected.filter(eligibleConfirm).length;
       q('#messages-selected').textContent = `已选 ${selected.length} 项`;
       q('#messages-eligibility').textContent = readCount ? ` · 可已读 ${readCount}` : '';
-      q('#messages-star-add').disabled = selected.length === 0;
-      q('#messages-star-remove').disabled = selected.length === 0;
       q('#messages-batch-read').textContent = `标为已读 ${readCount} 条`;
       q('#messages-batch-confirm').textContent = confirmCount ? `确认 ${confirmCount} 条` : '确认可处理消息';
       q('#messages-batch-read').disabled = readCount === 0;
       q('#messages-batch-confirm').disabled = confirmCount === 0;
       const historyMode = mode === 'history';
+      q('#messages-bulk').hidden = historyMode;
+      q('#messages-read').hidden = historyMode;
       q('#messages-batch-read').hidden = historyMode;
       q('#messages-batch-confirm').hidden = historyMode;
     };
@@ -228,7 +223,7 @@
       let visible = 0;
       cards().forEach((card) => {
         renderCardAction(card);
-        const show = mode === 'starred' ? card.querySelector('.desktop-messages-star').getAttribute('aria-pressed') === 'true' : card.dataset.view === mode;
+        const show = card.dataset.view === mode;
         card.hidden = !show;
         if (!show) card.querySelector('.desktop-messages-check').checked = false;
         if (show) visible += 1;
@@ -272,19 +267,11 @@
         card.dataset.attachment = String(Array.isArray(row.attachment_refs) && row.attachment_refs.length > 0);
         card.setAttribute('aria-selected', 'false');
 
-        const starCell = document.createElement('div');
-        starCell.className = 'desktop-messages-starcell';
         const check = document.createElement('input');
         check.className = 'desktop-messages-check';
         check.type = 'checkbox';
         check.dataset.wordsLabel = 'message';
         check.setAttribute('aria-label', `选择消息：${card.dataset.title}`);
-        const star = document.createElement('button');
-        star.className = 'desktop-messages-star desktop-action-star';
-        star.type = 'button';
-        star.setAttribute('aria-pressed', String(row.starred === true));
-        star.setAttribute('aria-label', row.starred === true ? '取消星标' : '添加星标');
-        starCell.append(check, star);
 
         const copy = document.createElement('button');
         copy.className = 'desktop-messages-copy';
@@ -310,7 +297,7 @@
         const action = document.createElement('button');
         action.className = 'desktop-messages-action';
         action.type = 'button';
-        card.append(starCell, copy, time, status, action);
+        card.append(check, copy, time, status, action);
         initializeCard(card);
         return card;
       }));
@@ -318,7 +305,7 @@
       return cards().length;
     };
     const showDetail = (card) => {
-      if (selectedCard === card && preview.app.dataset.right === 'true') {
+      if (selectedCard === card && !detailPanel.hidden) {
         // SAME_MESSAGE_ALREADY_OPEN: keep the current detail state.
         return;
       }
@@ -349,8 +336,8 @@
       q('#messages-detail-confirmed').hidden = current;
       q('#messages-locator-section').hidden = !['red','yellow'].includes(tone);
       q('#messages-attachment').hidden = card.dataset.attachment !== 'true';
-      preview.setInspector(true, { targetRatio:0.4 });
-      requestAnimationFrame(() => q('#messages-title').focus({ preventScroll:true }));
+      detailPanel.hidden = false;
+      requestAnimationFrame(() => q('#messages-title').focus());
     };
     const gotoTarget = (card) => {
       if (card.dataset.targetValid !== 'true') {
@@ -380,13 +367,6 @@
         updateBatch();
         return;
       }
-      const star = event.target.closest('.desktop-messages-star');
-      if (star) {
-        event.stopPropagation();
-        setStar(card, star.getAttribute('aria-pressed') !== 'true');
-        if (mode === 'starred') applyMode(); else updateBatch();
-        return;
-      }
       const action = event.target.closest('.desktop-messages-action');
       if (action) {
         event.stopPropagation();
@@ -409,10 +389,13 @@
       showDetail(card);
       return true;
     };
-    qa('#messages-mode button').forEach((button) => button.addEventListener('click', () => {
-      mode = button.dataset.mode;
+    const setMode = (next) => {
+      if (next === mode) return;
+      if (bulk) q('#messages-bulk').click();
+      mode = next;
       applyMode();
-    }));
+      Memorive.messagesBridge?.switchMode(mode);
+    };
     q('#messages-read').addEventListener('click', () => {
       const eligible = visibleCards().filter(eligibleRead);
       eligible.forEach((card) => {
@@ -445,18 +428,6 @@
     q('#messages-clear-selected').addEventListener('click', () => {
       qa('.desktop-messages-check').forEach((box) => { box.checked = false; });
       updateBatch();
-    });
-    q('#messages-star-add').addEventListener('click', () => {
-      const selected = selectedCards();
-      selected.forEach((card) => setStar(card, true));
-      showToast(`已加星 ${selected.length} 条`);
-      updateBatch();
-    });
-    q('#messages-star-remove').addEventListener('click', () => {
-      const selected = selectedCards();
-      selected.forEach((card) => setStar(card, false));
-      showToast(`已取消 ${selected.length} 条加星`);
-      if (mode === 'starred') applyMode(); else updateBatch();
     });
     q('#messages-batch-read').addEventListener('click', () => {
       const selected = selectedCards();
@@ -520,19 +491,6 @@
       showToast('已找到任务，但未能完整打开对应流程节点，请重试。');
     });
 
-    // The right panel button (and Ctrl+Alt+B): with nothing selected it says what to select; closing the panel
-    // also clears the selection.
-    root.addEventListener('desktop:right-button', (event) => {
-      if (preview.app.dataset.right === 'true') {
-        if (selectedCard) {
-          event.preventDefault();
-          closeDetail({ restoreFocus:true });
-        }
-      } else if (!selectedCard) {
-        event.preventDefault();
-        preview.announce('请先选择一条消息');
-      }
-    });
     applyMode();
     // Language switching updates existing loaded nodes without reads, state writes or detail reopening.
     const projectLoaded=()=>{
@@ -559,6 +517,7 @@
     new MutationObserver(projectLoaded).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     Memorive.messagesView = Object.freeze({
       projectLoaded,
+      setMode,
       renderRows,
       openDetailById,
       showToast,

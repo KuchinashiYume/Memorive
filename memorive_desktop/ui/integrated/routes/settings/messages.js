@@ -1,5 +1,8 @@
 /* Text of the settings page by key: one row per message, zh-CN, en-US, ja-JP (see shared/i18n.js). */
 Memorive.i18n.define({
+  'settings.node.connection': ['测试模型连接', 'Test model connection', 'モデルの接続を確認'],
+  'settings.category.application': ['应用', 'Application', 'アプリ'],
+  'settings.category.network': ['网络与隐私', 'Network and privacy', 'ネットワークとプライバシー'],
   // The code editors of the developer modes.
   'settings.code.weights': ['检索权重 JSON', 'Retrieval weights JSON', '検索の重み JSON'],
   'settings.code.access': ['Agent 接入 JSON', 'Agent access JSON', 'Agent 接続 JSON'],

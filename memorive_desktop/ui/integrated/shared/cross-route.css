@@ -182,6 +182,7 @@ body {
 .desktop-empty-decorated > div { display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .desktop-empty-decorated .empty-mark { display:none; }
 #desktop-tasks-preview .desktop-tasks-listpane { position:relative; }
+#desktop-tasks-preview .desktop-tasks-listpane .desktop-empty-decorated { position:static; }
 #desktop-tasks-preview .desktop-tasks-empty { padding:30px; color:var(--text-secondary); text-align:center; }
 #desktop-tasks-preview .desktop-tasks-empty > div { width:100%; height:100%; }
 .desktop-empty-illustration {

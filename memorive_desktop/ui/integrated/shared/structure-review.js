@@ -200,7 +200,7 @@
     }
   }
   function installSettings(){
-    const target=document.querySelector('#desktop-settings-preview #settings-node-test-row');
+    const target=document.querySelector('#desktop-settings-preview #settings-node-error');
     if(!target)return;
     settingsRoot=node('div',undefined,'desktop-settings-model-setting');
     settingsRoot.id='settings-ingest-structure';
