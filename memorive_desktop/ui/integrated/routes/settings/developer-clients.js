@@ -253,16 +253,16 @@
   send.disabled=!all('read');
   return [row(title,[...differ('read'),count,read]),row(el('span','','aa.notes.model'),[...differ('model'),send])];
  }
- // One agent: its state, its name (in advanced mode with its permission), the copy button, the remove button of one
- // not found, the permission button (advanced mode) and the switch.
+ // One agent: its state (with "desktop app" when its desktop app is here), its name (in advanced mode with its
+ // permission), the copy button, the remove button of one not found, the permission button (advanced mode) and the switch.
  function card(r){
   const c=r.c,on=r.connected,open=mode==='advanced'&&!!c&&opened===r.key;
   const box=el('article','desktop-settings-api-card'),head=el('div','desktop-settings-api-summary'),
     dot=el('span','status-dot '+(failed.has(r.key)?'red':on?'green':'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
     actions=el('span','desktop-settings-inline');
   box.dataset.agent=r.key;
-  const bad=failed.get(r.key);
-  i18n.set(dot,bad?bad.key:on?'aa.on':'aa.off',bad?.values||null,'tip');
+  const bad=failed.get(r.key),state=on?'aa.on':'aa.off';
+  i18n.set(dot,bad?bad.key:r.desktop?'aa.desktop':state,bad?.values||(r.desktop?{state:{key:state}}:null),'tip');
   copy.append(plain(el('strong'),r.name));
   if(mode==='advanced'&&c)copy.append(el('small','',presetLabel(c)));
   if(r.form)actions.append(copyButton(r,'copy:'+r.key));

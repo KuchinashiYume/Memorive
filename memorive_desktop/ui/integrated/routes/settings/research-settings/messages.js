@@ -70,6 +70,7 @@ Memorive.i18n.define({
   'aa.add.exists': ['列表里已有这个 Agent', 'That agent is already listed', 'この Agent はすでに一覧にあります'],
   'aa.on': ['已接入，能读全部项目', 'Connected: it reads every project', '接続済み：すべてのプロジェクトを読み取ります'],
   'aa.off': ['未接入', 'Not connected', '未接続'],
+  'aa.desktop': ['{state}（桌面版）', '{state} (desktop app)', '{state}（デスクトップ版）'],
   'aa.remove': ['移除', 'Remove', '削除'],
   'aa.code': ['接入配置', 'Access configuration', '接続設定'],
   'aa.code.about': ['删掉一个接入，保存时就删除它', 'A client taken out is deleted on save', '消した接続は保存時に削除されます'],
