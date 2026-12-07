@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "53370c13c1a38934496cb83ff636299a96e70ca700c47355b61b56924a2f9723",
-      "bytes": 11036
+      "sha256": "48a29ce2860ffd9d7c9a4cb9b560e2537d2a95a4056f6ff0a52c7e7c3ad3bfd8",
+      "bytes": 11225
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
@@ -362,8 +362,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "ccbad3421631d01eae7246aedda92d6fc48040587ac0f6225e6eff0f2664cbbf",
-      "bytes": 3104032
+      "sha256": "52a0e3e06d27137778e2a18f88e239f09c366f9f11e619c7f65c1fe610f50a0a",
+      "bytes": 3103755
     },
     {
       "path": "product/desktop/console_expressions.py",

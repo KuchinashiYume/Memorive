@@ -65,7 +65,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 - If a condition is missing, list what is missing.
 - Where the original and the card disagree, the original holds: answer from it and tell the user which card entry is wrong and what it says.
 - An entry's `needs_review` only says card-making asked its review to look at the number; `credibility` says what that review found. Report `credibility` (`verified`: matched to the paper; `unknown`: not checked). Neither means the user has accepted the result.
-- End with where the user can check it in the paper's own file: its title as `memo_paper_search` gives it, the page, and the original's words copied from the location's `text` where its `ranges` point (a sentence as written, or a table's caption and the row's name), which the user can search for in the PDF or Word file. The ids are for your calls; leave them out of the answer. With no `locations`, say the place was not found in the paper and give the card's quote as the card's.
+- End with where the user can check it in the paper's own file: its title as `memo_paper_search` gives it, the page, and the original's words copied from the location's `text` where its `ranges` point (a sentence as written, or a table's caption and the row's name), which the user can search for in the PDF or Word file. The ids are for your calls; leave them out of the answer. With no `locations`, go by `gaps`: for `not_located`, say the quote was not found in the paper and give the card's quote as the card's; for `no_quote`, say the card gives no quote, and give a page and the original's words only from an excerpt you read; for `card_only`, see the next section.
 
 ## When the project includes only cards
 
