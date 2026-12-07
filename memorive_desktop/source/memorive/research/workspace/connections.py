@@ -735,7 +735,7 @@ class Connections:
     def outputs(self, connection_id, source_id):
         """What Memorive has for a paper: its source note, processing results, knowledge drafts on it.
         The paper's file and the results' files must still be the ones indexed. The answer names no file of this
-        computer: the record without the paper's path, the results without theirs."""
+        computer: the record without the paper's path or the files its bibliography names, the results without theirs."""
         connection = self.connection(connection_id)
         document = self.document(connection, source_id)
         if document['state'] != 'active':
@@ -771,8 +771,9 @@ class Connections:
                               'markdown': markdown})
         items = [{k: v for k, v in i.items() if k != 'source_path'} | {'markdown': connected_notes.inert(i['markdown'])}
                  for i in items]
-        # result_items: results an earlier version kept in the record, with their paths
-        shown = {k: v for k, v in document.items() if k not in {'path', 'result_items'}}
+        # result_items: results an earlier version kept in the record, with their paths; attachment_suggestions: the
+        # files a .bib or .ris named for an entry (BibTeX file, RIS L1), as they are on this computer
+        shown = {k: v for k, v in document.items() if k not in {'path', 'result_items', 'attachment_suggestions'}}
         return {'document': shown, 'items': items, 'language_context': language}
 
     def _body(self, connection, source_id, output_ids):

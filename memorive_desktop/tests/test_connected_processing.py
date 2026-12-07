@@ -93,6 +93,26 @@ def test_outputs_name_no_file_of_this_computer(desk, tmp_path):
         desk.ws.connections.outputs(desk.connection["id"], desk.source)
 
 
+@pytest.mark.parametrize("name, text", [
+    ("refs.bib", "@article{k12,title={Growth of K12},file={Full Text:C:/Users/someone/Zotero/storage/ABCD1234/paper.pdf:application/pdf}}\n"),
+    ("refs.ris", "TY  - JOUR\nTI  - Growth of K12\nID  - k12\nL1  - C:/Users/someone/Zotero/storage/ABCD1234/paper.pdf\nER  - \n")],
+    ids=["bib", "ris"])
+def test_outputs_name_no_file_a_bibliography_names(desk, tmp_path, name, text):
+    """A .bib or .ris from a reference manager names each entry's PDF where it lies on that computer (BibTeX file, RIS
+    L1); the record keeps it as a suggestion, memo.outputs gives the entry without it."""
+    folder = tmp_path / "references"
+    folder.mkdir()
+    (folder / name).write_text(text, encoding="utf-8")
+    api = desk.ws.connections
+    connection = api.save("default", "References", "bibliography", str(folder))
+    preview = api.preview(connection["id"], bibliography=str(folder / name))
+    api.commit(preview["id"], preview["preview_hash"])
+    [document] = [d for d in desk.ws.store.list("connector_document", "default") if d["connection_id"] == connection["id"]]
+    assert document["attachment_suggestions"] == ["C:/Users/someone/Zotero/storage/ABCD1234/paper.pdf"]
+    shown = api.outputs(connection["id"], document["id"])["document"]
+    assert shown["title"] == "Growth of K12" and not {"path", "attachment_suggestions"} & set(shown)
+
+
 def test_what_an_earlier_version_gave_two_papers_in_common_is_parted_when_the_desktop_starts(desk):
     other = dict(desk.document(), source_key="other.md")
     desk.ws.store.put("connector_document", "src_other", "default", {k: v for k, v in other.items() if k not in {"id", "revision"}})
