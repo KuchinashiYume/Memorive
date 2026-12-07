@@ -42,18 +42,23 @@ def test_an_empty_or_malformed_comparison_entry_is_dropped(entry):
     assert _clean({"comparison_context": [entry]})["comparison_context"] == []
 
 
-def test_a_comparison_keeps_its_own_anchors_on_real_chunks_with_real_quotes():
+def test_a_comparison_keeps_its_own_anchors_on_real_chunks_with_real_quotes(monkeypatch):
+    copies = []
+    monkeypatch.setattr(distill, "_reanchor_reply", lambda prompt, paper_id, path: copies.append(path) or {"quote": None})
     texts = {"c1": "ResNet-152 has lower error than VGG-16 on ImageNet.", "c2": "Table 4. Error rates."}
     meta = {"c1": {"section_path": "4. Experiments", "page_start": 6}}
     [entry] = distill._validate_aux({"comparison_context": [{"object": "ImageNet error", "groups": ["ResNet", "VGG"],
         "anchors": [{"chunk_id": "c1", "quote": "lower error than VGG-16"}, {"chunk_id": "c9", "quote": None},
                     {"chunk_id": "c2", "quote": "Table 5"}, {"chunk_id": "c1", "quote": "lower error than VGG-16"}]}]},
         REAL, "P1", "en", chunk_texts=texts, meta=meta)["comparison_context"]
-    # A made-up chunk goes, a quote its chunk does not hold becomes null, a repeat goes; no page is guessed.
+    # A made-up chunk goes, a quote its chunk does not hold gets one re-copy (here without one) and says why, a
+    # repeat goes; no page is guessed.
     assert entry["anchors"] == [
         {"chunk_id": "c1", "quote": "lower error than VGG-16", "section_page": "4. Experiments p.6"},
-        {"chunk_id": "c2", "quote": None, "section_page": distill.key_data_labels("en")["not_given"]},
+        {"chunk_id": "c2", "quote": None, "section_page": distill.key_data_labels("en")["not_given"],
+         "quote_gap": "several_passages"},
     ]
+    assert copies == ["comparison_context[0].anchors.quote"]
     [bare] = _clean({"comparison_context": [{"object": "sludge"}]})["comparison_context"]
     assert bare["anchors"] == []
 

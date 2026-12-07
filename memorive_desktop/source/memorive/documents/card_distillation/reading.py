@@ -21,7 +21,7 @@ import re
 
 from memorive.documents.card_distillation.card import (
     CRED_UNKNOWN, KEY_DATA_SAMPLE_SLOTS, KEY_DATA_STAT_SLOTS, _KEY_DATA_LABELS)
-from memorive.documents.card_distillation.entries import card_fields, field_anchors
+from memorive.documents.card_distillation.entries import COMPARISON_STATE, card_fields, field_anchors
 
 # What the view shows above the fold, in the order shown, and what it keeps for the "more" part.
 FIRST_FIELDS = ('research_question', 'key_results')
@@ -69,14 +69,9 @@ def card_view(card, chunk_places=None):
         items = [str(v) for v in value if str(v).strip()] if isinstance(value, list) else (
             [str(value)] if value not in (None, '') and str(value).strip() else [])
         check = checks.get(name) if isinstance(checks.get(name), dict) else {}
-        sources = [_place(a, known) for a in anchors.get(name, [])]
-        # A passage the field quotes is shown once, as exact, before the passages it was only drawn from.
-        quoted = {s['chunk_id'] for s in sources if s['state'] == 'exact'}
-        sources = [s for s in sources if s['state'] == 'exact'] + [
-            s for s in sources if s['state'] != 'exact' and (s['chunk_id'] not in quoted or not s['chunk_id'])]
         return {'field': name, 'items': items, 'list': isinstance(value, list),
                 'checked': str(check.get('credibility') or CRED_UNKNOWN), 'check_note': check.get('note'),
-                'sources': list({(s['chunk_id'] or s.get('label'), s['state']): s for s in sources}.values())}
+                'sources': _sources(anchors.get(name, []), known)}
 
     aux = fields.get('author_limitations_outlook')
     aux = aux if isinstance(aux, dict) else {}
@@ -93,9 +88,7 @@ def card_view(card, chunk_places=None):
         'conditions': field('boundary_conditions'),
         'more': [field(name) for name in MORE_FIELDS],
         'outlook': [_quoted(entry, known) for entry in aux.get('outlook') or []],
-        # A comparison's own anchors (v7) are its entry's (entries.py); the view shows its parts.
-        'comparisons': [{k: [str(x) for x in v] if isinstance(v, list) else _plain(v)
-                         for k, v in entry.items() if k != 'anchors' and not _missing(v)}
+        'comparisons': [_comparison(entry, known)
                         for entry in _comparisons(fields.get('comparison_context')) if isinstance(entry, dict)],
         'machine': {name: fields[name] for name in MACHINE_FIELDS if name in fields},
         'chunks_known': bool(known),
@@ -114,9 +107,28 @@ def cited_places(card, rows):
     return {cid: known[cid] for cid in set(_chunks_of(view)) if cid in known} if view else {}
 
 
+def _sources(anchors, known):
+    """The places of a part's anchors: a passage the part quotes once, as exact, before the passages it was only
+    drawn from."""
+    sources = [_place(a, known) for a in anchors if isinstance(a, dict)]
+    quoted = {s['chunk_id'] for s in sources if s['state'] == 'exact'}
+    sources = [s for s in sources if s['state'] == 'exact'] + [
+        s for s in sources if s['state'] != 'exact' and (s['chunk_id'] not in quoted or not s['chunk_id'])]
+    return list({(s['chunk_id'] or s.get('label'), s['state']): s for s in sources}.values())
+
+
 def _comparisons(value):
     # v4 cards wrote one comparison as a mapping; later cards write a list.
     return [value] if isinstance(value, dict) else value or []
+
+
+def _comparison(entry, known):
+    """A comparison's parts as written, how it was checked and the places of its own anchors (none before v7)."""
+    parts = {k: [str(x) for x in v] if isinstance(v, list) else _plain(v)
+             for k, v in entry.items() if k not in COMPARISON_STATE and not _missing(v)}
+    own = entry.get('anchors') if isinstance(entry.get('anchors'), list) else []
+    return {**parts, 'checked': str(entry.get('credibility') or CRED_UNKNOWN), 'check_note': entry.get('credibility_note'),
+            'sources': _sources(own, known)}
 
 
 def _missing(value):

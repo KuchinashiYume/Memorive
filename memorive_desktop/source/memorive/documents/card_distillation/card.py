@@ -341,9 +341,11 @@ def finalize_card_after_repair(
     field_credibility: dict,
     omissions: list,
     completion_status: str,
+    comparison_credibility: list | None = None,
 ) -> Path:
     """The only writer of the final card after the review's repair. A payload that is incomplete or
-    inconsistent leaves the card byte for byte as it was.
+    inconsistent leaves the card byte for byte as it was. comparison_credibility: [{credibility, note, danger}]
+    in comparison_context order, written on each comparison as a key_data entry has it.
     """
     card_path = Path(card_path)
     if completion_status not in FINAL_COMPLETION_STATUSES:
@@ -448,6 +450,14 @@ def finalize_card_after_repair(
         raise ValueError("source_anchor must be an object")
     source_anchor["by_field"] = {field: [dict(anchor) for anchor in by_field[field]] for field in CONTENT_FIELDS}
     fm["key_data"] = [dict(item) for item in key_data]
+    comparisons = fm.get("comparison_context")
+    if comparison_credibility is not None and isinstance(comparisons, list):
+        if len(comparison_credibility) != len(comparisons):
+            raise ValueError("comparison_credibility must name every comparison")
+        for entry, check in zip(comparisons, comparison_credibility):
+            if isinstance(entry, dict):
+                entry.update(credibility=check["credibility"], credibility_note=check.get("note"),
+                             danger=check.get("danger"))
     fm["field_credibility"] = field_credibility
     fm["completion_status"] = completion_status
     fm["omissions"] = omissions

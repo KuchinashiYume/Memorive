@@ -36,6 +36,7 @@ from memorive.models.gateway.errors import GatewayError
 from memorive.models.gateway.prompts import PROMPT_DIR
 from memorive.platform.logs import log_reason
 
+from memorive.documents.card_review import grading as _grading
 from memorive.documents.card_review import report as _report
 from memorive.documents.card_review import transcription as _tx
 from memorive.documents.card_review.errors import BatchContractExhausted
@@ -52,6 +53,7 @@ _VALID_RULES = frozenset(f"R{i}" for i in range(1, 10))
 _ACTIONS = frozenset({"replace", "reanchor", "drop"})
 _DROP_DISPOSITIONS = frozenset({"source_conflict", "missing_anchor", "unrecoverable"})
 _KEY_DATA_LOCATION_RE = re.compile(r"^key_data\[(\d+)]$")
+_COMPARISON_LOCATION_RE = re.compile(r"^comparison_context\[(\d+)]$")
 _ITEM_PREFIX_RE = re.compile(r"^item_index=(\d+)\s*[；;]\s*")
 _TOKEN_RE = re.compile(r"(?u)\b[^\W_]{3,}\b")
 _PROMPT_PATH = PROMPT_DIR / "distill_repair" / "v2.md"
@@ -775,7 +777,8 @@ def _initial_review(
     bypass_cache: bool,
     counts: dict[str, int],
 ) -> tuple[list[dict], list[Problem], list[str], dict, dict]:
-    subjects = _tx._expand_absence_scope(_tx._collect_subjects(fm), chunk_texts)
+    chunk_rows = _tx._load_chunks(card_path)
+    subjects = _tx._review_subjects(fm, chunk_rows)
     eligible = []
     malformed = []
     checked_locations = []
@@ -805,7 +808,12 @@ def _initial_review(
 
     checkpoint_root = card_path.parent / ".evidence_review_node04_batches"
     checkpoint_root.mkdir(parents=True, exist_ok=True)
-    all_rows, all_problems = [], list(malformed)
+    # A stated lead the tables of its section contradict is worked out, not asked of the model, and goes in the
+    # report only: it is marked on the card, not repaired (_conflicts_with_tables).
+    all_rows = []
+    all_problems = list(malformed) + _tx._quote_gap_problems(fm) + [
+        problem for row, problem in _tx._table_lead_conflicts(fm, chunk_rows) if row["location"] in by_location]
+    reviewed = []                                   # (items, rows, problems) of each batch
     for batch_index, batch_subjects in enumerate(batches):
         batch_input = _tx._build_batch_input(batch_subjects, chunk_texts)
         batch_expected_locations = [subject.location for subject in batch_subjects]
@@ -875,8 +883,21 @@ def _initial_review(
                 payload, ensure_ascii=False, sort_keys=True,
                 separators=(",", ":")
             ).encode("utf-8") + b"\n")
-        all_rows.extend(rows)
-        all_problems.extend(problems)
+        reviewed.append((batch_expected_items, rows, problems))
+    # An item reviewed in shards (_tx._partition_batch_subjects) is missing from the paper only when every shard
+    # finds it missing: a shard is not the whole paper, and the shard that holds the item's sentence has it.
+    shards, missing = defaultdict(int), defaultdict(int)
+    for items, rows, _problems in reviewed:
+        for key in {(location, index) for location, indexes in items.items() for index in indexes}:
+            shards[key] += 1
+        for key in {_row_key(row) for row in rows if row.get("rule") == "R8"}:
+            missing[key] += 1
+    found = {key for key, count in shards.items() if count > 1 and missing[key] < count}
+    found_at = {location for location, _index in found}
+    for _items, rows, problems in reviewed:
+        all_rows.extend(row for row in rows if row.get("rule") != "R8" or _row_key(row) not in found)
+        all_problems.extend(problem for problem in problems if problem.kind != "R8" or problem.location not in found_at
+                            or (problem.location, _problem_item_index(problem)) not in found)
     unique_rows = []
     seen_rows = set()
     for row in all_rows:
@@ -975,7 +996,10 @@ def _final_payload(
     omissions: list[dict],
     checked_locations: set[str],
     retained_clauses: dict | None = None,
+    conflicts: dict | None = None,
 ) -> tuple[dict, dict, list, dict]:
+    """conflicts: the problem of each key number whose stated lead the tables give to another work, by location
+    (_conflicts_with_tables); the number is kept and marked."""
     # System warnings follow the Card's language; scientific field values and
     # omission provenance are left intact.
     chinese = detect_card_lang(original.get(field) for field in CONTENT_FIELDS) == 'zh'
@@ -1014,6 +1038,10 @@ def _final_payload(
         item["credibility"] = CRED_VERIFIED if location in checked_locations else CRED_UNKNOWN
         item["credibility_note"] = None
         item["danger"] = None if location in checked_locations else unknown_number
+        if location in (conflicts or {}):
+            grade = _grading._grade_one(CRED_FLAGGED, [conflicts[location]], _review_note([conflicts[location]]),
+                                        numeric=True, language=_grading._card_language(original))
+            item.update(credibility=grade["credibility"], credibility_note=grade["note"], danger=grade["danger"])
         key_data.append(item)
 
     omission_counts = defaultdict(int)
@@ -1054,6 +1082,44 @@ def _final_payload(
                 "danger": unknown_field,
             }
     return fields, by_field, key_data, field_credibility
+
+
+def _comparison_credibility(fm: dict, problems: list[Problem], checked_locations: set[str]) -> list[dict]:
+    """Each comparison's credibility, in comparison_context order, from the first review as grading.py grades a
+    field: flagged with what the review found, verified, or unknown when it was not checked."""
+    comparisons = fm.get("comparison_context")
+    language = _grading._card_language(fm)
+    out = []
+    for index, _entry in enumerate(comparisons if isinstance(comparisons, list) else []):
+        location = f"comparison_context[{index}]"
+        found = _grading._r_problems([problem for problem in problems if problem.location == location])
+        cred = _grading._classify(found)[0] if location in checked_locations else None
+        out.append(_grading._grade_one(cred, found, _review_note(found) if cred else None, numeric=False,
+                                       language=language))
+    return out
+
+
+def _conflicts_with_tables(card_path: Path, working: dict, checked_locations) -> dict:
+    """The problem of each checked key number whose stated lead the tables of its section give to another work
+    (_tx._table_lead_conflicts), as the card stands after repair, by location. The card copied the paper's text,
+    so there is nothing to repair; it is marked for a person, like a comparison."""
+    return {row["location"]: problem for row, problem in _tx._table_lead_conflicts(working, _tx._load_chunks(card_path))
+            if row["location"] in checked_locations}
+
+
+def _review_note(found: list[Problem]) -> str | None:
+    """What the review found on a comparison or a key number, in the card's and the paper's own words: the rule, the
+    card's words and the paper's. The review's explanations are Chinese, which an English paper's card must not gain
+    (delivery refuses such a card)."""
+    parts = []
+    for problem in found[:3]:
+        try:
+            evidence = json.loads(problem.quote or "{}")
+        except ValueError:
+            evidence = {}
+        words = [" ".join(str(evidence[key]).split())[:160] for key in ("card_quote", "source_quote") if evidence.get(key)]
+        parts.append(f"[{problem.kind}] " + " ≠ ".join(f"«{text}»" for text in words))
+    return " ‖ ".join(parts) or None
 
 
 def _counted_verify_calls(call_verify, locations, bypass_cache, counts, counter):
@@ -1236,7 +1302,7 @@ def _keep_unaffected_clauses(fm, repair_rows, omissions):
 
 
 def _admit_card(card_path, *, initial_report_id, final_report_id, fields, by_field, key_data,
-                field_credibility, omissions):
+                field_credibility, omissions, comparison_credibility=None):
     """Returns the completion status, the admission reason and the path of a copy of the card as it was."""
     completion_status = "passed_with_omissions" if omissions else "complete"
 
@@ -1254,6 +1320,7 @@ def _admit_card(card_path, *, initial_report_id, final_report_id, fields, by_fie
         field_credibility=field_credibility,
         omissions=omissions,
         completion_status=completion_status,
+        comparison_credibility=comparison_credibility,
     )
     reason = (
         "EVIDENCE_REVIEW 单轮返修准入:配置模型整卡初审→蒸馏模型有界分块返修→"
@@ -1316,7 +1383,9 @@ def repair_and_admit(
         suffix="initial",
     )
     _report.write_report(initial_report)
-    repair_rows = [row for row in initial_rows if row.get("rule") in _VALID_RULES]
+    # A comparison is not repaired: what the review found stays on it for a person (_comparison_credibility).
+    repair_rows = [row for row in initial_rows if row.get("rule") in _VALID_RULES
+                   and not _COMPARISON_LOCATION_RE.fullmatch(str(row.get("location")))]
     repairs = []
     working = copy.deepcopy(fm)
     dropped: set[tuple[str, int]] = set()
@@ -1373,6 +1442,7 @@ def repair_and_admit(
         omissions,
         set(checked_locations),
         retained_clauses,
+        _conflicts_with_tables(card_path, working, set(checked_locations)),
     )
     if not any(value for value in fields.values()) and not key_data:
         return RepairAdmitResult(
@@ -1389,6 +1459,7 @@ def repair_and_admit(
         card_path, initial_report_id=initial_report.report_id, final_report_id=final_report_id,
         fields=fields, by_field=by_field, key_data=key_data, field_credibility=field_credibility,
         omissions=omissions,
+        comparison_credibility=_comparison_credibility(fm, initial_problems, set(checked_locations)),
     )
 
     verify_provider, verify_model = _tx._verify_slot()

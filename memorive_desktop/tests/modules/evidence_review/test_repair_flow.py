@@ -19,6 +19,7 @@ from memorive.documents.card_distillation.config import CARD_SCHEMA_VERSION
 import memorive.documents.card_review as card_review
 from memorive.documents.card_review import repair_flow
 from memorive.documents.card_review.repair_flow import repair_and_admit
+from memorive.documents.card_review.report import read_report
 from memorive.models.gateway.errors import DependencyError
 
 
@@ -294,6 +295,85 @@ class RepairFlowTest(unittest.TestCase):
         self.assertEqual([(o["location"], o["report_item_index"]) for o in result.omissions],
                          [("by_field.method", 0), ("by_field.method", 1)])
         self.assertIsNone(_frontmatter(self.card)["method"])
+
+    def test_a_flagged_comparison_is_left_for_a_person_and_missing_quotes_are_listed(self) -> None:
+        fm = _frontmatter(self.card)
+        fm["comparison_context"] = [{
+            "object": "test versus control", "condition": "five reactors", "groups": ["test", "control"],
+            "scale": "Not given",
+            "anchors": [{"chunk_id": "Paper#c1", "quote": "The methods used eight reactors under mesophilic operation."}],
+        }]
+        write_card(self.card, fm, overwrite=True)
+        conflict = {"location": "comparison_context[0]", "item_index": 0, "rule": "R5", "card_quote": "five reactors",
+                    "source_quote": "eight reactors", "evidence_relation": "direct_conflict"}
+        repairs: list[str] = []
+        result = repair_and_admit(self.card, call_verify=self._reviewer([conflict]), call_distill=self._repairer(repairs))
+        # Nothing is repaired: the comparison keeps what the review found, with its words as the card wrote them.
+        self.assertEqual((result.outcome, result.completion_status, repairs), ("active", "complete", []))
+        comparison = _frontmatter(self.card)["comparison_context"][0]
+        self.assertEqual((comparison["condition"], comparison["credibility"]), ("five reactors", "flagged"))
+        # In the card's and the paper's words only: an English card gains no Chinese from the review.
+        self.assertEqual(comparison["credibility_note"], "[R5] «five reactors» ≠ «eight reactors»")
+        self.assertIn("«five reactors»", comparison["danger"])
+        # Every anchor of the fixture has no quote: each is a warning, which leaves the verdict to the rules.
+        report = read_report(result.initial_report_id)
+        gaps = [(p["location"], p["severity"]) for p in report["problems"] if p["kind"] == "quote_gap"]
+        self.assertEqual(gaps, [(f"by_field.{f}.anchors[0]", "warn") for f in CONTENT_FIELDS])
+        self.assertEqual(report["verdict"], "FAIL")                         # for the R5 of the comparison
+
+    def _rewrite_chunks(self, rows) -> None:
+        first = {"chunk_id": "Paper#c1",
+                 "text": "The methods used eight reactors under mesophilic operation. The verified metric was 11%."}
+        (self.card.parent / "[Chunks][Paper] Fixture.jsonl").write_text("".join(
+            json.dumps({"paper_id": "Paper", **row}, ensure_ascii=False) + "\n" for row in [first, *rows]), encoding="utf-8")
+
+    def test_a_key_number_the_tables_contradict_is_marked_and_not_repaired(self) -> None:
+        fm = _frontmatter(self.card)
+        fm["key_data"][0].update(value="2.2", metric="lead over [3]", quote="Ours beats the best result of [3] by 2.2%.",
+                                 sample="sample/control: Ours | comparator: Bo et al. [3]", chunk_id="Paper#c3")
+        write_card(self.card, fm, overwrite=True)
+        self._rewrite_chunks([
+            {"chunk_id": "Paper#c3", "text": "Ours beats the best result of [3] by 2.2%.", "section_path": "3 Results",
+             "block_type": "paragraph"},
+            {"chunk_id": "Paper#c4", "text": "| Bo et al. [3] | 81.4 |\n| Yang et al. [17] | 84.3 |\n| Ours | 86.5 |",
+             "section_path": "3 Results", "block_type": "table"}])
+        repairs: list[str] = []
+        result = repair_and_admit(self.card, call_verify=self._reviewer([]), call_distill=self._repairer(repairs))
+        # The text says 2.2 over [3], the table gives 2.2 over [17]; the card copied the text, which is kept and marked.
+        self.assertEqual((result.outcome, repairs, result.omissions), ("active", [], []))
+        [number] = _frontmatter(self.card)["key_data"]
+        self.assertEqual((number["value"], number["credibility"]), ("2.2", "flagged"))
+        self.assertEqual(number["credibility_note"],
+                         "[R4] «comparator: Bo et al. [3]» ≠ «| Bo et al. [3] | 81.4 | | Yang et al. [17] | 84.3 | | Ours | 86.5 |»")
+        self.assertNotRegex(number["danger"], r"[㐀-鿿]")          # an English card gains no Chinese
+        [found] = [p for p in read_report(result.initial_report_id)["problems"] if p["kind"] == "R4"]
+        self.assertIn("差 2.2 的是 [17]（86.5 − 84.3）", found["detail"])
+
+    def test_a_key_number_only_some_shards_cannot_find_is_not_missing(self) -> None:
+        # Over a batch's 48,000 characters the key number is checked in two shards, each with its own chunk c1.
+        self._rewrite_chunks([{"chunk_id": f"Paper#f{i:02d}", "text": f"Filler paragraph {i}. ".ljust(2000, "x")}
+                              for i in range(30)])
+        missing = {"location": "key_data[0]", "item_index": 0, "rule": "R8", "card_quote": "11",
+                   "source_quote": None, "evidence_relation": "missing_from_given_chunks"}
+        fm = _frontmatter(self.card)
+        texts = repair_flow._tx._load_chunk_texts(self.card)
+
+        def review(said_by):
+            """The rows and R8 problems when the shards in said_by (first, second) find the number missing."""
+            def call(prompt):
+                start = prompt.index('{\n  "subjects": [')
+                subjects = json.JSONDecoder().raw_decode(prompt[start:])[0]["subjects"]
+                asked = {s["location"]: [item["item_index"] for item in s["card_items"]] for s in subjects}
+                shard = "second" if "Paper#f29" in prompt else "first"
+                return _batch_response(asked, [missing] if "key_data[0]" in asked and shard in said_by else [])
+            for checkpoint in self.card.parent.glob(".evidence_review_node04_batches/*.json"):
+                checkpoint.unlink()
+            rows, problems, *_ = repair_flow._initial_review(self.card, fm, texts, call_verify=call, bypass_cache=False,
+                                                             counts={"verify": 0, "initial_verify": 0})
+            return [(r["location"], r["rule"]) for r in rows], {(p.location, p.kind) for p in problems if p.kind == "R8"}
+
+        self.assertEqual(review({"second"}), ([], set()))
+        self.assertEqual(review({"first", "second"}), ([("key_data[0]", "R8")], {("key_data[0]", "R8")}))
 
     def test_an_unusable_initial_review_escalates_and_leaves_the_card(self) -> None:
         before = self.card.read_bytes()

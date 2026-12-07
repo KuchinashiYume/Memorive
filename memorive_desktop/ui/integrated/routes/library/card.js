@@ -311,8 +311,15 @@
       const block = make('div', 'library-card-part');
       block.append(keyed('h4', 'library.card.comparisons'));
       const list = make('ul');
-      view.comparisons.forEach((row) => list.append(own('li',
-        [row.object, row.condition, (row.groups || []).join(', '), row.scale].filter(Boolean).join(' — '))));
+      // Each with how the card review checked it and the places it comes from, as a field has them.
+      view.comparisons.forEach((row) => {
+        const item = own('li', [row.object, row.condition, (row.groups || []).join(', '), row.scale].filter(Boolean).join(' — '));
+        const state = make('p', 'library-card-sources');
+        state.append(checked(row));
+        item.append(state);
+        sourceLines(item, row.sources || []);
+        list.append(item);
+      });
       block.append(list);
       folded.append(block);
     }

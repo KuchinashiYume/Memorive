@@ -132,6 +132,8 @@ def card_text(view, language):
         for c in view['comparisons']:
             groups = ', '.join(c.get('groups') or [])
             lines.append('- ' + ' — '.join(x for x in (c.get('object'), c.get('condition'), groups, c.get('scale')) if x))
+            lines.append('  *' + _checked(c, language) + '*')
+            lines += ['  ' + line for line in _sources(c.get('sources') or [], language) if line]
         lines.append('')
     if view['outlook']:
         lines += ['### ' + choose(language, *CARD_PARTS['outlook']), '']

@@ -65,7 +65,9 @@ def written(tmp_path, *, verified=False):
          "stat": "统计类型：单值 | n：未给 | 显著性：未给", "quote": "三层", "chunk_id": f"{P}#c0404", "needs_review": False},
     ]
     aux = {"comparison_context": [{"object": "Net-152 vs Net-34", "condition": "validation", "groups": ["Net-34", "Net-152"],
-                                   "scale": "top-1 error (%)", "time": "Not given"}],
+                                   "scale": "top-1 error (%)", "time": "Not given",
+                                   "anchors": [anchor("c0003", QUOTED_ROW), anchor("c0001")],
+                                   "credibility": "flagged", "credibility_note": "[R5] Table 4 is not 10-crop"}],
            "author_limitations_outlook": {"limitations": [{"quote": "Our model may overfit on small sets.", "chunk_id": f"{P}#c0005"}],
                                           "outlook": []},
            "terms": [], "citations": []}
@@ -116,8 +118,13 @@ def test_limitations_come_with_their_quote_and_conditions_with_their_places(tmp_
         "Our model may overfit on small sets.", "exact", 7)
     assert view["conditions"]["items"] == ["10-crop testing only."]
     assert [(s["state"], s["chunk"]) for s in view["conditions"]["sources"]] == [("candidate", "c0005")]
-    assert view["comparisons"] == [{"object": "Net-152 vs Net-34", "condition": "validation",
-                                    "groups": ["Net-34", "Net-152"], "scale": "top-1 error (%)"}]
+    # A comparison: its parts as written, how the card review found it (it is not repaired) and its own places.
+    [comparison] = view["comparisons"]
+    assert {k: comparison[k] for k in ("object", "condition", "groups", "scale", "checked", "check_note")} == {
+        "object": "Net-152 vs Net-34", "condition": "validation", "groups": ["Net-34", "Net-152"],
+        "scale": "top-1 error (%)", "checked": "flagged", "check_note": "[R5] Table 4 is not 10-crop"}
+    assert "time" not in comparison and "anchors" not in comparison
+    assert [(s["state"], s["chunk"]) for s in comparison["sources"]] == [("exact", "c0003"), ("candidate", "c0001")]
 
 
 def test_the_version_is_the_hash_of_the_card_file_and_the_checks_are_the_cards(tmp_path):
@@ -211,6 +218,9 @@ def test_what_the_check_found_follows_the_check(tmp_path):
             (ZH, "*位置待核：[ANCHOR] the row is in Table 4*", "核对发现问题：[VALUE] the table says 19.83", "*已核对*")):
         text = connected_notes.card_text(view, language)
         assert found in text and right in text
+        # A comparison is followed by how it was checked and its places, as a field is.
+        assert "- Net-152 vs Net-34 — validation — Net-34, Net-152 — top-1 error (%)\n  *" in text
+        assert "[R5] Table 4 is not 10-crop*\n  " in text
         [line] = [line for line in text.splitlines() if number in line]
         assert line.startswith("  " + connected_notes.where(view["numbers"][0]["source"], language))
 
