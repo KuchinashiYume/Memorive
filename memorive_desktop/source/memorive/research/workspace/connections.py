@@ -777,8 +777,9 @@ class Connections:
                 draft_language = draft.get('language_context') or language
                 markdown = (draft.get('claim', '') + '\n\n' + choose(draft_language, '适用范围：', 'Scope: ', '適用範囲：') + draft.get('scope', '')
                             + '\n\n' + choose(draft_language, '局限：', 'Limitations: ', '限界：') + draft.get('limitations', ''))
+                taken = draft.get('answer') and self._taken_from(connection, draft['answer'])
                 items.append({'id': draft['id'], 'title': draft.get('title', '研究草稿'), 'kind': 'KNOWLEDGE_' + str(draft.get('state', 'DRAFT')),
-                              'markdown': markdown, **({'answer': self._taken_from(connection, draft['answer'])} if draft.get('answer') else {})})
+                              'markdown': markdown, **({'answer': taken} if taken else {})})
         items = [{k: v for k, v in i.items() if k != 'source_path'} | {'markdown': connected_notes.inert(i['markdown'])}
                  for i in items]
         # result_items: results an earlier version kept in the record, with their paths; attachment_suggestions: the
@@ -789,13 +790,19 @@ class Connections:
 
     def _taken_from(self, connection, answer):
         """The answer a draft was taken from (companion.answer_of), also when the conversation is gone since: its sentences then,
-        none for a client that may not see what of the reader's own notes they cite."""
+        none for a client that may not see what of the reader's own notes they cite. None for one not of that form, as after a
+        hand edit of the head of the draft's knowledge file: the draft is then shown without it."""
+        sentences, cited = (answer.get('sentences', []), answer.get('cited', [])) if isinstance(answer, dict) else (None, None)
+        texts = lambda values: isinstance(values, list) and all(isinstance(v, str) for v in values)
+        if not (texts(sentences) and texts([answer.get('thread_id'), answer.get('answer_id')]) and type(answer.get('answer_version')) is int
+                and isinstance(cited, list) and all(isinstance(e, dict) and isinstance(e.get('id'), str) for e in cited)):
+            return None
         hidden = False
-        if answer.get('cited'):
+        if cited:
             with self.store.read() as db:
-                hidden = any(private_notes.excerpt_refusal(self.store, connection['project'], e, db) for e in answer['cited'])
+                hidden = any(private_notes.excerpt_refusal(self.store, connection['project'], e, db) for e in cited)
         return {'thread_id': answer['thread_id'], 'message_id': answer['answer_id'], 'answer_version': answer['answer_version'],
-                'sentences': [] if hidden else [connected_notes.inert(s) for s in answer.get('sentences', [])]}
+                'sentences': [] if hidden else [connected_notes.inert(s) for s in sentences]}
 
     def _body(self, connection, source_id, output_ids):
         result = self.outputs(connection['id'], source_id)
