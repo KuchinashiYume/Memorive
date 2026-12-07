@@ -11,7 +11,6 @@
 Memorive.words = (() => {
   'use strict';
   const EXACT = {
-    '应用': ['Application', 'アプリ'],
     '测试模型连接': ['Test model connection', 'モデルの接続を確認'],
     '网络与隐私': ['Network and privacy', 'ネットワークとプライバシー'],
     // The data review's automatic checks (settings, the data review step): their help buttons.

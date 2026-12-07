@@ -1343,7 +1343,7 @@
         beforeAboutMode=null;
         setSettingsMode(previous);
       }
-      const scoped = !categoryKey || ['application', 'network'].includes(categoryKey) || categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-workspace' || categoryKey === 'research-weights' || categoryKey === 'agent-access' || categoryKey === 'refinement' || categoryKey === 'update';
+      const scoped = !categoryKey || ['notice', 'network'].includes(categoryKey) || categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-workspace' || categoryKey === 'research-weights' || categoryKey === 'agent-access' || categoryKey === 'refinement' || categoryKey === 'update';
       q('#settings-mode').hidden = !scoped;
       shell.dataset.modeScope = scoped ? categoryKey : 'none';
       const normalButton = q('#settings-mode button[data-mode="normal"]');
@@ -1430,7 +1430,7 @@
         button.dataset.desktopTip=label;
       }
     });
-    q('#settings-assistant-settings-link')?.addEventListener('click',()=>q('#settings-assistant-enabled-appearance').focus());
+    q('#settings-assistant-settings-link')?.addEventListener('click',()=>openCategory(q('[data-category="behavior"]')));
     q('#settings-assistant-settings-link')?.setAttribute('title','Logo 左键显示 · 右键隐藏');
     qa('.desktop-settings-back').forEach((button) => button.addEventListener('click', returnToCategories));
     qa('#settings-api-list, #settings-cli-list').forEach((list) => list.addEventListener('click', async (event) => {

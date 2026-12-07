@@ -30,8 +30,10 @@
                   <button id="memo-settings-category" class="desktop-settings-category" type="button" data-category="research-workspace" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true"><svg class="desktop-settings-icon" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"></path><path d="M7 9h10M7 13h6"></path></svg></span><span class="desktop-settings-category-copy"><strong>研究问答</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button><button id="memo-weights-category" class="desktop-settings-category desktop-settings-advanced-only" type="button" data-category="research-weights" role="option" aria-selected="false"><span class="desktop-settings-cat-icon desktop-action-sliders" aria-hidden="true"></span><span class="desktop-settings-category-copy"><strong>检索与权重</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
 <button class="desktop-settings-category" type="button" data-category="refinement" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">CR</span><span class="desktop-settings-category-copy"><strong>对话精炼设置</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="viewer" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">DOC</span><span class="desktop-settings-category-copy"><strong>文档与外部查看</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
-                  <button class="desktop-settings-category" type="button" data-category="application" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">APP</span><span class="desktop-settings-category-copy"><strong data-i18n="settings.category.application">应用</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="notice" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">N</span><span class="desktop-settings-category-copy"><strong>通知与提醒</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="behavior" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">APP</span><span class="desktop-settings-category-copy"><strong>应用行为</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="network" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">NET</span><span class="desktop-settings-category-copy"><strong data-i18n="settings.category.network">网络与隐私</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="appearance" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">Aa</span><span class="desktop-settings-category-copy"><strong>外观与辅助功能</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="update" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">UP</span><span class="desktop-settings-category-copy"><strong>关于与版本</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                 </div>
 
@@ -396,10 +398,9 @@
                     </div>
                   </div>
 
-                  <div class="desktop-settings-panel" data-panel="application" hidden>
-                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3 data-i18n="settings.category.application">应用</h3></div></div></div>
+                  <div class="desktop-settings-panel" data-panel="notice" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>通知与提醒</h3></div></div></div>
                     <div class="desktop-settings-form-stack">
-                      <h4>通知与提醒</h4>
                       <section class="desktop-report-schedule" id="settings-report-schedule">
                         <div class="desktop-report-schedule-head"><strong id="settings-report-schedule-label">报告生成时间</strong><small>UTC+08:00</small></div>
                         <div class="desktop-report-schedule-row"><label for="settings-report-daily">日报</label><input id="settings-report-daily" class="field" type="time" step="60" data-report-field="daily_time" aria-label="日报生成时间" disabled></div>
@@ -418,9 +419,11 @@
                       <div class="switch-row"><span class="switch-copy"><strong>隐藏文件名和任务名</strong><span>含 Windows 通知和气泡</span></span><button class="switch" id="settings-assistant-hide-names" type="button" role="switch" aria-checked="false"></button></div>
                       <div class="desktop-settings-control-row desktop-settings-advanced-only"><span><strong>测试 Windows 通知</strong><small id="settings-notification-test-copy"></small></span><span class="desktop-settings-inline"><select class="select" id="settings-notification-test-kind"><option value="COMPLETE">任务完成</option><option value="ERROR">任务报错</option><option value="APPROVAL">等待批准</option><option value="WEEKLY">周报生成</option></select><button class="soft-button" id="settings-notification-test" type="button">保存并发送测试通知</button></span></div>
                     </div>
-                    <div class="desktop-settings-form-stack">
-                      <h4>应用行为</h4>
-                      <article class="desktop-settings-api-card">
+                  </div>
+
+                  <div class="desktop-settings-panel" data-panel="behavior" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>应用行为</h3></div></div></div>
+                    <div class="desktop-settings-form-stack">                      <article class="desktop-settings-api-card">
                         <div hidden><span class="switch-copy"><strong>启用桌面助手</strong><span></span></span><button class="switch" id="settings-assistant-enabled" type="button" role="switch" aria-checked="true"></button></div>
                       <section class="desktop-settings-refinement-section desktop-settings-assistant-appearance" aria-labelledby="settings-assistant-appearance-title"><header><div><strong id="settings-assistant-appearance-title">桌面助手</strong><small id="settings-assistant-appearance-help" hidden></small></div><div class="desktop-settings-assistant-header-actions"><span class="desktop-settings-statusline desktop-settings-assistant-statusline" aria-live="polite"><span class="status-dot green" id="settings-assistant-appearance-dot"></span><span id="settings-assistant-appearance-status">已启用</span></span><button class="switch" id="settings-assistant-enabled-appearance" type="button" role="switch" aria-checked="true" aria-label="启用桌面助手"></button></div></header><div class="desktop-settings-action-row"><button class="soft-button" id="settings-assistant-show" type="button">显示</button><button class="soft-button" id="settings-assistant-hide" type="button">隐藏</button></div></section>
                         <div class="desktop-settings-form-stack desktop-settings-shortcut-list">
@@ -435,8 +438,11 @@
                       <div class="switch-row"><span class="switch-copy"><strong>开机启动</strong><span></span></span><button class="switch" id="settings-launch-startup" type="button" role="switch" aria-checked="false" data-local-switch></button></div>
                       <div class="switch-row"><span class="switch-copy"><strong>后台继续运行任务</strong><span></span></span><button class="switch" id="settings-background-tasks" type="button" role="switch" aria-checked="true" data-local-switch></button></div>
                     </div>
+                  </div>
+
+                  <div class="desktop-settings-panel" data-panel="appearance" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>外观与辅助功能</h3></div></div></div>
                     <div class="desktop-settings-form-stack">
-                      <h4>外观与辅助功能</h4>
                       <label class="field-label">界面语言<select class="select" id="settings-language" data-desktop-no-translate><option value="zh-CN">简体中文</option><option value="en-US">English</option><option value="ja-JP">日本語</option></select></label>
                       <div class="desktop-settings-control-row"><span><strong>字体大小</strong><small></small></span><div class="desktop-settings-stepper"><button type="button" data-font-step="-10">－</button><output id="settings-font-size">100%</output><button type="button" data-font-step="10">＋</button></div></div>
                       <div class="switch-row"><span class="switch-copy"><strong>鼠标悬停显示</strong><span>显示快捷键和原因</span></span><button class="switch" id="settings-full-tooltips" type="button" role="switch" aria-checked="true" data-local-switch></button></div>

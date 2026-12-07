@@ -11,7 +11,7 @@
   const q = (selector) => root.querySelector(selector);
   const { call, refresh, bootstrap, notify: showToast } = Memorive.settingsBridge;
   const SENSITIVE_RESET_SCOPES = new Set(['api', 'cli', 'local-models', 'workflow', 'refinement']);
-  const resetGroups = { viewer:['viewer'], application:['notice', 'behavior', 'appearance'], network:['network', 'privacy'] };
+  const resetGroups = { viewer:['viewer'], notice:['notice'], behavior:['behavior'], appearance:['appearance'], network:['network', 'privacy'] };
   const RESET_COUNTDOWN_SECONDS = 10;
 
   let activeResetScope = 'none';
