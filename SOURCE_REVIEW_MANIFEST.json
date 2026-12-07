@@ -2186,8 +2186,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "387c8980c4910c59fb985093139bd8d5001563323759ba692da70f311d63f224",
-      "bytes": 32028
+      "sha256": "5da6afa73548722786bbb272c5328f17d6bf4e3fc7f06790c98fe4b6fe074430",
+      "bytes": 29822
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
@@ -2241,8 +2241,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "387c8980c4910c59fb985093139bd8d5001563323759ba692da70f311d63f224",
-      "bytes": 32028
+      "sha256": "5da6afa73548722786bbb272c5328f17d6bf4e3fc7f06790c98fe4b6fe074430",
+      "bytes": 29822
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
@@ -2371,8 +2371,8 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "387c8980c4910c59fb985093139bd8d5001563323759ba692da70f311d63f224",
-      "bytes": 32028
+      "sha256": "5da6afa73548722786bbb272c5328f17d6bf4e3fc7f06790c98fe4b6fe074430",
+      "bytes": 29822
     },
     {
       "path": "README.en.md",
