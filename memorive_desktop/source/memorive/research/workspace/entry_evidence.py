@@ -159,27 +159,39 @@ def page_text(run):
     return '\n'.join(row['text'] for row, _offset in run)
 
 
-# The tags of a superscript or subscript, which chunking drops (a superscript number it writes as ^).
-_TAGS = r'(?:</?su[bp]\b[^<>]*>)*'
+# A superscript chunking writes as ^ and a number (document_chunk_chunk.py, _preserve_numeric_superscript); of
+# every other superscript or subscript it drops the tags.
+_NUMBER = r'[+\-−]?\d+(?:[.,]\d+)?'
+_NUMERIC_SUP = re.compile(rf'<sup\b[^<>]*>\s*{_NUMBER}\s*(</sup\s*>)')
+_OPEN = rf'(?:<sub\b[^<>]*>|<sup\b(?![^<>]*>\s*{_NUMBER}\s*</sup\s*>)[^<>]*>)'
+_TAGS = rf'(?:{_OPEN}|</su[bp]\s*>)*'
+_CARET = rf'(?:\^|<sup\b[^<>]*>\s*(?={_NUMBER}\s*</sup\s*>))'
 _HAN = re.compile(f'[{HAN}]')
 
 
 def occurrences(text, quote):
     """(start, end) of each place of the quote in text, as written there. Spaces aside: a run of spaces or line ends
     in the quote stands for any such run, and two Han characters of the quote may stand apart by one (chunking joins
-    them). A superscript either way: a ^ in the quote may be a <sup>, and the tags of a superscript or subscript may
-    stand between any two characters; a place takes in the tags that open before its first character and close after
-    its last. A quote that begins or ends with a digit is not taken inside a longer number."""
+    them). A superscript either way: a ^ in the quote may be a superscript number, which only a ^ stands for, and the
+    tags of any other superscript or subscript may stand between two characters; a place takes in the tags that open
+    before its first character and close after its last. A quote that begins or ends with a digit is not taken inside
+    a longer number."""
     words = quote.split()
     if not words:
         return []
-    pattern = re.compile(r'((?:<su[bp]\b[^<>]*>)*)' + (_TAGS + r'\s+' + _TAGS).join(map(_word_pattern, words))
+    pattern = re.compile(rf'((?:{_OPEN})*)' + (_TAGS + r'\s+' + _TAGS).join(map(_word_pattern, words))
                          + r'((?:</su[bp]\s*>)*)')
+    numbers = None
     found, match = [], pattern.search(text)
     while match:
         first, last = match.end(1), match.start(2)  # the quote's own first character and the end of its last
+        if numbers is None:
+            numbers = [(m.start(), m.start(1)) for m in _NUMERIC_SUP.finditer(text)]
+        # A place that begins inside a superscript number and goes on after it is no place of the quote: chunking
+        # wrote that number with a ^ before it.
         if not (words[0][0].isdigit() and _number_goes_on(text, first - 1, -1)) and not (
-                words[-1][-1].isdigit() and _number_goes_on(text, last, 1)):
+                words[-1][-1].isdigit() and _number_goes_on(text, last, 1)) and not any(
+                opens < first <= closes < last for opens, closes in numbers):
             found.append(match.span())
         match = pattern.search(text, first + 1)
     return found
@@ -189,8 +201,8 @@ def _word_pattern(word):
     parts = []
     for n, ch in enumerate(word):
         if n:
-            parts.append(_TAGS + r'\s*' + _TAGS if _HAN.match(word[n - 1]) and _HAN.match(ch) else _TAGS)
-        parts.append(r'(?:\^|<sup\b[^<>]*>\s*)' if ch == '^' else re.escape(ch))
+            parts.append(_TAGS + r'(?:\s+' + _TAGS + ')?' if _HAN.match(word[n - 1]) and _HAN.match(ch) else _TAGS)
+        parts.append(_CARET if ch == '^' else re.escape(ch))
     return ''.join(parts)
 
 

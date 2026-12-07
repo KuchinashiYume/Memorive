@@ -160,13 +160,16 @@ def test_a_quote_is_found_across_the_line_ends_of_its_paragraph(desk):
 
 def test_a_superscript_is_found_written_either_way(desk):
     # The cleaned text writes a raised number or mark as <sup>. Chunking, which the card copies its quotes from,
-    # writes a number as ^ and drops the tags around a mark.
+    # writes a number as ^ and drops the tags around a mark: 102 is no quote of 10<sup>2</sup>.
     text = ('starting with a learning rate of 10<sup>−2</sup>, then 10<sup>−3</sup>.\n\n'
-            'Table 4. Error rates (%) (except <sup>†</sup> reported on the test set).\n')
+            'Table 4. Error rates (%) (except <sup>†</sup> reported on the test set).\n\n'
+            'The dose was 10<sup>2</sup> units in 102 runs.\n')
     material = library_file(desk, 'raised.md', text)
     for quote, written in (('a learning rate of 10^−2,', 'a learning rate of 10<sup>−2</sup>,'),
                            ('then 10^−3', 'then 10<sup>−3</sup>'),
-                           ('(except † reported on the test set)', '(except <sup>†</sup> reported on the test set)')):
+                           ('(except † reported on the test set)', '(except <sup>†</sup> reported on the test set)'),
+                           ('was 10^2 units', 'was 10<sup>2</sup> units'),
+                           ('102', '102')):
         (place,), _read = place_of(desk.ws, quote, material['id'], kind='method')
         assert said(place) == {'quote': written} and place['status'] == 'quote_found'
 
