@@ -34,7 +34,8 @@ the quote is one row of the table. A new version is matched to its parent by thi
     statistics and a caption on the table; a number outside a table cell gets a new id;
   - a text entry keeps its id when it is the only entry of its field in each version quoting the same passages of
     the paper (page, section and quote, whatever the chunk is numbered): a scalar field, a limitation or an outlook
-    with a quote. Items of a list field share the field's places and comparisons have none: they get new ids;
+    with a quote, and from card schema v7 a list item or a comparison quoting its own anchors. Items of a list field
+    of an older card share the field's places and its comparisons have none: they get new ids;
   - an entry that keeps no id lists the parent's entries it may correspond to, with the reason (REASONS);
   - the parent's entries no entry keeps are listed in not_extracted.
 Another source hash is another paper, with no parent. An analysis made from a card goes to that card's version
@@ -513,8 +514,9 @@ def _key(entry):
 
 def _places(entry):
     """(page, section, quote) of each quote of the entry's own anchors that stands once in its passage, sorted;
-    None when a quote of them does not, or when the entry has no anchor of its own (an item of a list field shares
-    its field's anchors, a comparison has none, an older card's anchor stands for the whole card)."""
+    None when a quote of them does not, or when the entry has no anchor of its own (an item of a list field of a card
+    before v7 shares its field's anchors, a comparison there has none, a v1 card's anchor stands for the whole
+    card)."""
     whole = entry['field_path'].count('/') == 1
     found = []
     for anchor, place in zip(entry['anchors'], entry['evidence']):

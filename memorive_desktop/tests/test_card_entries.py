@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from memorive.documents.card_distillation.entries import ENTRY_PROJECTION_VERSION, card_entries
+from memorive.documents.card_distillation.entries import ENTRY_PROJECTION_VERSION, card_entries, card_fields
 from memorive.documents.card_distillation.reading import card_view, places
 from memorive.documents.library.card_versions import (
     ENTRY_NAMESPACE, CardVersionDamaged, CardVersions, card_version_id, new_entry_id)
@@ -75,13 +75,41 @@ def test_each_comparison_is_one_entry_with_its_own_groups(name):
     assert set(comparisons) == set(CARDS[name]['comparisons'])
     for path, expected in CARDS[name]['comparisons'].items():
         entry = comparisons[path]
-        assert entry['anchors'] == []
+        # A v6 card's comparisons name no place; a v7 card's name their own, which their value leaves out.
+        assert [(a['scope'], a['chunk_id']) for a in entry['anchors']] == [
+            ('entry', chunk(c)) for c in expected.get('anchors', [])]
+        assert 'anchors' not in entry['raw_value']
         assert entry['raw_value']['groups'] == expected['groups']
         if 'condition' in expected:
             assert entry['raw_value']['condition'] == expected['condition']
         for word in expected['own_words']:
             assert word in json.dumps(entry['raw_value'])
             assert not [p for p, other in comparisons.items() if p != path and word in json.dumps(other['raw_value'])]
+
+
+@pytest.mark.parametrize('name', [n for n, e in CARDS.items() if 'item_scope' in e])
+def test_a_list_item_reads_its_own_anchors_or_its_whole_fields(name):
+    """A v7 card names each list item's anchors: the item gets those and they are its own. A v6 card does not: each
+    item gets every anchor of its field, as a whole field's."""
+    by_field = card_fields((SAMPLES / name).read_bytes())['source_anchor']['by_field']
+    items = [e for e in entries_of(name)['entries'] if e['field_path'].count('/') == 2
+             and e['field_path'].split('/')[1] in by_field]
+    assert items
+    for entry in items:
+        assert entry['anchors'] and {a['scope'] for a in entry['anchors']} == {CARDS[name]['item_scope']}
+        if CARDS[name]['item_scope'] == 'field':
+            assert len(entry['anchors']) == len(by_field[entry['field_path'].split('/')[1]])
+
+
+def test_the_coco_sentence_stands_only_for_the_detection_entries():
+    case = CARDS['cards/b.md']['coco_sentence']
+    holding = [e['field_path'] for e in entries_of('cards/b.md')['entries']
+               if case['quote'] in [a['quote'] for a in e['anchors']]]
+    assert holding == case['only_in']
+    # The v6 card a.md gives the same sentence to both of its conditions, the ImageNet one too.
+    assert [e['field_path'] for e in entries_of('cards/a.md')['entries']
+            if any(case['quote'] in (a['quote'] or '') for a in e['anchors'])] == ['/boundary_conditions/0',
+                                                                                   '/boundary_conditions/1']
 
 
 @pytest.mark.parametrize('name', [n for n, e in CARDS.items() if 'key_data' in e])

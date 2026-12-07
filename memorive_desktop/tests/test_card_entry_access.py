@@ -23,12 +23,13 @@ from memorive.research.workspace.card_entry_index import CardEntryIndex
 from memorive.research.workspace.developer_api import METHOD_SCOPE, SCHEMAS, VERSION, WHERE_GRANTED, developer_folder
 from memorive.research.workspace.paper_reading import quoted_place, summary
 from memorive.research.workspace.service import ResearchWorkspace
-from tests.card_entries_samples import FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
+from tests.card_entries_samples import EXPECTED, FIRST_AGENT_TASK as TASK, SAMPLES, SOURCE_SHA256 as SOURCE, card_versions
 
 WITH_PAPER, CARD_ONLY = TASK['with_card_and_paper'], TASK['card_only']
 PAPER_ID, VERSION_ID, ENTRY_ID = TASK['paper']['paper_id'], TASK['version']['card_version_id'], TASK['entry']['entry_id']
 ANCHOR = TASK['entry']['field_path']  # a key number names its own place: its anchor is the item
 VERSIONS = json.loads((SAMPLES / 'card_versions' / 'paper.json').read_text(encoding='utf-8'))['versions']
+EXPECTED_B = EXPECTED['cards']['cards/b.md']
 FIRST_VERSION = next(v['card_version_id'] for v in VERSIONS if v['revision'] == 1)
 READ_METHODS = ('memo.paper_search', 'memo.card_entries', 'memo.read_card_entry', 'memo.read_entry_evidence')
 ENTRY_POINT = Path(__file__).resolve().parents[1] / 'source/memorive/research/workspace/agent_entry.py'
@@ -85,6 +86,17 @@ def walk(call, project='default'):
                  entry_id=found['entry_id'])
     evidence = call(**next(n for n in entry['next'] if n['arguments']['anchor_id'] == ANCHOR))
     return paper, listed, entry, evidence
+
+
+def table_4_section_3(call):
+    """memo.read_entry_evidence of the anchor Table 4's comparison names in section 3, the entry found as an Agent finds
+    it."""
+    case = EXPECTED_B['table_4_comparison']
+    listed = call('memo.card_entries', project='default', paper_id=PAPER_ID, card_version_id=VERSION_ID, limit=100)
+    found = next(e for e in listed['entries'] if e['field_path'] == case['entry'])
+    entry = call('memo.read_card_entry', project='default', paper_id=PAPER_ID, card_version_id=VERSION_ID,
+                 entry_id=found['entry_id'])
+    return call(**entry['next'][case['anchor']])
 
 
 def unpack(call):
@@ -567,9 +579,15 @@ def test_a_registered_agent_does_the_first_task_over_mcp(desk):
         able = tool('memo.capabilities')
         assert able['guide']['location'] == 'integrations/developer/MEMORIVE_AGENT.md' and able['visible']['projects'][0]['papers'] == 1
         over_mcp = walk(tool)
+        section_3 = table_4_section_3(tool)
     finally:
         process.stdin.close()
         assert process.wait(60) == 0
+    # Table 4's comparison names section 3 for its condition: the Agent opens the place the research page opens.
+    window_section_3 = table_4_section_3(unpack(desk.window))
+    assert [(p['page'], p['evidence_id'], p['ranges']) for p in section_3['locations']] == [
+        (p['page'], p['evidence_id'], p['ranges']) for p in window_section_3['locations']]
+    assert [p['page'] for p in section_3['locations']] == [EXPECTED_B['table_4_comparison']['page']]
     paper, listed, entry, evidence = over_mcp
     _, _, window_entry, window_evidence = walk(unpack(desk.window))
     assert (paper['paper_id'], listed['card_version_id'], entry['ref']['entry_id']) == (PAPER_ID, VERSION_ID, ENTRY_ID)

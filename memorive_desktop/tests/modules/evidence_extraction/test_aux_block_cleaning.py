@@ -42,6 +42,21 @@ def test_an_empty_or_malformed_comparison_entry_is_dropped(entry):
     assert _clean({"comparison_context": [entry]})["comparison_context"] == []
 
 
+def test_a_comparison_keeps_its_own_anchors_on_real_chunks_with_real_quotes():
+    texts = {"c1": "ResNet-152 has lower error than VGG-16 on ImageNet.", "c2": "Table 4. Error rates."}
+    meta = {"c1": {"section_path": "4. Experiments", "page_start": 6}}
+    [entry] = distill._validate_aux({"comparison_context": [{"object": "ImageNet error", "groups": ["ResNet", "VGG"],
+        "anchors": [{"chunk_id": "c1", "quote": "lower error than VGG-16"}, {"chunk_id": "c9", "quote": None},
+                    {"chunk_id": "c2", "quote": "Table 5"}, {"chunk_id": "c1", "quote": "lower error than VGG-16"}]}]},
+        REAL, "P1", "en", chunk_texts=texts, meta=meta)["comparison_context"]
+    # A made-up chunk goes, a quote its chunk does not hold becomes null, a repeat goes; no page is guessed.
+    assert entry["anchors"] == [
+        {"chunk_id": "c1", "quote": "lower error than VGG-16", "section_page": "4. Experiments p.6"},
+        {"chunk_id": "c2", "quote": None, "section_page": distill.key_data_labels("en")["not_given"]},
+    ]
+    [bare] = _clean({"comparison_context": [{"object": "sludge"}]})["comparison_context"]
+    assert bare["anchors"] == []
+
 def _quote(text, chunk_id="c1"):
     return {"quote": text, "chunk_id": chunk_id}
 

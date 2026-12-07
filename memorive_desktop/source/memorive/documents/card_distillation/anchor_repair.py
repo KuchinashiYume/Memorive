@@ -413,7 +413,10 @@ def _apply_repairs(obj: dict, repairs: list[dict]) -> tuple[dict, list[dict]]:
             )
             replacement = []
         else:
-            replacement = copy.deepcopy(repair["replacement_anchors"])
+            # A list field's anchor keeps naming the items it named (card.py).
+            items = anchors[index].get("items")
+            replacement = [dict(copy.deepcopy(anchor), **({"items": copy.deepcopy(items)} if items is not None else {}))
+                           for anchor in repair["replacement_anchors"]]
         anchors[index:index + 1] = replacement
     return working, dropped
 

@@ -9,22 +9,25 @@ citations are no entries. Each entry keeps
 - field_path: where it stands in the card, as a JSON Pointer ("/key_data/3"). It places the entry within this one
   card and gives back the card's order; it is no identity across cards (documents/library/card_versions.py gives
   entries their persistent ids);
-- raw_value: the value exactly as the card has it;
+- raw_value: the value exactly as the card has it (a comparison's without its anchors);
 - anchors: every place the card names for it, in the card's order. anchor_id is the JSON Pointer of the anchor
   itself in the card, so two quotes from one passage stay two anchors. scope says what the anchor is for: "entry"
-  (a key number's, limitation's or outlook's own quote and passage), "field" (the field's anchors: an item of a list
-  field gets them all, as the card does not say which supports which item) or "card" (v1 cards: one place for the
-  whole card). A comparison has none of its own;
+  (a key number's, limitation's or outlook's own quote and passage; from v7 also the anchors a list field names for
+  one of its items and a comparison's own), "field" (anchors that stand for the whole field: an item of a list field
+  gets those that name no item when none names it, so an item of a card before v7 gets all of its field's) or
+  "card" (v1 cards: one place for the whole card). Which anchors are an item's is card.item_anchor_positions, the
+  rule the review checks the item by. A comparison of a card before v7 has none;
 - status: needs_review (what distillation asked the review to look at; key numbers only) and credibility (what the
   review found), side by side as written, as both can be set at once. A key number has its own credibility; an
   entry of a content field has its field's (field_credibility), each item of a list the same; a comparison,
   limitation or outlook has none, read as unknown, as is any a card from before credibility does not have.
 ENTRY_PROJECTION_VERSION changes whenever this shape does. The card versions of a paper keep the entries with the
 projection version they were read with (documents/library/card_versions.py), so an index built from entries of an
-older shape is built again.
+older shape is built again. The v7 rules above read only what v7 cards write, so a card before v7 gives the same
+entries as before them and the version stays.
 
 The library's card view and an Agent's card text (reading.py) read the card and the fields' anchors through
-card_fields and field_anchors here. Reads cards of every shape (config.py: v1 to v6), as Markdown or as the same
+card_fields and field_anchors here. Reads cards of every shape (config.py: v1 to v7), as Markdown or as the same
 fields in JSON. Nothing is written.
 """
 from __future__ import annotations
@@ -35,7 +38,7 @@ import json
 
 import yaml
 
-from memorive.documents.card_distillation.card import CONTENT_FIELDS, CRED_UNKNOWN, detect_card_lang
+from memorive.documents.card_distillation.card import CONTENT_FIELDS, CRED_UNKNOWN, detect_card_lang, item_anchor_positions
 from memorive.documents.front_matter import split_front_matter
 
 ENTRY_PROJECTION_VERSION = 1
@@ -100,10 +103,12 @@ def card_entries(raw):
     entries = []
 
     def add(kind, path, value, own_anchors, status):
-        # Items of one field share its anchors and check: each entry gets its own copy.
+        # Items of one field share its check and may share anchors: each entry gets its own copy.
         entries.append({'field_path': path, 'kind': kind, 'raw_value': _json_value(value),
                         'anchors': copy.deepcopy(own_anchors), 'status': copy.deepcopy(status)})
 
+    by_field = (fields.get('source_anchor') or {}).get('by_field') if isinstance(fields.get('source_anchor'), dict) else None
+    by_field = by_field if isinstance(by_field, dict) else {}
     for name in CONTENT_FIELDS:
         value = fields.get(name)
         check = checks.get(name) if isinstance(checks.get(name), dict) else None
@@ -112,7 +117,8 @@ def card_entries(raw):
         if isinstance(value, list):
             for i, item in enumerate(value):
                 if not _blank(item):
-                    add(FIELD_KINDS[name], f'{path}/{i}', item, anchors.get(name, []), status)
+                    add(FIELD_KINDS[name], f'{path}/{i}', item,
+                        _item_anchors(name, anchors.get(name, []), by_field.get(name), i), status)
         elif not _blank(value):            # a list field written as one text by an older card stays whole
             add(FIELD_KINDS[name], path, value, anchors.get(name, []), status)
 
@@ -130,7 +136,11 @@ def card_entries(raw):
     else:
         for i, item in enumerate(_items(comparison)):
             if isinstance(item, dict) and item:
-                add('comparison', f'/comparison_context/{i}', item, [], _status(None))
+                path = f'/comparison_context/{i}'
+                own = item.get('anchors') if isinstance(item.get('anchors'), list) else []
+                add('comparison', path, {k: v for k, v in item.items() if k != 'anchors'},
+                    [_anchor(a, f'{path}/anchors/{k}', 'entry') for k, a in enumerate(own) if isinstance(a, dict)],
+                    _status(None))
 
     aux = fields.get('author_limitations_outlook')
     aux = aux if isinstance(aux, dict) else {}
@@ -154,6 +164,18 @@ def card_entries(raw):
 def _anchor(source, anchor_id, scope):
     return {'anchor_id': anchor_id, 'scope': scope, 'chunk_id': _text(source.get('chunk_id')),
             'quote': _text(source.get('quote')), 'section_page': _text(source.get('section_page'))}
+
+
+def _item_anchors(name, read, written, index):
+    """The anchors of item `index` of list field `name` (card.item_anchor_positions), with the scope they have for
+    it: read is the field's anchors as field_anchors gives them, written its anchors as the card wrote them (an older
+    shape of by_field names no item)."""
+    if not isinstance(written, list):
+        return read
+    positions, own = item_anchor_positions(written, index)
+    at = {a['anchor_id']: a for a in read}
+    ids = (f'/source_anchor/by_field/{name}/{p}' for p in positions)
+    return [dict(at[i], scope='entry' if own else 'field') for i in ids if i in at]
 
 
 def _own_anchor(item, path):

@@ -214,6 +214,22 @@ COMPARISONS = {
                            ['VGG-16', 'PReLU-net', 'ResNet-152'], 'top-1 error (%)', 'ImageNet classification',
                            'ResNet-152 is better than VGG-16 and PReLU-net'),
 }
+# b.md is a card of schema v7: each comparison names its own places. The depth comparison stands on the introduction's
+# degradation sentence; the shortcut comparison names none; Table 4's comparison stands on its caption and on the
+# default of section 3 its condition takes; the detection comparison on Table 8's caption and the sentence that the
+# detection implementation is the same.
+OWN_PLACES = {
+    'depth': [(1, 'Deeper plain networks show a degradation problem: their training error rises with depth.',
+               '1. Introduction p.1')],
+    'shortcuts': [],
+    'single b': [(7, 'Table 4. Error rates (%) of single-model results on the ImageNet validation set.',
+                  '4.1 ImageNet classification p.6'),
+                 (3, 'All error rates are measured with 10-crop testing on the validation set unless stated otherwise.',
+                  '3. Method p.3')],
+    'detection': [(10, 'Table 8. Object detection mAP (%) on COCO validation, Faster R-CNN.',
+                   '4.3 Object detection on COCO p.8'),
+                  (12, 'The detection implementation is the same for both networks', '4.3 Object detection on COCO p.8')],
+}
 LIMITS = {'limitations': [{'quote': 'The 1202-layer network may overfit on this small dataset.',
                            'chunk_id': chunk_id(P1, 13)}],
           'outlook': [{'quote': 'Combining it with stronger regularization will be studied in the future.',
@@ -287,7 +303,10 @@ def card_a():
 DEFAULT_TESTING = 'All error rates are measured with 10-crop testing on the validation set unless stated otherwise.'
 
 
-def b_fields():
+def b_fields(own=False):
+    """b.md's fields and anchors. With own, as a v7 card writes them: each anchor of a list field names the items it
+    supports, and the COCO sentence stands for the detection condition only; without, as c.md (v6) keeps them, the
+    items of a list share their field's anchors."""
     fields = {
         'research_question': QUESTION,
         'research_object': ['COCO object detection', 'ImageNet 2012 classification (1000 classes)'],
@@ -310,25 +329,29 @@ def b_fields():
         'key_results': [anchor(11, ROW_101_T8, '4.3 Object detection on COCO p.8'),
                         anchor(6, ROW_152_T3, '4.1 ImageNet classification p.6')],
         'author_conclusion': [anchor(14, CONCLUSION, '5. Discussion p.9')],
-        # The items of a list share their field's anchors: the COCO sentence stays for the second condition.
+        # The COCO sentence is the second condition's.
         'boundary_conditions': [anchor(3, DEFAULT_TESTING, '3. Method p.3'),
                                 anchor(5, 'Table 3. Error rates (%, 10-crop testing) on ImageNet validation.',
                                        '4.1 ImageNet classification p.6'),
                                 anchor(12, 'The detection implementation is the same for both networks',
                                        '4.3 Object detection on COCO p.8')],
     }
+    if own:
+        items = {'research_object': [[0], [1]], 'method': [[0], [1]], 'boundary_conditions': [[0], [0], [1]]}
+        by_field.update({name: [dict(a, items=i) for a, i in zip(by_field[name], named)] for name, named in items.items()})
     return fields, by_field
 
 
 def card_b():
-    """The same paper carded again: fields reordered or reworded, CIFAR-10 not taken, four new numbers (Table 4's
-    4.49 among them)."""
-    fields, by_field = b_fields()
-    fm = build(fields, by_field)
+    """The same paper carded again, as a v7 card: fields reordered or reworded, CIFAR-10 not taken, four new numbers
+    (Table 4's 4.49 among them), each list item and comparison with its own places."""
+    fields, by_field = b_fields(own=True)
+    fm = build(fields, by_field, schema=7)
+    comparisons = [dict(COMPARISONS[k], anchors=[anchor(n, quote, label) for n, quote, label in OWN_PLACES[k]])
+                   for k in ('depth', 'shortcuts', 'single b', 'detection')]
     return finished(fm, key_data=[NUMBERS['27.2'], REWORDED, NUMBERS['5.71 34B'], NUMBERS['48.4'], NUMBERS['6.0'],
                                   NUMBERS['5.71 PReLU'], NUMBERS['5.71 T3'], NUMBERS['19.38'], NUMBERS['4.49']],
-                    comparisons=[COMPARISONS[k] for k in ('depth', 'shortcuts', 'single b', 'detection')],
-                    checks=checked())
+                    comparisons=comparisons, checks=checked())
 
 
 REWORDED = dict(NUMBERS['21.43'], metric='top-1 error rate')
@@ -337,7 +360,8 @@ REWORDED = dict(NUMBERS['21.43'], metric='top-1 error rate')
 def card_c():
     """S5: the paper carded a third time, from b.md: the question reworded on the same sentence, the key numbers in
     another order, 48.4 under another unit and 21.43 under another sample, PReLU-net's 5.71 left out, the first
-    boundary condition split in two."""
+    boundary condition split in two. It is a v6 card: its list items share their field's anchors and its comparisons
+    name no place."""
     fields, by_field = b_fields()
     fields['research_question'] = 'Can better networks be learned simply by stacking more layers?'
     fields['boundary_conditions'] = ['All error rates are measured with 10-crop testing unless stated otherwise.',
@@ -451,8 +475,9 @@ def sha(data):
 
 
 # Which entry of b.md keeps an id of a.md (inherited) and which may correspond to one (candidates), by field_path.
-# Text items anchored only to their whole field cannot be read back to one sentence, comparisons have no place of
-# their own, and a reworded paragraph is not the same text: they get new ids with candidates.
+# a.md is a v6 card: its text items are anchored only to their whole field and its comparisons have no place of their
+# own, so b.md's items and comparisons, with places of their own, match none of them; a reworded paragraph is not the
+# same text. They get new ids with candidates.
 LINEAGE = {
     '/research_question': ('/research_question', 'same_quote_range'),
     '/author_conclusion': ('/author_conclusion', 'same_quote_range'),

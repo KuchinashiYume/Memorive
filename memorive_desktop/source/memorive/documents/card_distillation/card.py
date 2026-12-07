@@ -1,10 +1,12 @@
 """Builds and writes a [Card]: the checked fields as front matter in the card schema's order (the
 model's {value, anchors} shape is never written).
 - 7 core fields with by_field anchors [{chunk_id, quote, section_page}]; high-risk fields carry a
-  verbatim quote, combined fields may have null.
+  verbatim quote, combined fields may have null. An anchor of a list field also names the items it
+  supports (items); the rules for that are here, below LIST_FIELDS.
 - key_data entries {value, unit, metric, sample, stat, quote, chunk_id, needs_review}; each quote is
   verbatim, or distillation refuses the card.
-- Extra blocks: comparison context, limitations and outlook, terms, citations.
+- Extra blocks: comparison context (each comparison with its own anchors), limitations and outlook,
+  terms, citations.
 """
 from __future__ import annotations
 
@@ -47,6 +49,95 @@ CONTENT_FIELDS = ["research_question", "research_object", "method",
                   "key_results", "author_conclusion", "boundary_conditions"]
 LIST_FIELDS = {"research_object", "method", "boundary_conditions"}
 FINAL_COMPLETION_STATUSES = frozenset({"complete", "passed_with_omissions"})
+
+
+# -- which items of a list field an anchor supports (schema v7) --
+# From v7 an anchor of a list field names the items it supports in "items": indexes into the field's
+# list, from 0. An anchor without "items", as every anchor of an older card, stands for the whole
+# field. Distillation, the segmented merge and the review's repairs write items with these helpers;
+# a card's entries (entries.py) and the review (card_review/transcription.py) read them with
+# item_anchor_positions, so an item is checked and shown with the same anchors.
+
+def anchor_items(anchor) -> list[int] | None:
+    """The item indexes an anchor names, sorted; None when it names none."""
+    items = anchor.get("items") if isinstance(anchor, dict) else None
+    if not isinstance(items, list):
+        return None
+    return sorted({i for i in items if type(i) is int and i >= 0}) or None
+
+
+def item_anchor_positions(anchors, index: int) -> tuple[list[int], bool]:
+    """The positions in a list field's anchors that stand for its item `index`, and whether they are the
+    item's own: the anchors that name the item; when none does, those that name no item."""
+    anchors = anchors if isinstance(anchors, list) else []
+    own = [p for p, a in enumerate(anchors) if index in (anchor_items(a) or ())]
+    if own:
+        return own, True
+    # COMPATIBILITY (兼容): a v6 or older card names no items, so every item reads all its field's anchors.
+    return [p for p, a in enumerate(anchors) if isinstance(a, dict) and anchor_items(a) is None], False
+
+
+def with_items(anchor: dict, items) -> dict:
+    """The anchor naming these items, written last; without items when there are none."""
+    out = {k: v for k, v in anchor.items() if k != "items"}
+    if items:
+        out["items"] = sorted(set(items))
+    return out
+
+
+def merge_item_anchors(anchors: list[dict]) -> list[dict]:
+    """Anchors with the same passage and quote become one, the first as written, naming the items of all
+    of them (it stands for the whole field only if none of its copies names an item)."""
+    merged, order = {}, []
+    for anchor in anchors:
+        key = (anchor.get("chunk_id"), anchor.get("quote"))
+        if key not in merged:
+            merged[key] = (anchor, set())
+            order.append(key)
+        merged[key][1].update(anchor_items(anchor) or ())
+    return [with_items(merged[key][0], merged[key][1]) for key in order]
+
+
+def reindex_item_anchors(anchors: list, kept: list[int]) -> list:
+    """A list field's anchors after some of its items are taken out: kept holds the old indexes of the items
+    left, in order. An anchor names its items' new indexes and goes when it named only items taken out; an
+    anchor that names no item stays."""
+    new_index = {old: new for new, old in enumerate(kept)}
+    out = []
+    for anchor in anchors:
+        items = anchor_items(anchor)
+        if items is None:
+            out.append(anchor)
+        elif any(i in new_index for i in items):
+            out.append(with_items(anchor, [new_index[i] for i in items if i in new_index]))
+    return out
+
+
+def add_item_anchors(anchors: list, new: list[dict], index: int, *, replace: bool = False) -> list:
+    """A list field's anchors with new anchors for its item `index` (a repaired or added item). In a field
+    whose anchors name items the new ones name this item, and replace takes the item's old ones off first;
+    in an older field they stand for the whole field, as its others do, and replace puts them in place of
+    all."""
+    attributed = any(anchor_items(a) is not None for a in anchors)
+    if not attributed:
+        if replace:
+            return [dict(a) for a in new]
+        out = list(anchors)
+        known = {(a.get("chunk_id"), a.get("quote")) for a in out if isinstance(a, dict)}
+        for anchor in new:
+            if (anchor.get("chunk_id"), anchor.get("quote")) not in known:
+                out.append(dict(anchor))
+                known.add((anchor.get("chunk_id"), anchor.get("quote")))
+        return out
+    out = []
+    for anchor in anchors:
+        items = anchor_items(anchor)
+        if replace and items is not None and index in items:
+            if items != [index]:
+                out.append(with_items(anchor, [i for i in items if i != index]))
+            continue
+        out.append(anchor)
+    return merge_item_anchors(out + [with_items(a, [index]) for a in new])
 
 # System labels (section_page default, body comment, model fallback) follow the card's rough main
 # language, so an English card gets no Chinese ones. Field content is never changed.

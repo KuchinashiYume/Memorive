@@ -12,21 +12,21 @@
       "published_at": "2026-12-01T22:10+09:00"
     },
     {
-      "card_version_id": "179a98a08d4dbe6b1dacfb02bc50c7536ff2e2e7ee6e6f65e334c27c782d950a",
+      "card_version_id": "e82b0e40fb5088bd1d64cad8cdbc3371e82a628eda5d7fa9331178e62deca729",
       "revision": 2,
       "job_id": "sample-job-b",
-      "card_sha256": "829E02C482B7B9D8B54BFFC2089075CE646D25E07A43E488650F0EF7A6AE098E",
+      "card_sha256": "BCBEBC459F9A5231F47E41437799369BB5290817607E6A77CE94DDACF04C8891",
       "parent_card_version_id": "24cdb620b37157b849be5f14126a7a9ca2ddc16552ac5df49aeb882799dd4576",
       "published_at": "2026-12-03T10:05+09:00"
     }
   ],
   "current": {
-    "card_version_id": "179a98a08d4dbe6b1dacfb02bc50c7536ff2e2e7ee6e6f65e334c27c782d950a",
+    "card_version_id": "e82b0e40fb5088bd1d64cad8cdbc3371e82a628eda5d7fa9331178e62deca729",
     "card_ref": {
       "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
       "job_id": "sample-job-b",
       "artifact_id": "core-card",
-      "sha256": "829E02C482B7B9D8B54BFFC2089075CE646D25E07A43E488650F0EF7A6AE098E"
+      "sha256": "BCBEBC459F9A5231F47E41437799369BB5290817607E6A77CE94DDACF04C8891"
     }
   }
 }

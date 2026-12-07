@@ -317,7 +317,10 @@ recorded them) and `registered_by` (`delivery` or `legacy_backfill`). Each entry
 (one place per anchor in the chunks the card was made from: chunk, page, section, table, row, column, the table's
 caption as its condition, and ranges in the chunk's text in code points, start included, end excluded) and its
 `lineage` (the parent's entry whose id it keeps and on what ground, which places matched, and the parent's entries it
-may correspond to, with the reason).
+may correspond to, with the reason). From card schema 7 an anchor of a list field names the items it supports
+(`items`), and each comparison has anchors of its own: an item's places are those of the anchors that name it, or
+when none does, of its field's anchors that name no item. A card of schema 6 or older is read as it was written: each
+item of a list has all its field's anchors and a comparison has none, and registering it again gives the same ids.
 
 `card_version_id` is the SHA-256 of the card reference as canonical JSON, both hashes in lower case: one job's card
 delivered twice is one version, two jobs are two versions even when their cards read the same. `entry_id` is a

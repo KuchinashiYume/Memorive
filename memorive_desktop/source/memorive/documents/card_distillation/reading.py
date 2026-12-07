@@ -12,7 +12,7 @@ is not decided here (a caption can stand above or below its table).
 
 The card's fields and the anchors of each field are read as its entries are (entries.py), before the view folds a
 passage quoted and drawn from into one source; a card's entries keep every anchor. Reads cards of every shape
-(config.py: v1 to v6); a part a card does not have stays empty. Nothing is written.
+(config.py: v1 to v7); a part a card does not have stays empty. Nothing is written.
 """
 from __future__ import annotations
 
@@ -93,8 +93,9 @@ def card_view(card, chunk_places=None):
         'conditions': field('boundary_conditions'),
         'more': [field(name) for name in MORE_FIELDS],
         'outlook': [_quoted(entry, known) for entry in aux.get('outlook') or []],
+        # A comparison's own anchors (v7) are its entry's (entries.py); the view shows its parts.
         'comparisons': [{k: [str(x) for x in v] if isinstance(v, list) else _plain(v)
-                         for k, v in entry.items() if not _missing(v)}
+                         for k, v in entry.items() if k != 'anchors' and not _missing(v)}
                         for entry in _comparisons(fields.get('comparison_context')) if isinstance(entry, dict)],
         'machine': {name: fields[name] for name in MACHINE_FIELDS if name in fields},
         'chunks_known': bool(known),

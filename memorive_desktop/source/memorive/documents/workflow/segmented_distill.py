@@ -21,7 +21,8 @@ import yaml
 
 from memorive.documents.front_matter import split_front_matter
 from memorive.platform.naming import display_title, file_name
-from memorive.documents.card_distillation.card import CONTENT_FIELDS, LIST_FIELDS, build_card, detect_card_lang, write_card
+from memorive.documents.card_distillation.card import (CONTENT_FIELDS, LIST_FIELDS, anchor_items, build_card, detect_card_lang,
+                                                       merge_item_anchors, with_items, write_card)
 from memorive.documents.card_distillation.config import CARD_SCHEMA_VERSION, INPUT_MAX_CHARS, now_minute
 from memorive.documents.card_distillation.distill import (
     DistillResult,
@@ -336,6 +337,29 @@ def _dedupe(values: Sequence[Any]) -> list[Any]:
     return output
 
 
+def _renumbered(anchor: dict[str, Any], items: Sequence[Any], merged: Sequence[str]) -> dict[str, Any] | None:
+    """A segment card's list anchor naming the same items by their place in the merged list; None when every item
+    it named is gone (a blank one). An anchor that names no item stays as it is."""
+    named = anchor_items(anchor)
+    if named is None:
+        return anchor
+    places = [merged.index(items[i]) for i in named if i < len(items) and items[i] in merged]
+    return with_items(anchor, places) if places else None
+
+
+def _merged_comparisons(items: Sequence[Any]) -> list[Any]:
+    """Comparisons that segments gave with the same parts become one, with the anchors of all of them."""
+    merged: dict[str, Any] = {}
+    for item in items:
+        parts = {k: v for k, v in item.items() if k != "anchors"} if isinstance(item, Mapping) else item
+        key = _sha256(parts)
+        if key not in merged:
+            merged[key] = deepcopy(item)
+        elif isinstance(item, Mapping) and isinstance(item.get("anchors"), list):
+            merged[key]["anchors"] = _dedupe([*(merged[key].get("anchors") or []), *item["anchors"]])
+    return list(merged.values())
+
+
 def _executable_topology(records, manifest, core_limit, serialized_limit):
     """Budgets the real input, with ids, headings and page labels. The size threshold only splits long
     documents into smaller calls, never rejects them; each refinement shrinks the core budget, and the
@@ -375,17 +399,20 @@ def _aggregate_cards(cards: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any]
     by_field: dict[str, list[dict[str, Any]]] = {}
     for field in CONTENT_FIELDS:
         values = []
-        anchors = []
         for card in cards:
             value = card.get(field)
             values.extend(value if isinstance(value, list) else [value])
+        clean = _dedupe([value for value in values if isinstance(value, str) and value.strip()])
+        fields[field] = clean if field in LIST_FIELDS else "\n\n".join(clean)
+        anchors = []
+        for card in cards:
             source = card.get("source_anchor")
             field_map = source.get("by_field") if isinstance(source, Mapping) else None
             if isinstance(field_map, Mapping) and isinstance(field_map.get(field), list):
-                anchors.extend(field_map[field])
-        clean = _dedupe([value for value in values if isinstance(value, str) and value.strip()])
-        fields[field] = clean if field in LIST_FIELDS else "\n\n".join(clean)
-        by_field[field] = _dedupe([item for item in anchors if isinstance(item, Mapping)])
+                own = card.get(field) if isinstance(card.get(field), list) else []
+                anchors.extend(_renumbered(dict(item), own, clean) for item in field_map[field] if isinstance(item, Mapping))
+        anchors = [item for item in anchors if item is not None]
+        by_field[field] = merge_item_anchors(anchors) if field in LIST_FIELDS else _dedupe(anchors)
         if not fields[field] or not by_field[field]:
             raise RuntimeError(f"Capabilities_SEGMENT_REQUIRED_FIELD_NOT_CLOSED:{field}")
 
@@ -406,7 +433,7 @@ def _aggregate_cards(cards: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any]
                 limitations.extend(block.get("limitations") or [])
                 outlook.extend(block.get("outlook") or [])
         aux = {
-            "comparison_context": _dedupe(
+            "comparison_context": _merged_comparisons(
                 [item for card in cards for item in (card.get("comparison_context") or [])]
             ),
             "author_limitations_outlook": {

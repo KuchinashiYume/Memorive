@@ -1,5 +1,6 @@
 """The transcription check of a card: each item against its source, by the rules R1 to R9.
-1. Subjects: key_data entries with needs_review and every by_field field.
+1. Subjects: key_data entries with needs_review and every by_field field. An item of a list field whose
+   anchors name items (card schema v7) is checked against its own anchors' chunks only (item_chunks).
 2. One whole-card first review, then a final review that rescans for missed or wrong findings.
 3. Quotes checked word for word against the card and chunks; any R1 to R9 violation is FAIL.
 The distilling model never checks itself: when both come from one vendor, confidence is low and the
@@ -29,6 +30,7 @@ from memorive.documents.card_review.errors import BatchContractExhausted, ChunkS
 from memorive.documents.card_review import parser as _parser
 from memorive.documents.card_review.parser import parse_violations
 from memorive.documents.card_review.problems import Problem
+from memorive.documents.card_distillation.card import anchor_items, item_anchor_positions
 
 # The R1 to R9 prompts: v10 is the full baseline, v13 adds relation precision and counting recall; the
 # rerun section is only for a bypass_cache round.
@@ -57,7 +59,10 @@ NODE04_BATCH_MAX_SOURCE_CHARS = 48_000
 NODE04_BATCH_MAX_SUBJECTS = 6
 NODE04_BATCH_MAX_ITEMS = 24
 
-_Subject = namedtuple("_Subject", "location field value_text chunk_ids")
+# item_chunks: for a list field whose anchors name items, the chunks of each item's own anchors, by item index
+# (card.item_anchor_positions, the rule the card's entries are read by); None for any other subject, whose items
+# are all checked against chunk_ids.
+_Subject = namedtuple("_Subject", "location field value_text chunk_ids item_chunks", defaults=(None,))
 
 
 def _now_iso() -> str:
@@ -119,16 +124,37 @@ def _by_field_chunk_ids(anchors):
     return None
 
 
+def _item_chunks(value, anchors):
+    """The chunks of each item of a list field whose anchors name items; None for any other field (or a list whose
+    items do not render one per line)."""
+    if not isinstance(value, list) or not isinstance(anchors, list) or all(anchor_items(a) is None for a in anchors):
+        return None
+    if len(_card_item_texts(_render_value(value))) != len(value):
+        return None
+    return tuple(
+        list(dict.fromkeys(anchors[p]["chunk_id"] for p in item_anchor_positions(anchors, index)[0]
+                           if isinstance(anchors[p].get("chunk_id"), str) and anchors[p]["chunk_id"]))
+        for index in range(len(value)))
+
+
+def _item_scope(subject, item_index) -> list:
+    """The chunks one item of a subject is checked against."""
+    chunks = subject.item_chunks
+    if chunks is None or not isinstance(item_index, int) or not 0 <= item_index < len(chunks):
+        return list(subject.chunk_ids)
+    return list(chunks[item_index])
+
+
 def _collect_subjects(fm: dict) -> list:
     """Only exact repeats of (location, chunks) are merged."""
     subjects, seen = [], set()
 
-    def add(location, field, value, chunk_ids):
+    def add(location, field, value, chunk_ids, item_chunks=None):
         key = (location, frozenset(chunk_ids or []))
         if key in seen:
             return
         seen.add(key)
-        subjects.append(_Subject(location, field, _render_value(value), list(chunk_ids or [])))
+        subjects.append(_Subject(location, field, _render_value(value), list(chunk_ids or []), item_chunks))
 
     kd = fm.get("key_data")
     if isinstance(kd, list):
@@ -142,7 +168,8 @@ def _collect_subjects(fm: dict) -> list:
     if isinstance(by_field, dict):
         for fname, anchors in by_field.items():
             cids = _by_field_chunk_ids(anchors)
-            add(f"by_field.{fname}", fname, fm.get(fname), cids if cids is not None else [])
+            add(f"by_field.{fname}", fname, fm.get(fname), cids if cids is not None else [],
+                _item_chunks(fm.get(fname), anchors))
     return subjects
 
 
@@ -162,7 +189,7 @@ def _expand_absence_scope(subjects, chunk_texts):
             and re.search(r'\b(?:report\w*|provid\w*|present\w*|given|available|contain\w*)\b', text, re.I)
             and re.search(r'\b(?:numeric\w*|data|values?|measure\w*|results?|flux|equation\w*|formula\w*)\b', text, re.I)
         ) or re.search(r'(?:未|没有|并无|不)(?:明确)?(?:报告|提供|给出|列出|包含).{0,24}(?:数据|数值|结果|公式|测量)', text)
-        expanded.append(subject._replace(chunk_ids=list(chunk_texts)) if absence else subject)
+        expanded.append(subject._replace(chunk_ids=list(chunk_texts), item_chunks=None) if absence else subject)
     return expanded
 
 
@@ -308,11 +335,12 @@ def _build_batch_input(subjects: list, chunk_texts: dict) -> dict:
     rendered_subjects = []
     for subject in subjects:
         item_texts = _card_item_texts(subject.value_text)
+        own = subject.item_chunks is not None and len(subject.item_chunks) == len(item_texts)
         rendered_subjects.append({
             "location": subject.location,
             "field": subject.field,
             "card_items": [
-                {"item_index": index, "text": text}
+                {"item_index": index, "text": text, **({"chunk_ids": list(subject.item_chunks[index])} if own else {})}
                 for index, text in enumerate(item_texts)
             ],
             "chunk_ids": list(subject.chunk_ids),
@@ -338,6 +366,10 @@ def _wire_batch_input(batch_input: dict, source_context: dict) -> dict:
         "subjects": batch_input["subjects"],
         "sources": "Use the source-id-to-text mapping in SOURCE_CONTEXT; each subject remains limited to its own chunk_ids.",
     }
+    # Only a card whose list items have their own anchors says so, so the prompts of other cards stay as they were.
+    item_scoped = any("chunk_ids" in item for row in batch_input["subjects"] for item in row["card_items"])
+    item_rule = " A card item that lists its own chunk_ids is judged only against those chunks." if item_scoped else ""
+    payload["sources"] += item_rule
     catalog_ids = set(source_context)
     projected = []
     for subject in batch_input["subjects"]:
@@ -348,7 +380,8 @@ def _wire_batch_input(batch_input: dict, source_context: dict) -> dict:
         projected.append(row)
     candidate = {
         "subjects": projected,
-        "sources": "Resolve each subject's chunk_ids or source_scope_ref against SOURCE_CONTEXT. Do not widen its scope.",
+        "sources": "Resolve each subject's chunk_ids or source_scope_ref against SOURCE_CONTEXT. Do not widen its scope."
+                   + item_rule,
         "source_scopes": {
             "ALL_SOURCE_CONTEXT": "Exactly all source IDs in the SOURCE_CONTEXT map; no omitted or external sources."
         },
@@ -383,7 +416,9 @@ def _partition_batch_subjects(
         if current:
             shards.append(current)
         per_subject_units.append([
-            subject._replace(chunk_ids=ids) for ids in (shards or [[]])
+            subject._replace(chunk_ids=ids, item_chunks=None if subject.item_chunks is None else tuple(
+                [c for c in item if c in ids] for item in subject.item_chunks))
+            for ids in (shards or [[]])
         ])
 
     # Shards in the same position go together across fields: they often hold the same chunks, which are
@@ -685,7 +720,7 @@ def _invalid_evidence_feedback(row, subject, chunk_texts, error) -> str:
     quote = row.get("source_quote")
     candidates = []
     if isinstance(quote, str) and quote:
-        for chunk_id in subject.chunk_ids:
+        for chunk_id in _item_scope(subject, row.get("item_index")):
             source = chunk_texts.get(chunk_id, "")
             match = SequenceMatcher(None, quote, source, autojunk=False).find_longest_match()
             if match.size < min(24, max(8, len(quote) // 2)):
@@ -718,9 +753,10 @@ def _validate_batch_rows(
     problems = []
     for row in rows:
         subject = subjects_by_location[row["location"]]
+        scope = _item_scope(subject, row["item_index"])
         chunk_text = "\n\n".join(
             chunk_texts.get(chunk_id, "")
-            for chunk_id in subject.chunk_ids
+            for chunk_id in scope
         ).strip()
         try:
             validated = _validate_violation_evidence(row, subject.value_text, chunk_text)
@@ -733,9 +769,9 @@ def _validate_batch_rows(
                 _invalid_evidence_feedback(row, subject, chunk_texts,
                     "EVIDENCE_REVIEW 整批 violation.card_quote 不属于声明的 item_index")
             )
-        source_id = subject.chunk_ids[0] if subject.chunk_ids else None
+        source_id = scope[0] if scope else None
         if validated["source_quote"] is not None:
-            source_id = next((cid for cid in subject.chunk_ids
+            source_id = next((cid for cid in scope
                               if validated["source_quote"] in chunk_texts.get(cid, "")), None)
             if source_id is None:
                 raise DecisionError(_invalid_evidence_feedback(
@@ -969,11 +1005,15 @@ def _propagate_literal_direct_conflicts(
                 or not subject.location.startswith("by_field.")
             ):
                 continue
+            # An item with its own anchors spreads only to chunks of the items that hold the quote.
+            scope = subject.chunk_ids if subject.item_chunks is None else list(dict.fromkeys(
+                cid for index, text in enumerate(_card_item_texts(subject.value_text))
+                if card_quote in text for cid in _item_scope(subject, index)))
             chunk_text = "\n\n".join(
                 chunk_texts.get(chunk_id, "")
-                for chunk_id in subject.chunk_ids
+                for chunk_id in scope
             ).strip()
-            source_id = next((cid for cid in subject.chunk_ids if source_quote in chunk_texts.get(cid, "")), None)
+            source_id = next((cid for cid in scope if source_quote in chunk_texts.get(cid, "")), None)
             if card_quote not in subject.value_text or source_id is None:
                 continue
             if (subject.location, source_quote) in occupied_direct_source:
