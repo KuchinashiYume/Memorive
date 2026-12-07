@@ -317,6 +317,8 @@ A draft contains a title, claim, scope, limitations, and 1 to 24 excerpts. State
 
 ## 5 Finding New Material
 
+From the 3.00 preview, the interface no longer offers research opportunities, literature discovery, or AI updates. Periodic reports stay. The code and existing results remain, and this chapter describes the code.
+
 The research runtime (`memorive/research/runtime.py`) runs one of four kinds of jobs at a time. Each run gets a folder `research/runs/<id>/` containing `request.json`, `state.json`, `result.json`, and `result.md`. On completion, add it to the Library and send a message. Stages: `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`. Delivery failure triggers delivery repair only. Retrieval and model calls do not run again.
 
 | | Research opportunities | Literature discovery | Periodic reports | AI updates |
@@ -444,11 +446,15 @@ Each call has two record layers (`models/calls/ledger.py`): `executions/` for ea
 
 ### 7.7 Leaderboard
 
+From the 3.00 preview, the interface has no leaderboard page. The code remains, and this section describes it.
+
 Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and LiteLLM, and exchange rates from the European Central Bank. Sources use fixed URLs without keys. Parse each model name into provider, base model, and reasoning level, then match the same model across sources. Convert scores to percentiles within each source and weight them. Renormalize over available sources, leaving missing scores out of the denominator. Use the highest of several LMArena entries for one model. Exclude models listed only by Epoch and lacking a price.
 
 **Code and tests.** `memorive/models/`, `memorive/desktop/settings/`. `tests/test_model_execution.py`, `tests/test_cli_structured_chat.py`, `tests/test_local_openai_compatible_chat.py`, `tests/test_usage_panel_counts.py`, `tests/test_lmarena.py`, `tests/test_leaderboard_*.py`.
 
 ## 8 Model Exams
+
+From the 3.00 preview, Workflow Model Mapping has no exams or scores. Each step keeps only **Test model connection**, which uses the service's own connection check. The exam code remains, and this chapter describes it.
 
 Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, vision, embedding, reranking, or numerical anomaly detection. Analysis cross-check has exam code, but its pack is not released, so it cannot be tested yet. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
 
@@ -743,7 +749,7 @@ Task submission has two additional gates: global **Allow automated job submissio
 
 Retrieval without `model` permission calls no model, including local models. It generates no search terms, waits for no bibliography service, and sends the question to no embedding service. Existing local vectors are usable.
 
-Three presets: `read + events`, then add `work`, then add `draft`. Developer mode edits conversation, Agent, client grant, and automation settings as one document (`research_settings.py`). The document includes each section's revision. Validate everything first, then write in one transaction. An invalid section prevents all writes.
+Three presets: `read + events`, then add `work`, then add `draft`. Developer mode edits conversation, Agent, client grant, and automation settings as one document (`research_settings.py`). The document includes each section's revision. Validate everything first, then write in one transaction. An invalid section prevents all writes. Developer mode of Agent Access edits only the client grants and the automation. A grant taken out is deleted on save.
 
 ### 11.4 Material Retrieval
 
@@ -810,7 +816,7 @@ A **CLI Agent** runs an answer task in the background through the [Chapter 7](#7
 
 The bundled Skill offers three commands. `find` lists numbered passages in handoff material by word, `read` retains them all, and `answer --return` checks and returns a draft. Add `[E3: "verbatim quote"]` after each draft sentence, with a quote that includes every number in the sentence. Mark calculations as `[inference E3: …]`. General knowledge has neither a marker nor numbers. Leave gaps in the material unfilled. `answer` rejects a value that no passage reports.
 
-Without Python, use `Memorive.exe --memo-bridge` (bundled Python) or the Skill's C executable `memo_bridge.exe`. Install to the skills folder of any of 8 Agent types or to a selected folder (`skill_install.py`). Home directory existence indicates whether an Agent is installed. The whole-folder hash identifies the version. Back up the old folder before replacement. Installation and updates require user action.
+Without Python, use `Memorive.exe --memo-bridge` (bundled Python) or the Skill's C executable `memo_bridge.exe`. Install to the skills folder of any of 8 Agent types (`skill_install.py`). Turning on an Agent's switch in Agent Access installs it, and turning it off moves it to the backups (`agent_connect.py`). Home directory existence indicates whether an Agent is installed. The whole-folder hash identifies the version. Back up the old folder before replacement. Nothing is installed or updated unless the switch is on.
 
 ### 11.9 Scripting API
 
@@ -820,7 +826,7 @@ API version `1.0.0`. The schema is in `integrations/developer/api-v1.schema.json
 
 Pending: a page to view, edit, and delete work memory, semantic work-record search, use of a verbatim line from Sessions as a record's source, links between confirmed knowledge and work records, untested Agents, Agents in WSL, and standalone use without the desktop app. Timing and design remain open.
 
-**Code and tests.** In `memorive/research/workspace/`: `developer_api.py`, `developer_protocol.py`, `agent_protocol.py`, `agent_entry.py`, `agent_forms.py`, `work_memory.py`, `handoffs.py`, `agents.py`, `skill_bridge.py`, `skill_contract.py`, `skill_install.py`, `research_settings.py`. `integrations/skills/memo-research/`. `tests/test_agent_workspace.py`, `tests/test_research_settings.py`, `tests/test_work_memory.py`, `tests/test_memo_research_skill.py`, `tests/test_skill_install.py`.
+**Code and tests.** In `memorive/research/workspace/`: `developer_api.py`, `developer_protocol.py`, `agent_protocol.py`, `agent_entry.py`, `agent_forms.py`, `agent_connect.py`, `work_memory.py`, `handoffs.py`, `agents.py`, `skill_bridge.py`, `skill_contract.py`, `skill_install.py`, `research_settings.py`. `integrations/skills/memo-research/`. `tests/test_agent_workspace.py`, `tests/test_research_settings.py`, `tests/test_work_memory.py`, `tests/test_memo_research_skill.py`, `tests/test_skill_install.py`.
 
 ## 12 External Integrations
 

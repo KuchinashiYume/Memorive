@@ -12,18 +12,18 @@
     },
     {
       "path": "integrations/README.en.md",
-      "sha256": "3aea74ab794e2a85f1a2a78244d3138e5acecff0c3cbd336f7a2a2e7dba73e9a",
-      "bytes": 5006
+      "sha256": "5f368b6efa8861572e8287679cd9697aee2a3f78ead0b59ff5e0bbfe06ac0f1d",
+      "bytes": 4992
     },
     {
       "path": "integrations/README.ja.md",
-      "sha256": "6f5b60df3b2dd19da24263d6a686acbae33af268a1db1a2bea7315169776c754",
-      "bytes": 6735
+      "sha256": "b0fc7d1990edac371e217e8dc985993f6b2cccf14d5f3421f5047125b4cd7679",
+      "bytes": 6726
     },
     {
       "path": "integrations/README.md",
-      "sha256": "c1b2e34ebcfb32097809afe63987db5e22d582dc00a35e2ee29a1e60658c4df9",
-      "bytes": 4764
+      "sha256": "4029ec061cb32d4af3b9206a945bf47bccefe59ab488efe051ffacc1f881dd25",
+      "bytes": 4755
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
@@ -487,13 +487,13 @@
     },
     {
       "path": "product/desktop/help/en-US/design.md",
-      "sha256": "346588a9a2d5ca1a582f4e72bb64a480e5a72c2686e0eac0b9fd1ec8d19926b5",
-      "bytes": 102513
+      "sha256": "978e97cef3805eef978dfa26e2a1317381578cb7727baeb744d4a5385d260feb",
+      "bytes": 103313
     },
     {
       "path": "product/desktop/help/en-US/design.pdf",
-      "sha256": "f1f53ef9d8670b4b053e9f43b2fa68563e1316dd342df96b71ef08b1aae13298",
-      "bytes": 3664027
+      "sha256": "46a1e7a863d1f93db4edaf21e3fa47cc25e3afedb844efa70a918c62fc648f89",
+      "bytes": 3667817
     },
     {
       "path": "product/desktop/help/en-US/figures/1-2-walk.jpg",
@@ -522,8 +522,8 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/10-3-flow.jpg",
-      "sha256": "84f25caea02ef33a87b4d6494ca80f99a510cb24bd7fc45c75310102edb3d1d2",
-      "bytes": 103484
+      "sha256": "9cdd5f1c6ba8a0322dcfc08dea15d2ceccc9cf7c5d726865f68652b895b7a8fe",
+      "bytes": 102999
     },
     {
       "path": "product/desktop/help/en-US/figures/11-1-looks.jpg",
@@ -547,23 +547,18 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-chat.jpg",
-      "sha256": "08d26fc2bfbe23b26a3407d31eb6952c7931767df4141914580ed468173003ac",
-      "bytes": 96876
+      "sha256": "f1fd29a149dab095dc93f69ee85b4f6fa4aa95d97ece4c66caa2078b707cb899",
+      "bytes": 94675
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-home.jpg",
-      "sha256": "58d7cb62c4939215e4e4991c9c7358ac9cea4bdcaea360cd22da5abb6b4e2511",
-      "bytes": 52372
+      "sha256": "23af6922a3a2ca4395ce5c1aec5557da256232dd58fd5e1d52624b5c620e6ddc",
+      "bytes": 50214
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-inbox.jpg",
       "sha256": "37890015284b093a9365c7d982720c7508c74dee9d5fc75aa6c4b5601b343c2e",
       "bytes": 81811
-    },
-    {
-      "path": "product/desktop/help/en-US/figures/2-4-leaderboard.jpg",
-      "sha256": "431f1840636069a88a46c973542a37092a55034434a9371f1563b65ee3d3f35c",
-      "bytes": 53323
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-library.jpg",
@@ -572,8 +567,8 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-messages.jpg",
-      "sha256": "e3554d53cc5d46b4429dd08cda1255cfc812869d4a24f8fe5572879d82b425e3",
-      "bytes": 81105
+      "sha256": "b07771911237cf041637671e268e506b3283c3368e78cf0da05d7120f1894e63",
+      "bytes": 78309
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-sessions.jpg",
@@ -582,8 +577,8 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-settings.jpg",
-      "sha256": "63c2ba5f627f3f34560bb0eeb64c4e00676668d8747d030aa9dd8c5c23fc6ca5",
-      "bytes": 41062
+      "sha256": "7efa5259c265ab07f035a4d3c6112618c445a1c8b72ce21032d57cf47ec70bfa",
+      "bytes": 43711
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-tasks.jpg",
@@ -592,23 +587,23 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/2-4-work-log.jpg",
-      "sha256": "37a9e2593c36981b9e6d7fe0cc520ea458549f80516609632bd98f9f00972dbd",
-      "bytes": 39735
+      "sha256": "08e01684529cd3c064f3fb1a01cafbe290f5ca018181028981d7ac8d3f0c8cae",
+      "bytes": 23300
     },
     {
       "path": "product/desktop/help/en-US/figures/3-1-answer.jpg",
-      "sha256": "c302e6ef1081083806b0e4a935812ff1cbc581f2872597ed695b43c7c5bc8167",
-      "bytes": 186920
+      "sha256": "bb44195caf2a99ebecd5595480b8af42255e2303b732b92fadc7dcced3f7f667",
+      "bytes": 186381
     },
     {
       "path": "product/desktop/help/en-US/figures/3-2-again.jpg",
-      "sha256": "f57be1194afdc689c9b39ebfc193a5bb7e33340ddd270258e2a457b69f777d06",
-      "bytes": 181412
+      "sha256": "65a282480c12117ccdf87425d3e229d87929a631c2e41d5a0bff3b0fd9c5da4d",
+      "bytes": 179725
     },
     {
       "path": "product/desktop/help/en-US/figures/4-1-inbox.jpg",
-      "sha256": "3b5e663dbd31d33fd6c36713d4cf0045b2a0175e574e68a7f56e031cc1c66369",
-      "bytes": 182347
+      "sha256": "219d5f60491d177d41b5a8c787beb69a12bfaf71b684494e55b424f0c6d3144d",
+      "bytes": 178829
     },
     {
       "path": "product/desktop/help/en-US/figures/4-4-record.jpg",
@@ -617,8 +612,8 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/5-1-tasks.jpg",
-      "sha256": "2865ee4e59478a167458f35da1fa60f32e99d974f770e0c5cbb4d31f2a87709e",
-      "bytes": 167891
+      "sha256": "fa1800dce8cd2b4a11bf2af3f0c3deaae67fabc3142850931d605bd89b4c2c19",
+      "bytes": 169590
     },
     {
       "path": "product/desktop/help/en-US/figures/5-3-library.jpg",
@@ -627,8 +622,8 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/5-4-report.jpg",
-      "sha256": "bd317ff93ef9b7455ded568d5a2cd16417e02cddf7680c4a10e36fd2f3120c82",
-      "bytes": 88654
+      "sha256": "ef6e5c522c7fda47986213d96769620a97c7726362c7af2d650e6e85da891ce1",
+      "bytes": 22817
     },
     {
       "path": "product/desktop/help/en-US/figures/5-5-brief.jpg",
@@ -637,68 +632,63 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/6-1-add.jpg",
-      "sha256": "b44f9c905b63bf6995c27904368dac3f428f5ae5835edf7247272290fceb1578",
-      "bytes": 131994
+      "sha256": "4ff5e80e9a16a3b9d2a1cb4fd57acaecd05e6dae4befbb97bc0969ba78ce1ed0",
+      "bytes": 131338
     },
     {
       "path": "product/desktop/help/en-US/figures/6-1-scope.jpg",
-      "sha256": "f9d04da09b6d60ef29d76d2e57e842a469e5d1f58a0aabc0e10adafd8ea46a25",
-      "bytes": 163407
+      "sha256": "a7c949fdc0a5c161771f3c0e1e24a009a5adb711736319260baca13dd4a083bd",
+      "bytes": 158397
     },
     {
       "path": "product/desktop/help/en-US/figures/6-2-answer.jpg",
-      "sha256": "4eabe623d929db8fc4cc66da8603dc80380e47b2b452ff71c3924e20941e31bc",
-      "bytes": 178957
+      "sha256": "9531d2ffed90c5d94379fbe244f9a2ffef382648afc26bc2d6281a4bff3a1a40",
+      "bytes": 167780
     },
     {
       "path": "product/desktop/help/en-US/figures/6-3-open.jpg",
-      "sha256": "4349123e42180bbafb04fbd9bfc2fcb56d1123279c13c073c78b296e95a088dc",
-      "bytes": 189444
+      "sha256": "1201fce914d14700ab1ab8ac94ed4b62e3cd6daa149bc2b698de1eba22e8c149",
+      "bytes": 200399
     },
     {
       "path": "product/desktop/help/en-US/figures/6-3-review.jpg",
-      "sha256": "79da454ec6d60e80ae024810a3d33f52987a3e37c22fb2b09b36d8413d090858",
-      "bytes": 77046
+      "sha256": "f57e5838b21108fc75315666ec0ec44b498a316bc6f583ed723ae2ad82cf9983",
+      "bytes": 77138
     },
     {
       "path": "product/desktop/help/en-US/figures/6-4-presets.jpg",
-      "sha256": "27c74ff4ab6af1bbb18a0921a0affccf71e7887b4a65ebe34a0579151dbca8dc",
-      "bytes": 84834
+      "sha256": "16a3a0532e5afa24a454b39c9267d3e9eebcbe3ece52dedb2687b4bd7677c300",
+      "bytes": 85741
     },
     {
       "path": "product/desktop/help/en-US/figures/6-5-nothing.jpg",
-      "sha256": "aa8f6689c1b7644cf823f066fa331930246a64edd42eb5f4808a800ca0fecf69",
-      "bytes": 140366
-    },
-    {
-      "path": "product/desktop/help/en-US/figures/6-6-opportunities.jpg",
-      "sha256": "0fdc95d5ca38eac58cc04c0ed01839d54c4cd829a86fe0efc570db2ddbad86fb",
-      "bytes": 169224
+      "sha256": "9df4b2667f235e7f3d93b675e2fc6827826b94b6b94b2c8ae88c6b413682eabf",
+      "bytes": 138695
     },
     {
       "path": "product/desktop/help/en-US/figures/6-7-versions.jpg",
-      "sha256": "69e1b0511f8755d7ea91a918ae8daf5c2215fec4f476010aceffa168db4323c7",
-      "bytes": 203955
+      "sha256": "c128deba004ca5b32b958dae7865b97c6556e577b8716a14d92ca901197a8740",
+      "bytes": 203446
     },
     {
       "path": "product/desktop/help/en-US/figures/6-8-list.jpg",
-      "sha256": "9b42f8ab95226ed3b34b62d9467881769d01de3ee1fcf0b3e7445921f86f3a98",
-      "bytes": 78360
+      "sha256": "41b3f0be896e56e992e7a722e5c05333a55f1ea99916f2b34c158b5a35812f68",
+      "bytes": 79022
     },
     {
       "path": "product/desktop/help/en-US/figures/7-1-proposal.jpg",
-      "sha256": "5f6f852e8b9e527c7b73e3de0d4b08846280d1fcef9d5fd2f8108cfc3eedb593",
-      "bytes": 182876
+      "sha256": "d2c16de2fbe5e2df71df424da60ca5d7738be6d52f18a3fa075e55843a44143b",
+      "bytes": 182837
     },
     {
       "path": "product/desktop/help/en-US/figures/7-2-knowledge.jpg",
-      "sha256": "aeb2c502d911e2c66a819bb7cc13a8d2874c6b4d1d1d5bf0aace2ce553320a1e",
-      "bytes": 234438
+      "sha256": "f40eed6a93a02efd57be5253e9d6fa2ba5e5ebf8398fac3268dcc4987af9b058",
+      "bytes": 233815
     },
     {
       "path": "product/desktop/help/en-US/figures/7-3-memory.jpg",
-      "sha256": "df5118a8eff420c0d3ba30cd0e0135193e6649914e15c07fdf18b7d533750ac2",
-      "bytes": 115238
+      "sha256": "512ff9674d6b2fe00c7a294b8bc5d6e00df17ea5d616dd9cb39de98d7af73cbf",
+      "bytes": 110436
     },
     {
       "path": "product/desktop/help/en-US/figures/7-4-times.jpg",
@@ -707,13 +697,13 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/7-5-messages.jpg",
-      "sha256": "dd1e9ae82095bd46075689a21b32b99b0a9013215ac8cfc702267ea9683c762e",
-      "bytes": 101650
+      "sha256": "22a0376aa2d6d01232d0c482530ae1e889387b2620b1d439ca75baf568bbc8ef",
+      "bytes": 99156
     },
     {
       "path": "product/desktop/help/en-US/figures/7-5-worklog.jpg",
-      "sha256": "80c75b50283e782e5756b2bc4867e1b6428bbde4c8e06bfbaf55df87a4b6da95",
-      "bytes": 45982
+      "sha256": "72a70b03ef0a9378451ca4187c3df9361ec52eb3c30bb0c90ba468c35444ff20",
+      "bytes": 26964
     },
     {
       "path": "product/desktop/help/en-US/figures/8-1-agents.jpg",
@@ -722,13 +712,13 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/8-2-access.jpg",
-      "sha256": "797b04199b7dbfb8a19b6c3a15ce85e5d5e8bd1bccca0cbcf67f59e6f7c8d57d",
-      "bytes": 194159
+      "sha256": "df8c32b1ef8ea4e35b43b842790e636744f8e13631192788489c769dc14f5553",
+      "bytes": 93690
     },
     {
       "path": "product/desktop/help/en-US/figures/8-2-connect.jpg",
-      "sha256": "27db6081ab54d7e4eb3725f4876c0a82563c071d915dbeb3d3b69a411945af5f",
-      "bytes": 138913
+      "sha256": "9b1046b270a9ad5d21b068afafeb302138336557d929e0e262093b2e30aaf087",
+      "bytes": 63506
     },
     {
       "path": "product/desktop/help/en-US/figures/8-3-search.jpg",
@@ -742,23 +732,18 @@
     },
     {
       "path": "product/desktop/help/en-US/figures/8-5-handoff.jpg",
-      "sha256": "819b3a4bb49e9e3074e54b4122d5d6309360cdb11fd41ac9ecebb36e29c9ffa2",
-      "bytes": 147431
-    },
-    {
-      "path": "product/desktop/help/en-US/figures/8-6-skill.jpg",
-      "sha256": "1a46a687a7c36d34bdec1c3bd9787e6fd80a2ce2d87230906cf71cf414abd785",
-      "bytes": 123535
+      "sha256": "8c132cc87141d0530ce0e591af47368f732de38671d7366b9fc4868d893a9fae",
+      "bytes": 128496
     },
     {
       "path": "product/desktop/help/en-US/figures/8-7-developer.jpg",
-      "sha256": "5688e3f7cd7ec78abeebb330c44651a26e8808600dfcd153706dbd1683c18580",
-      "bytes": 139587
+      "sha256": "f207dc83bde99a061e55cac210ffcfc3e2c4d7c46a8eca24cab793ff9c72d76a",
+      "bytes": 103842
     },
     {
       "path": "product/desktop/help/en-US/figures/9-1-connection.jpg",
-      "sha256": "68e8d87415bb584e0f968ace2f1d4f1c9e898a94044dc4fa367f17894eab3715",
-      "bytes": 83253
+      "sha256": "fc4cc9f9aa49672cf22ba0c04d1e79a839d6955a1552b1ac84f9cb099898c5af",
+      "bytes": 78392
     },
     {
       "path": "product/desktop/help/en-US/figures/9-2-panel.jpg",
@@ -837,23 +822,23 @@
     },
     {
       "path": "product/desktop/help/en-US/manual.md",
-      "sha256": "d7ae4c8f5d2432ec2d73fc573b53ca39ad1e97c31241e9b702671b730a321eaf",
-      "bytes": 125791
+      "sha256": "24e1ea75230a5887ba8d8e0f841da28e5cb19f78e988d749311ccfbd2a93e1db",
+      "bytes": 120352
     },
     {
       "path": "product/desktop/help/en-US/manual.pdf",
-      "sha256": "ba245e86bd7af2847c0b63c0a37f8934619404da39e517519092d6d1afa84776",
-      "bytes": 7851364
+      "sha256": "c29da8ec48af7dd00bf03ebe07e23b8386d53b9b22cec3c7cbe1c75269b4daae",
+      "bytes": 7089366
     },
     {
       "path": "product/desktop/help/ja-JP/design.md",
-      "sha256": "a1d029e501519c6af6f9887b96167b1a2616332fe4f75c2da1697ed4c31b24c6",
-      "bytes": 118783
+      "sha256": "35b19c6fe12723bc7e7b121ac960412e4a5315e3ba4c89dea455b3254eba2a84",
+      "bytes": 119759
     },
     {
       "path": "product/desktop/help/ja-JP/design.pdf",
-      "sha256": "9ab7554676b52d0d6336960c1cb07a537f3311aae93c9e593c4d8de8ad28f2a8",
-      "bytes": 5471697
+      "sha256": "302b2fc48248c5065ac82a3a7144d82228317a237b61e810d2da99d84319d213",
+      "bytes": 5477272
     },
     {
       "path": "product/desktop/help/ja-JP/figures/1-2-walk.jpg",
@@ -882,8 +867,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/10-3-flow.jpg",
-      "sha256": "b07c8cb1d8d7b8d8b497ca9248262dabcf7bdf484048501f28b616283d2ec5a2",
-      "bytes": 98765
+      "sha256": "5265fb86e9e67f921ce13ac555b609d74e11d98ff63456e1777a0dd3f887808b",
+      "bytes": 97966
     },
     {
       "path": "product/desktop/help/ja-JP/figures/11-1-looks.jpg",
@@ -907,23 +892,18 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-chat.jpg",
-      "sha256": "eb3b485ca81f96d99923335eaaefef3d8634002a9b185c2160a317245068d3f7",
-      "bytes": 100248
+      "sha256": "7806ad483a4eb8fd51f4dff6b8cf173d3d83bc165014073d675cc3d0d35e7828",
+      "bytes": 95530
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-home.jpg",
-      "sha256": "6a68affb1edf1be1d687051b8b9afb6898e6d3f57ca04eded6926a41c0d511a5",
-      "bytes": 51019
+      "sha256": "394fab027474d136607203c5a0a920a43b39087939777346c9e5c81a457a38c7",
+      "bytes": 50607
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-inbox.jpg",
       "sha256": "1c59d5efebc6797d92b2ed51a3c3bef3348d7e9f95a31cfa81fd55284d5b65f5",
       "bytes": 83261
-    },
-    {
-      "path": "product/desktop/help/ja-JP/figures/2-4-leaderboard.jpg",
-      "sha256": "d604f92722f4bb743a4a3b953ee946c6dd31b402f8ba2100e4b56ae83dfc4417",
-      "bytes": 42333
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-library.jpg",
@@ -932,8 +912,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-messages.jpg",
-      "sha256": "bc4cf346725216df8a4b55bd61de58f5ec8bcaecbeb736f9b7e06665bed1572e",
-      "bytes": 74834
+      "sha256": "86538528394ca75e1783a7f8ba44eb922f4d4feea827aab8e331abb77589a790",
+      "bytes": 72288
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-sessions.jpg",
@@ -942,8 +922,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-settings.jpg",
-      "sha256": "8326ca36fec9ad57200d1104d84c6ba027c8930744bb848cb09cc4d7a5ac0611",
-      "bytes": 39218
+      "sha256": "42ad7ec4ba68763293a8339dfb284a8ae32acd37117569857688d85bec308f26",
+      "bytes": 42026
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-tasks.jpg",
@@ -952,23 +932,23 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/2-4-work-log.jpg",
-      "sha256": "30d622490a8ed21aef22bddf4f3c9a254c6a631abf875cf7afede95f08aabcec",
-      "bytes": 39089
+      "sha256": "b69df27595f063538f822df74c78c4ec0827a0d7507a8c8410c6f4862b5668ed",
+      "bytes": 23191
     },
     {
       "path": "product/desktop/help/ja-JP/figures/3-1-answer.jpg",
-      "sha256": "76daac003a32a3acb719db18563e1b9fe99ab171deb2ccb67dc5307cc3586c9a",
-      "bytes": 183771
+      "sha256": "23e8b7c8a27d3924b8149b2794a1616719df7a3b212959868a28006c621d1ad4",
+      "bytes": 181517
     },
     {
       "path": "product/desktop/help/ja-JP/figures/3-2-again.jpg",
-      "sha256": "8f09acd974e33edd1ad324755840f14978ba5d51663edcef1239ed15a45a4a87",
-      "bytes": 165038
+      "sha256": "c8b107bff144106028a4139a9d4829393ad1bbfc0c75b8c511ade37d17192ee7",
+      "bytes": 172324
     },
     {
       "path": "product/desktop/help/ja-JP/figures/4-1-inbox.jpg",
-      "sha256": "08cffa436b7f90c6f0cb152c979e4fd38144dc5bb9b70f18409e0d3c0171b83b",
-      "bytes": 177035
+      "sha256": "c78dad29923a266232c3942d5e1a6723b554d16882857d3278cecee79704fbe7",
+      "bytes": 175010
     },
     {
       "path": "product/desktop/help/ja-JP/figures/4-4-record.jpg",
@@ -977,8 +957,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/5-1-tasks.jpg",
-      "sha256": "160acff1510751629bba135ce46a58cb188e6d7d468e62032c01a57ff8a4a842",
-      "bytes": 151032
+      "sha256": "770581e7e0af3fcb2629c52074e57731941944206094582f5bf1b84901fcfd38",
+      "bytes": 151456
     },
     {
       "path": "product/desktop/help/ja-JP/figures/5-3-library.jpg",
@@ -987,8 +967,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/5-4-report.jpg",
-      "sha256": "de347ebba55777d399c48da50eca79894c1beef1b2dac71658ccb248f1e6143b",
-      "bytes": 88683
+      "sha256": "f3cb53ac846733f6d32b8008669d993a20021f7960cca203751b0630dc158d19",
+      "bytes": 21596
     },
     {
       "path": "product/desktop/help/ja-JP/figures/5-5-brief.jpg",
@@ -997,53 +977,48 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-1-add.jpg",
-      "sha256": "8548ebbdaf67e8693495c817f4eacc8ef5792f0a63c7827e09a844f1ddbebbf4",
-      "bytes": 130752
+      "sha256": "8a4cdebda206f678c7abc332f5cad577c57c908289ecba11faac4552d9922dc7",
+      "bytes": 127901
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-1-scope.jpg",
-      "sha256": "18d8abe7b6c1765e28f9b7ebdb1714066633d7c65ed7eba4f4137f3540c38727",
-      "bytes": 166729
+      "sha256": "30fe879179aa9d7a13a2e04bcaeb7a41daf409646d2c785c39939a7bddafcbf6",
+      "bytes": 161651
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-2-answer.jpg",
-      "sha256": "e2118d00a634fcb59f4bcdc621f4891772ed1e161d1b318ace0eccced06b61a7",
-      "bytes": 177145
+      "sha256": "fdc8e7bece863801a6f6bc3b1564957f36de559c300d3074cbe30dc92a3221f9",
+      "bytes": 167335
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-3-open.jpg",
-      "sha256": "4b4a498c979d2414a7c299ead81f806fcd4ec4d8a520f1092b21cf15a6b6967c",
-      "bytes": 190794
+      "sha256": "244fbec51a31048f5597759d8cf85436631c81427bc1f3437c12de21e2c6ca45",
+      "bytes": 200072
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-3-review.jpg",
-      "sha256": "18c0fc89c25dac797d8dac0559fd524bf24c03d8600a293931d35e594b3a3ff0",
-      "bytes": 114809
+      "sha256": "99aec8f9b1fd99b3ac777816dcf835e3e63a8082859472bf29e1560bcabbe9d3",
+      "bytes": 114736
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-4-presets.jpg",
-      "sha256": "f510810d5c228b9605df482b5d09c32fc80fd1d2e75db047e8215bdc3e87ba38",
-      "bytes": 75084
+      "sha256": "2e350cbcf7363eb4843eca2bd896328fc852f4c6c9bae8bc8941569fd9ea3a86",
+      "bytes": 76480
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-5-nothing.jpg",
-      "sha256": "c278609dbbab5604c97e70313a5bce8838ccfb70a529ea2321c9f937fd2d84b4",
-      "bytes": 149162
-    },
-    {
-      "path": "product/desktop/help/ja-JP/figures/6-6-opportunities.jpg",
-      "sha256": "909a3764b4e54cd8ade5efe90641d2635695d5572cc1b3be60caa6f8e77ca3f1",
-      "bytes": 155111
+      "sha256": "74aabb62ca4ac54bb2805b12f4ca7a373caac2c77282632ea26953f62cb691d3",
+      "bytes": 146292
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-7-versions.jpg",
-      "sha256": "e944a0b3ce6595974f2a2839f79d7199af8413062e2e06282ef4ff9a25fb1b12",
-      "bytes": 203858
+      "sha256": "9545c011e4e4585ced3a02a85668799303a22af425af2340c15f48e8a4030736",
+      "bytes": 203449
     },
     {
       "path": "product/desktop/help/ja-JP/figures/6-8-list.jpg",
-      "sha256": "1a5b127720347844acdc274f2c990e1ac80f4f86e8cedc1977454c4b761c9102",
-      "bytes": 83854
+      "sha256": "0c4542148e85a094e910c06eac440211850360107b6289d086df8836f7348796",
+      "bytes": 81160
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-1-proposal.jpg",
@@ -1052,13 +1027,13 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-2-knowledge.jpg",
-      "sha256": "8ec3b6f4c2c82b596c431d6e9127f8c2612b90fcc8a42eff856b77bd04f4eb43",
-      "bytes": 235602
+      "sha256": "ba997b194083e990b78eab1913b0c6c59d4dc80659254e95cae00337bc8eb6f1",
+      "bytes": 235075
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-3-memory.jpg",
-      "sha256": "9814151b2f42d4305b4fe388f9d50056a6feeca4de55301fb6867c297c341603",
-      "bytes": 115191
+      "sha256": "0a3f1eaa37cd58e908b6ef2ded6a184920864d6b0f1bfaea92e9f57ee1ea8cd1",
+      "bytes": 111558
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-4-times.jpg",
@@ -1067,13 +1042,13 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-5-messages.jpg",
-      "sha256": "0406588cf6112fdfef41faf6ef5d6165416fb7dc4c1022efbd7c24644becb273",
-      "bytes": 95415
+      "sha256": "339d836cf73dd77f532d0116c5b6d0e242fef6384b0b741f660e7676a2feef74",
+      "bytes": 93126
     },
     {
       "path": "product/desktop/help/ja-JP/figures/7-5-worklog.jpg",
-      "sha256": "feae4b167564fbe433549c65d26b696d45c1b5bfcadb781b23280ff242953af3",
-      "bytes": 46260
+      "sha256": "9d540b659011e7015979a8f60d18fa9777b4ad2efbfbd38bfab37f89f5670c26",
+      "bytes": 27004
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-1-agents.jpg",
@@ -1082,13 +1057,13 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-2-access.jpg",
-      "sha256": "e23744b5051cb876e246e09741152ecb4f90486728a72cc563dee32ad1863600",
-      "bytes": 189365
+      "sha256": "c0d4627f9ca86c1eb646446439fdac7c80b2bda5cb4b6127dc139b3bd2db55d9",
+      "bytes": 97064
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-2-connect.jpg",
-      "sha256": "0adc26c4c230a4afdb59386b9c2faf37e4a766e86c20138087cfeecc594f2c4a",
-      "bytes": 141515
+      "sha256": "f91d9002f71e0cfbcf618c3e4b031f921ecfdf0140da0eaa31c90aeda10b77fc",
+      "bytes": 64268
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-3-search.jpg",
@@ -1102,23 +1077,18 @@
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-5-handoff.jpg",
-      "sha256": "551b1b229f1cf71578d1774bf46f8b67180257a9079d3ba383cb03be2175109c",
-      "bytes": 142232
-    },
-    {
-      "path": "product/desktop/help/ja-JP/figures/8-6-skill.jpg",
-      "sha256": "5235552eed1b2807feee7d5b7ed1b6a409732746e2a87eb19619930aa0afa5a1",
-      "bytes": 119713
+      "sha256": "a57d7b2abfe77a07465e9a9f1fbfb8594eb755a81b76416b4ecc1ef683bfd8a1",
+      "bytes": 140015
     },
     {
       "path": "product/desktop/help/ja-JP/figures/8-7-developer.jpg",
-      "sha256": "a72dd5077582daffd8063e2a75513afd434984ff541766053bfcf229b821a379",
-      "bytes": 136335
+      "sha256": "0fb1798aeacbda0b624430709d282fc3eb1768de091c3d217f1f704d9d283a05",
+      "bytes": 102846
     },
     {
       "path": "product/desktop/help/ja-JP/figures/9-1-connection.jpg",
-      "sha256": "fa017426e6693a64e4f716b53ebe83828dd1501df659bac9530166e62d9ca554",
-      "bytes": 76195
+      "sha256": "0643630450cd1fd13d9cb0d5269106330ab1fc0672d7c5cce4060ef8bd9ebe07",
+      "bytes": 72429
     },
     {
       "path": "product/desktop/help/ja-JP/figures/9-2-panel.jpg",
@@ -1197,13 +1167,13 @@
     },
     {
       "path": "product/desktop/help/ja-JP/manual.md",
-      "sha256": "a83ed5d1ed4602fb9ee55596ae735ceed4bd79d47947bd3abf0901f77b3d46a8",
-      "bytes": 146280
+      "sha256": "a2c6543a12e001f22d7395e797e1fe5e51a18a48eab30e358b5a7e4935a2b2db",
+      "bytes": 140956
     },
     {
       "path": "product/desktop/help/ja-JP/manual.pdf",
-      "sha256": "0b9ae9ceb24abdff5ada3d528920051e2662c771c0706f03316fd8494cdad8ee",
-      "bytes": 9165091
+      "sha256": "aef388d473a87a45f29cb158397f8da7030dbe7f5aa2fef3e3279eb9d8a2994e",
+      "bytes": 8435609
     },
     {
       "path": "product/desktop/help/licenses/MIT.txt",
@@ -1222,33 +1192,33 @@
     },
     {
       "path": "product/desktop/help/site/content/codes.en-US.js",
-      "sha256": "fa14b2f9b7bcff72eb9d5ebd993b74b66a316cd3dcc92dbf6e5366ac0cfb119f",
-      "bytes": 217228
+      "sha256": "11575755543f1d3e0b04efb7bd4fb2a67325bbf8fa65d88e3f0d110516b8e35d",
+      "bytes": 217224
     },
     {
       "path": "product/desktop/help/site/content/codes.ja-JP.js",
-      "sha256": "7becd40d91492a1ece223fb004a70d6198fefeaa5de068f798cc25b6743a692c",
-      "bytes": 225561
+      "sha256": "920e05aedba311069526d58fe8afbdca2809ae424a61a1216d460b665b60930c",
+      "bytes": 225557
     },
     {
       "path": "product/desktop/help/site/content/codes.zh-CN.js",
-      "sha256": "fe1569401f9d50a931e95bc0443705571730000d15fbed167a4c1932695beb84",
-      "bytes": 214825
+      "sha256": "72372cceb98d2fa43d657c766e5b4265c97fbd13b4b38848ebc7e981dff8d376",
+      "bytes": 214821
     },
     {
       "path": "product/desktop/help/site/content/en-US.js",
-      "sha256": "dda3d36bfe675ec0580c07ed859a8e7f26cf73cfb118eb04c9102bfcce1ddaa6",
-      "bytes": 620836
+      "sha256": "2868f2bb99a64a2371d80320ca58c92dc1f6ef459a9e6265a81b69f147e5f5a7",
+      "bytes": 604913
     },
     {
       "path": "product/desktop/help/site/content/ja-JP.js",
-      "sha256": "f119744e247795681484d4b23384c3395c735b0fcbbd465714b1724372ae5fdc",
-      "bytes": 667928
+      "sha256": "ca72967be5ccd54f67973f8d8c9868bf95b382c3ec17bcaf2821381199509124",
+      "bytes": 652690
     },
     {
       "path": "product/desktop/help/site/content/zh-CN.js",
-      "sha256": "e994dbcd5c9c280fd227dfdb17eecc40b27806036efa83e6e3319b7a7ebbfd7a",
-      "bytes": 570163
+      "sha256": "a3524d1838e3124263e507b5c192a93f3fa7c55fce2f84b8c8f05a7cd45f0588",
+      "bytes": 555595
     },
     {
       "path": "product/desktop/help/site/index.html",
@@ -1262,13 +1232,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/design.md",
-      "sha256": "16553ced8ff5e581b25617846d42df1cbf829d12d0f7df88143a5a265125a134",
-      "bytes": 86710
+      "sha256": "98227e32443ed9dc8f4e26225180c9b4ffd64d259d25bf9f48058f7c4483aa6b",
+      "bytes": 87375
     },
     {
       "path": "product/desktop/help/zh-CN/design.pdf",
-      "sha256": "c1a1275a797cb8f92111386f8f4af1024aa86b3868e65e8ae00734901a0b3c23",
-      "bytes": 5174437
+      "sha256": "fa2c8492b379489ef37b7d9e6a4ac38a58ce647b358ce598745d4b50f1f21b1c",
+      "bytes": 5177748
     },
     {
       "path": "product/desktop/help/zh-CN/figures/1-2-walk.jpg",
@@ -1297,8 +1267,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/10-3-flow.jpg",
-      "sha256": "1cb893bdd828c8fc05a895028f24972aa0758cef7188412b0db342f3b8d5e18f",
-      "bytes": 92641
+      "sha256": "3453ba46e56ad3e919a15b77d2e4b373235c42d4fb0ed51b56ee78d287b67c46",
+      "bytes": 93300
     },
     {
       "path": "product/desktop/help/zh-CN/figures/11-1-looks.jpg",
@@ -1322,23 +1292,18 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-chat.jpg",
-      "sha256": "7e8a96276fa67beef9310d68141ce1268765c451d72e2a81130dc16b91fa5513",
-      "bytes": 98329
+      "sha256": "69bdb11211c160f7e235632fa89ab733f4d51c6402bc908931af866b44d319d5",
+      "bytes": 95048
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-home.jpg",
-      "sha256": "a483f8790e412e0d17cdfa76b9c88486ff9de36d447bb161a5ca0f49909fefad",
-      "bytes": 50091
+      "sha256": "e817d3901daa4d08b62053c2c3ba99392f81290f5f6f8688cb7ff4996b9929ff",
+      "bytes": 47898
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-inbox.jpg",
       "sha256": "9bb434c9d7bf117036d3c6e0effdf434d5047ca3a79fea4c7b63a8428307023d",
       "bytes": 81993
-    },
-    {
-      "path": "product/desktop/help/zh-CN/figures/2-4-leaderboard.jpg",
-      "sha256": "e44ccd56161436fb03cb1ef88d5111501dfdb26858d5d14aede7392a29917d54",
-      "bytes": 50464
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-library.jpg",
@@ -1347,8 +1312,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-messages.jpg",
-      "sha256": "9f88e61c3d87c5b1e8aa4aeda6262679fcb704a42be9b038df644277563672b3",
-      "bytes": 71977
+      "sha256": "ccd781eff8ef7ff3346c4be9a58456cfbb1f8e3a299dd87f6cb74323a44946a4",
+      "bytes": 69187
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-sessions.jpg",
@@ -1357,8 +1322,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-settings.jpg",
-      "sha256": "a0dc2ba089614edfb615b8f16883b767b8fabc0a6f9e49c0f7247dfe480e08f5",
-      "bytes": 38896
+      "sha256": "fa2205807ff208cce90f2334fe8876aa878d4b43cb8dca849a493c946273ac8a",
+      "bytes": 41437
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-tasks.jpg",
@@ -1367,23 +1332,23 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/2-4-work-log.jpg",
-      "sha256": "9fad655beeb48cbc66f118a69b3805cfd9882d83ca24a9d11a3d36db5100379e",
-      "bytes": 39099
+      "sha256": "1364d5ea40c55363cb08a6ac4c91dfec2f9d1e4f283bc4510ac30e0748437d8c",
+      "bytes": 22664
     },
     {
       "path": "product/desktop/help/zh-CN/figures/3-1-answer.jpg",
-      "sha256": "1b7603953de2f951737a7aa8b0b26eafc1660ccf85d74b41292fa8fb80521559",
-      "bytes": 178858
+      "sha256": "2a2c14ce0292d970c296265a655f8537cd7ea6195d9ab6ea0d8fbb160464e2e3",
+      "bytes": 174348
     },
     {
       "path": "product/desktop/help/zh-CN/figures/3-2-again.jpg",
-      "sha256": "7723f45ece380389ebd8ab07a72b75320f3eec55d99cadc27d4a7f8fb709f177",
-      "bytes": 148072
+      "sha256": "235ad2669e17fb3a94fc9a996c75da3b530a69a3087c3909f48f00b9ea0effd0",
+      "bytes": 152261
     },
     {
       "path": "product/desktop/help/zh-CN/figures/4-1-inbox.jpg",
-      "sha256": "6f4be88301307252e27404692e1c81c131227dd48553af384bbe24a9165c6383",
-      "bytes": 182540
+      "sha256": "30a7bfdcd58bfac4d6603c7523795473561a515d0569241a399b081b2da416f9",
+      "bytes": 179842
     },
     {
       "path": "product/desktop/help/zh-CN/figures/4-4-record.jpg",
@@ -1392,8 +1357,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/5-1-tasks.jpg",
-      "sha256": "c70b7387d2a3c89478c5eabc7594e86340683dab3c705278c592f4b653c39a7e",
-      "bytes": 154724
+      "sha256": "7af62ed317e6c32ea1705c73096e6299be075682db54e7ac0dfeb1106ecdf76d",
+      "bytes": 154805
     },
     {
       "path": "product/desktop/help/zh-CN/figures/5-3-library.jpg",
@@ -1402,8 +1367,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/5-4-report.jpg",
-      "sha256": "bd317ff93ef9b7455ded568d5a2cd16417e02cddf7680c4a10e36fd2f3120c82",
-      "bytes": 88654
+      "sha256": "8f3c83e9c901284bfc0a2d1dfdc968433b37a1e63cf690d2b987d8c3b5cd84f0",
+      "bytes": 22655
     },
     {
       "path": "product/desktop/help/zh-CN/figures/5-5-brief.jpg",
@@ -1412,68 +1377,63 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-1-add.jpg",
-      "sha256": "1c4463e707a4310f684b54363f57b126f387b91c975a32359b527f4f1db8bfd9",
-      "bytes": 131178
+      "sha256": "6b47c9a3ac68c5c986bf2cc27512ef1673aba7495b41bc501f6252c4be9f4d02",
+      "bytes": 126270
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-1-scope.jpg",
-      "sha256": "09fc2df6c5670f362139a7f66d1a2716070f850d73089f605621228c7efdb460",
-      "bytes": 148776
+      "sha256": "c29247b035fac7c935ecf32e4ad7f4b0ee91dfee73383fd60dc7827ca03e1121",
+      "bytes": 144315
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-2-answer.jpg",
-      "sha256": "58ad1a46004cb842321190504eba16d286aa754bfaef8f7c3e02da1ed28cb902",
-      "bytes": 176939
+      "sha256": "5ab422ea06800f12e98c890adbe1645f63765f50ff1de9929f6556ce90f0b5c2",
+      "bytes": 164742
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-3-open.jpg",
-      "sha256": "3b8741af500dbb989a35bc43619ef132ff042e229ed8c4fc72f92b0629fed6f1",
-      "bytes": 177648
+      "sha256": "709722d54bdd5fa9644a4fdd644a933fa54c6071d063089a60351da47961ae9d",
+      "bytes": 184682
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-3-review.jpg",
-      "sha256": "2365464e412177bbb2abe29fbd118c76673b1e3fb06eadaa41bfdc4ccc4fa1d4",
-      "bytes": 70339
+      "sha256": "0971b6f0b51fc68469f20c36452d67aca1798bc59ef5c9e486edd45501bee75e",
+      "bytes": 70356
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-4-presets.jpg",
-      "sha256": "0432599e3d29d131369f7b753e5dc3d7e2af2992b3afe0141af3a2378604522b",
-      "bytes": 75046
+      "sha256": "7214fecc463e4d423b967ba763fd32a366a01094fade76afef7d172ddb8c45cc",
+      "bytes": 76290
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-5-nothing.jpg",
-      "sha256": "fb333dd28f6a14a137876598f1918a256238a743c2e608f74d1441cf600ad1b9",
-      "bytes": 132906
-    },
-    {
-      "path": "product/desktop/help/zh-CN/figures/6-6-opportunities.jpg",
-      "sha256": "737b5f20b60cc18440cf4f6b45113d76adad0448fff798a96558e2d2e3f3fafb",
-      "bytes": 144380
+      "sha256": "54e40834943a603dfd42e755684ac86fd770105858fc30f5aa9c4b8015e82b2d",
+      "bytes": 130440
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-7-versions.jpg",
-      "sha256": "280be145b03017aca4a7008da955476d86f21f2389e1feb382fe5b9f1ec3018e",
-      "bytes": 178199
+      "sha256": "c444eea6013cccf9977b42c6cfde10d6fedc062a0e7bb757b460a772f724d330",
+      "bytes": 177882
     },
     {
       "path": "product/desktop/help/zh-CN/figures/6-8-list.jpg",
-      "sha256": "07406f206eaeade295164bf316d3cfee0dc6472f93b13abb2600c6b444358472",
-      "bytes": 76718
+      "sha256": "47b70170961473286ee864587506f9c59b74ac8cce5a785cc972d159fe7063d5",
+      "bytes": 74304
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-1-proposal.jpg",
-      "sha256": "d0fc72bed3458ff2e2ec0e817aa4d878ca195dbb7d8c754b620e5d312160bfca",
-      "bytes": 160294
+      "sha256": "00641c7ce72fc25e497e3bcc72ef43600db06b80291659b9730294de3b17171a",
+      "bytes": 160324
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-2-knowledge.jpg",
-      "sha256": "b67f207e0b5b4a2fbd99f0551ec589974b28e9ffb569627ba9f91b283b5f7bb8",
-      "bytes": 226438
+      "sha256": "00406d69e7c76aed755fe298f9ff3ec8d8ab125d8dbd3813621a3eb3ad3ef7bf",
+      "bytes": 225802
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-3-memory.jpg",
-      "sha256": "c36988af68a7fdac1a4c8c476803e7b66334f813d44a44307c497852d1480556",
-      "bytes": 101105
+      "sha256": "756174ee70333311bb36b204577bca34a908f5d427f3c9994f55b75e55f986dd",
+      "bytes": 97806
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-4-times.jpg",
@@ -1482,13 +1442,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-5-messages.jpg",
-      "sha256": "74addc2e9efad6f7207daa0672daf4d351aab1e14ebcf2d079e30b342c548330",
-      "bytes": 92600
+      "sha256": "a04f4fb98eef0c98bf99bede989a3f9313536276a65da765ecdc18ac826a2ad1",
+      "bytes": 90078
     },
     {
       "path": "product/desktop/help/zh-CN/figures/7-5-worklog.jpg",
-      "sha256": "e9b0a292f4b7d8a4ca304ba064a2b8160f6f71c01eed90f3ef06736c6d9b14a7",
-      "bytes": 46489
+      "sha256": "04d8046f2475c6c5414681a8eb30928fa00109c5ba329b2eb9f82ed857c884d4",
+      "bytes": 26486
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-1-agents.jpg",
@@ -1497,13 +1457,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-2-access.jpg",
-      "sha256": "7a8337eac1bdea2b73a7b516a54cc2ac535652f4a6bb1db3b1931349fb7152a0",
-      "bytes": 176439
+      "sha256": "55c30aa50b06555e4510a7c0ccf9f107ddb355c21e9f9cd8cbea42680e1779d7",
+      "bytes": 92502
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-2-connect.jpg",
-      "sha256": "12574c6910000d7ce259829d5a1c56cc0dc95a1ec82fdb9271987f1099e3e207",
-      "bytes": 132643
+      "sha256": "085b5a25c9a57ae7537954643a774b38ce35201af745036723264e32b682dee7",
+      "bytes": 63560
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-3-search.jpg",
@@ -1517,23 +1477,18 @@
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-5-handoff.jpg",
-      "sha256": "2bccf88c04054c4a5d8d6013091602016bdcd276657d186fd23106787b1dad2d",
-      "bytes": 120637
-    },
-    {
-      "path": "product/desktop/help/zh-CN/figures/8-6-skill.jpg",
-      "sha256": "697f87b42b7b9793b1fa6c0e1c5fc92bf97b03c59f8d6705ef673a63e547d2db",
-      "bytes": 113659
+      "sha256": "a1054a8e9168add5c2670e683aa57fec0c3d3c84862705a9d023db07c579d6ae",
+      "bytes": 121339
     },
     {
       "path": "product/desktop/help/zh-CN/figures/8-7-developer.jpg",
-      "sha256": "ce61301df31134a1a728bc4078a9f47b0ee0669cffce7ad3725c88e4fcbbfe78",
-      "bytes": 136368
+      "sha256": "3d2e15f44bfb5111460980ba081352eace1adfd0900ffc8147f4aca0ddb6771b",
+      "bytes": 102324
     },
     {
       "path": "product/desktop/help/zh-CN/figures/9-1-connection.jpg",
-      "sha256": "0db625fe558c5b1ea646b3a809ef62d368c3caf64946b3020b3df8dca04eed2d",
-      "bytes": 75861
+      "sha256": "0b8d163e35296fd920fbe79eff757e6e1525350370bc261abe9c0a19e0f94448",
+      "bytes": 72537
     },
     {
       "path": "product/desktop/help/zh-CN/figures/9-2-panel.jpg",
@@ -1612,13 +1567,13 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "9909ded6595ee72da775837a952d39792307921bd0ebbec1c961673bb7e3e46b",
-      "bytes": 109577
+      "sha256": "ce663e6120787d65f654b038331c71b30487c56a6fbdf2a96514ee167ff7aec0",
+      "bytes": 105227
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
-      "sha256": "51fc7c8325890fb41fe96435ac691298c4d1552290e107bfed336e9689e19c30",
-      "bytes": 8703899
+      "sha256": "bcfb9cd7a6dee29f0ce5d62d9b87d2d97ed63438ffc9e00c159361446feca86e",
+      "bytes": 7982619
     },
     {
       "path": "product/desktop/inbox_drop.py",
