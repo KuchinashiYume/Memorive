@@ -10,11 +10,6 @@
   // The Agents connected, in the table's order (memo.agent_connected: id, name, agent, client_id), read when the page
   // is opened.
   let connected=[];
-  const showHandoff = () => {
-    q('#memo-handoff').hidden = document.querySelector('.desktop-settings-shell').dataset.settingsMode === 'normal';
-  };
-  window.addEventListener('desktop:settings-mode-changed', showHandoff);
-  showHandoff();
   async function readConnected(){
     connected=(await call('memo.agent_connected')).agents;
     const b=q('#memo-handoff'),one=connected.length===1?connected[0]:null;
