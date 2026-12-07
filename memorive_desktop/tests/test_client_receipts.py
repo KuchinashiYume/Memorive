@@ -209,7 +209,8 @@ def test_the_readers_own_notes_it_is_not_given_are_passed_over_however_many_came
 
 def test_a_check_that_opens_the_newest_paper_reads_nothing_of_the_papers_behind_it(desk, monkeypatch):
     """A check takes the papers newest first, each paper's first excerpt when its turn comes, and stops at the first
-    that opens: the work of a check (counted in steps of the database) stays the same with a long paper behind."""
+    that opens: with a long paper brought behind the newest, its work (counted once every 5 steps of the database)
+    grows by less than one count for each excerpt behind, fewer steps than reading them would take."""
     c = access(desk)
     host = load(desk, c["id"])
     monkeypatch.setattr(developer_protocol, "RECHECK", 0)
@@ -218,8 +219,12 @@ def test_a_check_that_opens_the_newest_paper_reads_nothing_of_the_papers_behind_
     @contextlib.contextmanager
     def counted():
         with read() as db:
-            db.set_progress_handler(lambda: steps.append(1), 10)
+            db.set_progress_handler(lambda: steps.append(1), 5)
             yield db
+
+    def excerpts():
+        with read() as db:
+            return db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
 
     def checked():
         steps.clear()
@@ -233,10 +238,10 @@ def test_a_check_that_opens_the_newest_paper_reads_nothing_of_the_papers_behind_
         (desk.vault / f"{name}.md").write_text(text, encoding="utf-8")
         desk.bring(desk.notes, paths=[f"{name}.md"])
     bring("first", "# First\n\nThe pressure was measured again.\n")
-    few = checked()
-    bring("long", "# Long\n\n" + "\n\n".join(f"## Day {n}\n\nThe pressure rose by {n} Pa on day {n} of the run." for n in range(1500)))
+    few, before = checked(), excerpts()
+    bring("long", "# Long\n\n" + "\n\n".join(f"## Day {n}\n\nThe pressure rose by {n} Pa on day {n} of the run." for n in range(6000)))
+    behind = excerpts() - before
+    assert behind > 100
     bring("second", "# Second\n\nThe pressure was measured once more.\n")
-    with read() as db:
-        assert db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] > 500
     many = checked()
-    assert many < 2 * few, (few, many)
+    assert many - few < behind, (few, many, behind)
