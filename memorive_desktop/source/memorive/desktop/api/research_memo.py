@@ -130,7 +130,9 @@ class ResearchMemoMixin(SystemOpenMixin):
             raise ValueError('HANDOFF_DIRECTORY_UNAVAILABLE')
         root=local/'Memorive'/'Handoff'
         skill=self._integrations_root()/'skills'/'memo-research'
-        return desktop_handoff(self._memo,request['thread_id'],request.get('question',''),root,skill if skill.is_dir() else None)
+        # agent: an access of the settings page (memo.agent_dispatch answered AGENT_HANDOFF_REQUIRED for it).
+        return desktop_handoff(self._memo,request['thread_id'],request.get('question',''),root,skill if skill.is_dir() else None,
+                               agent=request.get('agent'))
 
     def memo_desktop_handoff_action(self,request):
         self.call('memo.capabilities',{})

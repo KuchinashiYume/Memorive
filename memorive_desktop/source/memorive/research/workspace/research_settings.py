@@ -40,6 +40,9 @@ class ResearchSettings:
 
     def save(self, config, revision):
         now, _ = self._document()
+        if isinstance(config, dict) and 'agent' not in config:
+            # COMPATIBILITY (兼容): the agent of earlier versions' settings is kept as it is; the page leaves it out.
+            config = dict(config, agent=now['agent'])
         if not isinstance(config, dict) or set(config) != set(now) or not isinstance(config['clients'], list):
             raise ValueError('RESEARCH_SETTINGS_INVALID')
         for part in ('conversation', 'agent', 'automation'):

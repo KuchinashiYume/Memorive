@@ -203,6 +203,8 @@ class DeveloperAPI:
                 # What the desktop saw of the analysis's task (connections.observe_action): its task, the analysis and
                 # the version it recorded (the card it was made from, what was read). Reading it confirms nothing.
                 seen=action.get('observation') or {}
+                if seen.get('results'):  # as memo.outputs: no file of this computer, the results without their paths
+                    seen=dict(seen,results=[{k:v for k,v in r.items() if k!='source_path'} for r in seen['results']])
                 value['analysis']=seen
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(seen.get('control_state'),
                     'ERROR' if seen.get('state')=='ERROR' else action['status'])

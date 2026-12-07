@@ -67,21 +67,28 @@ def validate_agent_settings(value):
             raise ValueError('AGENT_APP_PATH_INVALID')
 
 
-def desktop_handoff(workspace, thread_id, question, root, skill=None):
-    """Prepare a folder under root for the chosen desktop agent app; returns its id, path and the
-    prompt to paste into the app. skill: the memo-research Skill folder shipped with the app, copied
-    into the folders where the agents find a project's skills (None: not included)."""
+def desktop_handoff(workspace, thread_id, question, root, skill=None, agent=None):
+    """Prepare a folder under root for an agent; returns its id, path and the prompt to paste into the
+    agent. skill: the memo-research Skill folder shipped with the app, copied into the folders where the
+    agents find a project's skills (None: not included). agent: the id of an agent's access on the settings
+    page (a developer client), which needs no model or app; without it, the desktop agent app of the
+    research settings of earlier versions, with the model chosen there."""
     from memorive.platform.language.handoff import desktop_intro, launch_prompt
     from memorive.research.workspace.skill_bridge import transport
     settings = workspace.settings()
-    validate_agent_settings(settings)
-    if not desktop_agent(settings):
-        raise ValueError('AGENT_DESKTOP_REQUIRED')
-    target = settings['agent']
-    config = settings.get('desktop_agents', {}).get(target, {})
-    model = config.get('model', '').strip()
-    if not model:
-        raise ValueError('AGENT_DESKTOP_MODEL_REQUIRED')
+    if agent is not None:
+        target, name, model, app_path = agent, workspace.developer.client(agent)['name'], '', ''
+    else:
+        validate_agent_settings(settings)
+        if not desktop_agent(settings):
+            raise ValueError('AGENT_DESKTOP_REQUIRED')
+        target = settings['agent']
+        config = settings.get('desktop_agents', {}).get(target, {})
+        model, app_path = config.get('model', '').strip(), config.get('path', '')
+        if not model:
+            raise ValueError('AGENT_DESKTOP_MODEL_REQUIRED')
+        name = {'codex-desktop': 'Codex Desktop', 'claude-desktop': 'Claude Code Desktop'}.get(
+            target, next((a['name'] for a in settings.get('custom_agents', []) if a['id'] == target), target))
     thread = workspace.thread_get(thread_id)
     if any(j.get('thread_id') == thread_id and j['status'] in {'RUNNING', 'QUEUED'}
            for j in workspace.store.list('job', thread['project'])):
@@ -117,8 +124,6 @@ def desktop_handoff(workspace, thread_id, question, root, skill=None):
         for place in SKILL_FOLDERS:
             shutil.copytree(skill, folder / place / skill.name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         skill_file = folder / SKILL_FOLDERS[0] / skill.name / 'SKILL.md'
-    name = {'codex-desktop': 'Codex Desktop', 'claude-desktop': 'Claude Code Desktop'}.get(
-        target, next((a['name'] for a in settings.get('custom_agents', []) if a['id'] == target), target))
     (folder / 'START_HERE.md').write_text(desktop_intro(pack, name, model, history, sources, packed(warnings), skill_file,
                                                         transport(workspace)['bridge']),
                                           encoding='utf8')
@@ -128,7 +133,7 @@ def desktop_handoff(workspace, thread_id, question, root, skill=None):
         'schema_version': 'MemoDesktopHandoff-v2', 'language_context': pack.get('language_context'), 'id': ident,
         'project': thread['project'], 'thread_id': thread_id, 'thread_revision': pack['thread_revision'],
         'handoff_id': pack['id'], 'handoff_hash': pack['content_hash'], 'version_binding': pack['version_binding'],
-        'agent': target, 'agent_name': name, 'model': model, 'app_path': config.get('path', ''), 'question': question,
+        'agent': target, 'agent_name': name, 'model': model, 'app_path': app_path, 'question': question,
         'message_count': len(messages), 'source_count': len(sources), 'warnings': warnings, 'created_at': now(),
         'files': files, 'external_transmission': False, 'model_called': False}
     (folder / 'manifest.json').write_text(packed(receipt), encoding='utf8')

@@ -184,6 +184,36 @@ def test_hand_to_the_agent_runs_on_a_command_line_of_the_chosen_agent(tmp_path, 
         ws.close()
 
 
+@pytest.mark.parametrize("agent, catalog, runs_on", [
+    ("codex", COMMAND_LINES, "cli:codex"),     # an access of Codex or Claude Code: its command line on this computer
+    ("claude-code", COMMAND_LINES, "cli:claude"),
+    ("codex", [o for o in COMMAND_LINES if o["adapter_id"] != "codex_cli"], "AGENT_HANDOFF_REQUIRED"),  # not here
+    ("deepseek-harness", COMMAND_LINES, "AGENT_HANDOFF_REQUIRED"),  # any other agent is handed a folder
+    ("", COMMAND_LINES, "AGENT_HANDOFF_REQUIRED"),                  # also one added by its name
+], ids=["codex", "claude-code", "codex-not-here", "deepseek-harness", "by-name"])
+def test_hand_to_an_agent_of_the_access_list(tmp_path, agent, catalog, runs_on):
+    # Settings › Agent access decides; the hand-off agent and model of earlier versions' settings (Claude Code
+    # here) are not asked for and do not change which command line an access runs on.
+    ws = ResearchWorkspace(tmp_path / "ws", catalog=lambda: [dict(o) for o in catalog])
+    try:
+        ws.settings_save({"agent": "claude-code", "agent_profile_ref": "cli:claude"}, ws.settings()["revision"])
+        config = {"name": "Agent", "enabled": True, "agent": agent, "projects": ["*"], "connection_ids": [], "scopes": ["read"]}
+        client = ws.developer.save(config)
+        ws.agent_model = object()
+        ws.ask = lambda thread_id, question, request_id, artifact_ids, agent_profile_ref: agent_profile_ref
+        try:
+            result = ws.call("memo.agent_dispatch", {"thread_id": "thread", "question": "Why?", "request_id": "request-0001",
+                                                     "agent": client["id"]}, desktop=True)
+        except ValueError as error:
+            result = str(error)
+        assert result == runs_on
+        ws.developer.save(dict(config, enabled=False), client["id"], client["revision"])  # switched off: no agent
+        with pytest.raises(ValueError, match="^CLIENT_DISABLED_OR_UNKNOWN$"):
+            ws.agent_dispatch("thread", "Why?", "request-0002", agent=client["id"])
+    finally:
+        ws.close()
+
+
 # Bibliography files
 
 RIS = "TY  - JOUR\nTI  - First paper\nAU  - Doe, J\nPY  - 2024\nID  - k1\nER  - \nTY  - JOUR\nTI  - Second paper\nID  - k2\nER  - \n"
