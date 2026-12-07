@@ -11,18 +11,22 @@ from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
+from memorive.research.workspace import private_notes
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
-# the client sees; the methods of 1.0.0 answer as before.
-VERSION='1.1.0'
+# the client sees; the methods of 1.0.0 answer as before. 1.2.0 added the reader's own Zotero highlights, comments and
+# notes by paper (memo.paper_notes), granted apart (private_notes.py): since then no method gives them without the grant.
+VERSION='1.2.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
 WHERE_GRANTED="Memorive: Settings, Agent Access"
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
-# What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out.
+# What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out. So may
+# 'private_notes', the grants of the reader's own Zotero notes (private_notes.py), which no field list here names: a
+# client saved without it keeps the grants it had, of the projects it still has (private_notes.checked).
 AGENTS=tuple(a['id'] for a in KNOWN_AGENTS)
 CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
 ALL_PROJECTS=['*']  # a client's projects: every project, also those made later
@@ -66,6 +70,10 @@ SCHEMAS={
         'limit':{'type':'integer','minimum':1,'maximum':100}},['project','paper_id']),
     'memo.read_card_entry':spec(ENTRY_REF,list(ENTRY_REF)),
     'memo.read_entry_evidence':spec({**ENTRY_REF,'anchor_id':TEXT},[*ENTRY_REF,'anchor_id']),
+    'memo.paper_notes':spec({'project':TEXT,'paper_id':TEXT,'query':{'type':'string','minLength':1,'maxLength':8000},
+        'note_ref':{**TEXT,'description':'One note, by the note_ref a list gave, with its state now.'},
+        'seen_sha256':{**TEXT,'description':'With note_ref: the sha256 the note had when you read it; its state is edited if its words changed.'},
+        'cursor':{**TEXT,'description':'next_cursor of the page before.'},'limit':{'type':'integer','minimum':1,'maximum':100}},['project']),
 }
 SCHEMAS['memo.import_preview']['required']=['connection_id']
 METHOD_SCOPE={m:'read' for m in SCHEMAS}
@@ -100,10 +108,11 @@ class DeveloperAPI:
     def state(self):
         return {'api_version':VERSION,'transport':'stdio','clients':self.store.list('developer_client'),
             'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project')],
-            'connections':[{'id':c['id'],'name':c['name'],'project':c['project'],'root':c['root'],'enabled':c['enabled']} for c in self.store.list('connection')],
+            'connections':[{'id':c['id'],'name':c['name'],'project':c['project'],'root':c['root'],'enabled':c['enabled'],'provider':c['provider'],
+                **({'private_notes':self.synced_notes(c)} if c['provider']=='zotero' else {})} for c in self.store.list('connection')],
             'scopes':list(SCOPES),'automation':self.automation(),'jobs':[self.job_projection(j) for j in self.store.list('connector_action') if j.get('client_id')][:40]}
     def save(self,config,client_id=None,expected_revision=0,db=None):
-        if not isinstance(config,dict) or set(config)|{'agent'}!=set(CLIENT_FIELDS) or config.get('agent','') not in ('',*AGENTS):
+        if not isinstance(config,dict) or set(config)-{'private_notes'}|{'agent'}!=set(CLIENT_FIELDS) or config.get('agent','') not in ('',*AGENTS):
             raise ValueError('CLIENT_SETTINGS_INVALID')
         if not isinstance(config['name'],str) or not config['name'].strip() or len(config['name'])>100 or type(config['enabled']) is not bool:
             raise ValueError('CLIENT_SETTINGS_INVALID')
@@ -124,7 +133,15 @@ class DeveloperAPI:
         old=self.store.get('developer_client',client_id) if client_id else {}
         if old is None:
             raise ValueError('CLIENT_NOT_FOUND')
-        return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip(),agent=config.get('agent',old.get('agent',''))),expected=expected_revision,db=db)
+        had=old.get('private_notes',[])
+        notes=private_notes.checked(self.ws,config.get('private_notes',had),granted,had)
+        return self.store.put('developer_client',identity,'',dict(config,name=config['name'].strip(),agent=config.get('agent',old.get('agent','')),
+            private_notes=notes),expected=expected_revision,db=db)
+    def synced_notes(self,connection):
+        """How many highlights or comments and reading notes of a Zotero connection Memorive holds, for the settings page."""
+        documents=[d for d in self.store.list('connector_document',connection['project']) if d['connection_id']==connection['id'] and d['state']=='active']
+        return {'annotations':sum(1 for d in documents for a in d.get('annotations') or [] if a['text'].strip() or a['comment'].strip()),
+                'notes':sum(1 for d in documents if d.get('note_key'))}
     def delete(self,client_id,expected_revision,db=None):
         """An agent that still has its configuration is told that the access is not known any more."""
         if db is None:
@@ -213,6 +230,14 @@ class DeveloperAPI:
     def temporary(self,artifact_id,db):
         """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
         return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
+    def private(self,identity,kind,db):
+        """Whether this is what the client being answered may not see of the reader's own Zotero notes, or a note of them."""
+        if kind=='artifact':
+            artifact=self.store.get('artifact',identity,db=db)
+            return bool(artifact and private_notes.refusal(self.store,artifact,db))
+        document=self.store.get('connector_document',identity,db=db) if kind=='connector_document' else None
+        connection=document and document.get('note_key') and self.store.get('connection',document['connection_id'],db=db)
+        return bool(connection and private_notes.withheld(connection))
     def keep_temporary_material(self,p):
         with self.store.read() as db:
             if 'artifact_ids' in p:
@@ -257,7 +282,7 @@ class DeveloperAPI:
             # Events of earlier versions name the material of temporary conversations.
             told=[]
             for row in rows:
-                if self.temporary(row['object_id'],db):
+                if self.temporary(row['object_id'],db) or self.private(row['object_id'],json.loads(row['body']).get('kind'),db):
                     continue
                 if row['event']=='MEMO_PUBLIC_JOB' and db.execute(
                     """SELECT 1 FROM objects j JOIN objects t
@@ -271,6 +296,11 @@ class DeveloperAPI:
     def call(self,client_id,method,p=None):
         p=validate(method,dict(p or {}))
         c=self.client(client_id)
+        with private_notes.viewing(private_notes.View(self.store,c)):
+            return self.answer(c,method,p)
+    def answer(self,c,method,p):
+        """The answer to a client's call, inside the view of what it may see of the reader's own Zotero notes."""
+        client_id=c['id']
         if method!='memo.capabilities':
             self.require(c,METHOD_SCOPE[method])
         if 'project' in p:
@@ -295,13 +325,17 @@ class DeveloperAPI:
             return {'connections':[dict(id=r['id'],name=r['name'],provider=r['provider']) for r in self.store.list('connection',p['project']) if r['id'] in c['connection_ids'] and r['enabled']]}
         if method=='memo.search':
             # Without the grant no model is asked, not one of this computer either, and the search does not wait for DOI services.
-            granted='model' in c['scopes']
+            # Nor when the client may read Zotero notes of the project that may not be sent.
+            granted='model' in c['scopes'] and not private_notes.kept_from_models(self.ws,c,p['project'])
             config=None if granted else dict(self.ws.weights.settings(p['project'])['config'],embedding_profile_ref=None)
             return self.ws.index.search(**p,policy_config=config,may_send=granted,local=not granted)
         if method in {'memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:
-            return self.ws.paper_reading.call(method,p,owner=c['id'])
+            found=self.ws.paper_reading.call(method,p,owner=c['id'])
+            return self.with_notes(c,p['project'],found) if method=='memo.paper_search' else found
+        if method=='memo.paper_notes':
+            return private_notes.paper_notes(self.ws,c,**p,owner=c['id'])
         if method=='memo.events':
             return self.events(c,**p)
         if method in WORK_SCHEMAS:
@@ -319,6 +353,14 @@ class DeveloperAPI:
         if method=='memo.export':
             return self.ws.connections.export(**p)
         return self.ws.connections.companion(routes[method],p)
+    def with_notes(self,c,project,found):
+        """A paper search's papers with how many of the reader's own Zotero notes of each the client may read."""
+        counts=private_notes.counts(self.ws,c,project)
+        for paper in found['papers']:
+            if counts.get(paper['paper_id']):
+                paper['private_notes']=counts[paper['paper_id']]
+                paper['next'].append({'method':'memo.paper_notes','arguments':{'project':project,'paper_id':paper['paper_id']}})
+        return found
     def reach(self,c):
         """What capabilities says of what this client sees and may not do: the papers and connections it can use in each
         of its projects (counted only; papers only for a client that may read them), the methods its permissions leave
@@ -326,7 +368,8 @@ class DeveloperAPI:
         names={p['id']:p['name'] for p in self.store.list('project')}
         reads='read' in c['scopes']
         projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)) if reads else 0,
-                   'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i))}
+                   'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i)),
+                   **({'private_notes':sum(n.values())} if reads and (n:=private_notes.counts(self.ws,c,i)) else {})}
                   for i in self.projects_of(c) if i in names]
         unavailable=[{'method':m,'reason':'scope_not_granted:'+METHOD_SCOPE[m],
                       'how':f"Ask the user to give this client the '{METHOD_SCOPE[m]}' permission in {WHERE_GRANTED}."}

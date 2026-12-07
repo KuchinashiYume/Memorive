@@ -13,6 +13,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - topic.py: the research topic
 - developer_api.py: limited external clients (work_memory.py is reached only there)
 - paper_reading.py: a project's papers read by their cards, for those clients
+- private_notes.py: what a client may see of the reader's own Zotero highlights, comments and notes
 - entry_evidence.py: where an anchor of a card entry stands in the paper's text the project holds
 - card_entry_index.py: a project's card entries by their parts and places, which paper_reading.py searches
 - entry_notes.py: the person's notes beside the entries of a paper's card (desktop only)
@@ -453,12 +454,12 @@ class ResearchWorkspace:
         from memorive.research.workspace.knowledge_health import revise
         return revise(self, identity, expected_revision, changes, evidence_ids)
 
-    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None, agent=None):
+    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None, agent=None, withheld=()):
         """Ask a command-line agent instead of the chat model (memo.agent_dispatch). agent: the id of an agent's access
         on the settings page (a developer client). Codex and Claude Code run here on their command line on this
         computer; any other agent, or one whose command line is not here, is handed the conversation in a folder
         instead (AGENT_HANDOFF_REQUIRED: agents.desktop_handoff with the same agent). Without agent, the agent of the
-        research settings of earlier versions. artifact_ids: the material of this one question, as with ask."""
+        research settings of earlier versions. artifact_ids, withheld: the material of this one question, as with ask."""
         settings = self.settings()
         kind = self.developer.client(agent).get('agent', '') if agent is not None else settings['agent']
         if agent is not None and kind not in CLI_ADAPTERS:
@@ -476,7 +477,7 @@ class ResearchWorkspace:
             raise ValueError('AGENT_MODEL_UNAVAILABLE')
         if not self.agent_model:
             raise ValueError('AGENT_RUNNER_UNAVAILABLE')
-        return self.ask(thread_id, question, request_id, artifact_ids=artifact_ids, agent_profile_ref=ref)
+        return self.ask(thread_id, question, request_id, artifact_ids=artifact_ids, agent_profile_ref=ref, withheld=withheld)
 
     def weight_preview(self, project, query, config):
         """Search results with the saved and with proposed ranking weights; nothing is saved."""
@@ -560,10 +561,12 @@ class ResearchWorkspace:
                 'instructions': 'Compare each facet with quoted evidence. Distinguish incomparable conditions from conflicting findings. Return a proposed interpretation with limitations; never declare novelty from missing search results.',
                 'source_snapshot_hash': digest([{k: r[k] for k in ('id', 'artifact_id', 'content_hash', 'chunk_hash')} for r in refs])}
 
-    def ask(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None, path_token=None, output_language=None):
-        """A question from the window (memo.ask): queued as a job, see AnswerVersions.enqueue."""
+    def ask(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None, path_token=None, output_language=None,
+            withheld=()):
+        """A question from the window (memo.ask): queued as a job, see AnswerVersions.enqueue. withheld: material this
+        question leaves out of its conversation's (connections.py: what may not go to a model for a client)."""
         return self.versions.enqueue(thread_id, question, request_id, artifact_ids, agent_profile_ref,
-                                     path_token_expected=path_token, output_language=output_language)
+                                     path_token_expected=path_token, output_language=output_language, withheld=withheld)
 
     def _answer(self, identity, question, artifact_ids):
         from memorive.research.workspace.answering import answer_job

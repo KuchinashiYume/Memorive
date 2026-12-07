@@ -7,12 +7,14 @@
 - read() returns an excerpt only while every file it rests on has its recorded hash. Inside
   checking_each_file_once() each file is hashed once; answering gathers in one such block and checks
   again in a new one before saving, so a file changed while the model answered is noticed
+- what a client may not see of the reader's own Zotero notes is neither read nor searched (private_notes.py)
 material_files.py says where files are and which may be read.
 """
 import collections, contextlib, contextvars, math, os, re
 from pathlib import Path
 from urllib.parse import quote
 from memorive.research.workspace.material_files import DENY_DIRS,MaterialFiles,connected_path,safe_path
+from memorive.research.workspace.private_notes import refusal
 from memorive.research.workspace.store import digest,packed,now
 from memorive.platform.pdf import open_pdf
 from memorive.platform.windows_paths import windows_io_path
@@ -372,6 +374,9 @@ class EvidenceIndex:
         if not row:
             raise ValueError('EVIDENCE_NOT_FOUND')
         artifact = self.store.get('artifact', row['artifact_id'], db=db)
+        refused = refusal(self.store, artifact, db)
+        if refused:
+            raise ValueError(refused)
         if artifact['state'] != 'active':
             raise ValueError('EVIDENCE_INACTIVE')
         binding = artifact.get('source_binding') or {}
@@ -491,8 +496,10 @@ class EvidenceIndex:
         limit=max(1,min(int(limit),24))
         selected=None if artifact_ids is None else set(artifact_ids)
         with self.store.tx() as db:
-            chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if selected is None or r['artifact_id'] in selected]
-            temporary={a['id'] for a in self.store.list('artifact',project,db=db) if a.get('temporary_thread')}
+            listed=self.store.list('artifact',project,db=db)
+            refused={a['id'] for a in listed if refusal(self.store,a,db)}
+            chunks=[dict(r) for r in db.execute('SELECT * FROM chunks WHERE project=?',(project,)) if (selected is None or r['artifact_id'] in selected) and r['artifact_id'] not in refused]
+            temporary={a['id'] for a in listed if a.get('temporary_thread')}
             chunks=[c for c in chunks if c['artifact_id'] not in temporary or selected is not None and c['artifact_id'] in selected]
             counts=[collections.Counter(tokens(c['text'])) for c in chunks]
             frequency={w:sum(w in c for c in counts) for w in terms}

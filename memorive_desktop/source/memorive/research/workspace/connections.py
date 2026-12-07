@@ -15,7 +15,7 @@ from memorive.platform.language.text import choose
 from pathlib import Path
 from memorive.research.workspace.store import digest,uid,now
 from memorive.research.workspace import companion
-from memorive.research.workspace import answer_versions,connected_notes
+from memorive.research.workspace import answer_versions,connected_notes,private_notes
 from memorive.research.workspace.evidence import PART_MARKER,library_artifact,place_in_app
 from memorive.research.workspace.material_files import connected_path
 from memorive.research.workspace.bibliography import parse
@@ -633,8 +633,9 @@ class Connections:
                 change = 'updated'
             return {'source_key': key, 'source_id': document['id'], 'change': change}
         except (ValueError, OSError, UnicodeError) as error:
-            # Its text is not what was read before, and cannot be read now.
-            self._mark_unavailable(connection, document, 'changed')
+            # Its text is not what was read before, and cannot be read now (blocked: why; ATTACHMENT_MISSING: the app has
+            # it no more). Not 'problem', which _item takes for a paper that cannot come in.
+            self._mark_unavailable(connection, document, 'changed', str(error)[:200])
             return {'source_key': key, 'source_id': document['id'], 'change': 'blocked', 'problem': str(error)[:200]}
 
     def moved(self, connection_id, moves):
@@ -682,9 +683,10 @@ class Connections:
             self._mark_unavailable(connection, document, 'removed')
         return {'status': 'REMOVED', 'source_ids': source_ids}
 
-    def _mark_unavailable(self, connection, document, state):
+    def _mark_unavailable(self, connection, document, state, blocked=None):
         with self.store.tx() as db:
-            self.store.put('connector_document', document['id'], connection['project'], dict(document, state=state), db=db)
+            self.store.put('connector_document', document['id'], connection['project'],
+                           dict(document, state=state, **({'blocked': blocked} if blocked else {})), db=db)
             for identity in document['artifact_ids']:
                 material = self.store.get('artifact', identity, db=db)
                 if material:
@@ -738,6 +740,9 @@ class Connections:
         computer: the record without the paper's path or the files its bibliography names, the results without theirs."""
         connection = self.connection(connection_id)
         document = self.document(connection, source_id)
+        hidden = private_notes.withheld(connection)  # a client may not read the reader's own notes of this connection
+        if hidden and document.get('note_key'):
+            raise ValueError('DOCUMENT_SCOPE_MISMATCH')
         if document['state'] != 'active':
             raise ValueError('DOCUMENT_SOURCE_CHANGED')
         if document['path'] and digest(self._path(connection, document['path']).read_bytes()) != document['file_hash']:
@@ -760,10 +765,15 @@ class Connections:
                     file = Path(item['source_path'])
                     if digest((places.product_now(job, file) if places else file).read_bytes()) != item['source_hash']:
                         raise ValueError('RESULT_SOURCE_CHANGED')
+        def refused(ref):  # a draft resting on what of the reader's own notes the client may not see is not given
+            material = self.store.get('artifact', ref.get('artifact_id', ''))
+            return material and private_notes.refusal(self.store, material)
+
         for draft in self.store.list('feedback', connection['project']):
             if draft.get('state') in {'retracted', 'RETRACTED'}:
                 continue
-            if any(ref.get('artifact_id') in document['artifact_ids'] for ref in draft.get('parents', [])):
+            parents = draft.get('parents', [])
+            if any(ref.get('artifact_id') in document['artifact_ids'] for ref in parents) and not any(map(refused, parents)):
                 draft_language = draft.get('language_context') or language
                 markdown = (draft.get('claim', '') + '\n\n' + choose(draft_language, '适用范围：', 'Scope: ', '適用範囲：') + draft.get('scope', '')
                             + '\n\n' + choose(draft_language, '局限：', 'Limitations: ', '限界：') + draft.get('limitations', ''))
@@ -773,7 +783,8 @@ class Connections:
                  for i in items]
         # result_items: results an earlier version kept in the record, with their paths; attachment_suggestions: the
         # files a .bib or .ris named for an entry (BibTeX file, RIS L1), as they are on this computer
-        shown = {k: v for k, v in document.items() if k not in {'path', 'result_items', 'attachment_suggestions'}}
+        shown = {k: v for k, v in document.items() if k not in {'path', 'result_items', 'attachment_suggestions'}
+                 | ({'annotations', 'note'} if hidden else set())}
         return {'document': shown, 'items': items, 'language_context': language}
 
     def _body(self, connection, source_id, output_ids):
@@ -1119,6 +1130,16 @@ class Connections:
         if action['kind'] in {'ask', 'agent'}:
             asked = action.get('source_ids') or ([document['id']] if document else None)
             materials = self._materials(connection, asked) if asked else None
+            # What of the reader's own Zotero notes Memorive may not send to a model for a client stays out (held): a
+            # question of the conversation's material, of the whole project too, leaves it out of that; one about some
+            # papers is asked of the rest of theirs, and names only the papers that keep any.
+            client = action.get('client_id') and self.ws.developer.client(action['client_id'])
+            held = private_notes.unsendable(self.ws, client, connection['project']) if client else set()
+            if asked and held:
+                asked = [s for s in asked if not (ids := set(self.document(connection, s)['artifact_ids'])) or ids - held]
+                materials = [i for i in materials if i not in held]
+                if not materials:
+                    raise ValueError('DOCUMENT_SCOPE_MISMATCH')
             thread_id, question = action['thread_id'], action['question']
             if thread_id:
                 self.shared_thread(connection, thread_id)
@@ -1133,9 +1154,9 @@ class Connections:
                     language = freeze(self.ws.language_settings_get())
                     question += '\n\n' + choose(language, '只看这些资料：', 'Only these materials: ', '対象の資料：') + '; '.join(
                         self.document(connection, s)['title'] for s in asked)
-                job = self.ws.agent_dispatch(thread_id, question, action['id'], artifact_ids=materials)
+                job = self.ws.agent_dispatch(thread_id, question, action['id'], artifact_ids=materials, withheld=held)
             else:
-                job = self.ws.ask(thread_id, question, action['id'], artifact_ids=materials)
+                job = self.ws.ask(thread_id, question, action['id'], artifact_ids=materials, withheld=held)
             return {'thread_id': thread_id, 'job_id': job['id']}
         if not self.processing_submit:
             raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')

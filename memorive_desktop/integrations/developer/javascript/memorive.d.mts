@@ -1,11 +1,16 @@
-export type MemoMethod = 'memo.capabilities' | 'memo.projects' | 'memo.connections' | 'memo.search' | 'memo.read_evidence' | 'memo.prepare_tension' | 'memo.skill_context' | 'memo.skill_answer' | 'memo.submit_draft' | 'memo.import_preview' | 'memo.import_commit' | 'memo.outputs' | 'memo.export' | 'memo.writeback_prepare' | 'memo.writeback_ack' | 'memo.job_submit' | 'memo.job_status' | 'memo.job_cancel' | 'memo.events' | 'memo.work_list' | 'memo.work_resume' | 'memo.work_update' | 'memo.work_search' | 'memo.work_report' | 'memo.paper_search' | 'memo.card_entries' | 'memo.read_card_entry' | 'memo.read_entry_evidence';
+export type MemoMethod = 'memo.capabilities' | 'memo.projects' | 'memo.connections' | 'memo.search' | 'memo.read_evidence' | 'memo.prepare_tension' | 'memo.skill_context' | 'memo.skill_answer' | 'memo.submit_draft' | 'memo.import_preview' | 'memo.import_commit' | 'memo.outputs' | 'memo.export' | 'memo.writeback_prepare' | 'memo.writeback_ack' | 'memo.job_submit' | 'memo.job_status' | 'memo.job_cancel' | 'memo.events' | 'memo.work_list' | 'memo.work_resume' | 'memo.work_update' | 'memo.work_search' | 'memo.work_report' | 'memo.paper_search' | 'memo.card_entries' | 'memo.read_card_entry' | 'memo.read_entry_evidence' | 'memo.paper_notes';
 export interface MemoEvent { cursor:number; type:string; id:string; at:string; project:string; kind:string; state:string|null; revision:number; }
 export interface MemoEvents { events:MemoEvent[]; next_cursor:number; has_more:boolean; }
 export interface MemoJob { id:string; status:'QUEUED'|'RUNNING'|'DISPATCHED'|'COMPLETE'|'ERROR'|'CANCELLED'|'INTERRUPTED'|'UNAVAILABLE'|'PAUSED'|'CANCELLING'; result?:Record<string,unknown>; error?:string; }
 export interface MemoCall { method:MemoMethod; arguments:Record<string,unknown>; }
 export type MemoLayer = 'card'|'analysis'|'original'|'cleaned';
-export interface MemoPaper { paper_id:string; source_sha256:string; title:string; card:{card_version_id:string; label:'project_included'; current_state:'available'|'missing'|'offline'|'analysis_only'}|null; hit_layers:MemoLayer[]; reasons:string[]; excerpts:{evidence_id:string; layer:MemoLayer; text:string; page:number|null; lines:[number,number]; card_version_id?:string; entry_id?:string; field_path?:string}[]; indexed_fields:string[]; gaps:string[]; next:MemoCall[]; }
+export interface MemoPaper { paper_id:string; source_sha256:string; title:string; card:{card_version_id:string; label:'project_included'; current_state:'available'|'missing'|'offline'|'analysis_only'}|null; hit_layers:MemoLayer[]; reasons:string[]; excerpts:{evidence_id:string; layer:MemoLayer; text:string; page:number|null; lines:[number,number]; card_version_id?:string; entry_id?:string; field_path?:string}[]; indexed_fields:string[]; gaps:string[]; next:MemoCall[]; private_notes?:number; }
 export interface MemoPaperSearch { papers:MemoPaper[]; truncated:boolean; request:{paper_limit:number; excerpts_per_paper:number}; gaps:string[]; }
+export type MemoNoteState = 'current'|'edited'|'deleted'|'stale'|'offline'|'revoked';
+export interface MemoNote { note_ref:string; kind:'annotation'|'note'; highlight?:string; comment?:string; text?:string; truncated?:boolean; page:number|null; sha256:string; open:string|null; state:MemoNoteState; synced_at:string|null; evidence_ids?:string[]; content_hash?:string; hit?:('highlight'|'comment'|'note'|'title')[]; }
+export interface MemoNotePaper { paper_id:string|null; source_sha256:string|null; title:string; in_project_papers:boolean; notes:MemoNote[]; }
+export interface MemoNoteAccess { connection_id:string; name:string; state:'granted'|'revoked'; model:boolean; online:boolean; synced_at:string|null; }
+export interface MemoPaperNotes { access:MemoNoteAccess[]; papers?:MemoNotePaper[]; note?:MemoNote|{note_ref:string; state:'deleted'|'revoked'; paper?:Omit<MemoNotePaper,'notes'>|null}; next_cursor?:string|null; gaps?:string[]; }
 export interface MemoEntryRef { paper_id:string; card_version_id:string; entry_id:string; }
 export interface MemoCardEntries { paper_id:string; card_version_id:string; label:'project_included'; current_state:string; entries:{entry_id:string; kind:string; field_path:string; summary:string; credibility:string; needs_review:boolean|null; evidence_count:number}[]; next_cursor:string|null; }
 export interface MemoAnchor { anchor_id:string; scope:'entry'|'field'|'card'; quote:string|null; section_page:string|null; }
@@ -17,7 +22,7 @@ export interface MemoEntryEvidence { ref:MemoEntryRef; anchor_id:string; card_qu
 export class MemoClient {
  constructor(command:string[],workspace:string,clientId:string,options?:{timeout?:number});
  call<T=Record<string,unknown>>(method:MemoMethod,params?:Record<string,unknown>):Promise<T>;
- capabilities():Promise<{api_version:string;methods:Record<string,unknown>;scopes:string[];guide?:{file:string;location:string;available:boolean};visible?:{projects:{id:string;name:string;papers:number;connections:number}[]};unavailable?:{method:MemoMethod;reason:string;how:string}[];next?:(MemoCall&{why:string})[]}>;
+ capabilities():Promise<{api_version:string;methods:Record<string,unknown>;scopes:string[];guide?:{file:string;location:string;available:boolean};visible?:{projects:{id:string;name:string;papers:number;connections:number;private_notes?:number}[]};unavailable?:{method:MemoMethod;reason:string;how:string}[];next?:(MemoCall&{why:string})[]}>;
  events(cursor?:number,limit?:number):Promise<MemoEvents>;
  wait(jobId:string,options?:{timeout?:number;interval?:number}):Promise<MemoJob>;
 }

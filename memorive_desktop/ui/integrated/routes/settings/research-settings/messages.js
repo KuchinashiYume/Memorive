@@ -82,6 +82,15 @@ Memorive.i18n.define({
   'aa.fail.skill': ['Skill 没装上', 'The Skill was not installed', 'Skill をインストールできませんでした'],
   'aa.fail.skill.remove': ['Skill 没移除', 'The Skill was not removed', 'Skill を削除できませんでした'],
   'aa.fail.unsafe': ['Agent 程序的路径里有命令行不能用的字符', "The agent program's path has characters the command line cannot take", 'Agent のパスにコマンドラインで使えない文字があります'],
+  'aa.notes': ['Zotero 私注', 'Zotero private notes', 'Zotero のプライベートメモ'],
+  'aa.notes.help': ['这个 Agent 能读的课题里所有 Zotero 库的高亮、评论和子笔记，一个开关管。默认关，读全部项目也不包括；之后新连的 Zotero 库要再打开。送给模型要先允许读，并在这个 Agent 有模型权限时生效。按库分别调在开发者模式。',
+    "The highlights, comments and child notes of every Zotero library in the projects this agent reads, under one switch. Off by default; reading every project leaves them out, and a Zotero library connected later needs switching on again. Sending them to a model needs reading first, and takes effect when this agent has the model permission. Set each library on its own in Developer Mode.",
+    'この Agent が読み取るプロジェクトにあるすべての Zotero ライブラリのハイライト、コメント、子ノートを一つのスイッチで管理します。既定はオフで、すべてのプロジェクトの読み取りには含まれません。後から接続した Zotero ライブラリはもう一度オンにしてください。モデルへの送信は読み取りの許可が先に必要で、この Agent にモデル権限があるときに有効になります。ライブラリごとの設定は開発者モードで行います。'],
+  'aa.notes.count': ['高亮和评论 {annotations} · 子笔记 {notes}', 'Highlights and comments {annotations} · child notes {notes}', 'ハイライトとコメント {annotations}・子ノート {notes}'],
+  'aa.notes.read': ['读 Zotero 私注', 'Read Zotero private notes', 'Zotero のプライベートメモを読み取る'],
+  'aa.notes.model': ['送给模型', 'Send to models', 'モデルへ送信'],
+  'aa.notes.model.label': ['把 Zotero 私注送给模型', 'Send Zotero private notes to models', 'Zotero のプライベートメモをモデルへ送信'],
+  'aa.notes.some': ['各库不一样，在开发者模式里分别调', 'The libraries differ: set each in Developer Mode', 'ライブラリごとに異なります。開発者モードで個別に設定'],
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],
