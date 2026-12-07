@@ -168,7 +168,7 @@
       else if(e.key==='Escape'&&area.value===m.text){e.preventDefault();e.stopPropagation();cancelEdit(m);}
     });
     if(draft.conflict){
-      const note=create('p',t('这条回答已在别处改动。再次保存会存在那次改动之后，两次的内容都保留在历史版本里。'),'memo-status');
+      const note=create('p',t('这条回答已在别处改过，再存会存为新版本'),'memo-status');
       note.dataset.error='true';
       bar.append(note,chat.agentIcon('查看改动',()=>openHistory(m,draft.conflict.from),'desktop-action-history'));
     }
@@ -198,7 +198,7 @@
     await call('memo.answer_adopt',{thread_id:owner,answer_id:target.id,from_message_id:reply.id,expected_version_id:history.current_version_id});
     if(await reloadThread(owner)){
       focusAnswer(target.id,'history');
-      status('#memo-chat-status','已存为新版本，原来的内容在历史版本里');
+      status('#memo-chat-status','已保存为新版本');
     }
   }
 
@@ -214,7 +214,7 @@
       m=chat.thread&&versionView.threadId===chat.thread.id&&chat.thread.messages.find(x=>x.id===versionView.answerId);
     body.classList.toggle('memo-centered-empty',!m);
     if(!m){
-      body.replaceChildren(create('p',t('在回答下方点“历史版本”，这里显示它的各个版本。'),'memo-empty-state'));
+      body.replaceChildren(create('p',t('点回答下的「历史版本」'),'memo-empty-state'));
       return;
     }
     const owner=chat.thread.id,history=await call('memo.answer_history',{thread_id:owner,answer_id:m.id});
@@ -277,7 +277,7 @@
           throw Error('ANSWER_VERSION_CONFLICT');
         }
         versionView.chosen=null;
-        if(await reloadThread(owner))status('#memo-chat-status','已恢复，并保存为新版本');
+        if(await reloadThread(owner))status('#memo-chat-status','已恢复为新版本');
       },'desktop-action-restore');
       restore.disabled=blocked();
       tools.append(restore);
@@ -324,7 +324,7 @@ const collapsed=new Set();
     headerThread=chat.thread?.id||null;
     q('#memo-temporary').disabled=!!chat.activeJob;
     q('#memo-composer').dataset.archived=String(!!chat.thread?.archived);
-    if(chat.thread?.archived)status('#memo-chat-status','这条对话已归档。请在对话菜单中恢复后继续。',false,'archived');
+    if(chat.thread?.archived)status('#memo-chat-status','已归档 · 在对话菜单里恢复',false,'archived');
     else if(q('#memo-chat-status')?.dataset.statusKind==='archived')status('#memo-chat-status','');
     syncLocks();
   }
@@ -350,7 +350,7 @@ const collapsed=new Set();
     if(!record.ai_background)return document.createDocumentFragment();
     const details=create('details',null,'memo-knowledge-result memo-ai-background');
     details.open=true;
-    details.append(create('summary','[AI] '+t('AI 背景 · 未经资料核实，不能作为引用'),'desktop-settings-disclosure'),create('p',record.ai_background));
+    details.append(create('summary','[AI] '+t('AI 背景 · 未经资料核实'),'desktop-settings-disclosure'),create('p',record.ai_background));
     return details;
   }
   function renderThread(){
@@ -461,7 +461,7 @@ const collapsed=new Set();
       return;
     }
     if(job.status==='QUEUED'||job.status==='RUNNING'){
-      status('#memo-chat-status',job.cancel_requested?'正在停止，已发出的调用可能仍在完成':'正在检索与回答…');
+      status('#memo-chat-status',job.cancel_requested?'正在停止…':'正在回答…');
       chat.pollTimer=setTimeout(()=>poll().catch(fail),600);
       return;
     }
@@ -475,7 +475,7 @@ const collapsed=new Set();
         await chat.refresh();
         if(ownsView()){
           renderThread();
-          status('#memo-chat-status','回答已保存');
+          status('#memo-chat-status','');
         }
       }else if(job.status==='CANCELLED')status('#memo-chat-status','已停止');
       else status('#memo-chat-status',job.error||job.status,true);
@@ -494,7 +494,7 @@ const collapsed=new Set();
     saveDraft();
     chat.waitingForFiles=true;
     busy(true);
-    status('#memo-chat-status','正在检索与回答…');
+    status('#memo-chat-status','正在回答…');
     try{
       if(!chat.thread){
         const fresh=await call('memo.thread_create',{project:chat.project,temporary:q('#memo-temporary').checked});
@@ -550,9 +550,9 @@ const collapsed=new Set();
     }
     host.hidden=!groups.length;
     const count=chat.materialGroups(chat.currentMaterials()).length;
-    q('#memo-composer-scope').textContent=count+' '+t('份资料')+(chat.usesProject()?' · '+t('包含项目资料'):'');
-    q('#memo-composer-scope').setAttribute('data-desktop-tip',t('查看本次使用的资料'));
-    q('#memo-composer-scope').setAttribute('aria-label',t('查看本次使用的资料'));
+    q('#memo-composer-scope').textContent=count+' '+t('份资料')+(chat.usesProject()?' · '+t('含项目'):'');
+    q('#memo-composer-scope').setAttribute('data-desktop-tip',t('本次资料'));
+    q('#memo-composer-scope').setAttribute('aria-label',t('本次资料'));
     syncLocks();
     chat.renderMaterials();
     positionComposerMenu();

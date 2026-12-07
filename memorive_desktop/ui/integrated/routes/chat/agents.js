@@ -100,7 +100,7 @@
     panel.scrollIntoView({block:'nearest'});
     const d={body,footer};
     const task=field('继续研究的问题',question);
-    d.body.append(create('strong',agentName(chat.state.settings.agent)),task.wrap,create('p',t('交接时带上现在可用的历史和来源。')));
+    d.body.append(create('strong',agentName(chat.state.settings.agent)),task.wrap);
     const report=create('p',null,'memo-status');
     report.setAttribute('role','status');
     d.body.append(report);
@@ -142,7 +142,7 @@
   async function handoff(){
     const question=q('#memo-question').value.trim()||chat.thread?.messages.filter(m=>m.role==='user').at(-1)?.text;
     if(!question){
-      status('#memo-chat-status','请输入要交给 Agent 的问题',true);
+      status('#memo-chat-status','先写问题',true);
       q('#memo-question').focus();
       return;
     }

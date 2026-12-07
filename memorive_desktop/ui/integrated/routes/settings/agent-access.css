@@ -1,0 +1,31 @@
+/* Settings › Agent 接入 (#memo-agent-access-page, developer-clients.js) and the dot of the research page that leads there
+   (routes/chat/conversations.js). The two parts sit one below the other. A client is a card that opens in place, as those of
+   模型服务与 API (shared/route-base.css); inside it the rows are divided by lines (shared/one-frame.css). */
+#desktop-settings-preview #memo-agent-access-page .memo-aa-part{display:grid;gap:10px;min-width:0}
+#desktop-settings-preview #memo-agent-access-page .memo-aa-part+.memo-aa-part{padding-top:16px;border-top:1px solid var(--border-subtle)}
+#desktop-settings-preview #memo-agent-access-page :is(.memo-dev-heading,.memo-dev-empty){margin-block:0}
+#desktop-settings-preview #memo-agent-access-page :is(#memo-dev-clients,#memo-skill-targets){display:grid;gap:8px}
+#desktop-settings-preview #memo-agent-access-page [data-memo-skill]{display:grid;gap:10px;min-width:0}
+#desktop-settings-preview #memo-agent-access-page #memo-auto-limit{max-width:100px;justify-self:end}
+/* Opened from the research page, a card scrolls to the top, below the panel's sticky 60px head. */
+#desktop-settings-preview #memo-agent-access-page .memo-aa-card{scroll-margin-top:72px}
+#desktop-settings-preview #memo-agent-access-page .memo-aa-card .switch-row{min-height:40px;padding:6px 0}
+/* The configuration fold inside a card: a line above it, no frame of its own. */
+#desktop-settings-preview #memo-agent-access-page .memo-aa-card .memo-aa-form{padding:0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:none}
+#desktop-settings-preview #memo-agent-access-page .memo-aa-card .memo-rs-group{gap:0}
+#desktop-settings-preview .memo-aa-card :is(.memo-rs-group,.memo-aa-scopes)[hidden]{display:none}
+#desktop-settings-preview .memo-aa-scopes{display:grid;min-width:0}
+#desktop-settings-preview .memo-aa-scopes>small{padding-top:8px;color:var(--text-secondary);font-size:var(--memo-size-small)}
+#desktop-settings-preview .memo-aa-foot{display:flex;justify-content:flex-end}
+/* Not switched on: the task page's neutral dot. */
+:is(#desktop-settings-preview .memo-aa-card,.memo-aa-badge) .status-dot.neutral{background:none;box-shadow:none;border:1px solid var(--border-strong)}
+/* The research page's project row: the dot and number, or ＋, stay in sight; the row's other buttons show on hover. */
+#memo-chat-page .memo-project-row>.memo-aa-badge{opacity:1;width:auto;gap:4px;padding-inline:6px;display:inline-flex;align-items:center}
+#memo-chat-page .memo-project-row>.memo-aa-badge small{font-size:var(--memo-size-small)}
+/* The configuration to put into an agent, with its copy button. */
+#desktop-settings-preview .memo-rs-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
+#desktop-settings-preview .memo-rs-line>span{min-width:0;overflow-wrap:anywhere}
+#desktop-settings-preview .memo-rs-form{display:grid;gap:8px;min-width:0}
+#desktop-settings-preview .memo-rs-form pre{margin:0;padding:12px;max-height:220px;overflow:auto;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-raised);font-family:var(--memo-font-code);font-size:var(--memo-size-small);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#desktop-settings-preview .desktop-toolbar-icon.memo-rs-delete[data-restart-armed="true"]{flex:0 0 auto !important;width:auto !important;min-width:max-content !important;padding:0 12px !important;font-size:var(--memo-size-small) !important;white-space:nowrap}
+#desktop-settings-preview .memo-rs-delete[data-restart-armed="true"]::before{display:none}

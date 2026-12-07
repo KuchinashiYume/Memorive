@@ -1,5 +1,6 @@
-/* The text of Settings › Research Chat & Connections in its three modes (modes.js here, developer-clients.js and the
-   source panes of research-connections.js): one row per message, zh-CN, en-US, ja-JP (see shared/i18n.js). */
+/* The text of Settings › Research Chat in its three modes (modes.js here and the source panes of research-connections.js)
+   and of Settings › Agent 接入 (developer-clients.js; the research page's dot: routes/chat/conversations.js): one row per
+   message, zh-CN, en-US, ja-JP (see shared/i18n.js). */
 Memorive.i18n.define({
   // Normal mode: how much an answer looks at.
   'rs.model': ['问答模型', 'Chat model', 'チャットモデル'],
@@ -23,27 +24,16 @@ Memorive.i18n.define({
   'rs.source.add': ['再连接一个', 'Connect another', 'もう一つ接続'],
   'rs.source.manage': ['在高级配置里管理', 'Manage in Advanced Configuration', '詳細設定で管理'],
 
-  // Normal mode: agents.
-  'rs.agents': ['让 Agent 用上', 'For your agents', 'エージェントで使う'],
-  'rs.agents.none': ['还没接入', 'No agent connected yet', 'まだ接続していません'],
-  'rs.agents.some': ['已接入 {names}', 'Connected: {names}', '接続済み：{names}'],
+  // Settings › Agent 接入: a client's state, what it may do, its configuration.
   'rs.agent.on': ['已接入', 'Connected', '接続済み'],
   'rs.agent.off': ['已停用', 'Switched off', '停止中'],
-  'rs.agent.other': ['先点一下 {name} 收起来', 'Click {name} to close it first', '先に {name} をクリックして閉じてください'],
-  'rs.access': ['让它能做什么', 'What it may do', '許可すること'],
-  'rs.access.read': ['只查资料', 'Read only', '資料の検索のみ'],
-  'rs.access.continue': ['查资料，接着做事（测试版）', 'Read, and carry work on (beta)', '検索と作業の引き継ぎ（ベータ版）'],
-  'rs.access.draft': ['查资料，交草稿', 'Read, and hand in drafts', '検索と下書きの提出'],
+  'rs.access.read': ['只读', 'Read only', '読み取りのみ'],
+  'rs.access.continue': ['接着做（测试版）', 'Carry on (beta)', '作業の続き（ベータ版）'],
+  'rs.access.draft': ['交草稿', 'Drafts', '下書き提出'],
   'rs.access.read.about': ['读取与检索、读取事件', 'Reads and searches, reads events', '読み取りと検索、イベントの読み取り'],
   'rs.access.continue.about': ['再加读写项目工作记忆', 'Also reads and writes the project’s working memory', 'さらにプロジェクト作業メモリの読み書き'],
   'rs.access.draft.about': ['再加提交知识草稿', 'Also submits knowledge drafts', 'さらに知識の下書きの提出'],
-  'rs.access.own': ['自己配的权限', 'Permissions of its own', '個別の権限'],
-  'rs.access.custom': ['现在是自己配的权限，选一个预设会换掉它', 'It has permissions of its own; a preset replaces them', '個別に設定した権限です。プリセットを選ぶと置き換わります'],
-  'rs.access.project': ['用在研究项目「{project}」', 'For the research project “{project}”', '研究プロジェクト「{project}」で使用'],
-  'rs.access.connect': ['接入', 'Connect', '接続'],
-  'rs.access.change': ['换成这个', 'Use this', 'これに変更'],
-  'rs.access.on': ['重新启用', 'Switch on again', '再び有効にする'],
-  'rs.access.unsaved': ['高级配置里有没保存的修改，先保存或恢复', 'Advanced Configuration has unsaved changes: save or revert them first', '詳細設定に未保存の変更があります。先に保存するか元に戻してください'],
+  'rs.access.own': ['自己配', 'Its own', '個別'],
   // An agent that has had a memorive before: a second one of the same name makes its configuration unreadable.
   'rs.form.where.codex': ['贴到 {file} 的末尾；已有 [mcp_servers.memorive] 就换掉那一段，其余不动', 'Put this at the end of {file}; if it already has [mcp_servers.memorive], replace that part and leave the rest', '{file} の末尾に貼り付けてください。[mcp_servers.memorive] がすでにある場合は、その部分だけを置き換えてください'],
   'rs.form.where.claude-code': ['项目文件夹里没有 {file} 就新建一个贴进去；已经有了，只把 memorive 这一项合进 mcpServers，原来有 memorive 就换掉', 'If the project folder has no {file}, make it and put this in; if it has one, add only the memorive entry to mcpServers, replacing one that is there', 'プロジェクトフォルダーに {file} がなければ作成して貼り付けてください。ある場合は mcpServers に memorive の項目だけを加え、すでにあれば置き換えてください'],
@@ -61,24 +51,19 @@ Memorive.i18n.define({
   // Advanced mode.
   'rs.tab.models': ['模型与对话', 'Models & chat', 'モデルと会話'],
   'rs.tab.memory': ['记忆', 'Memory', 'メモリ'],
-  'rs.tab.agent': ['Agent', 'Agent', 'Agent'],
   'rs.tab.sources': ['资料', 'Sources', '資料'],
-  'rs.tab.access': ['接入', 'Access', 'アクセス'],
   'rs.tabs': ['高级配置分组', 'Advanced configuration sections', '詳細設定のグループ'],
   'rs.context': ['上下文', 'Context', 'コンテキスト'],
   'rs.connections': ['连接与同步', 'Connections & sync', '接続と同期'],
   'rs.library.none': ['先在上面的“连接与同步”里连接 Obsidian、Zotero 或文件夹', 'Connect Obsidian, Zotero or a folder under “Connections & sync” above first', '先に上の「接続と同期」で Obsidian・Zotero・フォルダーを接続してください'],
-  'rs.clients': ['接入列表', 'Clients', '接続の一覧'],
   'rs.automation': ['自动化', 'Automation', '自動化'],
   'rs.full': ['完整权限的写法（不限项目）', 'Configuration with full access (not limited to a project)', 'フルアクセスの設定（プロジェクトを限定しない）'],
-  'rs.client.new': ['添加接入', 'Add client', '接続を追加'],
-  'rs.client.edit': ['编辑接入', 'Edit client', '接続を編集'],
+  'rs.client.new': ['新接入', 'New client', '新しい接続'],
   'rs.client.name': ['接入名称', 'Client name', '接続名'],
   'rs.client.agent': ['给哪个 Agent', 'For which agent', 'どの Agent 用'],
   'rs.client.agent.other': ['其他', 'Another one', 'その他'],
   'rs.client.projects': ['允许的项目', 'Allowed projects', '許可するプロジェクト'],
   'rs.client.connections': ['允许的资料连接', 'Allowed library connections', '許可する資料接続'],
-  'rs.client.connections.none': ['还没有资料连接', 'No connections yet', '接続はまだありません'],
   'rs.client.read': ['读', 'Read', '読み取り'],
   'rs.client.write': ['写', 'Write', '書き込み'],
   'rs.client.act': ['动用', 'Use', '実行'],
@@ -88,10 +73,21 @@ Memorive.i18n.define({
   'rs.client.forms': ['写法', 'Configuration', '設定'],
   'rs.client.forms.later': ['保存并启用以后给出写法', 'The configuration is shown once it is saved and enabled', '保存して有効にすると設定が表示されます'],
 
+  // Settings › Agent 接入: the two parts, a client's card, and the research page's dot.
+  'aa.in': ['接入 Memorive', 'Into Memorive', 'Memorive への接続'],
+  'aa.out': ['交给 Agent', 'Handed to an agent', 'Agent に任せる'],
+  'aa.enabled': ['启用', 'On', '有効'],
+  'aa.scopes': ['权限', 'Permissions', '権限'],
+  'aa.drop': ['不加了', 'Don’t add it', '追加しない'],
+  'aa.none': ['还没有接入', 'No clients yet', '接続はまだありません'],
+  'aa.jobs': ['任务', 'Tasks', 'タスク'],
+  'aa.count': ['已接入 {count} 个 Agent', '{count} agents connected', '{count} 件の Agent を接続中'],
+  'aa.add': ['接入 Agent', 'Connect an agent', 'Agent を接続'],
+
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],
   'rs.code.help': ['对话、Agent、接入、自动化', 'Chat, agents, clients, automation', '会話・エージェント・接続・自動化'],
-  'rs.code.label': ['研究问答与连接 JSON', 'Research Chat & Connections JSON', '研究チャットと接続の JSON'],
+  'rs.code.label': ['研究问答 JSON', 'Research Chat JSON', '研究チャットの JSON'],
   'rs.code.format': ['格式化', 'Format', '整形'],
   'rs.code.diff': ['查看修改', 'Review changes', '変更を確認'],
   'rs.code.names': ['编号对应的名字', 'What the ids stand for', 'ID の名前'],

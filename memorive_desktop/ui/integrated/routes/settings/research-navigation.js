@@ -1,5 +1,5 @@
-/* The advanced mode of the research Q&A settings (#memo-settings-page; the modes: research-settings/modes.js): its tabs, and the
-   model and agent pickers. Publishes Memorive.researchNavigation (show, renderAgentOptions, renderModelOptions,
+/* The advanced mode of the research Q&A settings (#memo-settings-page; the modes: research-settings/modes.js): its tabs and
+   the model picker; also the picker of the model long work is handed to, which is on Settings › Agent 接入. Publishes Memorive.researchNavigation (show, renderAgentOptions, renderModelOptions,
    refreshModelPicker, inspect), through which routes/chat/workspace.js fills the pickers. What is chosen is saved
    by the research workspace's own actions. */
 (() => {
@@ -22,8 +22,8 @@
       modelSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
   });
-  const agentSelect=page.querySelector('#memo-agent-model');
-  const agentPicker=Memorive.modelPicker.bind({button:page.querySelector('#memo-agent-model-adjust'),menu:page.querySelector('#memo-agent-model-menu'),label:page.querySelector('#memo-agent-model-label'),dot:page.querySelector('#memo-agent-model-dot'),onSelect:option=>{
+  const agentSelect=document.querySelector('#memo-agent-model');
+  const agentPicker=Memorive.modelPicker.bind({button:document.querySelector('#memo-agent-model-adjust'),menu:document.querySelector('#memo-agent-model-menu'),label:document.querySelector('#memo-agent-model-label'),dot:document.querySelector('#memo-agent-model-dot'),onSelect:option=>{
     agentSelect.value=option.profileRef||'';
     agentSelect.dispatchEvent(new Event('change',{bubbles:true}));
   }});

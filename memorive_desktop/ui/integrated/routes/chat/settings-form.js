@@ -53,7 +53,7 @@
     chat.renderHealth().catch(()=>{});
     const feedback=q('#memo-feedback-list');
     feedback.replaceChildren();
-    if(chat.thread?.messages?.some(m=>m.knowledge_draft_issue))feedback.append(create('p',t('部分知识草稿未通过核对，回答已保留。'),'memo-inline-error'));
+    if(chat.thread?.messages?.some(m=>m.knowledge_draft_issue))feedback.append(create('p',t('部分草稿没通过核对'),'memo-inline-error'));
     feedback.classList.toggle('memo-centered-empty',!chat.state.feedback.length);
     if(!chat.state.feedback.length)feedback.append(create('p',t('尚无待审核草稿'),'memo-empty-state'));
     for(const p of chat.state.feedback){

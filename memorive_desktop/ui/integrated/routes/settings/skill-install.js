@@ -1,9 +1,9 @@
-/* Settings › Research Chat & Connections › Advanced Configuration › Agent: the memo-research Skill shipped
+/* Settings › Agent 接入 › 交给 Agent: the memo-research Skill shipped
    with Memorive, installed into the agents' own skills folders (Claude Code, Codex, Cursor, Gemini CLI,
    GitHub Copilot, OpenCode, DeepSeek Harness, CodeBuddy) or into a folder the person chooses.
    Compatibility code: the window methods memo_skill_targets, memo_skill_install, memo_skill_pick_folder
    and memo_skill_forget (desktop/api/research_memo.py, research/workspace/skill_install.py) do the work;
-   rows reuse the developer clients' look (routes/settings/developer-clients.js). */
+   its rows are .memo-dev-client rows (routes/chat/workspace.css). */
 (() => {
  'use strict';
  const q=s=>document.querySelector(s),t=s=>Memorive.app?.translate?.(s)||s,api=()=>window.pywebview.api;
@@ -71,7 +71,7 @@
      render(result);
      status(t('已安装')+' · '+result.path);
    }).catch(fail));
-   window.addEventListener('desktop:research-settings-tab',e=>{if(e.detail.tab==='agent')load().catch(fail);});
+   window.addEventListener('desktop:settings-category-changed',e=>{if(e.detail.category==='agent-access')load().catch(fail);});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

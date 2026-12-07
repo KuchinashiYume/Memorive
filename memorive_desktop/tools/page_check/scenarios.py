@@ -15,7 +15,7 @@ A scene whose name ends in "+armed" shows a countdown; compare.py ignores the di
 import json
 
 ROUTES = ["inbox", "current-task", "messages", "sessions", "library", "work-log", "leaderboard", "chat", "settings"]
-SETTINGS = ["user", "api", "cli", "local-models", "workflow", "research-workspace", "research-weights", "refinement",
+SETTINGS = ["user", "api", "agent-access", "cli", "local-models", "workflow", "research-workspace", "research-weights", "refinement",
             "viewer", "external-data", "literature", "notice", "behavior", "network", "privacy", "appearance", "update"]
 
 MODES = {
@@ -97,12 +97,13 @@ def actions(m):
     yield f"{m}/settings.workflow+synced", [run("window.Memorive?.settingsBridge.syncSaveState()")], False
     yield f"{m}/settings.workflow+refreshed", [run("window.Memorive?.settingsBridge.refresh()")], False
     yield f"{m}/settings.workflow+reverted", [click("#settings-revert")], False
-    # Research Q&A and connections: an agent in the normal mode, the clients in the advanced one, the document.
+    # Agent 接入: a client's card opened, a new one added and let go. Research Q&A: its document.
+    access = VISIBLE + '.desktop-settings-category[data-category="agent-access"]'
+    yield f"{m}/settings.access+card", [click(access), click("#memo-dev-clients .desktop-settings-api-summary")], False
+    yield f"{m}/settings.access+new", [click("#memo-dev-add")], False
+    yield f"{m}/settings.access+reverted", [click("#settings-revert")], False
     research = VISIBLE + '.desktop-settings-category[data-category="research-workspace"]'
-    yield f"{m}/settings.research+agent", [click(research), click('#memo-rs-agents [data-agent="codex"]')], False
-    yield f"{m}/settings.research+clients", [click('#settings-mode button[data-mode="advanced"]'),
-                                             click('[data-memo-settings-category="access"]')], False
-    yield f"{m}/settings.research+document", [click('#settings-mode button[data-mode="developer"]')], False
+    yield f"{m}/settings.research+document", [click(research), click('#settings-mode button[data-mode="developer"]')], False
     yield f"{m}/settings.research+normal", [click('#settings-mode button[data-mode="normal"]')], False
     # Restoring a category's defaults counts down; a second click cancels, waiting it out restores.
     appearance = VISIBLE + '.desktop-settings-category[data-category="appearance"]'
