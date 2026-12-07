@@ -1,4 +1,9 @@
-"""Integrated stdio entry for source Python and Memorive.exe --memo-agent."""
+"""Integrated stdio entry for source Python and Memorive.exe --memo-agent.
+
+--agent-connect / --agent-disconnect switch an Agent's access on or off as its switch on Settings › Agent Access does
+(agent_connect.py); --agent-detect lists that table. An Agent runs them when the user tells it to connect itself to
+Memorive (integrations/developer/MEMORIVE_AGENT.md, "Connecting to Memorive").
+"""
 import argparse,json,re,sqlite3,sys
 from pathlib import Path
 
@@ -14,6 +19,7 @@ def main():
         sys.path.insert(0,str(source))
     from memorive.research.workspace.service import ResearchWorkspace
     from memorive.research.workspace.agent_protocol import serve,validate_arguments
+    from memorive.research.workspace.skill_install import AGENTS
     parser=argparse.ArgumentParser(description='Memorive research tools: read evidence and propose drafts')
     parser.add_argument('--workspace',type=Path,required=True)
     parser.add_argument('--client',help='Desktop-approved local client id; selects API v1 permissions')
@@ -22,6 +28,10 @@ def main():
     mode.add_argument('--call')
     mode.add_argument('--connector-call')
     mode.add_argument('--connector-serve',action='store_true',help='answer connector calls, one per line, until none comes for a while')
+    agents=[a['id'] for a in AGENTS]
+    mode.add_argument('--agent-detect',action='store_true',help='list the Agents on this computer and which are switched on')
+    mode.add_argument('--agent-connect',choices=agents,metavar='AGENT',help='switch this Agent on: '+', '.join(agents))
+    mode.add_argument('--agent-disconnect',choices=agents,metavar='AGENT',help='switch this Agent off')
     args=parser.parse_args()
     # A misspelled workspace must not silently create an empty alternate knowledge base.
     if not (args.workspace/'research_workspace_v1.sqlite3').is_file():
@@ -34,6 +44,12 @@ def main():
     try:
         from memorive.research.workspace.headless_models import bind
         bind(ws)
+        switched=args.agent_connect or args.agent_disconnect
+        if args.agent_detect or switched:
+            # The settings page's own calls, so the page shows each switch as it is left here.
+            method='memo.agent_detect' if args.agent_detect else 'memo.agent_connect' if args.agent_connect else 'memo.agent_disconnect'
+            print(json.dumps(ws.call(method,{'id':switched} if switched else {},desktop=True),ensure_ascii=False))
+            return 0
         if args.client and (args.connector_call or args.connector_serve):
             raise ValueError('SCOPED_CLIENT_USES_API_CALL')
         if args.connector_serve:
