@@ -65,13 +65,9 @@
  const message=e=>errors[e?.message]||errors[e?.error_code]||'操作未完成，请查看任务记录后重试';
  const prompts=[
   {id:'continue',question:'上次的研究，继续吗？',actions:['接着研究','继续上次的','好，继续看看'],weight:30,available:s=>!!s.thread},
-  {id:'latest',question:'看看研究方向的最新进展？',actions:['我看看','看看新进展','找几篇看看'],weight:15,available:s=>s.literature_available},
-  {id:'related',question:'找几篇高度相关的文献？',actions:['找几篇看看','帮我找找','看看相关的'],weight:10,available:s=>s.literature_available},
   {id:'inbox',question:'收件箱有什么待处理？',actions:['我看看','去处理一下','打开看看'],weight:20,available:s=>s.inbox_count>0},
   {id:'library',question:'看看最近整理的资料？',actions:['我看看','翻翻资料','打开看看'],weight:15,available:s=>!!s.material},
-  {id:'ask',question:'想构建什么呢？',actions:['开始提问'],weight:10,available:s=>!s.thread&&!s.material&&!s.inbox_count&&!s.literature_available},
-  {id:'ai',question:'看看最近的 AI 进展？',actions:['我看看','看看最近进展','了解一下'],weight:10,available:()=>true},
-  {id:'opportunities',question:'论文之间有哪些值得追问的地方？',actions:['看看研究机会','找找看'],weight:10,available:s=>s.opportunities?.card_count>0}
+  {id:'ask',question:'想构建什么呢？',actions:['开始提问'],weight:10,available:s=>!s.thread&&!s.material&&!s.inbox_count},
  ];
  function choose(summary,previous,random=Math.random){
    let candidates=prompts.filter(p=>p.available(summary));
@@ -113,8 +109,7 @@
   homeCopy.classList.add('memo-research-changing');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{
-    const [s,opportunities]=await Promise.all([api('home.summary'),api('opportunities.state').catch(()=>null),new Promise(resolve=>setTimeout(resolve,reduced?0:140))]);
-    s.opportunities=opportunities;
+    const [s]=await Promise.all([api('home.summary'),new Promise(resolve=>setTimeout(resolve,reduced?0:140))]);
     if(epoch!==homeEpoch||route()!=='home')return;
    const p=choose(s,question?.prompt.id);
     if(!p){
@@ -123,17 +118,6 @@
     }
    const target=p.id==='continue'?s.thread:p.id==='library'?s.material:null;
    question={prompt:p,actionLabel:p.actions[Math.floor(Math.random()*p.actions.length)],summary:s,target,context:p.id==='continue'?'':target?.display_name||(p.id==='inbox'?s.inbox_count+' 项待处理':''),key:p.id};
-   if(p.id==='opportunities'){
-     const fresh=opportunities.runs.length?opportunities.papers_since_last_run:0,unseen=opportunities.items.filter(i=>i.status==='new').length;
-     question.context=fresh?'上次寻找之后新增的论文 · '+fresh:unseen?'新的研究机会 · '+unseen:'';
-   }
-   if(['latest','related'].includes(p.id)){
-     question.direction=s.latest_direction||s.directions.at(-1);
-     if(question.direction){
-       question.context=question.direction.name;
-       question.key=p.id+':'+(question.direction.id||'default');
-     }
-   }
    paint(homeStatus,'');
   }catch(e){paint(homeStatus,message(e));}finally{
     homeBusy=false;
@@ -163,15 +147,6 @@
   if(kind==='ask'){
     app().activate('chat');
     document.getElementById('memo-question')?.focus();
-    return;
-  }
-  if(kind==='opportunities'){
-    await Memorive.opportunities.open();
-    return;
-  }
-  if(kind==='ai'){
-    app().activate('leaderboard');
-    await openAI(document.getElementById('memo-ai-leaderboard'));
     return;
   }
   homeBusy=true;
@@ -548,20 +523,9 @@
     e.currentTarget.disabled=true;
     await api('ai.cancel',{run_id:run});
   }));
-  else container.append(btn('打开 AI 近况',e=>{
-    paneRun={run_id:run};
-    return openAI(e.currentTarget);
-  }));
  }
  function init(){
    initHome();
-   initSettings();
-   const tools=document.querySelector('#desktop-leaderboard-preview .lb-heading-tools');
-   if(tools){
-     const b=btn('AI 近况',e=>openAI(e.currentTarget),'soft-button');
-     b.id='memo-ai-leaderboard';
-     tools.prepend(b);
-   }
  }
  window.addEventListener('desktop-integrated-route',()=>{
    homeEpoch++;

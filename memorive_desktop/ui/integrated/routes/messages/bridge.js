@@ -12,7 +12,6 @@
     'messages.switch_mode',
     'messages.open_detail',
     'messages.close_detail',
-    'messages.toggle_star',
     'messages.confirm',
     'messages.archive_confirmed',
     'messages.mark_all_read',
@@ -189,10 +188,6 @@
       if (messageId) void nativeCall('messages.open_detail', { message_id: messageId }).then(refresh);
       return;
     }
-    if (card && target.closest('.desktop-messages-star')) {
-      if (messageId) void change('messages.toggle_star', { message_id: messageId });
-      return;
-    }
     const cardAction = card && target.closest('.desktop-messages-action');
     if (cardAction && messageId) {
       if (cardAction.dataset.command === 'goto' && card.dataset.locator) {
@@ -230,14 +225,6 @@
     }
     if (target.closest('#messages-batch-confirm')) {
       void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'CONFIRM' });
-      return;
-    }
-    if (target.closest('#messages-star-add')) {
-      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'STAR' });
-      return;
-    }
-    if (target.closest('#messages-star-remove')) {
-      void change('messages.bulk_apply', { message_ids: selectedIds(), action: 'UNSTAR' });
       return;
     }
     if (target.closest('#messages-close')) {

@@ -132,11 +132,6 @@
       action.classList.add('desktop-toolbar-icon', 'desktop-toolbar-soft', 'desktop-action-' + shape);
       action.dataset.desktopTip = words;
     };
-    const setStar = (card, on) => {
-      const star = card.querySelector('.desktop-messages-star');
-      star.setAttribute('aria-pressed', String(on));
-      star.setAttribute('aria-label', on ? '取消星标' : '添加星标');
-    };
     const ensureHistoryLabel = (card) => {
       let label = card.querySelector('.desktop-messages-history');
       if (!label) {
@@ -214,8 +209,6 @@
       const confirmCount = selected.filter(eligibleConfirm).length;
       q('#messages-selected').textContent = `已选 ${selected.length} 项`;
       q('#messages-eligibility').textContent = readCount ? ` · 可已读 ${readCount}` : '';
-      q('#messages-star-add').disabled = selected.length === 0;
-      q('#messages-star-remove').disabled = selected.length === 0;
       q('#messages-batch-read').textContent = `标为已读 ${readCount} 条`;
       q('#messages-batch-confirm').textContent = confirmCount ? `确认 ${confirmCount} 条` : '确认可处理消息';
       q('#messages-batch-read').disabled = readCount === 0;
@@ -228,7 +221,7 @@
       let visible = 0;
       cards().forEach((card) => {
         renderCardAction(card);
-        const show = mode === 'starred' ? card.querySelector('.desktop-messages-star').getAttribute('aria-pressed') === 'true' : card.dataset.view === mode;
+        const show = card.dataset.view === mode;
         card.hidden = !show;
         if (!show) card.querySelector('.desktop-messages-check').checked = false;
         if (show) visible += 1;
@@ -272,19 +265,11 @@
         card.dataset.attachment = String(Array.isArray(row.attachment_refs) && row.attachment_refs.length > 0);
         card.setAttribute('aria-selected', 'false');
 
-        const starCell = document.createElement('div');
-        starCell.className = 'desktop-messages-starcell';
         const check = document.createElement('input');
         check.className = 'desktop-messages-check';
         check.type = 'checkbox';
         check.dataset.wordsLabel = 'message';
         check.setAttribute('aria-label', `选择消息：${card.dataset.title}`);
-        const star = document.createElement('button');
-        star.className = 'desktop-messages-star desktop-action-star';
-        star.type = 'button';
-        star.setAttribute('aria-pressed', String(row.starred === true));
-        star.setAttribute('aria-label', row.starred === true ? '取消星标' : '添加星标');
-        starCell.append(check, star);
 
         const copy = document.createElement('button');
         copy.className = 'desktop-messages-copy';
@@ -310,7 +295,7 @@
         const action = document.createElement('button');
         action.className = 'desktop-messages-action';
         action.type = 'button';
-        card.append(starCell, copy, time, status, action);
+        card.append(check, copy, time, status, action);
         initializeCard(card);
         return card;
       }));
@@ -380,13 +365,6 @@
         updateBatch();
         return;
       }
-      const star = event.target.closest('.desktop-messages-star');
-      if (star) {
-        event.stopPropagation();
-        setStar(card, star.getAttribute('aria-pressed') !== 'true');
-        if (mode === 'starred') applyMode(); else updateBatch();
-        return;
-      }
       const action = event.target.closest('.desktop-messages-action');
       if (action) {
         event.stopPropagation();
@@ -445,18 +423,6 @@
     q('#messages-clear-selected').addEventListener('click', () => {
       qa('.desktop-messages-check').forEach((box) => { box.checked = false; });
       updateBatch();
-    });
-    q('#messages-star-add').addEventListener('click', () => {
-      const selected = selectedCards();
-      selected.forEach((card) => setStar(card, true));
-      showToast(`已加星 ${selected.length} 条`);
-      updateBatch();
-    });
-    q('#messages-star-remove').addEventListener('click', () => {
-      const selected = selectedCards();
-      selected.forEach((card) => setStar(card, false));
-      showToast(`已取消 ${selected.length} 条加星`);
-      if (mode === 'starred') applyMode(); else updateBatch();
     });
     q('#messages-batch-read').addEventListener('click', () => {
       const selected = selectedCards();

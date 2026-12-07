@@ -170,8 +170,6 @@
     { component: 'sessions', rule: RIGHT_PANEL_RULES.fixed(260, 130, 160) },
     { component: 'library', rule: RIGHT_PANEL_RULES.keptShare },
     { component: 'worklog', rule: RIGHT_PANEL_RULES.keptShare },
-    // The leaderboard shows its own tooltips (routes/leaderboard/view.js).
-    { component: 'leaderboard', rule: RIGHT_PANEL_RULES.keptShare, ownTooltips: true },
     { component: 'chat', rule: RIGHT_PANEL_RULES.keptShare },
   ];
 

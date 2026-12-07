@@ -5,7 +5,7 @@
   const chat=Memorive.chatPage,
     {q,t,create,call,status,button,dialog,field,option,syncLocks}=chat;
   const dirtyForm=new Map(),memoryChanges=new Map(),memoryExpanded=new Set();
-  const formIds=['memo-model','memo-memory-enabled','memo-interest-enabled','memo-context','memo-recent','memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'];
+  const formIds=['memo-model','memo-memory-enabled','memo-context','memo-recent','memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'];
   const formKey=id=>['memo-project-name','memo-vault'].includes(id)?(chat.settingsCreating?'::new-project':chat.project)+':'+id:id;
   function markDirty(id){
     const el=q('#'+id);
@@ -28,7 +28,6 @@
     select.value=currentModel()||'';
     syncLocks();
     q('#memo-memory-enabled').checked=s.memory_enabled;
-    q('#memo-interest-enabled').checked=s.use_recent_interests;
     q('#memo-context').value=s.context_chars;
     q('#memo-recent').value=s.recent_messages;
     chat.settingsProject=chat.settingsCreating?null:chat.state.projects.find(p=>p.id===chat.project);
@@ -98,7 +97,7 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
     chat.saveInFlight=true;
     try{
     if(preferenceIds.some(id=>dirtyForm.has(id))){
-      const config={memory_enabled:q('#memo-memory-enabled').checked,use_recent_interests:q('#memo-interest-enabled').checked,context_chars:Number(q('#memo-context').value),recent_messages:Number(q('#memo-recent').value)},
+      const config={memory_enabled:q('#memo-memory-enabled').checked,context_chars:Number(q('#memo-context').value),recent_messages:Number(q('#memo-recent').value)},
         params={config,expected_revision:chat.state.settings.revision};
       if(dirtyForm.has('memo-model')){
         config.profile_ref=q('#memo-model').value||null;

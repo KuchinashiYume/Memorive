@@ -124,7 +124,11 @@
   // facts is read anew when the page or the mode is changed.
   const code = { text: null, revision: null, error: '' };
   const input = q('#memo-rs-code');
-  const saved = () => JSON.stringify({ schema_version: facts.schema_version, config: facts.config }, null, 2);
+  const saved = () => {
+    const config = structuredClone(facts.config);
+    delete config.conversation.use_recent_interests;
+    return JSON.stringify({ schema_version: facts.schema_version, config }, null, 2);
+  };
   const colour = () => Memorive.settingsBridge?.renderCodeEditor({ input, highlight: q('#memo-rs-code-highlight'), lines: q('#memo-rs-code-lines') });
   const drawCode = () => {
     if (!facts) return;
@@ -160,7 +164,9 @@
       return { error: 'rs.code.invalid' };
     }
     const whole = document_ && typeof document_ === 'object' && Object.keys(document_).sort().join() === 'config,schema_version' && document_.schema_version === facts.schema_version;
-    return whole ? { config: document_.config } : { error: 'rs.code.shape' };
+    if (!whole || !document_.config?.conversation || typeof document_.config.conversation !== 'object') return { error: 'rs.code.shape' };
+    document_.config.conversation.use_recent_interests = (code.revision || facts.revision).interests;
+    return { config: document_.config };
   };
   const forget = () => Object.assign(code, { text: null, revision: null, error: '' });
   input.addEventListener('input', () => {
