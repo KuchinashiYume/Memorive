@@ -108,7 +108,6 @@
     initWorkspaceControls();
     action('#memo-tree-new-project',()=>chat.editProject());
     action('#memo-back-overview',chat.leaveThread);
-    action('#memo-project-access',()=>Memorive.agentAccess.open({project:chat.project}));
     action('#memo-thread-menu',()=>{
       if(chat.thread)chat.threadMenu(chat.thread,q('#memo-thread-menu'));else openMenu(q('#memo-thread-menu'),[chat.temporaryItem()]);
     });

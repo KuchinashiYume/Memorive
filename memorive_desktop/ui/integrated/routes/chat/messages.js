@@ -56,5 +56,4 @@ Memorive.i18n.define({
   'chat.entry.part.col_name': ['列名', 'Column name', '列名'],
   'chat.entry.part.table': ['表格', 'Table', '表'],
   'chat.entry.outside': ['在外部查看', 'Open externally', '外部で開く'],
-  'chat.project.access': ['接入 Agent', 'Agent access', 'Agent アクセス'],
 });

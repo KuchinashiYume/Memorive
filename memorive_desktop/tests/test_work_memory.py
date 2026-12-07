@@ -229,9 +229,11 @@ def test_what_is_kept_says_its_format_and_who_wrote(desk, claude):
 
 
 def test_the_permission_is_off_unless_chosen(desk):
-    # A client switched on in the page starts on the read preset; only 接着做 (continue) carries the work scope.
+    # A client made in the page (an agent switched on or added) starts on the read preset; only 接着做 (continue)
+    # carries the work scope.
     text = PAGE.read_text("utf-8")
-    assert "projects:['*'],connection_ids:[],scopes:[...presets.find(p=>p.id==='read').scopes]" in text
+    assert "const reading=()=>[...presets.find(p=>p.id==='read').scopes];" in text
+    assert text.count("projects:['*'],connection_ids:[],scopes:reading()") == 2
     presets = {p["id"]: p["scopes"] for p in ACCESS_PRESETS}
     assert presets["read"] == ["read", "events"] and [i for i, s in presets.items() if "work" in s] == ["continue"]
     assert all(set(s) <= set(SCOPES) for s in presets.values())
