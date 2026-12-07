@@ -113,6 +113,12 @@
         "limitations": {
           "type": "string"
         },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Optional explanation of why you are proposing this version."
+        },
         "handoff_id": {
           "type": "string"
         },

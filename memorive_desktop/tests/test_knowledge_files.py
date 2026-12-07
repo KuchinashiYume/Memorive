@@ -13,7 +13,9 @@ import shutil
 
 import pytest
 
+from memorive.platform.language import freeze
 from memorive.platform.records import read_lines, read_note
+from memorive.research.knowledge_feedback import research_ingest
 from memorive.research.workspace.service import ResearchWorkspace
 
 PAPER = "\n".join(f"{n:03d} Growth of strain K12 was measured every hour at 37 C in the same medium." for n in range(1, 41))
@@ -116,6 +118,78 @@ def test_a_replaced_version_moves_to_history(workspace, cited, data_root):
     old = headers(folder / "history")[first["id"]]
     assert old["status"] == "retracted" and old["superseded_by"] == second["id"]
     assert headers(folder)[second["id"]]["replaces"] == first["id"]
+
+
+def test_judgments_follow_both_versions_through_files_and_rebuild(workspace, cited, data_root, monkeypatch):
+    times = [f"2026-12-07T00:00:0{i}+00:00" for i in range(6)]
+    monkeypatch.setattr(research_ingest, "now", iter(times).__next__)
+
+    def desktop(method, **fields):
+        return workspace.call("memo." + method, fields, desktop=True)
+
+    def approve(draft, reason):
+        return desktop("feedback_review", identity=draft["id"], expected_revision=draft["revision"],
+                       proposal_hash=draft["proposal_hash"], decision="accept", confirmed=True, reason=reason)
+
+    first = desktop("propose_feedback", project="default", title="Incubation time", claim="Growth doubled in 20 minutes.",
+                    scope="One medium.", limitations="One lab.", evidence_ids=cited, reason="  First reading.  ")
+    accepted = approve(first, "Supported by the initial record.")
+    assert approve(first, "Repeated review.") == accepted
+    second = desktop("feedback_revise", identity=first["id"], expected_revision=accepted["revision"],
+                     changes={"claim": "Growth doubled in 21 minutes."}, reason="The timing was corrected.")
+    accepted_second = approve(second, "The correction is traceable.")
+    desktop("feedback_retract", identity=second["id"], expected_revision=accepted_second["revision"],
+            confirmed=True, reason="  Source withdrawn.  ")
+
+    old_fields = {
+        "reason": "First reading.",
+        "proposer": {"as": "user"},
+        "judgments": [
+            {"decision": "accept", "by": {"as": "user"}, "at": times[1], "reason": "Supported by the initial record."},
+            {"decision": "supersede", "by": {"as": "user"}, "at": times[4], "reason": None, "successor": second["id"]},
+        ],
+    }
+    new_fields = {
+        "reason": "The timing was corrected.",
+        "proposer": {"as": "user"},
+        "basis_version": {"id": first["id"], "proposal_hash": first["proposal_hash"]},
+        "judgments": [
+            {"decision": "accept", "by": {"as": "user"}, "at": times[3], "reason": "The correction is traceable."},
+            {"decision": "retract", "by": {"as": "user"}, "at": times[5], "reason": "Source withdrawn."},
+        ],
+    }
+    folder = project_folder(data_root) / "knowledge"
+    old_header = headers(folder / "history")[first["id"]]
+    new_header = headers(folder)[second["id"]]
+    assert "basis_version" not in old_header and old_header["superseded_by"] == second["id"]
+    assert old_header["status"] == new_header["status"] == "retracted"
+    for expected, header in ((old_fields, old_header), (new_fields, new_header)):
+        assert {k: header[k] for k in expected} == expected
+        assert header["by"] == {"as": "user", "who": "user"}
+
+    assert workspace.store.rebuild_from_files()["problems"] == []
+    for identity, expected in ((first["id"], old_fields), (second["id"], new_fields)):
+        row = workspace.store.get("feedback", identity)
+        assert {k: row[k] for k in expected} == expected
+    assert "basis_version" not in workspace.store.get("feedback", first["id"])
+
+
+@pytest.mark.parametrize(("language", "limitations", "heading"), [
+    ("zh-CN", "局限", "理由"), ("en-US", "Limitations", "Reason"), ("ja-JP", "限界", "理由"),
+])
+def test_a_knowledge_file_shows_an_optional_reason_after_limitations(workspace, cited, data_root, language,
+                                                            limitations, heading):
+    context = freeze({"revision": 0, "settings": {"preferences": {"language": language}}})
+    without = propose(workspace, cited, reason=" ", language_context=context)
+    with_reason = propose(workspace, cited, origin="external_agent",
+                          proposer={"as": "agent", "client_id": "client_example", "name": "Field reader"},
+                          reason="Additional context.", language_context=context)
+    folder = project_folder(data_root) / "knowledge"
+    files = {note.header["id"]: note for note in map(read_note, folder.glob("*.md"))}
+    assert "reason" not in files[without["id"]].header and f"## {heading}" not in files[without["id"]].body
+    note = files[with_reason["id"]]
+    assert note.body.endswith(f"## {limitations}\n\nOne laboratory, three runs.\n\n## {heading}\n\nAdditional context.\n\n")
+    assert note.header["by"] == {"as": "agent", "who": "Field reader"}
 
 
 def test_memory_lines_go_to_the_project_or_the_global_file(workspace, data_root):

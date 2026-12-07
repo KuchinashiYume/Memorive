@@ -4,7 +4,8 @@ Agents and the desktop may propose a draft; only the desktop reviews or retracts
 draft writes it as a Markdown note in the workspace, registers the note and the sources it cites
 with the artifact registry, and adds the note to the evidence index, so it can be cited like any
 other material. A revision is a new draft that names its predecessor; accepting it retires the
-versions it replaces.
+versions it replaces. Each draft records who proposed it, and reviews and withdrawals record the
+person's judgment. A revision also records the proposal hash of its predecessor.
 
 Draft states: review_pending -> active or rejected; active -> retracted.
 """
@@ -16,6 +17,33 @@ from memorive.research.workspace.store import digest, now, uid
 DERIVED_TYPES = {'synthesis', 'concept', 'annotation'}
 MAX_FIELD_CHARS = 16000
 MAX_EVIDENCE = 24
+MAX_REASON_CHARS = 4000
+
+
+def proposer_of(record):
+    """Return the proposer, with an origin-based default for older records."""
+    # COMPATIBILITY (兼容): older records name only the origin.
+    if 'proposer' in record:
+        return record['proposer']
+    return {'as': 'agent' if record.get('origin') == 'external_agent' else 'user'}
+
+
+def normalize_reason(reason):
+    if reason is None:
+        return None
+    if not isinstance(reason, str):
+        raise ValueError('FEEDBACK_REASON_INVALID')
+    reason = reason.strip()
+    if len(reason) > MAX_REASON_CHARS:
+        raise ValueError('FEEDBACK_REASON_INVALID')
+    return reason or None
+
+
+def _record_judgment(record, decision, at, reason=None, *, successor=None):
+    judgment = {'decision': decision, 'by': {'as': 'user'}, 'at': at, 'reason': reason}
+    if successor is not None:
+        judgment['successor'] = successor
+    record.setdefault('judgments', []).append(judgment)
 
 
 class ResearchFeedback:
@@ -26,8 +54,10 @@ class ResearchFeedback:
         self.handoff_validate = handoff_validate
 
     def propose(self, *, project, title, claim, scope, limitations, evidence_ids, origin='desktop',
-                derived_type='synthesis', predecessor=None, handoff_binding=None, language_context=None, db=None):
+                derived_type='synthesis', predecessor=None, handoff_binding=None, language_context=None,
+                reason=None, proposer=None, db=None):
         """Save a draft for review. Proposing the same draft again returns the saved one."""
+        reason = normalize_reason(reason)
         if language_context is not None:
             from memorive.platform.language import validate
             language_context = validate(language_context)
@@ -39,6 +69,10 @@ class ResearchFeedback:
         if not isinstance(evidence_ids, list) or not 1 <= len(evidence_ids) <= MAX_EVIDENCE:
             raise ValueError('FEEDBACK_EVIDENCE_REQUIRED')
         with (self.store.tx() if db is None else nullcontext(db)) as db:
+            if predecessor:
+                prior = self.store.get('feedback', predecessor, db=db)
+                if not prior or prior['project'] != project:
+                    raise ValueError('FEEDBACK_REVISION_SUPERSEDED')
             refs = [self.index.read(i, project, db=db) for i in sorted(set(evidence_ids))]
             cited = [(r['id'], r['content_hash']) for r in refs]
             text = [title.strip(), claim.strip(), scope.strip(), limitations.strip()]
@@ -48,6 +82,8 @@ class ResearchFeedback:
                 fingerprint = digest([fingerprint, handoff_binding])
             if language_context is not None:
                 fingerprint = digest([fingerprint, language_context])
+            if reason is not None:
+                fingerprint = digest([fingerprint, reason])
             for existing in self.store.list('feedback', project, db=db):
                 if existing.get('fingerprint') == fingerprint and existing['state'] in {'review_pending', 'active'}:
                     return existing
@@ -61,12 +97,18 @@ class ResearchFeedback:
                 value['handoff_binding'] = handoff_binding
             if language_context is not None:
                 value['language_context'] = language_context
+            value['proposer'] = proposer if proposer is not None else proposer_of(value)
+            if reason is not None:
+                value['reason'] = reason
+            if predecessor:
+                value['basis_version'] = {'id': prior['id'], 'proposal_hash': prior['proposal_hash']}
             value['proposal_hash'] = digest(value)
             row = self.store.put('feedback', uid('fb_'), project, value, db=db)
             self.store.event('KNOWLEDGE_FEEDBACK_PROPOSED', row['id'], {'proposal_hash': value['proposal_hash']}, db)
             return row
 
-    def review(self, identity, *, expected_revision, proposal_hash, decision, confirmed):
+    def review(self, identity, *, expected_revision, proposal_hash, decision, confirmed, reason=None):
+        reason = normalize_reason(reason)
         if confirmed is not True or decision not in {'accept', 'reject'}:
             raise ValueError('HUMAN_REVIEW_REQUIRED')
         accept = decision == 'accept'
@@ -85,6 +127,7 @@ class ResearchFeedback:
             draft['state'] = 'active' if accept else 'rejected'
             draft['human_confirmed'] = True
             draft['reviewed_at'] = now()
+            _record_judgment(draft, decision, draft['reviewed_at'], reason)
             # The new version is put first, so its file is written before the files of the versions it replaces.
             row = self.store.put('feedback', identity, draft['project'], draft, expected=expected_revision, db=db)
             for old in earlier:
@@ -93,8 +136,9 @@ class ResearchFeedback:
                              {'proposal_hash': proposal_hash, 'artifact_id': draft.get('artifact_id')}, db)
             return row
 
-    def retract(self, identity, *, expected_revision, confirmed):
+    def retract(self, identity, *, expected_revision, confirmed, reason=None):
         """A person withdraws an accepted note; it stops being evidence."""
+        reason = normalize_reason(reason)
         with self.store.tx() as db:
             note = self._draft(identity, db)
             if note['revision'] != expected_revision:
@@ -104,6 +148,7 @@ class ResearchFeedback:
             if confirmed is not True:
                 raise ValueError('HUMAN_REVIEW_REQUIRED')
             note['state'] = 'retracted'
+            _record_judgment(note, 'retract', now(), reason)
             artifact = self.store.get('artifact', note['artifact_id'], db=db)
             self.store.put('artifact', artifact['id'], note['project'], dict(artifact, state='retracted'), db=db)
             self.store.event('KNOWLEDGE_ADMISSION_FEEDBACK_RETRACTED', identity, {'artifact_id': artifact['id']}, db)
@@ -165,15 +210,16 @@ class ResearchFeedback:
         """An accepted revision closes the versions it replaces: a pending draft is rejected and an
         accepted note is retracted."""
         if old['state'] == 'review_pending':
-            self.store.put('feedback', old['id'], successor['project'],
-                           dict(old, superseded_by=successor['id'], state='rejected'), db=db)
+            old['state'] = 'rejected'
         elif old['state'] == 'active':
             note = self.store.get('artifact', old['artifact_id'], db=db)
             self.store.put('artifact', note['id'], successor['project'], dict(note, state='retracted'), db=db)
-            self.store.put('feedback', old['id'], successor['project'],
-                           dict(old, superseded_by=successor['id'], state='retracted'), db=db)
+            old['state'] = 'retracted'
         else:
             return
+        old['superseded_by'] = successor['id']
+        _record_judgment(old, 'supersede', now(), successor=successor['id'])
+        self.store.put('feedback', old['id'], successor['project'], old, db=db)
         self.store.event('KNOWLEDGE_ADMISSION_FEEDBACK_SUPERSEDED', old['id'], {'successor': successor['id']}, db)
 
     def _register(self, draft, refs, db):

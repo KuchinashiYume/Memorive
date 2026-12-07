@@ -1,5 +1,6 @@
 """Local observations of the knowledge base's health: how fresh the sources are, how old the reviews
 are and what retrieval draws on. The research workspace service and the exams use it.
+The service also uses it to propose revisions.
 """
 import json
 from datetime import datetime,timezone
@@ -29,7 +30,7 @@ def health(workspace,project):
             'derived_share':derived/total if total else None,'parent_displacement_frequency':sum(bool(r['displaced_parent_ids']) for r in rows)/len(rows) if rows else None,'displaced_parent_count':sum(len(r['displaced_parent_ids']) for r in rows),
             'quality_verdict':'NOT_ASSESSED','measurement':'observed_top_k_not_scientific_quality'}
 
-def revise(workspace,identity,expected_revision,changes,evidence_ids=None):
+def revise(workspace,identity,expected_revision,changes,evidence_ids=None,reason=None):
     allowed={'title','claim','scope','limitations','derived_type'}
     if not isinstance(changes,dict) or set(changes)-allowed:
         raise ValueError('FEEDBACK_FIELDS_INVALID')
@@ -42,4 +43,7 @@ def revise(workspace,identity,expected_revision,changes,evidence_ids=None):
         value={k:changes.get(k,old.get(k,'synthesis')) for k in allowed}
         parents=evidence_ids or [r['id'] for r in old['parents']]
         # A revision is a new pending proposal. Accepted artifacts and their citations stay immutable.
-        return workspace.feedback.propose(project=old['project'],**value,evidence_ids=parents,origin='desktop_revision',predecessor=identity,language_context=old.get('language_context'),db=db)
+        return workspace.feedback.propose(project=old['project'], **value, evidence_ids=parents,
+                                          origin='desktop_revision', predecessor=identity,
+                                          reason=reason, proposer={'as': 'user'},
+                                          language_context=old.get('language_context'), db=db)

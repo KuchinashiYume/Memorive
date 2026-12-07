@@ -9,12 +9,14 @@ Everything here is written in a temporary folder.
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
 
 from memorive.documents.registry.registry_v2 import ArtifactRegistry
 from memorive.platform.language import freeze
+from memorive.research.knowledge_feedback.research_ingest import proposer_of
 from memorive.research.workspace.service import ResearchWorkspace
 
 PAPER = "\n".join(f"{n:03d} Growth of strain K12 was measured every hour at 37 C in the same medium." for n in range(1, 41))
@@ -27,12 +29,12 @@ def workspace(tmp_path):
     opened.close()
 
 
-def add_paper(workspace, folder, name="k12.md", text=PAPER):
+def add_paper(workspace, folder, name="k12.md", text=PAPER, project="default"):
     folder.mkdir(exist_ok=True)
     paper = folder / name
     paper.write_bytes(text.encode("utf-8"))
     return workspace.index.add_library_file(
-        "default", path=paper, root=folder, external_id=name,
+        project, path=paper, root=folder, external_id=name,
         expected_hash=hashlib.sha256(paper.read_bytes()).hexdigest(), title="K12", material_layer="cleaned")
 
 
@@ -239,6 +241,72 @@ def test_a_note_can_cite_an_accepted_note(workspace, cited):
     assert workspace.index.read(second["evidence_id"], "default")["kind"] == "derived"
 
 
+def test_reason_validation_applies_before_any_judgment_is_written(workspace, cited):
+    draft = propose(workspace, cited, reason=" " + "理" * 4000 + " ")
+    assert draft["reason"] == "理" * 4000
+    for reason in (False, ["text"], "理" * 4001):
+        with pytest.raises(ValueError, match="^FEEDBACK_REASON_INVALID$"):
+            propose(workspace, cited, reason=reason)
+        with pytest.raises(ValueError, match="^FEEDBACK_REASON_INVALID$"):
+            review(workspace, draft, decision="reject", reason=reason)
+    assert workspace.store.get("feedback", draft["id"]) == draft and "judgments" not in draft
+    accepted = review(workspace, draft)
+    for reason in (123, "x" * 4001):
+        with pytest.raises(ValueError, match="^FEEDBACK_REASON_INVALID$"):
+            workspace.feedback.retract(accepted["id"], expected_revision=accepted["revision"], confirmed=True, reason=reason)
+    assert workspace.store.get("feedback", draft["id"]) == accepted
+    assert accepted["judgments"] == [
+        {"decision": "accept", "by": {"as": "user"}, "at": accepted["reviewed_at"], "reason": None}
+    ]
+
+
+def test_an_old_draft_fingerprint_and_proposer_are_read_without_rewriting(workspace, paper, cited):
+    fingerprint_fields = ["default", "K12 doubles at 37 C", "Growth doubled after 20 minutes.",
+                          "Strain K12 in one medium.", "One laboratory, three runs.", "synthesis", None,
+                          [[eid, paper["content_hash"]] for eid in sorted(cited)]]
+    fingerprint = hashlib.sha256(json.dumps(fingerprint_fields, separators=(",", ":")).encode("utf-8")).hexdigest()
+    old = {
+        "schema_version": "DesktopResearchFeedback-v1", "fingerprint": fingerprint, "project": "default",
+        "title": "K12 doubles at 37 C", "claim": "Growth doubled after 20 minutes.",
+        "scope": "Strain K12 in one medium.", "limitations": "One laboratory, three runs.",
+        "derived_type": "synthesis", "predecessor": None,
+        "parents": [{"id": i, "artifact_id": paper["id"], "content_hash": paper["content_hash"]} for i in sorted(cited)],
+        "state": "review_pending", "origin": "external_agent", "created_at": "2026-12-07T00:00:00+00:00",
+        "human_confirmed": False, "proposal_hash": "a" * 64,
+    }
+    saved = workspace.store.put("feedback", "fb_legacy", "default", old)
+    assert propose(workspace, cited, reason="  \n") == saved
+    assert proposer_of(saved) == {"as": "agent"} and proposer_of({"origin": "desktop_revision"}) == {"as": "user"}
+    assert not ({"reason", "proposer", "basis_version", "judgments"} & workspace.store.get("feedback", saved["id"]).keys())
+    reasoned = propose(workspace, cited, reason=" New observation. ")
+    assert reasoned["id"] != saved["id"]
+    assert propose(workspace, cited, reason="New observation.", origin="external_agent",
+                   proposer={"as": "agent", "client_id": "client_test", "name": "Agent"}) == reasoned
+
+
+def test_identical_entries_in_two_projects_keep_separate_judgments(workspace, cited, tmp_path):
+    other_project = workspace.project_save("Second project")["id"]
+    source = add_paper(workspace, tmp_path / "other_library", project=other_project)
+    other_cited = excerpt_ids(workspace, source["id"])[:2]
+    first = propose(workspace, cited)
+    second = propose(workspace, other_cited, project=other_project)
+    for predecessor in ("fb_missing", second["id"]):
+        with pytest.raises(ValueError, match="^FEEDBACK_REVISION_SUPERSEDED$"):
+            propose(workspace, cited, predecessor=predecessor)
+    assert first["id"] != second["id"]
+    assert first["claim"] == second["claim"] == "Growth doubled after 20 minutes."
+    accepted = review(workspace, first, reason="Evidence sufficient here.")
+    assert workspace.store.get("feedback", second["id"]) == second
+    rejected = review(workspace, second, decision="reject", reason=" Evidence insufficient here. ")
+    assert review(workspace, second, decision="reject", reason="Repeated review.") == rejected
+    assert workspace.store.list("feedback", "default") == [accepted]
+    assert workspace.store.list("feedback", other_project) == [rejected]
+    assert accepted["judgments"] == [{"decision": "accept", "by": {"as": "user"},
+                                     "at": accepted["reviewed_at"], "reason": "Evidence sufficient here."}]
+    assert rejected["judgments"] == [{"decision": "reject", "by": {"as": "user"},
+                                     "at": rejected["reviewed_at"], "reason": "Evidence insufficient here."}]
+
+
 # Retracting
 
 def test_retracting_a_note_takes_it_out_of_the_evidence(workspace, cited):
@@ -344,6 +412,22 @@ def test_a_handoff_draft_is_bound_to_its_pack(workspace, handed_off):
     assert draft["handoff_binding"] == {"handoff_id": pack["id"], "handoff_hash": pack["content_hash"],
                                         "version_binding": pack["version_binding"]}
     assert review(workspace, draft)["state"] == "active"
+
+
+def test_a_client_handoff_return_keeps_its_reason_and_proposer(workspace, handed_off):
+    _, pack, draft = handed_off
+    client = workspace.developer.save({"name": "Field reader", "enabled": True, "projects": ["default"],
+                                       "connection_ids": [], "scopes": ["draft"]})
+    fields = dict(project="default", title="From the agent", claim="Growth doubled.", scope="This note.",
+                  limitations="One source.", evidence_ids=[r["id"] for r in draft["parents"]], handoff_id=pack["id"],
+                  handoff_hash=pack["content_hash"], request_id="request-0002")
+    first = workspace.developer.call(client["id"], "memo.submit_draft", dict(fields, reason=" New observation. "))
+    assert first["id"] != draft["id"]
+    assert first["reason"] == "New observation."
+    assert first["proposer"] == {"as": "agent", "client_id": client["id"], "name": "Field reader"}
+    assert workspace.developer.call(client["id"], "memo.submit_draft", dict(fields, reason="New observation.")) == first
+    with pytest.raises(ValueError, match="^IDEMPOTENCY_CONFLICT$"):
+        workspace.developer.call(client["id"], "memo.submit_draft", dict(fields, reason="Different reason."))
 
 
 def test_a_handoff_draft_cannot_be_accepted_once_the_conversation_changed(workspace, handed_off):

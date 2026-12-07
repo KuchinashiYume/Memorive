@@ -3,6 +3,7 @@ per MCP 2025-11-25. No listener, credentials, agent execution, automatic confirm
 writes.
 """
 import json,sys
+from memorive.research.knowledge_feedback.research_ingest import MAX_REASON_CHARS
 from memorive.research.workspace.service import PUBLIC_METHODS
 
 def schema(properties,required):
@@ -16,8 +17,11 @@ SCHEMAS={
     'memo.prepare_tension':schema({'project':TEXT,'evidence_ids':IDS},['project','evidence_ids']),
     'memo.job_status':schema({'job_id':TEXT},['job_id']),
 }
+REASON={'type':'string','minLength':1,'maxLength':MAX_REASON_CHARS,'description':'Optional explanation of why you are proposing this version.'}
 for method in ('memo.propose_feedback','memo.submit_draft'):
-    SCHEMAS[method]=schema({k:TEXT for k in ('project','title','claim','scope','limitations','handoff_id','handoff_hash','request_id')}|{'evidence_ids':IDS},['project','title','claim','scope','limitations','evidence_ids'])
+    SCHEMAS[method]=schema(
+        {k:TEXT for k in ('project','title','claim','scope','limitations','handoff_id','handoff_hash','request_id')}
+        | {'evidence_ids':IDS,'reason':REASON},['project','title','claim','scope','limitations','evidence_ids'])
 from memorive.research.workspace.skill_contract import ANSWER as SKILL_ANSWER, CONTEXT as SKILL_CONTEXT
 SCHEMAS.update({'memo.skill_context':SKILL_CONTEXT,'memo.skill_answer':SKILL_ANSWER})
 DESCRIPTIONS={
@@ -51,7 +55,7 @@ def validate_arguments(method,args):
     for name,value in args.items():
         s=spec['properties'][name]
         kind=s['type']
-        if kind=='string' and (not isinstance(value,str) or not value or len(value)>16000):
+        if kind=='string' and (not isinstance(value,str) or not s.get('minLength',1)<=len(value)<=s.get('maxLength',16000)):
             raise ValueError('TOOL_ARGUMENT_INVALID')
         if kind=='integer' and (type(value) is not int or not s['minimum']<=value<=s['maximum']):
             raise ValueError('TOOL_ARGUMENT_INVALID')

@@ -21,6 +21,7 @@ export interface MemoEntryLocation { source_sha256:string; card_version_id:strin
 export interface MemoEntryEvidence { ref:MemoEntryRef; anchor_id:string; card_quote:string|null; original_read:boolean; locations:MemoEntryLocation[]; read_scope:{materials:string[]}; gaps:string[]; open:MemoCall[]; }
 export class MemoClient {
  constructor(command:string[],workspace:string,clientId:string,options?:{timeout?:number});
+ /** For memo.submit_draft, reason is an optional string explaining why you are proposing this version. */
  call<T=Record<string,unknown>>(method:MemoMethod,params?:Record<string,unknown>):Promise<T>;
  capabilities():Promise<{api_version:string;methods:Record<string,unknown>;scopes:string[];guide?:{file:string;location:string;available:boolean};visible?:{projects:{id:string;name:string;papers:number;connections:number;private_notes?:number}[]};unavailable?:{method:MemoMethod;reason:string;how:string}[];next?:(MemoCall&{why:string})[]}>;
  events(cursor?:number,limit?:number):Promise<MemoEvents>;

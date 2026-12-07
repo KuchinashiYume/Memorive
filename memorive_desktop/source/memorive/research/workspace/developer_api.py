@@ -329,7 +329,9 @@ class DeveloperAPI:
             granted='model' in c['scopes'] and not private_notes.kept_from_models(self.ws,c,p['project'])
             config=None if granted else dict(self.ws.weights.settings(p['project'])['config'],embedding_profile_ref=None)
             return self.ws.index.search(**p,policy_config=config,may_send=granted,local=not granted)
-        if method in {'memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}:
+        if method=='memo.submit_draft':
+            return self.ws.submit_draft(**p, proposer={'as': 'agent', 'client_id': c['id'], 'name': c['name']})
+        if method in {'memo.read_evidence','memo.prepare_tension','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:
             found=self.ws.paper_reading.call(method,p,owner=c['id'])

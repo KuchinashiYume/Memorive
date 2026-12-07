@@ -1,7 +1,8 @@
 """Knowledge and background memory kept in files (layout in DATA_FILES.md); registered in file_kinds.py.
 - KnowledgeFiles ('feedback'): one .md per entry in knowledge/, drafts and rejected ones too;
-  replaced ones move unchanged to history/. The header is the row; the text under it is made from it
-  at each write and not read back. An accepted entry's text stays in feedback_artifacts/ (header
+  replaced ones record the supersession and move to history/. The header is the row, including
+  the proposer, reasons and judgments. The text below it is generated at each write. An accepted
+  entry's text stays in feedback_artifacts/ (header
   'note').
 - MemoryFiles ('memory'): memory.jsonl per project and global. Forgetting empties the text in every
   earlier line of every memory file, then adds its line; ledger/redactions.jsonl notes id, time and
@@ -19,6 +20,7 @@ from memorive.platform.records.datafiles import Entry
 from memorive.platform.records.ids import label, pick_label
 from memorive.platform.records.lines import append, current, erase, newer, read_lines, remove_file
 from memorive.platform.records.notes import move_to_history, read_note, write_note
+from memorive.research.knowledge_feedback.research_ingest import proposer_of
 from memorive.research.workspace.store import now
 
 SCHEMA = 1
@@ -103,7 +105,8 @@ def _note_path(files, artifact_id):
 
 
 def _author(body):
-    return {'as': 'agent', 'who': 'agent'} if body.get('origin') == 'external_agent' else dict(USER)
+    proposer = proposer_of(body)
+    return {'as': proposer['as'], 'who': proposer.get('name') or proposer['as']}
 
 
 def _readable(body):
@@ -112,9 +115,12 @@ def _readable(body):
     def part(zh, en, ja, text):
         return '## ' + choose(language, zh, en, ja) + '\n\n' + (text or '') + '\n\n'
 
-    return ('# ' + (body.get('title') or '') + '\n\n' + (body.get('claim') or '') + '\n\n'
+    text = ('# ' + (body.get('title') or '') + '\n\n' + (body.get('claim') or '') + '\n\n'
             + part('适用范围', 'Scope', '適用範囲', body.get('scope'))
             + part('局限', 'Limitations', '限界', body.get('limitations')))
+    if body.get('reason'):
+        text += part('理由', 'Reason', '理由', body['reason'])
+    return text
 
 
 def _entry_file(folder, identity):
