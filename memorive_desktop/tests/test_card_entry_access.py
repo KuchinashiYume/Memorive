@@ -567,10 +567,10 @@ def test_a_registered_agent_does_the_first_task_over_mcp(desk):
     finally:
         process.stdin.close()
         assert process.wait(60) == 0
-    # Table 4's comparison names section 3 for its condition: the Agent opens the place the research page opens.
-    window_section_3 = table_4_section_3(unpack(desk.window))
+    # Table 4's comparison names section 3 for its condition: over MCP the Agent opens the place a direct call opens.
+    own_section_3 = table_4_section_3(unpack(lambda method, **p: desk.ws.developer.call(identity, method, p)))
     assert [(p['page'], p['evidence_id'], p['ranges']) for p in section_3['locations']] == [
-        (p['page'], p['evidence_id'], p['ranges']) for p in window_section_3['locations']]
+        (p['page'], p['evidence_id'], p['ranges']) for p in own_section_3['locations']]
     assert [p['page'] for p in section_3['locations']] == [EXPECTED_B['table_4_comparison']['page']]
     paper, listed, entry, evidence = over_mcp
     _, _, own_entry, own_evidence = walk(unpack(lambda method, **p: desk.ws.developer.call(identity, method, p)))
