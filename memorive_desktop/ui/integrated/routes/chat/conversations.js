@@ -143,11 +143,7 @@
       toggle.title=p.name;
       toggle.setAttribute('aria-expanded',String(!chat.collapsed.has(p.id)||!!chat.searchText||chat.showArchived));
       toggle.append(create('span',chat.collapsed.has(p.id)&&!chat.searchText&&!chat.showArchived?'›':'⌄','memo-tree-chevron'),create('span',p.name,'memo-project-name'),create('small',String(rows.length),'memo-project-count'));
-      head.append(toggle,agentBadge(p));
-      const plus=button('＋',()=>newThread(p.id),'memo-icon-action');
-      plus.title=t('新建对话');
-      plus.setAttribute('aria-label',t('新建对话'));
-      head.append(plus);
+      head.append(toggle);
       const projectMore=button('···',()=>projectMenu(p,projectMore),'memo-icon-action');
       projectMore.setAttribute('aria-label',t('项目操作'));
       head.append(projectMore);
@@ -192,23 +188,7 @@
   function projectMenu(p,anchor){
     openMenu(anchor,[['新建对话',()=>newThread(p.id)],['重命名项目',()=>editProject(p)],['项目资料',()=>chat.openMaterials(p.id)],
       // The agents that read this project are set on Settings › Agent 接入; no conversation is needed for it.
-      [Memorive.i18n.text('chat.project.access'),()=>Memorive.agentAccess.open({project:p.id,add:true})]]);
-  }
-  // Agent 接入 beside a project: a dot and the number of agents switched on for it, or ＋ when there is none. Either
-  // opens Settings › Agent 接入, with a new client for the project when it has none. The clients come from
-  // routes/settings/developer-clients.js each time it reads them.
-  let clients=[];
-  window.addEventListener('desktop:agent-access-changed',e=>{
-    clients=e.detail.clients;
-    if(chat.navIndex)renderTree();
-  });
-  function agentBadge(p){
-    const on=clients.filter(c=>c.enabled&&c.projects.includes(p.id)).length;
-    const b=button(on?'':'＋',()=>Memorive.agentAccess.open({project:p.id,add:true}),'memo-icon-action memo-aa-badge');
-    if(on)b.append(create('span',null,'status-dot green'),create('small',String(on)));
-    for(const where of ['tip','aria-label'])Memorive.i18n.set(b,on?'aa.count':'chat.project.access',{count:on},where);
-    b.dataset.on=String(on>0);
-    return b;
+      [Memorive.i18n.text('chat.project.access'),()=>Memorive.agentAccess.open({project:p.id})]]);
   }
   function editProject(p=null){
     const d=dialog(p?'重命名项目':'新建项目'),f=field('项目名称',p?.name||'',false);

@@ -24,9 +24,7 @@ Memorive.i18n.define({
   'rs.source.add': ['再连接一个', 'Connect another', 'もう一つ接続'],
   'rs.source.manage': ['在高级配置里管理', 'Manage in Advanced Configuration', '詳細設定で管理'],
 
-  // Settings › Agent 接入: a client's state, what it may do, its configuration.
-  'rs.agent.on': ['已接入', 'Connected', '接続済み'],
-  'rs.agent.off': ['已停用', 'Switched off', '停止中'],
+  // Settings › Agent 接入: what a client may do, and where its configuration goes.
   'rs.access.read': ['只读', 'Read only', '読み取りのみ'],
   'rs.access.continue': ['接着做（测试版）', 'Carry on (beta)', '作業の続き（ベータ版）'],
   'rs.access.draft': ['交草稿', 'Drafts', '下書き提出'],
@@ -40,7 +38,6 @@ Memorive.i18n.define({
   'rs.form.where.deepseek-harness': ['贴到 {file} 的末尾（没有就新建）；已有 mcp-memorive 就换掉那一段，其余不动', 'Put this at the end of {file} (make it if there is none); if it already has mcp-memorive, replace that part and leave the rest', '{file} の末尾に貼り付けてください（なければ作成）。mcp-memorive がすでにある場合は、その部分だけを置き換えてください'],
   'rs.form.where.other': ['贴进它自己的 MCP 配置；已有 memorive 就换掉', 'Put this into its own MCP configuration, replacing a memorive that is there', 'そのツールの MCP 設定に貼り付けてください。memorive がすでにある場合は置き換えてください'],
   'rs.form.copy': ['复制写法', 'Copy the configuration', '設定をコピー'],
-  'rs.form.copied': ['已复制', 'Copied', 'コピーしました'],
 
   // Normal mode: memory.
   'rs.memory': ['记忆', 'Memory', 'メモリ'],
@@ -58,31 +55,24 @@ Memorive.i18n.define({
   'rs.library.none': ['先在上面的“连接与同步”里连接 Obsidian、Zotero 或文件夹', 'Connect Obsidian, Zotero or a folder under “Connections & sync” above first', '先に上の「接続と同期」で Obsidian・Zotero・フォルダーを接続してください'],
   'rs.automation': ['自动化', 'Automation', '自動化'],
   'rs.full': ['完整权限的写法（不限项目）', 'Configuration with full access (not limited to a project)', 'フルアクセスの設定（プロジェクトを限定しない）'],
-  'rs.client.new': ['新接入', 'New client', '新しい接続'],
-  'rs.client.name': ['接入名称', 'Client name', '接続名'],
-  'rs.client.agent': ['给哪个 Agent', 'For which agent', 'どの Agent 用'],
-  'rs.client.agent.other': ['其他', 'Another one', 'その他'],
+  'rs.client.agent.other': ['其他', 'Other', 'その他'],
   'rs.client.projects': ['允许的项目', 'Allowed projects', '許可するプロジェクト'],
-  'rs.client.connections': ['允许的资料连接', 'Allowed library connections', '許可する資料接続'],
-  'rs.client.read': ['读', 'Read', '読み取り'],
-  'rs.client.write': ['写', 'Write', '書き込み'],
-  'rs.client.act': ['动用', 'Use', '実行'],
-  'rs.client.delete': ['删除接入', 'Delete client', '接続を削除'],
-  'rs.client.delete.sure': ['再次点击确认删除', 'Click again to delete', 'もう一度クリックして削除'],
-  'rs.client.unsaved': ['待保存', 'Not saved yet', '未保存'],
-  'rs.client.forms': ['写法', 'Configuration', '設定'],
-  'rs.client.forms.later': ['保存并启用以后给出写法', 'The configuration is shown once it is saved and enabled', '保存して有効にすると設定が表示されます'],
 
-  // Settings › Agent 接入: the two parts, a client's card, and the research page's dot.
+  // Settings › Agent 接入: its parts and rows, the JSON of developer mode, and the dot of the research page.
   'aa.in': ['接入 Memorive', 'Into Memorive', 'Memorive への接続'],
-  'aa.out': ['交给 Agent', 'Handed to an agent', 'Agent に任せる'],
-  'aa.enabled': ['启用', 'On', '有効'],
+  'aa.out': ['交给 Agent', 'Hand work to', 'Agent に任せる'],
   'aa.scopes': ['权限', 'Permissions', '権限'],
-  'aa.drop': ['不加了', 'Don’t add it', '追加しない'],
-  'aa.none': ['还没有接入', 'No clients yet', '接続はまだありません'],
   'aa.jobs': ['任务', 'Tasks', 'タスク'],
-  'aa.count': ['已接入 {count} 个 Agent', '{count} agents connected', '{count} 件の Agent を接続中'],
-  'aa.add': ['接入 Agent', 'Connect an agent', 'Agent を接続'],
+  'aa.all': ['全部项目', 'All projects', 'すべてのプロジェクト'],
+  'aa.switch': ['打开即只读接入全部项目', 'On: it reads every project', 'オンにするとすべてのプロジェクトを読み取り'],
+  'aa.skills': ['memo-research Skill 和自定义 Agent', 'memo-research Skill and custom agents', 'memo-research Skill とカスタム Agent'],
+  'aa.code': ['接入配置', 'Access configuration', '接続設定'],
+  'aa.code.about': ['删掉一个接入，保存时就删除它', 'A client taken out is deleted on save', '消した接続は保存時に削除されます'],
+  'aa.code.invalid': ['配置无效，请核对字段', 'Invalid configuration: check the fields', '設定が無効です。項目を確認してください'],
+  'aa.fail.conflict': ['设置已变化，请重新载入后修改', 'Settings changed. Reload before editing.', '設定が変更されました。再読み込みしてください。'],
+  'aa.fail': ['操作未完成，请检查设置后重试', 'Check the settings and try again', '設定を確認して再試行してください'],
+  'aa.project.on': ['已接入 {names}', '{names} connected', '{names} 接続済み'],
+  'aa.project.off': ['未接入 Agent', 'No agent connected', 'Agent 未接続'],
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],

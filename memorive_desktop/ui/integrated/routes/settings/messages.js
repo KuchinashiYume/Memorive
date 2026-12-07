@@ -2,6 +2,7 @@
 Memorive.i18n.define({
   // The code editors of the developer modes.
   'settings.code.weights': ['检索权重 JSON', 'Retrieval weights JSON', '検索の重み JSON'],
+  'settings.code.access': ['Agent 接入 JSON', 'Agent access JSON', 'Agent 接続 JSON'],
   'settings.code.api': ['模型服务 JSON', 'Model Services JSON', 'モデルサービス JSON'],
   'settings.code.cli': ['CLI 配置 JSON', 'CLI configuration JSON', 'CLI 設定 JSON'],
   'settings.code.workflow': ['流程模型映射 JSON', 'Workflow Mapping JSON', 'フローモデル割り当て JSON'],

@@ -308,10 +308,26 @@
 const collapsed=new Set();
   const editing=new Map();
   let headerThread=null;
+  // Beside the project's name: a green dot when an agent may read the project (Settings › Agent 接入,
+  // routes/settings/developer-clients.js, which sends its clients each time it reads them), a hollow one when none
+  // may. The tip names the agents; a click opens that section (workspace.js).
+  let readers=[];
+  const AGENTS={codex:'Codex','claude-code':'Claude Code','deepseek-harness':'DeepSeek Harness'};
+  function drawAccess(){
+    const b=q('#memo-project-access'),
+      names=[...new Set(readers.filter(c=>c.enabled&&(c.projects.includes('*')||c.projects.includes(chat.project))).map(c=>AGENTS[c.agent]||c.name))];
+    b.firstElementChild.className='status-dot '+(names.length?'green':'neutral');
+    for(const where of ['tip','aria-label'])Memorive.i18n.set(b,names.length?'aa.project.on':'aa.project.off',{names:names.join(Memorive.i18n.marks().comma)},where);
+  }
+  window.addEventListener('desktop:agent-access-changed',e=>{
+    readers=e.detail.clients;
+    drawAccess();
+  });
   function renderThreadHeader(){
     const name=chat.state?.projects.find(p=>p.id===chat.project)?.name||'研究项目';
     chat.updateAgentTip();
     q('#memo-project-crumb').textContent=name;
+    drawAccess();
     q('#memo-thread-title').textContent=chat.thread?.title||t('新对话');
     showWhole(q('#memo-thread-title'));
     q('.memo-chat-toolbar').dataset.overview=String(!chat.thread);

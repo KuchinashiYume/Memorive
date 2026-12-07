@@ -97,11 +97,14 @@ def actions(m):
     yield f"{m}/settings.workflow+synced", [run("window.Memorive?.settingsBridge.syncSaveState()")], False
     yield f"{m}/settings.workflow+refreshed", [run("window.Memorive?.settingsBridge.refresh()")], False
     yield f"{m}/settings.workflow+reverted", [click("#settings-revert")], False
-    # Agent 接入: a client's card opened, a new one added and let go. Research Q&A: its document.
+    # Agent 接入: an agent switched on, its row opened in advanced mode, the JSON in developer mode, all let go.
+    # Research Q&A: its document.
     access = VISIBLE + '.desktop-settings-category[data-category="agent-access"]'
-    yield f"{m}/settings.access+card", [click(access), click("#memo-dev-clients .desktop-settings-api-summary")], False
-    yield f"{m}/settings.access+new", [click("#memo-dev-add")], False
-    yield f"{m}/settings.access+reverted", [click("#settings-revert")], False
+    claude = '#memo-dev-clients .memo-aa-row[data-agent="claude-code"] '
+    yield f"{m}/settings.access+switched", [click(access), click(claude + ".switch")], False
+    yield f"{m}/settings.access+advanced", [click('#settings-mode button[data-mode="advanced"]'), click(claude + ".memo-aa-open")], False
+    yield f"{m}/settings.access+developer", [click('#settings-mode button[data-mode="developer"]')], False
+    yield f"{m}/settings.access+reverted", [click('#settings-mode button[data-mode="normal"]'), click("#settings-revert")], False
     research = VISIBLE + '.desktop-settings-category[data-category="research-workspace"]'
     yield f"{m}/settings.research+document", [click(research), click('#settings-mode button[data-mode="developer"]')], False
     yield f"{m}/settings.research+normal", [click('#settings-mode button[data-mode="normal"]')], False
