@@ -65,7 +65,7 @@ Memorive.i18n.define({
   'aa.found.failed': ['识别失败，请重试', 'Could not look for agents. Try again.', '検出できませんでした。再試行してください'],
   'aa.add': ['添加其他 Agent', 'Add another agent', '他の Agent を追加'],
   'aa.add.name': ['名称', 'Name', '名前'],
-  'aa.add.about': ['打开开关后复制写法给它', 'Switch it on, then copy its configuration', 'オンにしてから設定をコピー'],
+  'aa.add.about': ['添加后就接入，在它那一行复制写法给它', 'It is connected once added: copy its configuration from its row', '追加すると接続されます。その行から設定をコピー'],
   'aa.add.button': ['添加', 'Add', '追加'],
   'aa.add.exists': ['列表里已有这个 Agent', 'That agent is already listed', 'この Agent はすでに一覧にあります'],
   'aa.on': ['已接入，能读全部项目', 'Connected: it reads every project', '接続済み：すべてのプロジェクトを読み取ります'],

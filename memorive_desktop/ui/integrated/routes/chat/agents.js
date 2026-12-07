@@ -5,14 +5,13 @@
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
-    {q,t,create,call,errors,status,button,field,copyText,busy}=chat,i18n=Memorive.i18n;
+    {q,t,create,call,status,button,field,copyText,busy}=chat,i18n=Memorive.i18n;
 
-  // The Agents connected, one each: the clients that are on (memo.developer_state), read when the page is opened.
+  // The Agents connected, in the table's order (memo.agent_connected: id, name, agent, client_id), read when the page
+  // is opened.
   let connected=[];
   async function readConnected(){
-    const state=await call('memo.developer_state'),seen=new Map();
-    for(const c of state.clients)if(c.enabled&&!seen.has(c.agent||c.id))seen.set(c.agent||c.id,{id:c.agent||c.id,name:c.name});
-    connected=[...seen.values()];
+    connected=(await call('memo.agent_connected')).agents;
     const b=q('#memo-handoff'),one=connected.length===1?connected[0]:null;
     b.disabled=!connected.length;
     b.setAttribute('aria-haspopup',connected.length>1?'menu':'false');
@@ -24,13 +23,9 @@
     b.dataset.desktopTip=t(label);
     return b;
   }
-  // The desktop apps the research settings may name (research/workspace/agents.py DESKTOP_AGENTS), and custom ones.
-  const desktopAgent=s=>['codex-desktop','claude-desktop'].includes(s.agent)||(s.custom_agents||[]).some(a=>a.id===s.agent&&a.kind==='desktop');
-  async function desktopHandoff(question,agent){
-    if(chat.hasSettingsDraft())throw Error('AGENT_SAVE_FIRST');
-    if(!(chat.state.settings.desktop_agents?.[chat.state.settings.agent]?.model||'').trim())throw Error('AGENT_DESKTOP_MODEL_REQUIRED');
-    const owner=(await chat.ensureThread()).thread.id;
-    if(!await chat.waitForFiles(owner))return;
+  // An Agent that does not run here is handed the conversation in a folder (research/workspace/agents.py
+  // desktop_handoff): the prompt is copied for the person to paste into it.
+  function folderHandoff(question,agent,owner){
     q('#memo-handoff-inline')?.remove();
     const panel=create('section',null,'desktop-settings-api-card memo-inline-editor');
     panel.id='memo-handoff-inline';
@@ -41,49 +36,35 @@
     panel.append(head,body,footer);
     q('#memo-chat-status').after(panel);
     panel.scrollIntoView({block:'nearest'});
-    const d={body,footer};
     const task=field('继续研究的问题',question);
-    d.body.append(create('strong',agent.name),task.wrap);
+    body.append(create('strong',agent.name),task.wrap);
     const report=create('p',null,'memo-status');
     report.setAttribute('role','status');
-    d.body.append(report);
+    body.append(report);
     let prepared=null;
-    const copyPrepared=async()=>{
-      await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'validate'});
-      await copyText(prepared.prompt);
-    };
-    const launch=async()=>{
-      if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
+    const copy=agentIcon('复制提示词',async()=>{
       if(!prepared){
+        if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
         report.textContent=t('正在准备交接资料…');
-        prepared=await window.pywebview.api.memo_prepare_desktop_handoff({thread_id:owner,question:task.input.value});
+        prepared=await window.pywebview.api.memo_prepare_desktop_handoff({thread_id:owner,question:task.input.value,agent:agent.client_id});
         task.input.readOnly=true;
         const details=create('details'),summary=create('summary',t('交接内容'));
         details.append(summary,create('pre',prepared.prompt));
         if(prepared.warnings.length)details.append(create('p',t('部分资料不可用，请查看交接清单')));
-        d.body.append(details);
-        copy.hidden=false;
+        body.append(details);
         folder.hidden=false;
-      }
-      await copyPrepared();
-      report.textContent=t('提示词已复制');
-      try{
-        await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'launch'});
-        report.textContent=t('已请求打开应用，请粘贴提示词并发送');
         status('#memo-chat-status','交接资料已准备');
-      }catch(e){
-        report.textContent=t(errors[e.message]||e.message);
-        report.dataset.error='true';
       }
-    };
-    const copy=agentIcon('复制提示词',copyPrepared,'desktop-action-copy'),
+      await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'validate'});
+      await copyText(prepared.prompt);
+      report.textContent=t('提示词已复制');
+    },'desktop-action-copy'),
       folder=agentIcon('打开交接文件夹',()=>window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'folder'}),'desktop-action-folder-open');
-    copy.hidden=true;
     folder.hidden=true;
-    d.footer.append(copy,folder,agentIcon('打开应用并准备交接',launch,'desktop-action-external'));
+    footer.append(folder,copy);
   }
-  // The hand-off, in one place. The service still hands to the Agent the research settings name (memo.agent_dispatch,
-  // memo_prepare_desktop_handoff); the one chosen here goes with it once the service takes it.
+  // The hand-off, in one place: Codex and Claude Code run here on their command line (memo.agent_dispatch); the
+  // service answers AGENT_HANDOFF_REQUIRED for any other Agent, or one whose command line is not here.
   async function handTo(agent){
     const question=q('#memo-question').value.trim()||chat.thread?.messages.filter(m=>m.role==='user').at(-1)?.text;
     if(!question){
@@ -92,10 +73,14 @@
       return;
     }
     if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
-    if(desktopAgent(chat.state.settings))return desktopHandoff(question,agent);
     const owner=(await chat.ensureThread()).thread.id;
     if(!await chat.waitForFiles(owner))return;
-    const job=await call('memo.agent_dispatch',{thread_id:owner,question,request_id:crypto.randomUUID()});
+    let job;
+    try{job=await call('memo.agent_dispatch',{thread_id:owner,question,request_id:crypto.randomUUID(),agent:agent.client_id});}
+    catch(e){
+      if(e.message!=='AGENT_HANDOFF_REQUIRED')throw e;
+      return folderHandoff(question,agent,owner);
+    }
     chat.activeJob=job.id;
     q('#memo-question').value='';
     busy(true);

@@ -32,13 +32,12 @@
    n.dataset.desktopNoTranslate='true';
    return n;
  };
- // The agents a client may name (developer_api.py, agent_forms.py): each has a form of its own and a command that adds
- // Memorive to it. A client of any other agent is known by its name.
- const NAMES={codex:'Codex','claude-code':'Claude Code','deepseek-harness':'DeepSeek Harness'};
+ // The agents whose form has words of its own for where it goes (rs.form.where.*; the forms: agent_forms.py).
+ const WHERE=['codex','claude-code','deepseek-harness'];
  const FIELDS=['name','enabled','agent','projects','connection_ids','scopes'],SCHEMA='MemoAgentAccess-v1';
  const states={UNAVAILABLE:'历史记录已移除',PAUSED:'已暂停',CANCELLING:'正在取消',QUEUED:'排队中',RUNNING:'执行中',DISPATCHED:'已交给处理流程',COMPLETE:'已完成',ERROR:'失败',CANCELLED:'已取消',INTERRUPTED:'已中断'};
- // data: memo.developer_state; presets: the permission presets (memo.research_settings); found: the agents found on
- // this computer, null before the first look, finding while one runs or after it failed. drafts: the changed clients
+ // data: memo.developer_state; presets: the permission presets (memo.research_settings); found: the rows of the
+ // table (memo.agent_detect), null before the first look, finding while one runs or after it failed. drafts: the changed clients
  // by id, 'new:…' for those to add; removed: the saved ones to delete. failed: the cards whose last switch failed.
  // opened: the card open in advanced mode. code: the JSON as typed in developer mode while it differs from what the
  // drafts give, and whether it is wrong.
@@ -81,56 +80,39 @@
  }
  const sameScopes=(a,b)=>a.length===b.length&&a.every(s=>b.includes(s));
  const presetOf=c=>presets.find(p=>sameScopes(p.scopes,c.scopes))||null;
- const reading=()=>[...presets.find(p=>p.id==='read').scopes];
  const presetLabel=c=>presetOf(c)?'rs.access.'+presetOf(c).id:'rs.access.own';
- const keyOf=c=>c.agent||'name:'+c.name.trim().toLowerCase();
 
- // The agent calls, in one place: finding the agents on this computer, connecting and disconnecting one, adding one by
- // its name, removing one. For now the agents found are those the Skill installer finds by their home folders
- // (memo_skill_targets, research/workspace/skill_install.py), and connecting saves the agent's client: on, every
- // project. Adding Memorive to the agent with the agent's own command is the developer API's to do once it can.
+ // The agent calls, in one place (research/workspace/agent_connect.py): the table's rows (an agent of
+ // skill_install.AGENTS that is here or has an access, then those added by name), switching one on and off, adding one
+ // by its name; removing a row deletes its accesses. Switching on also installs the memo-research Skill and has the
+ // agent add Memorive by its own command or config file; a row without either gives the form to copy.
  const agents={
-  find:async()=>(await window.pywebview.api.memo_skill_targets()).agents.map(a=>({id:a.id,name:a.name,own:!!NAMES[a.id]})),
-  connect:r=>keep(r,{enabled:true,projects:['*']}),
-  disconnect:r=>keep(r,{enabled:false}),
-  add:name=>call('memo.developer_save',{config:{name,enabled:false,agent:'',projects:['*'],connection_ids:[],scopes:reading()},
-    client_id:null,expected_revision:0}),
+  find:async()=>(await call('memo.agent_detect')).agents,
+  connect:r=>call('memo.agent_connect',{id:r.id}),
+  disconnect:r=>call('memo.agent_disconnect',{id:r.id}),
+  add:name=>call('memo.agent_add',{name}),
   async remove(r){
-    for(const c of data.clients.filter(c=>keyOf(c)===r.key))await call('memo.developer_delete',{client_id:c.id,expected_revision:c.revision});
+    for(const c of data.clients.filter(c=>c.id===r.client_id||r.agent&&c.agent===r.agent))
+      await call('memo.developer_delete',{client_id:c.id,expected_revision:c.revision});
   },
  };
- // An agent's client, saved with a change; one not saved yet is made reading every project. The card's waiting
- // changes are saved with it.
- async function keep(r,change){
-  const c=r.c,saved=c&&data.clients.find(s=>s.id===c.key);
-  const config={...(c?pick(c):{name:r.name,enabled:false,agent:NAMES[r.id]?r.id:'',projects:['*'],connection_ids:[],scopes:reading()}),...change};
-  await call('memo.developer_save',{config,client_id:saved?.id??null,expected_revision:saved?.revision??0});
-  if(c)drafts.delete(c.key);
- }
- // The cards: the agents found, each with its first client, then the clients of agents not found (added by name, or
- // of an agent no longer on this computer).
+ // The cards: the table's rows, each with its client as it will be saved.
  function rows(){
-  const first=new Map();
-  for(const c of clients())if(!first.has(keyOf(c)))first.set(keyOf(c),c);
-  const list=(found||[]).map(a=>{
-    const key=NAMES[a.id]?a.id:'name:'+a.name.toLowerCase(),c=first.get(key)||null;
-    first.delete(key);
-    return {key,id:a.id,name:a.name,own:a.own,found:true,c};
-  });
-  for(const [key,c] of first)list.push({key,id:c.agent,name:NAMES[c.agent]||c.name,own:false,found:false,c});
-  return list;
+  const mine=new Map(clients().map(c=>[c.key,c]));
+  return (found||[]).map(r=>({...r,key:r.id,c:r.client_id&&mine.get(r.client_id)||null}));
  }
  // A switch, removing: done at once, then everything read again.
  async function act(what,r){
   try{
-   await agents[what](r);
+   const row=await agents[what](r);
+   if(row?.error)throw Error(row.error);
    failed.delete(r.key);
    status('');
   }catch(e){
    failed.add(r.key);
    fail(e);
   }
-  await load();
+  await Promise.all([load(),find()]);
   sync();
  }
  async function add(){
@@ -138,11 +120,12 @@
   if(!name)return input.focus();
   if(rows().some(r=>r.name.toLowerCase()===name.toLowerCase()))return status('aa.add.exists',true);
   try{
-   await agents.add(name);
+   const row=await agents.add(name);
+   if(row?.error)throw Error(row.error);
    input.value='';
    status('');
   }catch(e){fail(e);}
-  await load();
+  await Promise.all([load(),find()]);
  }
 
  // The parts of a card. data-focus names the control that has the focus when the cards are drawn again.
@@ -165,14 +148,11 @@
   b.addEventListener('click',()=>Memorive.controls.busy(b,()=>flip(!on)));
   return b;
  }
- // What goes into the agent's own configuration (its form, or the general one of MCP); the tip then says where.
- function copyButton(c,focus){
-  const b=iconButton('copy','rs.form.copy',focus,()=>Promise.resolve().then(async()=>{
-    const value=await call('memo.developer_config',{client_id:c.id}),
-      form=value.forms[c.agent]||{file:'',text:JSON.stringify(value.mcp,null,2)+'\n'};
-    copyText(form.text);
-    const where='rs.form.where.'+(NAMES[c.agent]?c.agent:'other');
-    i18n.set(b,where,{file:form.file},'tip');
+ // What goes into the agent's own configuration (the row's form); the tip then says where.
+ function copyButton(r,focus){
+  const b=iconButton('copy','rs.form.copy',focus,()=>Promise.resolve().then(()=>{
+    copyText(r.form.text);
+    i18n.set(b,'rs.form.where.'+(WHERE.includes(r.agent)?r.agent:'other'),{file:r.form.file},'tip');
   }).catch(fail));
   return b;
  }
@@ -207,7 +187,7 @@
  // One agent: its state, its name (in advanced mode with its permission), the copy button, the remove button of one
  // not found, the permission button (advanced mode) and the switch.
  function card(r){
-  const c=r.c,on=!!c?.enabled,saved=c&&data.clients.find(s=>s.id===c.key),open=mode==='advanced'&&!!c&&opened===r.key;
+  const c=r.c,on=r.connected,open=mode==='advanced'&&!!c&&opened===r.key;
   const box=el('article','desktop-settings-api-card'),head=el('div','desktop-settings-api-summary'),
     dot=el('span','status-dot '+(failed.has(r.key)?'red':on?'green':'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
     actions=el('span','desktop-settings-inline');
@@ -215,7 +195,7 @@
   i18n.set(dot,failed.has(r.key)?'aa.fail':on?'aa.on':'aa.off',null,'tip');
   copy.append(plain(el('strong'),r.name));
   if(mode==='advanced'&&c)copy.append(el('small','',presetLabel(c)));
-  if(saved?.enabled&&!drafts.has(saved.id)&&(mode==='advanced'||!r.own))actions.append(copyButton(saved,'copy:'+r.key));
+  if(r.form)actions.append(copyButton(r,'copy:'+r.key));
   if(!r.found)actions.append(iconButton('trash','aa.remove','remove:'+r.key,()=>act('remove',r),'ghost'));
   if(mode==='advanced'){
     const b=iconButton('sliders','aa.scopes','open:'+r.key,()=>toggle(r.key));
@@ -235,10 +215,10 @@
  }
  // The line above the cards: looking, the look failed, or how many agents were found and are connected.
  function summary(){
-  const on=data?rows().filter(r=>r.c?.enabled).length:0;
+  const on=(found||[]).filter(r=>r.connected).length;
   q('#memo-aa-dot').className='status-dot '+(finding==='busy'?'blue running':finding==='failed'?'red':on?'green':'yellow');
   i18n.set(q('#memo-aa-found'),finding==='busy'?'aa.found.busy':finding==='failed'?'aa.found.failed':'aa.found',
-    {found:found?.length||0,on});
+    {found:(found||[]).filter(r=>r.found).length,on});
  }
  function render(){
   const list=q('#memo-aa-list'),focus=list.contains(document.activeElement)?document.activeElement.dataset.focus:null;
