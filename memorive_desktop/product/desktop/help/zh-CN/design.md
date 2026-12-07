@@ -317,6 +317,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ## 5 怎么找到新东西
 
+3.00 预览版起，界面拿掉了研究机会、文献发现和 AI 近况的入口，周期报告照旧。代码和已有的结果留着，下面照代码写。
+
 四种运行由研究运行时（`memorive/research/runtime.py`）一次跑一件。每次一个文件夹 `research/runs/<id>/`：`request.json`、`state.json`、`result.json`、`result.md`；完成后进资料库、发消息。阶段是 `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。投递失败只修复投递，不重新检索、不重新调用模型。
 
 | | 研究机会 | 文献发现 | 周期报告 | AI 近况 |
@@ -444,11 +446,15 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 7.7 排行榜
 
+3.00 预览版起，界面不再有排行榜页面。代码留着，下面照代码写。
+
 评分 Epoch AI、LMArena，价格 OpenRouter、models.dev、LiteLLM，汇率欧洲央行，固定地址，不带密钥。模型名先解析成（厂商、基础模型、思考程度），再把各来源的同一模型对上；来源内换算百分位后加权，缺的来源不当零分，在有的里面重新归一；LMArena 同一模型多档取最高；只有 Epoch 收录且无价格的不进榜。
 
 **代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_lmarena.py`、`tests/test_leaderboard_*.py`。
 
 ## 8 模型考试
+
+3.00 预览版起，流程映射里不再有考试和分数，每一步只留「测试模型连接」，用这个服务原来的连接验证。考试代码留着，下面照代码写。
 
 针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、读图、向量、重排、异常数据检出。核对分析有考试代码，题包没有发布，现在考不了。榜单分数是通用能力，这里考的是“把这一步做对”。
 

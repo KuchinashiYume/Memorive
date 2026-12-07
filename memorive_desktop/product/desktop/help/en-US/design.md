@@ -317,6 +317,8 @@ A draft contains a title, claim, scope, limitations, and 1 to 24 excerpts. State
 
 ## 5 Finding New Material
 
+From the 3.00 preview, the interface no longer offers research opportunities, literature discovery, or AI updates. Periodic reports stay. The code and existing results remain, and this chapter describes the code.
+
 The research runtime (`memorive/research/runtime.py`) runs one of four kinds of jobs at a time. Each run gets a folder `research/runs/<id>/` containing `request.json`, `state.json`, `result.json`, and `result.md`. On completion, add it to the Library and send a message. Stages: `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`. Delivery failure triggers delivery repair only. Retrieval and model calls do not run again.
 
 | | Research opportunities | Literature discovery | Periodic reports | AI updates |
@@ -444,11 +446,15 @@ Each call has two record layers (`models/calls/ledger.py`): `executions/` for ea
 
 ### 7.7 Leaderboard
 
+From the 3.00 preview, the interface has no leaderboard page. The code remains, and this section describes it.
+
 Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and LiteLLM, and exchange rates from the European Central Bank. Sources use fixed URLs without keys. Parse each model name into provider, base model, and reasoning level, then match the same model across sources. Convert scores to percentiles within each source and weight them. Renormalize over available sources, leaving missing scores out of the denominator. Use the highest of several LMArena entries for one model. Exclude models listed only by Epoch and lacking a price.
 
 **Code and tests.** `memorive/models/`, `memorive/desktop/settings/`. `tests/test_model_execution.py`, `tests/test_cli_structured_chat.py`, `tests/test_local_openai_compatible_chat.py`, `tests/test_usage_panel_counts.py`, `tests/test_lmarena.py`, `tests/test_leaderboard_*.py`.
 
 ## 8 Model Exams
+
+From the 3.00 preview, Workflow Model Mapping has no exams or scores. Each step keeps only **Test model connection**, which uses the service's own connection check. The exam code remains, and this chapter describes it.
 
 Use fixed questions to test a model at one workflow step: Card extraction, Card cross-check, Analysis, vision, embedding, reranking, or numerical anomaly detection. Analysis cross-check has exam code, but its pack is not released, so it cannot be tested yet. Leaderboard scores measure general capability. These exams measure how well the model performs the selected step.
 

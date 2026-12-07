@@ -317,6 +317,8 @@ Memorive-PDFは別のプログラムである（AGPL、PyMuPDF）。本体はそ
 
 ## 5 新しい資料と知見の発見
 
+3.00プレビュー版から、画面には研究の機会、文献の発見、AIの最新動向の入口がない。定期レポートはそのまま使える。コードと既存の結果は残っており、以下はコードに沿って書く。
+
 研究ランタイム（`memorive/research/runtime.py`）は4種類の実行を1件ずつ処理する。実行ごとに`research/runs/<id>/`を作り、`request.json`、`state.json`、`result.json`、`result.md`を保存する。完了後に資料ライブラリに登録して通知を送る。段階は`QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。配信に失敗したときは配信だけを修復し、検索とモデル呼び出しはやり直さない。
 
 | | 研究の機会 | 文献発見 | 定期レポート | AIの最新動向 |
@@ -444,11 +446,15 @@ API中継サービスはインターフェース形式とHTTPSアドレスで指
 
 ### 7.7 モデルランキング
 
+3.00プレビュー版から、画面にモデルランキングのページはない。コードは残っており、以下はコードに沿って書く。
+
 評価はEpoch AIとLMArena、価格はOpenRouter、models.dev、LiteLLM、為替は欧州中央銀行から取得する。固定アドレスを使い、キーは付けない。モデル名を提供元、基礎モデル、推論レベルに分け、ソース間で同一モデルを対応付ける。各ソース内で百分位に換算して重み付けする。欠けたソースは0点とせず、取得できたものだけで再正規化する。LMArenaに同一モデルの複数段階がある場合は最高値を使う。Epochだけに掲載され、価格のないモデルはランキングに入れない。
 
 **コードとテスト。** `memorive/models/`、`memorive/desktop/settings/`。`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_lmarena.py`、`tests/test_leaderboard_*.py`。
 
 ## 8 モデル試験
+
+3.00プレビュー版から、フローの割り当てに試験とスコアはなく、各手順には「モデルの接続を確認」だけが残る。サービス本来の接続確認を使う。試験コードは残っており、以下はコードに沿って書く。
 
 ワークフローの1手順を対象に、固定の問題でモデルを試す。対象はCard抽出、Card照合、Analysis、画像読み取り、埋め込み、再ランキング、異常データ検出である。Analysis照合は試験コードがあるが、試験パックを公開していないため、まだ試験できない。ランキングは汎用能力を示す。この試験は選んだ手順を正しく実行できるかを調べる。
 

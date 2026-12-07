@@ -17,6 +17,21 @@ In v3.00 preview, an Agent is the main way to read your papers. An Agent such as
 
 - **Each card is a version of its paper, and its entries keep their ids.** Each card a task delivers becomes a version of the paper (version 1, version 2, …). A key number, a limitation, or a comparison in the card is an entry. A later card that keeps the entry keeps its id, so ids an Agent gave still open the entry after the paper is made into a card again. The versions are kept in `library\card_versions` of the data folder. Paper folders and task files stay as they are.
 
+### Removed in This Version
+
+These entries are gone from the interface. The code and existing results remain.
+
+- **Model Rankings** in the left bar, and AI updates on Home.
+- Finding new literature: the **External Data Sources** and **Receive External Literature** sections of Settings, and **Literature Retrieval** in notifications.
+- Research opportunities: their entry in Research Chat and their settings.
+- **Prepare comparison** in the Citations panel of Research Chat.
+- **Recent research interests** in Research Chat settings, and the interest boost and journal and author metrics in Retrieval & Weights.
+- Model exams and their scores in Workflow Model Mapping. Each step keeps **Test model connection**.
+- Message stars.
+- The switches **Restore Last Page at Startup** and **Remember Panel State**. Memorive now always opens on the last page, with panels as you left them.
+
+**Retrieval & Weights** and **Test Windows Notification** are only in Advanced Configuration. **Allow Console Access** is only in Developer Mode.
+
 ### Changes from v2.10
 
 v2.10 was not released on its own. Its changes come with v3.00 preview.
@@ -60,6 +75,21 @@ v3.00 预览版里，读论文的主入口是 Agent。Claude Code、Codex 这样
 
 - **每张卡是论文的一个版本，条目的编号跟着走。** 任务交付的每张卡都成为这篇论文的一个版本（第 1 版、第 2 版……）。卡片里的一个关键数字、一条局限或一组对比是一个条目。后来的卡保留了这个条目，编号就不变，所以论文重新制卡后，Agent 以前给的编号还能打开这一条。版本存在资料目录的 `library\card_versions` 里。论文文件夹和任务的文件保持原样。
 
+### 这一版拿掉的
+
+界面上拿掉了下面这些入口，代码和已有的结果还留着：
+
+- 左栏的「模型排行榜」，首页的 AI 近况。
+- 找新文献：设置里的「外部数据来源」「接收外部文献」两个分区，通知里的「外部文献获取」。
+- 研究机会：研究问答里的入口和它的设置。
+- 研究问答引用栏里的「准备张力分析」。
+- 研究问答设置里的「近期研究兴趣」，检索与权重里的兴趣加成、期刊与作者指标。
+- 流程映射里的模型考试和分数；每一步留「测试模型连接」。
+- 消息的星标。
+- 「启动时恢复上次界面」「记住面板开合状态」两个开关：现在总是回到上次的页面，面板开合也照上次。
+
+「检索与权重」和「测试 Windows 通知」只在高级配置里，「允许接入控制台」只在开发者模式里。
+
 ### v2.10 的变化
 
 v2.10 没有单独发布，它的改动随 v3.00 预览版一起来。
@@ -102,6 +132,21 @@ v3.00 プレビュー版では、論文を読む主な入口がAgentになる。
 - **カードを階層ごとにたどるのはAgentの仕事。** 研究チャットには、論文から項目へ、項目から原文の箇所へと順にたどる画面はない。論文と項目を探すのはAgentで、デスクトップはAgentが示した一つの項目を開く。
 
 - **カードは論文のバージョンになり、項目のIDは引き継がれる。** タスクが届けたカードは、それぞれその論文のバージョン（第1版、第2版……）になる。カードの重要な数値、限界、比較の一つ一つが項目である。後のカードがその項目を残していればIDは変わらないため、論文のカードを作り直した後も、Agentが前に示したIDでその項目を開ける。バージョンはデータフォルダーの`library\card_versions`に保存される。論文フォルダーとタスクのファイルはそのまま残る。
+
+### このバージョンで外したもの
+
+次の入口を画面から外した。コードと既存の結果は残っている。
+
+- 左側の「モデルランキング」と、ホームのAIの最新動向。
+- 新しい文献の受信：設定の「外部データソース」「外部文献を受信」の2つの分類と、通知の「外部文献の取得」。
+- 研究の機会：研究チャットの入口とその設定。
+- 研究チャットの引用欄の「対立点の分析を準備」。
+- 研究チャット設定の「最近の研究関心」と、検索と重みの関心による加点、ジャーナルと著者の指標。
+- フローの割り当てのモデル試験とスコア。各手順には「モデルの接続を確認」が残る。
+- メッセージのスター。
+- 「起動時に前回のページを復元」「パネル状態を記憶」の2つのスイッチ。今は常に前回のページに戻り、パネルの開閉も前回のままになる。
+
+「検索と重み」と「Windows 通知をテスト」は詳細設定にだけあり、「コンソール接続を許可」は開発者モードにだけある。
 
 ### v2.10 の変更
 
