@@ -1,7 +1,7 @@
 """Restricted MCP view over the stable API; reuses the adopted MCP framing.
 
-Once the host has finished the handshake, and at a call while the access could not open evidence yet (at most every
-RECHECK seconds), the access's receipt is written (client_receipts.py): what the host found, for the settings page.
+Once the host has finished the handshake, and at its calls (at most every RECHECK seconds), the access's receipt is
+written (client_receipts.py): what the host finds with the access as it is set then, for the settings page.
 """
 import json,sys,time
 from memorive.research.workspace import client_receipts
@@ -36,10 +36,11 @@ class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):
         super().__init__(workspace)
         self.client_id=client_id
-        # The host as its initialize named it, what the last check found and when (time.monotonic).
-        self.host,self.reach,self.checked={},None,None
+        # The host as its initialize named it, and when the access was last checked (time.monotonic).
+        self.host,self.checked={},None
     def receipt(self):
-        self.reach,self.checked=client_receipts.record(self.workspace.developer,self.client_id,self.host),time.monotonic()
+        client_receipts.record(self.workspace.developer,self.client_id,self.host)
+        self.checked=time.monotonic()
     def handle(self,request):
         if not isinstance(request,dict) or request.get('jsonrpc')!='2.0':
             return super().handle(request)
@@ -85,8 +86,9 @@ class ScopedProtocol(Protocol):
                 except (ValueError,KeyError,TypeError,OSError) as e:
                     said=str(e)[:180]
                     result={'content':[{'type':'text','text':said+': '+OFF if said=='CLIENT_DISABLED_OR_UNKNOWN' else said}],'isError':True}
-                # Papers added since the host loaded Memorive, or the access switched on while the host had it off.
-                if self.checked is not None and self.reach!='evidence' and time.monotonic()-self.checked>=RECHECK:
+                # Papers added since the host loaded Memorive, the access switched off and on again or given other
+                # scopes or projects while the host has it open.
+                if self.checked is not None and time.monotonic()-self.checked>=RECHECK:
                     self.receipt()
             return {'jsonrpc':'2.0','id':identity,'result':result}
         except (ValueError,TypeError,KeyError) as e:

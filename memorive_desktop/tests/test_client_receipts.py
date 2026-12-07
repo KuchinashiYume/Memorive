@@ -3,8 +3,9 @@ host starts with an access's id (developer_protocol.py) asks what the access may
 the table of Agents (agent_connect.py, memo.agent_detect) shows that on the access's row as reach.
 
 The hosts are this test: the MCP messages a host sends, here or to agent_entry.py started as the host's config says.
-The workspace and its two papers are test_connected_questions.Desk; PATH and the home folder are the test's own, so
-no Agent of this computer is listed or written to.
+The workspace and its two papers are test_connected_questions.Desk, a Zotero library with the reader's own notes
+test_private_notes.Desk; PATH, the home folder and the account's AppData folders are the test's own, so no Agent of
+this computer is listed or written to.
 """
 from __future__ import annotations
 
@@ -14,22 +15,42 @@ import subprocess
 
 import pytest
 
+from memorive.platform import windows_paths
 from memorive.research.workspace import client_receipts, developer_protocol
 from memorive.research.workspace.developer_api import CLIENT_FIELDS
 from memorive.research.workspace.developer_protocol import ScopedProtocol
 from tests.test_connected_questions import Desk
+from tests.test_private_notes import Desk as Zotero
 
 
 @pytest.fixture
-def desk(tmp_path, monkeypatch):
+def here(tmp_path, monkeypatch):
+    """This computer for the test: PATH, the home folder, the account's AppData folders (as the environment and
+    known_folder give them) and CODEX_HOME are in the test's folder. The home folder."""
     programs, home = tmp_path / "programs", tmp_path / "agent_home"
     programs.mkdir()
     home.mkdir()
+    account = {"LOCALAPPDATA": home / "AppData/Local", "APPDATA": home / "AppData/Roaming", "USERPROFILE": home}
     monkeypatch.setenv("PATH", str(programs))
-    monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("HOME", str(home))
+    for name, folder in account.items():
+        monkeypatch.setenv(name, str(folder))
+    monkeypatch.setenv("CODEX_HOME", str(home / ".codex"))
+    monkeypatch.setattr(windows_paths, "known_folder", account.get)
+    return home
+
+
+@pytest.fixture
+def desk(tmp_path, here):
     made = Desk(tmp_path)
-    made.home = home
+    made.home = here
+    yield made
+    made.ws.close()
+
+
+@pytest.fixture
+def zotero(tmp_path, here):
+    made = Zotero(tmp_path)
     yield made
     made.ws.close()
 
@@ -59,7 +80,7 @@ def load(desk, client_id, name="host"):
 
 def test_an_access_waits_for_its_host_and_then_shows_that_the_host_reads_evidence(desk):
     c = access(desk)
-    assert reach(desk, c["id"]) == {"state": "waiting"}
+    assert reach(desk, c["id"])["state"] == "waiting"
     load(desk, c["id"], "codex-mcp-client")
     shown = reach(desk, c["id"])
     assert (shown["state"], shown["host"]["name"]) == ("evidence", "codex-mcp-client")
@@ -85,7 +106,9 @@ def test_a_project_with_nothing_to_read_stops_at_connected_until_a_call_after_it
     c = access(desk, projects=(empty["id"],))
     host = load(desk, c["id"])
     assert reach(desk, c["id"])["state"] == "empty"
-    change(desk, c, projects=["default"])   # material it may read now; still on since the same time
+    since = desk.ws.store.get("developer_client", c["id"])["on_since"]
+    change(desk, c, projects=["default"])   # material it may read now
+    assert since and desk.ws.store.get("developer_client", c["id"])["on_since"] == since   # still on since the same time
     monkeypatch.setattr(developer_protocol, "RECHECK", 0)
     host.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "memo_capabilities", "arguments": {}}})
     assert reach(desk, c["id"])["state"] == "evidence"
@@ -103,7 +126,7 @@ def test_switched_off_and_on_again_it_waits_for_its_host_again_and_keeps_its_id(
     off = change(desk, c, enabled=False)
     load(desk, c["id"])   # a host still set up with the access while it is off
     on = change(desk, off, enabled=True)
-    assert on["id"] == c["id"] and reach(desk, c["id"]) == {"state": "waiting"}
+    assert on["id"] == c["id"] and reach(desk, c["id"])["state"] == "waiting"
     load(desk, c["id"])
     assert reach(desk, c["id"])["state"] == "evidence"
     desk.ws.developer.delete(c["id"], desk.ws.store.get("developer_client", c["id"])["revision"])
@@ -121,8 +144,14 @@ def test_excerpts_that_cannot_be_opened_are_shown_and_the_host_goes_on(desk, mon
     c = access(desk)
     host = load(desk, c["id"])
     shown = reach(desk, c["id"])
-    assert (shown["state"], shown["error"]) == ("failed", "EVIDENCE_STALE") and len(set(tried)) == len(tried) == 2
-    assert "memo_read_evidence" in {t["name"] for t in host.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]}
+    assert (shown["state"], shown["error"]) == ("failed", "EVIDENCE_STALE") and 0 < len(tried) == len(set(tried)) <= client_receipts.TRIES
+    # No more than TRIES excerpts are tried.
+    monkeypatch.setattr(client_receipts, "TRIES", 1)
+    monkeypatch.setattr(developer_protocol, "RECHECK", 0)
+    tried.clear()
+    host.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "memo_capabilities", "arguments": {}}})
+    assert len(tried) == 1
+    assert "memo_read_evidence" in {t["name"] for t in host.handle({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})["result"]["tools"]}
 
 
 def test_a_switch_that_only_writes_the_config_waits_and_the_host_reading_it_connects(desk):
@@ -136,11 +165,42 @@ def test_a_switch_that_only_writes_the_config_waits_and_the_host_reading_it_conn
     assert row["connected"] and row["error"] is None, row
     servers = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
     args = servers["memorive"]["args"]
-    assert "other" in servers and reach(desk, row["client_id"]) == {"state": "waiting"}
+    assert "other" in servers and reach(desk, row["client_id"])["state"] == "waiting"
     load(desk, args[args.index("--client") + 1])
     assert reach(desk, row["client_id"])["state"] == "evidence"
     desk.ws.call("memo.agent_disconnect", {"id": "antigravity"}, desktop=True)
     again = desk.ws.call("memo.agent_connect", {"id": "antigravity"}, desktop=True)
     servers = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
     assert again["client_id"] == row["client_id"] and servers["memorive"]["args"] == args and "other" in servers
-    assert reach(desk, row["client_id"]) == {"state": "waiting"}
+    assert reach(desk, row["client_id"])["state"] == "waiting"
+
+
+def test_a_host_that_stays_open_follows_the_switch_and_the_scopes_of_its_access(desk, monkeypatch):
+    c = access(desk)
+    host = load(desk, c["id"])
+    monkeypatch.setattr(developer_protocol, "RECHECK", 0)
+
+    def called():
+        host.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "memo_capabilities", "arguments": {}}})
+        return reach(desk, c["id"])["state"]
+    on = change(desk, change(desk, c, enabled=False), enabled=True)
+    assert reach(desk, c["id"])["state"] == "waiting" and called() == "evidence"
+    change(desk, on, scopes=["events"])
+    assert called() == "denied"
+
+
+def test_an_excerpt_whose_file_is_gone_did_not_open_and_the_next_one_is_tried(desk):
+    (desk.vault / "late.md").write_text("# Late\n\nThe pressure was measured again.\n", encoding="utf-8")
+    desk.bring(desk.notes, paths=["late.md"])
+    (desk.vault / "late.md").unlink()   # moved since, or on a drive that is offline now
+    c = access(desk)
+    load(desk, c["id"])
+    assert reach(desk, c["id"])["state"] == "evidence"
+
+
+def test_the_readers_own_notes_it_is_not_given_are_passed_over_however_many_came_since(zotero):
+    zotero.bring("default", *(zotero.note(note_key=f"NOTE{n:04d}", source_key=f"ITEM0001:note:NOTE{n:04d}", title=f"Coated fibres · {n}",
+                                          note=f"读后记 {n}", tags=["待读"]) for n in range(2, 52)))
+    c = zotero.client(scopes=("read", "events"))
+    load(zotero, c["id"])
+    assert reach(zotero, c["id"])["state"] == "evidence"
