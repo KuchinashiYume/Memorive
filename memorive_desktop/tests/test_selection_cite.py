@@ -15,10 +15,11 @@ DRAFT = {"title": "t", "claim": "c", "scope": "s", "limitations": "l"}
 
 
 class Desk:
-    """Three notes; the stand-in answers with what said holds, citing growth as [1] and pressure as [2], never zinc."""
+    """Three notes; the stand-in answers with what said holds, citing growth as [1] and pressure as [2], never zinc. In a
+    data folder (workspace: data/workspace/research_workspace) the drafts are kept in knowledge files as well."""
 
-    def __init__(self, root):
-        self.ws = ResearchWorkspace(root / "workspace", catalog=lambda: [dict(CHAT)], model=self.model)
+    def __init__(self, root, workspace="workspace"):
+        self.ws = ResearchWorkspace(root / workspace, catalog=lambda: [dict(CHAT)], model=self.model)
         vault = root / "vault"
         vault.mkdir()
         (vault / "growth.md").write_text("# Growth\n\nGrowth doubled at 37 C in every flask.\n", encoding="utf-8")
@@ -58,6 +59,13 @@ class Desk:
 @pytest.fixture
 def desk(tmp_path):
     made = Desk(tmp_path)
+    yield made
+    made.ws.close()
+
+
+@pytest.fixture
+def filed(tmp_path):
+    made = Desk(tmp_path, "data/workspace/research_workspace")
     yield made
     made.ws.close()
 
@@ -180,17 +188,17 @@ def test_a_draft_keeps_the_sentences_it_was_taken_from_and_gives_them_with_the_p
 
 @pytest.mark.parametrize("edit", [lambda answer: "the chat of Monday", lambda answer: {k: v for k, v in answer.items() if k != "answer_version"},
                                   lambda answer: dict(answer, sentences=[7])])
-def test_an_answer_spoiled_in_the_drafts_knowledge_file_leaves_the_draft_without_it(desk, tmp_path, edit):
-    thread, answer = desk.answered()
-    found, _ = desk.cite(thread, answer, "The pressure rose by 1.8 kPa.")
+def test_an_answer_spoiled_in_the_drafts_knowledge_file_leaves_the_draft_without_it(filed, tmp_path, edit):
+    thread, answer = filed.answered()
+    found, _ = filed.cite(thread, answer, "The pressure rose by 1.8 kPa.")
     taken = {"thread_id": thread, "message_id": answer, "answer_version": 1}
-    spoiled = desk.call("draft", **DRAFT, evidence_ids=found["chosen"], answer=dict(taken, text="rose by 1.8 kPa"))
-    kept = desk.call("draft", **dict(DRAFT, title="Kept"), evidence_ids=found["chosen"], answer=taken)
+    spoiled = filed.call("draft", **DRAFT, evidence_ids=found["chosen"], answer=dict(taken, text="rose by 1.8 kPa"))
+    kept = filed.call("draft", **dict(DRAFT, title="Kept"), evidence_ids=found["chosen"], answer=taken)
     # The head of its file edited by hand, then the rows made again from the files.
     [path] = [p for p in tmp_path.rglob("knowledge/*.md") if read_note(p).header["id"] == spoiled["id"]]
     note = read_note(path)
     path.write_bytes(encode_note(dict(note.header, answer=edit(note.header["answer"])), note.body))
-    assert desk.ws.store.rebuild_from_files()["problems"] == []
-    paper = next(d["id"] for d in desk.call("view")["documents"]["items"] if d["title"] == "pressure")
-    shown = {i["id"]: i.get("answer") for i in desk.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
+    assert filed.ws.store.rebuild_from_files()["problems"] == []
+    paper = next(d["id"] for d in filed.call("view")["documents"]["items"] if d["title"] == "pressure")
+    shown = {i["id"]: i.get("answer") for i in filed.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
     assert shown == {spoiled["id"]: None, kept["id"]: dict(taken, sentences=[])}
