@@ -321,7 +321,6 @@
         event.currentTarget.disabled=true;
         await call('opportunities.cancel',{run_id:runId});
       }));
-      else container.append(button('打开研究机会',()=>Memorive.opportunities.open()));
       return;
     }
     const status=make('span',null,'desktop-research-muted');
@@ -351,8 +350,8 @@
           action.disabled=false;
         }
       }));
-    }else{
-      container.append(button(isReport?'重新生成报告':'重新检索',async event=>{
+    }else if(isReport){
+      container.append(button('重新生成报告',async event=>{
         const action=event.currentTarget;
         if(!Memorive.controls?.confirmRestart(action,'restart:'+runId))return;
         action.disabled=true;

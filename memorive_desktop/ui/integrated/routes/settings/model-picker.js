@@ -695,6 +695,9 @@
       return '';
     };
 
+    const connectionButton = q('#settings-node-connection');
+    const selectedConnection = () => Memorive.settingsBridge?.connectionControl(selectedNode?.dataset.profileRef);
+    connectionButton.addEventListener('click', () => selectedConnection()?.click());
     const updateNodeTogglePresentation = () => {
       if (!selectedNode) return;
       const control = q('#settings-node-toggle');
@@ -712,6 +715,9 @@
       q('#settings-node-toggle-copy').textContent = notPlanned ? '' : locked ? lockedCopy : enabled ? '关闭后跳过此步骤' : '已跳过';
       control.setAttribute('aria-label', notPlanned ? `${selectedNode.dataset.node}随分析跳过`
         : locked ? `${selectedNode.dataset.node}为必经节点，不能禁用` : `${enabled ? '禁用' : '启用'}${selectedNode.dataset.node}`);
+      const connection = selectedConnection();
+      connectionButton.hidden = !connection || !enabled;
+      connectionButton.disabled = !connection || connection.disabled;
       const embedding = selectedNode.dataset.step === 'embedding';
       void showIndependentScopes(embedding && !enabled);
       if (embedding) {
@@ -721,8 +727,6 @@
         q('#settings-node-toggle-label').textContent = label;
         control.setAttribute('aria-label', label);
         q('#settings-node-toggle-copy').textContent = flowMessage(!enabled ? 'off' : usable ? 'on' : ref ? 'unavailable' : 'choose');
-        q('#settings-node-test-row').hidden = !enabled || !usable;
-        q('#settings-node-test').disabled = !enabled || !usable || q('#settings-node-test').getAttribute('aria-busy') === 'true';
         q('#settings-model-dot').style.visibility = enabled ? '' : 'hidden';
       } else {
         q('#settings-model-dot').style.visibility = '';
@@ -859,14 +863,6 @@
       copy.dataset.flowState = '';
       copy.textContent = workflowText(key, fallback);
       target.append(marker, copy);
-      if (node.dataset.scoreable !== 'false') {
-        const score = document.createElement('span');
-        score.className = 'desktop-settings-node-test-score';
-        score.dataset.nodeTestScore = '';
-        score.textContent = /^\d+$/.test(node.dataset.testScore || '') ? node.dataset.testScore : '—';
-        score.setAttribute('aria-label', `模型测试分数 ${score.textContent}`);
-        target.append(score);
-      }
     };
 
     const setWorkflowStepReady = (step, node, steps) => {
@@ -1334,6 +1330,7 @@
         item.setAttribute('aria-pressed', String(item.dataset.mode === mode));
       });
       shell.dataset.settingsMode = mode;
+      if (mode === 'normal' && shell.dataset.activeCategory === 'research-weights') void returnToCategories();
       window.dispatchEvent(new CustomEvent('desktop:settings-mode-changed', {
         detail: { mode, scope: shell.dataset.modeScope || 'none' }
       }));
@@ -1346,12 +1343,12 @@
         beforeAboutMode=null;
         setSettingsMode(previous);
       }
-      const scoped = categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-workspace' || categoryKey === 'research-weights' || categoryKey === 'agent-access' || categoryKey === 'refinement' || categoryKey === 'update';
+      const scoped = !categoryKey || ['notice', 'privacy'].includes(categoryKey) || categoryKey === 'api' || categoryKey === 'cli' || categoryKey === 'workflow' || categoryKey === 'research-workspace' || categoryKey === 'research-weights' || categoryKey === 'agent-access' || categoryKey === 'refinement' || categoryKey === 'update';
       q('#settings-mode').hidden = !scoped;
       shell.dataset.modeScope = scoped ? categoryKey : 'none';
       const normalButton = q('#settings-mode button[data-mode="normal"]');
       const advancedButton = q('#settings-mode button[data-mode="advanced"]');
-      normalButton.hidden = categoryKey === 'cli';
+      normalButton.hidden = categoryKey === 'cli' || categoryKey === 'research-weights';
       advancedButton.hidden = categoryKey === 'workflow';
       q('#settings-mode button[data-mode="developer"]').hidden=categoryKey==='update';
       if(categoryKey==='update'){
@@ -1377,6 +1374,7 @@
     };
 
     const openCategory = async (button) => {
+      if (button.dataset.category === 'research-weights' && shell.dataset.settingsMode === 'normal') return;
       if (button.getAttribute('aria-selected') === 'true' && workarea.classList.contains('has-category')) {
         // SAME_CATEGORY_ALREADY_OPEN: return from tertiary detail without replaying the category transition.
         if (workarea.classList.contains('has-node')) await closeNode({ restoreFocus: false });
@@ -1491,11 +1489,6 @@
       q('#settings-model-dot').className = 'status-dot ' + confirmedModelState;
       q('#settings-model-copy').textContent = '';
       q('#settings-adjust-model').title = '选择已保存的模型';
-      const scoreable = node.dataset.scoreable !== 'false';
-      q('#settings-node-test-row').hidden = !scoreable;
-      q('#settings-node-test').disabled = !scoreable;
-      q('#settings-node-test').dataset.step = node.dataset.step || '';
-      q('#settings-node-test-score').textContent = /^\d+$/.test(node.dataset.testScore || '') ? node.dataset.testScore : '—';
       renderModelMenu(node);
       renderFallback(node);
       renderNumericReview(node);
@@ -1582,7 +1575,6 @@
       const changedNode = selectedNode;
       queueMicrotask(() => window.dispatchEvent(new CustomEvent('desktop:workflow-model-selected', {detail:{node:changedNode}})));
       if (selectedNode) selectedNode.dataset.testScore = button.dataset.testScore || '';
-      q('#settings-node-test-score').textContent = button.dataset.testScore || '—';
       if (button.dataset.risk === 'true') {
         q('#settings-model-risk').hidden = false;
         startCountdown('model', () => stopModelRisk(true));

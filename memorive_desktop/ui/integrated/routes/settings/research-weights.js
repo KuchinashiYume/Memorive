@@ -45,7 +45,7 @@
    drafts=new Map(),
    overrides=new Map(),
    pickers=[],
-   mode='normal',
+   mode='advanced',
    loadEpoch=0,
    codeError='',
    codeDirty=false,
@@ -227,9 +227,13 @@
   q('#memo-weight-custom').hidden=matched;
   q('#memo-weight-custom').textContent=t('正在使用自定义配置');
  }
+ const editableConfig = config => {
+   const {interest_days, interest_half_life, interest_boost, rule_enrichment, rule_credential_env, ...editable} = config;
+   return editable;
+ };
  function renderCode(){
   const input=q('#memo-weight-code'),
-    text=codeDirty?codeText:JSON.stringify({schema_version:'MemoResearchWeights-v2',config:draft},null,2);
+    text=codeDirty?codeText:JSON.stringify({schema_version:'MemoResearchWeights-v2',config:editableConfig(draft)},null,2);
   if(input.value!==text)input.value=text;
   Memorive.settingsBridge?.renderCodeEditor({input,highlight:q('#memo-weight-code-highlight'),lines:q('#memo-weight-code-lines')});
  }
@@ -246,13 +250,8 @@
   for(const [key,label] of Object.entries(labels))slider(q('#memo-weight-sliders'),key,label,draft.weights[key],'weights',entry.limits[key]);
   q('#memo-weight-penalties').replaceChildren();
   for(const [key,label] of Object.entries(types))slider(q('#memo-weight-penalties'),key,label,draft.penalties[key],'penalties',[0,100]);
-  for(const [id,key] of [['review','review_days'],['interest-days','interest_days'],['interest-half','interest_half_life']])q('#memo-weight-'+id).value=draft[key];
+  q('#memo-weight-review').value=draft.review_days;
   q('#memo-weight-counter').checked=draft.keep_counterevidence;
-  setRange(q('#memo-weight-interest-boost'),Math.round(draft.interest_boost*100));
-  q('#memo-weight-interest-boost').dataset.desktopTip=t('兴趣加成上限')+'  0%–20%';
-  q('#memo-weight-interest-value').textContent=Math.round(draft.interest_boost*100)+'%';
-  q('#memo-weight-enrichment').checked=draft.rule_enrichment;
-  q('#memo-weight-metric-env').value=draft.rule_credential_env;
   const models=q('#memo-weight-models'),
     offered=rows=>(rows||[]).map(m=>Memorive.words.modelOption(m,t));
   models.replaceChildren();
@@ -295,26 +294,6 @@
   render();
   status(codeError,!!codeError);
   if(!inherited()&&!valueValid(draft))status('已有配置超出新范围，调整后再保存',true);
-  q('#memo-interest-list').replaceChildren();
-  if(scope)call('memo.interests',{project:scope}).then(result=>{if(epoch===loadEpoch)showInterests(result);}).catch(()=>{});
- }
- function showInterests(result){
-   const list=q('#memo-interest-list');
-   list.replaceChildren();
-   for(const item of result.items||[]){
-     const row=el('div',null,'memo-interest-row'),text=el('span',item.label);
-     text.setAttribute('data-desktop-no-translate','');
-     const remove=el('button',null,'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash');
-     remove.type='button';
-     remove.setAttribute('aria-label',t('不再参考')+' '+item.label);
-     remove.dataset.desktopTip=t('不再参考');
-     remove.onclick=async()=>{
-       await call('memo.interest_remove',{project:scope,identity:item.id});
-       showInterests(await call('memo.interests',{project:scope}));
-     };
-     row.append(text,remove);
-     list.append(row);
-   }
  }
  q('#memo-weight-project').onchange=e=>load(e.target.value).catch(error);
  q('#memo-weight-inherit').onchange=async()=>{
@@ -335,25 +314,13 @@
    }
  };
  q('#memo-weight-reset').onclick=()=>{
-   draft=structuredClone(entry.defaults);
+   Object.assign(draft,structuredClone(editableConfig(entry.defaults)));
    q('#memo-weight-inherit').checked=false;
    mark();
    render();
  };
- for(const [selector,key] of [['#memo-weight-review','review_days'],['#memo-weight-interest-days','interest_days'],['#memo-weight-interest-half','interest_half_life'],['#memo-weight-interest-boost','interest_boost']])q(selector).oninput=e=>{
-   draft[key]=Number(e.target.value)/(key==='interest_boost'?100:1);
-   if(key==='interest_boost'){
-     setRange(e.target,Number(e.target.value));
-     q('#memo-weight-interest-value').textContent=e.target.value+'%';
-   }
-   mark();
- };
- q('#memo-weight-enrichment').onchange=e=>{
-   draft.rule_enrichment=e.target.checked;
-   mark();
- };
- q('#memo-weight-metric-env').oninput=e=>{
-   draft.rule_credential_env=e.target.value;
+ q('#memo-weight-review').oninput=e=>{
+   draft.review_days=Number(e.target.value);
    mark();
  };
  q('#memo-weight-counter').onchange=e=>{
@@ -366,8 +333,8 @@
   codeError='';
   try{
     const d=JSON.parse(codeText);
-    if(Object.keys(d).sort().join()!=='config,schema_version'||d.schema_version!=='MemoResearchWeights-v2'||!valueValid(d.config))throw Error('invalid');
-    draft=structuredClone(d.config);
+    if(Object.keys(d).sort().join()!=='config,schema_version'||d.schema_version!=='MemoResearchWeights-v2'||!d.config||Object.keys(d.config).sort().join()!==Object.keys(editableConfig(draft)).sort().join()||!valueValid({...draft,...d.config}))throw Error('invalid');
+    Object.assign(draft,d.config);
     syncSliders();
     total();
     renderPresets();
@@ -389,7 +356,7 @@
   body.hidden=!body.hidden;
   q('#memo-weight-code-diff-toggle').setAttribute('aria-expanded',String(!body.hidden));
   if(body.hidden)return;
-  const before=JSON.stringify({schema_version:'MemoResearchWeights-v2',config:entry.config},null,2),
+  const before=JSON.stringify({schema_version:'MemoResearchWeights-v2',config:editableConfig(entry.config)},null,2),
     after=q('#memo-weight-code').value;
   body.replaceChildren();
   for(const r of Memorive.settingsBridge.codeDiff(before,after)){
@@ -475,7 +442,8 @@
  window.addEventListener('desktop:settings-category-changed',e=>{
    pickers.forEach(p=>p.setOpen(false));
    if(e.detail.category==='research-weights'){
-     Memorive.settingsView?.applySettingsMode(mode);
+     mode=page.closest('.desktop-settings-shell').dataset.settingsMode;
+     modeView();
      load().catch(error);
    }
  });

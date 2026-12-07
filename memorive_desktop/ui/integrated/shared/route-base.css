@@ -3109,7 +3109,8 @@
 
 #desktop-messages-preview .desktop-messages-time-clock { color:var(--text-secondary); font-family:var(--memo-font-code); font-weight:400; }
 
-#desktop-messages-preview .desktop-messages-starcell { display:flex; align-items:center; gap:4px; justify-content:center; }
+#desktop-messages-preview .desktop-messages-list:not(.bulk) .desktop-messages-card { grid-template-columns:minmax(0,1fr) max-content 20px max-content; }
+#desktop-messages-preview .desktop-messages-list:not(.bulk) .desktop-messages-check { display:none; }
 
 #desktop-messages-preview .desktop-messages-copy { min-width:0; padding:4px; border:0; border-radius:8px; background:transparent; color:inherit; text-align:left; cursor:pointer; }
 
@@ -4955,6 +4956,7 @@
 
 /* API modes: preference, request preview and the model catalog of a saved service. */
 #desktop-settings-preview .desktop-settings-reasoning { display:grid; gap:8px; min-width:0; }
+#desktop-settings-preview .desktop-settings-shell:not([data-settings-mode="developer"]) #settings-console-connection,
 #desktop-settings-preview .desktop-settings-shell[data-settings-mode="normal"] .desktop-settings-advanced-only { display:none !important; }
 #desktop-settings-preview .desktop-settings-reasoning > .desktop-settings-control-row > .select { width:auto; min-width:160px; }
 #desktop-settings-preview .desktop-settings-reasoning small { color:var(--text-secondary); }

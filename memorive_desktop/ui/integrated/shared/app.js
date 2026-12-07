@@ -19,7 +19,6 @@ Memorive.productName="Memorive";
     "sessions": { "component": "sessions" },
     "library": { "component": "library" },
     "work-log": { "component": "worklog" },
-    "leaderboard": { "component": "leaderboard" },
     "chat": { "component": "chat" }
   });
   const routeName = (route, lang) => i18n.text(`frame.route.${route}`, {}, lang);
@@ -58,7 +57,7 @@ Memorive.productName="Memorive";
     font_scale_percent: 100,
     show_full_tooltips: true,
     remember_panel_state: true,
-    restore_last_view: false,
+    restore_last_view: true,
   });
 
   // place: the places of shared/words.js that the text stands in.
@@ -291,8 +290,8 @@ Memorive.productName="Memorive";
       language,
       font_scale_percent: Number(preferences.font_scale_percent ?? currentPreferences.font_scale_percent),
       show_full_tooltips: Boolean(preferences.show_full_tooltips ?? currentPreferences.show_full_tooltips),
-      remember_panel_state: Boolean(preferences.remember_panel_state ?? currentPreferences.remember_panel_state),
-      restore_last_view: Boolean(preferences.restore_last_view ?? currentPreferences.restore_last_view),
+      remember_panel_state: true,
+      restore_last_view: true,
     });
     document.documentElement.lang = language;
     document.body.dataset.desktopLanguage = language;
@@ -413,7 +412,7 @@ Memorive.productName="Memorive";
   };
 
   const applyRememberedPanelState = (route) => {
-    if (!currentPreferences.remember_panel_state || route === 'home') return false;
+    if (route === 'home') return false;
     const row = rememberedPanelState[route];
     const preview = previewFor(route);
     if (!row || !preview?.app) return false;
@@ -459,11 +458,16 @@ Memorive.productName="Memorive";
   };
 
   const persistPanelState = (route = activeRoute) => {
-    if (!currentPreferences.remember_panel_state || route === 'home') return Promise.resolve(null);
+    if (route === 'home') return Promise.resolve(null);
     const row = panelStateFor(route);
     if (!row || typeof window.pywebview?.api?.persist_panel_state !== 'function') return Promise.resolve(null);
     rememberedPanelState[route] = row;
-    return Promise.resolve(window.pywebview.api.persist_panel_state(row)).catch(() => null);
+    const save = () => window.pywebview.api.persist_panel_state(row);
+    return save().then(async receipt => {
+      if (receipt?.reason_code !== 'PANEL_STATE_MEMORY_DISABLED') return receipt;
+      await Memorive.settingsBridge.enablePanelMemory();
+      if (rememberedPanelState[route] === row) return save();
+    }).catch(() => null);
   };
 
   const schedulePanelPersistence = () => {
@@ -505,7 +509,7 @@ Memorive.productName="Memorive";
     };
   };
 
-  const activate = (route) => {
+  const activate = (route, remember = true) => {
     const normalized = normalizeRoute(route);
     if (Memorive.service.held()) return inspectRoute(activeRoute);   // the data is being moved; the page shows that
     if (activeRoute === normalized && document.body.dataset.desktopActiveRoute === normalized) {
@@ -515,7 +519,7 @@ Memorive.productName="Memorive";
     // A route opened before shared/window-frame.js has run is shown by it when it starts.
     const frame = previewFor(normalized === 'home' ? 'inbox' : normalized);
     if (!sidebarInitialized && frame) {
-      const remembered = currentPreferences.remember_panel_state && (rememberedPanelState[normalized] || rememberedPanelState[activeRoute]);
+      const remembered = rememberedPanelState[normalized] || rememberedPanelState[activeRoute];
       if (remembered && typeof remembered.sidebar_open === 'boolean') frame.setSidebar(remembered.sidebar_open);
       sidebarInitialized = true;
     }
@@ -524,6 +528,7 @@ Memorive.productName="Memorive";
       surface.hidden = surface.dataset.desktopRoute !== surfaceRoute;
     });
     activeRoute = normalized;
+    if (remember && window.pywebview?.api?.dispatch) persist(normalized);
     // The open route's right panel replaces the last one's at once, without the panel animation.
     frameWorkspace.style.transition = 'none';
     frame?.show();
@@ -578,7 +583,6 @@ Memorive.productName="Memorive";
       event.preventDefault();
       event.stopImmediatePropagation();
       activate('home');
-      persist('home', 'integrated-return-main');
       return;
     }
     const item = event.target instanceof Element ? event.target.closest('.desktop-nav-item') : null;
@@ -588,7 +592,6 @@ Memorive.productName="Memorive";
     event.preventDefault();
     event.stopImmediatePropagation();
     activate(route);
-    persist(route);
   }, true);
 
   document.addEventListener('click', (event) => {
@@ -632,10 +635,10 @@ Memorive.productName="Memorive";
   const probeAll = () => {
     const before = activeRoute;
     const rows = Object.keys(routes).map((route) => {
-      activate(route);
+      activate(route, false);
       return inspectRoute(route);
     });
-    activate(before);
+    activate(before, false);
     return rows;
   };
 
@@ -643,10 +646,10 @@ Memorive.productName="Memorive";
     loadRememberedPanelState(controlProjection);
     const preferences = settingsProjection?.settings?.preferences || {};
     applyPreferences(preferences);
-    startupRestoreEnabled = Boolean(preferences.restore_last_view);
-    const requested = startupRestoreEnabled ? controlProjection?.state?.route : 'home';
+    startupRestoreEnabled = true;
+    const requested = controlProjection?.state?.route;
     startupRestoredRoute = normalizeRoute(requested);
-    const projection = activate(startupRestoredRoute);
+    const projection = activate(startupRestoredRoute, false);
     window.requestAnimationFrame(() => applyRememberedPanelState(startupRestoredRoute));
     return {
       route: startupRestoredRoute,
@@ -691,7 +694,7 @@ Memorive.productName="Memorive";
     translate: source => i18n.note(translated(source, currentPreferences.language), source),
   });
 
-  activate('home');
+  activate('home', false);
   applyPreferences(currentPreferences);
   window.addEventListener('pywebviewready', () => {
     Promise.all([
@@ -704,7 +707,7 @@ Memorive.productName="Memorive";
       .catch(() => {
         startupRestoreEnabled = false;
         startupRestoredRoute = 'home';
-        activate('home');
+        activate('home', false);
       });
   }, { once: true });
 })();

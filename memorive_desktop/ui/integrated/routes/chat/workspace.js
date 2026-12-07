@@ -171,7 +171,6 @@
     });
     action('#memo-stop',()=>call('memo.cancel',{job_id:chat.activeJob}));
     action('#memo-handoff',chat.handoff);
-    action('#memo-tension',chat.tension);
     action('#memo-propose',chat.propose);
     action('#memo-refresh-index',chat.refreshMaterials);
     action('#memo-reindex',chat.index);
