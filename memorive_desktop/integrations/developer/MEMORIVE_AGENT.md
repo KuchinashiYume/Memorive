@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00 preview, API 1.1.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.2.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -73,6 +73,18 @@ If `gaps` contains `card_only`, or `original_read` is `false`, you have read the
 
 A card entry names its table only when its quote does. Do not pair a table caption from another entry with a row. When several entries share the value asked about and the card does not say which table each is in, name them all and say the card cannot tell them apart.
 
+## The user's Zotero notes
+
+Highlights, comments and reading notes the user made in Zotero are their own. You see them only where the user lets this client read them, for one Zotero library of one project at a time, in **Settings › Agent Access**. Until then every tool leaves them out.
+
+- **`memo_paper_notes`** with `project` and `paper_id` gives that paper's notes, a page at a time (pass `next_cursor` as `cursor`). With `query` instead, it gives the notes whose words fit, best first, by paper. In `memo_paper_search`, a paper with notes you may read has `private_notes`, and its `next` holds this call.
+- Each note has `kind`, `page`, `open` (a link that opens it in Zotero), `state` and `sha256`. An `annotation` has `highlight`, the words marked in the paper, and `comment`, the user's own words. A `note` has `text`. With `query`, `hit` says where the words were found: `highlight`, `comment`, `note`, or `title` (only in the paper's title). Say which one it is: a comment is the user's view, not the paper's.
+- `paper` names the paper the note is of. `in_project_papers: false`: the project has that paper only through Zotero, and `memo_card_entries` does not know it.
+- `evidence_ids` and `content_hash` read the note with `memo_read_evidence`. Only a `current` note has them.
+- `state`: `current`; `stale`, changed in Zotero or its file changed, not read again yet; `offline`, the library is switched off or cannot be reached now, and the words are as Zotero last sent them; `deleted`; `revoked`, the user withdrew your access. To check a note you read before, pass its `note_ref` and its `sha256` as `seen_sha256`: `edited` means its words changed.
+- `access` lists the project's Zotero libraries the user decided on for this client: `state` (`granted` or `revoked`), `model`, `online` and `synced_at`, the last time Zotero sent anything. `model: false`: Memorive does not send those notes to a model for you, and a search of that project then asks no model.
+- `gaps` with `not_granted`: the user has not let you read them. Ask only if the question needs the user's notes.
+
 ## Earlier work in the project
 
 For 「上次为什么……」 or to go on with earlier work, read the project's work records: `memo_work_list`, `memo_work_search` with words from the question, then `memo_work_resume` with the `work_id`. They need the `work` permission. Without it they are not among your tools and capabilities lists them in `unavailable`: do not call them; tell the user what its `how` says.
@@ -88,6 +100,7 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 - `PROJECT_NOT_FOUND`: the call gave one of this client's projects by its `name` where its `id` belongs. Call capabilities again and pass the `id` listed beside that name.
 - `PAPER_NOT_FOUND`, `CARD_VERSION_NOT_FOUND`, `ENTRY_NOT_FOUND`, `ANCHOR_NOT_FOUND`: this project cannot see it, or it was removed from the project. This holds for ids you used before. Search again with `memo_paper_search`, or tell the user it is no longer in the project.
 - `CARD_VERSION_UNAVAILABLE`: the card version this project includes cannot be read now (its file is missing or changed). Try once more. If it stays, tell the user this paper's card cannot be read; do not read another version in its place.
+- `PRIVATE_NOTE_NOT_FOUND`: not a note this client may read. `PRIVATE_NOTES_REVOKED`: the user withdrew your access to that library's notes. Do not quote what you read of them before.
 - `QUERY_INVALID`: the query had no words. Search with real words.
 - `CURSOR_INVALID`: list the entries again from the first page, without `cursor`.
 - `API_ARGUMENTS_INVALID`: fix the arguments against the tool's schema and call once more.

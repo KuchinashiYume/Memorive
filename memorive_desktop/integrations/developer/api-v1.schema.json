@@ -1,5 +1,5 @@
 {
-  "api_version": "1.1.0",
+  "api_version": "1.2.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -1069,6 +1069,53 @@
         "anchor_id"
       ],
       "additionalProperties": false
+    },
+    "memo.paper_notes": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "note_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "One note, by the note_ref a list gave, with its state now."
+        },
+        "seen_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "With note_ref: the sha256 the note had when you read it; its state is edited if its words changed."
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "next_cursor of the page before."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "additionalProperties": false
     }
   },
   "permissions": {
@@ -1099,7 +1146,8 @@
     "memo.paper_search": "read",
     "memo.card_entries": "read",
     "memo.read_card_entry": "read",
-    "memo.read_entry_evidence": "read"
+    "memo.read_entry_evidence": "read",
+    "memo.paper_notes": "read"
   },
   "compatibility": "Public major API version is independent of desktop build. Legacy unscoped local companions remain compatible.",
   "trust_boundary": "same local OS user; client IDs are grants, not credentials or process sandboxing",

@@ -370,7 +370,7 @@ class WorkMemory:
         try:
             self.index.read(evidence['id'], project, expected_hash=evidence.get('content_hash'), db=db)
         except ValueError as error:
-            return EVIDENCE_GONE if str(error) in ('EVIDENCE_NOT_FOUND', 'EVIDENCE_INACTIVE') else EVIDENCE_CHANGED
+            return EVIDENCE_GONE if str(error) in ('EVIDENCE_NOT_FOUND', 'EVIDENCE_INACTIVE', 'PRIVATE_NOTES_REVOKED') else EVIDENCE_CHANGED
         except OSError:  # a file under it cannot be read now
             return EVIDENCE_GONE
         return ''

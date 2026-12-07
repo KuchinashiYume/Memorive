@@ -10,6 +10,7 @@ from memorive.research.workspace.store import digest,now,packed
 from memorive.research.ranking import word_search
 from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.ranking.research_policy import ResearchPolicy
+from memorive.research.workspace.private_notes import refusal
 
 SEMANTIC_SCHEMA={'type':'object','properties':{'scores':{'type':'array','items':{'type':'object','properties':{
     'id':{'type':'string'},'score':{'type':'number'},'counterevidence':{'type':'boolean'},'facet':{'type':'string'}},
@@ -18,11 +19,12 @@ SEMANTIC_SCHEMA={'type':'object','properties':{'scores':{'type':'array','items':
 def material(index,project,selected=None):
     """The artifacts whose files are unchanged, their excerpts (a card's by field), the cards' fields by
     excerpt id, the field index state and how many changed artifacts were left out. Without selected,
-    all of the project except temporary conversations' files.
+    all of the project except temporary conversations' files. What the client being answered may not see of the
+    reader's own Zotero notes is not there, not even counted (private_notes.py).
     """
     from memorive.research.ranking.research_fields import ensure_fields
     with index.store.read() as db:
-        chosen={a['id']:a for a in index.store.list('artifact',project,db=db) if a['state']=='active' and (selected is None or a['id'] in selected) and (not a.get('temporary_thread') or selected is not None and a['id'] in selected)}
+        chosen={a['id']:a for a in index.store.list('artifact',project,db=db) if a['state']=='active' and (selected is None or a['id'] in selected) and (not a.get('temporary_thread') or selected is not None and a['id'] in selected) and not refusal(index.store,a,db)}
         first={r['artifact_id']:r['id'] for r in db.execute('SELECT id,artifact_id,MIN(rowid) FROM chunks WHERE project=? GROUP BY artifact_id',(project,))}
         artifacts={}
         stale=0
