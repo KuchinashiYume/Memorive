@@ -15,8 +15,9 @@ from memorive.platform.records.datafiles import DataFiles
 # connector_* other than connection, handoff_removal), what is fetched or computed again (research_rule*,
 # research_field*, semantic_ranking, coverage_probe), markers of earlier upgrades (research_format), interests
 # drawn from the event log (interest_exclusion), and what a temporary conversation leaves. DATA_FILES.md lists them.
+# entry_note: the person's notes beside card entries (entry_notes.py).
 ROW_KINDS = ('research_topic', 'topic_history', 'research_metadata', 'research_metadata_history', 'weight_policy',
-             'weight_policy_history', 'connection')
+             'weight_policy_history', 'connection', 'entry_note')
 
 
 def kinds():
