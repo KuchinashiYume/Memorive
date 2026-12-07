@@ -9,6 +9,7 @@ this computer is listed or written to.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -204,3 +205,38 @@ def test_the_readers_own_notes_it_is_not_given_are_passed_over_however_many_came
     c = zotero.client(scopes=("read", "events"))
     load(zotero, c["id"])
     assert reach(zotero, c["id"])["state"] == "evidence"
+
+
+def test_a_check_that_opens_the_newest_paper_reads_nothing_of_the_papers_behind_it(desk, monkeypatch):
+    """A check takes the papers newest first, each paper's first excerpt when its turn comes, and stops at the first
+    that opens: the work of a check (counted in steps of the database) stays the same with a long paper behind."""
+    c = access(desk)
+    host = load(desk, c["id"])
+    monkeypatch.setattr(developer_protocol, "RECHECK", 0)
+    read, steps = desk.ws.store.read, []
+
+    @contextlib.contextmanager
+    def counted():
+        with read() as db:
+            db.set_progress_handler(lambda: steps.append(1), 10)
+            yield db
+
+    def checked():
+        steps.clear()
+        monkeypatch.setattr(desk.ws.store, "read", counted)
+        host.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "memo_capabilities", "arguments": {}}})
+        monkeypatch.setattr(desk.ws.store, "read", read)
+        assert reach(desk, c["id"])["state"] == "evidence"
+        return len(steps)
+
+    def bring(name, text):
+        (desk.vault / f"{name}.md").write_text(text, encoding="utf-8")
+        desk.bring(desk.notes, paths=[f"{name}.md"])
+    bring("first", "# First\n\nThe pressure was measured again.\n")
+    few = checked()
+    bring("long", "# Long\n\n" + "\n\n".join(f"## Day {n}\n\nThe pressure rose by {n} Pa on day {n} of the run." for n in range(1500)))
+    bring("second", "# Second\n\nThe pressure was measured once more.\n")
+    with read() as db:
+        assert db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] > 500
+    many = checked()
+    assert many < 2 * few, (few, many)

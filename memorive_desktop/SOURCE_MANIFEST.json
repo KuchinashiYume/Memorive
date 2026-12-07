@@ -6582,8 +6582,8 @@
     },
     {
       "path": "source/memorive/research/workspace/client_receipts.py",
-      "sha256": "b4952e05b79395eea28ebcf4fd9cdc399fa21a23954ba485e6fd256f6cf357e3",
-      "bytes": 5145
+      "sha256": "795c4ac09f9342219455da1688408a375bac18ac96d9d6945013f9153f47b11a",
+      "bytes": 5562
     },
     {
       "path": "source/memorive/research/workspace/companion.py",

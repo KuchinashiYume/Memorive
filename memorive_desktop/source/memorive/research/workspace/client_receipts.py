@@ -8,7 +8,7 @@ of Agents: an access switched on and not loaded by a host since waits, else it s
 are in the database only (one record per access, kind developer_receipt; DATA_FILES.md: the state of running work),
 and go with their access.
 """
-import json,sqlite3
+import contextlib,heapq,json,sqlite3
 from memorive.research.workspace import private_notes
 from memorive.research.workspace.store import now
 
@@ -20,21 +20,26 @@ TRIES=5
 NOT_ITS_OWN=frozenset({'EVIDENCE_NOT_FOUND','PRIVATE_NOTES_REVOKED'})
 
 
-def samples(store,client,projects):
-    """(excerpt id, project): one excerpt of each paper of these projects, the papers changed last first, without the
-    reader's own Zotero notes and highlights the access is not given (private_notes)."""
-    if not projects:
-        return []
-    marks=','.join('?' for _ in projects)
-    with store.read() as db:
-        rows=db.execute(f"""SELECT c.first,c.project,json_extract(a.body,'$.source_binding') FROM
-            (SELECT artifact_id,MIN(id) AS first,project FROM chunks WHERE project IN ({marks}) GROUP BY artifact_id) c
-            JOIN objects a ON a.kind='artifact' AND a.id=c.artifact_id
-            WHERE json_extract(a.body,'$.state')='active' AND json_extract(a.body,'$.temporary_thread') IS NULL
-            ORDER BY a.updated DESC""",projects).fetchall()
+def samples(db,client,projects):
+    """(excerpt id, project): the first excerpt of each paper of these projects, the papers changed last first, read one
+    paper at a time, so that a check that opens one reads no further; without the reader's own Zotero notes and
+    highlights the access is not given (private_notes)."""
     given={g['connection_id'] for g in client.get('private_notes') or [] if g['read']}
     own=lambda binding:private_notes.connection_of({'source_binding':json.loads(binding) if binding else None})
-    return [(evidence,project) for evidence,project,binding in rows if own(binding) in given|{None}]
+    papers=[db.execute("""SELECT updated,id,json_extract(body,'$.source_binding') FROM objects WHERE kind='artifact' AND project=?
+        AND json_extract(body,'$.state')='active' AND json_extract(body,'$.temporary_thread') IS NULL ORDER BY updated DESC""",(project,))
+        for project in projects]
+    tagged=lambda rows,project:((updated,artifact,binding,project) for updated,artifact,binding in rows)
+    try:
+        for _,artifact,binding,project in heapq.merge(*map(tagged,papers,projects),key=lambda paper:paper[0],reverse=True):
+            if own(binding) not in given|{None}:
+                continue
+            first=db.execute('SELECT id FROM chunks WHERE project=? AND artifact_id=? ORDER BY rowid LIMIT 1',(project,artifact)).fetchone()
+            if first:
+                yield first[0],project
+    finally:
+        for rows in papers:
+            rows.close()
 
 
 def check(api,client):
@@ -46,16 +51,17 @@ def check(api,client):
     if 'read' not in able['scopes']:
         return 'denied',None
     tried,error=0,None
-    for evidence,project in samples(api.store,client,[p['id'] for p in able['visible']['projects']]):
-        try:
-            api.call(client['id'],'memo.read_evidence',{'evidence_id':evidence,'project':project})
-            return 'evidence',None
-        except (ValueError,OSError) as e:
-            if isinstance(e,ValueError) and str(e) in NOT_ITS_OWN:
-                continue
-            tried,error=tried+1,str(e)[:120]
-        if tried>=TRIES:
-            break
+    with api.store.read() as db,contextlib.closing(samples(db,client,[p['id'] for p in able['visible']['projects']])) as found:
+        for evidence,project in found:
+            try:
+                api.call(client['id'],'memo.read_evidence',{'evidence_id':evidence,'project':project})
+                return 'evidence',None
+            except (ValueError,OSError) as e:
+                if isinstance(e,ValueError) and str(e) in NOT_ITS_OWN:
+                    continue
+                tried,error=tried+1,str(e)[:120]
+            if tried>=TRIES:
+                break
     return ('failed',error) if error else ('empty',None)
 
 
