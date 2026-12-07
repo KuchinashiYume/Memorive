@@ -5497,8 +5497,8 @@
     },
     {
       "path": "source/memorive/platform/language/handoff.py",
-      "sha256": "73f4fe5219352946f2a71f96c2ec425030970116c576d44ee519384a33283659",
-      "bytes": 13855
+      "sha256": "c5ac2aceded262e3bd674daa2e116c255d8e0d1dc0f522da7e6a993f325a542c",
+      "bytes": 13870
     },
     {
       "path": "source/memorive/platform/language/messages.py",
@@ -6522,8 +6522,8 @@
     },
     {
       "path": "source/memorive/research/workspace/agent_connect.py",
-      "sha256": "1e120470dbbeb2e27b5189146241e32e6f68c0b01b131966b198b32690bb56ac",
-      "bytes": 10835
+      "sha256": "b6cd50889b9489068473eabef669e4439177290da22bf3bebb03a2c85e6a3a8c",
+      "bytes": 17740
     },
     {
       "path": "source/memorive/research/workspace/agent_entry.py",
@@ -6787,8 +6787,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "786e00d2b79b26f401ce8820c6a2a9b8e932188bee5173b8aa9c7befe7844264",
-      "bytes": 48113
+      "sha256": "9b3b11517e96d0167773457070466272eb86062ce094d65e78df144f932049ac",
+      "bytes": 48136
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",
@@ -6802,8 +6802,8 @@
     },
     {
       "path": "source/memorive/research/workspace/skill_install.py",
-      "sha256": "0d2c6f569a3e9bc8e93b8b322e233bd18dafad2273de72d3c8e8af46b4af8e7c",
-      "bytes": 8297
+      "sha256": "7a028731e6c0ef7a5e9759d807d51f8fb7c569d48a4f5b20ce6a770dc8dd1161",
+      "bytes": 9442
     },
     {
       "path": "source/memorive/research/workspace/skill_pdf.py",

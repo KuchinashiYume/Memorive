@@ -1,13 +1,13 @@
 """Installs the shipped memo-research Skill into agents' own skills folders.
 
-COMPATIBILITY (兼容): Claude Code, Codex, Cursor, Antigravity, GitHub Copilot, OpenCode, DeepSeek
-Harness and CodeBuddy each read Skills from their own folders. Callers: the settings page
-(memo_skill_targets, _install, _pick_folder, _forget in desktop/api/research_memo.py) and
-desktop_handoff (agents.py, SKILL_FOLDERS). tests/test_skill_install.py installs into each. Keep an
-agent even if nothing here names its folder: the agent does.
+COMPATIBILITY (兼容): Claude Code, Codex, Grok Build (formerly Cursor), Antigravity, GitHub Copilot, OpenCode,
+DeepSeek Harness and CodeBuddy each read Skills from their own folders. Callers: the settings page
+(memo_skill_targets, _install, _pick_folder, _forget in desktop/api/research_memo.py), an Agent's switch
+(agent_connect.py installs on and removes off) and desktop_handoff (agents.py, SKILL_FOLDERS).
+tests/test_skill_install.py installs into each. Keep an agent even if nothing here names its folder: the agent does.
 
-An agent is present when its home folder (or one of ALSO_HOMES) exists. A copy already there is backed up first; nothing is
-installed or updated without a click.
+An agent is present when its home folder (or one of ALSO_HOMES) exists. A copy already there, or one taken out, is
+moved to the backups first; nothing is installed, updated or taken out without a click.
 """
 import hashlib
 import json
@@ -25,10 +25,14 @@ IGNORED = shutil.ignore_patterns('__pycache__', '*.pyc')
 # (in place of Gemini CLI, which personal subscriptions no longer get), checked 2026-12-07 at antigravity.google/docs/skills
 # and /docs/mcp: the App, the IDE and the CLI read global Skills from ~/.gemini/config/skills, a project's from
 # .agents/skills; their own folders are ~/.gemini/antigravity (App and IDE) and ~/.gemini/antigravity-cli (CLI).
+# Cursor is Grok Build since 2026-11-30 (thenewstack.io/spacex-cursor-grok-build); its id stays 'cursor', so accesses
+# and settings that name it still find it. Its documentation (docs.grok.com/build, agents window > customization > MCP,
+# 2026-11-28) still keeps the user's MCP servers in ~/.cursor; a folder of Grok Build's own is not given there, and none
+# was on the computer this was checked on (2026-12-07), so only .cursor finds it.
 AGENTS = (
     {'id': 'claude-code', 'name': 'Claude Code', 'home': '.claude', 'skills': '.claude/skills', 'project': '.claude/skills'},
     {'id': 'codex', 'name': 'Codex', 'home': '.codex', 'skills': '.codex/skills', 'project': '.agents/skills'},
-    {'id': 'cursor', 'name': 'Cursor', 'home': '.cursor', 'skills': '.cursor/skills', 'project': '.agents/skills'},
+    {'id': 'cursor', 'name': 'Grok Build', 'home': '.cursor', 'skills': '.cursor/skills', 'project': '.agents/skills'},
     {'id': 'antigravity', 'name': 'Antigravity', 'home': '.gemini/antigravity', 'skills': '.gemini/config/skills', 'project': '.agents/skills'},
     {'id': 'github-copilot', 'name': 'GitHub Copilot', 'home': '.copilot', 'skills': '.copilot/skills', 'project': '.agents/skills'},
     {'id': 'opencode', 'name': 'OpenCode', 'home': '.config/opencode', 'skills': '.config/opencode/skills', 'project': '.agents/skills'},
@@ -44,6 +48,17 @@ ALSO_HOMES = {'antigravity': ('.gemini/antigravity-cli',)}
 def present(home, agent):
     """Whether one of the agent's home folders is in this home."""
     return any((Path(home) / folder).is_dir() for folder in (agent['home'], *ALSO_HOMES.get(agent['id'], ())))
+
+
+def backup_folder(root, label):
+    """A new folder root/<time>-<label>/ for what is about to be replaced or taken out (a suffix when two come
+    within a second)."""
+    base = Path(root) / (time.strftime('%Y%m%d-%H%M%S') + '-' + label)
+    folder, n = base, 1
+    while folder.exists():
+        folder, n = base.with_name(f'{base.name}-{n}'), n + 1
+    folder.mkdir(parents=True)
+    return folder
 
 
 def tree_hash(folder):
@@ -107,10 +122,7 @@ class SkillTargets:
         """Install the shipped Skill for one agent (its id) or into one remembered folder (see choose). A copy
         already there is moved to backups/<time>-<name>/ first."""
         if agent is not None:
-            entry = next((a for a in AGENTS if a['id'] == agent), None)
-            if entry is None:
-                raise ValueError('SKILL_AGENT_UNKNOWN')
-            skills, label = self.home / entry['skills'], entry['id']
+            skills, label = self._skills(agent), agent
         else:
             # A script in the page could otherwise copy the Skill into, and move a folder out of, any path.
             if folder not in self._folders():
@@ -126,11 +138,7 @@ class SkillTargets:
             shutil.copytree(self.shipped, replacement, ignore=IGNORED)
             backup = None
             if target.exists():
-                base = self.data / 'skill_backups' / (time.strftime('%Y%m%d-%H%M%S') + '-' + label)
-                backup, n = base, 1
-                while backup.exists():   # installed twice within a second
-                    backup, n = base.with_name(f'{base.name}-{n}'), n + 1
-                backup.mkdir(parents=True)
+                backup = backup_folder(self.data / 'skill_backups', label)
                 shutil.move(str(target), str(backup / SKILL))
             try:
                 replacement.rename(target)
@@ -140,6 +148,19 @@ class SkillTargets:
                     backup.rmdir()
                 raise
         return self.targets()
+
+    def remove(self, agent):
+        """Take the Skill out of one agent's skills folder (its id): moved to backups/<time>-<id>/, as install moves
+        a copy it replaces."""
+        target = self._skills(agent) / SKILL
+        if target.exists():
+            shutil.move(str(target), str(backup_folder(self.data / 'skill_backups', agent) / SKILL))
+
+    def _skills(self, agent):
+        entry = next((a for a in AGENTS if a['id'] == agent), None)
+        if entry is None:
+            raise ValueError('SKILL_AGENT_UNKNOWN')
+        return self.home / entry['skills']
 
     def forget(self, folder):
         """Stop listing a chosen folder (the Skill stays in it)."""
