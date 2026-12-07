@@ -1,8 +1,7 @@
-"""Reading a project's papers by their cards, the same for an Agent and the window: the papers that fit a query
-(memo.paper_search), the entries of the card version the project holds (memo.card_entries), one entry
-(memo.read_card_entry) and where one of its anchors stands in the paper's text the project holds
-(memo.read_entry_evidence). developer_api.py calls PaperReading.call for a registered client, ResearchWorkspace.call
-for the window's research page; the answers have one shape.
+"""Reading a project's papers by their cards, for an Agent: the papers that fit a query (memo.paper_search), the
+entries of the card version the project holds (memo.card_entries), one entry (memo.read_card_entry) and where one of
+its anchors stands in the paper's text the project holds (memo.read_entry_evidence). developer_api.py calls
+PaperReading.call for a registered client.
 
 A project's papers are its active materials made from a paper, grouped by the paper's source hash (written in
 upper case, as jobs record it); their layers are those of library_bridge.MATERIAL_LAYERS. Material of a temporary
@@ -53,7 +52,7 @@ class PaperReading:
         self.ws = workspace
 
     def call(self, method, p, *, owner):
-        """owner: who pages with the cursors given out, the client id or 'desktop'."""
+        """owner: who pages with the cursors given out, the client id."""
         # The schema takes 2.0 as an integer; the slices below do not.
         p = {k: int(v) if k in ('paper_limit', 'excerpts_per_paper', 'limit') else v for k, v in p.items()}
         try:

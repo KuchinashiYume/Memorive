@@ -65,7 +65,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 - If a condition is missing, list what is missing.
 - Where the original and the card disagree, the original holds: answer from it and tell the user which card entry is wrong and what it says.
 - An entry's `needs_review` only says card-making asked its review to look at the number; `credibility` says what that review found. Report `credibility` (`verified`: matched to the paper; `unknown`: not checked). Neither means the user has accepted the result.
-- End with the arguments of `memo_read_entry_evidence` for the entry that answers the question, as one line of plain text (no backticks), so the user can paste them into the field at the top of the Citations tab on Memorive's research page and open the source: `project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`. Citations shows the passage only for an anchor whose `memo_read_entry_evidence` came back with `locations`; a `no_quote` or `not_located` anchor opens there without it. So give a located anchor, of this entry if it has one, else of another entry at the same passage; if none is located, give this entry's anchor and name the page and table you read in the original.
+- End with where the user can check it in the paper's own file: its title as `memo_paper_search` gives it, the page, and the original's words copied from the location's `text` where its `ranges` point (a sentence as written, or a table's caption and the row's name), which the user can search for in the PDF or Word file. The ids are for your calls; leave them out of the answer. With no `locations`, say the place was not found in the paper and give the card's quote as the card's.
 
 ## When the project includes only cards
 

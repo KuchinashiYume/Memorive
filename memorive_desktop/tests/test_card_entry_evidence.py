@@ -33,9 +33,8 @@ def desk(tmp_path):
 
 
 def read(desk, field_path, anchor=0, *, project='default', version=SECOND):
-    """memo.read_entry_evidence of the entry at field_path, for its anchor number `anchor`, as the research page reads
-    it (an Agent gets the same answers: test_card_entry_access.py)."""
-    call = unpack(desk.window)
+    """memo.read_entry_evidence of the entry at field_path, for its anchor number `anchor`, as an Agent reads it."""
+    call = unpack(desk.agent('read', projects=['*']))
     entries = call('memo.card_entries', project=project, paper_id=PAPER_ID, card_version_id=version, limit=100)['entries']
     entry_id = next(e['entry_id'] for e in entries if e['field_path'] == field_path)
     entry = call('memo.read_card_entry', project=project, paper_id=PAPER_ID, card_version_id=version, entry_id=entry_id)
