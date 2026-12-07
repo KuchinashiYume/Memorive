@@ -87,6 +87,7 @@ Memorive.i18n.define({
   'library.note': ['取舍', 'Note', '取捨'],
   'library.note.project': ['项目', 'Project', 'プロジェクト'],
   'library.note.add': ['写取舍', 'Write a note', '取捨を書く'],
+  'library.note.writing': ['在各条旁写取舍', 'Write notes beside the entries', '各項目に取捨を書く'],
   'library.note.field': ['在这一条旁边写下你的取舍', 'Write your note on this entry', 'この項目についての取捨を書く'],
   'library.note.save': ['保存取舍（Ctrl+Enter）', 'Save the note (Ctrl+Enter)', '取捨を保存（Ctrl+Enter）'],
   'library.note.cancel': ['取消', 'Cancel', 'キャンセル'],

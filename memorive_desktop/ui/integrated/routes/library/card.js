@@ -22,10 +22,12 @@
   const NOTE_LENGTH = 20000;  // the longest note the workspace keeps (ENTRY_NOTE_TEXT_TOO_LONG)
   const MORE_NAMES = { research_object:'library.card.object', method:'library.card.method', author_conclusion:'library.card.conclusion' };
   // notes: {projects, project, status} while the card's notes can be read and written; feet: the notes list of each
-  // entry by its field_path; waiting: the part at the card's end for notes whose entry this card does not have.
-  let shown = null;  // {id, receipt, pdf, notes, unread, feet, waiting}
+  // entry by its field_path; writers: what the pencil shows and hides (each plus, or its line when it is alone there);
+  // waiting: the part at the card's end for notes whose entry this card does not have.
+  let shown = null;  // {id, receipt, pdf, notes, unread, feet, writers, waiting}
   let sequence = 0;
   let chosenProject = null;  // the project whose notes the card shows, kept from paper to paper
+  let writing = false;  // whether the pencil beside the project shows the pluses that write notes, kept like it
   const call = (method, params) => Memorive.service.call(method, params);
   const toast = (key) => Memorive.libraryView?.showToast(i18n.text(key));
 
@@ -379,10 +381,12 @@
   // -- The person's notes beside the entries (memo.entry_notes and the like, research/workspace/entry_notes.py) --
 
   // The plus that writes a note beside one entry, at the end of the entry's line (a line of its own when it has
-  // none), and under it the list the entry's notes are put in.
+  // none), shown while the pencil beside the project is pressed; under it the list the entry's notes are put in,
+  // shown always.
   const foot = (holder, path, line = null) => {
     if (!path || !shown?.notes) return;
-    if (!line) {
+    const alone = !line;
+    if (alone) {
       line = make('p', 'library-card-sources');
       holder.append(line);
     }
@@ -390,9 +394,13 @@
     list.hidden = true;
     const write = iconButton('library.note.add', 'plus');
     write.addEventListener('click', () => editor({ list, path }));
-    line.append(document.createTextNode(' '), write);
+    const writer = make('span');  // the icon button's own display would keep it on screen when hidden itself
+    writer.append(document.createTextNode(' '), write);
+    line.append(writer);
     holder.append(list);
     shown.feet.set(path, list);
+    shown.writers.push(alone ? line : writer);
+    shown.writers.at(-1).hidden = !writing;
   };
 
   // The project whose notes the card shows and keeps; each project keeps its own notes.
@@ -410,7 +418,16 @@
       chosenProject = shown.notes.project = select.value;
       void loadNotes();
     });
-    label.append(keyed('span', 'library.note.project'), select);
+    const pencil = iconButton('library.note.writing', 'edit');
+    pencil.setAttribute('aria-pressed', String(writing));
+    pencil.addEventListener('click', () => {
+      writing = !writing;
+      pencil.setAttribute('aria-pressed', String(writing));
+      shown.writers.forEach((writer) => { writer.hidden = !writing; });
+    });
+    const row = make('div', 'paper-review-actions');
+    row.append(select, pencil);
+    label.append(keyed('span', 'library.note.project'), row);
     const status = keyed('p', 'library.note.unreadable', null, 'desktop-research-muted');
     status.hidden = true;
     shown.notes.status = status;
@@ -717,6 +734,7 @@
     folded.append(summary);
     if (!view.chunks_known) folded.append(keyed('p', 'library.card.no-chunks', null, 'desktop-research-muted'));
     shown.feet = new Map();
+    shown.writers = [];
     if (shown.notes) folded.append(projectPart());
     else if (shown.unread) folded.append(keyed('p', 'library.note.unreadable', null, 'desktop-research-muted'));
     for (const block of [field(view.question, 'library.card.question'), field(view.findings, 'library.card.findings'),
@@ -767,7 +785,7 @@
       element.replaceChildren(said('library.card.unreadable'));
       return;
     }
-    shown = { id:card.dataset.id, receipt, pdf:null, notes:null, unread:false, feet:new Map(), waiting:null };
+    shown = { id:card.dataset.id, receipt, pdf:null, notes:null, unread:false, feet:new Map(), writers:[], waiting:null };
     // Notes are kept beside the entries of a card that is a version of its paper (card_version_id), per project.
     if (receipt.card_version_id && receipt.source_sha256) {
       try {
