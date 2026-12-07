@@ -206,8 +206,8 @@ class AgentConnect:
                     pass
                 raise Failed('SKILL_INSTALL_FAILED',str(e)[:200])
         except Failed as e:
-            if not was_on:
-                self.turn(c,False)
+            # Off also when it was on: its entry was taken out before the new one failed to go in.
+            self.turn(c,False)
             return self.row(identity,e.code,e.detail)
         return self.row(identity)
 
